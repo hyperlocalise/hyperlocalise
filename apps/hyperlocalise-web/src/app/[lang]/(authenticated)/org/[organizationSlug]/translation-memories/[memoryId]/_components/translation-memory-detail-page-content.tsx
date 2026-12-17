@@ -14,12 +14,15 @@
  */
 import { useMemo, useRef } from "react";
 import { observer } from "mobx-react-lite";
+import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ClockIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
+  FolderSimpleIcon,
   PlusIcon,
+  TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,6 +30,15 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,8 +54,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -52,6 +66,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -62,7 +77,7 @@ import {
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
 
-import { TmEntryCleanupMenu } from "./tm-entry-cleanup-menu";
+import { TmEntryCleanupSubmenu } from "./tm-entry-cleanup-menu";
 import { TmEntryExplorer } from "./tm-entry-explorer";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
@@ -96,6 +111,7 @@ const TranslationMemoryDetailPageContentView = observer(
   function TranslationMemoryDetailPageContentView() {
     const intl = useIntl();
     const queryClient = useQueryClient();
+    const router = useRouter();
     const { client: goSvcClient } = useGoSvcClient();
     const pageStore = useTranslationMemoryDetailStore();
     const organizationSlug = pageStore.organizationSlug;
@@ -276,11 +292,35 @@ const TranslationMemoryDetailPageContentView = observer(
       onError: (error) => toast.error(error.message),
     });
 
+    const deleteMemory = useMutation({
+      mutationFn: async () => {
+        try {
+          await goSvcClient.memory.delete(organizationSlug, memoryId);
+        } catch (error) {
+          throw new Error(
+            goSvcErrorMessage(error, intl.formatMessage(messages.deleteMemoryFailed)),
+            { cause: error },
+          );
+        }
+      },
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({
+          queryKey: ["translation-memories", organizationSlug],
+        });
+        toast.success(intl.formatMessage(messages.memoryDeleted));
+        pageStore.setDeleteMemoryOpen(false);
+        router.push(`/org/${organizationSlug}/translation-memories`);
+      },
+      onError: (error) => toast.error(error.message),
+    });
+
     const memory = memoryQuery.data;
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
+    const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
+    const projectCount = attachedProjectsQuery.data?.length ?? memory?.projectCount ?? 0;
     const attachedProjectIds = useMemo(
       () => new Set((attachedProjectsQuery.data ?? []).map((project) => project.projectId)),
       [attachedProjectsQuery.data],
@@ -314,28 +354,99 @@ const TranslationMemoryDetailPageContentView = observer(
             <FormattedMessage {...messages.backToList} />
           </OrgNavLink>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{memory.name}</h1>
-              <Badge intent="neutral" appearance="muted">
-                {memory.source === "native" ? (
-                  <FormattedMessage {...messages.sourceWorkspace} />
-                ) : (
-                  <FormattedMessage {...messages.sourceProvider} />
-                )}
-              </Badge>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {canEdit ? (
-                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.addEntry} />
-                </Button>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold tracking-tight">{memory.name}</h1>
+                <Badge intent="neutral" appearance="muted">
+                  {memory.source === "native" ? (
+                    <FormattedMessage {...messages.sourceWorkspace} />
+                  ) : (
+                    <FormattedMessage {...messages.sourceProvider} />
+                  )}
+                </Badge>
+              </div>
+              {memory.description ? (
+                <TypographyP size="small" tone="subtle" className="max-w-prose">
+                  {memory.description}
+                </TypographyP>
               ) : null}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                <span>
+                  <FormattedMessage
+                    {...messages.entryCount}
+                    values={{ count: memory.segmentCount ?? 0 }}
+                  />
+                </span>
+                <span aria-hidden="true">·</span>
+                {memory.localeCoverage.length > 0 ? (
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="text-muted-foreground hover:text-foreground"
+                        />
+                      }
+                    >
+                      <FormattedMessage
+                        {...messages.languageCount}
+                        values={{ count: memory.localeCoverage.length }}
+                      />
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-80 gap-2">
+                      <TypographyP size="small" weight="medium">
+                        <FormattedMessage {...messages.languagesTitle} />
+                      </TypographyP>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {memory.localeCoverage.map((locale) => (
+                          <li key={locale}>
+                            <Badge intent="neutral" appearance="muted" title={locale}>
+                              {intl.formatDisplayName(locale, { type: "language" }) ?? locale}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    </PopoverContent>
+                  </Popover>
+                ) : (
+                  <span>
+                    <FormattedMessage {...messages.noLocaleCoverage} />
+                  </span>
+                )}
+                {!isLiveProviderMemory ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="text-muted-foreground hover:text-foreground"
+                      onClick={() => pageStore.setProjectsOpen(true)}
+                    >
+                      <FormattedMessage
+                        {...messages.projectUsageCount}
+                        values={{ count: projectCount }}
+                      />
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
-                  <FormattedMessage {...messages.importExportAction} />
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="pill"
+                      size="icon-sm"
+                      aria-label={intl.formatMessage(messages.moreActions)}
+                    />
+                  }
+                >
+                  <DotsThreeIcon className="size-4" weight="bold" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuContent align="end" className="min-w-52">
                   {canEdit ? (
                     <DropdownMenuItem onClick={() => importActionRef.current?.()}>
                       <UploadSimpleIcon className="size-4" />
@@ -346,81 +457,46 @@ const TranslationMemoryDetailPageContentView = observer(
                     <DownloadSimpleIcon className="size-4" />
                     <FormattedMessage {...messages.exportAction} />
                   </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {!isLiveProviderMemory ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => pageStore.setProjectsOpen(true)}
-                >
-                  <FormattedMessage {...messages.projectsToolbar} />
-                </Button>
-              ) : null}
-              <TmEntryCleanupMenu
-                organizationSlug={organizationSlug}
-                memoryId={memoryId}
-                store={pageStore}
-                canReview={canReview}
-                canDelete={canEdit}
-              />
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.moreActions)}
-                    />
-                  }
-                >
-                  <DotsThreeIcon className="size-4" weight="bold" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
                   <DropdownMenuItem onClick={() => pageStore.setImportHistoryOpen(true)}>
                     <ClockIcon className="size-4" />
                     <FormattedMessage {...messages.importHistory} />
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {!isLiveProviderMemory ? (
+                    <DropdownMenuItem onClick={() => pageStore.setProjectsOpen(true)}>
+                      <FolderSimpleIcon className="size-4" />
+                      <FormattedMessage {...messages.manageProjects} />
+                    </DropdownMenuItem>
+                  ) : null}
+                  <TmEntryCleanupSubmenu
+                    organizationSlug={organizationSlug}
+                    memoryId={memoryId}
+                    store={pageStore}
+                    canReview={canReview}
+                    canDelete={canEdit}
+                  />
+                  {canDeleteMemory ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={deleteMemory.isPending}
+                        onClick={() => pageStore.setDeleteMemoryOpen(true)}
+                      >
+                        <TrashIcon className="size-4" />
+                        <FormattedMessage {...messages.deleteMemory} />
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>{memory.description || intl.formatMessage(messages.descriptionFallback)}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              <FormattedMessage
-                {...messages.entryCount}
-                values={{ count: memory.segmentCount ?? 0 }}
-              />
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {memory.localeCoverage
-                .map((locale) => intl.formatDisplayName(locale, { type: "language" }) ?? locale)
-                .join(", ") || intl.formatMessage(messages.noLocaleCoverage)}
-            </span>
-            {!isLiveProviderMemory ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0"
-                  onClick={() => pageStore.setProjectsOpen(true)}
-                >
-                  <FormattedMessage
-                    {...messages.projectUsageCount}
-                    values={{
-                      count: attachedProjectsQuery.data?.length ?? memory.projectCount ?? 0,
-                    }}
-                  />
+              {canEdit ? (
+                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.addEntry} />
                 </Button>
-              </>
-            ) : null}
+              ) : null}
+            </div>
           </div>
           <TmImportHistory
             organizationSlug={organizationSlug}
@@ -542,6 +618,43 @@ const TranslationMemoryDetailPageContentView = observer(
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <AlertDialog
+          open={pageStore.deleteMemoryOpen}
+          onOpenChange={(open) => {
+            if (!deleteMemory.isPending) {
+              pageStore.setDeleteMemoryOpen(open);
+            }
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                <FormattedMessage {...messages.confirmDeleteMemoryTitle} />
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                <FormattedMessage
+                  {...messages.confirmDeleteMemoryDescription}
+                  values={{ memoryName: memory.name, count: memory.segmentCount ?? 0 }}
+                />
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleteMemory.isPending}>
+                <FormattedMessage {...messages.cancelDeleteMemory} />
+              </AlertDialogCancel>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleteMemory.isPending}
+                onClick={() => deleteMemory.mutate()}
+              >
+                {deleteMemory.isPending ? <Spinner /> : <TrashIcon />}
+                <FormattedMessage {...messages.deleteMemory} />
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <Dialog open={projectsOpen} onOpenChange={(open) => pageStore.setProjectsOpen(open)}>
           <DialogContent className="sm:max-w-lg">

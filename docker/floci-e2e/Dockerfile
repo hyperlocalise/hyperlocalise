@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Packages the SQS worker Lambdas for docker-compose.e2e.yml and copies them to the volume at /out,
+# Packages the worker Lambdas for docker-compose.e2e.yml and copies them to the volume at /out,
 # where setup-aws.sh picks them up. Build context is the repository root.
 
 ARG GO_IMAGE=golang:1.27.5-bookworm
@@ -15,10 +15,16 @@ RUN go mod download
 COPY internal ./internal
 COPY proto ./proto
 COPY apps/activity-log-lambda ./apps/activity-log-lambda
+COPY apps/file-translation-chunk-lambda ./apps/file-translation-chunk-lambda
+COPY apps/file-translation-finish-lambda ./apps/file-translation-finish-lambda
+COPY apps/file-translation-prepare-lambda ./apps/file-translation-prepare-lambda
+COPY apps/file-translation-sweeper-lambda ./apps/file-translation-sweeper-lambda
 COPY apps/glossary-interchange-lambda ./apps/glossary-interchange-lambda
 COPY apps/guideline-ingest-lambda ./apps/guideline-ingest-lambda
 COPY apps/memory-interchange-lambda ./apps/memory-interchange-lambda
+COPY apps/memory-match-lambda ./apps/memory-match-lambda
 COPY apps/visual-context-match-lambda ./apps/visual-context-match-lambda
+COPY docker/floci-e2e/forward ./docker/floci-e2e/forward
 # Built for the host's architecture: Floci runs functions in containers of that architecture.
 RUN --mount=type=cache,target=/root/.cache/go-build \
     set -eux; \
@@ -27,7 +33,13 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         worker="$(basename "${dir}" -lambda)"; \
         CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "/build/${worker}/bootstrap" "./${dir}"; \
         zip -j "/workers/${worker}.zip" "/build/${worker}/bootstrap"; \
-    done
+    done; \
+    : "The chunk worker calls the AI mock, so it starts through the forwarder."; \
+    mkdir /build/forward; \
+    cp /build/file-translation-chunk/bootstrap /build/forward/handler; \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /build/forward/bootstrap ./docker/floci-e2e/forward; \
+    rm /workers/file-translation-chunk.zip; \
+    zip -j /workers/file-translation-chunk.zip /build/forward/bootstrap /build/forward/handler
 
 FROM busybox:1.37
 COPY --from=workers /workers /workers

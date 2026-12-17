@@ -38,6 +38,11 @@ export const WORKSPACE_QE_VISUAL_CONTEXT_FLAG = "workspace-qe-visual-context";
  * workspace's translation model. Off until the translation eval shows a quality gain.
  */
 export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visual-context";
+/**
+ * File translation jobs run on the queued Go pipeline (prepare, translate and finish Lambdas)
+ * instead of the sandbox workflow. Off until the pipeline's output matches the sandbox's.
+ */
+export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translation-pipeline";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

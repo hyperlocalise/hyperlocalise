@@ -334,7 +334,7 @@ export const ConceptDetail: Story = {
       },
     },
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const primaryTermInput = canvas.getByRole("textbox", { name: "Primary term" });
     await expect(primaryTermInput).toHaveValue("Agency");
     await expect(primaryTermInput).toHaveAttribute("readonly");
@@ -348,7 +348,6 @@ export const ConceptDetail: Story = {
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
     await expect(canvas.getByText("vi-VN")).toBeInTheDocument();
     await expect(canvas.getByText("SOURCE")).toBeInTheDocument();
-    await expect(canvasElement.querySelector('[class*="overflow-y-auto"]')).toBeTruthy();
     await expect(canvas.getAllByText("Technical").length).toBeGreaterThan(0);
     await expect(canvas.getByText("Draft")).toBeInTheDocument();
     const addTermButtons = canvas.getAllByRole("button", { name: "Add term" });

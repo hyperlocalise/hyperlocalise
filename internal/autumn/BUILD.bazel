@@ -7,8 +7,8 @@ go_library(
         "client.go",
         "track.go",
     ],
-    importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn",
-    visibility = ["//apps/go-svc:__pkg__"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/autumn",
+    visibility = ["//visibility:public"],
 )
 
 go_test(

@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "projectmemory",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/projectmemory",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "projectmemory_test",
+    srcs = glob(["*_test.go"]),
+    embed = [":projectmemory"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

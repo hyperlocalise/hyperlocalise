@@ -172,6 +172,73 @@ func UpsertApproved(ctx context.Context, db Querier, memoryID, sourceLocale stri
 	return int(tag.RowsAffected()), nil
 }
 
+// ProvenanceFileJob marks a draft unit a file translation job wrote.
+const ProvenanceFileJob = "file_job"
+
+// PendingWriteBatchSize is how many units one pending write statement takes.
+const PendingWriteBatchSize = 500
+
+// UpsertPending writes draft pairs into one memory for review (review_status 'pending'), in
+// batches of PendingWriteBatchSize. An approved unit with the same normalized source and context
+// is never overwritten; any other unit takes the new source and target text, provenance, external
+// key and metadata. Entries are de-duplicated by unit first. It returns the units written. The
+// caller checks the memory is writable. It mirrors persistEntries in the web app's
+// src/lib/translation/file-memory.ts.
+func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, provenance string, entries []Entry) (int, error) {
+	entries = dedupeEntries(entries)
+	written := 0
+	for start := 0; start < len(entries); start += PendingWriteBatchSize {
+		batch := entries[start:min(start+PendingWriteBatchSize, len(entries))]
+		n := len(batch)
+		targetLocales := make([]string, n)
+		sourceTexts := make([]string, n)
+		normalized := make([]string, n)
+		targetTexts := make([]string, n)
+		externalKeys := make([]*string, n)
+		metadata := make([]string, n)
+		for i, entry := range batch {
+			meta, err := entry.metadataJSON()
+			if err != nil {
+				return written, err
+			}
+			targetLocales[i] = entry.TargetLocale
+			sourceTexts[i] = entry.SourceText
+			normalized[i] = entry.normalized()
+			targetTexts[i] = entry.TargetText
+			if entry.ExternalKey != "" {
+				key := entry.ExternalKey
+				externalKeys[i] = &key
+			}
+			metadata[i] = string(meta)
+		}
+		tag, err := db.Exec(ctx, `
+			insert into memory_entries (
+				memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+				provenance, review_status, external_key, metadata
+			)
+			select $1, $2, t.target_locale, t.source_text, t.normalized, t.target_text,
+				$9, 'pending', t.external_key, t.metadata::jsonb
+			from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
+				as t(target_locale, source_text, normalized, target_text, external_key, metadata)
+			on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set
+				source_text = excluded.source_text,
+				target_text = excluded.target_text,
+				provenance = excluded.provenance,
+				review_status = excluded.review_status,
+				external_key = excluded.external_key,
+				metadata = excluded.metadata,
+				version = memory_entries.version + 1,
+				updated_at = now()
+			where memory_entries.review_status <> 'approved'`,
+			memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, provenance)
+		if err != nil {
+			return written, err
+		}
+		written += int(tag.RowsAffected())
+	}
+	return written, nil
+}
+
 // WritableMemoryIDs lists the memories a project writes approved translations to: its writable
 // attachments to active native memories of its workspace, in search order. Read-only, archived,
 // draft and external memories are left out.

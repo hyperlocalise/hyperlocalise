@@ -51,7 +51,8 @@ export async function completeEmulatorLogin(page: Page, email: string) {
   // AuthKit redirects to workos-emulate's interactive login page.
   await page.locator('input[name="email"]').waitFor({ state: "visible", timeout: 30_000 });
   await page.locator('input[name="email"]').fill(email);
-  await page.locator('button[type="submit"]').click();
+  // Not the account picker's buttons, which also submit the form but carry a name.
+  await page.locator('button[type="submit"]:not([name])').click();
 }
 
 export function useE2eBrowser() {

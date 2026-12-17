@@ -12,11 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState, type ReactNode } from "react";
-import { CaretDownIcon, XIcon, FunnelIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import {
+  CaretDownIcon,
+  FunnelSimpleIcon,
+  MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -35,19 +40,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { cn } from "@/lib/primitives/cn";
 
 import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
 import {
   WorkspaceFilterField,
   workspaceFilterTriggerClassName,
 } from "../../../_components/workspace-resource-shared";
+import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
   getActiveTmEntryFilterChips,
   isUuid,
   TM_ENTRY_ORIGINS,
   TM_ENTRY_PROVIDERS,
-  TM_ENTRY_REVIEW_STATUSES,
   TM_ENTRY_SORT_DIRS,
   TM_ENTRY_SORTS,
   type TmEntryFilterChip,
@@ -128,6 +134,27 @@ function formatChipLabel(intl: ReturnType<typeof useIntl>, chip: TmEntryFilterCh
   }
 }
 
+type ReviewView = "all" | TmEntryReviewStatus;
+
+const REVIEW_VIEWS: ReviewView[] = ["all", "approved", "pending", "rejected"];
+
+function reviewViewLabel(
+  intl: ReturnType<typeof useIntl>,
+  view: ReviewView,
+  counts: { pending: number; rejected: number },
+): string {
+  switch (view) {
+    case "all":
+      return intl.formatMessage(messages.reviewTabAll);
+    case "approved":
+      return intl.formatMessage(messages.reviewTabApproved);
+    case "pending":
+      return intl.formatMessage(messages.reviewTabDrafts, { count: counts.pending });
+    case "rejected":
+      return intl.formatMessage(messages.reviewTabRejected, { count: counts.rejected });
+  }
+}
+
 function commitUuidFilter(value: string, onCommit: (next: string | undefined) => void): void {
   const trimmed = value.trim();
   if (!trimmed) {
@@ -146,8 +173,7 @@ export function TmEntryListToolbar({
   onSearchDraftChange,
   onStateChange,
   onClearFilters,
-  leading,
-  actions,
+  reviewCounts,
 }: {
   state: TmEntryListUrlState;
   searchDraft: string;
@@ -155,16 +181,19 @@ export function TmEntryListToolbar({
   onSearchDraftChange: (value: string) => void;
   onStateChange: (patch: Partial<TmEntryListUrlState>) => void;
   onClearFilters: () => void;
-  /** Shown before the search field, such as the review tabs. */
-  leading?: ReactNode;
-  actions?: ReactNode;
+  /** Draft and rejected counts for the review views. */
+  reviewCounts: { pending: number; rejected: number };
 }) {
   const intl = useIntl();
-  // The review tabs already show Draft and Rejected, so only Approved gets a chip.
-  const chips = getActiveTmEntryFilterChips(state).filter(
-    (chip) => chip.key !== "reviewStatus" || chip.value === "approved",
-  );
+  const [searchOpen, setSearchOpen] = useState(false);
+  // The review views show the review state, so it gets no chip.
+  const chips = getActiveTmEntryFilterChips(state).filter((chip) => chip.key !== "reviewStatus");
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
+  const searchVisible = searchOpen || searchDraft !== "";
+  const activeView: ReviewView = state.reviewStatus ?? "all";
+  const searchLabel = intl.formatMessage(messages.searchLabel);
+  const filterLabel = intl.formatMessage(messages.filterButton);
+  const displayLabel = intl.formatMessage(messages.displayButton);
   const advancedFiltersActive = Boolean(
     state.origin ||
     state.provider ||
@@ -194,276 +223,338 @@ export function TmEntryListToolbar({
   }));
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {leading}
-        <Input
-          value={searchDraft}
-          onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          className="h-9 min-w-[12rem] flex-1 md:max-w-md"
-          aria-label={intl.formatMessage(messages.searchLabel)}
-        />
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="radiogroup"
+          aria-label={intl.formatMessage(messages.reviewTabsLabel)}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {REVIEW_VIEWS.map((view) => {
+            const on = activeView === view;
+            return (
+              <Button
+                key={view}
+                type="button"
+                variant="pill"
+                size="compact"
+                role="radio"
+                aria-checked={on}
+                data-pressed={on ? "" : undefined}
+                onClick={() => {
+                  if (!on) onStateChange({ reviewStatus: view === "all" ? undefined : view });
+                }}
+                className="text-sm"
+              >
+                {reviewViewLabel(intl, view, reviewCounts)}
+              </Button>
+            );
+          })}
+        </div>
 
-        <Popover>
-          <PopoverTrigger
-            render={<Button type="button" variant="outline" size="sm" className="gap-1.5" />}
-          >
-            <FunnelIcon className="size-3.5" />
-            {filterChipCount > 0 ? (
-              <FormattedMessage
-                {...messages.filterButtonWithCount}
-                values={{ count: filterChipCount }}
-              />
-            ) : (
-              <FormattedMessage {...messages.filterButton} />
-            )}
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-[22rem] gap-3 p-3 sm:w-[28rem]">
-            <PopoverHeader className="px-1">
-              <PopoverTitle className="text-sm font-medium">
-                <FormattedMessage {...messages.filterPopoverTitle} />
-              </PopoverTitle>
-            </PopoverHeader>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <WorkspaceFilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
-                <IssueLocalePicker
-                  value={state.sourceLocale}
-                  locales={localeOptions}
-                  allowClear
-                  onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
-                  aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
-                  triggerClassName={workspaceFilterTriggerClassName}
-                />
-              </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
-                <IssueLocalePicker
-                  value={state.targetLocale}
-                  locales={localeOptions}
-                  allowClear
-                  onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
-                  aria-label={intl.formatMessage(messages.targetLocaleLabel)}
-                  triggerClassName={workspaceFilterTriggerClassName}
-                />
-              </WorkspaceFilterField>
-              <WorkspaceFilterField label={intl.formatMessage(messages.reviewStatusLabel)}>
+        <div className="ms-auto flex items-center gap-1.5">
+          {searchVisible ? (
+            <Input
+              autoFocus={searchOpen && searchDraft === ""}
+              value={searchDraft}
+              onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
+              onBlur={() => {
+                if (searchDraft === "") setSearchOpen(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  onSearchDraftChange("");
+                  setSearchOpen(false);
+                }
+              }}
+              placeholder={intl.formatMessage(messages.searchPlaceholder)}
+              aria-label={searchLabel}
+              className="h-7 w-56 rounded-full text-sm md:w-72"
+            />
+          ) : (
+            <ToolbarTool label={searchLabel}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={TOOLBAR_TOOL_CLASS}
+                aria-label={searchLabel}
+                onClick={() => setSearchOpen(true)}
+              >
+                <MagnifyingGlassIcon />
+              </Button>
+            </ToolbarTool>
+          )}
+
+          <Popover>
+            <ToolbarTool label={filterLabel}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className={cn(
+                      TOOLBAR_TOOL_CLASS,
+                      "relative",
+                      filterChipCount > 0 && "text-foreground",
+                    )}
+                    aria-label={filterLabel}
+                  />
+                }
+              >
+                <FunnelSimpleIcon />
+                {filterChipCount > 0 ? (
+                  <span
+                    aria-hidden
+                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
+                  />
+                ) : null}
+              </PopoverTrigger>
+            </ToolbarTool>
+            <PopoverContent align="end" className="w-[22rem] gap-3 p-3 sm:w-[28rem]">
+              <PopoverHeader className="px-1">
+                <PopoverTitle className="text-sm font-medium">
+                  <FormattedMessage {...messages.filterPopoverTitle} />
+                </PopoverTitle>
+              </PopoverHeader>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <WorkspaceFilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
+                  <IssueLocalePicker
+                    value={state.sourceLocale}
+                    locales={localeOptions}
+                    allowClear
+                    onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
+                    aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
+                    triggerClassName={workspaceFilterTriggerClassName}
+                  />
+                </WorkspaceFilterField>
+                <WorkspaceFilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
+                  <IssueLocalePicker
+                    value={state.targetLocale}
+                    locales={localeOptions}
+                    allowClear
+                    onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
+                    aria-label={intl.formatMessage(messages.targetLocaleLabel)}
+                    triggerClassName={workspaceFilterTriggerClassName}
+                  />
+                </WorkspaceFilterField>
+                <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
+                  <CollapsibleTrigger
+                    render={
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="w-full justify-between"
+                      />
+                    }
+                  >
+                    <FormattedMessage {...messages.moreFilters} />
+                    <CaretDownIcon className="size-4" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="grid gap-3 pt-3 sm:grid-cols-2">
+                    <WorkspaceFilterField label={intl.formatMessage(messages.originLabel)}>
+                      <Select
+                        value={state.origin ?? "all"}
+                        onValueChange={(value) =>
+                          onStateChange({
+                            origin: value && value !== "all" ? value : undefined,
+                          })
+                        }
+                      >
+                        <SelectTrigger className={workspaceFilterTriggerClassName}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
+                            <FormattedMessage {...messages.anyValue} />
+                          </SelectItem>
+                          {TM_ENTRY_ORIGINS.map((origin) => (
+                            <SelectItem
+                              key={origin}
+                              value={origin}
+                              label={originLabel(intl, origin)}
+                            >
+                              {originLabel(intl, origin)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </WorkspaceFilterField>
+                    <WorkspaceFilterField label={intl.formatMessage(messages.providerLabel)}>
+                      <Select
+                        value={state.provider ?? "all"}
+                        onValueChange={(value) =>
+                          onStateChange({
+                            provider: value && value !== "all" ? value : undefined,
+                          })
+                        }
+                      >
+                        <SelectTrigger className={workspaceFilterTriggerClassName}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
+                            <FormattedMessage {...messages.anyValue} />
+                          </SelectItem>
+                          {TM_ENTRY_PROVIDERS.map((provider) => (
+                            <SelectItem key={provider} value={provider} label={provider}>
+                              {provider}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </WorkspaceFilterField>
+                    <WorkspaceFilterField label={intl.formatMessage(messages.creatorLabel)}>
+                      <Input
+                        value={creatorDraft}
+                        onChange={(event) => setCreatorDraft(event.currentTarget.value)}
+                        onBlur={() =>
+                          commitUuidFilter(creatorDraft, (createdByUserId) =>
+                            onStateChange({ createdByUserId }),
+                          )
+                        }
+                        placeholder={intl.formatMessage(messages.creatorPlaceholder)}
+                        aria-label={intl.formatMessage(messages.creatorLabel)}
+                        className="h-9"
+                      />
+                    </WorkspaceFilterField>
+                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
+                      <Input
+                        type="date"
+                        value={state.modifiedFrom ?? ""}
+                        onChange={(event) =>
+                          onStateChange({
+                            modifiedFrom: event.currentTarget.value || undefined,
+                          })
+                        }
+                        aria-label={intl.formatMessage(messages.modifiedFromLabel)}
+                        className="h-9"
+                      />
+                    </WorkspaceFilterField>
+                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
+                      <Input
+                        type="date"
+                        value={state.modifiedTo ?? ""}
+                        onChange={(event) =>
+                          onStateChange({
+                            modifiedTo: event.currentTarget.value || undefined,
+                          })
+                        }
+                        aria-label={intl.formatMessage(messages.modifiedToLabel)}
+                        className="h-9"
+                      />
+                    </WorkspaceFilterField>
+                    <WorkspaceFilterField
+                      className="sm:col-span-2"
+                      label={intl.formatMessage(messages.importBatchLabel)}
+                    >
+                      <Input
+                        value={importBatchDraft}
+                        onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
+                        onBlur={() =>
+                          commitUuidFilter(importBatchDraft, (importBatchId) =>
+                            onStateChange({ importBatchId }),
+                          )
+                        }
+                        placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
+                        aria-label={intl.formatMessage(messages.importBatchLabel)}
+                        className="h-9"
+                      />
+                    </WorkspaceFilterField>
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <ToolbarTool label={displayLabel}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className={TOOLBAR_TOOL_CLASS}
+                    aria-label={displayLabel}
+                  />
+                }
+              >
+                <SlidersHorizontalIcon />
+              </PopoverTrigger>
+            </ToolbarTool>
+            <PopoverContent align="end" className="w-84 gap-3">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="flex-1 text-muted-foreground">
+                  <FormattedMessage {...messages.sortByLabel} />
+                </span>
                 <Select
-                  value={state.reviewStatus ?? "all"}
+                  value={state.sort}
+                  items={sortOptions}
                   onValueChange={(value) =>
-                    onStateChange({
-                      reviewStatus:
-                        value && value !== "all" ? (value as TmEntryReviewStatus) : undefined,
-                    })
+                    onStateChange({ sort: (value ?? "created_at") as TmEntrySort })
                   }
                 >
-                  <SelectTrigger className={workspaceFilterTriggerClassName}>
+                  <SelectTrigger
+                    size="sm"
+                    className="w-32"
+                    aria-label={intl.formatMessage(messages.sortByLabel)}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                      <FormattedMessage {...messages.anyValue} />
-                    </SelectItem>
-                    {TM_ENTRY_REVIEW_STATUSES.map((status) => (
-                      <SelectItem
-                        key={status}
-                        value={status}
-                        label={reviewStatusLabel(intl, status)}
-                      >
-                        {reviewStatusLabel(intl, status)}
+                    {sortOptions.map((item) => (
+                      <SelectItem key={item.value} value={item.value} label={item.label}>
+                        {item.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </WorkspaceFilterField>
-              <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
-                <CollapsibleTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="w-full justify-between"
-                    />
+                <Select
+                  value={state.sortDir}
+                  items={sortDirOptions}
+                  onValueChange={(value) =>
+                    onStateChange({ sortDir: (value ?? "desc") as TmEntrySortDir })
                   }
                 >
-                  <FormattedMessage {...messages.moreFilters} />
-                  <CaretDownIcon className="size-4" />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="grid gap-3 pt-3 sm:grid-cols-2">
-                  <WorkspaceFilterField label={intl.formatMessage(messages.originLabel)}>
-                    <Select
-                      value={state.origin ?? "all"}
-                      onValueChange={(value) =>
-                        onStateChange({
-                          origin: value && value !== "all" ? value : undefined,
-                        })
-                      }
-                    >
-                      <SelectTrigger className={workspaceFilterTriggerClassName}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                          <FormattedMessage {...messages.anyValue} />
-                        </SelectItem>
-                        {TM_ENTRY_ORIGINS.map((origin) => (
-                          <SelectItem key={origin} value={origin} label={originLabel(intl, origin)}>
-                            {originLabel(intl, origin)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </WorkspaceFilterField>
-                  <WorkspaceFilterField label={intl.formatMessage(messages.providerLabel)}>
-                    <Select
-                      value={state.provider ?? "all"}
-                      onValueChange={(value) =>
-                        onStateChange({
-                          provider: value && value !== "all" ? value : undefined,
-                        })
-                      }
-                    >
-                      <SelectTrigger className={workspaceFilterTriggerClassName}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                          <FormattedMessage {...messages.anyValue} />
-                        </SelectItem>
-                        {TM_ENTRY_PROVIDERS.map((provider) => (
-                          <SelectItem key={provider} value={provider} label={provider}>
-                            {provider}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </WorkspaceFilterField>
-                  <WorkspaceFilterField label={intl.formatMessage(messages.creatorLabel)}>
-                    <Input
-                      value={creatorDraft}
-                      onChange={(event) => setCreatorDraft(event.currentTarget.value)}
-                      onBlur={() =>
-                        commitUuidFilter(creatorDraft, (createdByUserId) =>
-                          onStateChange({ createdByUserId }),
-                        )
-                      }
-                      placeholder={intl.formatMessage(messages.creatorPlaceholder)}
-                      aria-label={intl.formatMessage(messages.creatorLabel)}
-                      className="h-9"
-                    />
-                  </WorkspaceFilterField>
-                  <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
-                    <Input
-                      type="date"
-                      value={state.modifiedFrom ?? ""}
-                      onChange={(event) =>
-                        onStateChange({
-                          modifiedFrom: event.currentTarget.value || undefined,
-                        })
-                      }
-                      aria-label={intl.formatMessage(messages.modifiedFromLabel)}
-                      className="h-9"
-                    />
-                  </WorkspaceFilterField>
-                  <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
-                    <Input
-                      type="date"
-                      value={state.modifiedTo ?? ""}
-                      onChange={(event) =>
-                        onStateChange({
-                          modifiedTo: event.currentTarget.value || undefined,
-                        })
-                      }
-                      aria-label={intl.formatMessage(messages.modifiedToLabel)}
-                      className="h-9"
-                    />
-                  </WorkspaceFilterField>
-                  <WorkspaceFilterField
-                    className="sm:col-span-2"
-                    label={intl.formatMessage(messages.importBatchLabel)}
+                  <SelectTrigger
+                    size="sm"
+                    className="w-32"
+                    aria-label={intl.formatMessage(messages.orderLabel)}
                   >
-                    <Input
-                      value={importBatchDraft}
-                      onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
-                      onBlur={() =>
-                        commitUuidFilter(importBatchDraft, (importBatchId) =>
-                          onStateChange({ importBatchId }),
-                        )
-                      }
-                      placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
-                      aria-label={intl.formatMessage(messages.importBatchLabel)}
-                      className="h-9"
-                    />
-                  </WorkspaceFilterField>
-                </CollapsibleContent>
-              </Collapsible>
-            </div>
-          </PopoverContent>
-        </Popover>
-
-        <div className="flex items-center gap-1.5">
-          <Select
-            value={state.sort}
-            items={sortOptions}
-            onValueChange={(value) =>
-              onStateChange({ sort: (value ?? "created_at") as TmEntrySort })
-            }
-          >
-            <SelectTrigger
-              size="sm"
-              className="h-8 w-[8.5rem]"
-              aria-label={intl.formatMessage(messages.sortByLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortOptions.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={state.sortDir}
-            items={sortDirOptions}
-            onValueChange={(value) =>
-              onStateChange({ sortDir: (value ?? "desc") as TmEntrySortDir })
-            }
-          >
-            <SelectTrigger
-              size="sm"
-              className="h-8 w-[8.5rem]"
-              aria-label={intl.formatMessage(messages.orderLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortDirOptions.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sortDirOptions.map((item) => (
+                      <SelectItem key={item.value} value={item.value} label={item.label}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
-
-        {actions ? (
-          <div className="flex flex-wrap items-center gap-2 sm:ms-auto">{actions}</div>
-        ) : null}
       </div>
 
       {chips.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {chips.map((chip) => {
             const label = formatChipLabel(intl, chip);
             return (
-              <Badge key={chip.key} variant="secondary" className="gap-1 rounded-full pe-1">
-                <span>{label}</span>
+              <span
+                key={chip.key}
+                className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-foreground"
+              >
+                <span className="truncate">{label}</span>
                 <Button
-                  variant="ghost"
+                  type="button"
+                  variant="quiet"
                   size="icon-xs"
-                  className="size-4.5 rounded-full"
+                  className="size-5 rounded hover:bg-background/60"
                   aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
                   onClick={() => {
                     if (chip.key === "search") {
@@ -474,17 +565,17 @@ export function TmEntryListToolbar({
                     });
                   }}
                 >
-                  <XIcon className="size-3.5" />
+                  <XIcon aria-hidden className="size-3" />
                 </Button>
-              </Badge>
+              </span>
             );
           })}
           <Button
             type="button"
             variant="link"
-            size="sm"
-            className="h-auto px-1"
+            size="xs"
             onClick={onClearFilters}
+            className="ms-auto text-muted-foreground hover:text-foreground"
           >
             <FormattedMessage {...messages.clearFilters} />
           </Button>

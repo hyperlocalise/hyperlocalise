@@ -113,7 +113,7 @@ func TestStoredFileServiceDownloadURL(t *testing.T) {
 		objects, err := objectstore.AddLocation(nil, storedFileProviderVercelBlob, signingMemoryStore{memory.New()}, storedFileProviderVercelBlob)
 		require.NoError(t, err)
 		link, err := (&storedFileService{objects: objects}).DownloadURL(t.Context(), storedFileRecord{
-			StorageProvider: storedFileProviderVercelBlob, StorageKey: "a.json", StorageURL: "https://store.blob.vercel-storage.com/a.json",
+			StorageProvider: storedFileProviderVercelBlob, StorageKey: "a.json", StorageURL: "https://store.blob.vercel-storage.com/a.json", //nolint:staticcheck // checks the deprecated Blob URL fields
 		}, 0)
 		require.NoError(t, err)
 		require.Equal(t, "https://s3.example/get/a.json", link.URL)
@@ -123,14 +123,14 @@ func TestStoredFileServiceDownloadURL(t *testing.T) {
 	t.Run("Blob rows keep their stored URL when Blob cannot be signed", func(t *testing.T) {
 		download := "https://store.blob.vercel-storage.com/a.json?download=1"
 		link, err := service.DownloadURL(t.Context(), storedFileRecord{
-			StorageProvider: storedFileProviderVercelBlob, StorageURL: "https://store.blob.vercel-storage.com/a.json", DownloadURL: &download,
+			StorageProvider: storedFileProviderVercelBlob, StorageURL: "https://store.blob.vercel-storage.com/a.json", DownloadURL: &download, //nolint:staticcheck // checks the deprecated Blob URL fields
 		}, 0)
 		require.NoError(t, err)
 		require.Equal(t, download, link.URL)
 		require.Nil(t, link.ExpiresAt)
 
 		link, err = service.DownloadURL(t.Context(), storedFileRecord{
-			StorageProvider: storedFileProviderVercelBlob, StorageURL: "https://store.blob.vercel-storage.com/a.json",
+			StorageProvider: storedFileProviderVercelBlob, StorageURL: "https://store.blob.vercel-storage.com/a.json", //nolint:staticcheck // checks the deprecated Blob URL fields
 		}, 0)
 		require.NoError(t, err)
 		require.Equal(t, "https://store.blob.vercel-storage.com/a.json", link.URL)
@@ -159,7 +159,7 @@ func TestStoredFileServiceLoad(t *testing.T) {
 	require.Equal(t, "org_1", record.OrganizationID)
 	require.Equal(t, "primary", record.StorageProvider)
 	require.Equal(t, "k", record.StorageKey)
-	require.Nil(t, record.DownloadURL)
+	require.Nil(t, record.DownloadURL) //nolint:staticcheck // checks the deprecated Blob URL fields
 	require.Equal(t, int64(4), record.ByteSize)
 
 	_, err = service.Load(t.Context(), "org_1", "file_missing")
@@ -184,7 +184,7 @@ func TestStoredFileServiceCreate(t *testing.T) {
 	require.Equal(t, "primary", record.StorageProvider)
 	require.True(t, strings.HasPrefix(record.StorageKey, "organizations/org_1/projects/proj_1/files/"+record.ID+"/"), record.StorageKey)
 	require.True(t, strings.HasSuffix(record.StorageKey, "/en_home_page.json"), record.StorageKey)
-	require.Equal(t, "object://primary/"+record.StorageKey, record.StorageURL)
+	require.Equal(t, "object://primary/"+record.StorageKey, record.StorageURL) //nolint:staticcheck // checks the deprecated Blob URL fields
 	require.Equal(t, "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", record.SHA256)
 	require.True(t, storageKeyPrefixPattern.MatchString(record.StorageKey))
 

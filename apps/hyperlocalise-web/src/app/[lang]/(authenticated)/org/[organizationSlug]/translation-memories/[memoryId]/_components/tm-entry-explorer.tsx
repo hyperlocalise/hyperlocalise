@@ -42,7 +42,6 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -87,15 +86,6 @@ import { useOptionalTranslationMemoryDetailStore } from "../store/translation-me
 
 // How many selected entries the delete dialog lists before summarising the rest.
 const DELETE_PREVIEW_LIMIT = 3;
-
-type ReviewTab = "all" | "pending" | "rejected";
-
-function reviewTabFor(state: TmEntryListUrlState): ReviewTab {
-  if (state.reviewStatus === "pending" || state.reviewStatus === "rejected") {
-    return state.reviewStatus;
-  }
-  return "all";
-}
 
 function reviewBadge(intl: IntlShape, status: MemoryEntryRecord["reviewStatus"]) {
   switch (status) {
@@ -506,32 +496,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         onSearchDraftChange={setSearchDraft}
         onStateChange={updateState}
         onClearFilters={clearFilters}
-        leading={
-          <ToggleGroup<ReviewTab>
-            size="sm"
-            value={[reviewTabFor(state)]}
-            aria-label={intl.formatMessage(messages.reviewTabsLabel)}
-            onValueChange={([tab]) => {
-              if (!tab) {
-                return;
-              }
-              updateState({ reviewStatus: tab === "all" ? undefined : tab });
-            }}
-          >
-            <ToggleGroupItem<ReviewTab> value="all">
-              <FormattedMessage {...messages.reviewTabAll} />
-            </ToggleGroupItem>
-            <ToggleGroupItem<ReviewTab> value="pending">
-              <FormattedMessage
-                {...messages.reviewTabDrafts}
-                values={{ count: pendingDraftCount }}
-              />
-            </ToggleGroupItem>
-            <ToggleGroupItem<ReviewTab> value="rejected">
-              <FormattedMessage {...messages.reviewTabRejected} values={{ count: rejectedCount }} />
-            </ToggleGroupItem>
-          </ToggleGroup>
-        }
+        reviewCounts={{ pending: pendingDraftCount, rejected: rejectedCount }}
       />
 
       {canSelectEntries && selectionCount > 0 ? (

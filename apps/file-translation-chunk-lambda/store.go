@@ -1,0 +1,384 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// chunkWork is what one chunk needs to be translated.
+type chunkWork struct {
+	JobID             string
+	ChunkID           string
+	Locale            string
+	Status            string
+	Prompt            promptctx.ChunkPrompt
+	RetryFeedback     []string
+	RunID             string
+	RunStatus         string
+	JobStatus         string
+	JobRunID          string
+	OrganizationID    string
+	Model             string
+	SourceLocale      string
+	SourceExtension   string
+	StrictTerminology bool
+	SentAtUnixMilli   int64
+}
+
+// pendingString is one string of a chunk that still needs an answer. A string with attempts was
+// sent back once with feedback; its next answer is final.
+type pendingString struct {
+	Key             string
+	SourceText      string
+	Attempts        int
+	GlossaryRetried bool
+}
+
+// segmentDecision is the new state of one string of the chunk.
+type segmentDecision struct {
+	Key    string
+	Status string
+	// Text is the model's answer, or the source text for a string held for people.
+	Text            string
+	FromSource      bool
+	GlossaryRetried bool
+	// Asked is how many times the model was asked for this string in this invocation.
+	Asked int
+}
+
+// chunkOutcome is what translating a chunk produced. Decisions are written whatever happens;
+// Final settles the chunk and fails every string still pending.
+type chunkOutcome struct {
+	JobID         string
+	ChunkID       string
+	Locale        string
+	RunID         string
+	Decisions     []segmentDecision
+	RetryFeedback []string
+	Final         bool
+	InputTokens   int
+	OutputTokens  int
+}
+
+// settleResult is what a settle wrote.
+type settleResult struct {
+	// Lease is false when the job no longer belongs to the message's run, or is not translating:
+	// nothing was written.
+	Lease           bool
+	Settled         bool
+	ChunkFailed     bool
+	ChunksSettled   int
+	ChunksTotal     int
+	ProgressEvents  int
+	FinishRequested bool
+	OrganizationID  string
+}
+
+type chunkStore interface {
+	LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error)
+	MarkReceived(ctx context.Context, chunkID string) error
+	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
+	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
+}
+
+type postgresStore struct {
+	pool *pgxpool.Pool
+}
+
+const loadChunkSQL = `
+select c.job_id, c.id::text, c.locale, c.status, c.prompt_input, c.retry_feedback,
+       r.workflow_run_id, r.status, coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
+       r.organization_id::text, r.model, r.source_locale, r.source_extension, r.strict_terminology,
+       coalesce((extract(epoch from c.sent_at) * 1000)::bigint, 0)
+from file_translation_chunks c
+join file_translation_runs r on r.job_id = c.job_id
+left join jobs j on j.id = c.job_id
+where c.id = $1::uuid`
+
+func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error) {
+	var (
+		work                   chunkWork
+		promptRaw, feedbackRaw []byte
+	)
+	err := s.pool.QueryRow(ctx, loadChunkSQL, chunkID).Scan(
+		&work.JobID, &work.ChunkID, &work.Locale, &work.Status, &promptRaw, &feedbackRaw,
+		&work.RunID, &work.RunStatus, &work.JobStatus, &work.JobRunID,
+		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology,
+		&work.SentAtUnixMilli,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return chunkWork{}, false, nil
+	}
+	if err != nil {
+		return chunkWork{}, false, fmt.Errorf("load chunk: %w", err)
+	}
+	if err := json.Unmarshal(promptRaw, &work.Prompt); err != nil {
+		return chunkWork{}, false, fmt.Errorf("read chunk prompt: %w", err)
+	}
+	if len(feedbackRaw) > 0 {
+		if err := json.Unmarshal(feedbackRaw, &work.RetryFeedback); err != nil {
+			return chunkWork{}, false, fmt.Errorf("read chunk feedback: %w", err)
+		}
+	}
+	return work, true, nil
+}
+
+func (s *postgresStore) MarkReceived(ctx context.Context, chunkID string) error {
+	return pipeline.MarkChunkReceived(ctx, s.pool, chunkID)
+}
+
+const pendingStringsSQL = `
+select s.key, st.source_text, s.attempts, s.glossary_retried
+from file_translation_segments s
+join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
+where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.status = 'pending'
+order by st.ordinal`
+
+func (s *postgresStore) PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error) {
+	rows, err := s.pool.Query(ctx, pendingStringsSQL, work.JobID, work.Locale, work.ChunkID)
+	if err != nil {
+		return nil, fmt.Errorf("load chunk strings: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (pendingString, error) {
+		var item pendingString
+		err := row.Scan(&item.Key, &item.SourceText, &item.Attempts, &item.GlossaryRetried)
+		return item, err
+	})
+}
+
+type decisionRow struct {
+	Key             string  `json:"key"`
+	Status          string  `json:"status"`
+	Text            *string `json:"text"`
+	FromSource      bool    `json:"from_source"`
+	GlossaryRetried bool    `json:"glossary_retried"`
+	Asked           int     `json:"asked"`
+}
+
+// Settle writes a chunk's decisions and, when the outcome is final, settles the chunk in one
+// transaction under the run's row lock: the counts it reads and the progress events it writes
+// are then in the order the chunks settled. The chunk that settles the job's last chunk asks for
+// the job to finish in the same transaction.
+func (s *postgresStore) Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error) {
+	var result settleResult
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var (
+			runID, runStatus, organizationID string
+			progressStep, stringCount        int
+			reportedRaw                      []byte
+			jobStatus, jobRunID              string
+		)
+		err := tx.QueryRow(ctx, `
+select r.workflow_run_id, r.status, r.organization_id::text,
+       r.progress_step, r.string_count, r.progress_reported,
+       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, '')
+from file_translation_runs r
+left join jobs j on j.id = r.job_id
+where r.job_id = $1
+for update of r`, outcome.JobID).Scan(
+			&runID, &runStatus, &organizationID, &progressStep, &stringCount, &reportedRaw,
+			&jobStatus, &jobRunID,
+		)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("lock run: %w", err)
+		}
+		if !pipeline.HoldsLease(runID, runStatus, jobStatus, jobRunID, outcome.RunID, pipeline.RunTranslating) {
+			return nil
+		}
+		result.Lease = true
+		result.OrganizationID = organizationID
+
+		if len(outcome.Decisions) > 0 {
+			rows := make([]decisionRow, 0, len(outcome.Decisions))
+			for _, decision := range outcome.Decisions {
+				row := decisionRow{
+					Key: decision.Key, Status: decision.Status, FromSource: decision.FromSource,
+					GlossaryRetried: decision.GlossaryRetried,
+				}
+				row.Asked = decision.Asked
+				if decision.Text != "" || decision.Status == "accepted" || decision.Status == "review" {
+					text := decision.Text
+					row.Text = &text
+				}
+				rows = append(rows, row)
+			}
+			payload, err := json.Marshal(rows)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `
+update file_translation_segments s
+set status = u.status,
+    text = coalesce(u.text, s.text),
+    origin = case when u.text is null then s.origin when u.from_source then 'source' else 'model' end,
+    glossary_retried = u.glossary_retried,
+    attempts = s.attempts + u.asked,
+    updated_at = now()
+from jsonb_to_recordset($4::jsonb)
+  as u(key text, status text, text text, from_source boolean, glossary_retried boolean, asked int)
+where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.key = u.key and s.status = 'pending'`,
+				outcome.JobID, outcome.Locale, outcome.ChunkID, payload); err != nil {
+				return fmt.Errorf("write answers: %w", err)
+			}
+		}
+		if outcome.RetryFeedback != nil {
+			feedback, err := json.Marshal(outcome.RetryFeedback)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `update file_translation_chunks set retry_feedback = $2::jsonb where id = $1::uuid`,
+				outcome.ChunkID, feedback); err != nil {
+				return fmt.Errorf("save retry feedback: %w", err)
+			}
+		}
+		if _, err := tx.Exec(ctx, `
+update file_translation_chunks
+set input_tokens = input_tokens + $2, output_tokens = output_tokens + $3
+where id = $1::uuid`, outcome.ChunkID, outcome.InputTokens, outcome.OutputTokens); err != nil {
+			return fmt.Errorf("count chunk tokens: %w", err)
+		}
+		if !outcome.Final {
+			return nil
+		}
+
+		// Whatever is still pending on the last try fails: the model never answered it.
+		if _, err := tx.Exec(ctx, `
+update file_translation_segments
+set status = 'failed', updated_at = now()
+where job_id = $1 and locale = $2 and chunk_id = $3::uuid and status = 'pending'`,
+			outcome.JobID, outcome.Locale, outcome.ChunkID); err != nil {
+			return fmt.Errorf("fail unanswered strings: %w", err)
+		}
+
+		var translatedCount, failedCount int
+		if err := tx.QueryRow(ctx, `
+select count(*) filter (where status in ('accepted', 'review', 'held')), count(*) filter (where status = 'failed')
+from file_translation_segments
+where job_id = $1 and locale = $2 and chunk_id = $3::uuid`,
+			outcome.JobID, outcome.Locale, outcome.ChunkID).Scan(&translatedCount, &failedCount); err != nil {
+			return fmt.Errorf("count chunk outcome: %w", err)
+		}
+		chunkStatus := "done"
+		if translatedCount == 0 && failedCount > 0 {
+			chunkStatus = "failed"
+		}
+		tag, err := tx.Exec(ctx, `
+update file_translation_chunks
+set status = $2, translated_count = $3, failed_count = $4, completed_at = now()
+where id = $1::uuid and status = 'queued'`,
+			outcome.ChunkID, chunkStatus, translatedCount, failedCount)
+		if err != nil {
+			return fmt.Errorf("settle chunk: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			// Another delivery settled it first: count nothing twice.
+			return nil
+		}
+		result.Settled = true
+		result.ChunkFailed = chunkStatus == "failed"
+
+		failedIncrement := 0
+		if result.ChunkFailed {
+			failedIncrement = 1
+		}
+		if err := tx.QueryRow(ctx, `
+update file_translation_runs
+set chunks_settled = chunks_settled + 1, chunks_failed = chunks_failed + $2,
+    last_progress_at = now(), updated_at = now()
+where job_id = $1
+returning chunks_settled, chunks_total`, outcome.JobID, failedIncrement).Scan(&result.ChunksSettled, &result.ChunksTotal); err != nil {
+			return fmt.Errorf("count settled chunk: %w", err)
+		}
+
+		events, err := writeLocaleProgress(ctx, tx, progressInput{
+			JobID:          outcome.JobID,
+			OrganizationID: organizationID,
+			RunID:          runID,
+			Locale:         outcome.Locale,
+			StringCount:    stringCount,
+			ProgressStep:   progressStep,
+			ReportedRaw:    reportedRaw,
+		})
+		if err != nil {
+			return err
+		}
+		result.ProgressEvents = events
+
+		if result.ChunksSettled >= result.ChunksTotal {
+			requested, err := pipeline.RequestFinish(ctx, tx, outcome.JobID, runID)
+			if err != nil {
+				return err
+			}
+			result.FinishRequested = requested
+		}
+		return nil
+	})
+	return result, err
+}
+
+type progressInput struct {
+	JobID          string
+	OrganizationID string
+	RunID          string
+	Locale         string
+	StringCount    int
+	ProgressStep   int
+	ReportedRaw    []byte
+}
+
+// writeLocaleProgress records a locale_progress event when the locale's settled count has moved
+// at least one progress step since the last one, or reached every string. The caller holds the
+// run's row lock, so counts never go backwards between events.
+func writeLocaleProgress(ctx context.Context, tx pgx.Tx, input progressInput) (int, error) {
+	var settled int
+	if err := tx.QueryRow(ctx, `
+select count(*) from file_translation_segments
+where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'review', 'held')`,
+		input.JobID, input.Locale).Scan(&settled); err != nil {
+		return 0, fmt.Errorf("count locale progress: %w", err)
+	}
+	reported := map[string]int{}
+	if len(input.ReportedRaw) > 0 {
+		_ = json.Unmarshal(input.ReportedRaw, &reported)
+	}
+	if !shouldReportProgress(settled, reported[input.Locale], input.ProgressStep, input.StringCount) {
+		return 0, nil
+	}
+	payload, err := json.Marshal(map[string]int{"translatedCount": settled, "totalCount": input.StringCount})
+	if err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `
+insert into job_events (job_id, organization_id, workflow_run_id, type, locale, payload)
+values ($1, $2::uuid, $3, 'locale_progress', $4, $5::jsonb)`,
+		input.JobID, input.OrganizationID, input.RunID, input.Locale, payload); err != nil {
+		return 0, fmt.Errorf("record locale progress: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+update file_translation_runs
+set progress_reported = progress_reported || jsonb_build_object($2::text, $3::int)
+where job_id = $1`, input.JobID, input.Locale, settled); err != nil {
+		return 0, fmt.Errorf("remember locale progress: %w", err)
+	}
+	return 1, nil
+}
+
+func shouldReportProgress(settled, lastReported, step, total int) bool {
+	if settled <= lastReported {
+		return false
+	}
+	if step < 1 {
+		step = 1
+	}
+	return settled == total || settled-lastReported >= step
+}

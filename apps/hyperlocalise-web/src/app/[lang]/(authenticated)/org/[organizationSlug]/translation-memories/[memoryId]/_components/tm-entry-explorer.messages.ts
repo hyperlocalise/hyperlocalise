@@ -185,6 +185,16 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "iegB0PoeA5",
     description: "Button that opens translation memory clean-up actions",
   },
+  reviewTabApproved: {
+    defaultMessage: "Approved",
+    id: "aXHtAAiYW+",
+    description: "View that shows approved translation memory entries",
+  },
+  displayButton: {
+    defaultMessage: "Display",
+    id: "M4Yd1/Z8j1",
+    description: "Icon button that opens the sort options for translation memory entries",
+  },
   cleanupDrafts: {
     defaultMessage: "Review drafts ({count})",
     id: "jMpcxY8WMu",

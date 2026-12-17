@@ -66,6 +66,7 @@ async function resolveIdentityOrganizationAndUser(identity: EmulatorIdentity) {
 export async function provisionNativeProjectFixture(
   identity: EmulatorIdentity,
   namePrefix = "E2E Project",
+  locales: { sourceLocale?: string; targetLocales?: string[] } = {},
 ): Promise<NativeProjectFixture> {
   const { organization, user } = await resolveIdentityOrganizationAndUser(identity);
   const team = await ensureDefaultWorkspaceTeam(organization.id);
@@ -80,8 +81,8 @@ export async function provisionNativeProjectFixture(
     name: projectName,
     description: "",
     translationContext: "",
-    sourceLocale: "en-US",
-    targetLocales: ["fr-FR"],
+    sourceLocale: locales.sourceLocale ?? "en-US",
+    targetLocales: locales.targetLocales ?? ["fr-FR"],
   });
 
   return {

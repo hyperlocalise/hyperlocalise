@@ -136,7 +136,7 @@ export { MemoryScoreCache };
  */
 export async function scoreAgainstMemory(
   input: MemoryScope & { sourceTexts: string[] },
-  options: { sliceEntries?: number; cache?: MemoryScoreCache } = {},
+  options: { sliceEntries?: number; cache?: MemoryScoreCache; signal?: AbortSignal } = {},
 ): Promise<Map<string, number>> {
   const allTexts = [...new Set(input.sourceTexts)];
   const scores = new Map(allTexts.map((text) => [text, 0]));
@@ -173,9 +173,10 @@ export function rememberMemoryScores(
 export async function prepareMemoryScores(
   input: { projectId: string; sourceLocale: string; targetLocale: string; sourceTexts: string[] },
   cache: MemoryScoreCache,
+  signal?: AbortSignal,
 ) {
   const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
-  await scoreAgainstMemory({ ...input, memoryIds }, { cache });
+  await scoreAgainstMemory({ ...input, memoryIds }, { cache, signal });
 }
 
 type AnalysisInput = {
@@ -244,10 +245,7 @@ async function inContextMemoryUnits(input: {
 /** Options for a caller that must know when a write fails: `strict` throws instead of logging. */
 type StrictWriteOptions = { strict?: boolean };
 
-export async function captureAnalysis(
-  input: AnalysisInput,
-  options: { memoryCache?: MemoryScoreCache } = {},
-) {
+export async function captureAnalysis(input: AnalysisInput, options: MemoryOptions = {}) {
   try {
     await writeReportingAnalysis(input, options);
   } catch (error) {

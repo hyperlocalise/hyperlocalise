@@ -1,0 +1,721 @@
+{
+  "checks": [
+    {
+      "input": {
+        "locale": "de-DE",
+        "sourceText": "Your cart",
+        "translatedText": "Ihr Warenkorb",
+        "glossaryRetried": false,
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": false
+      },
+      "expected": {
+        "outcome": "accept",
+        "glossaryFailed": false,
+        "feedback": []
+      }
+    },
+    {
+      "input": {
+        "locale": "de-DE",
+        "sourceText": "Your cart",
+        "translatedText": "Ihr Einkaufswagen",
+        "glossaryRetried": false,
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": false
+      },
+      "expected": {
+        "outcome": "retry",
+        "glossaryFailed": true,
+        "feedback": [
+          "Do not use \"Einkaufswagen\" for \"cart\".",
+          "Use \"Warenkorb\" for \"cart\"."
+        ]
+      }
+    },
+    {
+      "input": {
+        "locale": "de-DE",
+        "sourceText": "Your cart",
+        "translatedText": "Ihr Einkaufswagen",
+        "glossaryRetried": true,
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": false
+      },
+      "expected": {
+        "outcome": "review",
+        "glossaryFailed": true,
+        "feedback": []
+      }
+    },
+    {
+      "input": {
+        "locale": "de-DE",
+        "sourceText": "Your cart",
+        "translatedText": "Ihr Einkaufswagen",
+        "glossaryRetried": true,
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": true
+      },
+      "expected": {
+        "outcome": "hold",
+        "glossaryFailed": true,
+        "feedback": []
+      }
+    },
+    {
+      "input": {
+        "locale": "de-DE",
+        "sourceText": "Your cart %n%",
+        "translatedText": "Ihr Warenkorb",
+        "glossaryRetried": true,
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": true
+      },
+      "expected": {
+        "outcome": "retry",
+        "glossaryFailed": true,
+        "feedback": [
+          "Placeholders: keep these placeholders exactly as written: %n%."
+        ]
+      }
+    },
+    {
+      "input": {
+        "locale": "de-DE",
+        "sourceText": "Your cart %n%",
+        "translatedText": "Ihr Einkaufswagen",
+        "glossaryRetried": false,
+        "approvedText": "Ihr Einkaufswagen",
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": false
+      },
+      "expected": {
+        "outcome": "retry",
+        "glossaryFailed": true,
+        "feedback": [
+          "Do not use \"Einkaufswagen\" for \"cart\".",
+          "Use \"Warenkorb\" for \"cart\"."
+        ]
+      }
+    },
+    {
+      "input": {
+        "locale": "fr-CA",
+        "sourceText": "Get a refund %n%",
+        "translatedText": "Obtenir %m%",
+        "glossaryRetried": false,
+        "glossaryTerms": [
+          {
+            "sourceTerm": "checkout",
+            "targetTerm": "Kasse",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "Shop page"
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Einkaufswagen",
+            "targetLocale": "de-DE",
+            "forbidden": true,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "cart",
+            "targetTerm": "Warenkorb",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": "",
+            "acceptedTargetTerms": [
+              "Korb"
+            ]
+          },
+          {
+            "sourceTerm": "Booking",
+            "targetTerm": "Buchung",
+            "targetLocale": "de",
+            "forbidden": false,
+            "caseSensitive": true,
+            "description": ""
+          },
+          {
+            "sourceTerm": "refund",
+            "targetTerm": "remboursement",
+            "targetLocale": "fr",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "account",
+            "targetTerm": "compte",
+            "targetLocale": "fr-FR",
+            "forbidden": null,
+            "caseSensitive": false,
+            "description": ""
+          },
+          {
+            "sourceTerm": "art",
+            "targetTerm": "Kunst",
+            "targetLocale": "de-DE",
+            "forbidden": false,
+            "caseSensitive": false,
+            "description": ""
+          }
+        ],
+        "placeholderPatterns": [
+          "⟦[A-Z]+\\d*⟧",
+          "%\\w+%",
+          "(?<=x)bad",
+          ""
+        ],
+        "strictTerminology": false
+      },
+      "expected": {
+        "outcome": "retry",
+        "glossaryFailed": true,
+        "feedback": [
+          "Use \"remboursement\" for \"refund\".",
+          "Placeholders: keep these placeholders exactly as written: %n%; do not add placeholders the source does not have: %m%."
+        ]
+      }
+    }
+  ],
+  "batch": {
+    "rows": [
+      {
+        "locale": "de-DE",
+        "key": "a",
+        "sourceText": "Your cart",
+        "text": "Ihr Einkaufswagen",
+        "glossaryRetried": false
+      },
+      {
+        "locale": "de-DE",
+        "key": "b",
+        "sourceText": "Your cart",
+        "text": "Ihr Warenkorb",
+        "glossaryRetried": true
+      },
+      {
+        "locale": "de-DE",
+        "key": "c",
+        "sourceText": "Your cart",
+        "text": "Ihr Einkaufswagen",
+        "glossaryRetried": true
+      },
+      {
+        "locale": "fr-FR",
+        "key": "d",
+        "sourceText": "Refund %n%",
+        "text": "Remboursement",
+        "glossaryRetried": false
+      },
+      {
+        "locale": "de-DE",
+        "key": "e",
+        "sourceText": "Your cart",
+        "text": "Ihr Einkaufswagen",
+        "glossaryRetried": false
+      }
+    ],
+    "cases": [
+      {
+        "finalRound": false,
+        "strictTerminology": false,
+        "expected": {
+          "outcomes": [
+            {
+              "locale": "de-DE",
+              "key": "a",
+              "status": "pending",
+              "glossaryRetried": true
+            },
+            {
+              "locale": "de-DE",
+              "key": "b",
+              "status": "accepted",
+              "glossaryRetried": true
+            },
+            {
+              "locale": "de-DE",
+              "key": "c",
+              "status": "review",
+              "glossaryRetried": true
+            },
+            {
+              "locale": "fr-FR",
+              "key": "d",
+              "status": "pending",
+              "glossaryRetried": false
+            },
+            {
+              "locale": "de-DE",
+              "key": "e",
+              "status": "pending",
+              "glossaryRetried": true
+            }
+          ],
+          "retryCount": 3,
+          "feedbackByLocale": {
+            "de-DE": [
+              "Do not use \"Einkaufswagen\" for \"cart\".",
+              "Use \"Warenkorb\" for \"cart\"."
+            ],
+            "fr-FR": [
+              "Placeholders: keep these placeholders exactly as written: %n%."
+            ]
+          }
+        }
+      },
+      {
+        "finalRound": true,
+        "strictTerminology": true,
+        "expected": {
+          "outcomes": [
+            {
+              "locale": "de-DE",
+              "key": "a",
+              "status": "failed",
+              "glossaryRetried": true
+            },
+            {
+              "locale": "de-DE",
+              "key": "b",
+              "status": "accepted",
+              "glossaryRetried": true
+            },
+            {
+              "locale": "de-DE",
+              "key": "c",
+              "status": "held",
+              "glossaryRetried": true,
+              "text": "Your cart"
+            },
+            {
+              "locale": "fr-FR",
+              "key": "d",
+              "status": "failed",
+              "glossaryRetried": false
+            },
+            {
+              "locale": "de-DE",
+              "key": "e",
+              "status": "failed",
+              "glossaryRetried": true
+            }
+          ],
+          "retryCount": 3,
+          "feedbackByLocale": {
+            "de-DE": [
+              "Do not use \"Einkaufswagen\" for \"cart\".",
+              "Use \"Warenkorb\" for \"cart\"."
+            ],
+            "fr-FR": [
+              "Placeholders: keep these placeholders exactly as written: %n%."
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

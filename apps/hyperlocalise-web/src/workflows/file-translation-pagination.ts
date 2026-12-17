@@ -10,7 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-export const FILE_TRANSLATION_MAX_TRANSLATIONS_PER_SESSION = 100;
+/**
+ * Translations one sandbox `hl run` asks for. Each page is a workflow step whose result the
+ * workflow replays, so fewer, larger pages keep its history small; 200 at four workers still ends
+ * well inside the sandbox command timeout.
+ */
+export const FILE_TRANSLATION_MAX_TRANSLATIONS_PER_SESSION = 200;
 export const FILE_TRANSLATION_MIN_PAGES = 2;
 export const FILE_TRANSLATION_TIME_PER_KEY_LOCALE_MS = 3_000;
 export const FILE_TRANSLATION_SANDBOX_OVERHEAD_MS = 2 * 60 * 1_000;

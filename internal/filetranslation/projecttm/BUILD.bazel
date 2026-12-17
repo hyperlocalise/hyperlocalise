@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "projecttm",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//internal/activitylog",
+        "//internal/i18n/memoryinterchange",
+        "//internal/i18n/segmentvalidate",
+        "//internal/memorymatch",
+        "//internal/nativeproject",
+        "//internal/projectmemory",
+        "//internal/synctag",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "projecttm_test",
+    srcs = glob(["*_test.go"]),
+    embed = [":projecttm"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "//internal/memorymatch",
+        "//internal/nativeproject",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

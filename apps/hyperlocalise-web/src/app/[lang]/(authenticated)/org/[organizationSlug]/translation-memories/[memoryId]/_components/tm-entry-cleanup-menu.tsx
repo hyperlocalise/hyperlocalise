@@ -17,13 +17,12 @@ import { EraserIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -33,11 +32,11 @@ import { useTmEntryListUrlState } from "./use-tm-entry-list-url-state";
 import type { TranslationMemoryDetailStore } from "../store/translation-memory-detail-store";
 
 /**
- * Clean up actions for a translation memory. Review drafts opens the Drafts tab;
+ * Clean up actions for a translation memory, as a submenu of the header's actions menu. Review drafts opens the Drafts tab;
  * the delete actions ask for confirmation in the entry list, then delete every
  * matching entry, not only the ones on screen.
  */
-export const TmEntryCleanupMenu = observer(function TmEntryCleanupMenu({
+export const TmEntryCleanupSubmenu = observer(function TmEntryCleanupSubmenu({
   organizationSlug,
   memoryId,
   store,
@@ -73,14 +72,12 @@ export const TmEntryCleanupMenu = observer(function TmEntryCleanupMenu({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button type="button" variant="outline" size="sm" className="gap-1.5" />}
-      >
-        <EraserIcon className="size-3.5" />
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <EraserIcon className="size-4" />
         <FormattedMessage {...messages.cleanupLabel} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-64">
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="min-w-64">
         <DropdownMenuItem
           disabled={pending === 0}
           onClick={() => updateState({ reviewStatus: "pending", sameAsSource: undefined })}
@@ -121,7 +118,7 @@ export const TmEntryCleanupMenu = observer(function TmEntryCleanupMenu({
             </DropdownMenuItem>
           </>
         ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 });

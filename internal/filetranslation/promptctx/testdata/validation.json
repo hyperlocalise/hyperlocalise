@@ -1,0 +1,376 @@
+[
+  {
+    "sourceText": "Your cart",
+    "translatedText": "Ihr Einkaufswagen",
+    "locale": "de-DE",
+    "localeTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "forbidden": true,
+        "reason": "contains_forbidden_term"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "forbidden": false,
+        "reason": "missing_preferred_term"
+      }
+    ],
+    "feedback": [
+      "Do not use \"Einkaufswagen\" for \"cart\".",
+      "Use \"Warenkorb\" for \"cart\"."
+    ]
+  },
+  {
+    "sourceText": "Your cart",
+    "translatedText": "Ihr Korb",
+    "locale": "de-DE",
+    "localeTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "Your cart",
+    "translatedText": "Ihr Warenkorb",
+    "locale": "de-DE",
+    "localeTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "Your carts",
+    "translatedText": "Ihre Wagen",
+    "locale": "de-DE",
+    "localeTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "forbidden": false,
+        "reason": "missing_preferred_term"
+      }
+    ],
+    "feedback": [
+      "Use \"Warenkorb\" for \"cart\"."
+    ]
+  },
+  {
+    "sourceText": "Go to checkout",
+    "translatedText": "Zur kasse",
+    "locale": "de-DE",
+    "localeTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "Start the booking",
+    "translatedText": "Starte die Buchung",
+    "locale": "de-AT",
+    "localeTerms": [
+      {
+        "sourceTerm": "Booking",
+        "targetTerm": "Buchung",
+        "targetLocale": "de",
+        "forbidden": false,
+        "caseSensitive": true,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "Start the Booking",
+    "translatedText": "Starte",
+    "locale": "de-AT",
+    "localeTerms": [
+      {
+        "sourceTerm": "Booking",
+        "targetTerm": "Buchung",
+        "targetLocale": "de",
+        "forbidden": false,
+        "caseSensitive": true,
+        "description": ""
+      }
+    ],
+    "expected": [
+      {
+        "sourceTerm": "Booking",
+        "targetTerm": "Buchung",
+        "forbidden": false,
+        "reason": "missing_preferred_term"
+      }
+    ],
+    "feedback": [
+      "Use \"Buchung\" for \"Booking\"."
+    ]
+  },
+  {
+    "sourceText": "Get a refund",
+    "translatedText": "Obtenir",
+    "locale": "fr_FR",
+    "localeTerms": [
+      {
+        "sourceTerm": "account",
+        "targetTerm": "compte",
+        "targetLocale": "fr-FR",
+        "forbidden": null,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "My account",
+    "translatedText": "Mon compte",
+    "locale": "fr-FR",
+    "localeTerms": [
+      {
+        "sourceTerm": "account",
+        "targetTerm": "compte",
+        "targetLocale": "fr-FR",
+        "forbidden": null,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "start",
+    "translatedText": "Start",
+    "locale": "de-DE",
+    "localeTerms": [
+      {
+        "sourceTerm": "checkout",
+        "targetTerm": "Kasse",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "Shop page"
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Einkaufswagen",
+        "targetLocale": "de-DE",
+        "forbidden": true,
+        "caseSensitive": false,
+        "description": ""
+      },
+      {
+        "sourceTerm": "cart",
+        "targetTerm": "Warenkorb",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": "",
+        "acceptedTargetTerms": [
+          "Korb"
+        ]
+      },
+      {
+        "sourceTerm": "art",
+        "targetTerm": "Kunst",
+        "targetLocale": "de-DE",
+        "forbidden": false,
+        "caseSensitive": false,
+        "description": ""
+      }
+    ],
+    "expected": [],
+    "feedback": []
+  },
+  {
+    "sourceText": "Your cart",
+    "translatedText": "x",
+    "locale": "it",
+    "localeTerms": [],
+    "expected": [],
+    "feedback": []
+  }
+]

@@ -1,0 +1,245 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// runState is a job's pipeline run with what finish needs of the job itself.
+type runState struct {
+	JobID          string
+	RunID          string
+	Status         string
+	OrganizationID string
+	Model          string
+	SourceLocale   string
+	Plan           pipeline.RunPlan
+	// The job as it is now. JobStatus is "" when the job is gone.
+	JobStatus    string
+	JobRunID     string
+	JobProjectID string
+	JobInput     jobInput
+}
+
+// jobInput is the part of the job's input_payload the plan does not carry.
+type jobInput struct {
+	SourceLocale string `json:"sourceLocale"`
+	// Pretranslation is the job's changes to the project's pre-translation settings, which a
+	// follow-up job keeps.
+	Pretranslation map[string]any `json:"pretranslation"`
+}
+
+// persistRow is one finished string of a locale, as loadPipelinePersistBatch reads it.
+type persistRow struct {
+	Key        string
+	Ordinal    int
+	SourceText string
+	Text       string
+	Status     string
+	Origin     string
+	Approved   bool
+	Locked     bool
+}
+
+// renderRow is one string of a locale as the output file has it: the answer or reused text, or
+// the source text for a string held for people.
+type renderRow struct {
+	Key        string
+	Value      string
+	SourceText string
+}
+
+// outcomeEvent names a locale_completed or locale_failed event already recorded for a run.
+type outcomeEvent struct {
+	Type   string
+	Locale string
+}
+
+type finishStore interface {
+	// Lock takes the job's finish lock for this invocation. It reports false when another
+	// invocation holds it. unlock releases it.
+	Lock(ctx context.Context, jobID string) (unlock func(), acquired bool, err error)
+	LoadRun(ctx context.Context, jobID string) (runState, bool, error)
+	MarkRun(ctx context.Context, jobID, runID, status string) error
+	// LocaleFailures counts each locale's strings that never got a usable answer.
+	LocaleFailures(ctx context.Context, jobID string) (map[string]int, error)
+	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
+	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
+	// TokenUsage sums the tokens every chunk of the job used.
+	TokenUsage(ctx context.Context, jobID string) (inputTokens, outputTokens int, err error)
+	OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error)
+}
+
+type postgresStore struct {
+	pool *pgxpool.Pool
+}
+
+const finishLockPrefix = "file_translation_finish:"
+
+// Lock takes a session advisory lock on a connection held until unlock, so two deliveries of the
+// same finish message never work at once. A Lambda that dies drops its connection and the lock
+// with it.
+func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, error) {
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return nil, false, fmt.Errorf("acquire lock connection: %w", err)
+	}
+	key := finishLockPrefix + jobID
+	var acquired bool
+	if err := conn.QueryRow(ctx, `select pg_try_advisory_lock(hashtextextended($1, 0))`, key).Scan(&acquired); err != nil {
+		conn.Release()
+		return nil, false, fmt.Errorf("take finish lock: %w", err)
+	}
+	if !acquired {
+		conn.Release()
+		return nil, false, nil
+	}
+	unlock := func() {
+		unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		var released bool
+		if err := conn.QueryRow(unlockCtx, `select pg_advisory_unlock(hashtextextended($1, 0))`, key).Scan(&released); err != nil || !released {
+			// Closing the session drops whatever lock it still holds.
+			_ = conn.Conn().Close(unlockCtx)
+		}
+		conn.Release()
+	}
+	return unlock, true, nil
+}
+
+const loadRunSQL = `
+select r.job_id, r.workflow_run_id, r.status, r.organization_id::text, r.model, r.source_locale, r.plan,
+       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, ''),
+       coalesce(j.input_payload, '{}'::jsonb)
+from file_translation_runs r
+left join jobs j on j.id = r.job_id
+where r.job_id = $1`
+
+func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bool, error) {
+	var (
+		run               runState
+		planRaw, inputRaw []byte
+	)
+	err := s.pool.QueryRow(ctx, loadRunSQL, jobID).Scan(
+		&run.JobID, &run.RunID, &run.Status, &run.OrganizationID, &run.Model, &run.SourceLocale, &planRaw,
+		&run.JobStatus, &run.JobRunID, &run.JobProjectID, &inputRaw,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return runState{}, false, nil
+	}
+	if err != nil {
+		return runState{}, false, fmt.Errorf("load run: %w", err)
+	}
+	if err := json.Unmarshal(planRaw, &run.Plan); err != nil {
+		return runState{}, false, fmt.Errorf("read run plan: %w", err)
+	}
+	// An input the job's schema no longer reads only loses what a follow-up keeps.
+	_ = json.Unmarshal(inputRaw, &run.JobInput)
+	return run, true, nil
+}
+
+func (s *postgresStore) MarkRun(ctx context.Context, jobID, runID, status string) error {
+	return pipeline.MarkRun(ctx, s.pool, jobID, runID, status)
+}
+
+// A string still pending at finish was never answered: like a failed one, it fails its locale
+// (pipelineLocaleSummaries).
+const localeFailuresSQL = `
+select locale, count(*) filter (where status in ('failed', 'pending'))::int
+from file_translation_segments
+where job_id = $1
+group by locale`
+
+func (s *postgresStore) LocaleFailures(ctx context.Context, jobID string) (map[string]int, error) {
+	rows, err := s.pool.Query(ctx, localeFailuresSQL, jobID)
+	if err != nil {
+		return nil, fmt.Errorf("count locale failures: %w", err)
+	}
+	failures := map[string]int{}
+	var (
+		locale string
+		failed int
+	)
+	_, err = pgx.ForEachRow(rows, []any{&locale, &failed}, func() error {
+		failures[locale] = failed
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("count locale failures: %w", err)
+	}
+	return failures, nil
+}
+
+const persistBatchSQL = `
+select s.key, st.ordinal, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
+from file_translation_segments s
+join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
+where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review') and st.ordinal > $3
+order by st.ordinal
+limit $4`
+
+func (s *postgresStore) PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error) {
+	rows, err := s.pool.Query(ctx, persistBatchSQL, jobID, locale, afterOrdinal, limit)
+	if err != nil {
+		return nil, fmt.Errorf("load finished strings: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (persistRow, error) {
+		var r persistRow
+		err := row.Scan(&r.Key, &r.Ordinal, &r.SourceText, &r.Text, &r.Status, &r.Origin, &r.Approved, &r.Locked)
+		return r, err
+	})
+}
+
+// renderEntriesSQL is loadPipelineRenderEntries: answers and reused text, and the source text for
+// strings held for people.
+const renderEntriesSQL = `
+select s.key,
+       case when s.status in ('prefilled', 'accepted', 'review') and s.text is not null then s.text else st.source_text end,
+       st.source_text
+from file_translation_segments s
+join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
+where s.job_id = $1 and s.locale = $2
+order by st.ordinal`
+
+func (s *postgresStore) RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error) {
+	rows, err := s.pool.Query(ctx, renderEntriesSQL, jobID, locale)
+	if err != nil {
+		return nil, fmt.Errorf("load render entries: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (renderRow, error) {
+		var r renderRow
+		err := row.Scan(&r.Key, &r.Value, &r.SourceText)
+		return r, err
+	})
+}
+
+func (s *postgresStore) TokenUsage(ctx context.Context, jobID string) (int, int, error) {
+	var inputTokens, outputTokens int64
+	if err := s.pool.QueryRow(ctx, `
+select coalesce(sum(input_tokens), 0)::bigint, coalesce(sum(output_tokens), 0)::bigint
+from file_translation_chunks where job_id = $1`, jobID).Scan(&inputTokens, &outputTokens); err != nil {
+		return 0, 0, fmt.Errorf("sum chunk tokens: %w", err)
+	}
+	return int(inputTokens), int(outputTokens), nil
+}
+
+func (s *postgresStore) OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error) {
+	rows, err := s.pool.Query(ctx, `
+select type, coalesce(locale, '') from job_events
+where job_id = $1 and workflow_run_id = $2 and type in ('locale_completed', 'locale_failed')`, jobID, runID)
+	if err != nil {
+		return nil, fmt.Errorf("read locale outcome events: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (outcomeEvent, error) {
+		var event outcomeEvent
+		err := row.Scan(&event.Type, &event.Locale)
+		return event, err
+	})
+}

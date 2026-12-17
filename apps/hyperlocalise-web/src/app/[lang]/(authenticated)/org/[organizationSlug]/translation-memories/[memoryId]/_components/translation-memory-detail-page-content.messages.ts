@@ -140,11 +140,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "Duyn8rtSfS",
     description: "How many entries the translation memory holds, in the page header",
   },
-  importExportAction: {
-    defaultMessage: "Import / export",
-    id: "tah6w2sEcD",
-    description: "Button that opens the import and export actions for a translation memory",
-  },
   noLocaleCoverage: {
     defaultMessage: "No locales recorded",
     id: "h6Fr6KBFhO",
@@ -154,11 +149,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     defaultMessage: "Used by {count, plural, one {# project} other {# projects}}",
     id: "E4QWr+WPf1",
     description: "Button showing how many projects use the translation memory",
-  },
-  descriptionFallback: {
-    defaultMessage: "Manage translation examples and assign this memory to projects.",
-    id: "5f3K9erV3R",
-    description: "Fallback description when a translation memory has no description",
   },
   entriesTitle: {
     defaultMessage: "Entries",
@@ -214,11 +204,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     defaultMessage: "Save an aligned source and target example to this memory.",
     id: "F9qtJj6l6D",
     description: "Description for the dialog that adds a translation memory entry",
-  },
-  projectsToolbar: {
-    defaultMessage: "Projects",
-    id: "XiZ3CdNBSX",
-    description: "Toolbar button that opens assigned projects for a translation memory",
   },
   cancelEdit: {
     defaultMessage: "Cancel edit",
@@ -302,5 +287,52 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "q841cWMfjE",
     description:
       "Fallback error when switching whether a project writes to a translation memory fails",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "gqX6kNMJvE",
+    description:
+      "Button in the translation memory header showing how many languages it covers; opens the list",
+  },
+  languagesTitle: {
+    defaultMessage: "Languages in this memory",
+    id: "16glCqvt/9",
+    description: "Title of the popover listing every language a translation memory covers",
+  },
+  manageProjects: {
+    defaultMessage: "Manage projects",
+    id: "lZst8aPnNu",
+    description: "Menu item that opens the projects using a translation memory",
+  },
+  deleteMemory: {
+    defaultMessage: "Delete memory",
+    id: "E7y8jtjVUR",
+    description: "Menu item and confirm button that delete a translation memory",
+  },
+  confirmDeleteMemoryTitle: {
+    defaultMessage: "Delete this translation memory?",
+    id: "mTFS3bx9ZS",
+    description: "Title of the dialog that confirms deleting a translation memory",
+  },
+  confirmDeleteMemoryDescription: {
+    defaultMessage:
+      "{memoryName} and its {count, plural, one {# entry} other {# entries}} will be deleted, and projects will stop using it. This cannot be undone.",
+    id: "YDCJe/+V44",
+    description: "Body of the dialog that confirms deleting a translation memory",
+  },
+  cancelDeleteMemory: {
+    defaultMessage: "Cancel",
+    id: "JxDIcADEGb",
+    description: "Button that closes the delete translation memory dialog without deleting",
+  },
+  memoryDeleted: {
+    defaultMessage: "Translation memory deleted",
+    id: "dTpPiEXj9E",
+    description: "Toast after a translation memory is deleted",
+  },
+  deleteMemoryFailed: {
+    defaultMessage: "Unable to delete translation memory",
+    id: "NgR2pR+0+a",
+    description: "Fallback error when deleting a translation memory fails",
   },
 });
