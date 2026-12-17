@@ -58,6 +58,7 @@ vi.mock("@/lib/database/client", () => ({
       type: "type",
       maxLength: "maxLength",
       isHidden: "isHidden",
+      hiddenBySyncAt: "hiddenBySyncAt",
       organizationId: "organizationId",
       projectId: "projectId",
       repositorySourceFileId: "repositorySourceFileId",
@@ -99,6 +100,7 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
       loadedKeyCount: 0,
       maxKeyCount: 5_000,
       translatedKeyCount: 0,
+      editedSegmentSources: {},
     });
     expect(selectMock).toHaveBeenCalledTimes(1);
   });
@@ -146,8 +148,37 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
       loadedKeyCount: 3,
       maxKeyCount: 5_000,
       translatedKeyCount: 2,
+      editedSegmentSources: {},
     });
     expect(selectMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns the source text of split and joined segments the file still has", async () => {
+    repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "guide.html" }]);
+    offsetMock.mockResolvedValueOnce([
+      { id: "key_1", key: "a", sourceText: "Whole", hiddenBySyncAt: null },
+      { id: "key_2", key: "b#srx.0", sourceText: "First.", hiddenBySyncAt: null },
+      { id: "key_3", key: "c#join.d", sourceText: "Joined", hiddenBySyncAt: null },
+      { id: "key_4", key: "e#srx.0", sourceText: "Dropped.", hiddenBySyncAt: new Date(0) },
+    ]);
+    whereMock.mockImplementationOnce(() => ({ limit: repoLimitMock, orderBy: orderByMock }));
+    whereMock.mockImplementationOnce(() => ({ limit: repoLimitMock, orderBy: orderByMock }));
+    whereMock.mockImplementationOnce(
+      () =>
+        Promise.resolve([]) as unknown as {
+          limit: typeof repoLimitMock;
+          orderBy: typeof orderByMock;
+        },
+    );
+
+    const result = await loadProjectTranslationsAsPrefilledEntries({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "guide.html",
+      targetLocale: "fr",
+    });
+
+    expect(result.editedSegmentSources).toEqual({ "b#srx.0": "First.", "c#join.d": "Joined" });
   });
 
   it("omits needs-review copies of multi-word source text so translate-with-agent can retry", async () => {
@@ -529,6 +560,7 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
       loadedKeyCount: 2,
       maxKeyCount: 5_000,
       translatedKeyCount: 0,
+      editedSegmentSources: {},
     });
   });
 

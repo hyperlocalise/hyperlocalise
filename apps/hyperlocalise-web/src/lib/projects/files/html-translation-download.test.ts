@@ -102,7 +102,6 @@ describe("loadProjectHtmlTranslationDownload", () => {
       contentType: "text/html",
       extension: ".html",
       translatedKeyCount: 1,
-      editedSegmentSources: {},
     });
     expect(result.value.content.toString("utf-8")).toContain("欢迎");
     expect(result.value.content.toString("utf-8")).not.toContain("Welcome");
