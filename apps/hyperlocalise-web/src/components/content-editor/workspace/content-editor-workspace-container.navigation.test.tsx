@@ -55,6 +55,11 @@ beforeEach(() => {
   markContentEditorFirstRunSeen();
 });
 
+// The grid view builds a go-svc client for the Match % column; these tests render no AuthKit provider.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
+
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: (options: { count: number; estimateSize?: () => number }) => {
     const rowHeight = options.estimateSize?.() ?? ROW_HEIGHT;

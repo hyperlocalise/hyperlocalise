@@ -39,6 +39,8 @@ import {
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+
 import { isContentEditorDensity } from "./content-editor-density";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
 import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
@@ -203,6 +205,14 @@ export const ContentEditorRowSizeGroup = observer(function ContentEditorRowSizeG
       >
         <FormattedMessage {...rowSizeMessages.oneLine} />
       </DropdownMenuCheckboxItem>
+      {isNativeContentEditorProviderKind(store.fileContext.providerKind) ? (
+        <DropdownMenuCheckboxItem
+          checked={store.ui.showTmMatchColumn}
+          onCheckedChange={(checked) => store.ui.setShowTmMatchColumn(checked)}
+        >
+          <FormattedMessage {...rowSizeMessages.tmMatchColumn} />
+        </DropdownMenuCheckboxItem>
+      ) : null}
     </DropdownMenuGroup>
   );
 });

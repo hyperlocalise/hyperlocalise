@@ -1768,6 +1768,12 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "02MXJJxV6e",
     description: "Column heading for segment status in side-by-side CAT view",
   },
+  matchColumn: {
+    defaultMessage: "Match",
+    id: "mNyCPVMVmd",
+    description:
+      "Column heading for each string's best translation memory match percentage in side-by-side CAT view",
+  },
   keyColumn: {
     defaultMessage: "Key & context",
     id: "o2DtmdIldt",

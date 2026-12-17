@@ -30,6 +30,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
 
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+
 import { isContentEditorDensity } from "./content-editor-density";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
 import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
@@ -98,6 +100,14 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
         >
           <FormattedMessage {...messages.oneLine} />
         </DropdownMenuCheckboxItem>
+        {isNativeContentEditorProviderKind(store.fileContext.providerKind) ? (
+          <DropdownMenuCheckboxItem
+            checked={store.ui.showTmMatchColumn}
+            onCheckedChange={(checked) => store.ui.setShowTmMatchColumn(checked)}
+          >
+            <FormattedMessage {...messages.tmMatchColumn} />
+          </DropdownMenuCheckboxItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

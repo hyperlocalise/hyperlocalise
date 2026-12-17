@@ -302,6 +302,8 @@ export function ContentEditorSideBySideVirtualList({
   density = "comfortable",
   oneLine = false,
   showSegmentNumbers = false,
+  showTmMatchColumn = false,
+  tmMatchPercentBySegmentId,
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -354,6 +356,10 @@ export function ContentEditorSideBySideVirtualList({
   oneLine?: boolean;
   /** Rows show the # (segment number) column. */
   showSegmentNumbers?: boolean;
+  /** Rows show the Match % column after Status. */
+  showTmMatchColumn?: boolean;
+  /** Best translation memory match % per segment ID. */
+  tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
   className?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -539,6 +545,8 @@ export function ContentEditorSideBySideVirtualList({
                 checkedSegmentIds={checkedSegmentIds}
                 density={density}
                 showSegmentNumber={showSegmentNumbers}
+                showTmMatch={showTmMatchColumn}
+                tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
                 selectable={showSelection && Boolean(onToggleSegmentChecked)}
                 actions={rowActions}
                 available={availableActions}

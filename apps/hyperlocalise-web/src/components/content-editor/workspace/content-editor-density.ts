@@ -36,6 +36,9 @@ export const CONTENT_EDITOR_ONE_LINE_STORAGE_KEY = "content-editor-one-line:v1";
  */
 export const CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY = "content-editor-segment-numbers:v1";
 
+/** This browser's choice to show or hide the grid's Match % column. On by default. */
+export const CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY = "content-editor-tm-match-column:v1";
+
 /**
  * Where the "try Compact rows" card was remembered before the guidance store
  * (`density_prompt`), which still counts it as seen.
@@ -112,4 +115,12 @@ export function showsContentEditorSegmentNumbers(
   stored: boolean | null,
 ): boolean {
   return stored ?? density === "compact";
+}
+
+export function readContentEditorTmMatchColumn(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY) !== "false";
+}
+
+export function writeContentEditorTmMatchColumn(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY, String(show));
 }

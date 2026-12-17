@@ -27,10 +27,12 @@ import {
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
+  readContentEditorTmMatchColumn,
   showsContentEditorSegmentNumbers,
   writeContentEditorDensity,
   writeContentEditorOneLine,
   writeContentEditorSegmentNumbers,
+  writeContentEditorTmMatchColumn,
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 import {
@@ -107,6 +109,8 @@ export class ContentEditorWorkspaceUiStore {
    * Local only until the Layout menu (HL-1048) gives it a home.
    */
   segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
+  /** Show each string's best translation memory match % in a column after Status. */
+  showTmMatchColumn = readContentEditorTmMatchColumn();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /** Files whose strings are all hidden are left out of the file tree and picker. */
@@ -208,6 +212,15 @@ export class ContentEditorWorkspaceUiStore {
 
     this.segmentNumbersChoice = show;
     writeContentEditorSegmentNumbers(show);
+  }
+
+  setShowTmMatchColumn(show: boolean) {
+    if (this.showTmMatchColumn === show) {
+      return;
+    }
+
+    this.showTmMatchColumn = show;
+    writeContentEditorTmMatchColumn(show);
   }
 
   setShortcutHintsHidden(hidden: boolean) {

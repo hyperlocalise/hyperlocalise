@@ -1243,4 +1243,26 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
 
     expect(container.querySelector("[data-segment-row]")).toHaveAttribute("data-focused", "true");
   });
+
+  it("shows the best TM match % pill when the Match column is on", () => {
+    const { container } = renderRow({ showTmMatch: true, tmMatchPercent: 92 });
+
+    const cell = container.querySelector('[data-slot="tm-match"]');
+    expect(cell).not.toBeNull();
+    expect(cell).toHaveTextContent("92%");
+  });
+
+  it("keeps the Match cell empty when a string has no TM match", () => {
+    const { container } = renderRow({ showTmMatch: true });
+
+    const cell = container.querySelector('[data-slot="tm-match"]');
+    expect(cell).not.toBeNull();
+    expect(cell).toHaveTextContent("");
+  });
+
+  it("omits the Match cell when the Match column is off", () => {
+    const { container } = renderRow({ showTmMatch: false, tmMatchPercent: 100 });
+
+    expect(container.querySelector('[data-slot="tm-match"]')).toBeNull();
+  });
 });

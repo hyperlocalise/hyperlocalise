@@ -51,6 +51,7 @@ import {
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
   sideBySideGridClassName,
+  sideBySideMatchAreaClassName,
 } from "./content-editor-side-by-side-grid";
 import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
 
@@ -73,17 +74,24 @@ function SideBySideColumnHeader({
   showSelection = false,
   compact = false,
   showSegmentNumbers = false,
+  showTmMatch = false,
 }: {
   sourceLocale?: string;
   targetLocale?: string;
   showSelection?: boolean;
   compact?: boolean;
   showSegmentNumbers?: boolean;
+  showTmMatch?: boolean;
 }) {
   return (
     <div
       className={cn(
-        sideBySideGridClassName({ compact, selection: showSelection, index: showSegmentNumbers }),
+        sideBySideGridClassName({
+          compact,
+          selection: showSelection,
+          index: showSegmentNumbers,
+          match: showTmMatch,
+        }),
         "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
     >
@@ -105,6 +113,11 @@ function SideBySideColumnHeader({
       >
         <FormattedMessage {...contentEditorSideBySidePanelMessages.statusColumn} />
       </p>
+      {showTmMatch ? (
+        <p className={cn(sideBySideMatchAreaClassName(compact), "justify-center")}>
+          <FormattedMessage {...contentEditorSideBySidePanelMessages.matchColumn} />
+        </p>
+      ) : null}
       <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
         <span>
           <FormattedMessage {...contentEditorSideBySidePanelMessages.sourceColumn} />
@@ -256,6 +269,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUploadImage,
   onToggleLocked,
   onUseTmMatch,
+  showTmMatchColumn,
+  tmMatchPercentBySegmentId,
   primaryActionLabel,
   segmentShareUrl = null,
   className,
@@ -311,6 +326,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUploadImage?: (segmentId: string, file: File) => void;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
+  showTmMatchColumn?: boolean;
+  tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
   className?: string;
@@ -347,6 +364,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
       ? (segments[focusedIndex]?.index ?? focusedIndex + 1)
       : (pagination?.offset ?? 0) + 1;
   const totalSegments = pagination?.totalCount ?? (hasMoreQueue ? null : segments.length);
+  const showTmMatch = showTmMatchColumn ?? store.ui.showTmMatchColumn;
   const editor = (
     <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <SideBySideFileToolbar
@@ -363,6 +381,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         showSelection={showSelection && Boolean(onToggleSegmentChecked)}
         compact={store.ui.density === "compact"}
         showSegmentNumbers={store.ui.showSegmentNumbers}
+        showTmMatch={showTmMatch}
       />
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -427,6 +446,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               density={store.ui.density}
               oneLine={store.ui.oneLine}
               showSegmentNumbers={store.ui.showSegmentNumbers}
+              showTmMatchColumn={showTmMatch}
+              tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
             />
           </ContentEditorPanelErrorBoundary>
         )}

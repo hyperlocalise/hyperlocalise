@@ -120,6 +120,26 @@ import type {
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
 
+export type CatTmBestMatchSegment = {
+  externalStringId: string;
+  sourceText: string;
+};
+
+export type CatTmBestMatchesBody = {
+  sourceLocale: string;
+  targetLocale: string;
+  segments: CatTmBestMatchSegment[];
+};
+
+export type CatTmBestMatch = {
+  externalStringId: string;
+  matchPercent: number;
+};
+
+export type CatTmBestMatchesResponse = {
+  matches: CatTmBestMatch[];
+};
+
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
 export function withCatBranch(
   branch?: string | null,
@@ -378,6 +398,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<CatConcordanceSearchResponse>(
       catPath(organizationSlug, projectId, "concordance-search"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Best TM match % for each string on a page of the editor grid (up to 50 strings). */
+  tmBestMatches(
+    organizationSlug: string,
+    projectId: string,
+    body: CatTmBestMatchesBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatTmBestMatchesResponse>(
+      catPath(organizationSlug, projectId, "tm-best-matches"),
       { method: "POST", body, ...options },
     );
   }

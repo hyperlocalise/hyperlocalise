@@ -15,8 +15,11 @@
 import { observer } from "mobx-react-lite";
 
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
+import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -42,8 +45,20 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
   const segments = useContentEditorSegmentStore();
   const intelligence = useContentEditorIntelligenceStore();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const { client: goSvcClient } = useGoSvcClient();
   const inputs = readViewInputs(store);
   const focusedSegment = inputs.selectedSegment;
+  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
+  const showTmMatchColumn = isNativeProject && store.ui.showTmMatchColumn;
+  const tmMatchPercentBySegmentId = useTmBestMatches({
+    client: goSvcClient,
+    organizationSlug: inputs.organizationSlug,
+    projectId: inputs.projectId,
+    sourceLocale: store.fileContext.sourceLocale,
+    targetLocale: store.fileContext.targetLocale,
+    segments: inputs.queueSegments,
+    enabled: Boolean(focusedSegment) && showTmMatchColumn,
+  });
   if (!focusedSegment) {
     return null;
   }
@@ -173,6 +188,8 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
             : undefined
         }
         onUseTmMatch={(segmentId, match) => editing.onUseTmMatch(segmentId, match)}
+        showTmMatchColumn={showTmMatchColumn}
+        tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
       />

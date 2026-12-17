@@ -41,6 +41,12 @@ export const contentEditorRowSizeMessages = defineMessages({
     description:
       "Toggle in the content editor row size menu: clip every row except the open one to one line",
   },
+  tmMatchColumn: {
+    defaultMessage: "Match % column",
+    id: "MN+AEs5Wab",
+    description:
+      "Toggle in the content editor view menu: show each string's best translation memory match percentage in the grid",
+  },
   promptTitle: {
     defaultMessage: "See about twice as many strings: try Compact rows",
     id: "v3QSpHUP/T",

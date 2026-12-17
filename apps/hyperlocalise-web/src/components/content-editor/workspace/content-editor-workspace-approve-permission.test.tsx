@@ -29,6 +29,11 @@ import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-s
 
 // The grid's list is virtual and renders no rows without a real layout. Only the actions the
 // grid hands to its rows matter here.
+// The grid view builds a go-svc client for the Match % column; these tests render no AuthKit provider.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
+
 vi.mock("@/components/content-editor/side-by-side/content-editor-side-by-side-panel", () => ({
   ContentEditorSideBySidePanel: ({
     focusedSegmentId,
