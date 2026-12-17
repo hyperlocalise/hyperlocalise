@@ -45,6 +45,7 @@ function setup(
   intelligence?: Partial<ContentEditorSegmentIntelligence>,
   aiOverrides: Partial<ContentEditorGroupVariantsAi> = {},
   branch?: string,
+  canApprove?: boolean,
 ) {
   const groupVariants = vi.fn().mockResolvedValue({ variants });
   const saveVariant = vi.fn().mockResolvedValue(undefined);
@@ -61,6 +62,7 @@ function setup(
         sourcePath: "*",
         branch,
         canEdit: true,
+        canApprove,
         saveVariant,
       }}
     >
@@ -172,6 +174,24 @@ describe("ContentEditorGroupVariantsGate", () => {
         occurrences: [occurrence("k1"), occurrence("k2")],
       }),
     );
+  });
+
+  it("offers Save but no way to approve to someone who may only edit", async () => {
+    const { saveVariant, user } = setup(
+      divergentVariants,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      false,
+    );
+    const second = await screen.findByRole("group", { name: "1 occurrence" });
+    expect(within(second).getByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
+
+    await user.click(variantEditors()[1]!);
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(saveVariant).not.toHaveBeenCalled();
   });
 
   it("approves the translation being edited with Ctrl+Enter", async () => {
