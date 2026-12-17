@@ -105,7 +105,8 @@ func (f glossaryFixture) importRun(t *testing.T, format, mode string, body []byt
 
 func (f glossaryFixture) process(t *testing.T, runID, operation string) error {
 	t.Helper()
-	return processRun(t.Context(), f.pool, f.objects, interchangeMessage{SchemaVersion: 1, RunID: runID, Operation: operation})
+	_, err := processRun(t.Context(), f.pool, f.objects, interchangeMessage{SchemaVersion: 1, RunID: runID, Operation: operation})
+	return err
 }
 
 func (f glossaryFixture) state(t *testing.T, runID string) runState {

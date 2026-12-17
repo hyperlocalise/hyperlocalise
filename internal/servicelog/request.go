@@ -2,7 +2,6 @@ package servicelog
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -27,33 +26,11 @@ type Options struct {
 	SuccessLevel func(route string) slog.Level
 }
 
-type requestStateKey struct{}
-
-// recordedFailure is the handler failure attached to the access line. A separate error line
-// only repeats the status.
-type recordedFailure struct {
-	event string
-	attrs []any
-}
-
-type requestState struct {
-	failure *recordedFailure
-	notes   []any
-}
-
-func requestStateFrom(r *http.Request) *requestState {
-	if r == nil {
-		return nil
-	}
-	state, _ := r.Context().Value(requestStateKey{}).(*requestState)
-	return state
-}
-
 // Note attaches operational facts to this request's access line: ids, counts, reasons,
 // upstream statuses. The first value noted for a key is the one logged.
 func Note(r *http.Request, attrs ...any) {
-	if state := requestStateFrom(r); state != nil {
-		state.notes = append(state.notes, attrs...)
+	if r != nil {
+		NoteContext(r.Context(), attrs...)
 	}
 }
 
@@ -111,8 +88,8 @@ func (o Options) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		state := &requestState{}
-		logged := r.WithContext(context.WithValue(r.Context(), requestStateKey{}, state))
+		ctx, line := NewLine(r.Context())
+		logged := r.WithContext(ctx)
 		recorder := &ResponseRecorder{ResponseWriter: w}
 		started := time.Now()
 		defer func() {
@@ -125,7 +102,7 @@ func (o Options) Middleware(next http.Handler) http.Handler {
 				status = http.StatusInternalServerError
 				Note(logged, "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
 			}
-			o.logRequest(logged, state, status, recorder.Bytes(), time.Since(started))
+			o.logRequest(logged, line, status, recorder.Bytes(), time.Since(started))
 			if recovered != nil {
 				// The panic is logged above; ErrAbortHandler stops net/http logging it again.
 				panic(http.ErrAbortHandler)
@@ -135,7 +112,7 @@ func (o Options) Middleware(next http.Handler) http.Handler {
 	})
 }
 
-func (o Options) logRequest(r *http.Request, state *requestState, status int, bytes int64, duration time.Duration) {
+func (o Options) logRequest(r *http.Request, line *Line, status int, bytes int64, duration time.Duration) {
 	route := o.Route(r)
 	attrs := []any{"method", r.Method}
 	if o.Path != nil {
@@ -153,17 +130,13 @@ func (o Options) logRequest(r *http.Request, state *requestState, status int, by
 	if r.Context().Err() != nil {
 		attrs = append(attrs, "client_gone", true)
 	}
-	if state.failure != nil {
-		attrs = appendNewAttrs(attrs, state.failure.attrs)
-		attrs = appendNewAttrs(attrs, []any{"event", state.failure.event})
-	}
-	attrs = appendNewAttrs(attrs, state.notes)
+	attrs = line.Attrs(attrs)
 
 	level := levelForStatus(status)
 	if status < http.StatusBadRequest && o.SuccessLevel != nil {
 		level = o.SuccessLevel(route)
 	}
-	slog.Log(r.Context(), level, accessMessage(r.Method, route, status, duration, state), attrs...)
+	slog.Log(r.Context(), level, accessMessage(r.Method, route, status, duration, line), attrs...)
 }
 
 func levelForStatus(status int) slog.Level {
@@ -176,16 +149,26 @@ func levelForStatus(status int) slog.Level {
 	return slog.LevelInfo
 }
 
-func accessMessage(method, route string, status int, duration time.Duration, state *requestState) string {
+func accessMessage(method, route string, status int, duration time.Duration, line *Line) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s %d %dms", method, route, status, duration.Milliseconds())
 	seen := map[string]bool{}
-	if state.failure != nil {
+	line.mu.Lock()
+	defer line.mu.Unlock()
+	if line.failure != nil {
 		b.WriteByte(' ')
-		b.WriteString(state.failure.event)
-		appendFacts(&b, state.failure.attrs, seen)
+		b.WriteString(line.failure.event)
+		appendFacts(&b, line.failure.attrs, seen)
 	}
-	appendFacts(&b, state.notes, seen)
+	appendFacts(&b, line.notes, seen)
+	return b.String()
+}
+
+// Message writes head followed by the facts in attrs worth reading without opening the line.
+func Message(head string, attrs []any) string {
+	var b strings.Builder
+	b.WriteString(head)
+	appendFacts(&b, attrs, map[string]bool{})
 	return b.String()
 }
 
@@ -208,7 +191,7 @@ func appendFacts(b *strings.Builder, attrs []any, seen map[string]bool) {
 // without opening the line.
 func messageFactKey(key string) bool {
 	switch key {
-	case "phase", "code", "error", "db_caller",
+	case "phase", "code", "error", "error_code", "db_caller",
 		"target_locale", "queue_filter", "queue_sort", "queue_kind",
 		"segments", "total", "has_more", "limit", "offset", "has_search",
 		"role", "project_source", "locales", "targets_filled",

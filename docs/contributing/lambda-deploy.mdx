@@ -78,6 +78,25 @@ Copy an existing deploy job as a template, then limit edits to the new worker’
 
 Root [`AGENTS.md`](https://github.com/hyperlocalise/hyperlocalise/blob/main/AGENTS.md) summarizes the same rules for automation.
 
+## Logs
+
+Every Lambda logs in the format go-svc and public-api use, through `internal/servicelog` and `internal/servicelog/lambdalog`: one JSON line per SQS message, or per invocation for a Lambda without a queue. A few extra lines, such as a warning for one locale, carry the same IDs.
+
+| Field | Meaning |
+| --- | --- |
+| `event` | Stable name of what happened, such as `file_translation.chunk.completed`. Filter and alert on this, not on the message text, which also holds the duration and the main facts. |
+| `outcome` | `completed`, `skipped`, `rejected` (unreadable message), `failed`, `panicked`, or `timing_out` (still running just before Lambda stops it). |
+| `retry` | Whether SQS is asked to deliver the message again. |
+| `phase`, `error` or `error_code`, `pg_*` | Where and why it failed. Workers that handle file contents log a code, as the error's text may quote the file. |
+| `organization_id`, `project_id`, `job_id`, `run_id`, `stored_file_id`, `source_file_id`, … | What the work was for, as far as it was known. `stored_file_id` is the uploaded file. `source_file_id` is the project's source file. |
+| `message_id`, `receive_count`, `queue_wait_ms`, `request_id`, `cold_start`, `duration_ms` | The delivery. `request_id` is the AWS request ID. |
+
+To trace a customer report, search for the organization or project ID with `status:(warn OR error)`, then follow the `job_id` or `run_id` across services.
+
+A failure the customer can act on, or one that will be tried again, is `WARN`. Other failures are `ERROR`.
+
+The infra repository sets `DD_SERVICE`, `DD_ENV` and `DD_VERSION` on each function. Without them, `dd.service` is the worker's name, `dd.env` is missing, and `dd.version` is the commit the binary was built from.
+
 ## Operations
 
 Open the completed deploy job on `prod`. The **Summarize** step writes function name, S3 URI, version id, and commit SHA to the job summary.

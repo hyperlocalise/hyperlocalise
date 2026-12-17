@@ -75,6 +75,22 @@ func TestRequestLogRecordsErrorCodeAndCaller(t *testing.T) {
 	require.NotContains(t, string(encoded), "hl_test")
 }
 
+func TestRequestLogNamesTheProject(t *testing.T) {
+	const projectID = "project_11111111-1111-4111-8111-111111111111"
+	lines := captureAccessLog(t)
+	handler := newHandler(authFunc(func(context.Context, string) (principal, error) {
+		return principal{TokenID: "tok_1", UserID: "user_1", OrganizationID: "org_1", Permissions: []string{}}, nil
+	}))
+
+	req := httptest.NewRequest(http.MethodGet, "/v1/projects/"+projectID+"/strings", nil)
+	req.Header.Set("X-Api-Key", "hl_test")
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	line := accessLine(t, lines())
+	require.Equal(t, projectID, line["project_id"])
+	require.Equal(t, "org_1", line["organization_id"])
+}
+
 func TestRequestLogAuthenticationOutage(t *testing.T) {
 	lines := captureAccessLog(t)
 	handler := newHandler(authFunc(func(context.Context, string) (principal, error) {

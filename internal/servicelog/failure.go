@@ -1,11 +1,8 @@
 package servicelog
 
 import (
-	"errors"
 	"log/slog"
 	"net/http"
-
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // attrsError is an error that carries its own log fields, such as the query that failed.
@@ -21,14 +18,7 @@ func Fail(r *http.Request, event, phase string, err error, extra ...any) {
 	if r == nil || err == nil {
 		return
 	}
-	attrs := failureAttrs(r, phase, err, extra)
-	if state := requestStateFrom(r); state != nil {
-		if state.failure == nil {
-			state.failure = &recordedFailure{event: event, attrs: attrs}
-		}
-		return
-	}
-	slog.Log(r.Context(), failureLevel(extra), event, attrs...)
+	recordFailure(r.Context(), event, failureAttrs(r, phase, err, extra), failureLevel(extra))
 }
 
 // FailResponse is Fail for an error writer that has the response but not the request.
@@ -50,25 +40,7 @@ func failureAttrs(r *http.Request, phase string, err error, extra []any) []any {
 	if id := RequestID(r); id != "" {
 		attrs = append(attrs, "request_id", id)
 	}
-	var detailed attrsError
-	if errors.As(err, &detailed) {
-		attrs = append(attrs, detailed.LogAttrs()...)
-	}
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		for _, field := range []struct{ key, value string }{
-			{"pg_code", pgErr.Code},
-			{"pg_severity", pgErr.Severity},
-			{"pg_schema", pgErr.SchemaName},
-			{"pg_table", pgErr.TableName},
-			{"pg_column", pgErr.ColumnName},
-			{"pg_constraint", pgErr.ConstraintName},
-		} {
-			if field.value != "" {
-				attrs = append(attrs, field.key, field.value)
-			}
-		}
-	}
+	attrs = append(attrs, ErrorAttrs(err)...)
 	return append(attrs, extra...)
 }
 

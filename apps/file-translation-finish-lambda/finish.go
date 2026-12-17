@@ -12,6 +12,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 )
 
@@ -47,7 +48,7 @@ type finishResult struct {
 
 func (r finishResult) fields() []any {
 	return []any{
-		"outcome", r.Outcome,
+		"job_outcome", r.Outcome,
 		"code", r.Code,
 		"locale_count", r.LocaleCount,
 		"output_count", r.OutputCount,
@@ -436,6 +437,7 @@ func (h *finishHandler) followUp(ctx context.Context, log *slog.Logger, run runS
 	if followUp == nil {
 		return "", nil
 	}
+	servicelog.NoteContext(ctx, "follow_up_job_id", followUp.JobID)
 	if !followUp.Send {
 		return followUp.JobID, nil
 	}
@@ -444,8 +446,6 @@ func (h *finishHandler) followUp(ctx context.Context, log *slog.Logger, run runS
 		err = h.prepare.Send(ctx, run.OrganizationID, []string{body})
 	}
 	if err == nil {
-		log.InfoContext(ctx, "file_translation.finish.follow_up_sent", "follow_up_job_id", followUp.JobID,
-			"leftover_locale_count", len(locales))
 		return followUp.JobID, nil
 	}
 	if !final {

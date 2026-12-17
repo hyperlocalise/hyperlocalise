@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
@@ -84,7 +83,7 @@ func TestSweepResendsChunksAndFinishesAndFailsStuckRuns(t *testing.T) {
 	chunks, finish := &fakeQueue{}, &fakeQueue{}
 	failer := &fakeFailer{err: map[string]error{"g": joblifecycle.ErrNotOwned}}
 	var logs bytes.Buffer
-	handler := &sweepHandler{logger: slog.New(slog.NewJSONHandler(&logs, nil)), store: store, chunks: chunks, finish: finish, jobs: failer, now: time.Now}
+	handler := &sweepHandler{logger: slog.New(slog.NewJSONHandler(&logs, nil)), store: store, chunks: chunks, finish: finish, jobs: failer}
 
 	result, err := handler.Handle(context.Background())
 	if err != nil {
@@ -106,8 +105,15 @@ func TestSweepResendsChunksAndFinishesAndFailsStuckRuns(t *testing.T) {
 	if store.marked["e"] != pipeline.RunFailed || store.marked["f"] != pipeline.RunFailed || store.marked["g"] != pipeline.RunCancelled {
 		t.Fatalf("run statuses: %v", store.marked)
 	}
-	if !strings.Contains(logs.String(), `"msg":"file_translation.sweep.completed"`) {
-		t.Fatalf("expected a summary log line: %s", logs.String())
+	for _, want := range []string{
+		`"event":"file_translation.sweep.completed"`,
+		`"msg":"file_translation.run.chunks_resent","organization_id":"org-a","job_id":"a","run_id":"ftp-a","chunks":2`,
+		`"msg":"file_translation.run.finish_resent","organization_id":"org-c","job_id":"c","run_id":"ftp-c","reason":"stalled"`,
+		`"msg":"file_translation.run.timed_out","organization_id":"org-e","job_id":"e","run_id":"ftp-e","project_id":"p"`,
+	} {
+		if !strings.Contains(logs.String(), want) {
+			t.Fatalf("expected %s in the logs: %s", want, logs.String())
+		}
 	}
 }
 
@@ -115,7 +121,7 @@ func TestSweepKeepsGoingAfterAFailedPart(t *testing.T) {
 	store := &fakeStore{chunkErr: errors.New("db down"), stalled: []pipeline.RunRef{run("c")}}
 	finish := &fakeQueue{}
 	var logs bytes.Buffer
-	handler := &sweepHandler{logger: slog.New(slog.NewJSONHandler(&logs, nil)), store: store, chunks: &fakeQueue{}, finish: finish, jobs: &fakeFailer{}, now: time.Now}
+	handler := &sweepHandler{logger: slog.New(slog.NewJSONHandler(&logs, nil)), store: store, chunks: &fakeQueue{}, finish: finish, jobs: &fakeFailer{}}
 
 	_, err := handler.Handle(context.Background())
 	if err == nil {
@@ -123,6 +129,9 @@ func TestSweepKeepsGoingAfterAFailedPart(t *testing.T) {
 	}
 	if len(finish.bodies) != 1 {
 		t.Fatalf("expected the finish to be sent anyway, got %v", finish.bodies)
+	}
+	if !strings.Contains(logs.String(), `"event":"file_translation.sweep.failed"`) || !strings.Contains(logs.String(), `"phase":"find_chunks"`) {
+		t.Fatalf("expected the failed part in the summary: %s", logs.String())
 	}
 	if strings.Contains(logs.String(), "db down") {
 		t.Fatalf("logs must not carry raw errors: %s", logs.String())

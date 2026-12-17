@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -58,4 +60,22 @@ func TestHandleRejectsInvalidRequests(t *testing.T) {
 func TestHandleFailsWhenTheDatabaseIsUnavailable(t *testing.T) {
 	_, err := (&memoryMatchHandler{logger: quietLogger(), database: &failingDatabase{}}).Handle(t.Context(), validRequest())
 	require.ErrorContains(t, err, "database unavailable")
+}
+
+func TestHandleLogsOneLineWithCustomerIDs(t *testing.T) {
+	var logs bytes.Buffer
+	request := validRequest()
+	request.OrganizationID, request.ProjectID, request.JobID = "org-1", "project-1", "job-1"
+	_, err := (&memoryMatchHandler{logger: slog.New(slog.NewJSONHandler(&logs, nil)), database: &failingDatabase{}}).Handle(t.Context(), request)
+	require.Error(t, err)
+
+	var entry map[string]any
+	require.NoError(t, json.Unmarshal(logs.Bytes(), &entry), "expected one line, got %s", logs.String())
+	require.Equal(t, "memory_match_failed", entry["event"])
+	require.Equal(t, "connect_database", entry["phase"])
+	require.Equal(t, "org-1", entry["organization_id"])
+	require.Equal(t, "project-1", entry["project_id"])
+	require.Equal(t, "job-1", entry["job_id"])
+	require.EqualValues(t, 1, entry["texts"])
+	require.NotContains(t, logs.String(), "Save changes")
 }

@@ -324,7 +324,9 @@ Every log record written while a request span is active carries five top-level s
 
 Enrichment happens in one `slog.Handler` wrapper (`internal/servicelog/handler.go`, shared with public-api) installed as the default logger in `main.go`. It reads `dd.service`/`dd.env`/`dd.version` from the same `servicelog.LoadResource()` helper `initTelemetry` uses for the trace Resource (`telemetry.go`), so the log fields and the trace's resource attributes can never diverge. `dd.trace_id`/`dd.span_id` are added only when the log call's `context.Context` carries a valid span — startup/background logs never get fabricated IDs, and the existing JSON shape, redaction-by-omission behavior, and bounded-route (`requestLogPath`) handling are unchanged; the handler only adds fields, never removes or rewrites existing ones.
 
-IDs are emitted using Datadog's native trace context and are available to both Orchestrion-created spans and the route middleware through the Datadog/OpenTelemetry bridge. See [`DATADOG.md`](./DATADOG.md) for the Datadog-side setup and post-deploy verification checklist.
+To trace a customer report, every line written for a workspace route also carries `organization_id` (from `resolveOrganizationActor`) and the IDs in the path, such as `project_id`, `job_id` and `glossary_id` (`servicelog.IdentifyPath`). Editor requests add `source_file_id`. A path value that is not one of our own IDs, such as a slug or an external TMS project ID, is left out. Add other IDs with `servicelog.Identify`.
+
+Trace and span IDs are emitted using Datadog's native trace context and are available to both Orchestrion-created spans and the route middleware through the Datadog/OpenTelemetry bridge. See [`DATADOG.md`](./DATADOG.md) for the Datadog-side setup and post-deploy verification checklist.
 
 ## Local development
 

@@ -154,7 +154,8 @@ describe("findBestMemoryMatches", () => {
     envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
     invokeLambda.mockResolvedValue(ok([{ score: 0, normalizedText: null }]));
 
-    const best = await findBestMemoryMatches(scope, [
+    const context = { organizationId: "org_1", projectId: "project_1", jobId: "job_1" };
+    const best = await findBestMemoryMatches({ ...scope, ...context }, [
       "Save  changes",
       "Unrelated",
       "Save  changes",
@@ -163,7 +164,7 @@ describe("findBestMemoryMatches", () => {
     expect(invokeLambda).toHaveBeenCalledTimes(1);
     expect(invokeLambda).toHaveBeenCalledWith(
       FUNCTION_NAME,
-      { ...scope, sourceTexts: ["Unrelated"] },
+      { ...scope, ...context, sourceTexts: ["Unrelated"] },
       { signal: expect.any(AbortSignal) },
     );
     expect(entryRows).not.toHaveBeenCalled();

@@ -297,7 +297,7 @@ func TestDecodeInterchangeMessage(t *testing.T) {
 
 func TestPermanentGlossaryInterchangeFailureUnwraps(t *testing.T) {
 	cause := errors.New("invalid workbook")
-	err := fmt.Errorf("run: %w", permanentGlossaryInterchangeFailure(cause))
+	err := fmt.Errorf("run: %w", permanentGlossaryInterchangeFailure("unreadable_file", cause))
 	require.ErrorIs(t, err, cause)
 	require.True(t, isPermanentGlossaryInterchangeFailure(err))
 	require.Equal(t, "run: invalid workbook", err.Error())
@@ -310,7 +310,7 @@ func TestSafeFailureMessageTrimsAndTruncates(t *testing.T) {
 }
 
 func TestProcessRunReturnsClaimErrorsAsRetryable(t *testing.T) {
-	err := processRun(context.Background(), unreachablePool(t), nil, interchangeMessage{SchemaVersion: 1, RunID: "a1b2c3d4-0000-4000-8000-000000000001", Operation: "import"})
+	_, err := processRun(context.Background(), unreachablePool(t), nil, interchangeMessage{SchemaVersion: 1, RunID: "a1b2c3d4-0000-4000-8000-000000000001", Operation: "import"})
 	require.Error(t, err)
 	require.False(t, isPermanentGlossaryInterchangeFailure(err))
 }

@@ -97,7 +97,8 @@ func (f memoryFixture) importFile(t *testing.T, mode, format string, body []byte
 
 func (f memoryFixture) run(t *testing.T, attemptID, operation string) error {
 	t.Helper()
-	return processMemoryInterchangeRun(t.Context(), f.pool, f.objects, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: attemptID, Operation: operation})
+	_, err := processMemoryInterchangeRun(t.Context(), f.pool, f.objects, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: attemptID, Operation: operation})
+	return err
 }
 
 type attemptState struct {

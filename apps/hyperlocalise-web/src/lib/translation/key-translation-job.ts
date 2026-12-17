@@ -607,7 +607,9 @@ export async function findKeyTranslationMemoryFuzzyMatches(input: {
       );
     }
     const matches = await findFileTranslationMemoryFuzzyMatches({
+      organizationId: input.organizationId,
       projectId: input.projectId,
+      jobId: input.jobId,
       sourceLocale: input.sourceLocale,
       targetLocale: input.targetLocale,
       sourceTexts: rows.map((row) => row.sourceText),
@@ -636,6 +638,7 @@ export async function findKeyTranslationMemoryFuzzyMatches(input: {
  * fails leaves its language to the model.
  */
 async function findKeyMemoryMatches(input: {
+  organizationId: string;
   jobId: string;
   projectId: string;
   sourceLocale: string;
@@ -677,7 +680,9 @@ async function findKeyMemoryMatches(input: {
   for (const [targetLocale, sourceEntries] of entriesByLocale) {
     try {
       const reuse = await reuseFileTranslationMemoryEntries({
+        organizationId: input.organizationId,
         projectId: input.projectId,
+        jobId: input.jobId,
         sourceLocale: input.sourceLocale,
         targetLocale,
         sourceEntries,
@@ -857,6 +862,7 @@ export async function translateKeyBatch(input: {
   const strictTerminology = policy.strictTerminology;
 
   const memoryMatches = await findKeyMemoryMatches({
+    organizationId: input.organizationId,
     jobId: input.jobId,
     projectId: input.projectId,
     sourceLocale: input.sourceLocale,

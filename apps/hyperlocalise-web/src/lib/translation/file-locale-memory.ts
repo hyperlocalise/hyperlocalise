@@ -87,6 +87,7 @@ export async function planFileLocaleMemory(input: {
  */
 export async function matchFileLocaleMemoryChunk(input: {
   jobId: string;
+  organizationId?: string;
   projectId: string;
   sourceLocale: string;
   targetLocale: string;
@@ -109,7 +110,14 @@ export async function matchFileLocaleMemoryChunk(input: {
   try {
     const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
     const best = await findBestMemoryMatches(
-      { memoryIds, sourceLocale: input.sourceLocale, targetLocale: input.targetLocale },
+      {
+        memoryIds,
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        jobId: input.jobId,
+      },
       input.texts,
       { signal: AbortSignal.timeout(MEMORY_MATCH_BUDGET_MS) },
     );
@@ -250,9 +258,17 @@ async function prepareLocale(
           targetLocale: input.targetLocale,
         });
       }
-      matches = await findBestMemoryMatches({ ...scope, memoryIds: attachedIds }, sourceTexts, {
-        signal,
-      });
+      matches = await findBestMemoryMatches(
+        {
+          ...scope,
+          memoryIds: attachedIds,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId: input.jobId,
+        },
+        sourceTexts,
+        { signal },
+      );
     }
   } catch (error) {
     if (error instanceof MemoryMatchUnavailableError) {
@@ -306,7 +322,9 @@ async function prepareLocale(
     }
   }
   const reuse = {
+    organizationId: input.organizationId,
     projectId: input.projectId,
+    jobId: input.jobId,
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     sourceEntries: input.sourceEntries,

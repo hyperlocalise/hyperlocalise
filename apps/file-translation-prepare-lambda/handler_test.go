@@ -1,14 +1,15 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
@@ -63,7 +64,6 @@ func newTestHandler(prep *fakePreparer) (*prepareHandler, *fakeQueue, *fakeQueue
 		chunks:      chunks,
 		finish:      finish,
 		maxReceives: defaultMaxReceives,
-		now:         time.Now,
 	}, chunks, finish
 }
 
@@ -148,6 +148,42 @@ func TestHandlerDropsUnreadableAndSkippedMessages(t *testing.T) {
 	require.Empty(t, response.BatchItemFailures)
 	require.Len(t, prep.finals, 1)
 	require.Empty(t, chunks.bodies)
+}
+
+func TestHandlerLogsOneLinePerMessage(t *testing.T) {
+	boom := &stageError{Stage: "read_source", Code: "source_file_unavailable", Message: "x", Err: errors.New("Secret text")}
+	for _, tc := range []struct {
+		name    string
+		prep    *fakePreparer
+		receive int
+		want    map[string]any
+	}{
+		{"completed", &fakePreparer{outcome: prepareOutcome{Status: outcomePrepared, ChunkIDs: []string{"c1"}}}, 1,
+			map[string]any{"event": "file_translation.prepare.completed", "level": "INFO", "chunks_sent": 1.0, "retry": false}},
+		{"refused", &fakePreparer{outcome: prepareOutcome{Status: outcomeFailed, Reason: "plan_limit"}}, 1,
+			map[string]any{"event": "file_translation.prepare.failed", "level": "WARN", "error_code": "plan_limit", "retry": false}},
+		{"retried", &fakePreparer{err: boom}, 1,
+			map[string]any{"event": "file_translation.prepare.failed", "level": "WARN", "phase": "read_source", "retry": true}},
+		{"given up", &fakePreparer{err: boom}, 2,
+			map[string]any{"event": "file_translation.prepare.failed", "level": "ERROR", "job_failure_code": "source_file_unavailable", "retry": false}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			handler, _, _ := newTestHandler(tc.prep)
+			handler.logger = slog.New(slog.NewJSONHandler(&logs, nil))
+			_, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(t, tc.receive)}})
+			require.NoError(t, err)
+
+			var entry map[string]any
+			require.NoError(t, json.Unmarshal(logs.Bytes(), &entry), "expected one line, got %s", logs.String())
+			for key, want := range tc.want {
+				require.Equal(t, want, entry[key], key)
+			}
+			require.Equal(t, "job_1", entry["job_id"])
+			require.Equal(t, "run_1", entry["run_id"])
+			require.NotContains(t, logs.String(), "Secret")
+		})
+	}
 }
 
 func TestParseFileJobInput(t *testing.T) {

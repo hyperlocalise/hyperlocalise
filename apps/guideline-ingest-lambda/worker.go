@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/ingest"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 )
 
@@ -105,6 +106,8 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 	if !found {
 		return outcomeMissing, nil
 	}
+	servicelog.Identify(ctx, "project_id", doc.ProjectID)
+	servicelog.NoteContext(ctx, "content_type", doc.ContentType, "document_version", doc.Version)
 	if doc.RevisionID != message.RevisionID {
 		return outcomeStale, nil
 	}
@@ -115,6 +118,7 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 			return "", err
 		}
 		if code != "" {
+			servicelog.NoteContext(ctx, "extraction_code", code)
 			if err := p.store.MarkFailed(ctx, doc.ID, doc.RevisionID, code); err != nil {
 				return "", err
 			}

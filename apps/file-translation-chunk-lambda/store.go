@@ -29,7 +29,11 @@ type chunkWork struct {
 	SourceLocale      string
 	SourceExtension   string
 	StrictTerminology bool
-	SentAtUnixMilli   int64
+	// Which project and file the chunk belongs to, for the logs. StoredFileID is the uploaded file,
+	// SourceFileID the project file it is a version of. Each may be "".
+	ProjectID    string
+	StoredFileID string
+	SourceFileID string
 }
 
 // pendingString is one string of a chunk that still needs an answer. A string with attempts was
@@ -96,7 +100,7 @@ const loadChunkSQL = `
 select c.job_id, c.id::text, c.locale, c.status, c.prompt_input, c.retry_feedback,
        r.workflow_run_id, r.status, coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
        r.organization_id::text, r.model, r.source_locale, r.source_extension, r.strict_terminology,
-       coalesce((extract(epoch from c.sent_at) * 1000)::bigint, 0)
+       coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', '')
 from file_translation_chunks c
 join file_translation_runs r on r.job_id = c.job_id
 left join jobs j on j.id = c.job_id
@@ -111,7 +115,7 @@ func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWor
 		&work.JobID, &work.ChunkID, &work.Locale, &work.Status, &promptRaw, &feedbackRaw,
 		&work.RunID, &work.RunStatus, &work.JobStatus, &work.JobRunID,
 		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology,
-		&work.SentAtUnixMilli,
+		&work.ProjectID, &work.StoredFileID, &work.SourceFileID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return chunkWork{}, false, nil

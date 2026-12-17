@@ -19,6 +19,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -180,6 +181,8 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	}
 	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID}
 	input, inputErr := parseFileJobInput(claim.Job.Type, claim.Job.InputPayload)
+	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
+	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
 		JobID: job.JobID, OrganizationID: job.OrganizationID, RunID: job.RunID, Model: p.model, SourceLocale: input.SourceLocale,
 	}); err != nil {
@@ -235,10 +238,12 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 	if err != nil {
 		return prepareOutcome{}, transient("load_source", err)
 	}
-	repositorySourcePath, err := p.store.repositorySourcePath(ctx, organizationID, input.SourceFileID)
+	repositorySourceFileID, repositorySourcePath, err := p.store.repositorySourceFile(ctx, organizationID, input.SourceFileID)
 	if err != nil {
 		return prepareOutcome{}, transient("load_source", err)
 	}
+	servicelog.Identify(ctx, "source_file_id", repositorySourceFileID)
+	servicelog.NoteContext(ctx, "file_bytes", record.ByteSize)
 	unavailable := fmt.Sprintf("source file %s could not be retrieved from storage", input.SourceFileID)
 	if record.ByteSize > maxSourceBytes {
 		return p.refuse(ctx, job, joblifecycle.CodeInvalidSourceFile, "the source file is too large to translate.")
@@ -359,6 +364,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			SourceFileID:            input.SourceFileID,
 			SourceFilename:          record.Filename,
 			RepositorySourcePath:    repositorySourcePath,
+			RepositorySourceFileID:  repositorySourceFileID,
 			Branch:                  input.Branch,
 			FileFormat:              input.FileFormat,
 			ImportSettings:          importRaw,
@@ -456,7 +462,7 @@ func (p *preparer) prepareLocales(ctx context.Context, in localesInput) []locale
 func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisEntries []reportcapture.Entry, locale string, budget time.Duration) localeOutcome {
 	started := p.now()
 	out := localeOutcome{Summary: localeSummary{Locale: locale}}
-	log := p.logger.With("job_id", in.Job.JobID, "run_id", in.Job.RunID, "locale", locale)
+	log := p.logger.With("locale", locale)
 	if ctx.Err() != nil {
 		out.Err = ctx.Err()
 		return out
@@ -553,7 +559,7 @@ func (p *preparer) failJob(ctx context.Context, job jobRef, code, message string
 		return transient("fail_job", err)
 	}
 	if err := p.store.markRun(ctx, job.JobID, job.RunID, pipeline.RunFailed); err != nil {
-		p.logger.WarnContext(ctx, "file_translation.prepare.mark_run_failed", "job_id", job.JobID, "run_id", job.RunID, "error_code", errorKind(err))
+		p.logger.WarnContext(ctx, "file_translation.prepare.mark_run_failed", "error_code", errorKind(err))
 	}
 	return nil
 }

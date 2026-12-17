@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
@@ -83,6 +84,9 @@ func testWork() chunkWork {
 		Model:           "openai/gpt-test",
 		SourceLocale:    "en-US",
 		SourceExtension: ".json",
+		ProjectID:       "project-1",
+		StoredFileID:    "stored-1",
+		SourceFileID:    "source-1",
 	}
 }
 
@@ -157,8 +161,18 @@ func TestHandleTranslatesSettlesAndRequestsFinish(t *testing.T) {
 	if req.SystemPrompt != promptctx.BuildChunkPrompt(testWork().Prompt) || req.UserPrompt != "Translate from en-US to fr-FR.\n\nHello" || req.RuntimeContext != "Entry key: a" {
 		t.Fatalf("unexpected request %+v", req)
 	}
-	if !strings.Contains(logs.String(), `"msg":"file_translation.chunk.completed"`) || !strings.Contains(logs.String(), "file_translation.run.finish_requested") {
-		t.Fatalf("expected completed and finish log lines, got %s", logs.String())
+	var entry map[string]any
+	if err := json.Unmarshal(logs.Bytes(), &entry); err != nil {
+		t.Fatalf("expected one log line, got %s", logs.String())
+	}
+	for key, want := range map[string]any{
+		"event": "file_translation.chunk.completed", "finish_requested": true, "accepted": 2.0,
+		"organization_id": "org-1", "project_id": "project-1", "stored_file_id": "stored-1", "source_file_id": "source-1",
+		"job_id": "job-1", "run_id": "ftp-1", "chunk_id": testWork().ChunkID,
+	} {
+		if entry[key] != want {
+			t.Fatalf("expected %s=%v, got %s", key, want, logs.String())
+		}
 	}
 	if strings.Contains(logs.String(), "Hello") || strings.Contains(logs.String(), "fr:") {
 		t.Fatalf("logs must not carry text: %s", logs.String())
@@ -254,6 +268,9 @@ func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
 	}
 	outcome := store.outcomes[0]
 	got := decisionsByKey(outcome)
+	if !strings.Contains(logs.String(), `"level":"WARN"`) || !strings.Contains(logs.String(), `"retry":true`) {
+		t.Fatalf("expected a warning for a failure that is retried, got %s", logs.String())
+	}
 	if outcome.Final || got["a"].Text != "Bonjour" || len(outcome.Decisions) != 1 {
 		t.Fatalf("expected the answer saved without settling, got %+v", outcome)
 	}
@@ -278,7 +295,7 @@ func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
 	if !store.outcomes[0].Final {
 		t.Fatalf("expected the chunk to settle, got %+v", store.outcomes[0])
 	}
-	if !strings.Contains(logs.String(), `"error_code":"no_answers"`) {
+	if !strings.Contains(logs.String(), `"error_code":"no_answers"`) || !strings.Contains(logs.String(), `"level":"ERROR"`) {
 		t.Fatalf("expected a failed chunk log line, got %s", logs.String())
 	}
 }

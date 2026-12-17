@@ -17,8 +17,11 @@ type RunPlan struct {
 	// RepositorySourcePath is the project file the job translates ("" for a file uploaded to
 	// the job alone). Only then are results saved to the project.
 	RepositorySourcePath string `json:"repositorySourcePath,omitempty"`
-	Branch               string `json:"branch,omitempty"`
-	FileFormat           string `json:"fileFormat"`
+	// RepositorySourceFileID is that project file's ID, for the logs. Runs planned before it was
+	// added have none.
+	RepositorySourceFileID string `json:"repositorySourceFileId,omitempty"`
+	Branch                 string `json:"branch,omitempty"`
+	FileFormat             string `json:"fileFormat"`
 	// ImportSettings are the project file's import settings, as the parser takes them.
 	ImportSettings json.RawMessage `json:"importSettings,omitempty"`
 	TargetLocales  []string        `json:"targetLocales"`

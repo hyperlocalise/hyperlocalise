@@ -242,6 +242,8 @@ public-api logs in the same format as go-svc, through `internal/servicelog`: JSO
 `dd.service`, `dd.env`, `dd.version`, and the trace and span ID of a traced request. Every request
 except `/health` ends in one line with `method`, `route`, `status`, `duration_ms`, `bytes`,
 `request_id`, the error `code`, and the caller's `organization_id`, `user_id` and `credential_id`.
+IDs in the path, such as `project_id`, `job_id` and `source_file_id`, are added by
+`servicelog.IdentifyPath`. A path value that is not one of our IDs is left out.
 5xx is `ERROR`, 4xx and 501 are `WARN`. Successful OTA and OFREP requests are `DEBUG`, so they are
 not written.
 

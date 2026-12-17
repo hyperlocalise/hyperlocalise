@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -75,6 +76,8 @@ func resolveOrganizationActorAllowingVendorIf(
 	if err != nil {
 		return actor, false, err
 	}
+	// Every workspace route comes through here, so each one's log lines name the organization.
+	servicelog.Identify(ctx, "organization_id", actor.organizationID)
 	if vendor && !allowVendor {
 		return actor, false, publicauth.AccessDenied()
 	}
@@ -88,6 +91,7 @@ func resolveOrganizationActorByID(
 	lookup organizationMembershipLookup,
 	localUserID, organizationID string,
 ) (organizationActor, error) {
+	servicelog.Identify(ctx, "organization_id", organizationID)
 	actor, err := publicauth.ResolveActorByID(ctx, db, lookup, localUserID, organizationID)
 	if err != nil {
 		return organizationActor{}, err

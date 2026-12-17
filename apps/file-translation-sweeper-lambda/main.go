@@ -8,8 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"log/slog"
 	"os"
 	"strings"
 	"time"
@@ -21,6 +19,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -31,17 +30,17 @@ const (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("file-translation-sweeper-lambda")
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 
 	awsConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	pool, err := openDatabase(ctx, awssecretsmanager.NewFromConfig(awsConfig))
 	if err != nil {
-		log.Fatalf("configure file translation sweeper database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer pool.Close()
 
@@ -52,7 +51,6 @@ func main() {
 		chunks: &pipeline.SQSQueue{Client: client, QueueURL: requiredEnv("FILE_TRANSLATION_CHUNK_QUEUE_URL")},
 		finish: &pipeline.SQSQueue{Client: client, QueueURL: requiredEnv("FILE_TRANSLATION_FINISH_QUEUE_URL")},
 		jobs:   &joblifecycle.Store{Pool: pool, Logger: logger},
-		now:    time.Now,
 	}
 	lambda.Start(handler.Handle)
 }
@@ -60,7 +58,7 @@ func main() {
 func requiredEnv(name string) string {
 	value := strings.TrimSpace(os.Getenv(name))
 	if value == "" {
-		log.Fatalf("%s is required", name)
+		lambdalog.FatalEnv(name)
 	}
 	return value
 }

@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"time"
+	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 )
 
 // Failure codes the sweeper ends a job with.
@@ -44,7 +46,6 @@ type sweepHandler struct {
 	chunks pipeline.Queue
 	finish pipeline.Queue
 	jobs   jobFailer
-	now    func() time.Time
 }
 
 type sweepResult struct {
@@ -58,58 +59,69 @@ type sweepResult struct {
 // Handle runs one sweep. Each part runs even when an earlier one failed; the sweep reports an
 // error so the schedule's failures show in the Lambda's metrics.
 func (h *sweepHandler) Handle(ctx context.Context) (sweepResult, error) {
-	started := h.now()
+	var result sweepResult
+	var err error
+	lambdalog.Invocation(ctx, h.logger, func(ctx context.Context) lambdalog.Result {
+		var failedPhases []string
+		result, failedPhases, err = h.sweep(ctx)
+		counts := []any{
+			"closed", result.Closed,
+			"chunks_resent", result.ChunksResent,
+			"stalled", result.Stalled,
+			"finishes_resent", result.FinishesResent,
+			"failed", result.Failed,
+		}
+		if err != nil {
+			// The errors' text may quote customer content.
+			return lambdalog.FailedCode("file_translation.sweep.failed", strings.Join(failedPhases, ","), "database_or_queue", err, counts...)
+		}
+		return lambdalog.Completed("file_translation.sweep.completed", counts...)
+	})
+	return result, err
+}
+
+// sweep also names the parts that failed.
+func (h *sweepHandler) sweep(ctx context.Context) (sweepResult, []string, error) {
 	var result sweepResult
 	var errs []error
+	var failedPhases []string
+	note := func(phase string, err error) {
+		if err != nil {
+			errs = append(errs, err)
+			failedPhases = append(failedPhases, phase)
+		}
+	}
 
 	closed, err := h.store.CloseAbandonedRuns(ctx)
 	result.Closed = closed
-	errs = append(errs, h.note(ctx, "close_abandoned", err))
+	note("close_abandoned", err)
 
 	chunks, err := h.store.ChunksToResend(ctx)
-	errs = append(errs, h.note(ctx, "find_chunks", err))
+	note("find_chunks", err)
 	result.ChunksResent, err = h.sendChunks(ctx, chunks)
-	errs = append(errs, h.note(ctx, "send_chunks", err))
+	note("send_chunks", err)
 
 	stalled, err := h.store.StalledRuns(ctx)
-	errs = append(errs, h.note(ctx, "find_stalled", err))
+	note("find_stalled", err)
 	result.Stalled = len(stalled)
 	resend, err := h.store.FinishesToResend(ctx)
-	errs = append(errs, h.note(ctx, "find_finishes", err))
+	note("find_finishes", err)
 	result.FinishesResent = len(resend)
-	_, err = h.sendFinishes(ctx, append(stalled, resend...))
-	errs = append(errs, h.note(ctx, "send_finishes", err))
+	note("send_finishes", errors.Join(h.sendFinishes(ctx, stalled, "stalled"), h.sendFinishes(ctx, resend, "finish_unanswered")))
 
 	stuck, err := h.store.RunsToFail(ctx)
-	errs = append(errs, h.note(ctx, "find_stuck", err))
+	note("find_stuck", err)
 	for _, run := range stuck {
 		if h.failRun(ctx, run) {
 			result.Failed++
 		}
 	}
-
-	joined := errors.Join(errs...)
-	level := slog.LevelInfo
-	if joined != nil {
-		level = slog.LevelWarn
-	}
-	h.logger.Log(ctx, level, "file_translation.sweep.completed",
-		"closed", result.Closed,
-		"chunks_resent", result.ChunksResent,
-		"stalled", result.Stalled,
-		"finishes_resent", result.FinishesResent,
-		"failed", result.Failed,
-		"errors", joined != nil,
-		"duration_ms", h.now().Sub(started).Milliseconds(),
-	)
-	return result, joined
+	return result, failedPhases, errors.Join(errs...)
 }
 
-func (h *sweepHandler) note(ctx context.Context, phase string, err error) error {
-	if err != nil {
-		h.logger.ErrorContext(ctx, "file_translation.sweep.failed", "phase", phase, "error_code", "database_or_queue")
-	}
-	return err
+// runAttrs names the run a line is about, as the other workers' lines do.
+func runAttrs(run pipeline.RunRef, attrs ...any) []any {
+	return append([]any{"organization_id", run.OrganizationID, "job_id", run.JobID, "run_id", run.RunID}, attrs...)
 }
 
 // sendChunks sends each claimed chunk to the chunk queue, grouped by workspace. A chunk whose
@@ -131,6 +143,7 @@ func (h *sweepHandler) sendChunks(ctx context.Context, chunks []pipeline.ChunkRe
 		byOrg[chunk.OrganizationID] = append(byOrg[chunk.OrganizationID], body)
 	}
 	sent := 0
+	sentOrgs := map[string]bool{}
 	var errs []error
 	for _, org := range order {
 		if err := h.chunks.Send(ctx, org, byOrg[org]); err != nil {
@@ -138,33 +151,52 @@ func (h *sweepHandler) sendChunks(ctx context.Context, chunks []pipeline.ChunkRe
 			continue
 		}
 		sent += len(byOrg[org])
+		sentOrgs[org] = true
 	}
+	h.logChunksResent(ctx, chunks, sentOrgs)
 	return sent, errors.Join(errs...)
+}
+
+// logChunksResent writes one line for each run whose chunks were sent again.
+func (h *sweepHandler) logChunksResent(ctx context.Context, chunks []pipeline.ChunkRef, sentOrgs map[string]bool) {
+	counts := map[pipeline.RunRef]int{}
+	var order []pipeline.RunRef
+	for _, chunk := range chunks {
+		if !sentOrgs[chunk.OrganizationID] {
+			continue
+		}
+		if counts[chunk.RunRef] == 0 {
+			order = append(order, chunk.RunRef)
+		}
+		counts[chunk.RunRef]++
+	}
+	for _, run := range order {
+		h.logger.InfoContext(ctx, "file_translation.run.chunks_resent", runAttrs(run, "chunks", counts[run])...)
+	}
 }
 
 // sendFinishes sends a finish message for each run. A failed send is retried by a later sweep,
 // since the run stays finishing with its request stamped.
-func (h *sweepHandler) sendFinishes(ctx context.Context, runs []pipeline.RunRef) (int, error) {
-	sent := 0
+func (h *sweepHandler) sendFinishes(ctx context.Context, runs []pipeline.RunRef, reason string) error {
 	var errs []error
 	for _, run := range runs {
 		body, err := pipeline.Encode(pipeline.FinishMessage{Version: pipeline.MessageVersion, JobID: run.JobID, RunID: run.RunID})
-		if err != nil {
-			return sent, err
+		if err == nil {
+			err = h.finish.Send(ctx, run.OrganizationID, []string{body})
 		}
-		if err := h.finish.Send(ctx, run.OrganizationID, []string{body}); err != nil {
+		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
-		sent++
+		h.logger.InfoContext(ctx, "file_translation.run.finish_resent", runAttrs(run, "reason", reason)...)
 	}
-	return sent, errors.Join(errs...)
+	return errors.Join(errs...)
 }
 
 // failRun fails a stuck run's job and closes the run. A job its run no longer owns is only
 // closed.
 func (h *sweepHandler) failRun(ctx context.Context, run stuckRun) bool {
-	log := h.logger.With("job_id", run.JobID, "run_id", run.RunID, "run_status", run.Status)
+	log := h.logger.With(runAttrs(run.RunRef, "project_id", run.ProjectID, "run_status", run.Status)...)
 	code, message := codeFinishTimedOut, "the translation took too long to finish"
 	if run.Status == pipeline.RunPreparing {
 		code, message = codePrepareTimedOut, "the translation took too long to start"
@@ -177,11 +209,11 @@ func (h *sweepHandler) failRun(ctx context.Context, run stuckRun) bool {
 	case errors.Is(err, joblifecycle.ErrNotOwned):
 		status = pipeline.RunCancelled
 	case err != nil:
-		log.ErrorContext(ctx, "file_translation.sweep.failed", "phase", "fail_job", "error_code", "database")
+		log.ErrorContext(ctx, "file_translation.run.sweep_failed", append([]any{"phase", "fail_job", "error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
 		return false
 	}
 	if err := h.store.MarkRun(ctx, run.JobID, run.RunID, status); err != nil {
-		log.ErrorContext(ctx, "file_translation.sweep.failed", "phase", "mark_run", "error_code", "database")
+		log.ErrorContext(ctx, "file_translation.run.sweep_failed", append([]any{"phase", "mark_run", "error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
 		return false
 	}
 	if status == pipeline.RunFailed {

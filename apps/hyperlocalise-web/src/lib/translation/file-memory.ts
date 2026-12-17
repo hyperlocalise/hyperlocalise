@@ -150,6 +150,9 @@ export class FileTranslationMemoryStore {
    */
   async reuseEntries(input: {
     projectId: string;
+    /** For the memory-match Lambda's log. */
+    organizationId?: string;
+    jobId?: string;
     sourceLocale: string;
     targetLocale: string;
     sourceEntries: Record<string, string>;
@@ -247,9 +250,16 @@ export class FileTranslationMemoryStore {
     }
     const best =
       input.fuzzyMatches ??
-      (await findBestMemoryMatches(lookup, [...new Set(remaining.map((unit) => unit.sourceText))], {
-        signal: input.signal,
-      }));
+      (await findBestMemoryMatches(
+        {
+          ...lookup,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId: input.jobId,
+        },
+        [...new Set(remaining.map((unit) => unit.sourceText))],
+        { signal: input.signal },
+      ));
     const wanted = new Set<string>();
     for (const match of best.values()) {
       if (match.score >= threshold && match.normalizedText) wanted.add(match.normalizedText);
@@ -311,6 +321,9 @@ export class FileTranslationMemoryStore {
    */
   async findFuzzyMatches(input: {
     projectId: string;
+    /** For the memory-match Lambda's log. */
+    organizationId?: string;
+    jobId?: string;
     sourceLocale: string;
     targetLocale: string;
     sourceTexts: readonly string[];
@@ -337,7 +350,14 @@ export class FileTranslationMemoryStore {
       return matches;
     }
     const best = await findBestMemoryMatches(
-      { memoryIds, sourceLocale: input.sourceLocale, targetLocale: input.targetLocale },
+      {
+        memoryIds,
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        jobId: input.jobId,
+      },
       sourceTexts,
     );
     for (const [text, match] of best) {

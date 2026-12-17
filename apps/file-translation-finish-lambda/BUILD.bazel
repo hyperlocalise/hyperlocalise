@@ -19,6 +19,8 @@ go_binary(
         "//internal/objectstore/s3compat",
         "//internal/objectstore/vercelblob",
         "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
         "//internal/storedfile",
     ],
 )

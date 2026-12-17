@@ -12,6 +12,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
 const publicAPIProtectedResourcePath = "/.well-known/oauth-protected-resource/api/v1"
@@ -115,8 +116,9 @@ func (a *publicAPIAuth) middleware(next http.Handler) http.Handler {
 			a.writeError(w, r, "auth", err)
 			return
 		}
-		noteRequest(r, "auth_kind", principal.Kind, "credential_id", principal.CredentialID,
-			"organization_id", principal.OrganizationID, "user_id", principal.UserID)
+		noteRequest(r, "auth_kind", principal.Kind, "user_id", principal.UserID)
+		servicelog.Identify(r.Context(), "organization_id", principal.OrganizationID, "credential_id", principal.CredentialID)
+		servicelog.IdentifyPath(r)
 		ctx := context.WithValue(r.Context(), publicAPIPrincipalKey{}, principal)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

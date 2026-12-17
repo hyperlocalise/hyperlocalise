@@ -11,8 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -30,6 +28,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -45,38 +44,38 @@ const (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := lambdalog.Setup("file-translation-finish-lambda")
 	ctx, cancel := context.WithTimeout(context.Background(), databaseInitializationTimeout)
 	defer cancel()
 
 	awsConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		log.Fatal(err)
+		lambdalog.Fatal("load_aws_configuration", err)
 	}
 	secrets := awssecretsmanager.NewFromConfig(awsConfig)
 
 	pool, err := openDatabase(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure file translation finish database: %v", err)
+		lambdalog.Fatal("connect_database", err)
 	}
 	defer pool.Close()
 
 	objects, err := storedFileRegistry(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure file translation finish storage: %v", err)
+		lambdalog.Fatal("configure_object_storage", err)
 	}
 	if objects == nil {
-		log.Fatal("stored file storage is not configured: set OBJECT_STORAGE_LOCATIONS or BLOB_READ_WRITE_TOKEN_ARN")
+		lambdalog.Fatal("configure_object_storage", errors.New("stored file storage is not configured: set OBJECT_STORAGE_LOCATIONS or BLOB_READ_WRITE_TOKEN_ARN"))
 	}
 
 	autumnClient, err := newAutumnClient(ctx, secrets)
 	if err != nil {
-		log.Fatalf("configure file translation finish billing: %v", err)
+		lambdalog.Fatal("configure_billing", err)
 	}
 
 	prepareQueueURL := strings.TrimSpace(os.Getenv("FILE_TRANSLATION_PREPARE_QUEUE_URL"))
 	if prepareQueueURL == "" {
-		log.Fatal("FILE_TRANSLATION_PREPARE_QUEUE_URL is required")
+		lambdalog.FatalEnv("FILE_TRANSLATION_PREPARE_QUEUE_URL")
 	}
 	sqsClient := sqs.NewFromConfig(awsConfig)
 

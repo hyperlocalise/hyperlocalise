@@ -24,7 +24,7 @@ Set `DD_TRACE_AGENT_URL` to the Datadog Agent's APM intake endpoint and keep `DD
 
 ## Data-safety rules
 
-Unchanged from the existing tracing guarantees documented in the README: span attributes stay limited to `http.request.method`, `http.route` (the matched route template, never a concrete organization slug or project ID), and `http.response.status_code`. Logs keep the same bounded-route (`requestLogPath`) and redaction-by-omission behavior this repo already had — the correlation handler only *adds* `dd.*` fields to a log record; it never changes a field a handler logged. When Orchestrion also adds a trace and span ID, only one pair is kept. Do not add span attributes or log fields carrying request/response bodies, the `Authorization` header, cookies, or any other customer-supplied content.
+Unchanged from the existing tracing guarantees documented in the README: span attributes stay limited to `http.request.method`, `http.route` (the matched route template, never a concrete organization slug or project ID), and `http.response.status_code`. Logs keep the same bounded-route (`requestLogPath`) and redaction-by-omission behavior this repo already had — the correlation handler only *adds* `dd.*` fields and the record IDs given to `servicelog.Identify` (organization, project, file, job) to a log record; it never changes a field a handler logged. When Orchestrion also adds a trace and span ID, only one pair is kept. Do not add span attributes or log fields carrying request/response bodies, the `Authorization` header, cookies, or any other customer-supplied content.
 
 ## Verification
 

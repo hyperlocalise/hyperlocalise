@@ -12,6 +12,8 @@ go_binary(
     deps = [
         "//internal/memorymatch",
         "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
     ],
 )
 

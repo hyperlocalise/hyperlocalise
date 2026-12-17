@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/xuri/excelize/v2"
@@ -112,6 +114,8 @@ func unescapeCSVFormula(value string) string {
 }
 
 type permanentGlossaryInterchangeError struct {
+	// code names the failure in the logs, where the cause's text may not go.
+	code  string
 	cause error
 }
 
@@ -119,8 +123,8 @@ func (e permanentGlossaryInterchangeError) Error() string { return e.cause.Error
 
 func (e permanentGlossaryInterchangeError) Unwrap() error { return e.cause }
 
-func permanentGlossaryInterchangeFailure(err error) error {
-	return permanentGlossaryInterchangeError{cause: err}
+func permanentGlossaryInterchangeFailure(code string, err error) error {
+	return permanentGlossaryInterchangeError{code: code, cause: err}
 }
 
 func isPermanentGlossaryInterchangeFailure(err error) bool {
@@ -128,16 +132,35 @@ func isPermanentGlossaryInterchangeFailure(err error) bool {
 	return errors.As(err, &permanent)
 }
 
-func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, message interchangeMessage) error {
+// runOutcome is how a run that did not return an error ended.
+type runOutcome int
+
+const (
+	runDone runOutcome = iota
+	// runNotClaimed: the run had already ended, or another delivery holds it.
+	runNotClaimed
+	// runRefused: the file has errors that stop a replace. They are recorded on the run.
+	runRefused
+)
+
+const codeReplaceRequiresValidInput = "replace_requires_valid_input"
+
+// errReplaceRefused is returned by runImport once the refusal is saved on the run.
+var errReplaceRefused = errors.New("replace requires valid input")
+
+func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, message interchangeMessage) (runOutcome, error) {
 	var operation, format, mode, sourceLocation, sourceKey string
+	var organizationID, glossaryID, userID string
 	var options []byte
-	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options)
+	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
 	if err == pgx.ErrNoRows {
-		return nil
+		return runNotClaimed, nil
 	}
 	if err != nil {
-		return err
+		return runDone, err
 	}
+	servicelog.Identify(ctx, "organization_id", organizationID, "glossary_id", glossaryID, "user_id", userID)
+	servicelog.NoteContext(ctx, "mode", mode, "format", format)
 	var runErr error
 	if operation == "export" {
 		runErr = runExport(ctx, pool, objects, message.RunID, format, options)
@@ -145,11 +168,14 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		runErr = runImport(ctx, pool, objects, message.RunID, format, mode, sourceLocation, sourceKey, options)
 	}
 	if runErr == nil {
-		return nil
+		return runDone, nil
+	}
+	if errors.Is(runErr, errReplaceRefused) {
+		return runRefused, nil
 	}
 	if ctx.Err() != nil {
 		// The run stays claimed until the stale-claim window, so SQS must redeliver.
-		return fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr)
+		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr)
 	}
 	failureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -159,8 +185,11 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		status = "failed"
 		errorCode = "glossary_interchange_failed"
 	}
-	_, _ = pool.Exec(failureCtx, `update glossary_import_runs set status=$2, processing_started_at=null, error_code=$3, error_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.RunID, status, errorCode, safeFailureMessage(runErr))
-	return runErr
+	_, err = pool.Exec(failureCtx, `update glossary_import_runs set status=$2, processing_started_at=null, error_code=$3, error_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.RunID, status, errorCode, safeFailureMessage(runErr))
+	if err != nil {
+		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
+	}
+	return runDone, runErr
 }
 
 func safeFailureMessage(err error) string {
@@ -183,12 +212,12 @@ func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	}
 	var exportOptions interchangeExportOptions
 	if err := json.Unmarshal(options, &exportOptions); err != nil {
-		return permanentGlossaryInterchangeFailure(fmt.Errorf("decode export options: %w", err))
+		return permanentGlossaryInterchangeFailure("invalid_options", fmt.Errorf("decode export options: %w", err))
 	}
 	if exportOptions.ModifiedFrom != "" {
 		exportOptions.ModifiedAfter, err = time.Parse(time.RFC3339, exportOptions.ModifiedFrom)
 		if err != nil {
-			return permanentGlossaryInterchangeFailure(fmt.Errorf("decode modifiedFrom: %w", err))
+			return permanentGlossaryInterchangeFailure("invalid_options", fmt.Errorf("decode modifiedFrom: %w", err))
 		}
 	}
 	concepts = filterExportConcepts(concepts, exportOptions)
@@ -201,6 +230,7 @@ func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	if err != nil {
 		return err
 	}
+	servicelog.NoteContext(ctx, "concepts", len(concepts), "terms", countTerms(concepts), "file_bytes", len(body))
 	filename := fmt.Sprintf("glossary-%s.%s", glossaryID, ext)
 	_, err = pool.Exec(ctx, `update glossary_import_runs set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, runID, objects.DefaultLocationID(), key, filename, contentType, json.RawMessage(fmt.Sprintf(`{"concepts":%d,"terms":%d}`, len(concepts), countTerms(concepts))))
 	return err
@@ -215,11 +245,12 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	if err != nil {
 		return err
 	}
+	servicelog.NoteContext(ctx, "file_bytes", info.Size)
 	if info.Size <= 0 {
-		return permanentGlossaryInterchangeFailure(errors.New("glossary import object is empty"))
+		return permanentGlossaryInterchangeFailure("file_empty", errors.New("glossary import object is empty"))
 	}
 	if info.Size > maxGlossaryInterchangeBytes {
-		return permanentGlossaryInterchangeFailure(fmt.Errorf("glossary import object size %d exceeds the 25 MB limit", info.Size))
+		return permanentGlossaryInterchangeFailure("file_too_large", fmt.Errorf("glossary import object size %d exceeds the 25 MB limit", info.Size))
 	}
 	body, _, err := store.Get(ctx, key)
 	if err != nil {
@@ -232,14 +263,17 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	}
 	concepts, diagnostics, err := decodeDocument(format, data)
 	if err != nil {
-		return permanentGlossaryInterchangeFailure(err)
+		return permanentGlossaryInterchangeFailure("unreadable_file", err)
 	}
 	if len(diagnostics) > 0 {
-		return permanentGlossaryInterchangeFailure(errors.New(diagnostics[0]))
+		return permanentGlossaryInterchangeFailure("invalid_rows", errors.New(diagnostics[0]))
 	}
 	var importOptions interchangeImportOptions
 	if err := json.Unmarshal(options, &importOptions); err != nil {
-		return permanentGlossaryInterchangeFailure(fmt.Errorf("decode import options: %w", err))
+		return permanentGlossaryInterchangeFailure("invalid_options", fmt.Errorf("decode import options: %w", err))
+	}
+	if importOptions.Actor != nil {
+		servicelog.Identify(ctx, "credential_id", importOptions.Actor.CredentialID)
 	}
 	var sourceLocale string
 	var localeCoverage []string
@@ -323,6 +357,7 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		filteredConcepts = append(filteredConcepts, concept)
 	}
 	concepts = filteredConcepts
+	servicelog.NoteContext(ctx, "concepts", len(concepts), "terms", countTerms(concepts), "diagnostics", len(importDiagnostics))
 	if err := persistImportDiagnostics(ctx, pool, runID, importDiagnostics); err != nil {
 		return err
 	}
@@ -331,8 +366,11 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 			"concepts": len(concepts),
 			"terms":    countTerms(concepts),
 		})
-		_, err = pool.Exec(ctx, `update glossary_import_runs set status='failed', processing_started_at=null, error_code='replace_requires_valid_input', error_message=$2, counts=$3::jsonb, completed_at=now() where id=$1`, runID, "Replace was not applied because the source contains validation errors.", countsJSON)
-		return err
+		_, err = pool.Exec(ctx, `update glossary_import_runs set status='failed', processing_started_at=null, error_code=$4, error_message=$2, counts=$3::jsonb, completed_at=now() where id=$1`, runID, "Replace was not applied because the source contains validation errors.", countsJSON, codeReplaceRequiresValidInput)
+		if err != nil {
+			return err
+		}
+		return errReplaceRefused
 	}
 	if mode == "preview" {
 		_, err = pool.Exec(ctx, `update glossary_import_runs set status='completed', processing_started_at=null, counts=$2::jsonb, completed_at=now() where id=$1`, runID, json.RawMessage(fmt.Sprintf(`{"concepts":%d,"terms":%d}`, len(concepts), countTerms(concepts))))
@@ -391,6 +429,10 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	if err := recordGlossaryImportedActivity(ctx, tx, runID, glossaryID, countTerms(concepts), importOptions.Actor); err != nil {
 		return err
 	}
+	servicelog.NoteContext(ctx,
+		"concepts_created", mutationCounts.ConceptsCreated, "concepts_updated", mutationCounts.ConceptsUpdated, "concepts_merged", mutationCounts.ConceptsMerged,
+		"terms_created", mutationCounts.TermsCreated, "terms_updated", mutationCounts.TermsUpdated, "terms_merged", mutationCounts.TermsMerged,
+	)
 	countsJSON, _ := json.Marshal(map[string]int{
 		"concepts": len(concepts), "terms": countTerms(concepts),
 		"created": mutationCounts.TermsCreated, "updated": mutationCounts.TermsUpdated, "merged": mutationCounts.TermsMerged,
@@ -616,7 +658,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 					// Match legacy lookupImportGlossaryTerm: refuse moving a term
 					// UUID onto a different concept (silent corruption / data loss).
 					if glossaryTermBelongsToOtherConcept(existingConceptID, conceptID) {
-						return counts, permanentGlossaryInterchangeFailure(fmt.Errorf("term id %q belongs to another concept in this glossary", stableTermID))
+						return counts, permanentGlossaryInterchangeFailure("term_in_another_concept", fmt.Errorf("term id %q belongs to another concept in this glossary", stableTermID))
 					}
 					if err = updateGlossaryTerm(ctx, tx, stableTermID, t, status, provenance, reviewStatus); err != nil {
 						return counts, err
@@ -1191,7 +1233,7 @@ func recordGlossaryImportedActivity(ctx context.Context, tx pgx.Tx, runID, gloss
 	}
 	message := activitylog.Message{Event: event, MessageType: activitylog.MessageType, SchemaVersion: activitylog.SchemaVersion}
 	if err := activitylog.ValidateMessage(message); err != nil {
-		return permanentGlossaryInterchangeFailure(fmt.Errorf("validate glossary_imported activity: %w", err))
+		return permanentGlossaryInterchangeFailure("invalid_activity", fmt.Errorf("validate glossary_imported activity: %w", err))
 	}
 	return activitylog.NewStore(tx).Insert(ctx, event)
 }
