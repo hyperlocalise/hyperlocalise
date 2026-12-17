@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -117,6 +118,9 @@ func normalizeEntities(changes []change) []string {
 }
 
 func TestRetentionPrunesOldRowsAndRecordsTheHorizon(t *testing.T) {
+	// Pruning moves the global retention horizon, which would expire cursors that other
+	// packages' tests hold: wait until none does.
+	testenv.LockSyncRetention(t)
 	f := newFixture(t, 3)
 	ctx := t.Context()
 	f.exec(t, `UPDATE project_translations SET text = 'old' WHERE project_id = $1`, f.ProjectID)
