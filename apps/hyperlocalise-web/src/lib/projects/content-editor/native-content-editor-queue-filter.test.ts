@@ -299,11 +299,11 @@ describe("nativeQueueFilterCondition across languages, labels and days", () => {
       advancedFilter: { addedFrom: "2026-11-10", addedTo: "2026-11-10" },
       timeZone: "Pacific/Auckland",
     });
-    expect(zoned).toContain("AT TIME ZONE 'Pacific/Auckland'::text");
+    expect(zoned).toContain("AT TIME ZONE Pacific/Auckland::text");
     expect(zoned).toContain("+ 1)::timestamp");
 
     const utc = filterSql({ ...scope, advancedFilter: { updatedFrom: "2026-11-10" } });
-    expect(utc).toContain("AT TIME ZONE 'UTC'::text");
+    expect(utc).toContain("AT TIME ZONE UTC::text");
   });
 
   it("falls back to UTC for a missing or unknown zone", () => {

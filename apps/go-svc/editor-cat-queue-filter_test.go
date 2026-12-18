@@ -221,9 +221,10 @@ func TestAppendEditorCatQueueFilterSQL(t *testing.T) {
 			Visibility:        "visible",
 		},
 	}, 1, 2)
-	require.Equal(t, []any{"org", "proj", "fr-FR", "2026-01-01"}, args)
+	// The zone comes before the dates it applies to; UTC when the request names none.
+	require.Equal(t, []any{"org", "proj", "fr-FR", "UTC", "2026-01-01"}, args)
 	require.Contains(t, where, "t.target_locale=$3")
-	require.Contains(t, where, "k.created_at >= CAST($4 AS date)")
+	require.Contains(t, where, "k.created_at >= (CAST($5 AS date)::timestamp AT TIME ZONE $4::text)")
 	require.Contains(t, where, "k.type in ('text', 'plain', 'string')")
 	require.Contains(t, where, "k.is_hidden = false")
 
