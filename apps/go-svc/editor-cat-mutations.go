@@ -411,6 +411,11 @@ func (api *editorCatAPI) applyTranslation(r *http.Request, actor editorCatActor,
 	if err := api.rejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
 		return nil, 0, err
 	}
+	// A translator changes only the strings their open tasks give them, in those languages.
+	keyIDs, err = holdTranslatorSaveToTasks(r.Context(), tx, actor, project.ID, targetLocale, keyID, keyIDs)
+	if err != nil {
+		return nil, 0, err
+	}
 	lockedIDs, err := editorCatLockedKeyIDs(r, tx, actor, project, targetLocale, keyIDs)
 	if err != nil {
 		return nil, 0, err
@@ -659,6 +664,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 		return nil, 0, err
 	}
 	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+		return nil, 0, err
+	}
+	if err := requireTranslatorTaskKeys(r.Context(), api.pool, actor, project.ID, statusLocale, []string{keyID}); err != nil {
 		return nil, 0, err
 	}
 	var reviewedAt *time.Time

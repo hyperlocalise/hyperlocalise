@@ -36,6 +36,7 @@ import {
   provisionEditorFixture,
   readTranslations,
   SAVED,
+  seedTaskForFile,
   seedTranslations,
   typeTranslation,
   type SeededString,
@@ -101,6 +102,7 @@ async function signInMember(
   await loginAsIdentity(page, person);
   const { organization, user } = await resolveIdentityOrganizationAndUser(person);
   await ensureDefaultWorkspaceTeamMembership({ organizationId: organization.id, userId: user.id });
+  return user.id;
 }
 
 async function manager(rows = strings) {
@@ -166,7 +168,9 @@ describe("localisation manager in the editor", () => {
       const { page, identity, project, file } = await manager();
       const other = await page.context().browser()!.newPage();
       try {
-        await signInMember(other, identity, "translator");
+        const translatorId = await signInMember(other, identity, "translator");
+        // A translator changes only the strings an open task of theirs gives them.
+        await seedTaskForFile(project, translatorId, file);
         await openContentEditor(page, project, file.sourcePath);
         await openContentEditor(other, project, file.sourcePath);
         const row = editorRow(page, "Your cart");

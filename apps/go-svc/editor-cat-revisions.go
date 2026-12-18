@@ -320,6 +320,9 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
+	if err := requireTranslatorTaskKeys(r.Context(), api.pool, actor, project.ID, targetLocale, []string{keyID}); err != nil {
+		return nil, 0, err
+	}
 	tx, err := api.pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
@@ -462,6 +465,18 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		// and languages, or it is not theirs to undo.
 		if err := requireEditorCatOperationInTaskScope(r.Context(), tx, actor, project, operationID); err != nil {
 			return nil, 0, err
+		}
+	}
+	if actor.writesOnlyThroughTasks() {
+		// A translator undoes only writes to strings their open tasks give them.
+		byLocale := map[string][]string{}
+		for _, member := range members {
+			byLocale[member.targetLocale] = append(byLocale[member.targetLocale], member.keyID)
+		}
+		for locale, keyIDs := range byLocale {
+			if err := requireTranslatorTaskKeys(r.Context(), tx, actor, project.ID, locale, keyIDs); err != nil {
+				return nil, 0, err
+			}
 		}
 	}
 	if !actor.canManageSegments() || actor.taskScope != nil {

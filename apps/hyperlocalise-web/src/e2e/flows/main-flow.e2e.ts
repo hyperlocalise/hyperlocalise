@@ -46,6 +46,7 @@ import {
   readTranslations,
   saveDraft,
   SAVED,
+  seedTaskForFile,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -173,6 +174,8 @@ async function provisionSharedProject(strings: SeededString[]) {
       organizationId: project.organizationId,
       userId: user!.id,
     });
+    // A translator changes only the strings an open task of theirs gives them.
+    if (role === "translator") await seedTaskForFile(project, user!.id, file);
     await page.context().clearCookies();
     await loginAsIdentity(page, member);
     await openContentEditor(page, project, file.sourcePath);

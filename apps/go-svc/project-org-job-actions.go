@@ -59,14 +59,19 @@ func (api *projectAPI) orgJobCancelHandler(r *http.Request, actor projectActor) 
 }
 
 // orgJobMarkDoneHandler marks a task done. It stops on open queries unless
-// `acknowledgeOpenQueries=true`. Open to vendors, who finish only an open task they own.
+// `acknowledgeOpenQueries=true`, and on untranslated strings of the task unless a reviewer or
+// manager sends `completeWithUntranslated=true`. Open to vendors, who finish only an open task
+// they own.
 func (api *projectAPI) orgJobMarkDoneHandler(r *http.Request, actor projectActor) (any, int, error) {
 	jobID, err := api.orgJobAction(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.markJobDone(r.Context(), actor, orgJobScope(actor, jobID, true),
-		r.URL.Query().Get("acknowledgeOpenQueries") == "true"); err != nil {
+	query := r.URL.Query()
+	if err := api.markJobDone(r.Context(), actor, orgJobScope(actor, jobID, true), markDoneOptions{
+		acknowledgeOpenQueries:   query.Get("acknowledgeOpenQueries") == "true",
+		completeWithUntranslated: query.Get("completeWithUntranslated") == "true",
+	}); err != nil {
 		return nil, 0, err
 	}
 	// Marking it done was the access check: a finished task is no longer its owner's to open.

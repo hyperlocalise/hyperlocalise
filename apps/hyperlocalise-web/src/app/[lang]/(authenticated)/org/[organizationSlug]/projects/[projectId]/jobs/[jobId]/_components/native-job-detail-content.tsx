@@ -133,6 +133,22 @@ function errorCount(error: GoSvcClientError) {
 /** The task behind a task owner's page is finished, cancelled or was given to someone else. */
 class TaskNoLongerOpenError extends Error {}
 
+/** Mark done stopped because some of the task's strings are not translated yet. */
+class UntranslatedStringsBlockMarkDoneError extends Error {
+  constructor(readonly count: number) {
+    super("untranslated_strings");
+    this.name = "UntranslatedStringsBlockMarkDoneError";
+  }
+}
+
+/** The task's editor, showing only its strings that are not translated yet. */
+function untranslatedStringsHref(contentEditorHref: string) {
+  const [path, query = ""] = contentEditorHref.split("?");
+  const params = new URLSearchParams(query);
+  params.set("queueFilter", "untranslated");
+  return `${path}?${params.toString()}`;
+}
+
 /** Mark done stopped because queries are still open on the task's languages. */
 class OpenQueriesBlockMarkDoneError extends Error {
   constructor(readonly count: number) {
@@ -179,6 +195,9 @@ export function NativeJobDetailContent({
   const [audienceDialogOpen, setAudienceDialogOpen] = useState(false);
   // Set when Mark done stopped on open queries; the dialog then offers to finish anyway.
   const [openQueriesBlockingCount, setOpenQueriesBlockingCount] = useState<number | null>(null);
+  // Set when Mark done stopped on untranslated strings; a reviewer or manager may then complete
+  // the task anyway.
+  const [untranslatedBlockingCount, setUntranslatedBlockingCount] = useState<number | null>(null);
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
@@ -299,7 +318,10 @@ export function NativeJobDetailContent({
   });
 
   const markTaskDone = useMutation({
-    mutationFn: async (input?: { acknowledgeOpenQueries?: boolean }) => {
+    mutationFn: async (input?: {
+      acknowledgeOpenQueries?: boolean;
+      completeWithUntranslated?: boolean;
+    }) => {
       try {
         const body = await goSvcClient.job.markDone<JobDetailRecord>(
           organizationSlug,
@@ -311,6 +333,9 @@ export function NativeJobDetailContent({
         if (error instanceof GoSvcClientError) {
           if (error.code === "open_queries") {
             throw new OpenQueriesBlockMarkDoneError(errorCount(error));
+          }
+          if (error.code === "untranslated_strings") {
+            throw new UntranslatedStringsBlockMarkDoneError(errorCount(error));
           }
           if (error.code === "qa_must_fix_findings") {
             throw new Error(
@@ -345,6 +370,11 @@ export function NativeJobDetailContent({
       toast.success(intl.formatMessage(messages.taskMarkedDone));
     },
     onError: async (error) => {
+      if (error instanceof UntranslatedStringsBlockMarkDoneError) {
+        // Keep the dialog open: it now says how many are left and links to them.
+        setUntranslatedBlockingCount(error.count);
+        return;
+      }
       if (error instanceof OpenQueriesBlockMarkDoneError) {
         // Keep the dialog open: it now lists the open queries and offers to finish anyway.
         setOpenQueriesBlockingCount(error.count);
@@ -919,6 +949,7 @@ export function NativeJobDetailContent({
             setMarkDoneDialogOpen(open);
             if (!open) {
               setOpenQueriesBlockingCount(null);
+              setUntranslatedBlockingCount(null);
             }
           }
         }}
@@ -929,7 +960,14 @@ export function NativeJobDetailContent({
               <FormattedMessage {...messages.markTaskDoneTitle} />
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {openQueriesBlockingCount !== null ? (
+              {untranslatedBlockingCount !== null ? (
+                <FormattedMessage
+                  {...(canMarkAnyTaskDone
+                    ? messages.markTaskDoneUntranslatedManager
+                    : messages.markTaskDoneUntranslated)}
+                  values={{ count: untranslatedBlockingCount }}
+                />
+              ) : openQueriesBlockingCount !== null ? (
                 <FormattedMessage
                   {...messages.markTaskDoneOpenQueries}
                   values={{ count: openQueriesBlockingCount }}
@@ -938,26 +976,43 @@ export function NativeJobDetailContent({
                 <FormattedMessage {...messages.markTaskDoneDescription} />
               )}
             </AlertDialogDescription>
+            {untranslatedBlockingCount !== null && contentEditorHref ? (
+              <Link
+                href={untranslatedStringsHref(contentEditorHref)}
+                className="w-fit text-sm font-medium text-foreground underline underline-offset-4"
+              >
+                <FormattedMessage {...messages.showUntranslatedStrings} />
+              </Link>
+            ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={markTaskDone.isPending}>
               <FormattedMessage {...messages.keepTaskOpen} />
             </AlertDialogCancel>
-            <Button
-              disabled={markTaskDone.isPending}
-              onClick={() =>
-                markTaskDone.mutate({ acknowledgeOpenQueries: openQueriesBlockingCount !== null })
-              }
-            >
-              <CheckIcon data-icon="inline-start" />
-              {markTaskDone.isPending ? (
-                <FormattedMessage {...messages.markingTaskDone} />
-              ) : openQueriesBlockingCount !== null ? (
-                <FormattedMessage {...messages.markTaskDoneAnyway} />
-              ) : (
-                <FormattedMessage {...messages.markTaskDone} />
-              )}
-            </Button>
+            {untranslatedBlockingCount === null || canMarkAnyTaskDone ? (
+              <Button
+                disabled={markTaskDone.isPending}
+                onClick={() =>
+                  markTaskDone.mutate({
+                    acknowledgeOpenQueries: openQueriesBlockingCount !== null,
+                    ...(untranslatedBlockingCount !== null
+                      ? { completeWithUntranslated: true }
+                      : {}),
+                  })
+                }
+              >
+                <CheckIcon data-icon="inline-start" />
+                {markTaskDone.isPending ? (
+                  <FormattedMessage {...messages.markingTaskDone} />
+                ) : untranslatedBlockingCount !== null ? (
+                  <FormattedMessage {...messages.completeTaskAnyway} />
+                ) : openQueriesBlockingCount !== null ? (
+                  <FormattedMessage {...messages.markTaskDoneAnyway} />
+                ) : (
+                  <FormattedMessage {...messages.markTaskDone} />
+                )}
+              </Button>
+            ) : null}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

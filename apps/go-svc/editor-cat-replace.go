@@ -549,6 +549,10 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	if err := api.rejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
 		return nil, 0, err
 	}
+	// A translator replaces only in strings their open tasks give them.
+	if err := requireTranslatorTaskKeys(r.Context(), api.pool, actor, project.ID, targetLocale, keyIDs); err != nil {
+		return nil, 0, err
+	}
 	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), api.pool, actor.organizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
