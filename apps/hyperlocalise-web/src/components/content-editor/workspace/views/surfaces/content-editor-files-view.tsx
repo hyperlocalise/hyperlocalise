@@ -53,6 +53,17 @@ const ContentEditorFilesView = observer(function ContentEditorFilesView() {
             : undefined
         }
         onSelectFile={actions.onSelectFile}
+        fileActions={
+          actions.onSetFileHidden && page.organizationSlug && page.projectId
+            ? {
+                organizationSlug: page.organizationSlug,
+                projectId: page.projectId,
+                highlightLocale: page.targetLocale || null,
+                onSetFileHidden: (file, hidden) =>
+                  actions.onSetFileHidden?.(file.sourcePath, hidden),
+              }
+            : undefined
+        }
         allFilesSelected={page.allFiles}
         onSelectAllFiles={page.canUseAllFiles ? actions.onSelectAllFiles : undefined}
         repositoryFullNames={page.repositoryFullNames}

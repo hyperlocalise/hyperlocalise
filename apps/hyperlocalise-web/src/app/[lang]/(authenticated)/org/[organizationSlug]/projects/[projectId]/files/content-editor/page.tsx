@@ -108,6 +108,7 @@ async function ProjectFileContentEditorPageLoader({
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
       canReviewQaFindings={hasCapability(auth.membership.role, "write_back:translation")}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
+      canHideFiles={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );
 }

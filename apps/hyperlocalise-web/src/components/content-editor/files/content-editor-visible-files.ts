@@ -17,8 +17,8 @@ export function hasHiddenContentEditorFiles(files: readonly ProjectFileRecord[])
 }
 
 /**
- * Drops files whose strings are all hidden. The open file stays listed so the
- * tree never loses its selection.
+ * Drops hidden files: hidden by a TMS or a manager, or with every string hidden. The open file
+ * stays listed so the tree never loses its selection.
  */
 export function resolveVisibleContentEditorFiles(
   files: ProjectFileRecord[],

@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -143,6 +144,7 @@ function ProjectFileContentEditorPageContentInner({
   canWriteDictionaries = false,
   canReviewQaFindings = false,
   canManageAutomations = false,
+  canHideFiles = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -164,6 +166,8 @@ function ProjectFileContentEditorPageContentInner({
   /** Whether the role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
   canManageAutomations?: boolean;
+  /** Managers and above hide native files from the files panel for everyone on the project. */
+  canHideFiles?: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -610,11 +614,33 @@ function ProjectFileContentEditorPageContentInner({
   const resolvedSourcePath = allFiles
     ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH
     : (sourcePath as string);
+  const handleSetFileHidden = async (fileSourcePath: string, hidden: boolean) => {
+    try {
+      await goSvcClient.project.setFileHidden(organizationSlug, projectId, {
+        sourcePath: fileSourcePath,
+        isHidden: hidden,
+        branch,
+      });
+    } catch {
+      toast.error(intl.formatMessage(messages.setFileHiddenFailed));
+      return;
+    }
+    await queryClient.invalidateQueries({
+      queryKey: projectFilesQueryKey(organizationSlug, projectId),
+    });
+    const filename = fileSourcePath.split("/").pop() || fileSourcePath;
+    toast.success(
+      intl.formatMessage(hidden ? messages.fileHidden : messages.fileUnhidden, { filename }),
+    );
+  };
+  // Provider files are hidden in their TMS, not here.
+  const canHideNativeFiles = canHideFiles && !parseProviderProjectId(projectId);
   const pageActions = {
     onSelectFile: handleFileChange,
     onSelectAllFiles: canUseAllFiles ? handleSelectAllFiles : undefined,
     onLocaleChange: handleLocaleChange,
     onRepositoryChange: handleRepositoryChange,
+    onSetFileHidden: canHideNativeFiles ? handleSetFileHidden : undefined,
   };
   const repositoryBanner = repositoryScope.isError ? (
     <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">

@@ -100,3 +100,32 @@ describe("GoSvcProjectApi file uploads", () => {
     });
   });
 });
+
+describe("GoSvcProjectApi file visibility", () => {
+  it("hides a file on a branch", async () => {
+    const answer = { file: { sourcePath: "en.json", branch: "release", isFileHidden: true } };
+    const { api, sent } = projectApi(answer);
+
+    await expect(
+      api.setFileHidden("acme", "project_1", {
+        sourcePath: "en.json",
+        isHidden: true,
+        branch: " release ",
+      }),
+    ).resolves.toEqual(answer);
+    expect(sent()).toEqual({
+      url: "/v1/orgs/acme/projects/project_1/files/hidden",
+      method: "PUT",
+      body: { sourcePath: "en.json", isHidden: true, branch: "release" },
+    });
+  });
+
+  it("leaves the branch out for the default branch", async () => {
+    const { api, sent } = projectApi({
+      file: { sourcePath: "en.json", branch: "main", isFileHidden: false },
+    });
+
+    await api.setFileHidden("acme", "project_1", { sourcePath: "en.json", isHidden: false });
+    expect(sent().body).toEqual({ sourcePath: "en.json", isHidden: false });
+  });
+});

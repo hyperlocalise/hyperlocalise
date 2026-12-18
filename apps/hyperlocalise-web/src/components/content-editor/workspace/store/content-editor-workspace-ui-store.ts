@@ -113,7 +113,10 @@ export class ContentEditorWorkspaceUiStore {
   showTmMatchColumn = readContentEditorTmMatchColumn();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
-  /** Files whose strings are all hidden are left out of the file tree and picker. */
+  /**
+   * Hidden files (a TMS or a manager hid them, or all their strings are hidden) are left out of
+   * the file tree and picker.
+   */
   hiddenFilesHidden = readCatHiddenFilesHidden();
   /** Toolbar dialog currently open, if any. Only one can be open at a time. */
   chromeDialog: ContentEditorChromeDialog | null = null;

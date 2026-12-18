@@ -234,6 +234,25 @@ export class GoSvcProjectApi {
     );
   }
 
+  /**
+   * Hides a native file from the content editor's files panel for everyone on the project, or
+   * brings it back. Managers and above only.
+   */
+  setFileHidden(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; isHidden: boolean; branch?: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      file: { sourcePath: string; branch: string; isFileHidden: boolean };
+    }>(orgPath(organizationSlug, "projects", projectId, "files", "hidden"), {
+      method: "PUT",
+      body: { ...body, branch: body.branch?.trim() || undefined },
+      ...options,
+    });
+  }
+
   /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
   fileProgress(
     organizationSlug: string,

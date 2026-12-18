@@ -170,6 +170,11 @@ export const repositorySourceFiles = pgTable(
       .$type<RepositorySourceFileImportSettings>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /**
+     * A manager hid this file from the content editor's files panel for everyone on the project.
+     * View → Show hidden files brings it back. Its strings stay as they are.
+     */
+    isHidden: boolean("is_hidden").notNull().default(false),
     reconciledSourceFileVersionId: uuid("reconciled_source_file_version_id").references(
       (): AnyPgColumn => repositorySourceFileVersions.id,
       { onDelete: "set null" },
