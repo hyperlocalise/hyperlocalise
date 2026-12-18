@@ -1,15 +1,11 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
 # emulator, AI, Autumn and Vercel Blob mocks, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
-# Build one image at a time, with the stack stopped.
+# Build with the stack stopped, and build web on its own: its next build needs most of Docker's
+# memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build ai-mock
-#   docker compose -f docker-compose.e2e.yml build autumn-mock
-#   docker compose -f docker-compose.e2e.yml build blob-mock
-#   docker compose -f docker-compose.e2e.yml build go-svc
-#   docker compose -f docker-compose.e2e.yml build public-api
-#   docker compose -f docker-compose.e2e.yml build workers
+#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down

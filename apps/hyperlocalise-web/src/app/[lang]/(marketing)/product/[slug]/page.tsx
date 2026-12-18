@@ -28,17 +28,14 @@ import {
   type ProductPageSlug,
 } from "@/components/marketing/product/product-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
-import {
-  DEFAULT_APP_LOCALE,
-  normalizeAppLocale,
-  SUPPORTED_APP_LOCALES,
-} from "@/lib/app-i18n/locales";
+import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
 import { buildProductJsonLd } from "./build-product-json-ld";
 import { buildProductBreadcrumbJsonLd } from "./build-product-breadcrumb-json-ld";
 import { getProductRouteMetadata } from "./product-route-metadata";
+import { marketingPrerenderLocales } from "../../prerender-locales";
 
 const productJsonLdSlugs = new Set<string>(productSlugs);
 
@@ -53,7 +50,7 @@ type ProductRouteProps = {
 
 export function generateStaticParams() {
   const slugs = [...productSlugs, "next-gen-cat-tool", "self-evolving-knowledge"];
-  return SUPPORTED_APP_LOCALES.flatMap((lang) => slugs.map((slug) => ({ lang, slug })));
+  return marketingPrerenderLocales().flatMap((lang) => slugs.map((slug) => ({ lang, slug })));
 }
 
 export async function generateMetadata({ params }: ProductRouteProps): Promise<Metadata> {

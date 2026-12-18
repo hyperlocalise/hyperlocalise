@@ -24,6 +24,21 @@ make e2e E2E_ARGS="--no-build src/e2e/flows/public-api.e2e.ts"
 
 `--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
 
+### Keep builds fast
+
+A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it.
+
+Two Docker settings decide whether that works:
+
+- **Build cache size.** Docker deletes build cache above a size limit. The default can be as low as 10% of the disk, and the e2e images need more than that, so building the Go images can delete the cache of `web`. When every build takes the full time, even with no changes, raise the limit. In OrbStack and Docker Desktop, set it in the Docker Engine settings (`daemon.json`), and leave enough free disk space for it:
+
+  ```json
+  { "builder": { "gc": { "enabled": true, "defaultKeepStorage": "40GB" } } }
+  ```
+
+  `docker buildx inspect` shows the limit under `GC Policy`, and `docker buildx du` shows how much cache Docker keeps.
+- **Memory.** The `web` build lets Node.js use up to 8 GB. Give Docker at least 12 GB (OrbStack: **Settings → System → Memory limit**), or the build slows down as it swaps.
+
 ## Start the stack
 
 You need Docker, and ports 3000, 4020, 4030, 4100, 4566, 8080, 8081 and 55432 free.
@@ -31,16 +46,11 @@ You need Docker, and ports 3000, 4020, 4030, 4100, 4566, 8080, 8081 and 55432 fr
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build ai-mock
-   docker compose -f docker-compose.e2e.yml build autumn-mock
-   docker compose -f docker-compose.e2e.yml build blob-mock
-   docker compose -f docker-compose.e2e.yml build go-svc
-   docker compose -f docker-compose.e2e.yml build public-api
-   docker compose -f docker-compose.e2e.yml build workers
+   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
-   Build one image at a time, with the stack stopped.
+   Build with the stack stopped. Build `web` on its own: its `next build` needs most of the memory Docker has.
 2. Start everything and wait until it is ready:
 
    ```bash
@@ -298,6 +308,7 @@ Floci mounts the Docker socket, because each function runs in its own container.
 | Problem | What to do |
 | --- | --- |
 | You changed a worker | Run `build workers`, then `down` and `up`. |
+| Every build takes the full time, even with no changes | Docker is deleting its build cache. See [Keep builds fast](#keep-builds-fast). |
 | Files or sign-in stopped working after a container restart | Data is in memory. Run `down` and `up` instead of restarting one container. |
 | An import never finishes | Read the worker logs, marked `[lambda:<name>]`, with `docker logs hyperlocalise-e2e-floci-1`. |
 | An API call fails | Read `docker logs hyperlocalise-e2e-go-svc-1` or `docker logs hyperlocalise-e2e-public-api-1`. |

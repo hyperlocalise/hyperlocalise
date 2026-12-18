@@ -13,8 +13,9 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 web_dir="$repo_root/apps/hyperlocalise-web"
 compose=(docker compose -f "$repo_root/docker-compose.e2e.yml")
-# Built one at a time, as docker-compose.e2e.yml asks.
-images=(ai-mock autumn-mock blob-mock go-svc public-api workers web)
+# The mocks and the Go images are small, so they are built together. web is built after them, on its
+# own, because its next build needs most of the memory Docker has.
+parallel_images=(ai-mock autumn-mock blob-mock go-svc public-api workers)
 
 build=1
 keep=0
@@ -50,10 +51,10 @@ echo "==> Removing any earlier e2e stack"
 "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
 
 if [[ $build -eq 1 ]]; then
-    for image in "${images[@]}"; do
-        echo "==> Building $image"
-        "${compose[@]}" build "$image"
-    done
+    echo "==> Building ${parallel_images[*]}"
+    "${compose[@]}" build "${parallel_images[@]}"
+    echo "==> Building web"
+    "${compose[@]}" build web
 fi
 
 trap teardown EXIT
