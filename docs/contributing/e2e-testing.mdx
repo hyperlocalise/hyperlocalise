@@ -39,6 +39,33 @@ Two Docker settings decide whether that works:
   OrbStack ignores the shorter `defaultKeepStorage` setting. `docker buildx inspect` shows the limit under `GC Policy`, and `docker buildx du` shows how much cache Docker keeps.
 - **Memory.** The `web` build lets Node.js use up to 8 GB. Give Docker at least 12 GB (OrbStack: **Settings → System → Memory limit**), or the build slows down as it swaps.
 
+### Base images
+
+Choose what the builds start from with `--base`:
+
+| Option | What it does |
+| --- | --- |
+| `--base=public` | Starts from the public Go and Node.js images and downloads the dependencies during the build. Needs no AWS access. This is the default. |
+| `--base=ecr` | Starts from our prebuilt images in ECR, which already hold the dependencies. It can save time on a new machine or after a dependency change. |
+
+To use ECR, sign in to AWS and set the address of our registry. While the address is set, `--base=ecr` is the default:
+
+```bash
+export AWS_PROFILE=<your profile>
+export E2E_BASE_IMAGE_REGISTRY=<account>.dkr.ecr.<region>.amazonaws.com
+make e2e
+```
+
+To use the public images for one run, pass `E2E_ARGS="--base=public"`.
+
+There are two prebuilt images: `hyperlocalise-e2e-go-base` (Go modules, Orchestrion and the spelling dictionaries) and `hyperlocalise-e2e-web-base` (Node.js packages and the `hl` CLI). Each tag is a hash of the dependency files in your checkout, such as `go.sum` and `pnpm-lock.yaml`. When ECR does not have an image for your checkout, or you are not signed in, the script says so and builds that part from the public image.
+
+The [E2E Base Images](https://github.com/hyperlocalise/hyperlocalise/actions/workflows/e2e-base-images.yml) workflow publishes the images for `main` every Monday at 02:00 UTC. After a dependency change lands on `main`, run it by hand to publish sooner.
+
+Pulled images stay until you remove them. `docker image ls 'hyperlocalise-e2e-*-base'` lists them, and `docker image rm <name>:<tag>` removes one.
+
+When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-base/go.Dockerfile`, add it to `inputs` in the script too. Otherwise a change to that file keeps the old image.
+
 ## Start the stack
 
 You need Docker, and ports 3000, 4020, 4030, 4100, 4566, 8080, 8081 and 55432 free.
