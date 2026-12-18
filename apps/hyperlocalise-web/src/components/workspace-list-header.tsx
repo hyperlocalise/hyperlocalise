@@ -123,27 +123,29 @@ export function WorkspaceListHeader({
       ) : (
         <h1 className="sr-only">{title}</h1>
       )}
-      <div
-        role="group"
-        aria-label={intl.formatMessage(messages.view)}
-        className="flex min-w-0 flex-wrap items-center gap-1.5"
-      >
-        <span className="me-1 text-xs font-medium text-muted-foreground">
-          {intl.formatMessage(messages.view)}
-        </span>
-        {views.map((view) => (
-          <Button
-            key={view.value}
-            type="button"
-            variant="pill"
-            size="compact"
-            aria-pressed={selectedView === view.value}
-            onClick={() => onViewChange?.(view.value)}
-          >
-            {view.label}
-          </Button>
-        ))}
-      </div>
+      {views.length > 0 ? (
+        <div
+          role="group"
+          aria-label={intl.formatMessage(messages.view)}
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
+        >
+          <span className="me-1 text-xs font-medium text-muted-foreground">
+            {intl.formatMessage(messages.view)}
+          </span>
+          {views.map((view) => (
+            <Button
+              key={view.value}
+              type="button"
+              variant="pill"
+              size="compact"
+              aria-pressed={selectedView === view.value}
+              onClick={() => onViewChange?.(view.value)}
+            >
+              {view.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:justify-end">
         {search &&
           (searchAlwaysOpen || searchOpen || search.value ? (

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -148,6 +149,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
   const selectedExternalProjectId = pageStore.selectedExternalProjectId;
+  const externalTmsEnabled = useExternalTmsEnabled();
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderGlossaries = Boolean(activeTmsProvider);
   const useLiveCrowdinGlossaries = activeTmsProvider?.providerKind === "crowdin";
@@ -178,7 +180,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
 
   const credentialsQuery = useQuery({
     queryKey: credentialsQueryKey(organizationSlug),
-    enabled: !useLiveProviderGlossaries,
+    enabled: externalTmsEnabled && !useLiveProviderGlossaries,
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"][
         "external-tms-provider-credential"
@@ -213,7 +215,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const persistedExternalGlossariesQuery = useInfiniteQuery({
     queryKey: ["external-glossaries", organizationSlug, searchQuery],
     initialPageParam: 1,
-    enabled: !useLiveProviderGlossaries,
+    enabled: externalTmsEnabled && !useLiveProviderGlossaries,
     queryFn: ({ pageParam }) =>
       fetchWorkspaceGlossaries(
         goSvcClient,
@@ -449,7 +451,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       : {
           isLoading: persistedExternalGlossariesQuery.isLoading,
           isError: persistedExternalGlossariesQuery.isError,
-          isSuccess: persistedExternalGlossariesQuery.isSuccess,
+          isSuccess: !externalTmsEnabled || persistedExternalGlossariesQuery.isSuccess,
           error: persistedExternalGlossariesQuery.error,
           refetch: () => {
             void persistedExternalGlossariesQuery.refetch();
@@ -478,6 +480,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       nativeQuery={nativeQueryState}
       externalQuery={externalQueryState}
       allowCreateGlossaries={allowCreateGlossaries}
+      externalTmsEnabled={externalTmsEnabled}
       hasConnectedProvider={hasConnectedProvider}
       useLiveProviderGlossaries={useLiveProviderGlossaries}
       useLiveCrowdinGlossaries={useLiveCrowdinGlossaries}

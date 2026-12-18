@@ -19,6 +19,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useTmsLiveProjects } from "./use-tms-live-projects";
 
+const enabled = vi.hoisted(() => vi.fn(() => true));
+vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
+  useExternalTmsEnabled: enabled,
+}));
+
 const fetchProjects = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -47,6 +52,13 @@ function wrapper({ children }: { children: ReactNode }) {
 describe("useTmsLiveProjects", () => {
   beforeEach(() => {
     fetchProjects.mockReset();
+  });
+
+  it("skips the provider request when external TMS is off", () => {
+    enabled.mockReturnValueOnce(false);
+    const { result } = renderHook(() => useTmsLiveProjects("acme"), { wrapper });
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetchProjects).not.toHaveBeenCalled();
   });
 
   it("loads live projects with projects:read without checking the connection", async () => {

@@ -69,18 +69,19 @@ export async function AppShell({
     );
   }
 
-  const workspaceFeatureFlagsPromise = evaluateWorkspaceFeatureFlags(auth);
-  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> = hasCapability(
-    auth.membership.role,
-    "jobs:read",
-  )
-    ? getTmsUserConnectCtaState({
-        organizationId: auth.activeOrganization.localOrganizationId,
-        userId: auth.user.localUserId,
-      })
-    : Promise.resolve({ showConnectCta: false });
+  const workspaceFeatureFlags = await evaluateWorkspaceFeatureFlags(auth);
+  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> =
+    workspaceFeatureFlags.externalTms && hasCapability(auth.membership.role, "jobs:read")
+      ? getTmsUserConnectCtaState({
+          organizationId: auth.activeOrganization.localOrganizationId,
+          userId: auth.user.localUserId,
+        })
+      : Promise.resolve({ showConnectCta: false });
   const providerConnectionPromise = (async (): Promise<ActiveTmsProviderConnection | null> => {
-    if (hasCapability(auth.membership.role, "provider_credentials:read")) {
+    if (
+      workspaceFeatureFlags.externalTms &&
+      hasCapability(auth.membership.role, "provider_credentials:read")
+    ) {
       try {
         return await getTmsProviderConnection(auth.activeOrganization.localOrganizationId);
       } catch (error) {
@@ -92,12 +93,10 @@ export async function AppShell({
     }
     return null;
   })();
-  const [workspaceFeatureFlags, tmsUserConnectCta, initialTmsProviderConnection] =
-    await Promise.all([
-      workspaceFeatureFlagsPromise,
-      tmsUserConnectCtaPromise,
-      providerConnectionPromise,
-    ]);
+  const [tmsUserConnectCta, initialTmsProviderConnection] = await Promise.all([
+    tmsUserConnectCtaPromise,
+    providerConnectionPromise,
+  ]);
 
   return (
     <AppShellClient

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -159,6 +160,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       }
     },
   });
+  const externalTmsEnabled = useExternalTmsEnabled();
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const hasTmsConnection = Boolean(activeTmsProviderQuery.data);
   const tmsProjectsQuery = useQuery({
@@ -282,7 +284,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   });
 
   const nativeProjects = nativeProjectsQuery.data ?? EMPTY_PROJECTS;
-  const tmsProjects = tmsProjectsQuery.data ?? EMPTY_PROJECTS;
+  const tmsProjects = hasTmsConnection ? (tmsProjectsQuery.data ?? EMPTY_PROJECTS) : EMPTY_PROJECTS;
   const allProjects = useMemo(
     () => [...tmsProjects, ...nativeProjects],
     [nativeProjects, tmsProjects],
@@ -407,7 +409,10 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   ) : null;
 
   const connectTmsSection =
-    !hasTmsConnection && !isTmsProjectsLoading && activeTmsProviderQuery.isSuccess ? (
+    externalTmsEnabled &&
+    !hasTmsConnection &&
+    !isTmsProjectsLoading &&
+    activeTmsProviderQuery.isSuccess ? (
       <section className="space-y-4">
         <ProjectsSectionHeader
           title={intl.formatMessage(projectsPageContentMessages.connectTmsTitle)}
@@ -433,14 +438,14 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         actions={createProjectAction}
       />
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className={cn("grid grid-cols-2 gap-3", externalTmsEnabled && "sm:grid-cols-4")}>
         {[
           {
             label: projectsPageContentMessages.pageTitle,
             value: allProjects.length,
             ready:
               nativeProjectsQuery.isSuccess &&
-              activeTmsProviderQuery.isSuccess &&
+              (!externalTmsEnabled || activeTmsProviderQuery.isSuccess) &&
               (!hasTmsConnection || tmsProjectsQuery.isSuccess),
           },
           {
@@ -448,21 +453,26 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             value: allProjects.reduce((total, project) => total + project.openJobCount, 0),
             ready:
               nativeProjectsQuery.isSuccess &&
-              activeTmsProviderQuery.isSuccess &&
+              (!externalTmsEnabled || activeTmsProviderQuery.isSuccess) &&
               (!hasTmsConnection || tmsProjectsQuery.isSuccess),
             accent: true,
           },
-          {
-            label: projectsTableMessages.nativeSource,
-            value: nativeProjects.length,
-            ready: nativeProjectsQuery.isSuccess,
-          },
-          {
-            label: projectsPageContentMessages.tmsFallbackName,
-            value: tmsProjects.length,
-            ready:
-              activeTmsProviderQuery.isSuccess && (!hasTmsConnection || tmsProjectsQuery.isSuccess),
-          },
+          ...(externalTmsEnabled
+            ? [
+                {
+                  label: projectsTableMessages.nativeSource,
+                  value: nativeProjects.length,
+                  ready: nativeProjectsQuery.isSuccess,
+                },
+                {
+                  label: projectsPageContentMessages.tmsFallbackName,
+                  value: tmsProjects.length,
+                  ready:
+                    activeTmsProviderQuery.isSuccess &&
+                    (!hasTmsConnection || tmsProjectsQuery.isSuccess),
+                },
+              ]
+            : []),
         ].map((metric) => (
           <div
             key={metric.label.id}

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { canUseExternalTms, requireExternalTms } from "@/lib/flags/external-tms-access";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -252,6 +253,7 @@ export async function listOrganizationExternalTmsProviderCredentialSummaries(
     .from(schema.organizationExternalTmsProviderCredentials)
     .where(eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId));
 
+  if (credentials.length && !(await canUseExternalTms(organizationId))) return [];
   return credentials.map(summarizeExternalCredential);
 }
 
@@ -262,13 +264,7 @@ export async function listOrganizationExternalTmsProviderCredentialSummaries(
 export async function getActiveOrganizationExternalTmsProviderCredential(
   organizationId: string,
 ): Promise<ExternalTmsProviderCredentialSummary | null> {
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId))
-    .orderBy(desc(schema.organizationExternalTmsProviderCredentials.updatedAt))
-    .limit(1);
-
+  const credential = await getActiveOrganizationExternalTmsProviderCredentialRow(organizationId);
   return credential ? summarizeExternalCredential(credential) : null;
 }
 
@@ -282,7 +278,7 @@ export async function getActiveOrganizationExternalTmsProviderCredentialRow(
     .orderBy(desc(schema.organizationExternalTmsProviderCredentials.updatedAt))
     .limit(1);
 
-  return credential ?? null;
+  return credential && (await canUseExternalTms(organizationId)) ? credential : null;
 }
 
 export async function listOrganizationExternalTmsProviderCredentialDetails(
@@ -341,7 +337,9 @@ export async function getOrganizationExternalTmsProviderCredentialSummaryById(
     )
     .limit(1);
 
-  return credential ? summarizeExternalCredential(credential) : null;
+  return credential && (await canUseExternalTms(organizationId))
+    ? summarizeExternalCredential(credential)
+    : null;
 }
 
 export async function getOrganizationExternalTmsProviderCredentialSummary(
@@ -359,7 +357,9 @@ export async function getOrganizationExternalTmsProviderCredentialSummary(
     )
     .limit(1);
 
-  return credential ? summarizeExternalCredential(credential) : null;
+  return credential && (await canUseExternalTms(organizationId))
+    ? summarizeExternalCredential(credential)
+    : null;
 }
 
 export async function upsertOrganizationExternalTmsProviderCredential(input: {
@@ -1020,6 +1020,7 @@ export async function resolveExternalTmsSecretMaterial(input: {
   credential: ExternalTmsCredential;
   fetchFn?: typeof fetch;
 }) {
+  await requireExternalTms(input.credential.organizationId);
   const secretMaterial = unwrapProviderCredentialCrypto(
     decryptProviderCredential({
       algorithm: input.credential.encryptionAlgorithm,

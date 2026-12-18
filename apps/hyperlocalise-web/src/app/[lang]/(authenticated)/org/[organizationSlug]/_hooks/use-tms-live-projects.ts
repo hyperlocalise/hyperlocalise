@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api-client-instance";
@@ -35,9 +36,11 @@ export async function fetchTmsLiveProjects(organizationSlug: string) {
 }
 
 export function useTmsLiveProjects(organizationSlug: string, options?: { enabled?: boolean }) {
+  const enabled = useExternalTmsEnabled() && (options?.enabled ?? true);
   return useQuery({
     queryKey: tmsLiveProjectsQueryKey(organizationSlug),
-    enabled: options?.enabled ?? true,
+    enabled,
+    select: (projects) => (enabled ? projects : []),
     queryFn: () => fetchTmsLiveProjects(organizationSlug),
   });
 }

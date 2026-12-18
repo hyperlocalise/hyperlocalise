@@ -16,13 +16,14 @@ import {
   isIntegrationsReadAllowed,
   isProviderCredentialReadAllowed,
 } from "@/api/auth/capability-guards";
+import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { forbiddenResponse, internalErrorResponse } from "@/api/response.schema";
 import { getOrganizationTmsDashboardSummary } from "@/lib/providers/jobs/organization-tms-dashboard-summary";
 
 export function createTmsDashboardSummaryRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
+    .use("*", workosAuthMiddleware, externalTmsMiddleware)
     .get("/", async (c) => {
       if (!isIntegrationsReadAllowed(c.var.auth.membership.role)) {
         return forbiddenResponse(c);

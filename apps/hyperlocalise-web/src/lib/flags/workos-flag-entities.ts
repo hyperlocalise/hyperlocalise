@@ -20,6 +20,7 @@ export const WORKSPACE_AUTOMATION_WORKFLOW_FLAG = "automation_workflow";
 export const WORKSPACE_VISUAL_WORKFLOWS_FLAG = WORKSPACE_AUTOMATION_WORKFLOW_FLAG;
 /** Autumn boolean feature id for Queries / issue sheet surfaces. */
 export const WORKSPACE_QUERIES_BOARD_FLAG = "queries-board";
+export const WORKSPACE_EXTERNAL_TMS_FLAG = "workspace-external-tms";
 export const WORKSPACE_DOMAINS_FLAG = "workspace-domains";
 export const WORKSPACE_GLOSSARY_SEARCH_FLAG = "workspace-glossary-search";
 export const WORKSPACE_HYPERLAB_FLAG = "workspace-hyperlab";
@@ -58,6 +59,7 @@ export type WorkspaceFeatureFlagState = {
   queriesBoard: boolean;
   domains: boolean;
   glossarySearch: boolean;
+  externalTms: boolean;
   hyperlab: boolean;
 };
 
@@ -69,5 +71,6 @@ export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   queriesBoard: false,
   domains: false,
   glossarySearch: false,
+  externalTms: false,
   hyperlab: false,
 };

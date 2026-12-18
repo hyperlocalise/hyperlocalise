@@ -74,6 +74,7 @@ export function GlossariesPageView({
   nativeQuery,
   externalQuery,
   allowCreateGlossaries,
+  externalTmsEnabled = true,
   hasConnectedProvider,
   useLiveProviderGlossaries,
   useLiveCrowdinGlossaries,
@@ -110,6 +111,7 @@ export function GlossariesPageView({
   nativeQuery: GlossariesTableQuery;
   externalQuery: GlossariesTableQuery;
   allowCreateGlossaries: boolean;
+  externalTmsEnabled?: boolean;
   hasConnectedProvider: boolean;
   useLiveProviderGlossaries: boolean;
   useLiveCrowdinGlossaries: boolean;
@@ -141,7 +143,8 @@ export function GlossariesPageView({
   const intl = useIntl();
   const columns = useGlossariesTableColumns(organizationSlug);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
-  const [listView, setListView] = useState("all");
+  const [selectedView, setListView] = useState("all");
+  const listView = externalTmsEnabled ? selectedView : "native";
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !selectedExternalProjectId;
   const selectableProjects = useMemo(
@@ -168,10 +171,11 @@ export function GlossariesPageView({
     connectedKinds: connectedProviderKinds ?? [],
   });
   const liveProviderKind = useLiveProviderGlossaries ? (connectedProviderKinds?.[0] ?? null) : null;
-  const providerConnectAction = !hasConnectedProvider ? (
-    <GlossariesEmptyAction organizationSlug={organizationSlug} />
-  ) : undefined;
-  const hasAnyResults = nativeTotal > 0 || externalTotal > 0;
+  const providerConnectAction =
+    externalTmsEnabled && !hasConnectedProvider ? (
+      <GlossariesEmptyAction organizationSlug={organizationSlug} />
+    ) : undefined;
+  const hasAnyResults = nativeTotal > 0 || (externalTmsEnabled && externalTotal > 0);
   const groupNoResults = {
     title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
   };
@@ -308,11 +312,18 @@ export function GlossariesPageView({
             </Button>
           ) : null
         }
-        views={[
-          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
-          { value: "native", label: intl.formatMessage(workspaceListViewMessages.workspace) },
-          { value: "external", label: intl.formatMessage(workspaceListViewMessages.external) },
-        ]}
+        views={
+          externalTmsEnabled
+            ? [
+                { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
+                { value: "native", label: intl.formatMessage(workspaceListViewMessages.workspace) },
+                {
+                  value: "external",
+                  label: intl.formatMessage(workspaceListViewMessages.external),
+                },
+              ]
+            : []
+        }
         selectedView={listView}
         onViewChange={setListView}
         search={{
@@ -386,7 +397,7 @@ export function GlossariesPageView({
                       >
                         <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
                       </Button>
-                    ) : !hasConnectedProvider ? (
+                    ) : externalTmsEnabled && !hasConnectedProvider ? (
                       <GlossariesEmptyAction organizationSlug={organizationSlug} />
                     ) : undefined,
                     hasMore: nativeHasMore,

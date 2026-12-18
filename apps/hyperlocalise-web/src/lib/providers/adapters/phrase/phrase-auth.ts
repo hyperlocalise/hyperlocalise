@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { requireExternalTms } from "@/lib/flags/external-tms-access";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
@@ -234,6 +235,7 @@ export async function resolvePhraseUserConnectionSecretMaterial(input: {
   baseUrl?: string | null;
   fetchFn?: typeof fetch;
 }) {
+  await requireExternalTms(input.connection.organizationId);
   const tokenBundle = decryptPhraseOAuthTokenBundle(input.connection);
   if (isPhraseOAuthAccessTokenFresh(tokenBundle)) {
     return formatPhraseOAuthAuthorizationSecret(tokenBundle);
