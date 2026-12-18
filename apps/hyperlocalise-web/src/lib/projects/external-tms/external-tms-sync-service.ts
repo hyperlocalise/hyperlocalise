@@ -194,6 +194,51 @@ export class ExternalTmsSyncService extends ProjectServiceBase {
     return deactivated.length;
   }
 
+  /**
+   * Deactivates every synced project of one TMS kind in a workspace and cancels their
+   * jobs. Used when the connection is removed: the projects' credential is about to go
+   * away, so later syncs could never reach them again.
+   */
+  async deactivateAllProjectsForProvider(input: {
+    organizationId: string;
+    providerKind: ExternalTmsProviderKind;
+  }) {
+    const deactivated = await this.database
+      .update(schema.projects)
+      .set({
+        isActive: false,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(schema.projects.organizationId, input.organizationId),
+          eq(schema.projects.source, "external_tms"),
+          eq(schema.projects.externalProviderKind, input.providerKind),
+          eq(schema.projects.isActive, true),
+        ),
+      )
+      .returning({ id: schema.projects.id });
+
+    await this.removeJobsForProjects({
+      organizationId: input.organizationId,
+      providerKind: input.providerKind,
+      projectIds: deactivated.map((project) => project.id),
+    });
+
+    if (deactivated.length > 0) {
+      this.log.info(
+        {
+          organizationId: input.organizationId,
+          providerKind: input.providerKind,
+          deactivatedCount: deactivated.length,
+        },
+        "deactivated external TMS projects for removed connection",
+      );
+    }
+
+    return deactivated.length;
+  }
+
   async deactivateMissingProjects(input: {
     organizationId: string;
     providerCredentialId: string;

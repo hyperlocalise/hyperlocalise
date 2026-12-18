@@ -1420,6 +1420,16 @@ export async function deleteOrganizationExternalTmsProviderCredential(input: {
 }): Promise<string | null> {
   assertExternalTmsCredentialAdmin(input.role);
 
+  // Deactivate first: deleting the credential clears the projects' link to it, after
+  // which no sync can find them. If the delete then fails, the next sync reactivates them.
+  // Imported here so that loading this widely used module does not load job writes.
+  const { externalTmsSyncService } =
+    await import("@/lib/projects/external-tms/external-tms-sync-service");
+  await externalTmsSyncService.deactivateAllProjectsForProvider({
+    organizationId: input.organizationId,
+    providerKind: input.providerKind,
+  });
+
   const deleted = await db
     .delete(schema.organizationExternalTmsProviderCredentials)
     .where(

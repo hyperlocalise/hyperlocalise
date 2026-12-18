@@ -60,6 +60,9 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
             where p.organization_id = $1
               and p.source in ('native', 'external_tms')
               and p.is_active is distinct from false
+              -- A synced project whose connection was removed before disconnect deactivated
+              -- its projects has no credential left and can never sync again.
+              and (p.source <> 'external_tms' or p.external_provider_credential_id is not null)
               and `+formatProjectReadAccessSQL(2, 3, 1)+`
         )
         select id, name, source, description, icon, external_provider_kind, source_locale, target_locales

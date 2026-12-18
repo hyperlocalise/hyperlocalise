@@ -14,7 +14,10 @@ import type { IntlShape } from "react-intl";
 
 import type { WorkspaceAutomationRunRecord } from "@/lib/agents/workspace-automation-types";
 import { getIntlShape } from "@/lib/app-i18n/intl";
-import type { WorkspaceOverviewSnapshot } from "@/lib/workspace/overview-snapshot-model";
+import {
+  OVERVIEW_PROJECT_LIMIT,
+  type WorkspaceOverviewSnapshot,
+} from "@/lib/workspace/overview-snapshot-model";
 
 import { automationsFixture } from "../../automations/_components/automations.fixture";
 import type { ApiJob } from "../../jobs/_components/jobs-page-view";
@@ -308,7 +311,7 @@ export const dashboardOverviewFixture: WorkspaceOverviewSnapshot = {
       attention: false,
     },
   ],
-  projects: dashboardProjectsFixture.slice(0, 2).map((project) => ({
+  projects: dashboardProjectsFixture.slice(0, OVERVIEW_PROJECT_LIMIT).map((project) => ({
     id: project.id,
     name: project.name,
     description: project.descriptionValue,
