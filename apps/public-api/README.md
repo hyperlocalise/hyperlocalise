@@ -163,7 +163,13 @@ start; report routes answer `503 reports_unavailable` only when the reader is
 not wired.
 
 Project lists and nested string routes treat unassigned projects as belonging to
-the workspace default team, matching go-svc. String, translation, and screenshot
+the workspace default team, matching go-svc. A project shared with a person, or
+with a team they are in, opens to them through its share as in go-svc: the
+project, its locales, strings and translations in the shared languages, and
+translation saves, deletes and reviews there as the share's role and their
+workspace role both allow (`403 locale_forbidden` for other languages). Every
+other project route still needs the owning team or an operator role, and a
+vendor never reaches a project through a share. String, translation, and screenshot
 writes apply to native projects only; external TMS projects return
 `409 project_not_native`. String and translation writes take the same key row
 lock as the web app and go-svc editors, skip locked segments with

@@ -15,11 +15,17 @@ import type { Locator, Page } from "playwright";
 
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
+import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
-import { organizationPath } from "../constants";
-import { openDialog, openPage, waitForSettledPage } from "../fixtures/browser";
+import { E2E_BASE_URL, e2eUrl, organizationPath } from "../constants";
+import {
+  completeEmulatorLogin,
+  openDialog,
+  openPage,
+  waitForSettledPage,
+} from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { uiPattern, uiText } from "./ui-text";
 
@@ -61,27 +67,86 @@ export async function openMembersPage(page: Page, identity: EmulatorIdentity) {
   return authorization;
 }
 
-/** Calls a go-svc members route of this workspace and returns the status and JSON answer. */
-export async function membersRequest(
+export type GoSvcMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/**
+ * Calls a go-svc route of this workspace, `/v1/orgs/{slug}{path}`, with a person's
+ * `Authorization` header, and returns the status and JSON answer.
+ */
+export async function orgRequest(
   authorization: string,
   organizationSlug: string,
-  method: "GET" | "POST" | "PATCH" | "DELETE",
-  suffix = "",
+  method: GoSvcMethod,
+  path: string,
   body?: unknown,
 ) {
   const headers: Record<string, string> = { Authorization: authorization };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  const response = await fetch(
-    new URL(`/v1/orgs/${organizationSlug}/members${suffix}`, GO_SVC_URL),
-    { method, headers, body: body === undefined ? undefined : JSON.stringify(body) },
-  );
+  const response = await fetch(new URL(`/v1/orgs/${organizationSlug}${path}`, GO_SVC_URL), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   const text = await response.text();
-  return {
-    status: response.status,
-    body: (text ? JSON.parse(text) : {}) as Record<string, unknown>,
-  };
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    parsed = { text };
+  }
+  return { status: response.status, body: parsed };
+}
+
+/** Calls a go-svc members route of this workspace and returns the status and JSON answer. */
+export async function membersRequest(
+  authorization: string,
+  organizationSlug: string,
+  method: GoSvcMethod,
+  suffix = "",
+  body?: unknown,
+) {
+  return orgRequest(authorization, organizationSlug, method, `/members${suffix}`, body);
+}
+
+/** Signs in as someone and opens the workspace picker, where invitations are accepted. */
+export async function openWorkspacePicker(page: Page, person: EmulatorIdentity) {
+  await page.context().clearCookies();
+  const appOrigin = new URL(E2E_BASE_URL).origin;
+  await completeEmulatorLogin(page, person.email);
+  await page.waitForURL(
+    (url) => url.origin === appOrigin && !url.pathname.startsWith("/auth/callback"),
+    { timeout: 30_000 },
+  );
+  await openPage(page, "/auth/select-organization", "page-select-organization");
+  await waitForSettledPage(page);
+}
+
+/** The button on the workspace picker that accepts an invitation to this workspace. */
+export function acceptButton(page: Page, organizationName: string) {
+  return page.getByRole("button", {
+    name: uiText(acceptInvitationFormMessages.acceptLabel, { name: organizationName }),
+  });
+}
+
+/** Accepts the invitation to a workspace on the picker, which must be open, and waits to be in it. */
+export async function acceptInvitation(page: Page, workspace: EmulatorIdentity) {
+  await acceptButton(page, workspace.organizationName).click();
+  await page.waitForURL((url) => url.pathname.includes(`/org/${workspace.organizationSlug}/`), {
+    timeout: 60_000,
+  });
+}
+
+/** Opens a workspace by link and expects to be sent somewhere else. */
+export async function expectKeptOut(page: Page, organizationSlug: string) {
+  await page.goto(e2eUrl(organizationPath(organizationSlug, "/dashboard")), {
+    waitUntil: "domcontentloaded",
+    timeout: 60_000,
+  });
+  await page.waitForURL((url) => !url.pathname.includes(`/org/${organizationSlug}/`), {
+    timeout: 30_000,
+  });
 }
 
 /** The row of the Members page that shows this email address. */

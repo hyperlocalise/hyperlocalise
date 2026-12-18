@@ -1,0 +1,133 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/stretchr/testify/require"
+)
+
+func TestBuildProjectGrantScopeKeepsTheLowerOfGrantAndWorkspaceRole(t *testing.T) {
+	frenchReviewer := []projectGrantEntry{{Role: "reviewer", Locales: []string{"fr"}}}
+
+	reviewer := buildProjectGrantScope("reviewer", frenchReviewer)
+	require.True(t, reviewer.allowsLocale(projectGrantApprove, "fr"))
+	require.False(t, reviewer.allowsLocale(projectGrantEdit, "de"))
+	require.False(t, reviewer.allowsAllLocales(projectGrantRead))
+
+	// A translator in the workspace never approves, whatever the grant says.
+	translator := buildProjectGrantScope("translator", frenchReviewer)
+	require.True(t, translator.allowsLocale(projectGrantEdit, "fr"))
+	require.False(t, translator.allowsAny(projectGrantApprove))
+
+	// A viewer grant reads but never writes; no languages means all of them.
+	viewer := buildProjectGrantScope("translator", []projectGrantEntry{{Role: "viewer"}})
+	require.True(t, viewer.allowsAllLocales(projectGrantRead))
+	require.False(t, viewer.allowsAny(projectGrantEdit))
+
+	// A role with no project rights reads nothing through a grant.
+	require.False(t, buildProjectGrantScope("vendor", frenchReviewer).allowsAny(projectGrantRead))
+}
+
+func TestPersonShareOpensTheProjectInItsLanguagesOnly(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.joinDefaultTeam(t, f.actor.UserID)
+	item := f.createString(t, "", "home.title", "Welcome", nil)
+	_, err := f.store.putTranslation(ctx, f.actor, f.project, item.ID, "de", translationWrite{Text: "Willkommen", Status: "approved"})
+	require.NoError(t, err)
+
+	translator := f.member(t, "translator")
+	translator.Permissions = authz.EffectivePermissions([]string{"files:read", "files:write"}, "translator")
+	_, err = f.store.getProject(ctx, translator, f.project)
+	require.ErrorIs(t, err, errResourceNotFound)
+	_, _, err = f.store.listStrings(ctx, translator, f.project, stringFilters{Limit: 20})
+	require.ErrorIs(t, err, errProjectNotFound)
+
+	grantID := uuid.NewString()
+	f.exec(t, `INSERT INTO project_access_grants (id, organization_id, project_id, user_id, role, locales)
+		VALUES ($1, $2, $3, $4, 'translator', '{fr}')`, grantID, f.actor.OrganizationID, f.project, translator.UserID)
+
+	projects, total, err := f.store.listProjects(ctx, translator, 20, 0)
+	require.NoError(t, err)
+	require.Equal(t, 1, total)
+	require.Equal(t, f.project, projects[0].ID)
+	_, err = f.store.getProject(ctx, translator, f.project)
+	require.NoError(t, err)
+
+	locales, err := f.store.getProjectLocales(ctx, translator, f.project)
+	require.NoError(t, err)
+	require.Len(t, locales.Locales, 1)
+	require.Equal(t, "fr", locales.Locales[0].Locale)
+
+	strings, _, err := f.store.listStrings(ctx, translator, f.project, stringFilters{Limit: 20})
+	require.NoError(t, err)
+	require.Len(t, strings, 1)
+
+	// German is not theirs: not in lists, and not readable or writable by name.
+	translations, total, err := f.store.listTranslations(ctx, translator, f.project, translationFilters{Limit: 20})
+	require.NoError(t, err)
+	require.Zero(t, total)
+	require.Empty(t, translations)
+	_, err = f.store.getStringTranslation(ctx, translator, f.project, item.ID, "de")
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.putTranslation(ctx, translator, f.project, item.ID, "de", translationWrite{Text: "Hallo", Status: "draft"})
+	require.ErrorIs(t, err, errLocaleForbidden)
+	require.ErrorIs(t, f.store.deleteTranslation(ctx, translator, f.project, item.ID, "de"), errLocaleForbidden)
+
+	saved, err := f.store.putTranslation(ctx, translator, f.project, item.ID, "fr", translationWrite{Text: "Bienvenue", Status: "needs_review"})
+	require.NoError(t, err)
+	require.Equal(t, "fr", saved.Locale)
+	all, err := f.store.listStringTranslations(ctx, translator, f.project, item.ID)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	require.Equal(t, "fr", all[0].Locale)
+
+	// A translator grant does not approve, and the project's other routes stay closed.
+	_, err = f.store.putTranslation(ctx, translator, f.project, item.ID, "fr", translationWrite{Text: "Bienvenue", Status: "approved"})
+	require.ErrorIs(t, err, errApprovalForbidden)
+	_, err = f.store.reviewTranslations(ctx, translator, f.project, stringSelector{Keys: []string{"home.title"}}, []string{"fr"}, reviewApprove)
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = loadProjectScope(ctx, f.pool, translator, f.project)
+	require.ErrorIs(t, err, errProjectNotFound)
+
+	// A vendor never reaches a project through a share.
+	vendorTeam := uuid.NewString()
+	f.exec(t, `INSERT INTO teams (id, organization_id, slug, name, is_vendor) VALUES ($1, $2, 'agency', 'Agency', true)`,
+		vendorTeam, f.actor.OrganizationID)
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id, role) VALUES ($1, $2, 'member')`, vendorTeam, translator.UserID)
+	_, err = f.store.getProject(ctx, translator, f.project)
+	require.ErrorIs(t, err, errResourceNotFound)
+	f.exec(t, `DELETE FROM team_memberships WHERE team_id = $1`, vendorTeam)
+
+	// Taking the share away closes the project again.
+	f.exec(t, `DELETE FROM project_access_grants WHERE id = $1`, grantID)
+	_, err = f.store.getProject(ctx, translator, f.project)
+	require.ErrorIs(t, err, errResourceNotFound)
+}
+
+func TestTeamShareWithReviewerApprovesInItsLanguages(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.joinDefaultTeam(t, f.actor.UserID)
+	item := f.createString(t, "", "home.title", "Welcome", nil)
+
+	reviewer := f.member(t, "reviewer")
+	reviewer.Permissions = authz.EffectivePermissions([]string{"files:read", "files:write"}, "reviewer")
+	team := uuid.NewString()
+	f.exec(t, `INSERT INTO teams (id, organization_id, slug, name) VALUES ($1, $2, 'reviewers', 'Reviewers')`,
+		team, f.actor.OrganizationID)
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id, role) VALUES ($1, $2, 'member')`, team, reviewer.UserID)
+	f.exec(t, `INSERT INTO project_access_grants (organization_id, project_id, team_id, role, locales)
+		VALUES ($1, $2, $3, 'reviewer', '{fr}')`, f.actor.OrganizationID, f.project, team)
+
+	_, err := f.store.putTranslation(ctx, reviewer, f.project, item.ID, "fr", translationWrite{Text: "Bienvenue", Status: "draft"})
+	require.NoError(t, err)
+	moved, err := f.store.reviewTranslations(ctx, reviewer, f.project, stringSelector{Keys: []string{"home.title"}}, []string{"fr"}, reviewApprove)
+	require.NoError(t, err)
+	require.Equal(t, 1, moved)
+	// With no languages named the review reaches German too, which the share does not cover.
+	_, err = f.store.reviewTranslations(ctx, reviewer, f.project, stringSelector{Keys: []string{"home.title"}}, nil, reviewSendToReview)
+	require.ErrorIs(t, err, errLocaleForbidden)
+}

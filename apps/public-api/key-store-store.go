@@ -130,7 +130,7 @@ const (
 // alone.
 func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal, projectID string, sel stringSelector, locales []string, change reviewChange) (int, error) {
 	moved := 0
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withSharedNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		resolved := locales
 		if len(locales) > 0 {
 			resolved = make([]string, len(locales))
@@ -141,6 +141,11 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 				}
 				resolved[i] = spelling
 			}
+		}
+		// Approving and sending back to review are both review decisions. With no locales named,
+		// the change reaches every language, which a grant must cover in full.
+		if err := scope.requireLocales(projectGrantApprove, resolved); err != nil {
+			return err
 		}
 		where := newSQLFilter("k.organization_id = $1 AND k.project_id = $2", actor.OrganizationID, scope.ID)
 		sel.apply(where)

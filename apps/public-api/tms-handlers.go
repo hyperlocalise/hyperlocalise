@@ -49,6 +49,7 @@ var storeErrorResponses = []storeErrorResponse{
 	{errTranslationTooLong, http.StatusUnprocessableEntity, "translation_too_long", "Translation exceeds the string max length"},
 	{errQAMustFixFailed, http.StatusUnprocessableEntity, "qa_must_fix_failed", "Translation fails a QA check the project requires fixing"},
 	{errApprovalForbidden, http.StatusForbidden, "forbidden", "Missing required permission: translations:approve"},
+	{errLocaleForbidden, http.StatusForbidden, "locale_forbidden", "This project is shared with you for other languages"},
 	{errProtectedBranch, http.StatusConflict, "protected_branch", "This branch is protected"},
 	{errTooManyCustomMetadata, http.StatusBadRequest, "invalid_custom_metadata", "A string can hold at most 50 customMetadata keys"},
 }

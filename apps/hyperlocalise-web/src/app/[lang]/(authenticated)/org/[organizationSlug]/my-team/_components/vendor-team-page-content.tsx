@@ -122,7 +122,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
   const others = data?.members.filter((member) => !member.isCurrentUser) ?? [];
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-my-team">
       <PageHeader
         title={data?.team.name ?? intl.formatMessage(messages.pageLabel)}
         actions={
