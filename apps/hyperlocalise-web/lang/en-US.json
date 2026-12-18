@@ -1035,6 +1035,10 @@
     "defaultMessage": "Dictionary Words Added",
     "description": "Activity log event type label for dictionary_words_added"
   },
+  "+wV4PdYf8D": {
+    "defaultMessage": "Only strings with no labels",
+    "description": "Advanced filter checkbox: keep only the strings that carry no label"
+  },
   "+wkfFZiCrl": {
     "defaultMessage": "Support",
     "description": "Footer support link label in marketing app shell mock"
@@ -1282,6 +1286,10 @@
   "/8GZFYeyWr": {
     "defaultMessage": "Glossaries, as TBX",
     "description": "Smartling alternative page: keep list item"
+  },
+  "/8YTohqUPT": {
+    "defaultMessage": "Hid {filename} for everyone on this project",
+    "description": "Toast after a manager hides a file from the Content Editor's files panel. View → Show hidden files brings it back"
   },
   "/8f9bRUowJ": {
     "defaultMessage": "Resolved",
@@ -5303,6 +5311,10 @@
     "defaultMessage": "Localisation-aware PR review",
     "description": "GitHub capability title for PR review"
   },
+  "2qOkWHEiEi": {
+    "defaultMessage": "Someone changed this translation after you opened it. Check the new text, then save or approve again.",
+    "description": "Error when a save or approval is refused because another person changed the translation since the editor loaded it; the editor then shows their text"
+  },
   "2qdg7svrts": {
     "defaultMessage": "Imports from {competitor}",
     "description": "Badge on an alternative page when the move from the product is file-based. {competitor} is the product"
@@ -9010,6 +9022,10 @@
   "6F6TSGIXMs": {
     "defaultMessage": "The file must be publicly reachable at the exact path.",
     "description": "File verification help"
+  },
+  "6Fkq5nyQ7b": {
+    "defaultMessage": "Complete anyway",
+    "description": "Confirm button that lets a reviewer or manager finish a task although some of its strings are not translated"
   },
   "6FylM73m1D": {
     "defaultMessage": "Yes. Connect your Crowdin workspace and your projects open in the Hyperlocalise editor, automations and QA. Translators can keep working in Crowdin, and you can stay that way as long as you like.",
@@ -22099,6 +22115,10 @@
     "defaultMessage": "No repositories linked yet",
     "description": "Title of the empty state of the code repositories section"
   },
+  "IQIGratIS9": {
+    "defaultMessage": "Couldn't load · Retry",
+    "description": "Button in a member's Projects cell when loading which projects members can open failed; clicking it loads them again"
+  },
   "IQixzKZ9+D": {
     "defaultMessage": "Could not send the invitation.",
     "description": "Error inviting someone to the vendor team"
@@ -25823,6 +25843,10 @@
     "defaultMessage": "Keep current",
     "description": "Button on the Compact rows card that keeps the current row size and closes the card"
   },
+  "Lx6WImnty7": {
+    "defaultMessage": "Approved {approved, plural, one {# string} other {# strings}}. Not approved: {untranslated} untranslated, {locked} locked, {failed} failed.",
+    "description": "Warning after a bulk approve that left some ticked strings unapproved: empty ones, locked ones, and ones whose save was refused, such as by a QA check that must be fixed"
+  },
   "Lx93ycVSAl": {
     "defaultMessage": "Translating",
     "description": "Task run stage: the AI translating each language"
@@ -26314,6 +26338,10 @@
   "MMqixfCiT4": {
     "defaultMessage": "Unassign",
     "description": "Remove a guideline from the current project without deleting the org document"
+  },
+  "MN+AEs5Wab": {
+    "defaultMessage": "Match % column",
+    "description": "Toggle in the content editor view menu: show each string's best translation memory match percentage in the grid"
   },
   "MN2GW5Szxo": {
     "defaultMessage": "Get recommendation",
@@ -28095,6 +28123,10 @@
     "defaultMessage": "Approved terms are enforced and banned ones blocked in subtitles, voiceover scripts and on-screen copy. Copy you've approved before is reused.",
     "description": "Compare table Hyperlocalise cell for glossary and memory in scripts"
   },
+  "NyO7hE7LKs": {
+    "defaultMessage": "Approved {approved, plural, one {# string} other {# strings}}.",
+    "description": "Confirmation after a bulk approve approved every ticked string"
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "This Canva authorization request is missing or expired. Start again from Canva.",
     "description": "Error when the Canva OAuth request cookie is missing"
@@ -28754,6 +28786,10 @@
   "Oc1/NqNwQy": {
     "defaultMessage": "Edit",
     "description": "Label on a string's activity entry where the translation text changed"
+  },
+  "Oc1S9VoOVV": {
+    "defaultMessage": "Unhide file",
+    "description": "Context menu action a manager uses to bring back a file they hid from the Content Editor's files panel"
   },
   "OcDYLLIJfK": {
     "defaultMessage": "Storyblok",
@@ -33451,6 +33487,10 @@
     "defaultMessage": "Edit {label}",
     "description": "Accessible label for editing a profile field"
   },
+  "T3oTI3Prix": {
+    "defaultMessage": "Leading, trailing or non-breaking spaces differ from the source.",
+    "description": "One-line help for the leading and trailing whitespace QA check"
+  },
   "T4FOyHapvv": {
     "defaultMessage": "Ahrefs",
     "description": "Ahrefs integration product name on marketing detail page"
@@ -37559,6 +37599,10 @@
     "defaultMessage": "Jobs",
     "description": "Overview metric card title for jobs created in the last 7 days"
   },
+  "WpUfrrvg0V": {
+    "defaultMessage": "The end date is before the start date.",
+    "description": "Shown in the CAT advanced filter when a date range ends before it starts"
+  },
   "WphJEETLKL": {
     "defaultMessage": "Try again",
     "description": "Button that loads an automation again after it failed to load"
@@ -39550,6 +39594,10 @@
   "Ygi+pnLdm5": {
     "defaultMessage": "Select {key}",
     "description": "Accessible label for selecting a CAT queue segment for bulk actions"
+  },
+  "Yh42Ew7rj0": {
+    "defaultMessage": "{count, plural, one {Advanced Filter (# field)} other {Advanced Filter (# fields)}}",
+    "description": "Filter button label when the CAT advanced filter is on, with how many of its fields are set"
   },
   "YhT90BZluB": {
     "defaultMessage": "Delete concept",
@@ -41586,6 +41634,10 @@
   "aVyIT73gXH": {
     "defaultMessage": "Get to know each product—and how it contributes to your content operations.",
     "description": "Marketing homepage explorerBody"
+  },
+  "aW+lLzlDy0": {
+    "defaultMessage": "{count, plural, one {# string of this task is not translated yet. You can still complete the task, and the activity log will record it.} other {# strings of this task are not translated yet. You can still complete the task, and the activity log will record them.}}",
+    "description": "Mark task done dialog body for a reviewer or manager when some of the task's strings have no translation"
   },
   "aWosi+RkPv": {
     "defaultMessage": "QA results may be out of date until the scan runs again.",
@@ -48675,6 +48727,10 @@
     "defaultMessage": "Each market brings different customer expectations, language, and compliance requirements. Expansion only works when your product still feels right locally.",
     "description": "Story beat body: markets need local fit and compliance"
   },
+  "grz6L1v1Sb": {
+    "defaultMessage": "{count, plural, one {# string of this task is not translated yet. Translate it before marking the task done.} other {# strings of this task are not translated yet. Translate them before marking the task done.}}",
+    "description": "Mark task done dialog body when some of the task's strings have no translation in one of its languages"
+  },
   "gsE+RsU+ja": {
     "defaultMessage": "Pin notes where to change the image",
     "description": "Tooltip for the comment image edit action"
@@ -54159,6 +54215,10 @@
     "defaultMessage": "Set template",
     "description": "More menu action to apply an issue template"
   },
+  "lvGbaBLLXd": {
+    "defaultMessage": "Match lips to a dub or new voice-over",
+    "description": "Card summary for the ElevenLabs Lipsync model on the pricing page"
+  },
   "lvk9CHFHpK": {
     "defaultMessage": "Every day",
     "description": "Schedule option: the project syncs once a day"
@@ -54243,6 +54303,10 @@
     "defaultMessage": "Do I need Enterprise for review workflows and vendors?",
     "description": "Crowdin alternative page: FAQ question"
   },
+  "m/CkDFzxZr": {
+    "defaultMessage": "Show untranslated strings",
+    "description": "Link in the Mark task done dialog that opens the editor filtered to the task's untranslated strings"
+  },
   "m/EAwlpmVA": {
     "defaultMessage": "Search performance by market for localisation priorities.",
     "description": "Google Search Console integration product description on marketing detail page"
@@ -54258,6 +54322,10 @@
   "m/ztao2VI0": {
     "defaultMessage": "Match bands",
     "description": "Title of the list of each match band's share of the word counts"
+  },
+  "m0DhhLeZbp": {
+    "defaultMessage": "Days are counted in your time zone ({timeZone}).",
+    "description": "Advanced filter hint under the date ranges, naming the time zone the days are counted in"
   },
   "m0gQ9lgLTM": {
     "defaultMessage": "Chat model",
@@ -54738,6 +54806,10 @@
   "mNhu5W2AEy": {
     "defaultMessage": "@hyperlocalise review",
     "description": "Automations mock UI tool label for the mention review command"
+  },
+  "mNyCPVMVmd": {
+    "defaultMessage": "Match",
+    "description": "Column heading for each string's best translation memory match percentage in side-by-side CAT view"
   },
   "mO9785Ohc4": {
     "defaultMessage": "File preview",
@@ -56418,6 +56490,10 @@
   "nvJIFxM8Ts": {
     "defaultMessage": "Task done",
     "description": "Step in a featured workflow's flow: a review task is marked done"
+  },
+  "nvRHvxv4jF": {
+    "defaultMessage": "{filename} is no longer hidden",
+    "description": "Toast after a manager brings back a file they hid from the Content Editor's files panel"
   },
   "nvalCtntdG": {
     "defaultMessage": "{count, plural, one {Invited # person} other {Invited # people}}",
@@ -59174,6 +59250,10 @@
   "qK3w0ogzWz": {
     "defaultMessage": "No matching articles",
     "description": "Empty state when article search matches nothing"
+  },
+  "qKD0A/Rm9x": {
+    "defaultMessage": "Leading & trailing spaces",
+    "description": "QA review: whitespace_mismatch, leading, trailing or non-breaking spaces differ"
   },
   "qKKPab5pTz": {
     "defaultMessage": "{project} has {file}, added on {date} by its connection to a repository, which may put its copy back the next time it runs.",
@@ -62275,6 +62355,10 @@
     "defaultMessage": "Yes. AI moves drafts forward while reviewers compare, refine, comment, and make the final approval decision.",
     "description": "Content Studio FAQ answer about AI review"
   },
+  "tCxEIGcf+E": {
+    "defaultMessage": "Couldn't change whether the file is hidden. Try again.",
+    "description": "Error toast when hiding or unhiding a file in the Content Editor's files panel fails"
+  },
   "tDEahIWt6A": {
     "defaultMessage": "Clips that keep a reference look",
     "description": "Card summary for the Wan 3.0 video model on the pricing page"
@@ -63962,6 +64046,10 @@
   "umK6yIapNV": {
     "defaultMessage": "Value",
     "description": "Value placeholder for key-value editor"
+  },
+  "umU6zdI7mt": {
+    "defaultMessage": "Hide file",
+    "description": "Context menu action a manager uses to hide a file from the Content Editor's files panel for everyone on the project"
   },
   "umXkHgL0Fa": {
     "defaultMessage": "Load spaces",

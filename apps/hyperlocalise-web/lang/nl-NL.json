@@ -398,6 +398,9 @@
   "+TLsx7a6do": {
     "defaultMessage": "Verbind GitLab om een project te kiezen."
   },
+  "+TZKDh2lcg": {
+    "defaultMessage": "Waar splitsen"
+  },
   "+TnElwCqk4": {
     "defaultMessage": "Behoud HubSpot-kopieën die teamgenoten na de laatste push hebben bewerkt."
   },
@@ -773,6 +776,9 @@
   "+wTJUkMgVe": {
     "defaultMessage": "Woorden aan woordenboek toegevoegd"
   },
+  "+wV4PdYf8D": {
+    "defaultMessage": "Alleen strings zonder labels"
+  },
   "+wkfFZiCrl": {
     "defaultMessage": "Ondersteuning"
   },
@@ -958,6 +964,9 @@
   },
   "/8GZFYeyWr": {
     "defaultMessage": "Woordenlijsten, als TBX"
+  },
+  "/8YTohqUPT": {
+    "defaultMessage": "{filename} verborgen voor iedereen in dit project"
   },
   "/8f9bRUowJ": {
     "defaultMessage": "Opgelost"
@@ -2618,11 +2627,17 @@
   "19Hyjf99DQ": {
     "defaultMessage": "Mina heeft je toegewezen · Label op betaalknop te lang"
   },
+  "19kZtntRDX": {
+    "defaultMessage": "Beschrijving"
+  },
   "1A3oOwAeXf": {
     "defaultMessage": "{language} (bron)"
   },
   "1B4aT4LjmI": {
     "defaultMessage": "Toegang"
+  },
+  "1B9emZHDDc": {
+    "defaultMessage": "Segment splitsen"
   },
   "1BOxhADmQk": {
     "defaultMessage": "Bijwerken van verborgen strings mislukt."
@@ -3967,6 +3982,9 @@
   },
   "2qDlUVWkjL": {
     "defaultMessage": "Lokalisatiebewuste PR-review"
+  },
+  "2qOkWHEiEi": {
+    "defaultMessage": "Iemand heeft deze vertaling gewijzigd nadat je deze hebt geopend. Controleer de nieuwe tekst en sla deze opnieuw op of keur deze opnieuw goed."
   },
   "2qdg7svrts": {
     "defaultMessage": "Import vanuit {competitor}"
@@ -6264,7 +6282,7 @@
     "defaultMessage": "Wacht een bepaalde tijd, tot een tijdstip of totdat aan een voorwaarde is voldaan."
   },
   "5aBQ8ovclg": {
-    "defaultMessage": "Export · {timestamp}"
+    "defaultMessage": "Exporteren · {timestamp}"
   },
   "5atqmuSxdx": {
     "defaultMessage": "Hulpmiddelen"
@@ -6748,6 +6766,9 @@
   },
   "6F6TSGIXMs": {
     "defaultMessage": "Het bestand moet via het exacte pad openbaar toegankelijk zijn."
+  },
+  "6Fkq5nyQ7b": {
+    "defaultMessage": "Voltooi toch alsnog"
   },
   "6FylM73m1D": {
     "defaultMessage": "Ja. Koppel uw Crowdin-werkruimte en uw projecten worden geopend in de Hyperlocalise-editor, met automatiseringen en QA. Vertalers kunnen in Crowdin blijven werken, en u kunt dat zo lang blijven doen als u wilt."
@@ -7658,6 +7679,9 @@
   "7OOuogoYcn": {
     "defaultMessage": "Minder weergeven"
   },
+  "7OeiORHsPt": {
+    "defaultMessage": "Verwijderen en doorgaan"
+  },
   "7PBZ6NZm7K": {
     "defaultMessage": "Breng je content en je team samen in één studio."
   },
@@ -8155,6 +8179,9 @@
   },
   "82zhKAB5IG": {
     "defaultMessage": "Naam"
+  },
+  "83a60iPT2B": {
+    "defaultMessage": "Hoofdbranch"
   },
   "83cJ0Qff+x": {
     "defaultMessage": "{index} / Koptekst geselecteerd"
@@ -11060,6 +11087,9 @@
   "Ba3w87XTBS": {
     "defaultMessage": "Bijwerken van de voorstelbeoordeling mislukt"
   },
+  "BaHe/ZpJD4": {
+    "defaultMessage": "Repository-ID"
+  },
   "BarOq7MBcM": {
     "defaultMessage": "Gebruik revisie {revision}"
   },
@@ -11329,6 +11359,9 @@
   },
   "BuGzwjOJQ6": {
     "defaultMessage": "Tekst in afbeeldingen lezen"
+  },
+  "BuLiFVqPmZ": {
+    "defaultMessage": "De segmenten die hierdoor worden vervangen, zijn vertaald in {localeCount, plural, one {# taal} other {# talen}}. Ze worden verwijderd, inclusief hun geschiedenis, en de nieuwe segmenten zijn aanvankelijk onvertaald."
   },
   "Bucdx9Ly3x": {
     "defaultMessage": "Specifieke projecten"
@@ -13061,6 +13094,9 @@
   "E5p3SqvCuO": {
     "defaultMessage": "Schakel in je Crowdin OAuth-app alle onderstaande scopes in. Hyperlocalise vraagt om dezelfde lijst wanneer je Crowdin koppelt."
   },
+  "E673O+C2tY": {
+    "defaultMessage": "Labels"
+  },
   "E67QfSoBAt": {
     "defaultMessage": "Haal termen uit de woordenlijst en marktnotities op uit Notion, zodat agents consistente terminologie gebruiken."
   },
@@ -14594,11 +14630,20 @@
   "FrF4P2cRG5": {
     "defaultMessage": "Leden laden…"
   },
+  "FrGAa5G1mG": {
+    "defaultMessage": "Maak als concept"
+  },
   "FrcioZslZ7": {
     "defaultMessage": "Aangepast, niet alleen vertaald."
   },
   "FrlMkt20b4": {
     "defaultMessage": "Bijgewerkt"
+  },
+  "FrsWFDcgdH": {
+    "defaultMessage": "De segmenten die hierdoor worden vervangen, zijn vertaald in {localeCount, plural, one {# taal} other {# talen}} en bevatten opmerkingen. Ze worden verwijderd, inclusief hun geschiedenis, en de nieuwe segmenten zijn nog niet vertaald."
+  },
+  "Fs+5+VkN/9": {
+    "defaultMessage": "Segmenten samengevoegd"
   },
   "Fs09fzK15p": {
     "defaultMessage": "Hyperlocalise-agents gebruiken de woordenlijst wanneer ze content vertalen of beoordelen in de projecten waaraan ze zijn toegewezen."
@@ -15031,6 +15076,9 @@
   },
   "GSFsE42qE6": {
     "defaultMessage": "Vorig probleem"
+  },
+  "GSG28mm4gs": {
+    "defaultMessage": "Beoordelaars"
   },
   "GSS6cu1YtT": {
     "defaultMessage": "Schrijf gelokaliseerde concepten terug naar Contentful, zodat redacteuren ze kunnen beoordelen voordat ze worden gepubliceerd."
@@ -16537,6 +16585,9 @@
   },
   "IPjG9EWFvQ": {
     "defaultMessage": "Er zijn nog geen repositories gekoppeld"
+  },
+  "IQIGratIS9": {
+    "defaultMessage": "Laden mislukt · Opnieuw proberen"
   },
   "IQixzKZ9+D": {
     "defaultMessage": "De uitnodiging kon niet worden verzonden."
@@ -18317,6 +18368,9 @@
   "KgPZ5Uqgat": {
     "defaultMessage": "Manager"
   },
+  "KgozDAjrVV": {
+    "defaultMessage": "De segmenten die hierdoor worden vervangen hebben {commentCount, plural, one {# opmerking} other {# opmerkingen}}. Ze worden verwijderd, inclusief de geschiedenis van de segmenten."
+  },
   "KhRVjtTnTz": {
     "defaultMessage": "Filters ({count})"
   },
@@ -19328,6 +19382,9 @@
   "LwPl+e+yXh": {
     "defaultMessage": "Huidige grootte behouden"
   },
+  "Lx6WImnty7": {
+    "defaultMessage": "Goedgekeurd {approved, plural, one {# tekenreeks} other {# tekenreeksen}}. Niet goedgekeurd: {untranslated} niet vertaald, {locked} vergrendeld, {failed} mislukt."
+  },
   "Lx93ycVSAl": {
     "defaultMessage": "Vertalen"
   },
@@ -19696,6 +19753,9 @@
   },
   "MMqixfCiT4": {
     "defaultMessage": "Toewijzing ongedaan maken"
+  },
+  "MN+AEs5Wab": {
+    "defaultMessage": "Match%-kolom"
   },
   "MN2GW5Szxo": {
     "defaultMessage": "Aanbeveling opvragen"
@@ -20456,6 +20516,9 @@
   "NHbYa+0ivQ": {
     "defaultMessage": "Elke client die externe MCP-servers via HTTP ondersteunt. Voor Claude Code, Codex en Cursor vind je configuratiefragmenten in het overzicht van je werkruimte."
   },
+  "NHj2CAPHnf": {
+    "defaultMessage": "Pull request aanmaken"
+  },
   "NI3llQMoXS": {
     "defaultMessage": "Abonnementstegoed en -limiet"
   },
@@ -21029,6 +21092,9 @@
   "NyHUe19Hg9": {
     "defaultMessage": "Goedgekeurde termen zijn verplicht en verboden termen worden geblokkeerd in ondertitels, voice-overscripts en tekst in beeld. Tekst die u eerder hebt goedgekeurd, wordt hergebruikt."
   },
+  "NyO7hE7LKs": {
+    "defaultMessage": "Goedgekeurd {approved, plural, one {# tekenreeks} other {# tekenreeksen}}."
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "Deze Canva-autorisatieaanvraag ontbreekt of is verlopen. Start opnieuw vanuit Canva."
   },
@@ -21523,6 +21589,9 @@
   },
   "Oc1/NqNwQy": {
     "defaultMessage": "Bewerken"
+  },
+  "Oc1S9VoOVV": {
+    "defaultMessage": "Bestand zichtbaar maken"
   },
   "OcDYLLIJfK": {
     "defaultMessage": "Storyblok"
@@ -23281,6 +23350,9 @@
   },
   "QpVjJkSa/W": {
     "defaultMessage": "heeft een uitnodiging voor een lid ingetrokken"
+  },
+  "QpgE1eIeIN": {
+    "defaultMessage": "Segment splitsen…"
   },
   "QqEr64QiAA": {
     "defaultMessage": "Merk"
@@ -25043,6 +25115,9 @@
   "T3TNO8W8D4": {
     "defaultMessage": "Bewerk {label}"
   },
+  "T3oTI3Prix": {
+    "defaultMessage": "Voorloop-, volg- of niet-afbrekende spaties verschillen van de bron."
+  },
   "T4FOyHapvv": {
     "defaultMessage": "Ahrefs"
   },
@@ -25363,6 +25438,9 @@
   },
   "TQPbZg8LsO": {
     "defaultMessage": "Tijdzone"
+  },
+  "TQZbsN8hGh": {
+    "defaultMessage": "Titel"
   },
   "TQazCG74CN": {
     "defaultMessage": "Niet-opgeslagen wijzigingen"
@@ -27164,6 +27242,9 @@
   "VZd26xaq1w": {
     "defaultMessage": "Een videotool. Geen vertaalprojecten, vertaalgeheugen of beoordelingsworkflow."
   },
+  "VZwDTB9/+l": {
+    "defaultMessage": "Segment splitsen"
+  },
   "VaBWbObFr8": {
     "defaultMessage": "Bearer-token"
   },
@@ -28117,6 +28198,9 @@
   },
   "WpT4MqV5Ti": {
     "defaultMessage": "Vacatures"
+  },
+  "WpUfrrvg0V": {
+    "defaultMessage": "De einddatum ligt vóór de startdatum."
   },
   "WphJEETLKL": {
     "defaultMessage": "Probeer opnieuw"
@@ -29189,6 +29273,9 @@
   "Y6oA9iy1qW": {
     "defaultMessage": "Gestopt"
   },
+  "Y72h19rOWZ": {
+    "defaultMessage": "Open een pull- of mergeverzoek voor de voorbereide wijzigingen in de repository."
+  },
   "Y7D9192ImW": {
     "defaultMessage": "Accountinstellingen"
   },
@@ -29608,6 +29695,9 @@
   },
   "Ygi+pnLdm5": {
     "defaultMessage": "Selecteer {key}"
+  },
+  "Yh42Ew7rj0": {
+    "defaultMessage": "{count, plural, one {Geavanceerd filter (# veld)} other {Geavanceerd filter (# velden)}}"
   },
   "YhT90BZluB": {
     "defaultMessage": "Concept verwijderen"
@@ -30929,6 +31019,9 @@
   "aD9snRqB1l": {
     "defaultMessage": "Selecteer een GitLab-project."
   },
+  "aDiwMZmUZm": {
+    "defaultMessage": "Kan het segment niet splitsen."
+  },
   "aDqcdOHtcB": {
     "defaultMessage": "Kan de discussie niet opnieuw openen. Probeer het opnieuw."
   },
@@ -31132,6 +31225,9 @@
   },
   "aVyIT73gXH": {
     "defaultMessage": "Leer elk product kennen en ontdek hoe het bijdraagt aan je contentactiviteiten."
+  },
+  "aW+lLzlDy0": {
+    "defaultMessage": "{count, plural, one {# tekenreeks van deze taak is nog niet vertaald. Je kunt de taak nog steeds voltooien; dit wordt vastgelegd in het activiteitenlogboek.} other {# tekenreeksen van deze taak zijn nog niet vertaald. Je kunt de taak nog steeds voltooien; deze worden vastgelegd in het activiteitenlogboek.}}"
   },
   "aWosi+RkPv": {
     "defaultMessage": "De QA-resultaten zijn mogelijk verouderd totdat de scan opnieuw wordt uitgevoerd."
@@ -35459,6 +35555,9 @@
   "fg7iDe+nGK": {
     "defaultMessage": "Wanneer een regel meerdere personen heeft"
   },
+  "fgVYYqL0jf": {
+    "defaultMessage": "Splitsen"
+  },
   "fgo8+NGFAV": {
     "defaultMessage": "Context erin. Zekerheid eruit."
   },
@@ -36445,6 +36544,9 @@
   },
   "grODyw1HO9": {
     "defaultMessage": "Elke markt brengt andere verwachtingen van klanten, een andere taal en andere nalevingsvereisten met zich mee. Uitbreiding werkt alleen als je product lokaal nog steeds goed aanvoelt."
+  },
+  "grz6L1v1Sb": {
+    "defaultMessage": "{count, plural, one {# tekenreeks van deze taak is nog niet vertaald. Vertaal deze voordat je de taak als voltooid markeert.} other {# tekenreeksen van deze taak zijn nog niet vertaald. Vertaal deze voordat je de taak als voltooid markeert.}}"
   },
   "gsE+RsU+ja": {
     "defaultMessage": "Zet notities vast op de plek waar je de afbeelding wilt wijzigen."
@@ -38453,6 +38555,9 @@
   "jO26J8UIQX": {
     "defaultMessage": "Concept terugschrijven"
   },
+  "jOJtyfykAP": {
+    "defaultMessage": "Kan de segmenten niet samenvoegen."
+  },
   "jOLL7b+/90": {
     "defaultMessage": "Afwijzen"
   },
@@ -39938,6 +40043,9 @@
   "l9fbW9HiTx": {
     "defaultMessage": "GitHub-repo gebruiken"
   },
+  "lA+6Xwq9JE": {
+    "defaultMessage": "Referentie wijzigen"
+  },
   "lAEa1BIzeL": {
     "defaultMessage": "Wijkt af van de referentie."
   },
@@ -40616,6 +40724,9 @@
   "m/81cXWzfR": {
     "defaultMessage": "Heb ik Enterprise nodig voor beoordelingsworkflows en leveranciers?"
   },
+  "m/CkDFzxZr": {
+    "defaultMessage": "Toon onvertaalde tekenreeksen"
+  },
   "m/EAwlpmVA": {
     "defaultMessage": "Zoekprestaties per markt voor lokalisatieprioriteiten."
   },
@@ -40627,6 +40738,9 @@
   },
   "m/ztao2VI0": {
     "defaultMessage": "Overeenkomstbanden"
+  },
+  "m0DhhLeZbp": {
+    "defaultMessage": "Dagen worden geteld in je tijdzone ({timeZone})."
   },
   "m0gQ9lgLTM": {
     "defaultMessage": "Chatmodel"
@@ -40987,6 +41101,9 @@
   },
   "mNhu5W2AEy": {
     "defaultMessage": "@hyperlocalise beoordelen"
+  },
+  "mNyCPVMVmd": {
+    "defaultMessage": "Komt overeen"
   },
   "mO9785Ohc4": {
     "defaultMessage": "Bestandsvoorbeeld"
@@ -41434,6 +41551,9 @@
   },
   "mwJucyLsn3": {
     "defaultMessage": "Is Hyperlocalise een machinevertalingsengine zoals DeepL?"
+  },
+  "mwYAJZF+xu": {
+    "defaultMessage": "Kies waar het tweede segment begint. Klik op een woord of gebruik de pijltoetsen en druk op Enter. De splitsing geldt voor elke taal."
   },
   "mx8+eH0CMn": {
     "defaultMessage": "Maak een concept op basis van de PR-beschrijving, diff en woordenlijst, met het model van je keuze."
@@ -42245,6 +42365,9 @@
   "nvJIFxM8Ts": {
     "defaultMessage": "Taak voltooid"
   },
+  "nvRHvxv4jF": {
+    "defaultMessage": "{filename} is niet meer verborgen"
+  },
   "nvalCtntdG": {
     "defaultMessage": "{count, plural, one {# persoon uitgenodigd} other {# personen uitgenodigd}}"
   },
@@ -42920,6 +43043,9 @@
   "ok/61Vauu6": {
     "defaultMessage": "AI-gebruiksgegevens zijn momenteel niet beschikbaar."
   },
+  "okDPmI3qNo": {
+    "defaultMessage": "Aanbieder"
+  },
   "okGZlyV3+n": {
     "defaultMessage": "Matige bewerking (85–94%)"
   },
@@ -43446,7 +43572,7 @@
     "defaultMessage": "Bronbestand"
   },
   "pN22I6+aJc": {
-    "defaultMessage": "Gemini 4 Hydrogen"
+    "defaultMessage": "Gemini 4 Waterstof"
   },
   "pNA+bX2Ulk": {
     "defaultMessage": "Contenteditor / Beoordelingswachtrij"
@@ -44123,6 +44249,9 @@
   "q6shYjldx9": {
     "defaultMessage": "Instellingen"
   },
+  "q787gzJK5+": {
+    "defaultMessage": "Dit segment heeft geen plek om te splitsen: elk deel moet eigen tekst bevatten."
+  },
   "q7Osr9MF9k": {
     "defaultMessage": "De afbeeldingsmodus kan niet worden bijgewerkt."
   },
@@ -44270,6 +44399,9 @@
   "qGYTsk/C8o": {
     "defaultMessage": "Algemeen"
   },
+  "qGuT2WUUfE": {
+    "defaultMessage": "Verbindings-ID"
+  },
   "qGyBLDEXmx": {
     "defaultMessage": "Voeg doeltalen toe in de projectinstellingen voordat je vertalingen importeert."
   },
@@ -44302,6 +44434,9 @@
   },
   "qK3w0ogzWz": {
     "defaultMessage": "Geen artikelen gevonden"
+  },
+  "qKD0A/Rm9x": {
+    "defaultMessage": "Spaties aan het begin en einde"
   },
   "qKKPab5pTz": {
     "defaultMessage": "{project} heeft {file}, toegevoegd op {date} via de koppeling met een repository. De repositorykoppeling kan de eigen kopie bij de volgende uitvoering terugzetten."
@@ -44905,6 +45040,9 @@
   },
   "r3TGVfZPDe": {
     "defaultMessage": "Experimenten"
+  },
+  "r3Td5FMK6q": {
+    "defaultMessage": "Opslagplaats"
   },
   "r3XB1uKkxA": {
     "defaultMessage": "Pollinginterval (ms)"
@@ -46262,6 +46400,9 @@
   "smftN6y1A8": {
     "defaultMessage": "Vertaal getagde varianten van conceptcampagnes en Canvas-berichten en sla de goedgekeurde talen op in de meertalige varianten in Braze."
   },
+  "smhKxvqPBa": {
+    "defaultMessage": "Samenvoegen met het volgende segment"
+  },
   "smqTI7pIFq": {
     "defaultMessage": "Gebruikt u Transifex Native op het web? Stap over op de Hyperlocalise OTA SDK voor react-intl, next-intl, i18next, vue-i18n of svelte-i18n, of blijf bestanden vanuit uw repository publiceren zoals voorheen."
   },
@@ -46438,6 +46579,9 @@
   },
   "t0B2qLAB6q": {
     "defaultMessage": "Alle bestanden"
+  },
+  "t0DpS7pcHq": {
+    "defaultMessage": "Segment splitsen"
   },
   "t0XKEe4Dhs": {
     "defaultMessage": "Het token van deze verbinding kan geen repositories lezen. Een project- of grouptoken ziet alleen dat project of die groep. Het token moet minimaal de rol Reporter hebben om bestanden te lezen en de rol Developer om mergeverzoeken te versturen."
@@ -46618,6 +46762,9 @@
   },
   "tCw1pmceT2": {
     "defaultMessage": "Ja. AI helpt concepten vooruit, terwijl reviewers ze vergelijken, verfijnen en van opmerkingen voorzien voordat ze de definitieve goedkeuring geven."
+  },
+  "tCxEIGcf+E": {
+    "defaultMessage": "Kon niet wijzigen of het bestand verborgen is. Probeer het opnieuw."
   },
   "tDEahIWt6A": {
     "defaultMessage": "Clips die de uitstraling van een referentie behouden"
@@ -47336,6 +47483,9 @@
   "u8fmrg2kzX": {
     "defaultMessage": "Sluit aan op de stack die je al gebruikt."
   },
+  "u8gTkSF8qC": {
+    "defaultMessage": "Samenvoegen met het volgende segment"
+  },
   "u9NLbk5cd6": {
     "defaultMessage": "De Storyblok-ruimtes voor dit token konden niet worden geladen."
   },
@@ -47881,6 +48031,9 @@
   },
   "umK6yIapNV": {
     "defaultMessage": "Waarde"
+  },
+  "umU6zdI7mt": {
+    "defaultMessage": "Bestand verbergen"
   },
   "umXkHgL0Fa": {
     "defaultMessage": "Spaces laden"
@@ -49061,6 +49214,9 @@
   "wBbpkSsdpW": {
     "defaultMessage": "Gekoppelde MR bij issue oplossen"
   },
+  "wBgMrwekrK": {
+    "defaultMessage": "Bestaand werk weggooien?"
+  },
   "wBjdN5R8Yg": {
     "defaultMessage": "Hyperlocalise is software die je eigen team zelf beheert. Iris spreekt video's in met de eigen stemmen van de sprekers, inclusief lipsynchronisatie, synchroniseert ondertitels, vertaalt tekst in beeld en beeldadvertenties en controleert de lay-out voor elke markt, allemaal op basis van je woordenlijst. Je reviewers keuren elke markt goed vóór export, in een volledig TMS of boven op het TMS dat je al gebruikt."
   },
@@ -49318,6 +49474,9 @@
   },
   "wVl/uQz8av": {
     "defaultMessage": "Houd het werk aan de klantervaring afgestemd op hetzelfde beoordelings- en lanceringsproces als voor productteksten."
+  },
+  "wW+58x1JTm": {
+    "defaultMessage": "Dit segment voegt alinea's samen en splitst ze dus alleen waar ze elkaar raken (¶). Kies de alinea waar het tweede segment begint."
   },
   "wW270rE3pJ": {
     "defaultMessage": "Deze string kon niet worden ontgrendeld. Probeer het opnieuw."
@@ -49829,6 +49988,9 @@
   "x7Zo60FQJD": {
     "defaultMessage": "Keuze"
   },
+  "x7b44JPtai": {
+    "defaultMessage": "Talen: {locales}"
+  },
   "x7gQneg1OY": {
     "defaultMessage": "Hoe strings zijn ingedeeld in het editorraster en de panelen."
   },
@@ -50035,6 +50197,9 @@
   },
   "xMon4OObQB": {
     "defaultMessage": "Kan de vertaling niet opslaan omdat de bestands-ID van de provider ontbreekt."
+  },
+  "xNKRIxpZNr": {
+    "defaultMessage": "Annuleren"
   },
   "xNyLesbCJO": {
     "defaultMessage": "Segmentatie-instellingen konden niet worden geladen."
@@ -51991,6 +52156,9 @@
   },
   "zrOMk1oBNX": {
     "defaultMessage": "Match staat in de wachtrij"
+  },
+  "zsAyTBrFQu": {
+    "defaultMessage": "Basisbranch"
   },
   "zsIearzQCb": {
     "defaultMessage": "Richtlijn bewerken"

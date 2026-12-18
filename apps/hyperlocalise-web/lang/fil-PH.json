@@ -398,6 +398,9 @@
   "+TLsx7a6do": {
     "defaultMessage": "Ikonekta ang GitLab para makapili ng proyekto."
   },
+  "+TZKDh2lcg": {
+    "defaultMessage": "Saan hahatiin"
+  },
   "+TnElwCqk4": {
     "defaultMessage": "Panatilihin ang mga kopya sa HubSpot na in-edit ng mga kasamahan pagkatapos ng huling pag-push."
   },
@@ -773,6 +776,9 @@
   "+wTJUkMgVe": {
     "defaultMessage": "Mga Idinagdag na Salita sa Diksyunaryo"
   },
+  "+wV4PdYf8D": {
+    "defaultMessage": "Mga string lang na walang label"
+  },
   "+wkfFZiCrl": {
     "defaultMessage": "Suporta"
   },
@@ -958,6 +964,9 @@
   },
   "/8GZFYeyWr": {
     "defaultMessage": "Mga glosaryo, bilang TBX"
+  },
+  "/8YTohqUPT": {
+    "defaultMessage": "Itinago ang {filename} para sa lahat sa proyektong ito."
   },
   "/8f9bRUowJ": {
     "defaultMessage": "Nalutas"
@@ -2618,11 +2627,17 @@
   "19Hyjf99DQ": {
     "defaultMessage": "Itinalaga ka ni Mina · Masyadong mahaba ang label ng button sa pagbabayad"
   },
+  "19kZtntRDX": {
+    "defaultMessage": "Paglalarawan"
+  },
   "1A3oOwAeXf": {
     "defaultMessage": "{language} (pinagmulan)"
   },
   "1B4aT4LjmI": {
     "defaultMessage": "Pag-access"
+  },
+  "1B9emZHDDc": {
+    "defaultMessage": "Hatiin ang segment"
   },
   "1BOxhADmQk": {
     "defaultMessage": "Hindi na-update ang mga nakatagong string."
@@ -3967,6 +3982,9 @@
   },
   "2qDlUVWkjL": {
     "defaultMessage": "Pagsusuri ng PR na isinasaalang-alang ang lokalisasyon"
+  },
+  "2qOkWHEiEi": {
+    "defaultMessage": "May nagbago sa pagsasaling ito matapos mo itong buksan. Suriin ang bagong teksto, pagkatapos ay i-save o aprubahan itong muli."
   },
   "2qdg7svrts": {
     "defaultMessage": "Pag-import mula sa {competitor}"
@@ -6749,6 +6767,9 @@
   "6F6TSGIXMs": {
     "defaultMessage": "Dapat maa-access ng publiko ang file sa eksaktong path."
   },
+  "6Fkq5nyQ7b": {
+    "defaultMessage": "Kumpletuhin pa rin"
+  },
   "6FylM73m1D": {
     "defaultMessage": "Oo. Ikonekta ang iyong Crowdin workspace para magkaroon ng access ang iyong mga proyekto sa editor ng Hyperlocalise, mga automation, at QA. Maaari pa ring magtrabaho sa Crowdin ang mga tagasalin, at maaari mong panatilihin ang ganitong setup hangga't gusto mo."
   },
@@ -7658,6 +7679,9 @@
   "7OOuogoYcn": {
     "defaultMessage": "Ipakita nang mas kaunti"
   },
+  "7OeiORHsPt": {
+    "defaultMessage": "Itapon at magpatuloy"
+  },
   "7PBZ6NZm7K": {
     "defaultMessage": "Dalhin ang iyong content at team sa iisang studio."
   },
@@ -8155,6 +8179,9 @@
   },
   "82zhKAB5IG": {
     "defaultMessage": "Pangalan"
+  },
+  "83a60iPT2B": {
+    "defaultMessage": "Pangunahing sangay"
   },
   "83cJ0Qff+x": {
     "defaultMessage": "{index} / Napili ang headline"
@@ -11060,6 +11087,9 @@
   "Ba3w87XTBS": {
     "defaultMessage": "Hindi na-update ang pagsusuri sa panukala."
   },
+  "BaHe/ZpJD4": {
+    "defaultMessage": "ID ng repository"
+  },
   "BarOq7MBcM": {
     "defaultMessage": "Gamitin ang rebisyon {revision}"
   },
@@ -11329,6 +11359,9 @@
   },
   "BuGzwjOJQ6": {
     "defaultMessage": "Pagbabasa ng teksto sa mga larawan"
+  },
+  "BuLiFVqPmZ": {
+    "defaultMessage": "May mga salin sa {localeCount, plural, one {# wika} other {# wika}} ang mga segment na pinapalitan nito. Buburahin ang mga ito, kasama ang kasaysayan ng mga ito, at magsisimula ang mga bagong segment nang walang salin."
   },
   "Bucdx9Ly3x": {
     "defaultMessage": "Mga partikular na proyekto"
@@ -13061,6 +13094,9 @@
   "E5p3SqvCuO": {
     "defaultMessage": "Sa iyong Crowdin OAuth App, paganahin ang bawat scope sa ibaba. Hinihiling ng Hyperlocalise ang parehong listahan kapag ikinonekta mo ang Crowdin."
   },
+  "E673O+C2tY": {
+    "defaultMessage": "Mga label"
+  },
   "E67QfSoBAt": {
     "defaultMessage": "Kunin ang mga termino sa glossary at mga tala tungkol sa market mula sa Notion para gumamit ang mga ahente ng pare-parehong terminolohiya."
   },
@@ -14594,11 +14630,20 @@
   "FrF4P2cRG5": {
     "defaultMessage": "Naglo-load ng mga miyembro…"
   },
+  "FrGAa5G1mG": {
+    "defaultMessage": "Gumawa bilang draft"
+  },
   "FrcioZslZ7": {
     "defaultMessage": "Inangkop, hindi basta isinalin."
   },
   "FrlMkt20b4": {
     "defaultMessage": "Na-update na"
+  },
+  "FrsWFDcgdH": {
+    "defaultMessage": "May mga salin sa {localeCount, plural, one {# wika} other {# wika}} at mga komento ang mga segment na papalitan nito. Tatanggalin ang mga ito kasama ang kanilang kasaysayan, at magsisimulang walang salin ang mga bagong segment."
+  },
+  "Fs+5+VkN/9": {
+    "defaultMessage": "Mga pinagsamang segment"
   },
   "Fs09fzK15p": {
     "defaultMessage": "Ginagamit ng mga ahente ng Hyperlocalise ang glossary tuwing nagsasalin o nagsusuri sila ng content sa mga proyektong nakatalaga sa kanila."
@@ -15031,6 +15076,9 @@
   },
   "GSFsE42qE6": {
     "defaultMessage": "Nakaraang isyu"
+  },
+  "GSG28mm4gs": {
+    "defaultMessage": "Mga reviewer"
   },
   "GSS6cu1YtT": {
     "defaultMessage": "Isulat pabalik sa Contentful ang mga naka-localize na draft para masuri ng mga editor bago i-publish."
@@ -16537,6 +16585,9 @@
   },
   "IPjG9EWFvQ": {
     "defaultMessage": "Wala pang naka-link na repository."
+  },
+  "IQIGratIS9": {
+    "defaultMessage": "Hindi ma-load · Subukan ulit"
   },
   "IQixzKZ9+D": {
     "defaultMessage": "Hindi naipadala ang imbitasyon."
@@ -18317,6 +18368,9 @@
   "KgPZ5Uqgat": {
     "defaultMessage": "Tagapamahala"
   },
+  "KgozDAjrVV": {
+    "defaultMessage": "May {commentCount, plural, one {# komento} other {# komento}} ang mga segment na papalitan nito. Ide-delete ang mga ito kasama ng history ng mga segment."
+  },
   "KhRVjtTnTz": {
     "defaultMessage": "Mga filter ({count})"
   },
@@ -19328,6 +19382,9 @@
   "LwPl+e+yXh": {
     "defaultMessage": "Panatilihin ang kasalukuyang laki"
   },
+  "Lx6WImnty7": {
+    "defaultMessage": "Naaprubahan ang {approved, plural, one {# string} other {# string}}. Hindi naaprubahan: {untranslated} hindi naisalin, {locked} naka-lock, {failed} nabigo."
+  },
   "Lx93ycVSAl": {
     "defaultMessage": "Nagsasalin"
   },
@@ -19696,6 +19753,9 @@
   },
   "MMqixfCiT4": {
     "defaultMessage": "Alisin ang pagtatalaga"
+  },
+  "MN+AEs5Wab": {
+    "defaultMessage": "Itugma ang % na column"
   },
   "MN2GW5Szxo": {
     "defaultMessage": "Kumuha ng rekomendasyon"
@@ -20456,6 +20516,9 @@
   "NHbYa+0ivQ": {
     "defaultMessage": "Anumang client na sumusuporta sa mga remote MCP server sa pamamagitan ng HTTP. May mga setup snippet para sa Claude Code, Codex, at Cursor sa overview ng workspace mo."
   },
+  "NHj2CAPHnf": {
+    "defaultMessage": "Gumawa ng pull request"
+  },
   "NI3llQMoXS": {
     "defaultMessage": "Kredito at allowance ng plano"
   },
@@ -21029,6 +21092,9 @@
   "NyHUe19Hg9": {
     "defaultMessage": "Ipinapatupad ang mga inaprubahang termino at hinaharang ang mga ipinagbabawal sa mga subtitle, script ng voiceover, at tekstong ipinapakita sa screen. Muling ginagamit ang tekstong dati mo nang inaprubahan."
   },
+  "NyO7hE7LKs": {
+    "defaultMessage": "Naaprubahan ang {approved, plural, one {# string} other {# string}}."
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "Wala o nag-expire na ang kahilingan sa awtorisasyon ng Canva na ito. Magsimula ulit mula sa Canva."
   },
@@ -21523,6 +21589,9 @@
   },
   "Oc1/NqNwQy": {
     "defaultMessage": "I-edit"
+  },
+  "Oc1S9VoOVV": {
+    "defaultMessage": "Ipakita muli ang file"
   },
   "OcDYLLIJfK": {
     "defaultMessage": "Storyblok"
@@ -23281,6 +23350,9 @@
   },
   "QpVjJkSa/W": {
     "defaultMessage": "binawi ang imbitasyon para sa isang miyembro"
+  },
+  "QpgE1eIeIN": {
+    "defaultMessage": "Hatiin ang segment…"
   },
   "QqEr64QiAA": {
     "defaultMessage": "Tatak"
@@ -25043,6 +25115,9 @@
   "T3TNO8W8D4": {
     "defaultMessage": "I-edit ang {label}"
   },
+  "T3oTI3Prix": {
+    "defaultMessage": "Magkakaiba ang mga puwang sa unahan, hulihan, o hindi napuputol na puwang kumpara sa pinagmulan."
+  },
   "T4FOyHapvv": {
     "defaultMessage": "Ahrefs"
   },
@@ -25363,6 +25438,9 @@
   },
   "TQPbZg8LsO": {
     "defaultMessage": "Time zone"
+  },
+  "TQZbsN8hGh": {
+    "defaultMessage": "Pamagat"
   },
   "TQazCG74CN": {
     "defaultMessage": "Mga pagbabagong hindi pa nase-save"
@@ -27164,6 +27242,9 @@
   "VZd26xaq1w": {
     "defaultMessage": "Isang tool para sa video. Walang mga proyekto sa pagsasalin, memorya, o proseso ng pagsusuri."
   },
+  "VZwDTB9/+l": {
+    "defaultMessage": "Paghahati ng segment"
+  },
   "VaBWbObFr8": {
     "defaultMessage": "Token ng bearer"
   },
@@ -28118,6 +28199,9 @@
   "WpT4MqV5Ti": {
     "defaultMessage": "Mga trabaho"
   },
+  "WpUfrrvg0V": {
+    "defaultMessage": "Nauuna ang petsa ng pagtatapos sa petsa ng pagsisimula."
+  },
   "WphJEETLKL": {
     "defaultMessage": "Subukan muli"
   },
@@ -28374,7 +28458,7 @@
     "defaultMessage": "Kanselahin"
   },
   "X8+ugFMs80": {
-    "defaultMessage": "preheader\nog:site_name"
+    "defaultMessage": "Paunang teksto\nog:site_name"
   },
   "X8Ne72AToU": {
     "defaultMessage": "Native na proyekto · UI ng produkto"
@@ -29189,6 +29273,9 @@
   "Y6oA9iy1qW": {
     "defaultMessage": "Natigil"
   },
+  "Y72h19rOWZ": {
+    "defaultMessage": "Magbukas ng pull o merge request para sa mga inihandang pagbabago sa repositoryo."
+  },
   "Y7D9192ImW": {
     "defaultMessage": "Mga setting ng account"
   },
@@ -29608,6 +29695,9 @@
   },
   "Ygi+pnLdm5": {
     "defaultMessage": "Piliin ang {key}"
+  },
+  "Yh42Ew7rj0": {
+    "defaultMessage": "{count, plural, one {Advanced na Filter (# patlang)} other {Advanced na Filter (# mga patlang)}}"
   },
   "YhT90BZluB": {
     "defaultMessage": "Tanggalin ang konsepto"
@@ -30929,6 +31019,9 @@
   "aD9snRqB1l": {
     "defaultMessage": "Pumili ng isang proyekto sa GitLab"
   },
+  "aDiwMZmUZm": {
+    "defaultMessage": "Hindi maihiwalay ang segment"
+  },
   "aDqcdOHtcB": {
     "defaultMessage": "Hindi mabuksan muli ang thread. Subukan ulit."
   },
@@ -31132,6 +31225,9 @@
   },
   "aVyIT73gXH": {
     "defaultMessage": "Kilalanin ang bawat produkto—at kung paano ito nakatutulong sa mga operasyon mo sa nilalaman."
+  },
+  "aW+lLzlDy0": {
+    "defaultMessage": "{count, plural, one {Hindi pa naisalin ang # string ng gawaing ito. Maaari mo pa ring kumpletuhin ang gawain, at itatala ito ng talaan ng aktibidad.} other {Hindi pa naisalin ang # string ng gawaing ito. Maaari mo pa ring kumpletuhin ang gawain, at itatala ng talaan ng aktibidad ang mga ito.}}"
   },
   "aWosi+RkPv": {
     "defaultMessage": "Maaaring hindi na napapanahon ang mga resulta ng QA hanggang sa muling patakbuhin ang scan."
@@ -35459,6 +35555,9 @@
   "fg7iDe+nGK": {
     "defaultMessage": "Kapag maraming tao ang nasa isang panuntunan"
   },
+  "fgVYYqL0jf": {
+    "defaultMessage": "Hatiin"
+  },
   "fgo8+NGFAV": {
     "defaultMessage": "Konteksto ang papasok. Kumpiyansa ang kalalabasan."
   },
@@ -36445,6 +36544,9 @@
   },
   "grODyw1HO9": {
     "defaultMessage": "Bawat merkado ay may magkakaibang inaasahan ang mga customer, wika, at mga kinakailangan sa pagsunod sa regulasyon. Magiging matagumpay lamang ang pagpapalawak kung akma pa rin ang produkto mo sa lokal na merkado."
+  },
+  "grz6L1v1Sb": {
+    "defaultMessage": "{count, plural, one {Hindi pa naisalin ang # string sa gawaing ito. Isalin ito bago markahang tapos na ang gawain.} other {Hindi pa naisalin ang # string sa gawaing ito. Isalin ang mga ito bago markahang tapos na ang gawain.}}"
   },
   "gsE+RsU+ja": {
     "defaultMessage": "I-pin ang mga tala kung saan babaguhin ang larawan."
@@ -38453,6 +38555,9 @@
   "jO26J8UIQX": {
     "defaultMessage": "Pagsulat pabalik ng draft"
   },
+  "jOJtyfykAP": {
+    "defaultMessage": "Hindi maipagdugtong ang mga segment."
+  },
   "jOLL7b+/90": {
     "defaultMessage": "Tanggihan"
   },
@@ -39938,6 +40043,9 @@
   "l9fbW9HiTx": {
     "defaultMessage": "Gamitin ang GitHub repo"
   },
+  "lA+6Xwq9JE": {
+    "defaultMessage": "Baguhin ang sanggunian"
+  },
   "lAEa1BIzeL": {
     "defaultMessage": "Hindi tumutugma sa sanggunian"
   },
@@ -40616,6 +40724,9 @@
   "m/81cXWzfR": {
     "defaultMessage": "Kailangan ko ba ng Enterprise para sa mga workflow ng pagsusuri at mga vendor?"
   },
+  "m/CkDFzxZr": {
+    "defaultMessage": "Ipakita ang mga string na hindi pa naisasa-translate"
+  },
   "m/EAwlpmVA": {
     "defaultMessage": "Pagganap sa paghahanap ayon sa merkado para sa mga prayoridad sa lokalisasyon."
   },
@@ -40627,6 +40738,9 @@
   },
   "m/ztao2VI0": {
     "defaultMessage": "Mga antas ng pagtutugma"
+  },
+  "m0DhhLeZbp": {
+    "defaultMessage": "Binibilang ang mga araw ayon sa iyong time zone ({timeZone})."
   },
   "m0gQ9lgLTM": {
     "defaultMessage": "Modelo ng chat"
@@ -40987,6 +41101,9 @@
   },
   "mNhu5W2AEy": {
     "defaultMessage": "@hyperlocalise suriin"
+  },
+  "mNyCPVMVmd": {
+    "defaultMessage": "Tugma"
   },
   "mO9785Ohc4": {
     "defaultMessage": "Preview ng file"
@@ -41434,6 +41551,9 @@
   },
   "mwJucyLsn3": {
     "defaultMessage": "Ang Hyperlocalise ba ay isang machine translation engine tulad ng DeepL?"
+  },
+  "mwYAJZF+xu": {
+    "defaultMessage": "Piliin kung saan magsisimula ang pangalawang segment. I-click ang isang salita o gamitin ang mga arrow key at pindutin ang Enter. Ilalapat ang paghahati sa lahat ng wika."
   },
   "mx8+eH0CMn": {
     "defaultMessage": "Gumawa ng draft gamit ang paglalarawan ng PR, diff, at glosaryo, gamit ang modelong pipiliin mo."
@@ -42245,6 +42365,9 @@
   "nvJIFxM8Ts": {
     "defaultMessage": "Tapos na ang gawain"
   },
+  "nvRHvxv4jF": {
+    "defaultMessage": "Hindi na nakatago ang {filename}"
+  },
   "nvalCtntdG": {
     "defaultMessage": "{count, plural, one {Inimbitahan ang # tao} other {Inimbitahan ang # tao}}"
   },
@@ -42920,6 +43043,9 @@
   "ok/61Vauu6": {
     "defaultMessage": "Hindi available ang mga detalye ng paggamit ng AI sa ngayon."
   },
+  "okDPmI3qNo": {
+    "defaultMessage": "Tagapagbigay"
+  },
   "okGZlyV3+n": {
     "defaultMessage": "Katamtamang pag-edit (85–94%)"
   },
@@ -43446,7 +43572,7 @@
     "defaultMessage": "File na pinagmulan"
   },
   "pN22I6+aJc": {
-    "defaultMessage": "Gemini 4 Hydrogen"
+    "defaultMessage": "Gemini 4 Hidroheno"
   },
   "pNA+bX2Ulk": {
     "defaultMessage": "Editor ng Nilalaman / Pila ng Pagsusuri"
@@ -44123,6 +44249,9 @@
   "q6shYjldx9": {
     "defaultMessage": "Mga Setting"
   },
+  "q787gzJK5+": {
+    "defaultMessage": "Walang puwedeng paghatian sa segment na ito: kailangang may sariling teksto ang bawat bahagi."
+  },
   "q7Osr9MF9k": {
     "defaultMessage": "Hindi na-update ang mode ng larawan."
   },
@@ -44270,6 +44399,9 @@
   "qGYTsk/C8o": {
     "defaultMessage": "Pangkalahatan"
   },
+  "qGuT2WUUfE": {
+    "defaultMessage": "ID ng koneksyon"
+  },
   "qGyBLDEXmx": {
     "defaultMessage": "Magdagdag ng mga target locale sa mga setting ng proyekto bago mag-import ng mga pagsasalin."
   },
@@ -44302,6 +44434,9 @@
   },
   "qK3w0ogzWz": {
     "defaultMessage": "Walang nakitang katugmang artikulo"
+  },
+  "qKD0A/Rm9x": {
+    "defaultMessage": "Nangunguna at sumusunod na mga espasyo"
   },
   "qKKPab5pTz": {
     "defaultMessage": "May {file} ang {project}, na idinagdag noong {date} sa pamamagitan ng koneksyon nito sa isang repository, na maaaring magbalik ng kopya nito sa susunod na pagtakbo nito."
@@ -44905,6 +45040,9 @@
   },
   "r3TGVfZPDe": {
     "defaultMessage": "Mga Eksperimento"
+  },
+  "r3Td5FMK6q": {
+    "defaultMessage": "Repository"
   },
   "r3XB1uKkxA": {
     "defaultMessage": "Agwat ng botohan (ms)"
@@ -46262,6 +46400,9 @@
   "smftN6y1A8": {
     "defaultMessage": "Isalin ang mga variation ng mensahe para sa mga naka-tag na draft campaign at Canvas, at idagdag ang mga aprubadong locale sa mga multi-language variant sa Braze."
   },
+  "smhKxvqPBa": {
+    "defaultMessage": "Pagsamahin sa susunod na segment"
+  },
   "smqTI7pIFq": {
     "defaultMessage": "Gumagamit ba kayo ng Transifex Native sa web? Lumipat sa Hyperlocalise OTA SDK para sa react-intl, next-intl, i18next, vue-i18n o svelte-i18n, o magpadala ng mga file mula sa inyong repository gaya ng dati."
   },
@@ -46438,6 +46579,9 @@
   },
   "t0B2qLAB6q": {
     "defaultMessage": "Lahat ng file"
+  },
+  "t0DpS7pcHq": {
+    "defaultMessage": "Hatiin ang segment"
   },
   "t0XKEe4Dhs": {
     "defaultMessage": "Walang repositoryong mababasa ang token ng koneksyong ito. Mga repositoryo lang ng kaukulang proyekto o grupo ang makikita ng token ng proyekto o grupo. Kailangan nito ng hindi bababa sa papel na Reporter para makabasa ng mga file, at ng papel na Developer para makapagpadala ng mga merge request."
@@ -46618,6 +46762,9 @@
   },
   "tCw1pmceT2": {
     "defaultMessage": "Oo. Tinutulungan ng AI na maisulong ang mga draft habang inihahambing at pinipino ng mga tagasuri ang mga ito, nag-iiwan ng mga komento, at nagpapasya sa pinal na pag-apruba."
+  },
+  "tCxEIGcf+E": {
+    "defaultMessage": "Hindi mabago kung nakatago ang file. Subukan muli."
   },
   "tDEahIWt6A": {
     "defaultMessage": "Mga clip na nagpapanatili ng hitsura ng sanggunian"
@@ -47336,6 +47483,9 @@
   "u8fmrg2kzX": {
     "defaultMessage": "Kumokonekta sa stack na ginagamit mo na ngayon"
   },
+  "u8gTkSF8qC": {
+    "defaultMessage": "Pagsamahin sa susunod na segment"
+  },
   "u9NLbk5cd6": {
     "defaultMessage": "Hindi ma-load ang mga space ng Storyblok para sa token na ito."
   },
@@ -47881,6 +48031,9 @@
   },
   "umK6yIapNV": {
     "defaultMessage": "Halaga"
+  },
+  "umU6zdI7mt": {
+    "defaultMessage": "Itago ang file"
   },
   "umXkHgL0Fa": {
     "defaultMessage": "I-load ang mga space"
@@ -49061,6 +49214,9 @@
   "wBbpkSsdpW": {
     "defaultMessage": "Ayusin ang MR na naka-link sa issue"
   },
+  "wBgMrwekrK": {
+    "defaultMessage": "Itapon ang kasalukuyang ginagawa?"
+  },
   "wBjdN5R8Yg": {
     "defaultMessage": "Software ang Hyperlocalise na pinapatakbo ng sarili ninyong team. Dinadub ng Iris ang mga video gamit ang mismong mga boses ng mga speaker at sini-sync ang galaw ng labi, tinatakdaan ng oras ang mga subtitle, isinasalin ang text sa screen at mga image ad, at sinusuri ang layout para sa bawat market, lahat batay sa glossary ninyo. Inaaprubahan ng mga reviewer ninyo ang bawat market bago i-export, sa isang kumpletong TMS o bilang dagdag sa ginagamit na ninyo."
   },
@@ -49318,6 +49474,9 @@
   },
   "wVl/uQz8av": {
     "defaultMessage": "Iayon ang mga gawain para sa karanasan ng customer sa parehong proseso ng pagsusuri at paglulunsad na ginagamit para sa mga teksto ng produkto."
+  },
+  "wW+58x1JTm": {
+    "defaultMessage": "Pinagdurugtong ng segment na ito ang mga talata, kaya naghahati lamang ito kung saan nagtatagpo ang mga ito (¶). Piliin ang talata kung saan nagsisimula ang ikalawang segment."
   },
   "wW270rE3pJ": {
     "defaultMessage": "Hindi ma-unlock ang string na ito. Subukan muli."
@@ -49829,6 +49988,9 @@
   "x7Zo60FQJD": {
     "defaultMessage": "Pagpili"
   },
+  "x7b44JPtai": {
+    "defaultMessage": "Mga wika: {locales}"
+  },
   "x7gQneg1OY": {
     "defaultMessage": "Paano nakaayos ang mga string sa grid at mga panel ng editor."
   },
@@ -50035,6 +50197,9 @@
   },
   "xMon4OObQB": {
     "defaultMessage": "Hindi mai-save ang salin dahil nawawala ang identifier ng file ng provider."
+  },
+  "xNKRIxpZNr": {
+    "defaultMessage": "Kanselahin"
   },
   "xNyLesbCJO": {
     "defaultMessage": "Hindi ma-load ang mga setting ng segmentation."
@@ -51991,6 +52156,9 @@
   },
   "zrOMk1oBNX": {
     "defaultMessage": "Nakapila ang pagtutugma"
+  },
+  "zsAyTBrFQu": {
+    "defaultMessage": "Batayang branch"
   },
   "zsIearzQCb": {
     "defaultMessage": "I-edit ang alituntunin"
