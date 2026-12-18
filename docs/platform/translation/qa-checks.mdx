@@ -32,16 +32,21 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Character limit exceeded** | `length` | Error | The translation is longer than the string's character limit. |
 | **Placeholder mismatch** | `placeholder_mismatch` | Error | A placeholder such as `{name}`, `%s`, or a [custom placeholder](/platform/projects/files#import-filters-and-placeholders) is missing, changed, or added, or is used more or fewer times than in the source. Plural and select forms are compared one by one, so `{name}` in each of the four Polish forms is fine. |
 | **Glossary terminology** | `glossary_violation` | Warning | A required [glossary](/platform/knowledge/glossaries) term is missing, or a forbidden term appears. |
-| **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, or invalid markup for the file format. |
+| **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, changed escapes such as `\n`, or invalid markup for the file format. |
+| **Leading & trailing spaces** | `whitespace_mismatch` | Warning | Spaces at the start or end of the translation differ from the source, or the translation drops a non-breaking space the source has. |
 | **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary. Add product names to a [dictionary](/platform/knowledge/dictionaries). |
 | **Numbers** | `numbers_mismatch` | Off | Digits in the translation differ from the source. |
-| **Ending punctuation** | `punctuation_mismatch` | Off | The final punctuation differs from the source. |
+| **Ending punctuation** | `punctuation_mismatch` | Warning | The final punctuation differs from the source. CJK and Arabic end marks such as `。` and `؟` count as their Latin match. |
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
 | **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
 | **Estimated quality** | Platform only | Off | AI scores each segment from 0 to 100 for how ready it is to publish. Segments under the threshold become findings. |
 
-**Numbers**, **Ending punctuation**, and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words or using different punctuation.
+**Numbers** and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words.
+
+**Leading & trailing spaces** and **Ending punctuation** are warnings by default, so a translator can save past them without a dialog. Set either to **Blocking** or Must fix when your files depend on exact spacing or punctuation. Lowering **Leading & trailing spaces** does not lower **Format, tags & ICU**: broken ICU and tags stay blocking.
+
+A project that saved its checks before **Leading & trailing spaces** existed reads it from its **Format, tags & ICU** setting: on or off as format was, per language too, but as a warning.
 
 ### Spaces
 

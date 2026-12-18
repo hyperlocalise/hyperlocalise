@@ -45,6 +45,7 @@ const SEGMENT_QA_MODES = [
 const SERVER_CHECK_TYPES = new Set<string>([
   ...SEGMENT_QA_MODES,
   "format",
+  "whitespace_mismatch",
   "placeholder_mismatch",
   "length",
 ]);
@@ -59,6 +60,7 @@ const CHECK_TYPE_BY_ID: Record<string, TranslationQaCheckType> = {
   "qa-punctuation-mismatch": "punctuation_mismatch",
   "qa-character-case-mismatch": "character_case_mismatch",
   "qa-unreachable-plural-case": "unreachable_plural_case",
+  "format-whitespace-profile": "whitespace_mismatch",
   length: "length",
 };
 

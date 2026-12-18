@@ -61,6 +61,45 @@ describe("resolveQaPolicy", () => {
     ).toEqual({ enabled: true, severity: "error" });
     expect(resolveQaPolicy({}).length).toEqual(DEFAULT_QA_POLICY.length);
   });
+
+  it("warns on whitespace and ending punctuation by default, and keeps format blocking", () => {
+    const policy = resolveQaPolicy(null);
+    expect(policy.whitespace_mismatch).toEqual({ enabled: true, severity: "warning" });
+    expect(policy.punctuation_mismatch).toEqual({ enabled: true, severity: "warning" });
+    expect(policy.format).toEqual({ enabled: true, severity: "error" });
+  });
+
+  it("carries a saved format setting over to whitespace, as a warning", () => {
+    // Saved before whitespace had its own check, with format must fix.
+    const mustFix = resolveQaPolicy({
+      format: { enabled: true, severity: "error", dismissible: false },
+    });
+    expect(mustFix.whitespace_mismatch).toEqual({ enabled: true, severity: "warning" });
+    expect(isQaCheckMustFix(mustFix.whitespace_mismatch, "fr")).toBe(false);
+
+    // Format off, with one locale back on.
+    expect(
+      resolveQaPolicy({
+        format: {
+          enabled: false,
+          severity: "error",
+          locales: { fr: { enabled: true, severity: "error" } },
+        },
+      }).whitespace_mismatch,
+    ).toEqual({
+      enabled: false,
+      severity: "warning",
+      locales: { fr: { enabled: true, severity: "warning" } },
+    });
+
+    // A saved whitespace setting wins.
+    expect(
+      resolveQaPolicy({
+        format: { enabled: false, severity: "error" },
+        whitespace_mismatch: { enabled: true, severity: "error" },
+      }).whitespace_mismatch,
+    ).toEqual({ enabled: true, severity: "error" });
+  });
 });
 
 describe("applyQaPolicy", () => {
@@ -260,6 +299,55 @@ describe("applyEditorQaPolicy", () => {
       applyEditorQaPolicy([liveCheck], {
         ...errorPolicy,
         unreachable_plural_case: { enabled: false, severity: "error" },
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("applyEditorQaPolicy whitespace", () => {
+  const whitespace = editorCheck({
+    id: "format-whitespace-profile",
+    label: "Whitespace",
+    category: "syntax",
+    status: "fail",
+    message: "whitespace profile mismatch (leading whitespace differs from source)",
+  });
+  const brokenTag = editorCheck({
+    id: "format-html-tag-mismatch",
+    label: "Tags",
+    category: "syntax",
+    status: "fail",
+    message: "html tag structure differs from source",
+  });
+
+  it("reads a whitespace difference as a warning and keeps format blocking", () => {
+    expect(applyEditorQaPolicy([whitespace, brokenTag], DEFAULT_QA_POLICY)).toEqual([
+      expect.objectContaining({ id: "format-whitespace-profile", status: "warn" }),
+      expect.objectContaining({ id: "format-html-tag-mismatch", status: "fail" }),
+    ]);
+  });
+
+  it("follows whitespace_mismatch, not format", () => {
+    const formatMustFix: QaCheckPolicy = {
+      ...DEFAULT_QA_POLICY,
+      format: { enabled: true, severity: "error", dismissible: false },
+    };
+    expect(applyEditorQaPolicy([whitespace], formatMustFix)).toEqual([
+      expect.objectContaining({ status: "warn" }),
+    ]);
+    expect(applyEditorQaPolicy([whitespace], formatMustFix)[0]).not.toHaveProperty("mustFix");
+
+    const whitespaceMustFix: QaCheckPolicy = {
+      ...DEFAULT_QA_POLICY,
+      whitespace_mismatch: { enabled: true, severity: "error", dismissible: false },
+    };
+    expect(applyEditorQaPolicy([whitespace], whitespaceMustFix)).toEqual([
+      expect.objectContaining({ status: "fail", mustFix: true }),
+    ]);
+    expect(
+      applyEditorQaPolicy([whitespace], {
+        ...DEFAULT_QA_POLICY,
+        whitespace_mismatch: { enabled: false, severity: "warning" },
       }),
     ).toEqual([]);
   });

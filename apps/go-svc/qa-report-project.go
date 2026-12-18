@@ -104,6 +104,10 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	if _, ok := checks["quality_estimate"]; !ok {
 		checks["quality_estimate"] = qaCheckSetting{Enabled: false, Severity: "warning"}
 	}
+	if _, ok := checks["whitespace_mismatch"]; !ok {
+		format, hasFormat := checks["format"]
+		checks["whitespace_mismatch"] = qaCheckSetting(qapolicy.WhitespaceFromFormat(qapolicy.CheckSetting(format), hasFormat))
+	}
 	return checks
 }
 

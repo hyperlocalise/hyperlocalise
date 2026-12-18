@@ -233,6 +233,7 @@ export function checkTypeForRevisionCheckId(id: string): string {
   if (id.startsWith("custom-placeholder") || id.includes("placeholder") || id.includes("token")) {
     return "placeholder_mismatch";
   }
+  if (id === "format-whitespace-profile") return "whitespace_mismatch";
   if (id.startsWith("format-")) return "format";
   return id;
 }

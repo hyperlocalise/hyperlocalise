@@ -43,15 +43,44 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   format: { enabled: true, severity: "error" },
   spelling: { enabled: true, severity: "warning" },
   numbers_mismatch: { enabled: false, severity: "warning" },
-  punctuation_mismatch: { enabled: false, severity: "warning" },
+  punctuation_mismatch: { enabled: true, severity: "warning" },
   character_case_mismatch: { enabled: false, severity: "warning" },
   unreachable_plural_case: { enabled: true, severity: "warning" },
   guideline: { enabled: false, severity: "warning" },
   quality_estimate: { enabled: false, severity: "warning" },
+  whitespace_mismatch: { enabled: true, severity: "warning" },
 };
 
+/**
+ * The `whitespace_mismatch` setting of a policy saved before the check existed, when leading,
+ * trailing and non-breaking space differences were part of `format`. It keeps `format` on or
+ * off, per locale too, but as a warning. Matches `qapolicy.WhitespaceFromFormat` (Go).
+ */
+export function whitespaceFromFormat(format: QaCheckSetting | undefined): QaCheckSetting {
+  if (!format) return DEFAULT_QA_POLICY.whitespace_mismatch;
+  const locales = Object.entries(format.locales ?? {});
+  return {
+    enabled: format.enabled,
+    severity: "warning",
+    ...(locales.length > 0
+      ? {
+          locales: Object.fromEntries(
+            locales.map(([locale, level]) => [
+              locale,
+              { enabled: level.enabled, severity: "warning" as const },
+            ]),
+          ),
+        }
+      : {}),
+  };
+}
+
 export function resolveQaPolicy(policy?: Partial<QaCheckPolicy> | null): QaCheckPolicy {
-  return { ...DEFAULT_QA_POLICY, ...policy };
+  return {
+    ...DEFAULT_QA_POLICY,
+    ...policy,
+    whitespace_mismatch: policy?.whitespace_mismatch ?? whitespaceFromFormat(policy?.format),
+  };
 }
 
 /** Matches `normalizeQaLocale` in apps/go-svc/qa-report-project.go. */
@@ -150,6 +179,7 @@ const EDITOR_CHECK_TYPES: Record<string, TranslationQaCheckType> = {
   "qa-punctuation-mismatch": "punctuation_mismatch",
   "qa-character-case-mismatch": "character_case_mismatch",
   "qa-unreachable-plural-case": "unreachable_plural_case",
+  "format-whitespace-profile": "whitespace_mismatch",
   length: "length",
 };
 

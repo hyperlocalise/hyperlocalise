@@ -33,6 +33,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   glossary_violation: "Glossary",
   guideline: "Guideline",
   quality_estimate: "Estimated quality",
+  whitespace_mismatch: "Leading & trailing spaces",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -51,6 +52,7 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   glossary_violation: "glossary",
   guideline: "qa",
   quality_estimate: "qa",
+  whitespace_mismatch: "syntax",
 };
 
 /** IDs that match go-svc so CAT can dedupe live and scan rows. */
@@ -70,6 +72,7 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   glossary_violation: "scan-glossary-violation",
   guideline: "guideline",
   quality_estimate: "scan-quality-estimate",
+  whitespace_mismatch: "format-whitespace-profile",
 };
 
 export type TranslationQaFindingLike = {

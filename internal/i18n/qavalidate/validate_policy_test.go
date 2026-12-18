@@ -175,11 +175,17 @@ func TestValidateBatchOptInLocaleChecks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	punctuationByDefault := false
 	for _, finding := range report.Results[0].Checks {
 		switch finding.CheckType {
-		case "numbers_mismatch", "punctuation_mismatch", "character_case_mismatch":
+		case "numbers_mismatch", "character_case_mismatch":
 			t.Fatalf("opt-in check %s ran while disabled by default", finding.CheckType)
+		case "punctuation_mismatch":
+			punctuationByDefault = finding.Severity == "warning"
 		}
+	}
+	if !punctuationByDefault {
+		t.Fatalf("punctuation_mismatch should warn by default, got %+v", report.Results[0].Checks)
 	}
 
 	policy.Checks["numbers_mismatch"] = Setting{Enabled: true, Severity: "error"}
@@ -370,5 +376,31 @@ func TestCollectSpellingDisabled(t *testing.T) {
 	}
 	if len(issues) != 0 || len(skipped) != 0 {
 		t.Fatalf("issues = %v, skipped = %v", issues, skipped)
+	}
+}
+
+func TestValidateBatchWhitespaceMismatch(t *testing.T) {
+	segment := Segment{ID: "one", SourceText: "Welcome back", TargetText: " Bon retour", TargetLocale: "fr-FR"}
+
+	policy := DefaultPolicy()
+	policy.Checks["spelling"] = Setting{Enabled: false, Severity: "warning"}
+	report, err := ValidateBatch(context.Background(), []Segment{segment}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := report.Results[0].Checks
+	if len(checks) != 1 || checks[0].CheckType != "whitespace_mismatch" || checks[0].Severity != "warning" {
+		t.Fatalf("checks = %+v, want one whitespace_mismatch warning", checks)
+	}
+
+	// A policy saved before the check existed keeps format on or off for it, as a warning.
+	delete(policy.Checks, "whitespace_mismatch")
+	policy.Checks["format"] = Setting{Enabled: false, Severity: "error"}
+	report, err = ValidateBatch(context.Background(), []Segment{segment}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Results[0].Checks) != 0 {
+		t.Fatalf("checks = %+v, want none when format was off", report.Results[0].Checks)
 	}
 }

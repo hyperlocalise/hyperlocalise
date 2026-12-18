@@ -34,6 +34,8 @@ import {
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { cn } from "@/lib/primitives/cn";
+import { qaMessages } from "@/components/qa/qa.messages";
+import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 import {
@@ -105,8 +107,15 @@ function qualifierLabel(intl: IntlShape, qualifier: string) {
     case "unknown":
       return intl.formatMessage(translationOriginMessages.unknown);
     default:
-      return humanizeQualifier(qualifier);
+      // A native project's QA issue qualifiers are its QA check types.
+      return isTranslationQaScanCheckType(qualifier)
+        ? intl.formatMessage(qaMessages[qualifier])
+        : humanizeQualifier(qualifier);
   }
+}
+
+function isTranslationQaScanCheckType(value: string): value is TranslationQaCheckType {
+  return (translationQaScanCheckTypes as readonly string[]).includes(value);
 }
 
 function FilterItem({

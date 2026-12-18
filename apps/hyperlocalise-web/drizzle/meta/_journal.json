@@ -1933,6 +1933,20 @@
       "when": 1797566746245,
       "tag": "0275_moaning_vulcan",
       "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1797569465644,
+      "tag": "0276_qa_whitespace_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1797569473061,
+      "tag": "0277_qa_punctuation_on_by_default",
+      "breakpoints": true
     }
   ]
 }

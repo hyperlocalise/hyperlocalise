@@ -16,7 +16,7 @@ var CheckTypes = map[string]struct{}{
 	"not_localized": {}, "whitespace_only": {}, "same_as_source": {}, "escaped_char_mismatch": {},
 	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
-	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {},
+	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
 }
 
 // Domains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
@@ -113,12 +113,32 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		"format":                  {Enabled: true, Severity: "error"},
 		"spelling":                {Enabled: true, Severity: "warning"},
 		"numbers_mismatch":        {Enabled: false, Severity: "warning"},
-		"punctuation_mismatch":    {Enabled: false, Severity: "warning"},
+		"punctuation_mismatch":    {Enabled: true, Severity: "warning"},
 		"character_case_mismatch": {Enabled: false, Severity: "warning"},
 		"unreachable_plural_case": {Enabled: true, Severity: "warning"},
 		"guideline":               {Enabled: false, Severity: "warning"},
 		"quality_estimate":        {Enabled: false, Severity: "warning"},
+		"whitespace_mismatch":     {Enabled: true, Severity: "warning"},
 	}
+}
+
+// WhitespaceFromFormat is the whitespace_mismatch setting of a policy saved before the check
+// existed, when leading, trailing and non-breaking space differences were part of format. It
+// keeps format on or off, per locale too, but as a warning: a project that turned format off
+// sees no whitespace findings, and one that kept format blocking does not have whitespace block.
+// It matches whitespaceFromFormat in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+func WhitespaceFromFormat(format CheckSetting, hasFormat bool) CheckSetting {
+	if !hasFormat {
+		return CheckSetting{Enabled: true, Severity: "warning"}
+	}
+	setting := CheckSetting{Enabled: format.Enabled, Severity: "warning"}
+	if len(format.Locales) > 0 {
+		setting.Locales = make(map[string]CheckLocaleSetting, len(format.Locales))
+		for locale, level := range format.Locales {
+			setting.Locales[locale] = CheckLocaleSetting{Enabled: level.Enabled, Severity: "warning"}
+		}
+	}
+	return setting
 }
 
 // MustFix reports whether an open finding of this check stops a task in locale from being marked
@@ -154,6 +174,10 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 	}
 	if _, ok := checks["quality_estimate"]; !ok {
 		checks["quality_estimate"] = CheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks["whitespace_mismatch"]; !ok {
+		format, hasFormat := checks["format"]
+		checks["whitespace_mismatch"] = WhitespaceFromFormat(format, hasFormat)
 	}
 	if len(checks) != len(CheckTypes) {
 		return false

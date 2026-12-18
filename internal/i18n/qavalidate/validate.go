@@ -23,12 +23,13 @@ var checkTypes = []string{
 	"not_localized", "whitespace_only", "same_as_source", "escaped_char_mismatch",
 	"length", "placeholder_mismatch", "glossary_violation", "format", "spelling",
 	"numbers_mismatch", "punctuation_mismatch", "character_case_mismatch",
-	"unreachable_plural_case", "guideline",
+	"unreachable_plural_case", "guideline", "whitespace_mismatch",
 }
 
 const (
 	checkUnreachablePlural = "unreachable_plural_case"
 	checkGuideline         = "guideline"
+	checkWhitespace        = "whitespace_mismatch"
 )
 
 type Setting struct {
@@ -97,12 +98,15 @@ func DefaultPolicy() Policy {
 		"format":                  {true, "error"},
 		"spelling":                {true, "warning"},
 		"numbers_mismatch":        {false, "warning"},
-		"punctuation_mismatch":    {false, "warning"},
+		"punctuation_mismatch":    {true, "warning"},
 		"character_case_mismatch": {false, "warning"},
 		// ICU never selects an unreachable category, so the extra case is harmless.
 		checkUnreachablePlural: {true, "warning"},
 		// The editor runs this check. Validate accepts the key and emits no findings.
 		checkGuideline: {false, "warning"},
+		// Leading, trailing and non-breaking space differences. A warning: format stays for
+		// broken ICU, tags and escapes.
+		checkWhitespace: {true, "warning"},
 	}
 	return Policy{Version: PolicyVersion, Checks: checks}
 }
@@ -116,6 +120,15 @@ func (p *Policy) applyDefaults() {
 	}
 	if _, ok := p.Checks[checkGuideline]; !ok {
 		p.Checks[checkGuideline] = Setting{false, "warning"}
+	}
+	// A policy from before whitespace had its own check keeps format on or off for it, as a
+	// warning (qapolicy.WhitespaceFromFormat).
+	if _, ok := p.Checks[checkWhitespace]; !ok {
+		enabled := true
+		if format, ok := p.Checks["format"]; ok {
+			enabled = format.Enabled
+		}
+		p.Checks[checkWhitespace] = Setting{enabled, "warning"}
 	}
 }
 
@@ -260,6 +273,8 @@ func typeForCheck(check segmentvalidate.Check) string {
 		return "character_case_mismatch"
 	case "qa-unreachable-plural-case":
 		return checkUnreachablePlural
+	case "format-whitespace-profile":
+		return checkWhitespace
 	case "length":
 		return "length"
 	}

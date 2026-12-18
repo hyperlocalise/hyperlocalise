@@ -51,3 +51,21 @@ func TestMustFixTypesHonoursLocaleOverrides(t *testing.T) {
 	require.True(t, MustFixTypes(policy, "de_DE")["length"])
 	require.False(t, MustFixTypes(policy, "fr")["length"])
 }
+
+func TestCheckKeepsWhitespaceApartFromFormat(t *testing.T) {
+	request := segmentvalidate.Request{SourceText: "Welcome back", TargetText: " Bon retour", TargetLocale: "fr"}
+
+	// Format must fix (to stop broken ICU) no longer refuses a stray leading space.
+	require.Empty(t, Check([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`), request))
+
+	violations := Check([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`), request)
+	require.Len(t, violations, 1)
+	require.Equal(t, "whitespace_mismatch", violations[0].CheckType)
+
+	// Format must fix still refuses broken ICU.
+	violations = Check([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`), segmentvalidate.Request{
+		SourceText: "{count, plural, one {# item} other {# items}}", TargetText: "{count, plural, one {# article} other {# articles}", TargetLocale: "fr",
+	})
+	require.NotEmpty(t, violations)
+	require.Equal(t, "format", violations[0].CheckType)
+}

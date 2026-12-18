@@ -29,6 +29,7 @@ export const translationQaScanCheckTypes = [
   "unreachable_plural_case",
   "guideline",
   "quality_estimate",
+  "whitespace_mismatch",
 ] as const;
 
 export const translationQaCheckTypes = [...translationQaScanCheckTypes] as const;
