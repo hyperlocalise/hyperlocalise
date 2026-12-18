@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 
 import { eq, inArray } from "drizzle-orm";
 import type { Download, Locator, Page } from "playwright";
@@ -40,7 +39,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { chooseFileAction, openFilesPage } from "../helpers/project-files";
+import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
 import {
   BACKGROUND_WORK,
   createApiKey,
@@ -56,11 +55,7 @@ const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 /** Reads a downloaded file once the browser has saved it. */
 async function readDownload(download: Download) {
-  const path = await download.path();
-  if (!path) {
-    throw new Error(`download ${download.suggestedFilename()} failed: ${await download.failure()}`);
-  }
-  return readFile(path);
+  return readPlaywrightDownload(download);
 }
 
 /** Hides strings, as a manager does in the editor. */

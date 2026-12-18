@@ -18,6 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 
+import { CONTENT_EDITOR_WORKSPACE_ID } from "./content-editor-workspace-dom";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { useContentEditorChromeHotkeys } from "./use-content-editor-chrome-hotkeys";
 import { CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID } from "./views/content-editor-workspace-layout-model";
@@ -59,6 +60,35 @@ describe("useContentEditorChromeHotkeys with the dockable workspace", () => {
     });
     press({ key: "0", code: "Digit0", ctrlKey: true, altKey: true });
     expect(workspace.layout.pendingModel?.maximizedTabsetId).toBeUndefined();
+  });
+
+  it("numbers only the panels whose tab is on screen, so each number focuses one", () => {
+    const workspace = setup({ docked: true });
+    const views = [...workspace.layout.visibleViews];
+    expect(views).toContain("grid");
+    // The centre hides its tab bar while it holds one panel, so the grid's tab has no box.
+    const element = document.createElement("div");
+    element.id = CONTENT_EDITOR_WORKSPACE_ID;
+    for (const view of views) {
+      const tab = document.createElement("button");
+      tab.dataset.tab = "";
+      tab.dataset.tabId = view;
+      tab.getClientRects = () =>
+        (view === "grid" ? [] : [new DOMRect(0, 0, 10, 10)]) as unknown as DOMRectList;
+      element.append(tab);
+    }
+    document.body.append(element);
+    const shown = views.filter((view) => view !== "grid");
+    const focused = () => (document.activeElement as HTMLElement | null)?.dataset.tabId;
+
+    try {
+      press({ key: "1", code: "Digit1", ctrlKey: true, altKey: true });
+      expect(focused()).toBe(shown[0]);
+      press({ key: "2", code: "Digit2", ctrlKey: true, altKey: true });
+      expect(focused()).toBe(shown[1]);
+    } finally {
+      element.remove();
+    }
   });
 
   it("toggles the bottom area, which the default layout doesn't have", () => {

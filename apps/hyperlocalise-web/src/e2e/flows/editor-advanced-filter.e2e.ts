@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 
 import { sql } from "drizzle-orm";
@@ -60,6 +59,7 @@ import {
   SAVED,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
 const TIMEOUT = 240_000;
@@ -118,7 +118,7 @@ function queueRequestMatches(url: string, ask: QueueAsk) {
     (ask.sourcePath === undefined || params.get("sourcePath") === ask.sourcePath) &&
     // The search box keeps a space after a finished `tag:` word; the search itself is trimmed.
     (params.get("search")?.trim() || undefined) === ask.search &&
-    (params.get("queueFilter") ?? undefined) === ask.queueFilter &&
+    (params.get("queueFilter") || "all") === (ask.queueFilter ?? "all") &&
     Number(params.get("offset") ?? 0) === (ask.offset ?? 0)
   );
 }
@@ -136,11 +136,35 @@ async function readQueue(response: Response): Promise<QueuePage> {
   return body.contentEditorQueue;
 }
 
+/**
+ * Every row of the read the editor made, past its first page: the editor reads a page at a time
+ * (20 rows beside the grid), so the rest is read here with the editor's own address and token.
+ */
+async function readWholeQueue(page: Page, response: Response): Promise<QueuePage> {
+  const first = await readQueue(response);
+  const segments = [...first.segments];
+  const authorization = await response.request().headerValue("authorization");
+  let pagination = first.pagination;
+  while (pagination?.hasMore) {
+    const url = new URL(response.url());
+    url.searchParams.set("offset", String(segments.length));
+    const next = await page.request.get(url.toString(), {
+      headers: authorization ? { authorization } : {},
+    });
+    expect(next.status()).toBe(200);
+    const body = (await next.json()) as { contentEditorQueue: QueuePage };
+    if (body.contentEditorQueue.segments.length === 0) break;
+    segments.push(...body.contentEditorQueue.segments);
+    pagination = body.contentEditorQueue.pagination;
+  }
+  return { segments, pagination: first.pagination };
+}
+
 function keysOf(queue: QueuePage) {
   return queue.segments.map((segment) => segment.key).sort();
 }
 
-/** The count under the list: every row of a filter that fits one page. */
+/** The count under the list once the editor has read every row of the filter. */
 async function expectLoadedCount(page: Page, count: number, more = false) {
   await page
     .getByText(
@@ -154,7 +178,7 @@ async function expectLoadedCount(page: Page, count: number, more = false) {
 
 /** The list shows exactly these keys: the server's page, the count, and no row left over. */
 async function expectShown(page: Page, response: Response, expected: string[]) {
-  const queue = await readQueue(response);
+  const queue = await readWholeQueue(page, response);
   expect(keysOf(queue)).toEqual(expected);
   expect(queue.pagination?.totalCount).toBe(expected.length);
   if (expected.length > 0) {
@@ -459,7 +483,7 @@ async function downloadFilteredKeys(page: Page, prefix: string) {
       })
       .click(),
   ]);
-  const csv = await readFile((await download.path())!, "utf8");
+  const csv = (await readPlaywrightDownload(download)).toString("utf8");
   const pattern = new RegExp(`${prefix.replace(".", "\\.")}\\.s\\d+`, "g");
   return [...new Set(csv.match(pattern) ?? [])].sort();
 }
@@ -533,7 +557,9 @@ describe("advanced filter in the editor", () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionFilterFixture(identity);
       const all = await openEditor(page, project, file.sourcePath);
-      expect(keysOf(await readQueue(all))).toEqual(seed.map((string) => string.key).sort());
+      expect(keysOf(await readWholeQueue(page, all))).toEqual(
+        seed.map((string) => string.key).sort(),
+      );
 
       for (const { name, filter } of singleFieldCases) {
         const expected = expectedKeys(seed, filter);
@@ -1171,23 +1197,65 @@ describe("advanced filter in the editor", () => {
       await openEditor(page, project, sourcePath);
 
       const filter: ContentEditorAdvancedQueueFilter = { includeLabelIds: ["bulk"] };
-      const first = await readQueue(await applyFilter(page, filter));
-      expect(first.pagination).toMatchObject({ offset: 0, totalCount: BIG, hasMore: true });
-      const limit = first.pagination!.limit;
-      expect(first.segments).toHaveLength(limit);
-      expect(first.segments.every((segment) => segment.key.startsWith("big."))).toBe(true);
-      await expectLoadedCount(page, limit, true);
+      // The editor reads the next page by itself while its last rows are near the end of the
+      // list, so every read of the filter is recorded, by offset, from before it is applied.
+      const reads = new Map<number, Promise<QueuePage>>();
+      const record = (response: Response) => {
+        if (response.request().method() !== "GET") return;
+        const offset = Number(new URL(response.url()).searchParams.get("offset") ?? 0);
+        if (queueRequestMatches(response.url(), { advanced: filter, offset })) {
+          reads.set(offset, readQueue(response));
+        }
+      };
+      page.on("response", record);
+      try {
+        const first = await readQueue(await applyFilter(page, filter));
+        expect(first.pagination).toMatchObject({ offset: 0, totalCount: BIG, hasMore: true });
+        const limit = first.pagination!.limit;
+        expect(first.segments).toHaveLength(limit);
+        expect(first.segments.every((segment) => segment.key.startsWith("big."))).toBe(true);
 
-      const next = waitForQueue(page, { advanced: filter, offset: limit });
-      await page
-        .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-        .click();
-      const second = await readQueue(await next);
-      expect(second.pagination).toMatchObject({ offset: limit, totalCount: BIG, hasMore: true });
-      expect(second.segments.every((segment) => segment.key.startsWith("big."))).toBe(true);
-      const firstKeys = new Set(keysOf(first));
-      expect(keysOf(second).some((key) => firstKeys.has(key))).toBe(false);
-      await expectLoadedCount(page, limit * 2, true);
+        /** The pages read so far, each right after the one before, and the count shows them. */
+        const expectPagesShown = async () => {
+          const offsets = [...reads.keys()].sort((a, b) => a - b);
+          expect(offsets).toEqual(offsets.map((_, index) => index * limit));
+          const shown = uiText(contentEditorQueuePanelMessages.paginationSummary, {
+            count: offsets.length * limit,
+            more: "+",
+          });
+          expect(await page.getByText(shown, { exact: true }).count()).toBe(1);
+          return offsets.length;
+        };
+        let pages = 0;
+        await vi.waitFor(async () => {
+          pages = await expectPagesShown();
+        }, SAVED);
+        if (pages === 1) {
+          await page
+            .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
+            .click();
+          await vi.waitFor(() => expect(reads.has(limit)).toBe(true), SAVED);
+        }
+
+        const second = await reads.get(limit)!;
+        expect(second.pagination).toMatchObject({ offset: limit, totalCount: BIG, hasMore: true });
+        expect(second.segments.every((segment) => segment.key.startsWith("big."))).toBe(true);
+        const firstKeys = new Set(keysOf(first));
+        expect(keysOf(second).some((key) => firstKeys.has(key))).toBe(false);
+
+        // Load more reads one page past what is loaded, and the count follows it.
+        await vi.waitFor(async () => {
+          pages = await expectPagesShown();
+        }, SAVED);
+        await page
+          .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
+          .click();
+        await vi.waitFor(async () => {
+          expect(await expectPagesShown()).toBeGreaterThan(pages);
+        }, SAVED);
+      } finally {
+        page.off("response", record);
+      }
     },
     TIMEOUT,
   );

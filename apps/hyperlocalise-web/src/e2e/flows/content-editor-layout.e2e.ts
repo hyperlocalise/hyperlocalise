@@ -30,10 +30,7 @@ import { contentEditorRowSizeMessages } from "@/components/content-editor/worksp
 import { contentEditorWorkspaceCompassMessages } from "@/components/content-editor/workspace/content-editor-workspace-compass.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import {
-  contentEditorViewTitleMessages,
-  contentEditorViewUnavailableMessages,
-} from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -46,6 +43,7 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import {
+  contentEditorUrl,
   editorRow,
   openContentEditor,
   openContentEditorFirstVisit,
@@ -54,6 +52,7 @@ import {
   SAVED,
   saveDraft,
   seedSourceFile,
+  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -104,6 +103,15 @@ function gridName() {
 /** A panel's tab in the main window's workspace. Rails and hidden strips keep their tabs. */
 function workspaceTab(page: Page, view: ViewId) {
   return page.locator(`${WORKSPACE} [data-tab][data-tab-id="${viewId(view)}"]`);
+}
+
+/** Whether a panel shows a tab: one that doesn't apply to the file keeps its place but none. */
+async function tabShown(page: Page, view: ViewId) {
+  const tab = workspaceTab(page, view);
+  if ((await tab.count()) === 0) {
+    return false;
+  }
+  return tab.first().evaluate((element) => element.getClientRects().length > 0);
 }
 
 function tabset(page: Page, tabsetId: string) {
@@ -177,8 +185,7 @@ function translationBox(page: Page) {
 }
 
 /** The translation box is on screen and nothing is drawn over its middle. */
-async function expectTranslationBoxUncovered(page: Page) {
-  const box = translationBox(page);
+async function expectTranslationBoxUncovered(page: Page, box: Locator = translationBox(page)) {
   await box.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
   await box.scrollIntoViewIfNeeded();
   await vi.waitFor(async () => {
@@ -206,8 +213,14 @@ function toast(page: Page, text: string | RegExp) {
   return page.locator("[data-sonner-toast]").filter({ hasText: text });
 }
 
-async function expectToast(page: Page, message: MessageDescriptor, panel?: ViewId) {
-  await toast(page, uiText(message, panel ? { panel: panelName(panel) } : undefined))
+async function expectToast(
+  page: Page,
+  message: MessageDescriptor,
+  panelOrValues?: ViewId | Record<string, string | number>,
+) {
+  const values =
+    typeof panelOrValues === "string" ? { panel: panelName(panelOrValues) } : panelOrValues;
+  await toast(page, uiText(message, values))
     .first()
     .waitFor({ state: "visible", timeout: SETTLED.timeout });
 }
@@ -240,10 +253,15 @@ async function openArrangePanels(page: Page) {
     .click();
 }
 
+/** Closes every open menu: Escape closes one level, and View, Arrange panels, Panels nest three. */
 async function closeMenus(page: Page) {
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await page.getByRole("menu").first().waitFor({ state: "hidden", timeout: SETTLED.timeout });
+  const menus = page.getByRole("menu");
+  await vi.waitFor(async () => {
+    if ((await menus.count()) > 0) {
+      await page.keyboard.press("Escape");
+    }
+    expect(await menus.count()).toBe(0);
+  }, SETTLED);
 }
 
 /** Chooses an item of View, then Arrange panels: a starting layout, Undo or Reset. */
@@ -269,7 +287,21 @@ async function resetLayout(page: Page) {
 /** The Panels checklist under View, then Arrange panels. */
 async function openPanelsChecklist(page: Page) {
   await openArrangePanels(page);
-  await page.getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.panels) }).click();
+  // Exact: "Arrange panels" holds the word too.
+  const trigger = page.getByRole("menuitem", {
+    name: uiText(contentEditorLayoutMessages.panels),
+    exact: true,
+  });
+  await trigger.hover();
+  // View has checkboxes of its own (row size, columns), so wait for one only Panels lists: the
+  // grid is always a panel.
+  const checkbox = panelCheckbox(page, "grid");
+  try {
+    await checkbox.waitFor({ state: "visible", timeout: 2_000 });
+  } catch {
+    await trigger.click();
+    await checkbox.waitFor({ state: "visible", timeout: SETTLED.timeout });
+  }
 }
 
 function panelCheckbox(page: Page, view: ViewId) {
@@ -323,6 +355,10 @@ async function movePanelWithMenu(page: Page, view: ViewId, slot: keyof typeof SL
 
 /** Opens a panel by its tab, which also brings a tucked-away sidebar out. */
 async function showPanelTab(page: Page, view: ViewId) {
+  const current = await panelState(page, view);
+  if (current?.selected && !current.collapsed) {
+    return;
+  }
   await workspaceTab(page, view).click();
   await expectState(page, view, { selected: true, collapsed: false });
 }
@@ -589,7 +625,16 @@ describe("content editor layout", () => {
           .click({ timeout: EDITOR_TIMEOUT_MS });
 
         await expectPlaces(page, places);
-        await expectTranslationBoxUncovered(page);
+        if (preset === "all-languages") {
+          await page.locator(WORKSPACE).getByText("Mise en page 1", { exact: true }).click();
+          // The cell opens the same editor as the grid: a text box, not a `<textarea>`.
+          await expectTranslationBoxUncovered(
+            page,
+            page.locator(`${WORKSPACE} [role='textbox'][contenteditable='true']`).first(),
+          );
+        } else {
+          await expectTranslationBoxUncovered(page);
+        }
       },
       TEST_TIMEOUT_MS,
     );
@@ -1038,6 +1083,7 @@ describe("content editor layout", () => {
         await setAccountDensity(project.userId, "comfortable");
         await forgetTips(page, project.userId);
         await reloadEditor(page);
+        await skipEditorIntroduction(page);
         await prompt.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         await prompt
           .getByRole("button", { name: uiText(contentEditorRowSizeMessages.promptTry) })
@@ -1344,7 +1390,9 @@ describe("content editor layout", () => {
         const review = { grid: "center", qa: "bottom", comments: "bottom", tm: "right" } as const;
 
         await applyPreset(page, "review");
-        await expectToast(page, contentEditorLayoutMessages.changePreset);
+        await expectToast(page, contentEditorLayoutMessages.changePreset, {
+          preset: presetName("review"),
+        });
         await expectPlaces(page, review);
         await showPanelTab(page, "tm");
         await movePanelWithMenu(page, "tm", "top");
@@ -1434,27 +1482,46 @@ describe("content editor layout", () => {
     );
 
     it(
-      "shows Not available for this file in a panel that does not apply to the file",
+      "hides the tab of a panel that does not apply to the file, and keeps its place",
       async () => {
         const { page, project } = await openEditorAsNewPerson();
-        // An image is a file of its own kind: there is no text for the glossary to check.
+        // A Markdown file and an image share the Visual layout; Glossary applies only to text.
+        const document = await seedSourceFile(project, "docs/welcome.md", [
+          { key: "welcome.title", sourceText: "Welcome home", text: "Bienvenue" },
+        ]);
         const image = await seedSourceFile(project, "screens/home-hero.png", [
           { key: "hero.title", sourceText: "Welcome home", text: "Bienvenue" },
         ]);
-        await openContentEditor(page, project, image.sourcePath);
+        const openFile = async (sourcePath: string) => {
+          await page.goto(contentEditorUrl(project, sourcePath), {
+            waitUntil: "domcontentloaded",
+            timeout: 60_000,
+          });
+          await page.locator(WORKSPACE).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        };
 
+        await openFile(document.sourcePath);
         await showPanelTab(page, "glossary");
-        const glossary = page.getByTestId("content-editor-panel-glossary");
-        await glossary
-          .getByText(uiText(contentEditorViewUnavailableMessages.title))
-          .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-        await glossary
-          .getByText(
-            uiText(contentEditorViewUnavailableMessages.description, {
-              panel: panelName("glossary"),
-            }),
-          )
-          .waitFor({ state: "visible" });
+        await movePanelWithMenu(page, "glossary", "bottom");
+        await expectState(page, "glossary", { slot: "bottom" });
+        const bottomArea = (await panelState(page, "glossary"))!.tabsetId;
+        await showPanelTab(page, "tm");
+
+        await openFile(image.sourcePath);
+        // No tab to pick on an image: it would only ever say the panel doesn't apply. Its
+        // area holds nothing else, so the area is tucked away too.
+        await vi.waitFor(async () => {
+          expect(await tabShown(page, "glossary")).toBe(false);
+          expect(await tabShown(page, "tm")).toBe(true);
+          expect(await tabset(page, bottomArea).isVisible()).toBe(false);
+        }, SETTLED);
+        // The rest of the layout is as it was.
+        await expectState(page, "tm", { slot: "right" });
+
+        // Back on a text file, Glossary is where it was put.
+        await openFile(document.sourcePath);
+        await vi.waitFor(async () => expect(await tabShown(page, "glossary")).toBe(true), SETTLED);
+        await expectState(page, "glossary", { slot: "bottom", collapsed: false });
       },
       TEST_TIMEOUT_MS,
     );

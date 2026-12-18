@@ -79,6 +79,7 @@ import { contentEditorWorkspaceHostMessages as messages } from "./content-editor
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
 import {
+  CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewDefinition,
 } from "./views/content-editor-view-registry";
@@ -153,7 +154,9 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   tabset: (tabset) =>
     cn(
       "flex size-full min-h-0 min-w-0 flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
-      tabset.collapsed && isOnlyEditorTabset(tabset) && "hidden",
+      // An area tucked away because none of its panels apply to the file leaves no strip
+      // either: it would have no tab to show.
+      tabset.collapsed && (isOnlyEditorTabset(tabset) || tabset.data?.autoTucked) && "hidden",
     ),
   tabPanels: "min-h-0 min-w-0 flex-1",
   // A centre with one surface needs no tab strip: it looks the way the editor does today.
@@ -655,6 +658,18 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   return <ContentEditorWorkspaceHostForFamily key={family} className={className} />;
 });
 
+/** Tells the layout which panels don't apply to the open file, so it tucks their areas. */
+function useTuckUnavailableAreas() {
+  const layout = useContentEditorWorkspace().layout;
+  const { fileFamily, canEditSourceText } = useViewAvailabilityContext();
+  useEffect(() => {
+    const context = { fileFamily, canEditSourceText };
+    layout.setUnavailableViews(
+      CONTENT_EDITOR_VIEWS.filter((view) => !view.availableFor(context)).map((view) => view.id),
+    );
+  }, [layout, fileFamily, canEditSourceText]);
+}
+
 function ContentEditorWorkspaceHostForFamily({ className }: { className?: string }): ReactNode {
   const intl = useIntl();
   const layout = useContentEditorWorkspace().layout;
@@ -671,6 +686,8 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
     workspaceRef,
     onOpen: syncPopoutRootAttributes,
   });
+
+  useTuckUnavailableAreas();
 
   // Programmatic changes reach the workspace through `pendingModel`.
   useEffect(

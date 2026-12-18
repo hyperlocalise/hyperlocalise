@@ -47,6 +47,7 @@ import {
   readTranslations,
   SAVED,
   saveDraft,
+  seedTaskForFile,
   seedTranslations,
   signInMember,
   tickRows,
@@ -87,8 +88,13 @@ async function provision(strings: SeededString[] = STRINGS) {
   await page.context().clearCookies();
   const owner = await loginWithRole(page, "admin");
   const fixture = await provisionEditorFixture(owner, strings);
-  const signInAs = async (role: OrganizationMembershipRole, name?: PersonName) =>
-    (await signInMember(page, owner, role, name)).userId;
+  const signInAs = async (role: OrganizationMembershipRole, name?: PersonName) => {
+    const { userId } = await signInMember(page, owner, role, name);
+    if (role === "translator") {
+      await seedTaskForFile(fixture.project, userId, fixture.file);
+    }
+    return userId;
+  };
   return { page, owner, signInAs, ...fixture };
 }
 
@@ -652,7 +658,8 @@ describe("reviewer in the editor", () => {
       // A translator changes the text after the reviewer's editor loaded it.
       const other = await page.context().browser()!.newPage();
       try {
-        await signInMember(other, owner, "translator", TRANSLATOR);
+        const { userId: translatorId } = await signInMember(other, owner, "translator", TRANSLATOR);
+        await seedTaskForFile(project, translatorId, file);
         await openContentEditor(other, project, file.sourcePath);
         await saveDraft(other, editorRow(other, "Your cart"), "Votre panier");
         await vi.waitFor(

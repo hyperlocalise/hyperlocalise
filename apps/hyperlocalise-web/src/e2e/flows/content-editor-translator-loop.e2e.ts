@@ -39,6 +39,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { contentEditorLayoutStorageKey } from "@/components/content-editor/workspace/views/content-editor-workspace-layout-model";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -177,6 +178,12 @@ async function openEditorInFocus(page: Page, project: NativeProjectFixture, sour
       // Choosing a layout may not start the tour.
     });
   await focusTextBox(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  // Wait for the debounced layout persistence to write the Focus preset so reloads keep Focus.
+  await page.waitForFunction(
+    (key) => Boolean(localStorage.getItem(key)),
+    contentEditorLayoutStorageKey("strings"),
+    { timeout: UI_TIMEOUT_MS },
+  );
 }
 
 /** The translation box of the string open in Focus. */
@@ -287,18 +294,22 @@ async function readRevisions(translationId: string) {
 
 /** Opens another file of the project from the editor's Files panel. */
 async function clickFileInFilesPanel(page: Page, sourcePath: string) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-    .click({ timeout: UI_TIMEOUT_MS });
-  const filesPanel = page.getByRole("menuitemcheckbox", {
-    name: uiText(contentEditorViewMenuMessages.filesPanel),
-  });
-  if ((await filesPanel.getAttribute("aria-checked")) !== "true") {
-    await filesPanel.click();
-  }
-  await page.keyboard.press("Escape");
   const filename = sourcePath.split("/").at(-1)!;
-  await page.getByText(filename, { exact: true }).first().click({ timeout: UI_TIMEOUT_MS });
+  const fileItem = page.getByText(filename, { exact: true }).first();
+  if (!(await fileItem.isVisible())) {
+    await page
+      .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+      .click({ timeout: UI_TIMEOUT_MS });
+    const filesPanel = page.getByRole("menuitemcheckbox", {
+      name: uiText(contentEditorViewMenuMessages.filesPanel),
+    });
+    if ((await filesPanel.getAttribute("aria-checked")) !== "true") {
+      await filesPanel.click();
+    }
+    await page.keyboard.press("Escape");
+    await filesPanel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+  }
+  await fileItem.click({ timeout: UI_TIMEOUT_MS });
 }
 
 /** Switches the editor's language with the picker in its header. */
@@ -323,6 +334,7 @@ async function chooseQueueFilter(page: Page, filter: "all" | "untranslated") {
           ? contentEditorQueuePanelMessages.filterAll
           : contentEditorQueuePanelMessages.filterUntranslated,
       ),
+      exact: true,
     })
     .click();
 }

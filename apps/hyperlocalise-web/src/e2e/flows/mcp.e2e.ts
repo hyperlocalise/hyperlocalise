@@ -12,7 +12,6 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { InvalidGrantError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import { describe, expect, it } from "vite-plus/test";
 
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -61,7 +60,9 @@ describe("MCP server", () => {
     expect(await listMcpProjects(second.accessToken)).toEqual([project.projectId]);
     // A refresh replaces both tokens.
     expect(await mcpStatus(first.accessToken)).toBe(401);
-    await expect(refresh(first.refreshToken)).rejects.toBeInstanceOf(InvalidGrantError);
+    await expect(refresh(first.refreshToken)).rejects.toMatchObject({
+      errorCode: "invalid_grant",
+    });
 
     // Signing in for MCP signed the browser in too.
     const { secret } = await createApiKey(page, developer);
@@ -76,7 +77,9 @@ describe("MCP server", () => {
     expect(await readMembership(admin.organizationSlug, developer.email)).toBeUndefined();
 
     expect(await mcpStatus(second.accessToken)).toBe(401);
-    await expect(refresh(second.refreshToken)).rejects.toBeInstanceOf(InvalidGrantError);
+    await expect(refresh(second.refreshToken)).rejects.toMatchObject({
+      errorCode: "invalid_grant",
+    });
     expect((await publicApiRequest(secret, "/v1/me")).status).toBe(401);
   }, 240_000);
 });

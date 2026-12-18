@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { IntlShape } from "react-intl";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
@@ -972,7 +973,8 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.isSavingDraft).toBe(false);
     });
 
-    it("adds save failure checks when saveDraft fails", async () => {
+    it("adds save failure checks when saveDraft fails, and says why", async () => {
+      const errorToast = vi.spyOn(toast, "error");
       const { controller, workspace } = createController(undefined, {
         review: {
           onSaveDraft: vi.fn().mockRejectedValue(new Error("Draft save failed.")),
@@ -980,6 +982,10 @@ describe("ContentEditorReviewController", () => {
       });
 
       await controller.saveDraft("seg-02", "Deuxième");
+
+      // The failure check sits in the QA panel, which may be closed: the toast always shows.
+      expect(errorToast).toHaveBeenCalledWith("Draft save failed.");
+      errorToast.mockRestore();
 
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
