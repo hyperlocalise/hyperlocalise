@@ -292,6 +292,11 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "DmttR3BgMS",
     description: "One-line help for the format, tags and ICU QA check",
   },
+  check_whitespace_mismatch: {
+    defaultMessage: "Leading, trailing or non-breaking spaces differ from the source.",
+    id: "T3oTI3Prix",
+    description: "One-line help for the leading and trailing whitespace QA check",
+  },
   check_placeholder_mismatch: {
     defaultMessage: "A placeholder such as '{name}' is missing or extra.",
     id: "ZoDjPASN7M",

@@ -20,6 +20,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
@@ -31,6 +32,7 @@ import {
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { qaMessages } from "@/components/qa/qa.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
 
@@ -287,8 +289,14 @@ async function runQaScan(
   }, BACKGROUND_WORK);
 }
 
-/** Shows only the strings with findings from the last QA scan. */
-async function filterQaIssues(page: Page) {
+/**
+ * Shows only the strings with findings from the last QA scan: of every check, or of the one
+ * check whose label is given.
+ */
+async function filterQaIssues(
+  page: Page,
+  check: MessageDescriptor = contentEditorQueuePanelMessages.filterSubmenuAll,
+) {
   await page
     .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.filterQueueAria) })
     .click({ timeout: EDITOR_TIMEOUT_MS });
@@ -298,11 +306,42 @@ async function filterQaIssues(page: Page) {
   await page
     .getByRole("menu")
     .last()
-    .getByRole("menuitem", {
-      name: uiText(contentEditorQueuePanelMessages.filterSubmenuAll),
-      exact: true,
-    })
+    .getByRole("menuitem", { name: uiText(check), exact: true })
     .click();
+}
+
+async function readQaPolicy(projectId: string) {
+  const [project] = await db
+    .select({ qaCheckPolicy: schema.projects.qaCheckPolicy })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, projectId));
+  return project?.qaCheckPolicy;
+}
+
+/** Sets one check's level on the project's QA settings, as a manager does, and saves it. */
+async function setQaCheckLevelInSettings(
+  page: Page,
+  project: Parameters<typeof openFilesPage>[1],
+  check: MessageDescriptor,
+  level: MessageDescriptor,
+) {
+  await page.goto(
+    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`)),
+    { waitUntil: "domcontentloaded", timeout: 60_000 },
+  );
+  await page
+    .getByRole("button", { name: uiText(qaProjectMessages.openSettings) })
+    .first()
+    .click({ timeout: EDITOR_TIMEOUT_MS });
+  const dialog = page.getByRole("dialog", { name: uiText(qaSettingsDialogMessages.title) });
+  await dialog
+    .getByRole("group", {
+      name: uiText(qaSettingsDialogMessages.levelLabel, { check: uiText(check) }),
+    })
+    .getByRole("button", { name: uiText(level), exact: true })
+    .click({ timeout: EDITOR_TIMEOUT_MS });
+  await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
+  await dialog.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
 }
 
 /** Sets the open row's character limit from the Key details panel, as a manager does. */
@@ -453,22 +492,20 @@ describe("placeholders and tags in the editor", () => {
     },
     TEST_TIMEOUT_MS,
   );
+});
+
+describe("whitespace and ending punctuation", () => {
+  useE2eBrowser();
+
+  const BACK_SOURCE = "Welcome back.";
+  const BACK = { back: BACK_SOURCE };
 
   it(
     "warns about a leading space and different ending punctuation without blocking the save",
     async () => {
-      const page = getE2ePage();
-      await page.context().clearCookies();
-      const identity = await loginAsAdmin(page);
-      const { project, file } = await provisionEditorFixture(identity, [
-        { key: "home.back", sourceText: "Welcome back.", text: "Bon retour." },
-      ]);
-      // A whitespace difference is a format finding, which is blocking unless a project lowers it.
-      await setQaPolicy(project.projectId, {
-        format: { enabled: true, severity: "warning" },
-        punctuation_mismatch: { enabled: true, severity: "warning" },
-      });
-      await openContentEditor(page, project, file.sourcePath);
+      // No QA settings on the project: the default policy.
+      const { page, project, sourcePath } = await provisionUploadedFile(BACK);
+      await openContentEditor(page, project, sourcePath);
       const row = editorRow(page, "Welcome back");
 
       const spaced = " Bon retour";
@@ -483,10 +520,146 @@ describe("placeholders and tags in the editor", () => {
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
-          "home.back": { text: spaced, status: "draft" },
+          back: { text: spaced, status: "draft" },
         });
       }, SAVED);
       expect(await overrideDialog(page).count()).toBe(0);
+
+      // A trailing space alone.
+      const trailing = "Bon retour. ";
+      await typeTranslation(page, row, trailing);
+      await waitForCheckToStart(row);
+      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn).waitFor({
+        timeout: EDITOR_TIMEOUT_MS,
+      });
+      expect(await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).count()).toBe(
+        0,
+      );
+      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await vi.waitFor(async () => {
+        expect(await readTranslations(project.projectId)).toEqual({
+          back: { text: trailing, status: "draft" },
+        });
+      }, SAVED);
+      expect(await overrideDialog(page).count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "still asks before saving broken markup in the same default project",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile({
+        ...BACK,
+        welcome: WELCOME_SOURCE,
+      });
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Hello");
+
+      // Whitespace is a warning now; that did not lower format, so an unclosed tag still blocks.
+      await typeFailingTranslation(page, row, "Bonjour {name}, <b>bienvenue");
+      await keepEditing(page, await saveIntoOverrideDialog(page, row));
+      expect(await readTranslations(project.projectId)).toEqual({});
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses a leading space in the editor and the public API when whitespace is Must fix",
+    async () => {
+      const { page, project, sourcePath, keyIds, secret } = await provisionUploadedFile(BACK, {
+        qaPolicy: {
+          whitespace_mismatch: { enabled: true, severity: "error", dismissible: false },
+        },
+      });
+      const spaced = " Bon retour.";
+
+      const refused = await publicApiRequest(
+        secret,
+        `/v1/projects/${project.projectId}/strings/${keyIds.back}/translations/fr-FR`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: spaced, status: "draft" }),
+        },
+      );
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toMatchObject({ error: "qa_must_fix_failed" });
+      expect(await readTranslations(project.projectId)).toEqual({});
+
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Welcome back");
+      await typeFailingTranslation(page, row, spaced);
+      await expectMustFixRefusal(page, row);
+      expect(await readTranslations(project.projectId)).toEqual({});
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "lists the leading space as a whitespace finding after a QA scan, under its own filter",
+    async () => {
+      const { page, project, sourcePath, keyIds } = await provisionUploadedFile({
+        ...BACK,
+        welcome: WELCOME_SOURCE,
+      });
+      await openContentEditor(page, project, sourcePath);
+      const back = editorRow(page, "Welcome back");
+      await saveDraft(page, back, " Bon retour.");
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).back?.text).toBe(" Bon retour.");
+      }, SAVED);
+      const welcome = editorRow(page, "Hello");
+      await saveDraft(page, welcome, WELCOME_FR);
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).welcome?.text).toBe(WELCOME_FR);
+      }, SAVED);
+
+      await runQaScan(page, project, keyIds.back!, "whitespace_mismatch");
+      const [finding] = await db
+        .select({
+          severity: schema.translationQaFindings.severity,
+          status: schema.translationQaFindings.status,
+        })
+        .from(schema.translationQaFindings)
+        .where(
+          and(
+            eq(schema.translationQaFindings.translationKeyId, keyIds.back!),
+            eq(schema.translationQaFindings.checkType, "whitespace_mismatch"),
+          ),
+        );
+      expect(finding).toEqual({ severity: "warning", status: "open" });
+
+      await openContentEditor(page, project, sourcePath);
+      await filterQaIssues(page, qaMessages.whitespace_mismatch);
+      await back.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+      expect(await page.locator("[data-segment-row]").count()).toBe(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "asks before saving a leading space once a manager makes whitespace blocking",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile(BACK);
+      await setQaCheckLevelInSettings(
+        page,
+        project,
+        qaMessages.whitespace_mismatch,
+        qaSettingsDialogMessages.levelBlocking,
+      );
+      await vi.waitFor(async () => {
+        expect((await readQaPolicy(project.projectId))?.whitespace_mismatch).toMatchObject({
+          enabled: true,
+          severity: "error",
+        });
+      }, SAVED);
+
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Welcome back");
+      await typeFailingTranslation(page, row, " Bon retour.");
+      await keepEditing(page, await saveIntoOverrideDialog(page, row));
+      expect(await readTranslations(project.projectId)).toEqual({});
     },
     TEST_TIMEOUT_MS,
   );

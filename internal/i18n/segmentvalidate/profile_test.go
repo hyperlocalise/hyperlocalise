@@ -452,6 +452,17 @@ func TestValidateProfileParityInSegmentValidation(t *testing.T) {
 		t.Fatalf("expected whitespace profile failure, got %+v", checks)
 	}
 
+	// A whitespace difference does not hide a dropped escape: the escape is a format error,
+	// the whitespace only a warning.
+	checks = ValidateSegment(Request{
+		SourceText: `Path C:\tmp\n `,
+		TargetText: `Chemin C:\tmp`,
+		SourcePath: "/messages/en.json",
+	})
+	if len(checks) != 1 || checks[0].ID != "format-special-char-mismatch" {
+		t.Fatalf("expected special character failure before whitespace, got %+v", checks)
+	}
+
 	checks = ValidateSegment(Request{
 		SourceText: `Path C:\tmp\n`,
 		TargetText: `Chemin C:\tmp`,

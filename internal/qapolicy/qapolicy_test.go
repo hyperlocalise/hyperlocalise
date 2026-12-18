@@ -85,3 +85,48 @@ func TestDefaultCheckPolicyCoversEveryCheck(t *testing.T) {
 		require.False(t, setting.MustFix("fr"), check)
 	}
 }
+
+func TestDefaultCheckPolicyWarnsOnWhitespaceAndPunctuation(t *testing.T) {
+	policy := DefaultCheckPolicy()
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "warning"}, policy["whitespace_mismatch"])
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "warning"}, policy["punctuation_mismatch"])
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "error"}, policy["format"])
+}
+
+func TestValidCheckPolicyFillsWhitespaceFromFormat(t *testing.T) {
+	saved := func(format CheckSetting) map[string]CheckSetting {
+		checks := DefaultCheckPolicy()
+		delete(checks, "whitespace_mismatch")
+		checks["format"] = format
+		return checks
+	}
+
+	// Format blocking and must fix: whitespace is on, as a warning, and not must fix.
+	dismissible := false
+	checks := saved(CheckSetting{Enabled: true, Severity: "error", Dismissible: &dismissible})
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "warning"}, checks["whitespace_mismatch"])
+	require.False(t, checks["whitespace_mismatch"].MustFix("fr"))
+
+	// Format off: whitespace is off too.
+	checks = saved(CheckSetting{Enabled: false, Severity: "warning"})
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, CheckSetting{Enabled: false, Severity: "warning"}, checks["whitespace_mismatch"])
+
+	// Locale overrides carry over as warnings, normalized.
+	checks = saved(CheckSetting{Enabled: true, Severity: "error", Locales: map[string]CheckLocaleSetting{
+		"JA_jp": {Enabled: false, Severity: "error"},
+		"de":    {Enabled: true, Severity: "error"},
+	}})
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, map[string]CheckLocaleSetting{
+		"ja-jp": {Enabled: false, Severity: "warning"},
+		"de":    {Enabled: true, Severity: "warning"},
+	}, checks["whitespace_mismatch"].Locales)
+
+	// A saved whitespace setting is kept.
+	checks = DefaultCheckPolicy()
+	checks["whitespace_mismatch"] = CheckSetting{Enabled: true, Severity: "error"}
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, "error", checks["whitespace_mismatch"].Severity)
+}

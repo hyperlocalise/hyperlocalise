@@ -76,6 +76,34 @@ describe("validateScanSegment", () => {
     ]);
   });
 
+  it("writes a whitespace difference as a whitespace_mismatch warning by default", async () => {
+    validateSegment.mockResolvedValue({
+      checks: [
+        {
+          id: "format-whitespace-profile",
+          status: "fail",
+          message: "whitespace profile mismatch (leading whitespace differs from source)",
+          category: "syntax",
+        },
+      ],
+      skippedModes: [],
+    });
+
+    const { checks } = await validateScanSegment(
+      { sourceText: "Welcome back.", targetText: " Bon retour.", targetLocale: "fr-FR" },
+      [],
+      DEFAULT_QA_POLICY,
+    );
+
+    expect(checks).toEqual([
+      expect.objectContaining({
+        checkType: "whitespace_mismatch",
+        severity: "warning",
+        category: "syntax",
+      }),
+    ]);
+  });
+
   it("uses the TypeScript placeholder check when Go did not report one", async () => {
     validateSegment.mockResolvedValue({
       checks: [

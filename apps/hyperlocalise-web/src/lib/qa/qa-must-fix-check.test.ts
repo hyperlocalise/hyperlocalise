@@ -87,6 +87,38 @@ describe("findMustFixViolations", () => {
     expect(violations.get(0)).toEqual({ checkType: "length", message: "too long" });
   });
 
+  it("maps a whitespace difference to whitespace_mismatch, not format", async () => {
+    const validate = vi.fn(async () => ({
+      checks: [
+        {
+          id: "format-whitespace-profile",
+          category: "syntax",
+          status: "fail",
+          message: "whitespace profile mismatch",
+        },
+      ],
+    }));
+    const formatOnly = await findMustFixViolations(
+      { mustFixTypes: new Set(["format"]), targetLocale: "fr-FR", rows: [row] },
+      validate,
+    );
+    expect(formatOnly.size).toBe(0);
+    const whitespace = await findMustFixViolations(
+      { mustFixTypes: new Set(["whitespace_mismatch"]), targetLocale: "fr-FR", rows: [row] },
+      validate,
+    );
+    expect(whitespace.get(0)).toEqual({
+      checkType: "whitespace_mismatch",
+      message: "whitespace profile mismatch",
+    });
+    expect(
+      serverMustFixCheckTypes(
+        { whitespace_mismatch: { enabled: true, severity: "error", dismissible: false } },
+        "fr-FR",
+      ),
+    ).toEqual(new Set(["whitespace_mismatch"]));
+  });
+
   it("throws when go-svc fails rather than passing the row", async () => {
     await expect(
       findMustFixViolations(

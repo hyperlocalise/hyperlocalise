@@ -74,6 +74,7 @@ var qaCheckDimensions = map[string]string{
 	"unreachable_plural_case": "locale_conventions",
 	"length":                  "design_and_markup", "placeholder_mismatch": "design_and_markup",
 	"escaped_char_mismatch": "design_and_markup", "format": "design_and_markup",
+	"whitespace_mismatch": "design_and_markup",
 }
 
 // qaReviewerAnnotationCheckType marks an error a reviewer added by hand.

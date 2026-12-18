@@ -52,7 +52,9 @@ function familyForCheck(check: ContentEditorFormatCheck) {
 }
 
 function liveCoversFamily(live: readonly ContentEditorFormatCheck[], family: string) {
-  if (family === "placeholder") {
+  // go-svc checks whitespace in the same pass as placeholders and syntax, so a live format
+  // result covers it even when the whitespace passed and has no row of its own.
+  if (family === "placeholder" || family === "whitespace_mismatch") {
     return live.some(
       (check) =>
         check.category === "placeholder" ||

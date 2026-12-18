@@ -54,7 +54,35 @@ func TestProjectQaReportSettingsFillMissingUnreachablePlural(t *testing.T) {
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["unreachable_plural_case"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["guideline"])
 	require.Equal(t, qaCheckSetting{Enabled: false, Severity: "warning"}, response.Settings.Checks["quality_estimate"])
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, response.Settings.Checks["whitespace_mismatch"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error"}, response.Settings.Checks["not_localized"])
+}
+
+func TestQaChecksFromPolicyCarriesFormatOverToWhitespace(t *testing.T) {
+	// A project that turned format off before whitespace had its own check sees no whitespace
+	// findings; one that kept format blocking gets whitespace as a warning.
+	checks := qaChecksFromPolicy([]byte(`{"format":{"enabled":false,"severity":"error","locales":{"fr":{"enabled":true,"severity":"error"}}}}`))
+	require.Equal(t, qaCheckSetting{
+		Enabled: false, Severity: "warning",
+		Locales: map[string]qaCheckLocaleSetting{"fr": {Enabled: true, Severity: "warning"}},
+	}, checks["whitespace_mismatch"])
+
+	no := false
+	checks = qaChecksFromPolicy([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["whitespace_mismatch"])
+	require.False(t, checks["whitespace_mismatch"].mustFix("fr"))
+
+	checks = qaChecksFromPolicy([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, checks["whitespace_mismatch"])
+	require.True(t, checks["whitespace_mismatch"].mustFix("fr"))
+}
+
+func TestEditorCatRejectMustFixWhitespace(t *testing.T) {
+	input := editorCatValidationInput{sourceText: "Welcome back", targetText: " Bon retour", targetLocale: "fr", sourcePath: "messages/en.json"}
+	require.NoError(t, editorCatRejectMustFix([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`), input))
+	err := editorCatRejectMustFix([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`), input)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "qa_must_fix_failed")
 }
 
 func TestProjectQaReportRejectsProviderProject(t *testing.T) {

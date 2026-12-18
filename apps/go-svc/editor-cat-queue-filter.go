@@ -67,6 +67,7 @@ var editorCatAllowedQualifiers = map[string]struct{}{
 	"numbers_mismatch":        {},
 	"punctuation_mismatch":    {},
 	"character_case_mismatch": {},
+	"whitespace_mismatch":     {},
 	"translation_job":         {},
 	"agent":                   {},
 	"import":                  {},
