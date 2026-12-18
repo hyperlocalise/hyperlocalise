@@ -66,8 +66,10 @@ type editorCatReplaceRequest struct {
 	QueueFilter          string `json:"queueFilter,omitempty"`
 	QueueFilterQualifier string `json:"queueFilterQualifier,omitempty"`
 	QueueAdvanced        string `json:"queueAdvanced,omitempty"`
-	Find                 string `json:"find"`
-	Replace              string `json:"replace"`
+	// The IANA zone whose days queueAdvanced's date ranges count. UTC when left out.
+	TimeZone string `json:"timeZone,omitempty"`
+	Find     string `json:"find"`
+	Replace  string `json:"replace"`
 	// In is where to find: "target" (the default) or "source". Only target text is replaced.
 	In        string `json:"in,omitempty"`
 	MatchCase bool   `json:"matchCase,omitempty"`
@@ -268,6 +270,7 @@ func parseEditorCatReplaceRequest(r *http.Request) (editorCatReplaceRequest, edi
 	values.Set("queueFilter", body.QueueFilter)
 	values.Set("queueFilterQualifier", body.QueueFilterQualifier)
 	values.Set("queueAdvanced", body.QueueAdvanced)
+	values.Set("timeZone", body.TimeZone)
 	values.Set("sourcePaths", body.SourcePaths)
 	values.Set("branch", r.URL.Query().Get("branch"))
 	query, err := parseEditorCatQueueQuery(values)

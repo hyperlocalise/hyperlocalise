@@ -43,6 +43,7 @@ import {
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsUnreviewedScreenshots,
+  browserTimeZone,
   compactAdvancedQueueFilter,
   contentEditorAdvancedQueueFilterLabelLimit,
   hasInvalidAdvancedQueueFilterDateRange,
@@ -258,6 +259,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
   const showPartial = advancedQueueFilterSupportsPartialStatuses(providerKind);
   const selectPlaceholder = intl.formatMessage(messages.selectPlaceholder);
   const invalidDateRange = hasInvalidAdvancedQueueFilterDateRange(draft);
+  const timeZone = useMemo(() => browserTimeZone(), []);
   const labelsQuery = useQuery({
     queryKey: ["content-editor-cat-labels", organizationSlug, projectId],
     queryFn: () =>
@@ -368,6 +370,11 @@ export function ContentEditorAdvancedQueueFilterDialog({
               <FormattedMessage {...messages.dateRangeInvalid} />
             </p>
           ) : null}
+          {timeZone && providerKind !== "crowdin" ? (
+            <p className="text-xs text-muted-foreground">
+              <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
+            </p>
+          ) : null}
 
           {showLabels ? (
             <>
@@ -440,6 +447,21 @@ export function ContentEditorAdvancedQueueFilterDialog({
                   }
                   placeholder={selectPlaceholder}
                 />
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="cat-without-labels"
+                  checked={draft.withoutLabels === true}
+                  onCheckedChange={(next) =>
+                    setDraft((current) => ({
+                      ...current,
+                      withoutLabels: next === true ? true : undefined,
+                    }))
+                  }
+                />
+                <Label htmlFor="cat-without-labels" className="text-xs font-medium">
+                  <FormattedMessage {...messages.withoutLabels} />
+                </Label>
               </div>
             </>
           ) : null}
@@ -578,7 +600,12 @@ export function ContentEditorAdvancedQueueFilterDialog({
           <Button
             type="button"
             variant="ghost"
-            onClick={() => setDraft(EMPTY_ADVANCED_QUEUE_FILTER)}
+            onClick={() => {
+              // Reset clears the filter at once, as the quick filters do.
+              setDraft(EMPTY_ADVANCED_QUEUE_FILTER);
+              onApply(undefined);
+              onOpenChange(false);
+            }}
           >
             <ArrowCounterClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.reset} />

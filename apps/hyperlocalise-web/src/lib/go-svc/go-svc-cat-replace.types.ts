@@ -32,6 +32,8 @@ export interface CatReplaceBody {
   queueFilterQualifier?: string;
   /** The queue's advanced filter, as JSON. */
   queueAdvanced?: string;
+  /** The IANA zone the advanced filter's days are counted in. UTC when left out. */
+  timeZone?: string;
   find: string;
   replace: string;
   in?: CatReplaceFindIn;

@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -203,6 +204,10 @@ func TestEditorCatQueueNeedsLocale(t *testing.T) {
 	require.False(t, editorCatQueueNeedsLocale(editorCatQueueQuery{
 		advancedFilter: &editorCatAdvancedFilter{Visibility: "hidden"},
 	}))
+	// The partial statuses compare every target language, so they bind no locale.
+	require.False(t, editorCatQueueNeedsLocale(editorCatQueueQuery{
+		advancedFilter: &editorCatAdvancedFilter{TranslationStatus: "partially_translated", ApprovalStatus: "partially_approved"},
+	}))
 }
 
 func TestAppendEditorCatQueueFilterSQL(t *testing.T) {
@@ -250,13 +255,44 @@ func TestAppendEditorCatQueueFilterSQL(t *testing.T) {
 
 func TestEditorCatDateBoundSQL(t *testing.T) {
 	args := []any{"org"}
-	require.Empty(t, editorCatDateBoundSQL("k.created_at", "", "", &args))
+	require.Empty(t, editorCatDateBoundSQL("k.created_at", "", "", "Pacific/Auckland", &args))
 	require.Equal(t, []any{"org"}, args)
 
-	sql := editorCatDateBoundSQL("k.updated_at", "2026-01-01", "2026-01-31", &args)
-	require.Equal(t, []any{"org", "2026-01-01", "2026-01-31"}, args)
-	require.Contains(t, sql, "k.updated_at >= CAST($2 AS date)")
-	require.Contains(t, sql, "k.updated_at < (CAST($3 AS date) + interval '1 day')")
+	sql := editorCatDateBoundSQL("k.updated_at", "2026-01-01", "2026-01-31", "Pacific/Auckland", &args)
+	require.Equal(t, []any{"org", "Pacific/Auckland", "2026-01-01", "2026-01-31"}, args)
+	require.Contains(t, sql, "k.updated_at >= (CAST($3 AS date)::timestamp AT TIME ZONE $2::text)")
+	require.Contains(t, sql, "k.updated_at < ((CAST($4 AS date) + 1)::timestamp AT TIME ZONE $2::text)")
+
+	utc := []any{}
+	require.Contains(t, editorCatDateBoundSQL("k.created_at", "", "2026-01-31", "", &utc), "AT TIME ZONE $1::text")
+	require.Equal(t, []any{"UTC", "2026-01-31"}, utc, "no zone counts UTC days, as before")
+}
+
+func TestParseEditorCatTimeZone(t *testing.T) {
+	name, location := parseEditorCatTimeZone(" Pacific/Auckland ")
+	require.Equal(t, "Pacific/Auckland", name)
+	require.Equal(t, "Pacific/Auckland", location.String())
+	for _, value := range []string{"", "Mars/Olympus", "UTC'; drop table x", "../etc/passwd"} {
+		name, location = parseEditorCatTimeZone(value)
+		require.Equal(t, "UTC", name, value)
+		require.Equal(t, time.UTC, location, value)
+	}
+}
+
+func TestEditorCatQueueQueryCarriesTimeZone(t *testing.T) {
+	values := url.Values{}
+	values.Set("sourcePath", "en.json")
+	values.Set("targetLocale", "fr-FR")
+	values.Set("queueAdvanced", `{"updatedFrom":"2026-11-10"}`)
+	values.Set("timeZone", "Pacific/Auckland")
+	query, err := parseEditorCatQueueQuery(values)
+	require.NoError(t, err)
+	require.Equal(t, "Pacific/Auckland", query.advancedFilter.TimeZone)
+
+	values.Del("timeZone")
+	query, err = parseEditorCatQueueQuery(values)
+	require.NoError(t, err)
+	require.Equal(t, "UTC", query.advancedFilter.TimeZone)
 }
 
 func TestEditorCatStringTypeSQL(t *testing.T) {
@@ -267,12 +303,19 @@ func TestEditorCatStringTypeSQL(t *testing.T) {
 
 func TestEditorCatWholeFileDateMatches(t *testing.T) {
 	day := time.Date(2026, 3, 2, 15, 0, 0, 0, time.UTC)
-	require.True(t, editorCatWholeFileDateMatches(day, "", ""))
-	require.True(t, editorCatWholeFileDateMatches(day, "2026-03-02", "2026-03-02"))
-	require.False(t, editorCatWholeFileDateMatches(day, "2026-03-03", ""))
-	require.False(t, editorCatWholeFileDateMatches(day, "", "2026-03-01"))
-	require.False(t, editorCatWholeFileDateMatches(time.Time{}, "2026-03-01", ""))
-	require.False(t, editorCatWholeFileDateMatches(day, "not-a-date", ""))
+	require.True(t, editorCatWholeFileDateMatches(day, "", "", time.UTC))
+	require.True(t, editorCatWholeFileDateMatches(day, "2026-03-02", "2026-03-02", time.UTC))
+	require.False(t, editorCatWholeFileDateMatches(day, "2026-03-03", "", time.UTC))
+	require.False(t, editorCatWholeFileDateMatches(day, "", "2026-03-01", time.UTC))
+	require.False(t, editorCatWholeFileDateMatches(time.Time{}, "2026-03-01", "", time.UTC))
+	require.False(t, editorCatWholeFileDateMatches(day, "not-a-date", "", time.UTC))
+	require.True(t, editorCatWholeFileDateMatches(day, "2026-03-02", "2026-03-02", nil))
+
+	// 15:00 UTC on 2 March is already 3 March in Auckland.
+	auckland, err := time.LoadLocation("Pacific/Auckland")
+	require.NoError(t, err)
+	require.False(t, editorCatWholeFileDateMatches(day, "2026-03-02", "2026-03-02", auckland))
+	require.True(t, editorCatWholeFileDateMatches(day, "2026-03-03", "2026-03-03", auckland))
 }
 
 func TestEditorCatWholeFileApprovalAndTranslation(t *testing.T) {
@@ -284,6 +327,9 @@ func TestEditorCatWholeFileApprovalAndTranslation(t *testing.T) {
 	require.False(t, editorCatWholeFileApprovalMatches(true, "needs_review", "approved"))
 	require.True(t, editorCatWholeFileApprovalMatches(true, "needs_review", "not_approved"))
 	require.False(t, editorCatWholeFileApprovalMatches(false, "", "not_approved"))
+	// One variant per language: a whole file is never partly translated or approved.
+	require.False(t, editorCatWholeFileTranslationMatches(true, "partially_translated"))
+	require.False(t, editorCatWholeFileApprovalMatches(true, "approved", "partially_approved"))
 }
 
 func TestParseEditorCatAdvancedFilterErrorIsEditorCatFailure(t *testing.T) {
@@ -306,19 +352,40 @@ func TestEditorCatAdvancedFilterSQLBranches(t *testing.T) {
 		Comments:          "with",
 		Visibility:        "hidden",
 	}, 1, 2, 3, &args)
-	require.Equal(t, []any{"org", "proj", "fr", "2026-02-01", "2026-02-28", "spelling"}, args)
-	require.Contains(t, sql, "k.updated_at >= CAST($4 AS date)")
+	require.Equal(t, []any{"org", "proj", "fr", "UTC", "2026-02-01", "2026-02-28", "spelling"}, args)
+	require.Contains(t, sql, "k.updated_at >= (CAST($5 AS date)::timestamp AT TIME ZONE $4::text)")
 	require.Contains(t, sql, "k.type in ('asset', 'image', 'video')")
 	require.Contains(t, sql, "exists (select 1 from project_translations t where")
 	require.Contains(t, sql, "t.status='approved'")
-	require.Contains(t, sql, "q.check_type=$6")
+	require.Contains(t, sql, "q.check_type=$7")
+	require.Contains(t, sql, "jsonb_array_elements_text(p.target_locales)", "partly translated looks at every language")
 	require.Contains(t, sql, "from project_translation_comments c")
 	require.Contains(t, sql, "k.is_hidden = true")
 
 	partial := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		ApprovalStatus: "partially_approved",
 	}, 1, 2, 3, &[]any{"org", "proj", "fr"})
-	require.Contains(t, partial, "t.status != 'approved'")
+	require.Contains(t, partial, "t.status = 'approved'")
+	require.Contains(t, partial, "between 1 and count(*) - 1")
+	require.Contains(t, partial, "plural_category_used(k.plural_category, l.locale)")
+	require.NotContains(t, partial, "t.target_locale=$3", "not only the open language")
+
+	notApproved := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+		ApprovalStatus: "not_approved",
+	}, 1, 2, 3, &[]any{"org", "proj", "fr"})
+	require.Contains(t, notApproved, "t.status != 'approved'")
+
+	withoutLabels := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{WithoutLabels: true}, 1, 2, 0, &[]any{"org", "proj"})
+	require.Contains(t, withoutLabels, "cardinality(k.tags) = 0")
+}
+
+func TestEditorCatAdvancedFilterWithoutLabels(t *testing.T) {
+	filter, err := parseEditorCatAdvancedFilter(`{"withoutLabels":true}`)
+	require.NoError(t, err)
+	require.Equal(t, &editorCatAdvancedFilter{WithoutLabels: true}, filter)
+	filter, err = parseEditorCatAdvancedFilter(`{"withoutLabels":false}`)
+	require.NoError(t, err)
+	require.Nil(t, filter)
 }
 
 func TestEditorCatQueueKindAndDownloadPath(t *testing.T) {

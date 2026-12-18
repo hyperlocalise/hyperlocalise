@@ -37,6 +37,7 @@ import {
 import { getE2ePage, loginAsIdentity, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
   buildFilterSeed,
+  dayIn,
   expectedFilterKeys,
   FILTER_TAGS,
   FRENCH,
@@ -81,7 +82,21 @@ type QueueAsk = {
   search?: string;
   queueFilter?: string;
   offset?: number;
+  /** The zone the filter's days are counted in: the browser's own. */
+  timeZone?: string;
 };
+
+/** The browser's time zone, which the editor sends with every filtered read. */
+let browserZone = "UTC";
+
+/** The keys a filter keeps, with its days counted in the browser's zone as go-svc does. */
+function expectedKeys(
+  seed: readonly FilterSeedString[],
+  filter: ContentEditorAdvancedQueueFilter,
+  locale: FilterLocale = FRENCH,
+) {
+  return expectedFilterKeys(seed, filter, locale, browserZone);
+}
 
 function queueRequestMatches(url: string, ask: QueueAsk) {
   const parsed = new URL(url);
@@ -93,8 +108,12 @@ function queueRequestMatches(url: string, ask: QueueAsk) {
     ask.advanced && Object.keys(compactAdvancedQueueFilter(ask.advanced)).length > 0
       ? compactAdvancedQueueFilter(ask.advanced)
       : undefined;
+  // A filtered read names the zone its days are counted in; an unfiltered one has no need to.
+  const zone = params.get("timeZone") ?? undefined;
+  const zoneMatches = expected ? zone === (ask.timeZone ?? browserZone) : true;
   return (
     isDeepStrictEqual(advanced, expected) &&
+    zoneMatches &&
     params.get("targetLocale") === (ask.locale ?? FRENCH) &&
     (ask.sourcePath === undefined || params.get("sourcePath") === ask.sourcePath) &&
     // The search box keeps a space after a finished `tag:` word; the search itself is trimmed.
@@ -153,6 +172,7 @@ async function signIn() {
   const page = getE2ePage();
   await page.context().clearCookies();
   const identity = await loginWithRole(page, "localization_manager");
+  browserZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   return { page, identity };
 }
 
@@ -324,6 +344,11 @@ async function fillFilter(dialog: Locator, filter: ContentEditorAdvancedQueueFil
     const mode = LABEL_MODES[filter.excludeLabelMode ?? "exclude_all"];
     await chooseLabels(dialog, EXCLUDE, mode, filter.excludeLabelIds);
   }
+  if (filter.withoutLabels) {
+    await dialog
+      .getByRole("checkbox", { name: uiText(filterMessages.withoutLabels), exact: true })
+      .check();
+  }
   for (const [field, select] of Object.entries(SELECT_FIELDS)) {
     const value = filter[field as keyof typeof SELECT_FIELDS];
     if (value) {
@@ -334,16 +359,19 @@ async function fillFilter(dialog: Locator, filter: ContentEditorAdvancedQueueFil
 }
 
 /**
- * Clears the dialog, fills it with this filter alone and applies it, then returns the queue page
- * the editor read for it.
+ * Resets the filter, fills the dialog with this filter alone and applies it, then returns the
+ * queue page the editor read for it. Reset takes the applied filter off and closes the dialog.
  */
 async function applyFilter(
   page: Page,
   filter: ContentEditorAdvancedQueueFilter,
   ask: Omit<QueueAsk, "advanced"> = {},
 ) {
+  const resetDialog = await openFilterDialog(page);
+  await dialogButton(resetDialog, filterMessages.reset).click();
+  await resetDialog.waitFor({ state: "hidden" });
+  await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
   const dialog = await openFilterDialog(page);
-  await dialogButton(dialog, filterMessages.reset).click();
   await fillFilter(dialog, filter);
   const [response] = await Promise.all([
     waitForQueue(page, { ...ask, advanced: filter }),
@@ -374,6 +402,8 @@ async function apiKeys(api: Awaited<ReturnType<typeof editorApi>>, params: Recor
   url.searchParams.delete("queueFilter");
   url.searchParams.set("offset", "0");
   url.searchParams.set("limit", "100");
+  // The editor's zone, unless the call says otherwise.
+  if (browserZone) url.searchParams.set("timeZone", browserZone);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
   const response = await fetch(url, { headers: api.headers });
   expect(response.status).toBe(200);
@@ -463,20 +493,16 @@ const singleFieldCases: SingleFieldCase[] = [
       filter: { excludeLabelMode: mode, excludeLabelIds: ["checkout", "cart"] },
     },
   ]),
-  // Native projects have no "no labels" option: excluding any of the project's labels is it.
-  {
-    name: "no labels",
-    filter: { excludeLabelMode: "exclude_any", excludeLabelIds: [...FILTER_TAGS] },
-  },
+  { name: "no labels", filter: { withoutLabels: true } },
   ...(["plain", "plural", "icu", "asset"] as const).map((stringType) => ({
     name: `string type ${stringType}`,
     filter: { stringType },
   })),
-  ...(["translated", "untranslated"] as const).map((translationStatus) => ({
+  ...(["translated", "untranslated", "partially_translated"] as const).map((translationStatus) => ({
     name: `translation status ${translationStatus}`,
     filter: { translationStatus },
   })),
-  ...(["approved", "not_approved"] as const).map((approvalStatus) => ({
+  ...(["approved", "not_approved", "partially_approved"] as const).map((approvalStatus) => ({
     name: `approval status ${approvalStatus}`,
     filter: { approvalStatus },
   })),
@@ -510,7 +536,7 @@ describe("advanced filter in the editor", () => {
       expect(keysOf(await readQueue(all))).toEqual(seed.map((string) => string.key).sort());
 
       for (const { name, filter } of singleFieldCases) {
-        const expected = expectedFilterKeys(seed, filter);
+        const expected = expectedKeys(seed, filter);
         // Every value keeps some strings and leaves out others, so no row passes by accident.
         expect(expected.length, name).toBeGreaterThan(0);
         expect(expected.length, name).toBeLessThan(seed.length);
@@ -533,7 +559,7 @@ describe("advanced filter in the editor", () => {
       const { project, file, seed } = await provisionFilterFixture(identity);
       const api = await editorApi(page, () => openEditor(page, project, file.sourcePath));
 
-      // Partially approved is Crowdin's; a native project reads approval in the open language.
+      // Not approved reads the open language; the partial statuses are checked on their own.
       const combined: ContentEditorAdvancedQueueFilter = {
         includeLabelMode: "include_any",
         includeLabelIds: ["checkout", "cart"],
@@ -543,7 +569,7 @@ describe("advanced filter in the editor", () => {
         updatedFrom: "2026-11-05",
         updatedTo: "2026-11-15",
       };
-      const expected = expectedFilterKeys(seed, combined);
+      const expected = expectedKeys(seed, combined);
       expect(expected).toEqual(["filter.s38"]);
       await expectShown(page, await applyFilter(page, combined), expected);
       expect(
@@ -553,7 +579,7 @@ describe("advanced filter in the editor", () => {
 
       // A wider filter, so the download is checked on more than one row.
       const wide: ContentEditorAdvancedQueueFilter = { stringType: "plain", visibility: "visible" };
-      const wideKeys = expectedFilterKeys(seed, wide);
+      const wideKeys = expectedKeys(seed, wide);
       expect(wideKeys.length).toBeGreaterThan(5);
       await expectShown(page, await applyFilter(page, wide), wideKeys);
       expect(await downloadFilteredKeys(page, "filter")).toEqual(wideKeys);
@@ -561,13 +587,22 @@ describe("advanced filter in the editor", () => {
         await apiKeys(api, { queueAdvanced: JSON.stringify(compactAdvancedQueueFilter(wide)) }),
       ).toEqual(wideKeys);
 
+      // No labels keeps what excluding every label of the project keeps, in the editor and the API.
+      const noLabels: ContentEditorAdvancedQueueFilter = { withoutLabels: true };
+      const untagged = expectedKeys(seed, noLabels);
+      expect(untagged).toEqual(
+        expectedKeys(seed, { excludeLabelMode: "exclude_any", excludeLabelIds: [...FILTER_TAGS] }),
+      );
+      await expectShown(page, await applyFilter(page, noLabels), untagged);
+      expect(await apiKeys(api, { queueAdvanced: JSON.stringify(noLabels) })).toEqual(untagged);
+
       // Including and excluding the same label leaves nothing, and is not an error.
       const contradiction: ContentEditorAdvancedQueueFilter = {
         includeLabelIds: ["cart"],
         excludeLabelMode: "exclude_any",
         excludeLabelIds: ["cart"],
       };
-      expect(expectedFilterKeys(seed, contradiction)).toEqual([]);
+      expect(expectedKeys(seed, contradiction)).toEqual([]);
       await expectShown(page, await applyFilter(page, contradiction), []);
       expect(await page.getByRole("alert").count()).toBe(0);
       await filterButton(page).waitFor();
@@ -589,7 +624,7 @@ describe("advanced filter in the editor", () => {
       const withSearch = seed.filter((string) => string.sourceText.includes(SEARCH_WORD));
       const searched = waitForQueue(page, { advanced, search: SEARCH_WORD });
       await search.fill(SEARCH_WORD);
-      await expectShown(page, await searched, expectedFilterKeys(withSearch, advanced));
+      await expectShown(page, await searched, expectedKeys(withSearch, advanced));
 
       // A `tag:` word becomes a tag chip, which is the filter's included labels.
       const tagged: ContentEditorAdvancedQueueFilter = {
@@ -599,7 +634,7 @@ describe("advanced filter in the editor", () => {
       const withTag = waitForQueue(page, { advanced: tagged, search: SEARCH_WORD });
       await search.press("End");
       await search.pressSequentially(" tag:checkout ");
-      const tagKeys = expectedFilterKeys(withSearch, tagged);
+      const tagKeys = expectedKeys(withSearch, tagged);
       expect(tagKeys.length).toBeGreaterThan(0);
       await expectShown(page, await withTag, tagKeys);
       await page
@@ -618,7 +653,7 @@ describe("advanced filter in the editor", () => {
       await page
         .getByRole("menuitem", { name: uiText(contentEditorQueuePanelMessages.filterWithComments) })
         .click();
-      const commentKeys = expectedFilterKeys(withSearch, {
+      const commentKeys = expectedKeys(withSearch, {
         includeLabelIds: ["checkout"],
         comments: "with",
       });
@@ -638,7 +673,7 @@ describe("advanced filter in the editor", () => {
       await page.goto(filteredUrl(project, file.sourcePath, params), {
         waitUntil: "domcontentloaded",
       });
-      const everything = expectedFilterKeys(withSearch, { ...tagged, comments: "with" });
+      const everything = expectedKeys(withSearch, { ...tagged, comments: "with" });
       expect(everything.length).toBeGreaterThan(0);
       await expectShown(page, await linked, everything);
     },
@@ -646,7 +681,7 @@ describe("advanced filter in the editor", () => {
   );
 
   it(
-    "counts the day of a date range in UTC, whatever the browser's time zone",
+    "counts the days of a date range in the person's time zone",
     async () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionFilterFixture(identity);
@@ -659,23 +694,43 @@ describe("advanced filter in the editor", () => {
         expect(await far.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(
           "Pacific/Auckland",
         );
-        await openEditor(far, project, file.sourcePath);
+        const zone = "Pacific/Auckland";
+        const [first] = await Promise.all([
+          waitForQueue(far, { sourcePath: file.sourcePath }),
+          openContentEditor(far, project, file.sourcePath, undefined, FRENCH),
+        ]);
+        await readQueue(first);
 
-        // 23:59 UTC on the To day is in; 00:00 UTC the next day, already midday in Auckland, is not.
+        // In Auckland (UTC+13 in November) 23:59 UTC on the 10th and 00:00 UTC on the 11th are
+        // both on the 11th, at 12:59 and 13:00.
+        expect(dayIn(new Date("2026-11-10T23:59:00.000Z"), zone)).toBe("2026-11-11");
         const day: ContentEditorAdvancedQueueFilter = {
-          updatedFrom: "2026-11-10",
-          updatedTo: "2026-11-10",
+          updatedFrom: "2026-11-11",
+          updatedTo: "2026-11-11",
         };
-        const expected = expectedFilterKeys(seed, day);
-        expect(expected).toContain("filter.s41");
-        expect(expected).not.toContain("filter.s42");
-        await expectShown(far, await applyFilter(far, day), expected);
+        const expected = expectedFilterKeys(seed, day, FRENCH, zone);
+        expect(expected).toEqual(expect.arrayContaining(["filter.s41", "filter.s42"]));
+        // In UTC the same day has s42 alone: the zone changes the answer.
+        expect(expectedFilterKeys(seed, day, FRENCH, "UTC")).not.toContain("filter.s41");
+        const response = await applyFilter(far, day, { timeZone: zone });
+        expect(new URL(response.url()).searchParams.get("timeZone")).toBe(zone);
+        await expectShown(far, response, expected);
 
-        const nextDay: ContentEditorAdvancedQueueFilter = { updatedFrom: "2026-11-11" };
-        const later = expectedFilterKeys(seed, nextDay);
-        expect(later).toContain("filter.s42");
-        expect(later).not.toContain("filter.s41");
-        await expectShown(far, await applyFilter(far, nextDay), later);
+        // The 10th in Auckland ends at 11:00 UTC that day, so neither edge string is in it.
+        const tenth: ContentEditorAdvancedQueueFilter = { updatedTo: "2026-11-10" };
+        const earlier = expectedFilterKeys(seed, tenth, FRENCH, zone);
+        expect(earlier).not.toContain("filter.s41");
+        expect(earlier).not.toContain("filter.s42");
+        await expectShown(far, await applyFilter(far, tenth, { timeZone: zone }), earlier);
+
+        // A script that sends no zone gets UTC days, as before.
+        const api = await editorApi(far, () => far.reload({ waitUntil: "domcontentloaded" }));
+        const utcKeys = await apiKeys(api, {
+          queueAdvanced: JSON.stringify(tenth),
+          timeZone: "",
+        });
+        expect(utcKeys).toEqual(expectedFilterKeys(seed, tenth, FRENCH, "UTC"));
+        expect(utcKeys).toContain("filter.s41");
       } finally {
         await context.close();
       }
@@ -684,7 +739,7 @@ describe("advanced filter in the editor", () => {
   );
 
   it(
-    "reads approval in the open language, with no partial statuses on a native project",
+    "reads partial statuses across languages and the others in the open one",
     async () => {
       const { page, identity } = await signIn();
       const strings = buildFilterSeed();
@@ -699,22 +754,23 @@ describe("advanced filter in the editor", () => {
       const { project, file, seed } = await provisionFilterFixture(identity, strings);
       await openEditor(page, project, file.sourcePath);
 
+      // Both partial options are offered on a native project.
       const dialog = await openFilterDialog(page);
       for (const [label, partial] of [
         [filterMessages.translationStatus, filterMessages.partiallyTranslated],
         [filterMessages.approvalStatus, filterMessages.partiallyApproved],
       ] as const) {
         await dialog.getByLabel(uiText(label), { exact: true }).click();
-        await page.getByRole("listbox").waitFor();
-        expect(await page.getByRole("option", { name: uiText(partial), exact: true }).count()).toBe(
-          0,
-        );
+        await page.getByRole("option", { name: uiText(partial), exact: true }).waitFor();
         await page.keyboard.press("Escape");
       }
       await dialogButton(dialog, filterMessages.cancel).click();
 
-      // Approve French only.
-      await approveTranslation(editorRow(page, target.sourceText));
+      const partlyApproved: ContentEditorAdvancedQueueFilter = {
+        approvalStatus: "partially_approved",
+      };
+      const approved: ContentEditorAdvancedQueueFilter = { approvalStatus: "approved" };
+      const notApproved: ContentEditorAdvancedQueueFilter = { approvalStatus: "not_approved" };
       const approvedIn = (locale: FilterLocale) => {
         const next = seed.map((string) =>
           string.key === target.key
@@ -723,20 +779,27 @@ describe("advanced filter in the editor", () => {
         );
         seed.splice(0, seed.length, ...next);
       };
+      expect(expectedKeys(seed, partlyApproved)).not.toContain(target.key);
+
+      // Approve French only: the string is now partly approved, in either language.
+      await approveTranslation(editorRow(page, target.sourceText));
       approvedIn(FRENCH);
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId, FRENCH))[target.key]?.status).toBe(
           "approved",
         );
       }, SAVED);
-
-      const approved: ContentEditorAdvancedQueueFilter = { approvalStatus: "approved" };
-      const notApproved: ContentEditorAdvancedQueueFilter = { approvalStatus: "not_approved" };
       await page.reload({ waitUntil: "domcontentloaded" });
+      const partlyFrench = await expectShown(
+        page,
+        await applyFilter(page, partlyApproved),
+        expectedKeys(seed, partlyApproved, FRENCH),
+      );
+      expect(keysOf(partlyFrench)).toContain(target.key);
       const french = await expectShown(
         page,
         await applyFilter(page, approved),
-        expectedFilterKeys(seed, approved, FRENCH),
+        expectedKeys(seed, approved, FRENCH),
       );
       expect(keysOf(french)).toContain(target.key);
 
@@ -746,18 +809,25 @@ describe("advanced filter in the editor", () => {
       const germanApproved = await expectShown(
         page,
         await german,
-        expectedFilterKeys(seed, approved, GERMAN),
+        expectedKeys(seed, approved, GERMAN),
       );
       expect(keysOf(germanApproved)).not.toContain(target.key);
       expect(advancedInUrl(page)).toEqual(approved);
       const germanPending = await expectShown(
         page,
         await applyFilter(page, notApproved, { locale: GERMAN }),
-        expectedFilterKeys(seed, notApproved, GERMAN),
+        expectedKeys(seed, notApproved, GERMAN),
       );
       expect(keysOf(germanPending)).toContain(target.key);
+      // Partly approved reads every language, so German shows the same strings as French did.
+      const partlyGerman = await expectShown(
+        page,
+        await applyFilter(page, partlyApproved, { locale: GERMAN }),
+        expectedKeys(seed, partlyApproved, GERMAN),
+      );
+      expect(keysOf(partlyGerman)).toEqual(keysOf(partlyFrench));
 
-      // Approving German too: it leaves Not approved on the next read and joins Approved.
+      // Approving German too: the string is approved everywhere, so no longer partly approved.
       await approveTranslation(editorRow(page, target.sourceText));
       approvedIn(GERMAN);
       await vi.waitFor(async () => {
@@ -768,9 +838,15 @@ describe("advanced filter in the editor", () => {
       const germanAfter = await expectShown(
         page,
         await applyFilter(page, approved, { locale: GERMAN }),
-        expectedFilterKeys(seed, approved, GERMAN),
+        expectedKeys(seed, approved, GERMAN),
       );
       expect(keysOf(germanAfter)).toContain(target.key);
+      const partlyAfter = await expectShown(
+        page,
+        await applyFilter(page, partlyApproved, { locale: GERMAN }),
+        expectedKeys(seed, partlyApproved, GERMAN),
+      );
+      expect(keysOf(partlyAfter)).not.toContain(target.key);
     },
     TIMEOUT,
   );
@@ -790,7 +866,7 @@ describe("advanced filter in the editor", () => {
         updatedFrom: "2026-11-01",
         updatedTo: "2026-11-20",
       };
-      const expected = expectedFilterKeys(seed, filter);
+      const expected = expectedKeys(seed, filter);
       await expectShown(page, await applyFilter(page, filter), expected);
       expect(advancedInUrl(page)).toEqual(compactAdvancedQueueFilter(filter));
       // Three fields: the string type, the translation status and the update range.
@@ -816,7 +892,7 @@ describe("advanced filter in the editor", () => {
 
       const otherFile = waitForQueue(page, { advanced: filter, sourcePath: other.sourcePath });
       await switchFile(page, other.sourcePath);
-      await expectShown(page, await otherFile, expectedFilterKeys(otherSeed, filter));
+      await expectShown(page, await otherFile, expectedKeys(otherSeed, filter));
       expect(advancedInUrl(page)).toEqual(compactAdvancedQueueFilter(filter));
     },
     TIMEOUT,
@@ -833,7 +909,7 @@ describe("advanced filter in the editor", () => {
         translationStatus: "untranslated",
         stringType: "plain",
       };
-      const before = expectedFilterKeys(seed, untranslated);
+      const before = expectedKeys(seed, untranslated);
       await expectShown(page, await applyFilter(page, untranslated), before);
       // French is the last language this string lacks.
       const target = seed.find(
@@ -901,16 +977,25 @@ describe("advanced filter in the editor", () => {
         page.off("request", record);
       }
 
-      // Reset clears every field; applying the empty form takes the filter off the URL.
+      // Reset takes the filter off at once: no Apply needed, and the dialog opens empty again.
       const filter: ContentEditorAdvancedQueueFilter = {
         includeLabelIds: ["cart"],
         stringType: "plural",
         approvalStatus: "approved",
         updatedFrom: "2026-11-01",
       };
-      await expectShown(page, await applyFilter(page, filter), expectedFilterKeys(seed, filter));
-      const dialog = await openFilterDialog(page);
+      await expectShown(page, await applyFilter(page, filter), expectedKeys(seed, filter));
+      let dialog = await openFilterDialog(page);
+      const cleared = waitForQueue(page, {});
       await dialogButton(dialog, filterMessages.reset).click();
+      await dialog.waitFor({ state: "hidden" });
+      await expectShown(page, await cleared, seed.map((string) => string.key).sort());
+      await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
+      await filterButton(page)
+        .filter({ hasText: uiText(contentEditorQueuePanelMessages.filterAll) })
+        .waitFor();
+
+      dialog = await openFilterDialog(page);
       const placeholder = uiText(filterMessages.selectPlaceholder);
       for (const label of [filterMessages.stringType, filterMessages.approvalStatus]) {
         expect(await dialog.getByLabel(uiText(label), { exact: true }).textContent()).toContain(
@@ -928,13 +1013,8 @@ describe("advanced filter in the editor", () => {
           .first()
           .textContent(),
       ).toContain(placeholder);
-      await dialogButton(dialog, filterMessages.apply).click();
+      await dialogButton(dialog, filterMessages.cancel).click();
       await dialog.waitFor({ state: "hidden" });
-      await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
-      await expectLoadedCount(page, seed.length);
-      await filterButton(page)
-        .filter({ hasText: uiText(contentEditorQueuePanelMessages.filterAll) })
-        .waitFor();
     },
     TIMEOUT,
   );
@@ -960,7 +1040,7 @@ describe("advanced filter in the editor", () => {
         }),
         { waitUntil: "domcontentloaded" },
       );
-      await expectShown(page, await edited, expectedFilterKeys(seed, kept));
+      await expectShown(page, await edited, expectedKeys(seed, kept));
 
       // Text that is not a filter at all shows every string.
       const broken = waitForQueue(page, {});
@@ -1022,7 +1102,7 @@ describe("advanced filter in the editor", () => {
           waitForQueue(page, { advanced: filter }),
           dialogButton(dialog, filterMessages.apply).click(),
         ]);
-        await expectShown(page, response, expectedFilterKeys(seed, filter));
+        await expectShown(page, response, expectedKeys(seed, filter));
         const sizes = asked
           .map((url) => url.searchParams.get("queueAdvanced"))
           .filter((raw): raw is string => Boolean(raw))
@@ -1057,7 +1137,7 @@ describe("advanced filter in the editor", () => {
         filteredUrl(project, file.sourcePath, { queueAdvanced: JSON.stringify(tagged) }),
         { waitUntil: "domcontentloaded" },
       );
-      await expectShown(page, await before, expectedFilterKeys(seed, tagged));
+      await expectShown(page, await before, expectedKeys(seed, tagged));
       await db.execute(
         sql`update project_translation_keys set tags = array_remove(tags, ${gone}) where project_id = ${project.projectId}`,
       );
