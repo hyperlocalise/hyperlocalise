@@ -66,6 +66,9 @@ type irisProviderOutput struct {
 	Bytes       []byte
 	Filename    string
 	ContentType string
+	// DurationSeconds is the output's length as the provider reported it,
+	// for billing. Zero when the provider reports none.
+	DurationSeconds float64
 	// Usage is what the gateway language-model calls behind this output used,
 	// so the job is billed on real tokens rather than a unit count.
 	Usage []irisTokenUsage

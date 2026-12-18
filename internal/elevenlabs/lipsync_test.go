@@ -1,6 +1,7 @@
 package elevenlabs
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -15,7 +16,7 @@ import (
 func TestCreateLipsyncPollsDownloadsAndDeletes(t *testing.T) {
 	var polls, deletes atomic.Int32
 	var server *httptest.Server
-	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/lipsync":
 			require.Equal(t, "test-key", r.Header.Get("xi-api-key"))
@@ -68,7 +69,7 @@ func TestCreateLipsyncPollsDownloadsAndDeletes(t *testing.T) {
 
 func TestCreateLipsyncWithoutAudioSendsVideoOnly(t *testing.T) {
 	var server *httptest.Server
-	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost:
 			require.NoError(t, r.ParseMultipartForm(1<<20))
@@ -115,6 +116,53 @@ func TestCreateLipsyncReportsFailureAndDeletes(t *testing.T) {
 	require.Equal(t, ErrorCodeValidation, typed.Code)
 	require.Equal(t, "The video has no audio track.", typed.Message)
 	require.Equal(t, int32(1), deletes.Load())
+}
+
+func TestCreateLipsyncDownloadsThroughCallerAndRefusesHTTP(t *testing.T) {
+	signed := ""
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost:
+			_, _ = w.Write([]byte(`{"lipsync_id":"ls_4","status":"preparing"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/lipsync/ls_4":
+			_, _ = w.Write([]byte(`{"lipsync_id":"ls_4","status":"completed","duration_s":3,"outputs":{"synced_video":"` + signed + `"}}`))
+		case r.Method == http.MethodDelete:
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			t.Fatalf("unexpected %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client, err := NewClientWithHTTPClient(Config{APIKey: "test-key", BaseURL: server.URL}, server.Client())
+	require.NoError(t, err)
+
+	var downloaded string
+	signed = "https://cdn.example.com/out.mp4?sig=1"
+	synced, err := client.CreateLipsync(t.Context(), LipsyncRequest{
+		Video:        []byte("v"),
+		PollInterval: time.Millisecond,
+		Download: func(_ context.Context, signedURL string) ([]byte, error) {
+			downloaded = signedURL
+			return []byte("from-caller"), nil
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, signed, downloaded)
+	require.Equal(t, []byte("from-caller"), synced.Bytes)
+	require.InDelta(t, 3.0, synced.DurationSeconds, 0)
+
+	signed = "http://cdn.example.com/out.mp4"
+	_, err = client.CreateLipsync(t.Context(), LipsyncRequest{
+		Video:        []byte("v"),
+		PollInterval: time.Millisecond,
+		Download: func(context.Context, string) ([]byte, error) {
+			t.Fatal("an http synced video URL must not be downloaded")
+			return nil, nil
+		},
+	})
+	typed, ok := AsError(err)
+	require.True(t, ok)
+	require.Equal(t, ErrorCodeInvalidResponse, typed.Code)
 }
 
 func TestCreateLipsyncRequiresVideo(t *testing.T) {

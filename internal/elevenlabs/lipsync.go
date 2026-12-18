@@ -22,9 +22,10 @@ const (
 	// lipsyncCleanupTimeout bounds the delete that follows a job, which runs
 	// even when the caller's context has ended.
 	lipsyncCleanupTimeout = 30 * time.Second
-	// maxLipsyncVideoBytes bounds the synced video read into memory. The
-	// source may be 3 GiB; the output keeps its resolution.
-	maxLipsyncVideoBytes = 4 << 30
+	// maxLipsyncVideoBytes bounds the synced video read into memory when the
+	// caller sets no Download. Callers with smaller inputs should set a
+	// Download with a tighter cap.
+	maxLipsyncVideoBytes = 1 << 30
 
 	lipsyncStatusCompleted = "completed"
 	lipsyncStatusFailed    = "failed"
@@ -44,6 +45,10 @@ type LipsyncRequest struct {
 	AudioContentType string
 	// PollInterval overrides how often the job's status is checked.
 	PollInterval time.Duration
+	// Download fetches the signed synced-video URL. Set it to apply the
+	// caller's own size cap and address checks. Without it the client
+	// downloads over https with its own HTTP client.
+	Download func(ctx context.Context, signedURL string) ([]byte, error)
 }
 
 // Lipsync is a finished lipsync: the synced video, in MP4.
@@ -99,7 +104,7 @@ func (c *Client) CreateLipsync(ctx context.Context, req LipsyncRequest) (Lipsync
 	if job.Outputs == nil || strings.TrimSpace(job.Outputs.SyncedVideo) == "" {
 		return Lipsync{}, newError(ErrorCodeInvalidResponse, "ElevenLabs returned no synced video", lipsyncPath, 0)
 	}
-	body, err := c.downloadSignedURL(ctx, job.Outputs.SyncedVideo)
+	body, err := c.downloadSyncedVideo(ctx, req, job.Outputs.SyncedVideo)
 	if err != nil {
 		return Lipsync{}, err
 	}
@@ -211,12 +216,23 @@ func parseLipsyncFailure(raw json.RawMessage) LipsyncFailure {
 	return failure
 }
 
-// downloadSignedURL fetches a synced video. The URL is signed, so the API
+// downloadSyncedVideo fetches a synced video through req.Download, or over
+// https with the client's own HTTP client. The URL is signed, so the API
 // key is not sent with it.
-func (c *Client) downloadSignedURL(ctx context.Context, signed string) ([]byte, error) {
+func (c *Client) downloadSyncedVideo(ctx context.Context, lipsync LipsyncRequest, signed string) ([]byte, error) {
 	parsed, err := url.Parse(strings.TrimSpace(signed))
-	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
+	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
 		return nil, newError(ErrorCodeInvalidResponse, "ElevenLabs returned an invalid synced video URL", lipsyncPath, 0)
+	}
+	if lipsync.Download != nil {
+		body, err := lipsync.Download(ctx, parsed.String())
+		if err != nil {
+			return nil, err
+		}
+		if len(body) == 0 {
+			return nil, newError(ErrorCodeInvalidResponse, "ElevenLabs returned an empty synced video", lipsyncPath, 0)
+		}
+		return body, nil
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {

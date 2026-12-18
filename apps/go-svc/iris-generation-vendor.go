@@ -64,7 +64,7 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 	switch req.Model.Provider {
 	case irisProviderElevenLabs:
 		if p.elevenlabs != nil {
-			return generateElevenLabs(ctx, p.elevenlabs, req)
+			return generateElevenLabs(ctx, p.elevenlabs, p.fetcher(), req)
 		}
 	case irisProviderFal:
 		if p.fal != nil {
@@ -101,7 +101,7 @@ func (p *irisCompositeProvider) fetcher() irisMediaFetcher {
 	return fetchHTTPS
 }
 
-func generateElevenLabs(ctx context.Context, client *elevenlabs.Client, req irisProviderRequest) ([]irisProviderOutput, error) {
+func generateElevenLabs(ctx context.Context, client *elevenlabs.Client, fetch irisMediaFetcher, req irisProviderRequest) ([]irisProviderOutput, error) {
 	var (
 		audio elevenlabs.Audio
 		err   error
@@ -114,7 +114,7 @@ func generateElevenLabs(ctx context.Context, client *elevenlabs.Client, req iris
 	case "elevenlabs-stem-separation":
 		return generateStems(ctx, client, req)
 	case "elevenlabs-lipsync":
-		return generateElevenLabsLipsync(ctx, client, req)
+		return generateElevenLabsLipsync(ctx, client, fetch, req)
 	case "elevenlabs-voice-design":
 		return generateVoiceDesign(ctx, client, req)
 	case "elevenlabs-scribe", "elevenlabs-forced-alignment":
@@ -391,13 +391,25 @@ func generateDub(ctx context.Context, client *elevenlabs.Client, req irisProvide
 }
 
 // generateElevenLabsLipsync re-times the lips in `video` to `audio`, or to
-// the video's own soundtrack when no audio is given.
-func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, req irisProviderRequest) ([]irisProviderOutput, error) {
+// the video's own soundtrack when no audio is given. The synced video is
+// downloaded through fetch, which caps its size and refuses non-public
+// addresses like every other Iris output download.
+func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, fetch irisMediaFetcher, req irisProviderRequest) ([]irisProviderOutput, error) {
 	video, ok := firstInput(req.Inputs, "video")
 	if !ok {
 		return nil, fmt.Errorf("video input is required")
 	}
-	lipsync := elevenlabs.LipsyncRequest{Video: video.Bytes, VideoContentType: video.ContentType}
+	if fetch == nil {
+		fetch = fetchHTTPS
+	}
+	lipsync := elevenlabs.LipsyncRequest{
+		Video:            video.Bytes,
+		VideoContentType: video.ContentType,
+		Download: func(ctx context.Context, signedURL string) ([]byte, error) {
+			body, _, err := fetch(ctx, signedURL)
+			return body, err
+		},
+	}
 	if audio, ok := firstInput(req.Inputs, "audio"); ok {
 		lipsync.Audio = audio.Bytes
 		lipsync.AudioContentType = audio.ContentType
@@ -407,9 +419,10 @@ func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, r
 		return nil, err
 	}
 	return []irisProviderOutput{{
-		Bytes:       synced.Bytes,
-		Filename:    "lipsync.mp4",
-		ContentType: synced.ContentType,
+		Bytes:           synced.Bytes,
+		Filename:        "lipsync.mp4",
+		ContentType:     synced.ContentType,
+		DurationSeconds: synced.DurationSeconds,
 	}}, nil
 }
 
