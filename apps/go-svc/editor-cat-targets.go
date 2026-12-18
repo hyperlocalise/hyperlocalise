@@ -121,7 +121,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
         ), cells as (
             select r.ordinal, l.locale, t.id::text, t.text, t.status::text,
                    coalesce(k.metadata->>'contentKind', 'text') as kind, null::text as stored_file_id,
-                   t.updated_at::text as revision, t.origin::text as origin,
+                   t.updated_at::text as revision, t.version, t.origin::text as origin,
                    coalesce(t.source_outdated, false) as source_outdated,
                    k.source_text, k.max_length, coalesce(f.source_path, r.path) as file_source_path,
                    f.message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+` as placeholder_patterns
@@ -135,7 +135,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             where r.kind='text' and (r.path='*' or f.source_path=r.path)
                 and ($7 = '' or f.branch_name = $7)
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false,
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, false,
                    ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
@@ -146,7 +146,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind not in ('text', 'video_file')
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::text, false,
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, false,
                    ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
@@ -156,7 +156,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             left join project_video_variants v on v.organization_id=$1 and v.project_id=$2
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind='video_file'
-        ) select ordinal, locale, id, text, status, kind, stored_file_id, revision, origin, source_outdated, source_text, max_length, file_source_path, message_format, placeholder_patterns from cells`,
+        ) select ordinal, locale, id, text, status, kind, stored_file_id, revision, version, origin, source_outdated, source_text, max_length, file_source_path, message_format, placeholder_patterns from cells`,
 		actor.organizationID, project.ID, ids, paths, kinds, body.TargetLocales, scopedBranch)
 	if err != nil {
 		return nil, err
@@ -167,18 +167,20 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 		var ordinal int
 		var locale, kind, sourceText, fileSourcePath string
 		var id, text, status, storedFileID, revision, origin, messageFormat *string
+		var version *int64
 		var maxLength *int
 		var placeholderPatterns []string
 		var sourceOutdated bool
 		if err := rows.Scan(
-			&ordinal, &locale, &id, &text, &status, &kind, &storedFileID, &revision, &origin, &sourceOutdated,
+			&ordinal, &locale, &id, &text, &status, &kind, &storedFileID, &revision, &version, &origin, &sourceOutdated,
 			&sourceText, &maxLength, &fileSourcePath, &messageFormat, &placeholderPatterns,
 		); err != nil {
 			return nil, err
 		}
 		var target *editorCatTranslation
 		if id != nil {
-			target = &editorCatTranslation{ExternalTranslationID: id, Revision: revision}
+			// Revision stays the row's update time here; Version is the base for the next write.
+			target = &editorCatTranslation{ExternalTranslationID: id, Revision: revision, Version: version}
 			if text != nil {
 				target.Text = *text
 			}

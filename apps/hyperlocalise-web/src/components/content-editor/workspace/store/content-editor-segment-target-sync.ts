@@ -234,6 +234,20 @@ export class ContentEditorSegmentTargetSync {
     this.markHydrated(segmentId);
   }
 
+  /**
+   * Drops a clean draft so the row shows the server's text again, for example after the
+   * server refused a save as stale. Unsaved edits are kept. Returns whether it dropped one.
+   */
+  releaseDraft(segmentId: string) {
+    const draft = this.stores.segments.drafts.get(segmentId);
+    if (!this.source || !draft || draft.isDirty) return false;
+    this.stores.segments.drafts.delete(segmentId);
+    this.committedTexts.delete(segmentId);
+    this.preSaveTexts.delete(segmentId);
+    this.sourceVersions.set(segmentId, (this.sourceVersions.get(segmentId) ?? 0) + 1);
+    return true;
+  }
+
   /** Seeds a draft from the lazy source before the first edit, so it starts from the server text. */
   ensureDraftForEdit(segmentId: string) {
     if (!this.source || this.stores.segments.drafts.has(segmentId)) {

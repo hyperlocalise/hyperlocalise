@@ -225,7 +225,7 @@ func (m harmoniaMutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniag
 	r := new(http.Request).WithContext(ctx)
 	switch intent := mutation.Intent.(type) {
 	case *pb.Mutation_SaveTranslation:
-		_, _, err = api.applyTranslation(r, actor, project, editorCatTranslationInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Text: intent.SaveTranslation.Text, baseVersion: &mutation.BaseVersion})
+		_, _, err = api.applyTranslation(r, actor, project, editorCatTranslationInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Text: intent.SaveTranslation.Text, BaseVersion: &mutation.BaseVersion})
 		var cat *editorCatError
 		if errors.As(err, &cat) && cat.code == "stale_base" {
 			conflict := &staleTranslation{}

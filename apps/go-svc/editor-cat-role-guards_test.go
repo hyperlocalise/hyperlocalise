@@ -208,6 +208,37 @@ func TestEditorCatRefusesMustFixFailures(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
 
+func TestEditorCatRefusesToApproveEmptyText(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+	body := func(text string) string {
+		return `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"` + text + `","approve":true}`
+	}
+
+	for _, text := range []string{"", "   "} {
+		rec := editorCatRequestScope(api, scope, http.MethodPost, path, body(text))
+		require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "cat_translation_empty")
+	}
+	var count int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, keyID).Scan(&count))
+	require.Zero(t, count, "nothing is written for a refused approval")
+
+	// An empty translation saved earlier cannot be approved through the status route either.
+	mustEditorCatTranslation(t, scope, keyID, "fr", "", "draft")
+	rec := editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	var status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&status))
+	require.Equal(t, "draft", status)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, body("Bonjour"))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestEditorCatTranslatorCannotReplaceApprovedTranslation(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")

@@ -29,6 +29,8 @@ import {
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 
 const {
   contentEditorTranslationsPostMock,
@@ -111,7 +113,14 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("./use-content-editor-segment-target", () => ({
+const toastWarningMock = vi.hoisted(() => vi.fn());
+vi.mock("sonner", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("sonner")>();
+  return { ...actual, toast: Object.assign(actual.toast, { warning: toastWarningMock }) };
+});
+
+vi.mock("./use-content-editor-segment-target", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-content-editor-segment-target")>()),
   useInvalidateCatSegmentTarget: () => invalidateSegmentTargetMock,
   useSyncCatSegmentTargetAfterSave: () => syncSegmentTargetAfterSaveMock,
 }));
@@ -122,6 +131,7 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
 }));
 
 import { useContentEditorMutations } from "./use-content-editor-mutations";
+import { projectFileCatSegmentTargetQueryKey } from "./use-content-editor-segment-target";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
 import type { ContentEditorRowMutation } from "./queue-sync/content-editor-row-mutation";
 
@@ -354,6 +364,64 @@ describe("useContentEditorMutations", () => {
       }),
     );
     expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the version of the translation the editor loaded, and refreshes it when stale", async () => {
+    const queryClient = new QueryClient();
+    const targetKey = projectFileCatSegmentTargetQueryKey({
+      ...contentEditorApiTestContext,
+      externalStringId: "segment-1",
+    });
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Bonjour", version: 3 }));
+    const saveTranslation = vi
+      .fn()
+      .mockResolvedValueOnce({ translation: createCatTranslation({ version: 4 }) })
+      .mockRejectedValueOnce(
+        new GoSvcClientError({ code: "stale_base", message: "Translation changed", status: 409 }),
+      );
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      goSvcClient,
+      queryClient,
+    );
+
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-1",
+        text: "Salut",
+        approve: true,
+      });
+    });
+    expect(saveTranslation).toHaveBeenLastCalledWith(
+      "acme",
+      "project_1",
+      expect.objectContaining({ text: "Salut", baseVersion: 3 }),
+      {},
+    );
+
+    // The save's answer becomes the new base (the real sync writes it to the cache), and a
+    // refusal shows the other person's text.
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Salut", version: 4 }));
+    await act(async () => {
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" }),
+      ).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(saveTranslation).toHaveBeenLastCalledWith(
+      "acme",
+      "project_1",
+      expect.objectContaining({ text: "Coucou", baseVersion: 4 }),
+      {},
+    );
+    expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+    );
+    expect(toastWarningMock).toHaveBeenCalledTimes(1);
+    expect(toastWarningMock).toHaveBeenCalledWith(
+      expect.stringContaining("Someone changed this translation after you opened it."),
+      expect.objectContaining({ id: expect.any(String) }),
+    );
   });
 
   it("sends the open version branch on native translation saves", async () => {

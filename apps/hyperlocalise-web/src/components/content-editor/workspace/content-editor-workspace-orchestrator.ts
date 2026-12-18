@@ -875,6 +875,11 @@ export class ContentEditorWorkspaceOrchestrator {
     this.intelligenceState.clearAgentContexts();
   }
 
+  /** Shows the server's text in a clean row again; see `ContentEditorSegmentTargetSync.releaseDraft`. */
+  releaseDraft(segmentId: string) {
+    return this.targets.releaseDraft(segmentId);
+  }
+
   addSaveFailureCheck(segmentId: string, message: string, label: string) {
     const saveFailureCheck: ContentEditorFormatCheck = {
       id: `save-failed-${segmentId}`,

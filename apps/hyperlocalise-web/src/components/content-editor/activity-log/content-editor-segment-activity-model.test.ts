@@ -58,6 +58,16 @@ describe("classifySegmentActivity", () => {
       ),
     ).toBe("approval");
     expect(
+      classifySegmentActivity(
+        entry("4b", "string_segment_translation_updated", "2026-12-01", { nextStatus: "approved" }),
+      ),
+    ).toBe("approval");
+    expect(
+      classifySegmentActivity(
+        entry("4c", "string_segment_status_changed", "2026-12-01", { nextStatus: "approved" }),
+      ),
+    ).toBe("approval");
+    expect(
       classifySegmentActivity(entry("5", "string_segment_translation_updated", "2026-12-01")),
     ).toBe("edit");
     expect(classifySegmentActivity(entry("6", "string_segment_commented", "2026-12-01"))).toBe(

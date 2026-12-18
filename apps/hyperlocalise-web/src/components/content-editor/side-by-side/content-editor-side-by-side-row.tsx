@@ -62,6 +62,7 @@ import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
 } from "@/components/content-editor/editor/content-editor-editor-video-sections";
+import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorImagePreview } from "@/components/content-editor/editor/content-editor-image-preview";
 import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
@@ -523,8 +524,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (event) => {
       const activeElement = document.activeElement;
       if (
-        activeElement instanceof HTMLElement &&
-        (activeElement.dataset.contentEditorCommentInput === "true" ||
+        isCommentInputFocused() ||
+        (activeElement instanceof HTMLElement &&
           activeElement.hasAttribute(CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE))
       ) {
         return;
