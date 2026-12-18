@@ -89,7 +89,7 @@ describe("project access", () => {
   useE2eBrowser();
 
   it(
-    "opens a project shared for French to French only, and closes it when the share is revoked",
+    "opens a project shared for French to French only, in the app and the public API, and closes it when the share is revoked",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -126,6 +126,33 @@ describe("project access", () => {
       expect(await readPersonalGrants(project.organizationId, userId)).toEqual({
         [project.projectId]: ["fr-FR"],
       });
+
+      // The public API honours the share too, with the translator's own key: the project and
+      // its French open, and German stays closed.
+      const { secret } = await createApiKey(page, translator);
+      const apiProjectPath = `/v1/projects/${project.projectId}`;
+      const { projects: sharedProjects } = await publicApiJson<{ projects: Array<{ id: string }> }>(
+        secret,
+        "/v1/projects",
+      );
+      expect(sharedProjects.map(({ id }) => id)).toContain(project.projectId);
+      const { locales } = await publicApiJson<{ locales: Array<{ locale: string }> }>(
+        secret,
+        `${apiProjectPath}/locales`,
+      );
+      expect(locales.map(({ locale }) => locale)).toEqual(["fr-FR"]);
+      const apiTranslationPath = (locale: string) =>
+        `${apiProjectPath}/strings/${file.keyIds["home.title"]}/translations/${locale}`;
+      const putApiTranslation = (locale: string, text: string) =>
+        publicApiRequest(secret, apiTranslationPath(locale), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, status: "draft" }),
+        });
+      expect((await putApiTranslation("fr-FR", "Bienvenue")).status).toBe(200);
+      const germanByApi = await putApiTranslation("de-DE", "Willkommen");
+      expect(germanByApi.status).toBe(403);
+      expect(await germanByApi.json()).toMatchObject({ error: "locale_forbidden" });
 
       // The editor opens the project in French and shows its string.
       const editor = await openContentEditorWithAuth(page, project, file.sourcePath);
@@ -170,6 +197,10 @@ describe("project access", () => {
       });
       expect(REFUSED_STATUSES).toContain(
         (await orgRequest(before, admin.organizationSlug, "GET", projectPath)).status,
+      );
+      expect((await publicApiRequest(secret, apiProjectPath)).status).toBe(404);
+      expect(REFUSED_STATUSES).toContain(
+        (await putApiTranslation("fr-FR", "Plus maintenant")).status,
       );
     },
     TEST_TIMEOUT_MS,

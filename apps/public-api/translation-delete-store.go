@@ -13,7 +13,10 @@ import (
 // protected branch refuses the delete, and an approved translation needs translations:approve,
 // as editing it does.
 func (s *postgresStore) deleteTranslation(ctx context.Context, actor principal, projectID, stringID, locale string) error {
-	return s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	return s.withSharedNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+		if !scope.allows(projectGrantEdit, locale) {
+			return errLocaleForbidden
+		}
 		if _, err := lockString(ctx, tx, actor, scope, stringID); err != nil {
 			return err
 		}
@@ -33,7 +36,7 @@ func (s *postgresStore) deleteTranslation(ctx context.Context, actor principal, 
 		if err != nil {
 			return fmt.Errorf("lock translation: %w", err)
 		}
-		if status == "approved" && !contains(actor.Permissions, "translations:approve") {
+		if status == "approved" && (!contains(actor.Permissions, "translations:approve") || !scope.allows(projectGrantApprove, locale)) {
 			return errApprovalForbidden
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM project_translations WHERE id = $1`, translationID); err != nil {

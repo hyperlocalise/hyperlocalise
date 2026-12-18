@@ -257,7 +257,9 @@ const projectTeamMemberPredicate = `EXISTS (
 		AND (t.id = p.team_id OR (p.team_id IS NULL AND t.slug = 'default'))
 )`
 
-// accessibleProjectPredicate expects a `p` projects alias, $1 organization and $2 user.
+// accessibleProjectPredicate is full access to a project: org-wide, or through the owning team.
+// It expects a `p` projects alias, $1 organization and $2 user. readableProjectPredicate also
+// counts a project access grant (project-grants.go).
 func accessibleProjectPredicate(actor principal) string {
 	return `
 	p.organization_id = $1
@@ -278,14 +280,14 @@ const projectColumns = `
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM projects p WHERE `+accessibleProjectPredicate(actor),
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM projects p WHERE `+readableProjectPredicate(actor),
 		actor.OrganizationID, actor.UserID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count projects: %w", err)
 	}
 
 	rows, err := s.pool.Query(ctx, `SELECT `+projectColumns+`
 		FROM projects p
-		WHERE `+accessibleProjectPredicate(actor)+`
+		WHERE `+readableProjectPredicate(actor)+`
 		ORDER BY p.created_at DESC, p.id ASC
 		LIMIT $3 OFFSET $4`, actor.OrganizationID, actor.UserID, limit, offset)
 	if err != nil {
@@ -310,7 +312,7 @@ func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit
 func (s *postgresStore) getProject(ctx context.Context, actor principal, projectID string) (project, error) {
 	row := s.pool.QueryRow(ctx, `SELECT `+projectColumns+`
 		FROM projects p
-		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
+		WHERE `+readableProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID)
 	item, err := scanProject(row)
 	if errors.Is(err, pgx.ErrNoRows) {

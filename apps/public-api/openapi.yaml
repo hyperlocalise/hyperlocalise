@@ -5841,7 +5841,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
-      description: The token lacks the required scope or workspace access.
+      description: The token lacks the required scope or workspace access, or the project is shared with its person for other languages (`locale_forbidden`).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
