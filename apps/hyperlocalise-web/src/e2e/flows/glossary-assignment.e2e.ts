@@ -99,7 +99,10 @@ async function seedAttachedGlossary(world: World, projects: NativeProjectFixture
     sourceLocale: SOURCE_LOCALE,
     localeCoverage: [TARGET_LOCALE],
     concepts: {
-      [world.term.source]: { [SOURCE_LOCALE]: world.term.source, [TARGET_LOCALE]: world.term.target },
+      [world.term.source]: {
+        [SOURCE_LOCALE]: world.term.source,
+        [TARGET_LOCALE]: world.term.target,
+      },
     },
   });
   for (const project of projects) {
@@ -131,11 +134,7 @@ function guidanceFor(auth: GoSvcAuth, world: World, project: NativeProjectFixtur
 }
 
 /** Runs the same string through every project and checks which ones get the glossary's term. */
-async function expectTermOnlyIn(
-  auth: GoSvcAuth,
-  world: World,
-  receiving: NativeProjectFixture[],
-) {
+async function expectTermOnlyIn(auth: GoSvcAuth, world: World, receiving: NativeProjectFixture[]) {
   for (const project of [world.projectA, world.projectB]) {
     const guidance = await guidanceFor(auth, world, project);
     if (receiving.includes(project)) {
@@ -153,7 +152,12 @@ function usedInChip(page: Page, project: NativeProjectFixture) {
 }
 
 /** Reloads the glossary's page and checks its Used in row lists exactly these projects. */
-async function expectUsedIn(page: Page, world: World, glossaryId: string, used: NativeProjectFixture[]) {
+async function expectUsedIn(
+  page: Page,
+  world: World,
+  glossaryId: string,
+  used: NativeProjectFixture[],
+) {
   await openPage(page, glossaryPath(world, glossaryId), "page-glossary");
   if (used.length === 0) {
     await page
@@ -211,7 +215,10 @@ async function removeInApp(page: Page, project: NativeProjectFixture) {
 }
 
 async function expectToast(page: Page, text: string) {
-  await page.getByText(text, { exact: true }).first().waitFor({ state: "visible", timeout: 30_000 });
+  await page
+    .getByText(text, { exact: true })
+    .first()
+    .waitFor({ state: "visible", timeout: 30_000 });
 }
 
 /** Opens the Assign project menu and returns the names of the projects it offers. */
@@ -242,7 +249,9 @@ describe("glossary assignment to projects", () => {
       await openPage(page, organizationPath(world.slug, "/glossaries"), "page-glossaries");
       const dialog = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) }).first(),
+        page
+          .getByRole("button", { name: uiText(glossariesPageViewMessages.createGlossary) })
+          .first(),
         uiText(glossariesPageViewMessages.createDialogTitle),
       );
       await dialog

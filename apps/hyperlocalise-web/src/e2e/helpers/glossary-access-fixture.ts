@@ -154,7 +154,9 @@ export async function findGlossaryByName(organizationId: string, name: string) {
   const [glossary] = await db
     .select({ id: schema.glossaries.id, name: schema.glossaries.name })
     .from(schema.glossaries)
-    .where(and(eq(schema.glossaries.organizationId, organizationId), eq(schema.glossaries.name, name)));
+    .where(
+      and(eq(schema.glossaries.organizationId, organizationId), eq(schema.glossaries.name, name)),
+    );
   return glossary;
 }
 

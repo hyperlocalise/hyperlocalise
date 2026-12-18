@@ -448,7 +448,10 @@ describe("glossary write permissions and protected downloads", () => {
       await vi.waitFor(
         async () =>
           expect(await readGlossary(world.glossary.id)).toEqual({
-            [world.secrets.source]: { "en-US": world.secrets.source, "fr-FR": world.secrets.updated },
+            [world.secrets.source]: {
+              "en-US": world.secrets.source,
+              "fr-FR": world.secrets.updated,
+            },
           }),
         STORED,
       );
@@ -657,8 +660,10 @@ describe("glossary write permissions and protected downloads", () => {
       const hidden = glossarySecrets(world);
       const before = await snapshot(world);
 
-      const auth = await captureGoSvcAuth(page, new RegExp(`^/v1/orgs/${ownSlug}/glossaries$`), () =>
-        openPage(page, organizationPath(ownSlug, "/glossaries"), "page-glossaries"),
+      const auth = await captureGoSvcAuth(
+        page,
+        new RegExp(`^/v1/orgs/${ownSlug}/glossaries$`),
+        () => openPage(page, organizationPath(ownSlug, "/glossaries"), "page-glossaries"),
       );
 
       // Links opened in the outsider's own workspace.
@@ -784,8 +789,7 @@ describe("glossary write permissions and protected downloads", () => {
       for (const [auth, glossaryId, importId] of pairs) {
         const exportId =
           importId === world.otherRuns.importId ? world.otherRuns.exportId : world.runs.exportId;
-        const hidden =
-          importId === world.otherRuns.importId ? otherHidden : glossarySecrets(world);
+        const hidden = importId === world.otherRuns.importId ? otherHidden : glossarySecrets(world);
         const url = (...segments: string[]) =>
           goSvcOrgUrl(auth, world.slug, "glossaries", glossaryId, ...segments);
         await expectStatus(

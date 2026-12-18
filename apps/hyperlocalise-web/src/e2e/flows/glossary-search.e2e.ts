@@ -122,7 +122,9 @@ async function openSearchFixture(page: Page) {
     localeCoverage: [FRENCH, GERMAN],
   });
   const seeded = await seedConcepts(glossary.id, CONCEPTS);
-  const termById = new Map(Object.values(seeded).map((concept) => [concept.id, concept.primaryTerm]));
+  const termById = new Map(
+    Object.values(seeded).map((concept) => [concept.id, concept.primaryTerm]),
+  );
   // The table's order, read the way go-svc sorts.
   const orderedIds = await conceptIdsInTableOrder(glossary.id);
   const ordered = orderedIds.map((id) => termById.get(id)!);
@@ -205,7 +207,9 @@ describe("glossary search, filters and pagination", () => {
       await chooseStatusChip(page, "forbidden");
       await expectOnlyResults(page, inOrder(fixture, ["signin", "signout", "signup"]));
 
-      await applyFilters(page, [{ label: messages.filterPartOfSpeechLabel, option: enumLabel("verb") }]);
+      await applyFilters(page, [
+        { label: messages.filterPartOfSpeechLabel, option: enumLabel("verb") },
+      ]);
       // Forbidden and a verb in the same term, and matching the search: not "webhook".
       await expectOnlyResults(page, inOrder(fixture, ["signin", "signup"]));
       await filtersButton(page)

@@ -275,9 +275,7 @@ describe("glossary term review and usage status", () => {
       await expectPanelStatus(page, "preferred");
       await openGlossary(page, fixture);
       await vi.waitFor(async () => {
-        expect(await conceptRow(page, CHECKOUT).locator(`[title="${draftTitle}"]`).count()).toBe(
-          0,
-        );
+        expect(await conceptRow(page, CHECKOUT).locator(`[title="${draftTitle}"]`).count()).toBe(0);
       }, SETTLED);
       await conceptRow(page, CHECKOUT)
         .getByText(uiText(tableMessages.reviewApproved), { exact: true })
@@ -354,7 +352,9 @@ describe("glossary term review and usage status", () => {
 
       await openConcept(page, fixture);
       await reviewTo(page, uiText(messages.keepAsDraft), "draft");
-      await page.getByRole("button", { name: uiText(messages.cancelTermAction), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(messages.cancelTermAction), exact: true })
+        .click();
       const leaveGuard = page.getByRole("alertdialog", {
         name: uiText(unsavedChangesLeaveGuardMessages.title),
       });
