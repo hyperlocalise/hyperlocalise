@@ -30,13 +30,13 @@ A build from nothing takes 12 minutes or more. Later builds can reuse Docker's b
 
 Two Docker settings decide whether that works:
 
-- **Build cache size.** Docker deletes build cache above a size limit. The default can be as low as 10% of the disk, and the e2e images need more than that, so building the Go images can delete the cache of `web`. When every build takes the full time, even with no changes, raise the limit. In OrbStack and Docker Desktop, set it in the Docker Engine settings (`daemon.json`), and leave enough free disk space for it:
+- **Build cache size.** Docker deletes build cache above a size limit. The default can be as low as 10% of the disk, and the e2e images need more than that, so building the Go images can delete the cache of `web`. When every build takes the full time, even with no changes, raise the limit. Set it in Docker's engine configuration, leave enough free disk space for it, and restart Docker. OrbStack reads `~/.orbstack/config/docker.json`, and `orb restart docker` restarts it. Docker Desktop has it under **Settings → Docker Engine**:
 
   ```json
-  { "builder": { "gc": { "enabled": true, "defaultKeepStorage": "40GB" } } }
+  { "builder": { "gc": { "enabled": true, "policy": [{ "reservedSpace": "40GB", "all": true }] } } }
   ```
 
-  `docker buildx inspect` shows the limit under `GC Policy`, and `docker buildx du` shows how much cache Docker keeps.
+  OrbStack ignores the shorter `defaultKeepStorage` setting. `docker buildx inspect` shows the limit under `GC Policy`, and `docker buildx du` shows how much cache Docker keeps.
 - **Memory.** The `web` build lets Node.js use up to 8 GB. Give Docker at least 12 GB (OrbStack: **Settings → System → Memory limit**), or the build slows down as it swaps.
 
 ## Start the stack
