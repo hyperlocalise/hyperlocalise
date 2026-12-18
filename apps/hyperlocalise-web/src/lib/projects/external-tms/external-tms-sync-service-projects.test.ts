@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@/lib/job-change-events/job-writes", () => import("@/test/mocks/job-writes-passthrough"));
 
-const { notInArrayMock, updateMock, updateReturningMock } = vi.hoisted(() => {
+const { notInArrayMock, updateMock, updateReturningMock, updateWhereMock } = vi.hoisted(() => {
   const notInArrayMock = vi.fn((field: string, values: unknown[]) => ["notInArray", field, values]);
   const updateReturningMock = vi.fn(
     async (): Promise<Array<{ id: string; externalProviderKind?: "crowdin" }>> => [
@@ -30,8 +30,13 @@ const { notInArrayMock, updateMock, updateReturningMock } = vi.hoisted(() => {
     notInArrayMock,
     updateMock,
     updateReturningMock,
+    updateWhereMock,
   };
 });
+
+function updateWhereArgs() {
+  return (updateWhereMock.mock.calls.at(-1) as unknown[] | undefined)?.[0];
+}
 
 vi.mock("drizzle-orm", () => ({
   and: vi.fn((...conditions: unknown[]) => ["and", conditions]),
@@ -158,6 +163,43 @@ describe("deactivateAllProjectsForCredential", () => {
     expect(removeAllJobsSpy).toHaveBeenCalledWith({
       organizationId: "org_1",
       projectId: "ext:crowdin:1",
+      providerKind: "crowdin",
+    });
+  });
+});
+
+describe("deactivateAllProjectsForProvider", () => {
+  const removeAllJobsSpy = vi.spyOn(externalTmsSyncService, "removeAllJobsForProject");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    removeAllJobsSpy.mockResolvedValue(0);
+  });
+
+  it("deactivates every active project of the provider, with or without a credential", async () => {
+    updateReturningMock.mockResolvedValue([{ id: "ext:crowdin:1" }, { id: "ext:crowdin:2" }]);
+
+    await expect(
+      externalTmsSyncService.deactivateAllProjectsForProvider({
+        organizationId: "org_1",
+        providerKind: "crowdin",
+      }),
+    ).resolves.toBe(2);
+
+    const where = updateWhereArgs();
+    expect(where).toEqual([
+      "and",
+      [
+        ["eq", "projects.organizationId", "org_1"],
+        ["eq", "projects.source", "external_tms"],
+        ["eq", "projects.externalProviderKind", "crowdin"],
+        ["eq", "projects.isActive", true],
+      ],
+    ]);
+    expect(removeAllJobsSpy).toHaveBeenCalledTimes(2);
+    expect(removeAllJobsSpy).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      projectId: "ext:crowdin:2",
       providerKind: "crowdin",
     });
   });

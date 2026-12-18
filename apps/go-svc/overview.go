@@ -15,7 +15,7 @@ const (
 	overviewRequestTimeout     = 30 * time.Second
 	overviewLookbackDays       = 7
 	overviewActivityLimit      = 4
-	overviewProjectLimit       = 2
+	overviewProjectLimit       = 3
 	overviewBoardLimit         = 3
 	overviewAutomationLimit    = 3
 	overviewRecentJobsLimit    = 8

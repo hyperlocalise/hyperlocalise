@@ -230,7 +230,11 @@ describe("overview snapshot helpers", () => {
       ],
     });
 
-    expect(merged.map((project) => project.id)).toEqual(["ext:crowdin:100", "ext:crowdin:200"]);
+    expect(merged.map((project) => project.id)).toEqual([
+      "ext:crowdin:100",
+      "ext:crowdin:200",
+      "project_native",
+    ]);
     expect(merged[0]).toMatchObject({
       name: "Live docs",
       domain: "docs.example",
@@ -282,6 +286,7 @@ describe("overview snapshot helpers", () => {
     expect(merged.map((project) => project.id)).toEqual([
       "ext:crowdin:oldest",
       "ext:crowdin:older",
+      "ext:crowdin:newest",
     ]);
     expect(merged[0]).toMatchObject({
       name: "Live oldest",

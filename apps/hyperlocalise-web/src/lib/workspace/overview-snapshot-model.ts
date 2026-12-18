@@ -15,7 +15,7 @@ import { parseProjectIcon, type ProjectIcon } from "@/lib/projects/project-icon"
 
 export const OVERVIEW_LOOKBACK_DAYS = 7;
 export const OVERVIEW_ACTIVITY_LIMIT = 4;
-export const OVERVIEW_PROJECT_LIMIT = 2;
+export const OVERVIEW_PROJECT_LIMIT = 3;
 export const OVERVIEW_BOARD_LIMIT = 3;
 export const OVERVIEW_AUTOMATION_LIMIT = 3;
 

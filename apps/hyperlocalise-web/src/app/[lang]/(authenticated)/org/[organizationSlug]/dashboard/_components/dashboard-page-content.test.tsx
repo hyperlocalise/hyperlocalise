@@ -147,7 +147,7 @@ describe("DashboardPageContent", () => {
     await waitFor(() => {
       expect(latestViewProps?.overview.metrics.jobs.count).toBe(48);
       expect(latestViewProps?.overview.activity).toHaveLength(4);
-      expect(latestViewProps?.overview.projects).toHaveLength(2);
+      expect(latestViewProps?.overview.projects).toHaveLength(3);
       expect(latestViewProps?.overview.board).toHaveLength(3);
       expect(latestViewProps?.overview.automations).toHaveLength(3);
     });
@@ -169,6 +169,7 @@ describe("DashboardPageContent", () => {
       data: [
         { id: "ext:crowdin:oldest", name: "Oldest" },
         { id: "ext:crowdin:older", name: "Older" },
+        { id: "ext:crowdin:newer", name: "Newer" },
         { id: "ext:crowdin:newest", name: "Newest" },
       ],
       isLoading: false,
@@ -180,7 +181,7 @@ describe("DashboardPageContent", () => {
 
     await waitFor(() => {
       expect(apiMocks.projects).toHaveBeenCalledWith("acme", {
-        query: { id: ["ext:crowdin:oldest", "ext:crowdin:older"] },
+        query: { id: ["ext:crowdin:oldest", "ext:crowdin:older", "ext:crowdin:newer"] },
       });
     });
   });
