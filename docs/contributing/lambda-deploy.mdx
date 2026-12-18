@@ -21,7 +21,7 @@ Current workers:
 
 Concurrency groups append `${{ github.ref }}` (for example `refs/heads/prod`). Every deploy job uses the same AWS role session name: `github-actions-lambda-deploy`.
 
-Infrastructure provisioning (queues, IAM, SSM parameter names) lives in the infra repository. See [Activity-log SQS and Go Lambda infrastructure](../adr/2026-09-25-activity-log-sqs-lambda-infrastructure.md).
+Infrastructure provisioning (queues, IAM, SSM parameter names) lives in the infra repository. See [Activity-log SQS and Go Lambda infrastructure](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-09-25-activity-log-sqs-lambda-infrastructure.md).
 
 ### guideline-ingest
 
@@ -53,7 +53,7 @@ Push deploys also run `ensure-deploy-main-tip` after checkout. It skips the job 
 - Do add a dedicated `concurrency` block on each deploy job when you add a new worker.
 - Do not make deploy jobs conditional on changed paths.
 
-Decision record: [Lambda deploy job-level concurrency](../adr/2026-10-07-lambda-deploy-job-concurrency.md).
+Decision record: [Lambda deploy job-level concurrency](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-10-07-lambda-deploy-job-concurrency.md).
 
 ## Adding a new worker
 

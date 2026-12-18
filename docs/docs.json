@@ -34,6 +34,10 @@
       {
         "label": "CLI",
         "href": "/cli"
+      },
+      {
+        "label": "Skills",
+        "href": "/skills"
       }
     ],
     "primary": {
@@ -113,7 +117,7 @@
     }
   },
   "search": {
-    "prompt": "Search Platform, Desktop app, CLI, and API docs"
+    "prompt": "Search Platform, Desktop app, API, CLI, and Skills docs"
   },
   "api": {
     "playground": {
@@ -453,6 +457,26 @@
                   "slug": "operationId",
                   "overlays": ["overlays/public-api.yaml"]
                 }
+              }
+            ]
+          },
+          {
+            "product": "Skills",
+            "description": "Internationalisation and localisation skills for coding agents.",
+            "icon": "wand-magic-sparkles",
+            "groups": [
+              {
+                "group": "Agent skills",
+                "pages": [
+                  "skills/index",
+                  "skills/i18n-engineer",
+                  "skills/audit-i18n",
+                  "skills/review-i18n",
+                  "skills/break-localisation",
+                  "skills/add-context",
+                  "skills/improve-i18n",
+                  "skills/hyperlocalise"
+                ]
               }
             ]
           },

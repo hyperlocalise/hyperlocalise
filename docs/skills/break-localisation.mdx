@@ -1,0 +1,37 @@
+---
+title: "Stress-test a translated interface"
+sidebarTitle: "break-localisation"
+description: "Use break-localisation to reproduce clipped labels, broken right-to-left layouts and other locale-specific UI failures."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill break-localisation
+```
+
+## When to use it
+
+Use this skill when you can open a screen in a local app, preview or simulator. Give the agent the route, the state to reach and the device size. It can use temporary pseudo-localised text if translations are still in progress.
+
+## Example — test a narrow checkout screen
+
+Start with the same cart at a width of 320 pixels. Change one condition at a time.
+
+| Probe | What to look for |
+| --- | --- |
+| Expand “Pay now” to `[Páý ñøŵ~~~~~~]` | Can you see the closing bracket and still reach the button? |
+| Use Arabic with invoice ID `INV-204` | Do the digits stay in order? Does the back arrow follow the reading direction? |
+| Enter `Nguyễn Thị Thuỷ` and increase text size | Are the marks above and below the letters visible? |
+
+An example report might say “At 320 px, the expanded payment label loses its last four characters. The button has a fixed width. Let it grow and retest with the same cart.”
+
+The agent records the baseline and reproduction steps, with screenshots when available. If it can't run the app, you get a manual test plan. Pseudo-localisation helps test layout but cannot establish translation quality.
+
+## Prompts to try
+
+```text
+Use break-localisation to test the checkout preview at 320 px. Expand short labels and capture any clipping. Stop before payment.
+```
+
+```text
+Use break-localisation to check the invoice screen in Arabic with mixed-direction IDs. Keep production catalogues unchanged.
+```

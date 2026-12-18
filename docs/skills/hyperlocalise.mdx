@@ -1,0 +1,43 @@
+---
+title: "Work with Hyperlocalise CLI"
+sidebarTitle: "hyperlocalise"
+description: "Use the hyperlocalise skill to configure the CLI, check translation files and preview generation or sync."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill hyperlocalise
+```
+
+## When to use it
+
+Use this skill when you want your agent to guide or run [Hyperlocalise CLI](/cli) commands. [Install the CLI](/cli/getting-started/install) separately to run them. The agent checks your installed version, project scripts and configuration before choosing commands.
+
+## Example — check a translation before committing
+
+You can validate a single message locally without a Hyperlocalise account. Try a translation that drops the customer's name.
+
+```bash
+hyperlocalise validate --source-text 'Hello {name}' --target-text 'Hola' --target-locale es-ES
+```
+
+The default placeholder check flags the missing `{name}`. Restore the argument and run the check again.
+
+```bash
+hyperlocalise validate --source-text 'Hello {name}' --target-text 'Hola {name}' --target-locale es-ES
+```
+
+For a configured project, use [check](/cli/commands/check) to inspect whole catalogues.
+
+## Preview a sync
+
+Ask the agent to identify your backend before running [sync push](/cli/commands/sync-push) or [sync pull](/cli/commands/sync-pull). Hyperlocalise Platform previews run offline. A TMS adapter can read remote entries during a preview and needs credentials. Translation generation can also require provider access.
+
+## Prompts to try
+
+```text
+Use hyperlocalise to check my staged catalogue changes. Explain which files the diff check skips.
+```
+
+```text
+Use hyperlocalise to inspect our i18n.yml and show which source files a push would upload. Stay offline and leave files unchanged.
+```
