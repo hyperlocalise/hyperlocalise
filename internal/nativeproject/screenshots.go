@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ScreenshotObject is a visual-context object (a screenshot image or a capture revision's
-// bytes) in object storage that nothing points at any more. The caller deletes it after the transaction commits.
+// ScreenshotObject is a visual-context object (a screenshot image, a capture revision's
+// bytes or its sanitized preview) in object storage that nothing points at any more. The caller deletes it after the transaction commits.
 type ScreenshotObject struct {
 	Location string
 	Key      string
@@ -212,17 +212,29 @@ func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]Screen
 		delete from project_visual_context_asset_revisions v
 		using project_visual_context_captures c
 		where v.capture_id = c.id and c.branch_id = $1
-		returning v.object_location, v.object_key`, branchID)
+		returning v.object_location, v.object_key, v.preview_object_key`, branchID)
 	if err != nil {
 		return nil, fmt.Errorf("delete branch capture revisions: %w", err)
 	}
-	removed, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ScreenshotObject, error) {
-		var object ScreenshotObject
-		err := row.Scan(&object.Location, &object.Key)
-		return object, err
+	// An HTML revision also has its sanitized preview next to the upload.
+	objects, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) ([]ScreenshotObject, error) {
+		var location, key string
+		var previewKey *string
+		if err := row.Scan(&location, &key, &previewKey); err != nil {
+			return nil, err
+		}
+		found := []ScreenshotObject{{Location: location, Key: key}}
+		if previewKey != nil {
+			found = append(found, ScreenshotObject{Location: location, Key: *previewKey})
+		}
+		return found, nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("scan branch capture revisions: %w", err)
+	}
+	var removed []ScreenshotObject
+	for _, found := range objects {
+		removed = append(removed, found...)
 	}
 	if _, err := db.Exec(ctx, `delete from project_visual_context_captures where branch_id = $1`, branchID); err != nil {
 		return nil, fmt.Errorf("delete branch captures: %w", err)

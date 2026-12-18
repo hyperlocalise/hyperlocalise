@@ -17,6 +17,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -375,6 +376,16 @@ export const projectVisualContextAssetRevisions = pgTable(
     ),
     /** Video length. Null for images and HTML. */
     durationMs: integer("duration_ms"),
+    /**
+     * HTML bundles: the digest of the validated content (`sha256:<hex>`), without capture
+     * timestamps, so clients can skip uploading an unchanged capture. Set when the
+     * revision is ready.
+     */
+    contentDigest: text("content_digest"),
+    /** HTML bundles: the sanitized bundle the editor loads, at `object_location`. */
+    previewObjectKey: text("preview_object_key"),
+    /** HTML bundles: the validated `manifest.json`. */
+    previewManifest: jsonb("preview_manifest"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -416,6 +427,14 @@ export const projectVisualContextAssetRevisions = pgTable(
       sql`${table.contentSha256} ~ '^[0-9a-f]{64}$'`,
     ),
     check("project_visual_context_asset_revisions_size_check", sql`${table.byteSize} > 0`),
+    check(
+      "project_visual_context_asset_revisions_digest_check",
+      sql`${table.contentDigest} is null or ${table.contentDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      "project_visual_context_asset_revisions_preview_check",
+      sql`(${table.previewObjectKey} is null and ${table.previewManifest} is null) or (${table.mediaType} = 'html' and ${table.previewObjectKey} is not null and ${table.previewManifest} is not null and ${table.contentDigest} is not null)`,
+    ),
     check(
       "project_visual_context_asset_revisions_duration_check",
       sql`(${table.mediaType} = 'video' and ${table.durationMs} > 0) or (${table.mediaType} <> 'video' and ${table.durationMs} is null)`,

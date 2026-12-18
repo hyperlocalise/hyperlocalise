@@ -1,0 +1,20 @@
+{
+  "format": "hlpreview",
+  "version": 2,
+  "source": {
+    "type": "html",
+    "screenId": "s"
+  },
+  "locale": "en",
+  "direction": "ltr",
+  "viewport": {
+    "width": 320,
+    "height": 480
+  },
+  "nodes": [
+    {
+      "id": "t",
+      "key": "title"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "format": "hlpreview",
+  "version": 1,
+  "source": {
+    "type": "storybook",
+    "screenId": "components-button--primary",
+    "title": "Components/Button/Primary",
+    "variant": "default"
+  },
+  "locale": "en-US",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "screenshot": "screenshot.png",
+  "nodes": [
+    {
+      "id": "n1",
+      "key": "checkout.cta",
+      "sourcePath": "locales/en.json"
+    },
+    {
+      "id": "n2",
+      "key": "checkout.hint",
+      "sourcePath": "locales/en.json"
+    },
+    {
+      "id": "n3",
+      "key": "checkout.cta",
+      "sourcePath": "locales/en.json"
+    }
+  ],
+  "capturedAt": "2026-12-18T00:00:00Z"
+}

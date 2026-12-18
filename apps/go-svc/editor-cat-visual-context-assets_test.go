@@ -1,14 +1,20 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
+	"net/http/httptest"
+	"sort"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -103,9 +109,85 @@ type visualContextTestCapture struct {
 	width                                    int
 	occurrences                              string
 	fallbackScreenshotID                     string
+	// bundle replaces the bundle built from the fields, to upload an invalid one.
+	bundle []byte
+	// extraHTML goes into the page body of the built bundle.
+	extraHTML string
 }
 
-func (c visualContextTestCapture) body() string {
+// bundleBytes is the capture's .hlpreview.zip: a page that shows content, with one
+// element and manifest node for each occurrence's node ID. The same fields always give
+// the same bytes.
+func (c visualContextTestCapture) bundleBytes(t *testing.T) []byte {
+	t.Helper()
+	if c.bundle != nil {
+		return c.bundle
+	}
+	width := c.width
+	if width == 0 {
+		width = 1280
+	}
+	variant := c.variant
+	if variant == "" {
+		variant = "default"
+	}
+	var occurrences []struct {
+		Key    string `json:"key"`
+		NodeID string `json:"nodeId"`
+	}
+	require.NoError(t, json.Unmarshal([]byte("["+c.occurrences+"]"), &occurrences))
+	nodes := []map[string]string{}
+	var page strings.Builder
+	page.WriteString(`<!DOCTYPE html><html><head><link rel="stylesheet" href="styles.css"></head><body><main>`)
+	page.WriteString(html.EscapeString(c.content))
+	seen := map[string]bool{}
+	for _, occurrence := range occurrences {
+		if seen[occurrence.NodeID] {
+			continue
+		}
+		seen[occurrence.NodeID] = true
+		nodes = append(nodes, map[string]string{"id": occurrence.NodeID, "key": occurrence.Key})
+		fmt.Fprintf(&page, `<span data-hl-node=%q>%s</span>`, occurrence.NodeID, html.EscapeString(occurrence.Key))
+	}
+	page.WriteString(c.extraHTML)
+	page.WriteString(`</main></body></html>`)
+	manifest, err := json.Marshal(map[string]any{
+		"format": "hlpreview", "version": 1,
+		"source":    map[string]string{"type": "storybook", "screenId": c.screenID, "title": c.title, "variant": variant},
+		"locale":    "en",
+		"direction": "ltr",
+		"viewport":  map[string]int{"width": width, "height": 800},
+		"nodes":     nodes,
+	})
+	require.NoError(t, err)
+	return visualContextTestZip(t, map[string]string{
+		"manifest.json": string(manifest),
+		"index.html":    page.String(),
+		"styles.css":    "main { font-family: sans-serif; }",
+	})
+}
+
+// visualContextTestZip writes the files in path order with a fixed timestamp.
+func visualContextTestZip(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var out bytes.Buffer
+	writer := zip.NewWriter(&out)
+	for _, name := range names {
+		w, err := writer.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate, Modified: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)})
+		require.NoError(t, err)
+		_, err = w.Write([]byte(files[name]))
+		require.NoError(t, err)
+	}
+	require.NoError(t, writer.Close())
+	return out.Bytes()
+}
+
+func (c visualContextTestCapture) body(t *testing.T) string {
 	width := c.width
 	if width == 0 {
 		width = 1280
@@ -118,6 +200,7 @@ func (c visualContextTestCapture) body() string {
 	if title == "" {
 		title = c.screenID
 	}
+	bundle := c.bundleBytes(t)
 	fallback := "null"
 	if c.fallbackScreenshotID != "" {
 		fallback = fmt.Sprintf("%q", c.fallbackScreenshotID)
@@ -127,13 +210,13 @@ func (c visualContextTestCapture) body() string {
         "screenId":%q,"locale":"en","viewport":{"width":%d,"height":800},"variant":%q,"title":%q,
         "asset":{"mediaType":"html","contentType":"application/zip","contentSha256":%q,"byteSize":%d},
         "fallbackScreenshotId":%s,"occurrences":[%s]
-    }`, c.screenID, width, variant, title, visualContextTestSHA(c.content), len(c.content), fallback, c.occurrences)
+    }`, c.screenID, width, variant, title, visualContextTestSHA(string(bundle)), len(bundle), fallback, c.occurrences)
 }
 
 func registerVisualContextTestRevision(t *testing.T, api *editorCatAPI, scope *testenv.Scope, capture visualContextTestCapture) (int, visualContextTestRevision) {
 	t.Helper()
 	rec := editorCatRequestScope(api, scope, http.MethodPost,
-		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions"+capture.query), capture.body())
+		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions"+capture.query), capture.body(t))
 	var body visualContextTestRevision
 	if rec.Code == http.StatusOK || rec.Code == http.StatusCreated {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
@@ -146,20 +229,26 @@ func readyVisualContextTestRevision(t *testing.T, api *editorCatAPI, scope *test
 	t.Helper()
 	code, revision := registerVisualContextTestRevision(t, api, scope, capture)
 	require.Contains(t, []int{http.StatusCreated, http.StatusOK}, code)
-	putVisualContextTestRevisionBytes(t, api, scope, revision.Revision.ID, capture.content)
-	finalize := editorCatRequestScope(api, scope, http.MethodPost,
-		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions/"+revision.Revision.ID+"/finalize"), `{}`)
+	finalize := finalizeVisualContextTestRevision(t, api, scope, revision.Revision.ID, capture.bundleBytes(t))
 	require.Equal(t, http.StatusOK, finalize.Code, finalize.Body.String())
 	return revision
 }
 
-func putVisualContextTestRevisionBytes(t *testing.T, api *editorCatAPI, scope *testenv.Scope, revisionID, content string) {
+// finalizeVisualContextTestRevision uploads the bytes and finalizes the revision.
+func finalizeVisualContextTestRevision(t *testing.T, api *editorCatAPI, scope *testenv.Scope, revisionID string, content []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	putVisualContextTestRevisionBytes(t, api, scope, revisionID, content)
+	return editorCatRequestScope(api, scope, http.MethodPost,
+		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions/"+revisionID+"/finalize"), `{}`)
+}
+
+func putVisualContextTestRevisionBytes(t *testing.T, api *editorCatAPI, scope *testenv.Scope, revisionID string, content []byte) {
 	t.Helper()
 	var key string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(),
 		`select object_key from project_visual_context_asset_revisions where id=$1`, revisionID).Scan(&key))
 	_, _, err := api.objects.Put(t.Context(), objectstore.PutInput{
-		Key: key, Body: bytes.NewReader([]byte(content)), Size: int64(len(content)), ContentType: "application/zip",
+		Key: key, Body: bytes.NewReader(content), Size: int64(len(content)), ContentType: "application/zip",
 	})
 	require.NoError(t, err)
 }
@@ -211,9 +300,7 @@ func TestEditorCatVisualContextRevisionResolvesKeysAndReportsAmbiguity(t *testin
 	_, assets := lookupVisualContextTestAssets(t, api, scope, titleKey)
 	require.Empty(t, assets)
 
-	putVisualContextTestRevisionBytes(t, api, scope, revision.Revision.ID, "bundle-1")
-	finalize := editorCatRequestScope(api, scope, http.MethodPost,
-		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions/"+revision.Revision.ID+"/finalize"), `{}`)
+	finalize := finalizeVisualContextTestRevision(t, api, scope, revision.Revision.ID, capture.bundleBytes(t))
 	require.Equal(t, http.StatusOK, finalize.Code, finalize.Body.String())
 
 	_, assets = lookupVisualContextTestAssets(t, api, scope, titleKey)
@@ -249,7 +336,7 @@ func TestEditorCatVisualContextRevisionRetriesAndReplacement(t *testing.T) {
 	require.NotNil(t, retried.Upload)
 
 	// Bytes that do not match the registered digest are refused and removed.
-	putVisualContextTestRevisionBytes(t, api, scope, created.Revision.ID, "v!")
+	putVisualContextTestRevisionBytes(t, api, scope, created.Revision.ID, []byte("v!"))
 	mismatch := editorCatRequestScope(api, scope, http.MethodPost,
 		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures/revisions/"+created.Revision.ID+"/finalize"), `{}`)
 	require.Equal(t, http.StatusUnprocessableEntity, mismatch.Code, mismatch.Body.String())
