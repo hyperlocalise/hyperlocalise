@@ -375,6 +375,11 @@ export function getPricingIrisModelSummaries(intl: IntlShape): Record<PricingIri
       id: "rQQ1b1ARBO",
       description: "Card summary for the ElevenLabs Dubbing model on the pricing page",
     }),
+    "elevenlabs-lipsync": intl.formatMessage({
+      defaultMessage: "Match lips to a dub or new voice-over",
+      id: "lvGbaBLLXd",
+      description: "Card summary for the ElevenLabs Lipsync model on the pricing page",
+    }),
     "sync-lipsync-2": intl.formatMessage({
       defaultMessage: "Match lips to the new language",
       id: "ABp/G73p+A",

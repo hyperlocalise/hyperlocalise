@@ -142,6 +142,7 @@ export const PRICING_IRIS_MODELS: readonly PricingIrisModel[] = [
   model("elevenlabs-scribe", "ElevenLabs Scribe", "elevenlabs", "listen"),
   model("elevenlabs-forced-alignment", "ElevenLabs Forced Alignment", "elevenlabs", "listen"),
   model("elevenlabs-dubbing", "ElevenLabs Dubbing", "elevenlabs", "dubbing"),
+  model("elevenlabs-lipsync", "ElevenLabs Lipsync", "elevenlabs", "video-tool"),
   model("sync-lipsync-2", "Sync Lipsync 2", "sync", "video-tool"),
   model("image-localise", "Image Localise", "hyperlocalise", "image-localise"),
   model("image-edit", "Image Edit", "hyperlocalise", "image-localise"),
