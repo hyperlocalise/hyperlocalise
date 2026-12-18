@@ -196,6 +196,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
 	route("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
 	route("GET "+project+"/hidden-files", bindActor(api, (*projectAPI).hiddenFilesHandler))
+	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))
 	route("GET "+project+"/members", bindActor(api, (*projectAPI).liveProjectMembersHandler))
 	route("GET "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsListHandler))
@@ -564,7 +565,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 				v.workflow_run_id, v.created_at as uploaded_at, v.stored_file_id,
 				v.ingest_state, v.ingest_error,
 				f.metadata, f.filename, f.byte_size,
-				sf.branch_name,
+				sf.branch_name, sf.is_hidden as file_hidden,
 				row_number() over (
 					partition by v.repository_source_file_id
 					order by v.created_at desc, v.id desc
@@ -623,10 +624,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 						'byteSize', s.byte_size,
 						'ingestState', s.ingest_state,
 						'ingestError', s.ingest_error,
-						'isHidden', exists(
+						'isHidden', s.file_hidden or exists(
 							select 1 from hidden_files h
 							where h.repository_source_file_id = s.repository_source_file_id
 						),
+						'isFileHidden', s.file_hidden,
 						'provider', null,
 						'latestJob', case when j.id is null then null else jsonb_build_object(
 							'id', j.id,

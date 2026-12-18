@@ -15,6 +15,8 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
+import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
 import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
@@ -428,6 +430,48 @@ async function openEditorAsNewPerson({
   return { page, project, sourcePath: file.sourcePath };
 }
 
+/** A file's row in the editor's files panel. */
+function filesPanelRow(page: Page, sourcePath: string) {
+  return page.locator(`${WORKSPACE} [data-item-path="${sourcePath}"]`);
+}
+
+/** Chooses an item of a file's ⋯ menu in the files panel, which shows on the row under the pointer. */
+async function chooseFilesPanelAction(page: Page, sourcePath: string, item: MessageDescriptor) {
+  await filesPanelRow(page, sourcePath).hover();
+  // The file tree library names this button.
+  await page.getByRole("button", { name: "Options", exact: true }).click();
+  await page.getByRole("menuitem", { name: uiText(item), exact: true }).click();
+}
+
+function showHiddenFilesItem(page: Page) {
+  return page.getByRole("menuitemcheckbox", {
+    name: uiText(contentEditorViewMenuMessages.showHiddenFiles),
+  });
+}
+
+/** Turns View → Show hidden files on or off. */
+async function setShowHiddenFiles(page: Page, shown: boolean) {
+  await openViewMenu(page);
+  const item = showHiddenFilesItem(page);
+  if ((await item.getAttribute("aria-checked")) !== String(shown)) {
+    await item.click();
+  }
+  await closeMenus(page);
+}
+
+async function readFileHidden(projectId: string, sourcePath: string) {
+  const [row] = await db
+    .select({ isHidden: schema.repositorySourceFiles.isHidden })
+    .from(schema.repositorySourceFiles)
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+      ),
+    );
+  return row?.isHidden ?? null;
+}
+
 async function reloadEditor(page: Page) {
   await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.locator(WORKSPACE).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
@@ -729,9 +773,167 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
-    // The View menu offers Show hidden files only for files a TMS marks hidden. A native
-    // project's files are never hidden, so there is nothing to show on this stack.
-    it.todo("shows hidden files from View once a connected TMS hides one");
+    it(
+      "lets a manager hide a file for everyone, and shows it again from View",
+      async () => {
+        // A localization manager is the least a person needs to be to hide a file.
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const owner = await loginWithRole(page, "localization_manager");
+        const { project, file } = await provisionEditorFixture(owner, STRINGS);
+        const other = await seedSourceFile(project, "locales/other-hidden.json", [
+          { key: "other.title", sourceText: "Other file title", text: "Titre de l'autre fichier" },
+        ]);
+        await openContentEditor(page, project, file.sourcePath);
+        await showPanelTab(page, "files");
+        await filesPanelRow(page, other.sourcePath).waitFor({ timeout: EDITOR_TIMEOUT_MS });
+
+        // No file is hidden yet, so View has nothing to show.
+        await openViewMenu(page);
+        expect(await showHiddenFilesItem(page).count()).toBe(0);
+        await closeMenus(page);
+
+        await chooseFilesPanelAction(
+          page,
+          other.sourcePath,
+          projectFileTreeContextMenuMessages.hideFile,
+        );
+        await toast(
+          page,
+          uiText(projectFileCatPageContentMessages.fileHidden, { filename: "other-hidden.json" }),
+        )
+          .first()
+          .waitFor({ state: "visible", timeout: SETTLED.timeout });
+        await vi.waitFor(async () => {
+          expect(await readFileHidden(project.projectId, other.sourcePath)).toBe(true);
+        }, SETTLED);
+
+        // Hidden files show until View says otherwise.
+        await openViewMenu(page);
+        expect(await showHiddenFilesItem(page).getAttribute("aria-checked")).toBe("true");
+        await closeMenus(page);
+        await setShowHiddenFiles(page, false);
+        await filesPanelRow(page, other.sourcePath).waitFor({
+          state: "detached",
+          timeout: SETTLED.timeout,
+        });
+        expect(await filesPanelRow(page, file.sourcePath).count()).toBe(1);
+
+        // The open file stays in the list even when it is hidden.
+        await chooseFilesPanelAction(
+          page,
+          file.sourcePath,
+          projectFileTreeContextMenuMessages.hideFile,
+        );
+        await vi.waitFor(async () => {
+          expect(await readFileHidden(project.projectId, file.sourcePath)).toBe(true);
+        }, SETTLED);
+        await reloadEditor(page);
+        await showPanelTab(page, "files");
+        await filesPanelRow(page, file.sourcePath).waitFor({ timeout: EDITOR_TIMEOUT_MS });
+        expect(await filesPanelRow(page, other.sourcePath).count()).toBe(0);
+
+        // A teammate sees the same files hidden: the choice is for the whole project.
+        const teammate = await provisionWorkspaceMember(owner, "translator");
+        const [teammateUser] = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(eq(schema.users.workosUserId, teammate.workosUserId));
+        await ensureDefaultWorkspaceTeamMembership({
+          organizationId: project.organizationId,
+          userId: teammateUser!.id,
+        });
+        await page.context().clearCookies();
+        await loginAsIdentity(page, teammate);
+        await openContentEditor(page, project, file.sourcePath);
+        await showPanelTab(page, "files");
+        // Show hidden files is kept in this browser, so set it both ways.
+        await setShowHiddenFiles(page, true);
+        await filesPanelRow(page, other.sourcePath).waitFor({ timeout: EDITOR_TIMEOUT_MS });
+        await setShowHiddenFiles(page, false);
+        await filesPanelRow(page, other.sourcePath).waitFor({
+          state: "detached",
+          timeout: SETTLED.timeout,
+        });
+        expect(await filesPanelRow(page, file.sourcePath).count()).toBe(1);
+        // A translator has no file menu to bring them back.
+        await filesPanelRow(page, file.sourcePath).hover();
+        expect(await page.getByRole("button", { name: "Options", exact: true }).count()).toBe(0);
+
+        // Back as the manager, bring both files back.
+        await page.context().clearCookies();
+        await loginAsIdentity(page, owner);
+        await openContentEditor(page, project, file.sourcePath);
+        await showPanelTab(page, "files");
+        await setShowHiddenFiles(page, true);
+        for (const sourcePath of [other.sourcePath, file.sourcePath]) {
+          await chooseFilesPanelAction(
+            page,
+            sourcePath,
+            projectFileTreeContextMenuMessages.showFile,
+          );
+          await vi.waitFor(async () => {
+            expect(await readFileHidden(project.projectId, sourcePath)).toBe(false);
+          }, SETTLED);
+        }
+        await reloadEditor(page);
+        await openViewMenu(page);
+        expect(await showHiddenFilesItem(page).count()).toBe(0);
+        await closeMenus(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    it.each(["developer", "reviewer", "translator"] as const)(
+      "never lets a %s hide a file",
+      async (role) => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const owner = await loginWithRole(page, "admin");
+        const { project, file } = await provisionEditorFixture(owner, STRINGS);
+        const other = await seedSourceFile(project, "locales/other-visible.json", [
+          { key: "other.title", sourceText: "Other file title", text: "Titre de l'autre fichier" },
+        ]);
+
+        const person = await provisionWorkspaceMember(owner, role);
+        const [personUser] = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(eq(schema.users.workosUserId, person.workosUserId));
+        await ensureDefaultWorkspaceTeamMembership({
+          organizationId: project.organizationId,
+          userId: personUser!.id,
+        });
+        await page.context().clearCookies();
+        await loginAsIdentity(page, person);
+        // Reuse the editor's own bearer token for a direct call.
+        const [request] = await Promise.all([
+          page.waitForRequest(
+            (r) =>
+              r.method() === "GET" && new URL(r.url()).pathname.endsWith("/files/detail/cat/queue"),
+          ),
+          openContentEditor(page, project, file.sourcePath),
+        ]);
+        const authorization = await request.headerValue("authorization");
+        await showPanelTab(page, "files");
+
+        // Their files panel has no file menu.
+        await filesPanelRow(page, other.sourcePath).hover({ timeout: EDITOR_TIMEOUT_MS });
+        expect(await page.getByRole("button", { name: "Options", exact: true }).count()).toBe(0);
+
+        // go-svc refuses the write too.
+        const base = request.url().split("/files/detail/cat/queue")[0]!;
+        const response = await page.request.put(`${base}/files/hidden`, {
+          headers: { authorization: authorization! },
+          data: { sourcePath: other.sourcePath, isHidden: true },
+        });
+        expect(response.status()).toBe(403);
+        expect(await readFileHidden(project.projectId, other.sourcePath)).toBe(false);
+      },
+      TEST_TIMEOUT_MS,
+    );
 
     it(
       "moves focus and the panels with the panel shortcuts",

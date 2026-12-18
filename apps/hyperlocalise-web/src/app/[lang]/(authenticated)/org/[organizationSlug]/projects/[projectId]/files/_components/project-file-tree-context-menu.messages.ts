@@ -77,6 +77,18 @@ export const projectFileTreeContextMenuMessages = defineMessages({
     id: "eKC03Z1B9Y",
     description: "Context menu action to configure HTML, JSON, and Excel import filters",
   },
+  hideFile: {
+    defaultMessage: "Hide file",
+    id: "umU6zdI7mt",
+    description:
+      "Context menu action a manager uses to hide a file from the Content Editor's files panel for everyone on the project",
+  },
+  showFile: {
+    defaultMessage: "Unhide file",
+    id: "Oc1S9VoOVV",
+    description:
+      "Context menu action a manager uses to bring back a file they hid from the Content Editor's files panel",
+  },
   useTranslationAsSource: {
     defaultMessage: "Use translation as source…",
     id: "vVKPwFNVzd",

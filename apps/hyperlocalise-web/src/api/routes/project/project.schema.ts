@@ -246,8 +246,13 @@ export const projectFileRecordSchema = z.object({
     })
     .nullable(),
   localeReadiness: z.record(z.string(), z.unknown()).optional(),
-  /** Every string in the file is hidden from translators (Crowdin-style hidden file). */
+  /**
+   * Hidden from the content editor's files panel: a TMS hides it, every string in it is hidden,
+   * or a manager hid the native file itself (`isFileHidden`).
+   */
   isHidden: z.boolean().optional(),
+  /** A manager hid this native file for everyone on the project. Native files only. */
+  isFileHidden: z.boolean().optional(),
 });
 
 export const projectFileTranslationDownloadQuerySchema = z

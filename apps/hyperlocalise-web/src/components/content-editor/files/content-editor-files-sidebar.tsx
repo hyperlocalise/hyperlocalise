@@ -21,6 +21,7 @@ import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import type { ProjectFileTreeActionsConfig } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu";
 import { ContentEditorRepositorySelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { ProjectFilesTree } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree";
@@ -47,6 +48,7 @@ export function ContentEditorFilesSidebar({
   files,
   selectedSourcePath,
   onSelectFile,
+  fileActions,
   allFilesSelected = false,
   onSelectAllFiles,
   repositoryFullNames,
@@ -65,6 +67,8 @@ export function ContentEditorFilesSidebar({
   fileProgress?: readonly ProjectFileProgressRecord[];
   selectedSourcePath: string | null;
   onSelectFile: (sourcePath: string) => void;
+  /** Each file's "..." menu. Omit to show none. */
+  fileActions?: ProjectFileTreeActionsConfig;
   allFilesSelected?: boolean;
   onSelectAllFiles?: () => void;
   repositoryFullNames?: readonly string[];
@@ -198,6 +202,7 @@ export function ContentEditorFilesSidebar({
             selectedSourcePath={allFilesSelected ? "" : (selectedSourcePath ?? "")}
             onSelectFile={handleSelectFile}
             onActivateFile={handleSelectFile}
+            fileActions={fileActions}
             ariaLabel={intl.formatMessage(contentEditorFilesSidebarMessages.sourceFilesAriaLabel)}
             fillHeight
             // The editor's narrow sidebar keeps the room for file names.

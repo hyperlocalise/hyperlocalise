@@ -26,6 +26,8 @@ import {
   BracketsCurlyIcon,
   CaretDownIcon,
   DownloadSimpleIcon,
+  EyeIcon,
+  EyeSlashIcon,
   FunnelIcon,
   GearSixIcon,
   ListBulletsIcon,
@@ -55,7 +57,8 @@ export type ProjectFileTreeActionsConfig = {
   sourceLocale?: string;
   nativeSourcePaths?: readonly string[];
   branch?: string | null;
-  onViewStrings: (file: ProjectFileRecord) => void;
+  /** Opens the file in the Content Editor. Leave out where the editor is already open. */
+  onViewStrings?: (file: ProjectFileRecord) => void;
   onTranslateFile?: (file: ProjectFileRecord) => void;
   onImportFile?: (file: ProjectFileRecord) => void;
   onDownloadFile?: (file: ProjectFileRecord) => void;
@@ -65,6 +68,8 @@ export type ProjectFileTreeActionsConfig = {
   onUseTranslationAsSource?: (file: ProjectFileRecord) => void;
   onMoveFile?: (file: ProjectFileRecord) => void;
   onDeleteFile?: (file: ProjectFileRecord) => void;
+  /** Hides a native file from the editor's files panel for everyone, or brings it back. */
+  onSetFileHidden?: (file: ProjectFileRecord, hidden: boolean) => void;
 };
 
 const MENU_WIDTH_PX = 240;
@@ -278,6 +283,11 @@ export function ProjectFileTreeContextMenu({
     );
   const showDelete = capabilities.showDeleteFile && Boolean(fileActions.onDeleteFile);
   const showMove = capabilities.showDeleteFile && Boolean(fileActions.onMoveFile);
+  const showHide = capabilities.isNativeFile && Boolean(fileActions.onSetFileHidden);
+  const fileHidden = file.isFileHidden === true;
+  const showOpenEditor = Boolean(fileActions.onViewStrings);
+  const showTranslate = Boolean(fileActions.onTranslateFile);
+  const showTransfer = Boolean(fileActions.onImportFile || fileActions.onDownloadFile);
 
   const menu = (
     <div
@@ -292,49 +302,57 @@ export function ProjectFileTreeContextMenu({
       style={{ ...menuStyle, width: MENU_WIDTH_PX }}
       onKeyDown={handleKeyDown}
     >
-      <MenuItem
-        icon={<ListBulletsIcon />}
-        emphasized
-        hint={<FormattedMessage {...messages.openEditorHint} />}
-        disabled={!capabilities.canOpenCat || !capabilities.contentEditorHref}
-        onSelect={() => {
-          closeMenu();
-          fileActions.onViewStrings(file);
-        }}
-      >
-        <FormattedMessage {...messages.openEditor} />
-      </MenuItem>
+      {showOpenEditor ? (
+        <MenuItem
+          icon={<ListBulletsIcon />}
+          emphasized
+          hint={<FormattedMessage {...messages.openEditorHint} />}
+          disabled={!capabilities.canOpenCat || !capabilities.contentEditorHref}
+          onSelect={() => {
+            closeMenu();
+            fileActions.onViewStrings?.(file);
+          }}
+        >
+          <FormattedMessage {...messages.openEditor} />
+        </MenuItem>
+      ) : null}
+      {capabilities.isNativeFile && showTranslate ? (
+        <AiFeatureAction
+          organizationSlug={fileActions.organizationSlug}
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start rounded-xl"
+        >
+          <MenuItem
+            icon={<TranslateIcon />}
+            hint={<SparkleIcon aria-hidden />}
+            disabled={!capabilities.canTranslateWithAgent}
+            title={capabilities.translateDisabledTitle}
+            onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
+          >
+            <FormattedMessage {...messages.translateWithAgent} />
+          </MenuItem>
+        </AiFeatureAction>
+      ) : null}
       {capabilities.isNativeFile ? (
         <>
-          <AiFeatureAction
-            organizationSlug={fileActions.organizationSlug}
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start rounded-xl"
-          >
+          {showTransfer && (showOpenEditor || showTranslate) ? <MenuSeparator /> : null}
+          {fileActions.onImportFile ? (
             <MenuItem
-              icon={<TranslateIcon />}
-              hint={<SparkleIcon aria-hidden />}
-              disabled={!capabilities.canTranslateWithAgent}
-              title={capabilities.translateDisabledTitle}
-              onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
+              icon={<UploadSimpleIcon />}
+              onSelect={closeThen(() => fileActions.onImportFile?.(file))}
             >
-              <FormattedMessage {...messages.translateWithAgent} />
+              <FormattedMessage {...messages.importTranslations} />
             </MenuItem>
-          </AiFeatureAction>
-          <MenuSeparator />
-          <MenuItem
-            icon={<UploadSimpleIcon />}
-            onSelect={closeThen(() => fileActions.onImportFile?.(file))}
-          >
-            <FormattedMessage {...messages.importTranslations} />
-          </MenuItem>
-          <MenuItem
-            icon={<DownloadSimpleIcon />}
-            onSelect={closeThen(() => fileActions.onDownloadFile?.(file))}
-          >
-            <FormattedMessage {...messages.download} />
-          </MenuItem>
+          ) : null}
+          {fileActions.onDownloadFile ? (
+            <MenuItem
+              icon={<DownloadSimpleIcon />}
+              onSelect={closeThen(() => fileActions.onDownloadFile?.(file))}
+            >
+              <FormattedMessage {...messages.download} />
+            </MenuItem>
+          ) : null}
           {showSettings || capabilities.canUseTranslationAsSource ? <MenuSeparator /> : null}
           {showSettings ? (
             <>
@@ -401,6 +419,17 @@ export function ProjectFileTreeContextMenu({
               <FormattedMessage {...messages.useTranslationAsSource} />
             </MenuItem>
           ) : null}
+        </>
+      ) : null}
+      {showHide ? (
+        <>
+          {showOpenEditor || showTranslate || showTransfer ? <MenuSeparator /> : null}
+          <MenuItem
+            icon={fileHidden ? <EyeIcon /> : <EyeSlashIcon />}
+            onSelect={closeThen(() => fileActions.onSetFileHidden?.(file, !fileHidden))}
+          >
+            <FormattedMessage {...(fileHidden ? messages.showFile : messages.hideFile)} />
+          </MenuItem>
         </>
       ) : null}
       {showMove || showDelete ? <MenuSeparator /> : null}

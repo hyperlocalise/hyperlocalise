@@ -1,0 +1,1 @@
+ALTER TABLE "repository_source_files" ADD COLUMN "is_hidden" boolean DEFAULT false NOT NULL;

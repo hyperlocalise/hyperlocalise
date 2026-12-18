@@ -90,9 +90,54 @@ function renderMenu({
 }
 
 describe("ProjectFileTreeContextMenu", () => {
+  it("offers only the actions it has handlers for", () => {
+    renderMenu({ fileActions: { onViewStrings: undefined, onSetFileHidden: vi.fn() } });
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Hide file"]);
+    expect(screen.queryAllByRole("separator")).toHaveLength(0);
+  });
+
+  it("hides a native file, and unhides one a manager hid", () => {
+    vi.useFakeTimers();
+    try {
+      const onSetFileHidden = vi.fn();
+      const close = vi.fn();
+      const { unmount } = renderMenu({ close, fileActions: { onSetFileHidden } });
+
+      screen.getByRole("menuitem", { name: "Hide file" }).click();
+      vi.runAllTimers();
+      expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+      expect(onSetFileHidden).toHaveBeenCalledWith(pricingFile, true);
+      unmount();
+
+      const hiddenFile = { ...pricingFile, isHidden: true, isFileHidden: true };
+      renderMenu({ file: hiddenFile, fileActions: { onSetFileHidden } });
+      screen.getByRole("menuitem", { name: "Unhide file" }).click();
+      vi.runAllTimers();
+      expect(onSetFileHidden).toHaveBeenLastCalledWith(hiddenFile, false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("offers hiding only for native files", () => {
+    renderMenu({
+      fileActions: { onSetFileHidden: vi.fn() },
+      capabilities: { isNativeFile: false },
+    });
+
+    expect(screen.queryByRole("menuitem", { name: "Hide file" })).toBeNull();
+  });
+
   it("shows actions as menu rows, not a stack of buttons", () => {
     renderMenu({
-      fileActions: { onSegmentationSettings: vi.fn(), onDeleteFile: vi.fn() },
+      fileActions: {
+        onTranslateFile: vi.fn(),
+        onImportFile: vi.fn(),
+        onDownloadFile: vi.fn(),
+        onSegmentationSettings: vi.fn(),
+        onDeleteFile: vi.fn(),
+      },
     });
 
     expect(screen.getByRole("menu", { name: "Actions for pricing.json" })).toBeInTheDocument();
@@ -272,7 +317,12 @@ describe("ProjectFileTreeContextMenu", () => {
 
   it("moves focus through enabled rows with the arrow keys", () => {
     renderMenu({
-      fileActions: { onDeleteFile: vi.fn() },
+      fileActions: {
+        onTranslateFile: vi.fn(),
+        onImportFile: vi.fn(),
+        onDownloadFile: vi.fn(),
+        onDeleteFile: vi.fn(),
+      },
       capabilities: { canTranslateWithAgent: false },
     });
     const menu = screen.getByRole("menu");

@@ -121,6 +121,7 @@ async function ProjectStringsPageLoader({
       branch={parsedSearchParams.branch}
       sourcePaths={parsedSearchParams.sourcePaths}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
+      canHideFiles={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );
 }
