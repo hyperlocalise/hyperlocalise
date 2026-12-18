@@ -12,7 +12,13 @@ import (
 	"time"
 )
 
-const irisMaxFetchBytes = 64 << 20
+const (
+	irisMaxFetchBytes = 64 << 20
+	// irisMaxLipsyncFetchBytes caps a synced lipsync video. The input may be
+	// up to irisMaxUploadBytes, and ElevenLabs keeps its resolution, so the
+	// output gets headroom over the usual fetch cap.
+	irisMaxLipsyncFetchBytes = 128 << 20
+)
 
 var irisFetchClient = irisPublicHTTPClient()
 
@@ -106,6 +112,17 @@ func dialPublicAddress(ctx context.Context, network, address string) (net.Conn, 
 }
 
 func fetchHTTPS(ctx context.Context, rawURL string) ([]byte, string, error) {
+	return fetchHTTPSLimited(ctx, rawURL, irisMaxFetchBytes)
+}
+
+// fetchLipsyncVideo downloads a synced lipsync video with the same checks as
+// fetchHTTPS and a larger size cap.
+func fetchLipsyncVideo(ctx context.Context, rawURL string) ([]byte, string, error) {
+	return fetchHTTPSLimited(ctx, rawURL, irisMaxLipsyncFetchBytes)
+}
+
+// fetchHTTPSLimited fetches a public https URL, reading at most limit bytes.
+func fetchHTTPSLimited(ctx context.Context, rawURL string, limit int64) ([]byte, string, error) {
 	target, err := parsePublicHTTPSURL(rawURL)
 	if err != nil {
 		return nil, "", err
@@ -122,11 +139,11 @@ func fetchHTTPS(ctx context.Context, rawURL string) ([]byte, string, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, "", fmt.Errorf("remote asset fetch failed: %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, irisMaxFetchBytes+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, "", err
 	}
-	if int64(len(body)) > irisMaxFetchBytes {
+	if int64(len(body)) > limit {
 		return nil, "", fmt.Errorf("remote asset is too large")
 	}
 	return body, resp.Header.Get("Content-Type"), nil

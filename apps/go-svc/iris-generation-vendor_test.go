@@ -650,7 +650,7 @@ func TestGenerateElevenLabsMusicUsesNativeClient(t *testing.T) {
 	require.NoError(t, err)
 	model, ok := irisModelByID("elevenlabs-music")
 	require.True(t, ok)
-	outputs, err := generateElevenLabs(t.Context(), client, irisProviderRequest{
+	outputs, err := generateElevenLabs(t.Context(), client, nil, irisProviderRequest{
 		Model:    model,
 		Prompt:   "score",
 		Duration: 12,
@@ -683,14 +683,14 @@ func TestGenerateElevenLabsVoiceTools(t *testing.T) {
 
 	isolator, ok := irisModelByID("elevenlabs-voice-isolator")
 	require.True(t, ok)
-	outputs, err := generateElevenLabs(t.Context(), client, irisProviderRequest{Model: isolator, Inputs: media})
+	outputs, err := generateElevenLabs(t.Context(), client, nil, irisProviderRequest{Model: isolator, Inputs: media})
 	require.NoError(t, err)
 	require.Equal(t, []byte("speech"), outputs[0].Bytes)
 	require.Equal(t, "voice.mp3", outputs[0].Filename)
 
 	changer, ok := irisModelByID("elevenlabs-voice-changer")
 	require.True(t, ok)
-	outputs, err = generateElevenLabs(t.Context(), client, irisProviderRequest{
+	outputs, err = generateElevenLabs(t.Context(), client, nil, irisProviderRequest{
 		Model:  changer,
 		Inputs: media,
 		Voice:  "21m00Tcm4TlvDq8ikWAM",
@@ -724,7 +724,7 @@ func TestGenerateElevenLabsSpeechUsesGlossaryPronunciations(t *testing.T) {
 	require.NoError(t, err)
 	model, ok := irisModelByID("elevenlabs-dialogue")
 	require.True(t, ok)
-	outputs, err := generateElevenLabs(t.Context(), client, irisProviderRequest{
+	outputs, err := generateElevenLabs(t.Context(), client, nil, irisProviderRequest{
 		Model: model,
 		Fields: irisGenerateRequest{"lines": []any{
 			map[string]any{"text": "Try Iris", "voice": "21m00Tcm4TlvDq8ikWAM"},
@@ -763,7 +763,7 @@ func TestGenerateElevenLabsTranscripts(t *testing.T) {
 
 	scribe, ok := irisModelByID("elevenlabs-scribe")
 	require.True(t, ok)
-	outputs, err := generateElevenLabs(t.Context(), client, irisProviderRequest{
+	outputs, err := generateElevenLabs(t.Context(), client, nil, irisProviderRequest{
 		Model:    scribe,
 		Inputs:   audio,
 		Fields:   irisGenerateRequest{"diarize": true, "keyterms": []any{"Hyperlocalise"}},
@@ -789,7 +789,7 @@ func TestGenerateElevenLabsTranscripts(t *testing.T) {
 
 	alignment, ok := irisModelByID("elevenlabs-forced-alignment")
 	require.True(t, ok)
-	outputs, err = generateElevenLabs(t.Context(), client, irisProviderRequest{Model: alignment, Inputs: audio, Fields: irisGenerateRequest{"text": "Bonjour Iris"}})
+	outputs, err = generateElevenLabs(t.Context(), client, nil, irisProviderRequest{Model: alignment, Inputs: audio, Fields: irisGenerateRequest{"text": "Bonjour Iris"}})
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(outputs[0].Bytes, &segments))
 	require.Len(t, segments, 1)
@@ -813,7 +813,7 @@ func TestGenerateElevenLabsVoiceDesign(t *testing.T) {
 	model, ok := irisModelByID("elevenlabs-voice-design")
 	require.True(t, ok)
 
-	outputs, err := generateElevenLabs(t.Context(), client, irisProviderRequest{Model: model, Prompt: "A warm narrator"})
+	outputs, err := generateElevenLabs(t.Context(), client, nil, irisProviderRequest{Model: model, Prompt: "A warm narrator"})
 	require.NoError(t, err)
 	require.Len(t, outputs, 3)
 	require.Equal(t, "voice-preview-1.mp3", outputs[0].Filename)

@@ -428,6 +428,9 @@ func irisSyntheticCredit(job irisJobRecord, credits irisCreditConfig) (autumn.Tr
 	case model.ID == "elevenlabs-dubbing":
 		req.ModelID = credits.ElevenLabsDubbingModelID
 		req.OutputTokens = irisInputMinutes(job)
+	case model.ID == "elevenlabs-lipsync":
+		req.ModelID = credits.ElevenLabsMinuteModelID
+		req.OutputTokens = irisOutputMinutes(job)
 	case model.Provider == irisProviderElevenLabs:
 		req.ModelID = credits.ElevenLabsMinuteModelID
 		req.OutputTokens = irisInputMinutes(job)
@@ -484,6 +487,21 @@ func irisDurationSeconds(job irisJobRecord) int {
 		return 1
 	}
 	return n
+}
+
+// irisOutputMinutes is the length of the media a job returned, rounded up to
+// whole minutes, as the provider reported it. Without a reported length it
+// falls back to the requested duration.
+func irisOutputMinutes(job irisJobRecord) int {
+	var total float64
+	for _, asset := range job.Assets {
+		total += asset.DurationSeconds
+	}
+	if total <= 0 {
+		slog.Warn("iris_generation_output_duration_unknown", "job_id", job.ID, "model", job.Model)
+		return irisInputMinutes(job)
+	}
+	return int(math.Ceil(total / 60))
 }
 
 func irisInputMinutes(job irisJobRecord) int {
@@ -937,12 +955,13 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 		}
 		keys = append(keys, key)
 		asset := irisJobAsset{
-			Filename:    output.Filename,
-			ContentType: output.ContentType,
-			Size:        len(output.Bytes),
-			Key:         key,
+			Filename:        output.Filename,
+			ContentType:     output.ContentType,
+			Size:            len(output.Bytes),
+			DurationSeconds: output.DurationSeconds,
+			Key:             key,
 		}
-		if strings.HasPrefix(output.ContentType, "audio/") {
+		if asset.DurationSeconds <= 0 && strings.HasPrefix(output.ContentType, "audio/") {
 			if seconds, ok := irisAudioDurationSeconds(output.Bytes); ok {
 				asset.DurationSeconds = seconds
 			}
