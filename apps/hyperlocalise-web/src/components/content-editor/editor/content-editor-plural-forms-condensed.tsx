@@ -40,12 +40,13 @@ import type { ContentEditorPluralFormsState } from "./content-editor-plural-form
  * lines to the taller one, so a form's source and translation always start side by side.
  */
 
-const FORM_LINE_CLASS_NAME =
+export const FORM_LINE_CLASS_NAME =
   "flex min-h-[calc(var(--editor-line-height)+0.5rem)] min-w-0 items-start gap-2 py-1";
-const FORM_KEY_CLASS_NAME =
+export const FORM_KEY_CLASS_NAME =
   "w-10 shrink-0 font-mono text-[11px] leading-(--editor-line-height) text-muted-foreground";
-const SOURCE_LINE_ATTRIBUTE = "data-plural-source-line";
-const TARGET_LINE_ATTRIBUTE = "data-plural-target-line";
+/** Pairs a source form line with its target line, so the two can be levelled. */
+export const SOURCE_LINE_ATTRIBUTE = "data-plural-source-line";
+export const TARGET_LINE_ATTRIBUTE = "data-plural-target-line";
 
 /** Marks a plural field, so a surrounding cell editor lets Tab move between forms. */
 export const PLURAL_FORM_FIELD_ATTRIBUTE = "data-plural-form-field";
@@ -195,7 +196,7 @@ export function ContentEditorPluralFormsCondensed({
  * Gives each source line and its target line the height of the taller one. Runs on the
  * focused row only, whenever the row changes size (typing that wraps, a resized pane).
  */
-function useLevelPluralLines(listRef: React.RefObject<HTMLOListElement | null>) {
+export function useLevelPluralLines(listRef: React.RefObject<HTMLOListElement | null>) {
   useLayoutEffect(() => {
     const row = listRef.current?.closest<HTMLElement>("[data-segment-row]");
     if (!row) return;

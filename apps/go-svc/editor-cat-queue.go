@@ -65,6 +65,11 @@ type editorCatSegment struct {
 	// for Office files, its formatting): how many there are, including this one. It only
 	// marks a repetition; saving the row still writes this string alone.
 	RepetitionCount *int `json:"repetitionCount,omitempty"`
+	// Set when the key is one form of a plural message split into a key per form, such as an
+	// Android <plurals> item: the CLDR category (one, few, ...) and the key the forms share
+	// (Key without ".<category>"), so the editor can show the forms together.
+	PluralCategory *string `json:"pluralCategory,omitempty"`
+	PluralBase     *string `json:"pluralBase,omitempty"`
 }
 
 type editorCatPagination struct {
@@ -756,7 +761,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	selectCols := `k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.metadata, k.is_hidden, (` +
 		sourcetext.KeyEditableSQL("k") + ` and not exists (select 1 from project_cat_segment_locks sl
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
-                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags`
+                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category`
 	if includeSourcePath {
 		selectCols += `, f.source_path, f.message_format, ` + segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")
 	}
@@ -828,7 +833,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		var sourcePath, messageFormat *string
 		var placeholderPatterns []string
 		var occurrenceCount int
-		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags}
+		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory}
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}
@@ -843,6 +848,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		}
 		segment.Context = context
 		segment.Type = keyType
+		segment.PluralBase = editorCatPluralBase(segment.Key, segment.PluralCategory)
 		if maxLength != nil && *maxLength > 0 {
 			segment.MaxLength = maxLength
 		}
@@ -1275,4 +1281,17 @@ func (api *editorCatAPI) readStoredFileForQueue(ctx context.Context, record stor
 		return nil
 	}
 	return content
+}
+
+// editorCatPluralBase is the key a plural form's siblings share: the key without its
+// ".<category>" suffix. Nil when the key is not a plural form or does not end that way.
+func editorCatPluralBase(key string, category *string) *string {
+	if category == nil || *category == "" {
+		return nil
+	}
+	base, ok := strings.CutSuffix(key, "."+*category)
+	if !ok || base == "" {
+		return nil
+	}
+	return &base
 }

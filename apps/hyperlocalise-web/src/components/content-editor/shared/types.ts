@@ -124,6 +124,12 @@ export interface ContentEditorQueueSegment {
   divergentLocales?: string[];
   /** Individual queues: strings in scope that repeat this one's source, including it. */
   repetitionCount?: number;
+  /**
+   * One form of a plural message stored as a key per form, such as an Android `<plurals>`
+   * item: its CLDR category and the key its sibling forms share.
+   */
+  pluralCategory?: string;
+  pluralBase?: string;
 }
 
 /** File and locale scope for the CAT editor, shared across all segments. */
@@ -199,6 +205,12 @@ export interface ContentEditorSegment {
   divergentLocales?: string[];
   /** Individual queues: strings in scope that repeat this one's source, including it. */
   repetitionCount?: number;
+  /**
+   * One form of a plural message stored as a key per form, such as an Android `<plurals>`
+   * item: its CLDR category and the key its sibling forms share.
+   */
+  pluralCategory?: string;
+  pluralBase?: string;
 }
 
 export interface ContentEditorFormatCheck {

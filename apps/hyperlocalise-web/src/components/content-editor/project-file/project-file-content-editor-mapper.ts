@@ -334,6 +334,9 @@ function queueSegmentFor(
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
     ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
+    ...(segment.pluralCategory && segment.pluralBase
+      ? { pluralCategory: segment.pluralCategory, pluralBase: segment.pluralBase }
+      : {}),
   };
 }
 

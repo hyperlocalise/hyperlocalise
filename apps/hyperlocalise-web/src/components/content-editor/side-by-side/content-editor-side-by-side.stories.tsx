@@ -421,6 +421,69 @@ export const PluralFormsCompact: Story = {
 };
 
 /*
+ * An Android <plurals> stored as a key per form (files_waiting.one, .few, ...), as ingest
+ * writes it. few and many are target-only forms ingest added for Polish.
+ */
+function createAndroidPluralState() {
+  const base = createSideBySideState();
+  const forms = [
+    { category: "one", source: "%d file waiting for %s", target: "%d plik czeka na %s" },
+    { category: "few", source: "%d files waiting for %s", target: "%d pliki czekają" },
+    { category: "many", source: "%d files waiting for %s", target: "" },
+    { category: "other", source: "%d files waiting for %s", target: "%d pliku czeka na %s" },
+  ];
+  const segments = base.segments.flatMap((segment) => {
+    const localized = { ...segment, targetLocale: "pl-PL" };
+    if (segment.id !== "seg-02") return [localized];
+    return forms.map((form) => ({
+      ...localized,
+      id: form.category === "one" ? "seg-02" : `seg-02-${form.category}`,
+      key: `files_waiting.${form.category}`,
+      sourceText: form.source,
+      targetText: form.target,
+      status: form.target ? ("needs_review" as const) : ("pending" as const),
+      messageFormat: "auto" as const,
+      pluralBase: "files_waiting",
+      pluralCategory: form.category,
+    }));
+  });
+  return {
+    ...base,
+    fileContext: { ...base.fileContext, targetLocale: "pl-PL" },
+    segments,
+    queueSegments: segments.map(toQueueSegment),
+  };
+}
+
+export const AndroidPluralsComfortable: Story = {
+  args: { ...sideBySideArgs, initialState: createAndroidPluralState() },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(4));
+    const [, few, many] = pluralFormFields(canvasElement);
+    await expect(few).toHaveAttribute("aria-invalid", "true");
+    await expect(many).toHaveAttribute("aria-invalid", "true");
+    await expect(within(canvasElement).getByText("files_waiting")).toBeVisible();
+  },
+};
+
+export const AndroidPluralsCompact: Story = {
+  args: { ...sideBySideArgs, initialState: createAndroidPluralState() },
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity("compact");
+      return (
+        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+          <Story />
+        </div>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(4));
+  },
+};
+
+/*
  * Worst-case data for the plural editor (dev-only story). Each state swaps the focused
  * string at the fixture boundary; `?data=` keeps the choice across reloads.
  */
