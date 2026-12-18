@@ -215,12 +215,19 @@ func (api *glossaryAPI) createGlossaryExportHandler(r *http.Request, actor gloss
 }
 
 func (api *glossaryAPI) getGlossaryInterchangeDownloadHandler(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
+	reportID := r.PathValue("reportId")
+	if !validGlossaryID(reportID) {
+		return nil, 0, missingGlossary()
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
 	var operation, status, location, key string
 	var filename *string
-	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, r.PathValue("reportId"), g.ID, actor.organizationID).Scan(&operation, &status, &location, &key, &filename)
+	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(&operation, &status, &location, &key, &filename)
+	if errorsIsNoRows(err) {
+		return nil, 0, missingGlossary()
+	}
 	if err != nil {
 		return nil, 0, err
 	}

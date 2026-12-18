@@ -6,14 +6,18 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/stretchr/testify/require"
 )
 
@@ -821,6 +825,33 @@ func TestGlossaryImportReportGet(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"report"`)
 	require.Contains(t, rec.Body.String(), reportID)
 	require.Contains(t, rec.Body.String(), `"backupReady":true`)
+}
+
+func TestGlossaryInterchangeDownloadRefusesAnotherGlossarysRun(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": memory.New()})
+	require.NoError(t, err)
+	api.objects = registry
+	opened := scope.MustGlossary(t, "", "Product terms", "en-US")
+	other := scope.MustGlossary(t, "", "Other terms", "en-US")
+	runID := "33333333-3333-4333-8333-333333333333"
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, result_object_location, result_object_key, completed_at)
+        values ($1, $2, $3, $4, 'export', 'csv', 'export', 'completed', 'primary', 'results/other.csv', now())`,
+		runID, scope.OrganizationID, other, scope.UserID)
+	require.NoError(t, err)
+
+	for name, reportID := range map[string]string{
+		"run of another glossary": runID,
+		"unknown run":             uuid.NewString(),
+		"malformed run id":        "not-a-uuid",
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+opened+"/import-reports/"+reportID+"/download"), "")
+			require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+			require.Contains(t, rec.Body.String(), "glossary_not_found")
+		})
+	}
 }
 
 func TestGlossaryInterchangeRunsList(t *testing.T) {
