@@ -702,6 +702,8 @@ html {
   --duration-exit: 120ms;
   --duration-enter: 160ms;
   --duration-move: 400ms;
+  /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @utility z-overlay {
@@ -726,6 +728,18 @@ html {
 @utility duration-exit {
   --tw-duration: var(--duration-exit);
   transition-duration: var(--duration-exit);
+}
+@utility ease-out-quint {
+  --tw-ease: var(--ease-out-quint);
+  transition-timing-function: var(--ease-out-quint);
+}
+/* Fades content in when it is first inserted, e.g. when it replaces a skeleton.
+   Opacity only, so it stays on under reduced motion. */
+@utility fade-in-on-mount {
+  transition: opacity var(--duration-enter) var(--ease-out-quint);
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 /* View Transition recipes — org workspace (instant nav + Suspense reveal) */
