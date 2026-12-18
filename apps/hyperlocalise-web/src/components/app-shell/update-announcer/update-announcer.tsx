@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/primitives/cn";
 import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
@@ -50,6 +51,9 @@ function isUpdateAnnouncementDismissed(userId: string, announcementId: string): 
 }
 
 /** Product update card anchored under the account menu button in the app shell header. */
+/** Longest the dismissed card waits for its exit transition (--duration-exit, 120ms) to end. */
+const EXIT_FALLBACK_MS = 200;
+
 export function UpdateAnnouncer({
   organizationSlug,
   userId,
@@ -58,6 +62,11 @@ export function UpdateAnnouncer({
   const intl = useIntl();
   const titleId = useId();
   const [announcement, setAnnouncement] = useState<UpdateAnnouncement | null>(null);
+  // The dismissed card while it plays its exit. It unmounts when the exit transition ends.
+  const [leavingId, setLeavingId] = useState<string | null>(null);
+  const exitFallbackRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(exitFallbackRef.current), []);
 
   const selectVisibleAnnouncement = () => {
     if (!organizationSlug || !userId) {
@@ -109,18 +118,43 @@ export function UpdateAnnouncer({
   }
 
   const { Preview } = announcement;
+  const finishExit = () => {
+    window.clearTimeout(exitFallbackRef.current);
+    setLeavingId(null);
+    setAnnouncement(selectVisibleAnnouncement());
+  };
   const dismiss = () => {
     writeBrowserLocalStorageItem(
       getUpdateAnnouncementStorageKey(userId, announcement.id),
       new Date().toISOString(),
     );
-    setAnnouncement(selectVisibleAnnouncement());
+    setLeavingId(announcement.id);
+    // Finishes even when no transition runs, such as in a background tab.
+    window.clearTimeout(exitFallbackRef.current);
+    exitFallbackRef.current = window.setTimeout(finishExit, EXIT_FALLBACK_MS);
   };
+  const leaving = leavingId === announcement.id;
 
   return (
     <aside
+      // A new key per announcement, so the next one enters fresh after this one leaves.
+      key={announcement.id}
       aria-labelledby={titleId}
-      className="fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border animate-in duration-300 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none sm:end-6 lg:end-8"
+      data-leaving={leaving || undefined}
+      inert={leaving}
+      className={cn(
+        "fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
+        // Enters from the top edge and leaves through it. Transitions, not keyframes, so a dismiss
+        // during the entrance reverses from where the card is.
+        "transition-[opacity,translate] duration-300 ease-out-quint starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-opacity",
+        "data-leaving:-translate-y-2 data-leaving:opacity-0 data-leaving:duration-exit",
+      )}
+      onTransitionEnd={(event) => {
+        if (!leaving || event.target !== event.currentTarget || event.propertyName !== "opacity") {
+          return;
+        }
+        finishExit();
+      }}
     >
       <div className="relative p-2 pb-0">
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-muted">

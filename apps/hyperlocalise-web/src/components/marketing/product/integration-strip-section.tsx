@@ -39,7 +39,7 @@ export function IntegrationStripSection() {
             href={logo.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="opacity-50 grayscale-[80%] transition-all duration-300 hover:opacity-100 hover:grayscale-0 hover:scale-105 dark:invert dark:opacity-40 dark:hover:opacity-80"
+            className="opacity-50 grayscale-[80%] transition-[opacity,filter] duration-150 hover:opacity-100 hover:grayscale-0 dark:invert dark:opacity-40 dark:hover:opacity-80"
           >
             <Image
               src={logo.src}

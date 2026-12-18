@@ -701,7 +701,6 @@ html {
   --layer-toast: 60;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
-  --duration-move: 400ms;
   /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -742,15 +741,24 @@ html {
   }
 }
 
-/* View Transition recipes — org workspace (instant nav + Suspense reveal) */
-@keyframes fade {
-  from {
-    filter: blur(2px);
+/* Opens and closes a Base UI Collapsible panel by height. Transitions, not keyframes, so a second
+   click mid-open reverses from where it is. Reduced motion keeps the fade and drops the height. */
+@utility collapsible-panel-motion {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition:
+    height 200ms var(--ease-out-quint),
+    opacity var(--duration-enter) var(--ease-out-quint);
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
     opacity: 0;
   }
-  to {
-    filter: blur(0);
-    opacity: 1;
+  &[data-ending-style] {
+    transition-duration: var(--duration-exit);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity var(--duration-enter) var(--ease-out-quint);
   }
 }
 
@@ -762,66 +770,6 @@ html {
     border-color: var(--ds-blue-600);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ds-blue-600) 30%, transparent);
   }
-}
-
-@keyframes slide {
-  from {
-    translate: var(--slide-offset);
-  }
-  to {
-    translate: 0;
-  }
-}
-
-::view-transition-old(.fade-out) {
-  animation: var(--duration-exit) ease-in fade reverse;
-}
-
-::view-transition-new(.fade-in) {
-  animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
-}
-
-::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
-}
-
-::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
-}
-
-::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
-}
-
-::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
-}
-
-::view-transition-group(app-shell-sidebar),
-::view-transition-group(app-shell-header),
-::view-transition-group(app-shell-footer) {
-  animation: none;
-  z-index: 100;
-}
-
-::view-transition-old(app-shell-header) {
-  display: none;
-}
-
-::view-transition-new(app-shell-header) {
-  animation: none;
 }
 
 /* Document editor canvas (components/document-editor). */

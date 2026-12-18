@@ -350,16 +350,7 @@ function LocaleProgressItem({
           )}
         />
       </CollapsibleTrigger>
-      {/* Transitions, not keyframes, so a second click mid-open reverses from where it is. */}
-      <CollapsibleContent
-        className={cn(
-          "h-(--collapsible-panel-height) overflow-hidden",
-          "[transition:height_200ms_var(--ease-out-quint),opacity_var(--duration-enter)_var(--ease-out-quint)]",
-          "data-starting-style:h-0 data-starting-style:opacity-0",
-          "data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-exit",
-          "motion-reduce:[transition:opacity_var(--duration-enter)_var(--ease-out-quint)]",
-        )}
-      >
+      <CollapsibleContent className="collapsible-panel-motion">
         <div className="border-t border-border/50 bg-muted/20 px-4 py-3">
           <LocaleProgressDetails
             row={row}

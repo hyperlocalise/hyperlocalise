@@ -56,7 +56,7 @@ export const TaskTrigger = ({ children, className, title, ...props }: TaskTrigge
       <div className="flex w-full cursor-pointer items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground">
         <MagnifyingGlassIcon className="size-4" />
         <TypographyP size="small">{title}</TypographyP>
-        <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+        <CaretDownIcon className="size-4 transition-transform group-data-panel-open:rotate-180" />
       </div>
     )}
   </CollapsibleTrigger>
@@ -66,10 +66,7 @@ export type TaskContentProps = ComponentProps<typeof CollapsibleContent>;
 
 export const TaskContent = ({ children, className, ...props }: TaskContentProps) => (
   <CollapsibleContent
-    className={cn(
-      "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
-      className,
-    )}
+    className={cn("collapsible-panel-motion text-popover-foreground outline-none", className)}
     {...props}
   >
     <div className="mt-4 space-y-2 border-muted border-s-2 ps-4">{children}</div>

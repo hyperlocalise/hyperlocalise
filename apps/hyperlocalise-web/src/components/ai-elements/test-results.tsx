@@ -172,11 +172,11 @@ export const TestResultsProgress = ({
         <>
           <div className="flex h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="bg-success-solid transition-all"
+              className="bg-success-solid transition-[width]"
               style={{ width: `${passedPercent}%` }}
             />
             <div
-              className="bg-destructive-solid transition-all"
+              className="bg-destructive-solid transition-[width]"
               style={{ width: `${failedPercent}%` }}
             />
           </div>
@@ -261,7 +261,7 @@ export const TestSuiteName = ({ className, children, ...props }: TestSuiteNamePr
       )}
       {...props}
     >
-      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
+      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
       <TestStatusIcon status={status} />
       <span className="font-medium text-sm">{children ?? name}</span>
     </CollapsibleTrigger>

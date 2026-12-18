@@ -129,10 +129,7 @@ export function AppShellFooter({
   );
 
   return (
-    <footer
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col bg-sidebar"
-      style={{ viewTransitionName: "app-shell-footer" }}
-    >
+    <footer className="fixed inset-x-0 bottom-0 z-40 flex flex-col bg-sidebar">
       {showChatDock ? <ChatDockBridge organizationSlug={organizationSlug} /> : null}
       {showChatDock && currentUser ? (
         <ChatDockErrorBoundary organizationSlug={organizationSlug}>

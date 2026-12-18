@@ -144,7 +144,7 @@ export function ExploreToolActivity({
           }
         >
           <span className="min-w-0 truncate">{rollupLabel}</span>
-          <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition-all group-hover:opacity-100 group-data-[state=open]:rotate-180 group-data-[state=open]:opacity-100" />
+          <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-data-panel-open:rotate-180 group-data-panel-open:opacity-100" />
         </div>
       </TaskTrigger>
       <TaskContent className="text-sm [&_>div]:mt-2 [&_>div]:space-y-0">

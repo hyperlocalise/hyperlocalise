@@ -260,8 +260,6 @@ export function AlternativeHero({
 /* -------------------------------------------------------------------------- */
 
 export function AlternativeReasonsSection({ story }: { story: AlternativeStory }) {
-  const reduceMotion = useReducedMotion();
-
   return (
     <div className="flex flex-col gap-12">
       <SectionIntro
@@ -270,13 +268,9 @@ export function AlternativeReasonsSection({ story }: { story: AlternativeStory }
       />
       <ol className="grid gap-4 md:grid-cols-2">
         {story.reasons.items.map((reason, index) => (
-          <motion.li
+          <li
             key={index}
             className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 transition-[box-shadow,transform] duration-500 hover:-translate-y-1 hover:shadow-floating sm:p-8"
-            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.7, delay: (index % 2) * 0.1, ease: EASE_OUT }}
           >
             <DotGrid
               fade="radial"
@@ -294,7 +288,7 @@ export function AlternativeReasonsSection({ story }: { story: AlternativeStory }
             <p className="text-[0.95rem] leading-7 text-muted-foreground">
               <FormattedMessage {...reason.body} />
             </p>
-          </motion.li>
+          </li>
         ))}
       </ol>
     </div>
@@ -312,7 +306,6 @@ export function AlternativeShiftSection({
   entry: AlternativeEntry;
   story: AlternativeStory;
 }) {
-  const reduceMotion = useReducedMotion();
   const values = { competitor: entry.competitorName };
 
   return (
@@ -330,19 +323,12 @@ export function AlternativeShiftSection({
           </p>
           <ul className="flex flex-col gap-4">
             {story.shift.before.map((item, index) => (
-              <motion.li
-                key={index}
-                className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground"
-                initial={reduceMotion ? false : { opacity: 0, x: -10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.6 }}
-                transition={{ duration: 0.5, delay: index * 0.08, ease: EASE_OUT }}
-              >
+              <li key={index} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive-muted text-destructive">
                   <XIcon aria-hidden weight="bold" className="size-3" />
                 </span>
                 <FormattedMessage {...item} />
-              </motion.li>
+              </li>
             ))}
           </ul>
         </div>
@@ -379,19 +365,12 @@ export function AlternativeShiftSection({
           </p>
           <ul className="flex flex-col gap-4">
             {story.shift.after.map((item, index) => (
-              <motion.li
-                key={index}
-                className="flex gap-3 text-[0.95rem] leading-7 font-medium"
-                initial={reduceMotion ? false : { opacity: 0, x: 10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.6 }}
-                transition={{ duration: 0.5, delay: 0.2 + index * 0.08, ease: EASE_OUT }}
-              >
+              <li key={index} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
                   <CheckIcon aria-hidden weight="bold" className="size-3" />
                 </span>
                 <FormattedMessage {...item} />
-              </motion.li>
+              </li>
             ))}
           </ul>
         </div>
@@ -442,7 +421,6 @@ export function AlternativeComparisonSection({
   story: AlternativeStory;
 }) {
   const intl = useIntl();
-  const reduceMotion = useReducedMotion();
   const values = { competitor: entry.competitorName };
 
   return (
@@ -490,14 +468,7 @@ export function AlternativeComparisonSection({
           </thead>
           <tbody>
             {story.comparison.rows.map((row, index) => (
-              <motion.tr
-                key={index}
-                className="border-b border-border/70 last:border-b-0"
-                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.8 }}
-                transition={{ duration: 0.5, delay: index * 0.05, ease: EASE_OUT }}
-              >
+              <tr key={index} className="border-b border-border/70 last:border-b-0">
                 <th
                   scope="row"
                   className="hidden px-6 py-4 text-start align-top font-semibold sm:table-cell"
@@ -522,7 +493,7 @@ export function AlternativeComparisonSection({
                     <FormattedMessage {...row.hyperlocalise} />
                   </span>
                 </td>
-              </motion.tr>
+              </tr>
             ))}
           </tbody>
         </table>
@@ -713,7 +684,6 @@ export function AlternativeKeepGainSection({
   entry: AlternativeEntry;
   story: AlternativeStory;
 }) {
-  const reduceMotion = useReducedMotion();
   const mesh = getAlternativeMesh(entry.slug);
 
   return (
@@ -725,31 +695,23 @@ export function AlternativeKeepGainSection({
         />
         <ul className="flex flex-col gap-2">
           {story.keep.items.map((item, index) => (
-            <motion.li
+            <li
               key={index}
               className="flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium"
-              initial={reduceMotion ? false : { opacity: 0, x: -12 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.8 }}
-              transition={{ duration: 0.5, delay: index * 0.07, ease: EASE_OUT }}
             >
               <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-success-muted text-success">
                 <svg aria-hidden viewBox="0 0 16 16" className="size-3.5" fill="none">
-                  <motion.path
+                  <path
                     d="M3.5 8.5 6.5 11.5 12.5 4.5"
                     stroke="currentColor"
                     strokeWidth={2.2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    initial={reduceMotion ? false : { pathLength: 0 }}
-                    whileInView={{ pathLength: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.45, delay: 0.25 + index * 0.07, ease: EASE_OUT }}
                   />
                 </svg>
               </span>
               <FormattedMessage {...item} />
-            </motion.li>
+            </li>
           ))}
         </ul>
       </div>
@@ -767,13 +729,9 @@ export function AlternativeKeepGainSection({
           {story.gains.items.map((item, index) => {
             const GainIcon = GAIN_ICONS[item.icon];
             return (
-              <motion.li
+              <li
                 key={index}
                 className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-floating"
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.6, delay: (index % 2) * 0.08, ease: EASE_OUT }}
               >
                 <DotGrid
                   fade="radial"
@@ -797,7 +755,7 @@ export function AlternativeKeepGainSection({
                 <p className="text-sm leading-6 text-muted-foreground">
                   <FormattedMessage {...item.body} />
                 </p>
-              </motion.li>
+              </li>
             );
           })}
         </ul>
@@ -820,7 +778,6 @@ export function AlternativePricingSection({
   reviewedOn: string;
 }) {
   const intl = useIntl();
-  const reduceMotion = useReducedMotion();
   const values = { competitor: entry.competitorName };
   const hyperlocaliseChips = [
     shared.pricingHyperlocaliseChip0,
@@ -837,13 +794,7 @@ export function AlternativePricingSection({
         body={<FormattedMessage {...shared.pricingIntro} values={values} />}
       />
       <div className="mx-auto grid w-full max-w-5xl gap-4 md:grid-cols-2">
-        <motion.div
-          className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8"
-          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.6, ease: EASE_OUT }}
-        >
+        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
           <p className="flex items-center gap-2.5 text-base font-semibold">
             <CompetitorLogo entry={entry} className="size-8" />
             {entry.competitorName}
@@ -862,15 +813,9 @@ export function AlternativePricingSection({
           <p className="text-[0.95rem] leading-7 text-muted-foreground">
             <FormattedMessage {...story.pricing.competitor} />
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8"
-          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: EASE_OUT }}
-        >
+        <div className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8">
           <div
             aria-hidden
             className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-info to-purple-600"
@@ -920,7 +865,7 @@ export function AlternativePricingSection({
               className="size-3.5 transition-transform group-hover:translate-x-0.5"
             />
           </Link>
-        </motion.div>
+        </div>
       </div>
 
       <PricingWorkedExample entry={entry} story={story} reviewedOn={reviewedOn} />
@@ -958,14 +903,7 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
           style={{ scaleY: reduceMotion ? 1 : fill }}
         />
         {story.timeline.events.map((event, index) => (
-          <motion.li
-            key={index}
-            className="relative"
-            initial={reduceMotion ? false : { opacity: 0, x: 12 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.6, delay: index * 0.06, ease: EASE_OUT }}
-          >
+          <li key={index} className="relative">
             <span
               aria-hidden
               className="absolute -start-8 top-5 flex size-[1.375rem] items-center justify-center rounded-full border-4 border-background bg-primary-solid"
@@ -981,7 +919,7 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
                 <FormattedMessage {...event.body} />
               </p>
             </div>
-          </motion.li>
+          </li>
         ))}
       </ol>
     </div>
@@ -996,25 +934,16 @@ export function AlternativeCard({
   entry,
   summary,
   cta,
-  index = 0,
 }: {
   entry: AlternativeEntry;
   summary: ReactNode;
   cta: ReactNode;
-  index?: number;
 }) {
   const intl = useIntl();
-  const reduceMotion = useReducedMotion();
   const mesh = getAlternativeMesh(entry.slug);
 
   return (
-    <motion.li
-      className="h-full"
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.6, delay: (index % 3) * 0.08, ease: EASE_OUT }}
-    >
+    <li className="h-full">
       <Link
         href={localePath(`/alternatives/${entry.slug}`, intl.locale)}
         className="group relative isolate flex h-full flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 transition-[box-shadow,transform,border-color] duration-500 hover:-translate-y-1 hover:border-transparent hover:shadow-floating focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-7"
@@ -1055,7 +984,7 @@ export function AlternativeCard({
           </span>
         </span>
       </Link>
-    </motion.li>
+    </li>
   );
 }
 
@@ -1071,11 +1000,10 @@ export function AlternativeOthersSection({
         title={<FormattedMessage {...shared.otherTitle} />}
       />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {others.map(({ entry, story }, index) => (
+        {others.map(({ entry, story }) => (
           <AlternativeCard
             key={entry.slug}
             entry={entry}
-            index={index}
             summary={<FormattedMessage {...story.cardSummary} />}
             cta={<FormattedMessage {...shared.indexCardCta} />}
           />
@@ -1133,7 +1061,6 @@ export function AlternativeShortAnswerSection({
   reviewedOn: string;
 }) {
   const intl = useIntl();
-  const reduceMotion = useReducedMotion();
   const values = { competitor: entry.competitorName };
   const date = intl.formatDate(reviewedOn, {
     year: "numeric",
@@ -1173,20 +1100,14 @@ export function AlternativeShortAnswerSection({
             <FormattedMessage {...shared.shortAnswerReviewed} values={{ date }} />
           </span>
         </div>
-        <motion.p
-          className="max-w-4xl font-heading text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.2] tracking-[-0.025em] text-pretty"
-          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.7, ease: EASE_OUT }}
-        >
+        <p className="max-w-4xl font-heading text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.2] tracking-[-0.025em] text-pretty">
           <FormattedMessage {...story.shortAnswer} />
-        </motion.p>
+        </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {columns.map((column, columnIndex) => (
-          <motion.div
+        {columns.map((column) => (
+          <div
             key={column.key}
             className={cn(
               "flex flex-col gap-5 rounded-[1.75rem] border p-6 sm:p-8",
@@ -1194,10 +1115,6 @@ export function AlternativeShortAnswerSection({
                 ? "border-primary-border bg-primary-solid/[0.04]"
                 : "border-border bg-background",
             )}
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.6, delay: columnIndex * 0.1, ease: EASE_OUT }}
           >
             <h3 className="flex items-center gap-3 text-lg font-semibold tracking-[-0.02em]">
               {column.icon}
@@ -1222,7 +1139,7 @@ export function AlternativeShortAnswerSection({
                 </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
         ))}
       </div>
 
@@ -1318,7 +1235,6 @@ const quoteRichText = {
 
 export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) {
   const intl = useIntl();
-  const reduceMotion = useReducedMotion();
   const mesh = getAlternativeMesh(entry.slug);
   const stats = [
     { to: 21, label: shared.proofStatTraffic },
@@ -1327,13 +1243,7 @@ export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) 
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <motion.figure
-        className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 sm:p-10"
-        initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.7, ease: EASE_OUT }}
-      >
+      <figure className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-[1.75rem] border border-border bg-background p-6 sm:p-10">
         <DotGrid fade="radial" className="opacity-40" />
         <p className={EYEBROW_CLASS}>
           <FormattedMessage {...shared.proofEyebrow} />
@@ -1358,17 +1268,13 @@ export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) 
             className="h-6 w-auto dark:brightness-0 dark:invert"
           />
         </figcaption>
-      </motion.figure>
+      </figure>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         {stats.map((stat, index) => (
-          <motion.div
+          <div
             key={index}
             className="relative isolate flex flex-col justify-end gap-1 overflow-hidden rounded-[1.75rem] p-6 text-white sm:p-8"
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.7, delay: 0.1 + index * 0.1, ease: EASE_OUT }}
           >
             <SectionMeshBackground src={index === 0 ? mesh.hero : mesh.accent} />
             <div aria-hidden className="absolute inset-0 -z-10 bg-black/30" />
@@ -1379,7 +1285,7 @@ export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) 
             <span className="text-sm font-medium text-white/85">
               <FormattedMessage {...stat.label} />
             </span>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
@@ -1391,18 +1297,11 @@ export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) 
 /* -------------------------------------------------------------------------- */
 
 function AlternativeInlineCta({ entry }: { entry: AlternativeEntry }) {
-  const reduceMotion = useReducedMotion();
   const mesh = getAlternativeMesh(entry.slug);
   const values = { competitor: entry.competitorName };
 
   return (
-    <motion.div
-      className="relative isolate flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[1.5rem] p-6 text-white sm:p-8 lg:flex-row lg:items-center"
-      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.6 }}
-      transition={{ duration: 0.6, ease: EASE_OUT }}
-    >
+    <div className="relative isolate flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[1.5rem] p-6 text-white sm:p-8 lg:flex-row lg:items-center">
       <SectionMeshBackground src={mesh.accent} />
       <div aria-hidden className="absolute inset-0 -z-10 bg-black/35" />
       <DotGrid tone="light" fade="radial" />
@@ -1424,7 +1323,7 @@ function AlternativeInlineCta({ entry }: { entry: AlternativeEntry }) {
         primaryButtonClassName="rounded-full px-5"
         secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
       />
-    </motion.div>
+    </div>
   );
 }
 
@@ -1438,13 +1337,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
   ];
 
   return (
-    <motion.div
-      className="relative isolate overflow-hidden rounded-[1.75rem] p-px shadow-[0_28px_70px_-36px_rgba(37,99,235,0.55)]"
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.4 }}
-      transition={{ duration: 0.7, ease: EASE_OUT }}
-    >
+    <div className="relative isolate overflow-hidden rounded-[1.75rem] p-px shadow-[0_28px_70px_-36px_rgba(37,99,235,0.55)]">
       <motion.span
         aria-hidden
         className="absolute inset-[-60%] -z-10 bg-[conic-gradient(from_0deg,var(--primary),#38bdf8,#a78bfa,transparent_55%,var(--primary))]"
@@ -1481,7 +1374,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           />
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -1501,7 +1394,6 @@ function PricingWorkedExample({
   reviewedOn: string;
 }) {
   const intl = useIntl();
-  const reduceMotion = useReducedMotion();
   const chips = [
     { icon: UsersThreeIcon, label: shared.pricingExampleTeam },
     { icon: CodeIcon, label: shared.pricingExampleWords },
@@ -1516,13 +1408,7 @@ function PricingWorkedExample({
   });
 
   return (
-    <motion.div
-      className="mx-auto flex w-full max-w-5xl flex-col gap-8 rounded-[1.75rem] border border-border bg-background p-6 sm:p-10"
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.7, ease: EASE_OUT }}
-    >
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 rounded-[1.75rem] border border-border bg-background p-6 sm:p-10">
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-3">
           <p className={EYEBROW_CLASS}>
@@ -1535,17 +1421,13 @@ function PricingWorkedExample({
             {chips.map((chip, index) => {
               const ChipIcon = chip.icon;
               return (
-                <motion.li
+                <li
                   key={index}
                   className="flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium"
-                  initial={reduceMotion ? false : { opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: 0.15 + index * 0.08, ease: EASE_OUT }}
                 >
                   <ChipIcon aria-hidden weight="duotone" className="size-3.5 text-primary" />
                   <FormattedMessage {...chip.label} />
-                </motion.li>
+                </li>
               );
             })}
           </ul>
@@ -1583,6 +1465,6 @@ function PricingWorkedExample({
       <p className="text-xs text-muted-foreground">
         <FormattedMessage {...shared.pricingExampleNote} values={{ date }} />
       </p>
-    </motion.div>
+    </div>
   );
 }

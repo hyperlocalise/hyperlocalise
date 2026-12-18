@@ -224,11 +224,10 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
       <main>
         <AlternativeBand bordered={false} className="pt-6 lg:pt-10">
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map(({ entry, story }, index) => (
+            {items.map(({ entry, story }) => (
               <AlternativeCard
                 key={entry.slug}
                 entry={entry}
-                index={index}
                 summary={<FormattedMessage {...story.cardSummary} />}
                 cta={<FormattedMessage {...shared.indexCardCta} />}
               />
@@ -247,7 +246,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
               {paths.map((path, index) => {
                 const PathIcon = path.icon;
                 return (
-                  <motion.div
+                  <div
                     key={path.key}
                     className={cn(
                       "relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border bg-background p-6 sm:p-8",
@@ -255,10 +254,6 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
                         ? "border-primary-border shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]"
                         : "border-border",
                     )}
-                    initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.4 }}
-                    transition={{ duration: 0.6, delay: index * 0.1, ease: EASE_OUT }}
                   >
                     {index === 0 ? (
                       <div
@@ -284,7 +279,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
                         />
                       ))}
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>

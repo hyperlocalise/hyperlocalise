@@ -284,11 +284,10 @@ so the backdrop and panel inherit the pinned palette.
 
 ## Motion
 
-| Token              | Value | Use for                     |
-| ------------------ | ----- | --------------------------- |
-| `--duration-exit`  | 120ms | Elements leaving            |
-| `--duration-enter` | 160ms | Elements entering           |
-| `--duration-move`  | 400ms | Layout and position changes |
+| Token              | Value | Use for           |
+| ------------------ | ----- | ----------------- |
+| `--duration-exit`  | 120ms | Elements leaving  |
+| `--duration-enter` | 160ms | Elements entering |
 
 Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
 

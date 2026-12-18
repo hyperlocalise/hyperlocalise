@@ -37,6 +37,7 @@ import { TypographyMuted } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { cn } from "@/lib/primitives/cn";
 
 import { ChatDockEmptyState } from "./chat-dock-empty-state";
 import { buildChatTurnControls } from "./chat-dock-turn-controls";
@@ -321,7 +322,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   return (
     <section
       ref={panelRef}
-      className="fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[30rem]"
+      className={cn(
+        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[30rem]",
+        // Grows up out of the footer tab that opened it. Enter only; closing is instant.
+        "origin-bottom transition-[opacity,translate,scale] duration-200 ease-out-quint starting:translate-y-2 starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
+      )}
       aria-label={tab.title}
     >
       <header className="h-12 shrink-0 border-b border-border">

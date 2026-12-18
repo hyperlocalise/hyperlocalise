@@ -172,8 +172,8 @@ function StageStepper({
                     {done ? (
                       <motion.span
                         key="done"
-                        initial={reduceMotion ? false : { scale: 0, rotate: -45 }}
-                        animate={{ scale: 1, rotate: 0 }}
+                        initial={reduceMotion ? false : { opacity: 0, scale: 0.5, rotate: -45 }}
+                        animate={{ opacity: 1, scale: 1, rotate: 0 }}
                         transition={{ type: "spring", stiffness: 500, damping: 20 }}
                       >
                         <CheckIcon className="size-3.5" weight="bold" aria-hidden />
