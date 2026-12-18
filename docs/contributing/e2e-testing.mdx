@@ -39,6 +39,29 @@ Two Docker settings decide whether that works:
   OrbStack ignores the shorter `defaultKeepStorage` setting. `docker buildx inspect` shows the limit under `GC Policy`, and `docker buildx du` shows how much cache Docker keeps.
 - **Memory.** The `web` build lets Node.js use up to 8 GB. Give Docker at least 12 GB (OrbStack: **Settings → System → Memory limit**), or the build slows down as it swaps.
 
+### Base images
+
+`make e2e` starts its builds from two base images that already hold the dependencies: `hyperlocalise-e2e-go-base` (Go modules, Orchestrion and the spelling dictionaries) and `hyperlocalise-e2e-web-base` (Node.js packages and the `hl` CLI). Docker does not delete them when it cleans its build cache.
+
+Each tag is a hash of the dependency files in your checkout, such as `go.sum` and `pnpm-lock.yaml`. For each image, `scripts/e2e-base-images.sh` uses the first of these that works:
+
+1. The image on your machine.
+2. The published image, if you set `E2E_BASE_IMAGE_REGISTRY`.
+3. A local build. It happens once for each change of dependencies.
+
+You need no AWS access. If you have it, pulling can save time on a new machine. Sign in, then set the address of our registry:
+
+```bash
+export AWS_PROFILE=<your profile>
+export E2E_BASE_IMAGE_REGISTRY=<account>.dkr.ecr.<region>.amazonaws.com
+```
+
+The [E2E Base Images](https://github.com/hyperlocalise/hyperlocalise/actions/workflows/e2e-base-images.yml) workflow publishes the images for `main` every Tuesday. After a dependency change lands on `main`, run it by hand to publish sooner.
+
+Old base images stay until you remove them. `docker image ls 'hyperlocalise-e2e-*-base'` lists them, and `docker image rm <name>:<tag>` removes one.
+
+When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-base/go.Dockerfile`, add it to `inputs` in the script too. Otherwise a change to that file keeps the old image.
+
 ## Start the stack
 
 You need Docker, and ports 3000, 4020, 4030, 4100, 4566, 8080, 8081 and 55432 free.

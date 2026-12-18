@@ -1,0 +1,27 @@
+# Makes the builds of docker-compose.e2e.yml start from the prebuilt base images, which already hold
+# the downloaded dependencies. scripts/e2e.sh adds this file to `build` and sets both variables with
+# scripts/e2e-base-images.sh. Without it the same Dockerfiles download everything themselves.
+services:
+  go-svc:
+    build:
+      args:
+        GO_IMAGE: ${E2E_GO_BASE_IMAGE:?set by scripts/e2e.sh}
+      additional_contexts:
+        # Replaces the stage of the same name, which downloads the Hunspell dictionaries.
+        dictionaries: docker-image://${E2E_GO_BASE_IMAGE:?set by scripts/e2e.sh}
+
+  public-api:
+    build:
+      args:
+        GO_IMAGE: ${E2E_GO_BASE_IMAGE:?set by scripts/e2e.sh}
+
+  workers:
+    build:
+      args:
+        GO_IMAGE: ${E2E_GO_BASE_IMAGE:?set by scripts/e2e.sh}
+
+  web:
+    build:
+      additional_contexts:
+        # Replaces the stage of the same name, which installs the packages.
+        deps: docker-image://${E2E_WEB_BASE_IMAGE:?set by scripts/e2e.sh}

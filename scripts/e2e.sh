@@ -7,7 +7,8 @@
 #   scripts/e2e.sh --no-build                            # reuse the images from the last build
 #   scripts/e2e.sh --keep                                # leave the stack running afterwards
 #
-# Test paths are relative to apps/hyperlocalise-web. Guide: docs/contributing/e2e-testing.mdx.
+# Test paths are relative to apps/hyperlocalise-web. Builds start from the base images of
+# scripts/e2e-base-images.sh. Guide: docs/contributing/e2e-testing.mdx.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,7 +26,7 @@ for arg in "$@"; do
         --no-build) build=0 ;;
         --keep) keep=1 ;;
         -h | --help)
-            sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*)
@@ -51,10 +52,15 @@ echo "==> Removing any earlier e2e stack"
 "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
 
 if [[ $build -eq 1 ]]; then
+    echo "==> Getting the base images"
+    E2E_GO_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" ensure go)"
+    E2E_WEB_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" ensure web)"
+    export E2E_GO_BASE_IMAGE E2E_WEB_BASE_IMAGE
+    compose_build=("${compose[@]}" -f "$repo_root/docker-compose.e2e-base.yml" build)
     echo "==> Building ${parallel_images[*]}"
-    "${compose[@]}" build "${parallel_images[@]}"
+    "${compose_build[@]}" "${parallel_images[@]}"
     echo "==> Building web"
-    "${compose[@]}" build web
+    "${compose_build[@]}" web
 fi
 
 trap teardown EXIT
