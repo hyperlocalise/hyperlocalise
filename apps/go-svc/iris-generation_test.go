@@ -666,6 +666,13 @@ func TestIrisSyntheticCredit(t *testing.T) {
 			output: 1,
 		},
 		{
+			name:   "elevenlabs lipsync input minutes",
+			job:    irisJobRecord{ID: "job_el_lipsync", OrgID: "org_local", Model: "elevenlabs-lipsync", Request: irisGenerateRequest{"duration": float64(75)}},
+			model:  "custom/el-minute",
+			vendor: "elevenlabs",
+			output: 2,
+		},
+		{
 			name:   "fal lipsync video seconds",
 			job:    irisJobRecord{ID: "job_lipsync", OrgID: "org_local", Model: "sync-lipsync-2", Request: irisGenerateRequest{"duration": float64(15)}},
 			model:  "custom/fal-video",

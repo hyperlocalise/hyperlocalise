@@ -113,6 +113,8 @@ func generateElevenLabs(ctx context.Context, client *elevenlabs.Client, req iris
 		return generateVoiceTool(ctx, client, req)
 	case "elevenlabs-stem-separation":
 		return generateStems(ctx, client, req)
+	case "elevenlabs-lipsync":
+		return generateElevenLabsLipsync(ctx, client, req)
 	case "elevenlabs-voice-design":
 		return generateVoiceDesign(ctx, client, req)
 	case "elevenlabs-scribe", "elevenlabs-forced-alignment":
@@ -385,6 +387,29 @@ func generateDub(ctx context.Context, client *elevenlabs.Client, req irisProvide
 		Bytes:       dub.Bytes,
 		Filename:    "dub-" + language + "." + ext,
 		ContentType: dub.ContentType,
+	}}, nil
+}
+
+// generateElevenLabsLipsync re-times the lips in `video` to `audio`, or to
+// the video's own soundtrack when no audio is given.
+func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, req irisProviderRequest) ([]irisProviderOutput, error) {
+	video, ok := firstInput(req.Inputs, "video")
+	if !ok {
+		return nil, fmt.Errorf("video input is required")
+	}
+	lipsync := elevenlabs.LipsyncRequest{Video: video.Bytes, VideoContentType: video.ContentType}
+	if audio, ok := firstInput(req.Inputs, "audio"); ok {
+		lipsync.Audio = audio.Bytes
+		lipsync.AudioContentType = audio.ContentType
+	}
+	synced, err := client.CreateLipsync(ctx, lipsync)
+	if err != nil {
+		return nil, err
+	}
+	return []irisProviderOutput{{
+		Bytes:       synced.Bytes,
+		Filename:    "lipsync.mp4",
+		ContentType: synced.ContentType,
 	}}, nil
 }
 
