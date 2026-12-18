@@ -150,10 +150,7 @@ export function AppShellClient({
           className="h-svh max-h-svh flex-col overflow-hidden bg-sidebar text-foreground"
         >
           <SidebarStoreBridge />
-          <header
-            className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4"
-            style={{ viewTransitionName: "app-shell-header" }}
-          >
+          <header className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4">
             <div className="flex h-full w-16 shrink-0 items-center justify-center">
               <OrganizationSwitcher
                 activeOrganization={activeOrganization}

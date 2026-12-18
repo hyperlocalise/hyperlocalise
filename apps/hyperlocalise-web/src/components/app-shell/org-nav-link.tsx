@@ -17,7 +17,6 @@ import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
-import { getOrgNavigationTransitionTypes } from "@/lib/navigation/org-nav-transition";
 
 type OrgNavLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
   href: string;
@@ -29,9 +28,5 @@ type OrgNavLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
  */
 export function OrgNavLink({ href, ...props }: OrgNavLinkProps) {
   const pathname = usePathname();
-  const transitionTypes = getOrgNavigationTransitionTypes(pathname, href);
-
-  return (
-    <Link href={localizeOrgHref(href, pathname)} transitionTypes={transitionTypes} {...props} />
-  );
+  return <Link href={localizeOrgHref(href, pathname)} {...props} />;
 }

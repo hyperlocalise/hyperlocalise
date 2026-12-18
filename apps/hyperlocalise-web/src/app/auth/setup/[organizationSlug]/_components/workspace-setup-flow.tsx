@@ -62,10 +62,17 @@ const WorkspaceSetupScreen = observer(function WorkspaceSetupScreen({
       preview={<ConnectedWorkspaceSetupPreview workspaceName={workspaceName} userName={userName} />}
       signedInAs={userName}
     >
-      {store.step === "project" ? <ProjectStep /> : null}
-      {store.step === "knowledge" ? <KnowledgeStep /> : null}
-      {store.step === "team" ? <TeamStep /> : null}
-      {store.step === "done" ? <DoneStep workspaceName={workspaceName} /> : null}
+      {/* Keyed by step so each step rises in when it replaces the last. Enter only: the old step
+          leaves at once, so Continue never waits on motion. */}
+      <div
+        key={store.step}
+        className="flex flex-col gap-10 transition-[opacity,translate] duration-250 ease-out-quint starting:translate-y-2 starting:opacity-0 motion-reduce:transition-opacity"
+      >
+        {store.step === "project" ? <ProjectStep /> : null}
+        {store.step === "knowledge" ? <KnowledgeStep /> : null}
+        {store.step === "team" ? <TeamStep /> : null}
+        {store.step === "done" ? <DoneStep workspaceName={workspaceName} /> : null}
+      </div>
     </WorkspaceSetupLayout>
   );
 });

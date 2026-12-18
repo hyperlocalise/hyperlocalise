@@ -24,12 +24,6 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
-// Only the React build that Next bundles has this; the one the tests run on does not.
-vi.mock("react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("react")>()),
-  addTransitionType: vi.fn(),
-}));
-
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),

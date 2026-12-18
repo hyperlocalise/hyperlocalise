@@ -469,7 +469,7 @@ export function GitHubIntegrationRow({
                   aria-label={intl.formatMessage(
                     githubIntegrationRowMessages.searchRepositoriesAriaLabel,
                   )}
-                  className="h-9 w-full rounded-lg border border-border bg-background px-9 text-sm text-foreground transition-all outline-none placeholder:text-muted-foreground focus:border-input focus:ring-[3px] focus:ring-border"
+                  className="h-9 w-full rounded-lg border border-border bg-background px-9 text-sm text-foreground transition outline-none placeholder:text-muted-foreground focus:border-input focus:ring-[3px] focus:ring-border"
                 />
               </div>
               {selectionChanged ? (

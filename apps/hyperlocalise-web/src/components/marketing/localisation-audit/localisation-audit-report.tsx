@@ -19,7 +19,7 @@ import {
   CaretDownIcon,
   ShareNetworkIcon,
 } from "@phosphor-icons/react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -334,7 +334,6 @@ export function LocalisationAuditReportView({
   leaderboardHref: string;
   actions: LocalisationAuditReportActions;
 }) {
-  const reduceMotion = useReducedMotion();
   const pageCopy = getLocalisationAuditPageCopy(locale);
   const labels = dimensionLabels(copy);
   const { teaser, report } = audit;
@@ -658,12 +657,8 @@ export function LocalisationAuditReportView({
               {fixFirst.map(({ criterion, gain }, index) => {
                 const lead = criterion.findings[0];
                 return (
-                  <motion.li
+                  <li
                     key={criterion.id}
-                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: "-40px" }}
-                    transition={{ duration: 0.4, delay: reduceMotion ? 0 : index * 0.08 }}
                     className="flex flex-col rounded-2xl border border-border p-5"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -698,7 +693,7 @@ export function LocalisationAuditReportView({
                       {copy.fixFirstViewCheck}
                       <ArrowRightIcon className="size-3.5 rtl:rotate-180" aria-hidden />
                     </a>
-                  </motion.li>
+                  </li>
                 );
               })}
             </ol>

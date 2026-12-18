@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
@@ -85,7 +85,10 @@ describe("UpdateAnnouncer", () => {
 
     await user.click(await screen.findByRole("button", { name: "Not now" }));
 
-    expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull();
+    // The card plays a short exit before it unmounts.
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Something new" })).toBeNull(),
+    );
     expect(
       window.localStorage.getItem(getUpdateAnnouncementStorageKey(testUserId, announcement.id)),
     ).not.toBeNull();

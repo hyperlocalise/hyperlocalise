@@ -34,10 +34,28 @@ import {
 import { useWorkspaceSetupStore } from "../store/workspace-setup-store-context";
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
-function ActivityLine({ children }: { children: ReactNode }) {
+/** Gap between one activity line rising in and the next. */
+const ACTIVITY_STAGGER_MS = 50;
+/** Lets the step itself start rising before its first line does. */
+const ACTIVITY_LEAD_MS = 60;
+/** The check lands just after its line, so each line reads as ticked off. */
+const ACTIVITY_CHECK_LAG_MS = 60;
+
+function ActivityLine({ index, children }: { index: number; children: ReactNode }) {
+  const delayMs = ACTIVITY_LEAD_MS + index * ACTIVITY_STAGGER_MS;
   return (
-    <Text tagName="li" size="small" className="flex items-center gap-2.5">
-      <CheckCircleIcon aria-hidden weight="fill" className="size-4 shrink-0 text-success" />
+    <Text
+      tagName="li"
+      size="small"
+      className="flex items-center gap-2.5 transition-[opacity,translate] duration-200 ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+      style={{ transitionDelay: `${delayMs}ms` }}
+    >
+      <CheckCircleIcon
+        aria-hidden
+        weight="fill"
+        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-200 ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
+        style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
+      />
       {children}
     </Text>
   );
@@ -82,6 +100,39 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
   const project = store.project;
   const orgPath = `/org/${store.organizationSlug}`;
   const projectPath = project ? `${orgPath}/projects/${project.id}` : `${orgPath}/projects`;
+  // Only the lines that apply, in order, so the stagger has no gaps.
+  const activityLines: { key: string; content: ReactNode }[] = [];
+  if (project) {
+    activityLines.push({
+      key: "project",
+      content: (
+        <FormattedMessage
+          {...messages.activityProject}
+          values={{ project: project.name, count: project.targetLocales.length }}
+        />
+      ),
+    });
+  }
+  if (store.glossary.status === "imported") {
+    activityLines.push({
+      key: "glossary",
+      content: <FormattedMessage {...messages.activityGlossary} />,
+    });
+  }
+  if (store.memory.status === "imported") {
+    activityLines.push({
+      key: "memory",
+      content: <FormattedMessage {...messages.activityMemory} />,
+    });
+  }
+  if (store.sentInviteCount > 0) {
+    activityLines.push({
+      key: "invites",
+      content: (
+        <FormattedMessage {...messages.activityInvites} values={{ count: store.sentInviteCount }} />
+      ),
+    });
+  }
 
   return (
     <>
@@ -94,32 +145,11 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           <FormattedMessage {...messages.activityHeading} />
         </WorkspaceSetupSectionHeading>
         <ul className="flex flex-col gap-2">
-          {project ? (
-            <ActivityLine>
-              <FormattedMessage
-                {...messages.activityProject}
-                values={{ project: project.name, count: project.targetLocales.length }}
-              />
+          {activityLines.map(({ key, content }, index) => (
+            <ActivityLine key={key} index={index}>
+              {content}
             </ActivityLine>
-          ) : null}
-          {store.glossary.status === "imported" ? (
-            <ActivityLine>
-              <FormattedMessage {...messages.activityGlossary} />
-            </ActivityLine>
-          ) : null}
-          {store.memory.status === "imported" ? (
-            <ActivityLine>
-              <FormattedMessage {...messages.activityMemory} />
-            </ActivityLine>
-          ) : null}
-          {store.sentInviteCount > 0 ? (
-            <ActivityLine>
-              <FormattedMessage
-                {...messages.activityInvites}
-                values={{ count: store.sentInviteCount }}
-              />
-            </ActivityLine>
-          ) : null}
+          ))}
         </ul>
       </section>
       <section className="flex w-full max-w-[460px] flex-col gap-3">

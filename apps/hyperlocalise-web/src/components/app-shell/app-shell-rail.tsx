@@ -57,7 +57,6 @@ export function AppShellRail({
         isMobile
           ? undefined
           : {
-              viewTransitionName: "app-shell-sidebar",
               top: "var(--app-shell-header-height)",
               bottom: "var(--app-shell-footer-height)",
               height: "auto",
