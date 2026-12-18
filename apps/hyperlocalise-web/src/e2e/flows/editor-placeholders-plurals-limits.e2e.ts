@@ -53,6 +53,7 @@ import { chooseFileAction, openFilesPage } from "../helpers/project-files";
 import {
   BACKGROUND_WORK,
   createApiKey,
+  publicApiRequest,
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
@@ -102,7 +103,7 @@ async function provisionUploadedFile(
     Object.keys(source).length,
   );
   const keyIds = Object.fromEntries(strings.map((string) => [string.key, string.id]));
-  return { page, project, sourcePath, keyIds };
+  return { page, project, sourcePath, keyIds, secret };
 }
 
 async function setQaPolicy(projectId: string, policy: Partial<QaCheckPolicy>) {
@@ -486,6 +487,145 @@ describe("placeholders and tags in the editor", () => {
         });
       }, SAVED);
       expect(await overrideDialog(page).count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("placeholders used more or fewer times than in the source", () => {
+  useE2eBrowser();
+
+  const REPEATED = "Bonjour {name} {name}, <b>bienvenue</b>";
+  const INVITED_SOURCE = "{name} invited {name}'s team";
+  const PLURAL_SOURCE = "{count, plural, one {{name} has # item} other {{name} has # items}}";
+  const PLURAL_POLISH =
+    "{count, plural, one {{name} ma # element} few {{name} ma # elementy} many {{name} ma # elementów} other {{name} ma # elementu}}";
+  const PLURAL_POLISH_REPEATED_FEW =
+    "{count, plural, one {{name} ma # element} few {{name} i {name} mają # elementy} many {{name} ma # elementów} other {{name} ma # elementu}}";
+
+  it(
+    "asks before saving a repeated placeholder, and the QA scan lists it after Save anyway",
+    async () => {
+      const { page, project, sourcePath, keyIds } = await provisionUploadedFile({
+        welcome: WELCOME_SOURCE,
+      });
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Hello");
+
+      await typeFailingTranslation(page, row, REPEATED);
+      let dialog = await saveIntoOverrideDialog(page, row);
+      // The finding names the placeholder used twice.
+      expect(await dialog.textContent()).toContain("{name}");
+      await keepEditing(page, dialog);
+      expect(await readTranslations(project.projectId)).toEqual({});
+
+      dialog = await saveIntoOverrideDialog(page, row);
+      await saveAnyway(dialog);
+      await vi.waitFor(async () => {
+        expect(await readTranslations(project.projectId)).toEqual({
+          welcome: { text: REPEATED, status: "draft" },
+        });
+      }, SAVED);
+
+      await runQaScan(page, project, keyIds.welcome!, "placeholder_mismatch");
+      await openContentEditor(page, project, sourcePath);
+      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+        timeout: EDITOR_TIMEOUT_MS,
+      });
+      await filterQaIssues(page);
+      await row.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+      expect(await page.locator("[data-segment-row]").count()).toBe(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "flags a translation that drops one of two uses of a placeholder",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile({
+        invited: INVITED_SOURCE,
+      });
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "invited");
+
+      await typeFailingTranslation(page, row, "{name} a invité l'équipe");
+      const dialog = await saveIntoOverrideDialog(page, row);
+      expect(await dialog.textContent()).toContain("{name}");
+      await keepEditing(page, dialog);
+      expect(await readTranslations(project.projectId)).toEqual({});
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "flags a placeholder repeated inside one plural form, and accepts it once in every form",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile(
+        { items: PLURAL_SOURCE },
+        { targetLocales: ["pl-PL"] },
+      );
+      const readPolish = () => readTranslations(project.projectId, "pl-PL");
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+      const row = editorRow(page, "has");
+
+      // {name} twice in `few` only.
+      await typeFailingTranslation(page, row, PLURAL_POLISH_REPEATED_FEW);
+      const dialog = await saveIntoOverrideDialog(page, row);
+      expect(await dialog.textContent()).toContain("{name}");
+      await keepEditing(page, dialog);
+      expect(await readPolish()).toEqual({});
+
+      // Polish has four forms where English has two; {name} once in each is correct.
+      await typeTranslation(page, row, PLURAL_POLISH);
+      await expectNoBlockingFinding(row);
+      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await vi.waitFor(async () => {
+        expect(await readPolish()).toEqual({ items: { text: PLURAL_POLISH, status: "draft" } });
+      }, SAVED);
+      expect(await overrideDialog(page).count()).toBe(0);
+      await approveTranslation(row);
+      await vi.waitFor(async () => {
+        expect((await readPolish()).items?.status).toBe("approved");
+      }, SAVED);
+
+      const downloaded = JSON.parse(
+        await downloadFile(page, project, sourcePath, "pl-PL", { approvedOnly: true }),
+      );
+      expect(downloaded).toEqual({ items: PLURAL_POLISH });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses a repeated placeholder in the editor and the public API when it is Must fix",
+    async () => {
+      const { page, project, sourcePath, keyIds, secret } = await provisionUploadedFile(
+        { welcome: WELCOME_SOURCE },
+        {
+          qaPolicy: {
+            placeholder_mismatch: { enabled: true, severity: "error", dismissible: false },
+          },
+        },
+      );
+
+      const refused = await publicApiRequest(
+        secret,
+        `/v1/projects/${project.projectId}/strings/${keyIds.welcome}/translations/fr-FR`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: REPEATED, status: "draft" }),
+        },
+      );
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toMatchObject({ error: "qa_must_fix_failed" });
+      expect(await readTranslations(project.projectId)).toEqual({});
+
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Hello");
+      await typeFailingTranslation(page, row, REPEATED);
+      await expectMustFixRefusal(page, row);
+      expect(await readTranslations(project.projectId)).toEqual({});
     },
     TEST_TIMEOUT_MS,
   );
