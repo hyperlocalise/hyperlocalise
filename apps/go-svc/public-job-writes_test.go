@@ -197,6 +197,7 @@ func TestPublicJobComplete(t *testing.T) {
 		f := newTaskFixture(t, "translator")
 		me := f.scope.UserID
 		task := f.mustTask(t, taskSeed{owner: &me})
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 		api := &publicJobWritesAPI{auth: &publicAPIAuth{}, projects: f.jobs}
 
 		rec := publicJobWrite(api, complete, publicPrincipalOf(f.scope, "translator"), task)

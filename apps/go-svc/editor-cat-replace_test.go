@@ -139,6 +139,7 @@ func TestEditorCatReplacePreviewAndApply(t *testing.T) {
 	// A string outside the scope is not written, even when named.
 	body := `{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["` +
 		plain + `","` + twice + `","` + locked + `","` + hidden + `","` + approved + `","` + other + `"]}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, replacePath, body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var applied editorCatReplaceApplyResponse
@@ -184,6 +185,7 @@ func TestEditorCatReplaceKeepsPlaceholders(t *testing.T) {
 	mustEditorCatTranslation(t, scope, key, "fr", "Bonjour {name}", "draft")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","find":"name","replace":"nom","externalStringIds":["` + key + `"]}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var applied editorCatReplaceApplyResponse

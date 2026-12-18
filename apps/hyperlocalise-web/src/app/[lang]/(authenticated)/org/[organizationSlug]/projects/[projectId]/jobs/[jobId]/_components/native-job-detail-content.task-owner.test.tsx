@@ -247,6 +247,54 @@ describe("the task page for someone here through a task they own", () => {
     });
   });
 
+  it("says how many strings are untranslated, links to them, and offers no way past them", async () => {
+    mocks.getJob.mockResolvedValue({ job: task });
+    mocks.markDone.mockRejectedValue(
+      new GoSvcClientError({
+        code: "untranslated_strings",
+        message: "2 strings of this task are not translated yet",
+        status: 409,
+        details: { count: 2 },
+      }),
+    );
+
+    renderPage(taskOwner);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
+
+    await screen.findByText(/2 strings of this task are not translated yet/);
+    const link = screen.getByRole("link", { name: "Show untranslated strings" });
+    expect(link.getAttribute("href")).toContain("queueFilter=untranslated");
+    expect(screen.queryByRole("button", { name: "Complete anyway" })).toBeNull();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("lets a manager complete a task with untranslated strings anyway", async () => {
+    mocks.getJob.mockResolvedValue({ job: task });
+    mocks.markDone
+      .mockRejectedValueOnce(
+        new GoSvcClientError({
+          code: "untranslated_strings",
+          message: "2 strings of this task are not translated yet",
+          status: 409,
+          details: { count: 2 },
+        }),
+      )
+      .mockResolvedValueOnce({ job: { ...task, status: "succeeded" } });
+
+    renderPage({ canEditJobFields: true, canMarkAnyTaskDone: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
+    fireEvent.click(await screen.findByRole("button", { name: "Complete anyway" }));
+
+    await waitFor(() =>
+      expect(mocks.markDone).toHaveBeenLastCalledWith("acme", "job_1", {
+        acknowledgeOpenQueries: false,
+        completeWithUntranslated: true,
+      }),
+    );
+  });
+
   it("stops at must-fix QA findings with no way past them", async () => {
     mocks.getJob.mockResolvedValue({ job: task });
     mocks.markDone.mockRejectedValue(

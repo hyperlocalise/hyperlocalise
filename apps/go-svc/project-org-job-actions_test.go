@@ -118,6 +118,7 @@ func TestWorkflowNotStarted(t *testing.T) {
 func TestMarkJobDoneOpenQueriesGate(t *testing.T) {
 	f := newTaskFixture(t, "translator")
 	task := f.mustTask(t, taskSeed{})
+	mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 	for i, query := range []struct{ locale, status string }{
 		{"fr", "open"}, {"fr", "in_progress"}, {"fr", "resolved"}, {"de", "open"},
 	} {
@@ -176,6 +177,50 @@ func TestMarkJobDoneMustFixGate(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestMarkJobDoneUntranslatedGate(t *testing.T) {
+	t.Run("a translator can't finish a task with strings left, nor skip the check", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		task := f.mustTask(t, taskSeed{})
+		actor := orgActor(f.scope, "translator")
+
+		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "untranslated_strings")
+		requireFailureCount(t, err, 1)
+
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "completeWithUntranslated=true"), actor)
+		requireWorkflowFailure(t, err, http.StatusForbidden, "untranslated_override_forbidden")
+		require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
+
+		// A blank translation still counts as left.
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "  ", "draft")
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "untranslated_strings")
+
+		_, err = f.scope.Pool.Exec(t.Context(), `update project_translations set text = 'Bonjour' where translation_key_id = $1`, f.keyID)
+		require.NoError(t, err)
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+	})
+
+	t.Run("a manager completes it anyway and the history says how many were left", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		task := f.mustTask(t, taskSeed{})
+		actor := orgActor(f.scope, "admin")
+
+		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "untranslated_strings")
+
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "completeWithUntranslated=true"), actor)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+		var left int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select (payload->>'untranslatedCount')::int from job_events where job_id = $1 and type = 'job_marked_done'`, task).Scan(&left))
+		require.Equal(t, 1, left)
+	})
+}
+
 func requireFailureCount(t *testing.T, err error, count int) {
 	t.Helper()
 	var failure *projectError
@@ -188,6 +233,7 @@ func TestMarkJobDoneAccess(t *testing.T) {
 		f := newTaskFixture(t, "translator")
 		someone := mustJobPerson(t, f.scope)
 		mine, theirs := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{owner: &someone})
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 		actor := orgActor(f.scope, "translator")
 		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(mine, ""), actor)
 		require.NoError(t, err)
@@ -201,6 +247,7 @@ func TestMarkJobDoneAccess(t *testing.T) {
 		vendor := orgActor(f.scope, "reviewer")
 		vendor.vendor = true
 		task := f.mustTask(t, taskSeed{step: "edit"})
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set workflow_run_id = 'run_secret' where id = $1`, task)
 		require.NoError(t, err)
 		body, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), vendor)

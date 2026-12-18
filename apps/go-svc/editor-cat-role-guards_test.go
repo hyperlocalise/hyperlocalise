@@ -44,6 +44,7 @@ func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
         ) values ($1, $2, $3, 'hero.png', 'fr', 'draft')`,
 		scope.OrganizationID, scope.ProjectID, imageFileID)
 	require.NoError(t, err)
+	editorCatGiveTask(t, scope, "fr")
 
 	for _, tc := range []struct {
 		name, method, path, body string
@@ -148,6 +149,7 @@ func TestEditorCatUndoRefusesSomeoneElsesOperation(t *testing.T) {
 	mustEditorCatTranslation(t, scope, first, "fr", "Adhérent", "draft")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"*","sourcePaths":["a.json","b.json"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var operationID string
@@ -212,6 +214,7 @@ func TestEditorCatTranslatorCannotReplaceApprovedTranslation(t *testing.T) {
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
 
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
 		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Salut"}`)
 	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
@@ -229,6 +232,7 @@ func TestEditorCatSavingIdenticalTextKeepsStatus(t *testing.T) {
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
 
+	editorCatGiveTask(t, scope, "fr")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 
 	var status string
