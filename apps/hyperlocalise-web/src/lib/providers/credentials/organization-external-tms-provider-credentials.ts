@@ -27,7 +27,6 @@ import { assertProviderUrlResolvable } from "@/lib/providers/shared/provider-url
 import { normalizeProviderBaseUrl } from "@/lib/providers/shared/provider-url-safety";
 import { resolvePhraseBaseUrl } from "@/lib/providers/adapters/phrase/phrase-api";
 import { resolvePhraseTmsBaseUrl } from "@/lib/providers/adapters/phrase/phrase-tms-api";
-import { externalTmsSyncService } from "@/lib/projects/external-tms/external-tms-sync-service";
 
 export type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
@@ -1423,6 +1422,9 @@ export async function deleteOrganizationExternalTmsProviderCredential(input: {
 
   // Deactivate first: deleting the credential clears the projects' link to it, after
   // which no sync can find them. If the delete then fails, the next sync reactivates them.
+  // Imported here so that loading this widely used module does not load job writes.
+  const { externalTmsSyncService } =
+    await import("@/lib/projects/external-tms/external-tms-sync-service");
   await externalTmsSyncService.deactivateAllProjectsForProvider({
     organizationId: input.organizationId,
     providerKind: input.providerKind,
