@@ -12,19 +12,16 @@
  */
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog.messages";
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
-import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
-import { E2E_BASE_URL, e2eUrl, organizationPath } from "../constants";
+import { e2eUrl, organizationPath } from "../constants";
 import {
-  completeEmulatorLogin,
   getE2ePage,
   loginAsAdmin,
   loginAsIdentity,
@@ -34,7 +31,6 @@ import {
   provisionWorkspaceIdentity,
   provisionWorkspaceMember,
   useE2eBrowser,
-  waitForSettledPage,
 } from "../fixtures/browser";
 import {
   approveButton,
@@ -46,16 +42,18 @@ import {
   readTranslations,
 } from "../helpers/content-editor-fixture";
 import { createEmulatorWorkosClient, roleSlugForE2e } from "../helpers/emulator-client";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { createTeam, localIds } from "../helpers/library-fixture";
 import {
+  acceptButton,
   changeMemberRole,
+  expectKeptOut,
   inviteMember,
   memberRow,
   membersRequest,
   openInviteDialog,
   openMemberMenu,
   openMembersPage,
+  openWorkspacePicker,
   readMembership,
   readTeamNames,
   revokeInvitation,
@@ -76,36 +74,6 @@ const MANAGER_ONLY_PERMISSIONS = [
   "translation-memories:write",
   "reports:read",
 ] as const;
-
-/** Signs in as someone and opens the workspace picker, where invitations are accepted. */
-async function openWorkspacePicker(page: Page, person: EmulatorIdentity) {
-  await page.context().clearCookies();
-  const appOrigin = new URL(E2E_BASE_URL).origin;
-  await completeEmulatorLogin(page, person.email);
-  await page.waitForURL(
-    (url) => url.origin === appOrigin && !url.pathname.startsWith("/auth/callback"),
-    { timeout: 30_000 },
-  );
-  await openPage(page, "/auth/select-organization", "page-select-organization");
-  await waitForSettledPage(page);
-}
-
-function acceptButton(page: Page, organizationName: string) {
-  return page.getByRole("button", {
-    name: uiText(acceptInvitationFormMessages.acceptLabel, { name: organizationName }),
-  });
-}
-
-/** Opens a workspace by link and expects to be sent somewhere else. */
-async function expectKeptOut(page: Page, organizationSlug: string) {
-  await page.goto(e2eUrl(organizationPath(organizationSlug, "/dashboard")), {
-    waitUntil: "domcontentloaded",
-    timeout: 60_000,
-  });
-  await page.waitForURL((url) => !url.pathname.includes(`/org/${organizationSlug}/`), {
-    timeout: 30_000,
-  });
-}
 
 /** The state of every WorkOS invitation to this email address in a workspace. */
 async function readInvitationStates(workosOrganizationId: string, email: string) {
