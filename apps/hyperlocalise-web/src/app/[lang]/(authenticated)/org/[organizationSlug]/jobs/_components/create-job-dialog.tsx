@@ -132,7 +132,8 @@ type CreateJobDialogProps = {
    * not expose `default_job_template_id` yet, so callers pass nothing and it starts at None.
    */
   defaultJobTemplateId?: string | null;
-  onCreated?: () => void;
+  /** Called with the ids of the jobs created, when the response gave them. */
+  onCreated?: (jobIds: readonly string[]) => void;
 };
 
 type AssigneeOption = {
@@ -846,7 +847,11 @@ export function CreateJobDialog({
           throw new Error(message);
         }
         const body = (await response.json()) as { jobs: unknown[] };
-        return { count: body.jobs.length };
+        const jobIds = body.jobs.flatMap((job) => {
+          const id = (job as { id?: unknown } | null)?.id;
+          return typeof id === "string" ? [id] : [];
+        });
+        return { count: body.jobs.length, jobIds };
       }
 
       const createdIds: string[] = [];
@@ -917,7 +922,7 @@ export function CreateJobDialog({
           }),
           `create-job:${submissionKey}`,
         );
-        return { count: createdIds.length };
+        return { count: createdIds.length, jobIds: createdIds };
       }
       const sharedFields = {
         title: title.trim(),
@@ -1055,7 +1060,7 @@ export function CreateJobDialog({
         throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
       }
 
-      return { count: createdIds.length };
+      return { count: createdIds.length, jobIds: createdIds };
     },
     onSuccess: async (result) => {
       await Promise.all([
@@ -1070,7 +1075,7 @@ export function CreateJobDialog({
           ? intl.formatMessage(createJobDialogMessages.createSuccessOne)
           : intl.formatMessage(createJobDialogMessages.createSuccessMany, { count: result.count }),
       );
-      onCreated?.();
+      onCreated?.(result.jobIds);
       onOpenChange(false);
     },
     onError: async (error) => {

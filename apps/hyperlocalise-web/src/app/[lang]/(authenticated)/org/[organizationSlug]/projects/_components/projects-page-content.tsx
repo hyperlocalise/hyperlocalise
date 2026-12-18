@@ -184,7 +184,8 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         );
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (body) => {
+      pageStore.markProjectCreated(body.project.id);
       void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
       pageStore.closeProjectDialog(false);
       toast.success(intl.formatMessage(projectsPageContentMessages.projectCreated));
@@ -402,6 +403,8 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         canManageTemplates ? (project) => pageStore.setTemplateSourceProject(project) : undefined
       }
       onCreateProject={() => pageStore.openCreateProjectDialog()}
+      highlightedProjectId={pageStore.createdProjectId}
+      onHighlightEnd={() => pageStore.clearCreatedProject()}
       onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
     />
   ) : null;

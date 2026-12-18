@@ -31,6 +31,8 @@ export class ProjectsPageStore {
   nativeVisibleCount = PROJECTS_PAGE_SIZE;
   tmsVisibleCount = PROJECTS_PAGE_SIZE;
   recentProjects: Array<{ id: string; name: string }> = [];
+  /** The project just created here; its row flashes once so the user can find it. */
+  createdProjectId: string | null = null;
 
   constructor(organizationSlug: string) {
     this.organizationSlug = organizationSlug;
@@ -96,6 +98,14 @@ export class ProjectsPageStore {
 
   setTemplateSourceProject(project: ProjectListRow | null) {
     this.templateSourceProject = project;
+  }
+
+  markProjectCreated(projectId: string) {
+    this.createdProjectId = projectId;
+  }
+
+  clearCreatedProject() {
+    this.createdProjectId = null;
   }
 
   setDeleteProject(project: ProjectListRow | null) {

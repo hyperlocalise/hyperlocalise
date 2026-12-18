@@ -101,6 +101,8 @@ function ProjectRow({
   onDeleteProject,
   onSaveAsTemplate,
   onOpenProject,
+  highlighted = false,
+  onHighlightEnd,
 }: {
   project: ProjectListRow;
   organizationSlug: string;
@@ -110,6 +112,8 @@ function ProjectRow({
   onDeleteProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onOpenProject?: (projectId: string) => void;
+  highlighted?: boolean;
+  onHighlightEnd?: () => void;
 }) {
   const intl = useIntl();
   const providerName =
@@ -124,7 +128,16 @@ function ProjectRow({
   const projectHref = `/org/${organizationSlug}/projects/${project.id}`;
 
   return (
-    <tr className="group border-b border-border last:border-b-0 hover:bg-muted/50">
+    <tr
+      className={cn(
+        "group border-b border-border last:border-b-0 hover:bg-muted/50",
+        highlighted && "animate-suggestion-flash motion-reduce:animate-none",
+      )}
+      onAnimationEnd={(event) => {
+        // Tooltip and menu animations bubble here through their portals.
+        if (highlighted && event.target === event.currentTarget) onHighlightEnd?.();
+      }}
+    >
       <td className="px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <ProjectAvatar project={project} />
@@ -324,6 +337,8 @@ export function ProjectsTable({
   onSaveAsTemplate,
   onCreateProject,
   onOpenProject,
+  highlightedProjectId = null,
+  onHighlightEnd,
 }: {
   projects: ProjectListRow[];
   projectsQuery: UseQueryResult<ProjectListRow[], Error>;
@@ -343,11 +358,19 @@ export function ProjectsTable({
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onCreateProject?: () => void;
   onOpenProject?: (projectId: string) => void;
+  /** Row to flash once, such as a project just created. */
+  highlightedProjectId?: string | null;
+  onHighlightEnd?: () => void;
 }) {
   const intl = useIntl();
 
   const rows = (
-    <tbody>
+    // Remounts once loading ends so the rows fade in over the skeleton (opacity only; this page is
+    // opened many times a day). Searching and paging keep the same tbody and do not fade.
+    <tbody
+      key={projectsQuery.isLoading ? "loading" : "ready"}
+      className={cn(!projectsQuery.isLoading && "fade-in-on-mount")}
+    >
       {groupLabel ? (
         <tr className="border-b border-border bg-muted">
           <th
@@ -437,6 +460,8 @@ export function ProjectsTable({
               onDeleteProject={onDeleteProject}
               onSaveAsTemplate={onSaveAsTemplate}
               onOpenProject={onOpenProject}
+              highlighted={project.id === highlightedProjectId}
+              onHighlightEnd={onHighlightEnd}
             />
           ))
         : null}
