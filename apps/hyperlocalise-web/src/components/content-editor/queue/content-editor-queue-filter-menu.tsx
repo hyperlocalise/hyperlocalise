@@ -200,7 +200,8 @@ export function resolveQueueFilterButtonMessage({
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
 }) {
   if (!isCatQueueFilterEmpty(queueAdvanced)) {
-    return contentEditorAdvancedFilterMessages.title;
+    // Shown with `{ count }`, the number of the dialog's fields that are set.
+    return contentEditorAdvancedFilterMessages.titleWithCount;
   }
   if (queueFilter === "all" && queueSort === "untranslated_first") {
     return contentEditorQueuePanelMessages.filterAllUntranslatedFirst;

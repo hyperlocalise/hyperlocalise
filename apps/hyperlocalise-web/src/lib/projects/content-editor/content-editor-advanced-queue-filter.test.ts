@@ -21,6 +21,8 @@ import {
   withoutShownScope,
   withoutIncludedTag,
   compactAdvancedQueueFilter,
+  countAdvancedQueueFilterFields,
+  hasInvalidAdvancedQueueFilterDateRange,
   croqlDateRangePredicate,
   croqlLabelPredicates,
   isAdvancedQueueFilterSupportedForProvider,
@@ -50,11 +52,32 @@ describe("parseAdvancedQueueFilter", () => {
     expect(serializeAdvancedQueueFilter(parsed)).toBe(JSON.stringify(parsed));
   });
 
-  it("rejects invalid JSON and unknown fields", () => {
+  it("rejects invalid JSON and filters with no valid field", () => {
     expect(parseAdvancedQueueFilter("{")).toBeUndefined();
+    expect(parseAdvancedQueueFilter("[]")).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({ stringType: "unknown" }))).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({ extra: true }))).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({}))).toBeUndefined();
+  });
+
+  it("drops only the fields that are unknown or invalid", () => {
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({
+          extra: true,
+          stringType: "unknown",
+          approvalStatus: "approved",
+          updatedFrom: "not-a-date",
+          updatedTo: "2026-11-10",
+          includeLabelIds: ["cart", "bad tag", 7],
+        }),
+      ),
+    ).toEqual({
+      approvalStatus: "approved",
+      updatedTo: "2026-11-10",
+      includeLabelMode: "include_all",
+      includeLabelIds: ["cart"],
+    });
   });
 
   it("rejects impossible calendar dates and keeps real ones", () => {
@@ -64,7 +87,7 @@ describe("parseAdvancedQueueFilter", () => {
     expect(parseAdvancedQueueFilter(JSON.stringify({ updatedTo: "2026-13-01" }))).toBeUndefined();
     expect(
       parseAdvancedQueueFilter(JSON.stringify({ addedFrom: "2026-02-31", stringType: "plain" })),
-    ).toBeUndefined();
+    ).toEqual({ stringType: "plain" });
     expect(parseAdvancedQueueFilter(JSON.stringify({ addedFrom: "2024-02-29" }))).toEqual({
       addedFrom: "2024-02-29",
     });
@@ -136,7 +159,9 @@ describe("croql helpers", () => {
       ids.slice(0, 50),
     );
     expect(compactAdvancedQueueFilter({ includeLabelIds: ids }).includeLabelIds).toHaveLength(50);
-    expect(parseAdvancedQueueFilter(JSON.stringify({ includeLabelIds: ids }))).toBeUndefined();
+    expect(
+      parseAdvancedQueueFilter(JSON.stringify({ includeLabelIds: ids }))?.includeLabelIds,
+    ).toEqual(ids.slice(0, 50));
   });
 });
 
@@ -205,5 +230,56 @@ describe("tag filter helpers", () => {
       includeLabelIds: ["a"],
       stringType: "plain",
     });
+  });
+});
+
+describe("hasInvalidAdvancedQueueFilterDateRange", () => {
+  it("flags a range that ends before it starts", () => {
+    expect(
+      hasInvalidAdvancedQueueFilterDateRange({ addedFrom: "2026-11-10", addedTo: "2026-11-01" }),
+    ).toBe(true);
+    expect(
+      hasInvalidAdvancedQueueFilterDateRange({
+        updatedFrom: "2026-11-10",
+        updatedTo: "2026-11-09",
+      }),
+    ).toBe(true);
+  });
+
+  it("accepts open, one-day and ordered ranges", () => {
+    expect(hasInvalidAdvancedQueueFilterDateRange({ addedFrom: "2026-11-10" })).toBe(false);
+    expect(hasInvalidAdvancedQueueFilterDateRange({ updatedTo: "2026-11-10" })).toBe(false);
+    expect(
+      hasInvalidAdvancedQueueFilterDateRange({
+        updatedFrom: "2026-11-10",
+        updatedTo: "2026-11-10",
+      }),
+    ).toBe(false);
+    expect(
+      hasInvalidAdvancedQueueFilterDateRange({ addedFrom: "2026-11-01", addedTo: "2026-11-20" }),
+    ).toBe(false);
+  });
+});
+
+describe("countAdvancedQueueFilterFields", () => {
+  it("counts each field once", () => {
+    expect(countAdvancedQueueFilterFields(undefined)).toBe(0);
+    expect(countAdvancedQueueFilterFields({})).toBe(0);
+    expect(
+      countAdvancedQueueFilterFields({
+        addedFrom: "2026-11-01",
+        addedTo: "2026-11-20",
+        updatedTo: "2026-11-10",
+        includeLabelMode: "include_any",
+        includeLabelIds: ["cart", "checkout"],
+        stringType: "plural",
+        approvalStatus: "not_approved",
+        qaIssues: "with",
+      }),
+    ).toBe(6);
+  });
+
+  it("leaves out an empty label list", () => {
+    expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
   });
 });

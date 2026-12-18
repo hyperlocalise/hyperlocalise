@@ -45,6 +45,7 @@ import {
   advancedQueueFilterSupportsUnreviewedScreenshots,
   compactAdvancedQueueFilter,
   contentEditorAdvancedQueueFilterLabelLimit,
+  hasInvalidAdvancedQueueFilterDateRange,
   nextAdvancedQueueFilterLabelIds,
   type ContentEditorAdvancedQueueFilter,
   type ContentEditorCatLabel,
@@ -256,6 +257,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
   const showUnreviewedScreenshots = advancedQueueFilterSupportsUnreviewedScreenshots(providerKind);
   const showPartial = advancedQueueFilterSupportsPartialStatuses(providerKind);
   const selectPlaceholder = intl.formatMessage(messages.selectPlaceholder);
+  const invalidDateRange = hasInvalidAdvancedQueueFilterDateRange(draft);
   const labelsQuery = useQuery({
     queryKey: ["content-editor-cat-labels", organizationSlug, projectId],
     queryFn: () =>
@@ -360,6 +362,12 @@ export function ContentEditorAdvancedQueueFilterDialog({
               onToChange={(updatedTo) => setDraft((current) => ({ ...current, updatedTo }))}
             />
           </FilterRow>
+
+          {invalidDateRange ? (
+            <p role="alert" className="text-xs text-destructive">
+              <FormattedMessage {...messages.dateRangeInvalid} />
+            </p>
+          ) : null}
 
           {showLabels ? (
             <>
@@ -580,6 +588,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
           </Button>
           <Button
             type="button"
+            disabled={invalidDateRange}
             onClick={() => {
               const compacted = compactAdvancedQueueFilter(draft);
               onApply(Object.keys(compacted).length > 0 ? compacted : undefined);

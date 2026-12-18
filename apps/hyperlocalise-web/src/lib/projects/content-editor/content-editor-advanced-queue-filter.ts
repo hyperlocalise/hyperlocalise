@@ -301,17 +301,48 @@ export function parseAdvancedQueueFilter(
     return undefined;
   }
 
+  let raw: unknown;
   try {
-    const parsed = contentEditorAdvancedQueueFilterSchema.safeParse(JSON.parse(value));
-    if (!parsed.success) {
-      return undefined;
-    }
-
-    const compacted = compactAdvancedQueueFilter(parsed.data);
-    return isCatQueueFilterEmpty(compacted) ? undefined : compacted;
+    raw = JSON.parse(value);
   } catch {
     return undefined;
   }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return undefined;
+  }
+
+  const compacted = compactAdvancedQueueFilter(
+    keepValidAdvancedQueueFilterFields(raw as Record<string, unknown>),
+  );
+  return isCatQueueFilterEmpty(compacted) ? undefined : compacted;
+}
+
+const advancedQueueFilterLabelFields = new Set(["includeLabelIds", "excludeLabelIds"]);
+
+/**
+ * Keeps each field of a hand-edited or old filter that is still valid, as go-svc does, so one bad
+ * date or unknown field drops only itself. Label lists keep their valid ids, up to the limit.
+ */
+function keepValidAdvancedQueueFilterFields(
+  raw: Record<string, unknown>,
+): ContentEditorAdvancedQueueFilter {
+  const kept: Record<string, unknown> = {};
+  for (const [field, fieldSchema] of Object.entries(contentEditorAdvancedQueueFilterSchema.shape)) {
+    let fieldValue = raw[field];
+    if (fieldValue === undefined) {
+      continue;
+    }
+    if (advancedQueueFilterLabelFields.has(field) && Array.isArray(fieldValue)) {
+      fieldValue = capLabelIds(
+        fieldValue.filter((id): id is string => typeof id === "string" && isValidLabelId(id)),
+      );
+    }
+    const parsed = fieldSchema.safeParse(fieldValue);
+    if (parsed.success) {
+      kept[field] = parsed.data;
+    }
+  }
+  return kept as ContentEditorAdvancedQueueFilter;
 }
 
 const allowedQualifiers = new Set<string>([
@@ -489,4 +520,39 @@ export function withoutShownScope(
     delete rest.includeLabelMode;
   }
   return rest;
+}
+
+/** True when a date range ends before it starts, which would match no string. */
+export function hasInvalidAdvancedQueueFilterDateRange(filter: ContentEditorAdvancedQueueFilter) {
+  const endsBeforeStart = (from?: string, to?: string) => Boolean(from && to && to < from);
+  return (
+    endsBeforeStart(filter.addedFrom, filter.addedTo) ||
+    endsBeforeStart(filter.updatedFrom, filter.updatedTo)
+  );
+}
+
+/**
+ * How many of the dialog's fields the filter sets. A date range counts once, whichever ends are
+ * set, and so does each label list with its mode.
+ */
+export function countAdvancedQueueFilterFields(
+  filter: ContentEditorAdvancedQueueFilter | undefined,
+) {
+  if (!filter) {
+    return 0;
+  }
+  const compacted = compactAdvancedQueueFilter(filter);
+  return [
+    compacted.addedFrom || compacted.addedTo,
+    compacted.updatedFrom || compacted.updatedTo,
+    compacted.includeLabelIds,
+    compacted.excludeLabelIds,
+    compacted.stringType,
+    compacted.translationStatus,
+    compacted.approvalStatus,
+    compacted.qaIssues || compacted.qaIssueType,
+    compacted.comments,
+    compacted.screenshots,
+    compacted.visibility,
+  ].filter(Boolean).length;
 }

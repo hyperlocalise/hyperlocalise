@@ -448,4 +448,26 @@ describe("ContentEditorQueueToolbar new task hint", () => {
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onDismissNewTaskHint).toHaveBeenCalledTimes(1);
   });
+
+  it("names how many advanced filter fields are set", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorQueueToolbar
+        queueFilter="all"
+        onQueueFilterChange={vi.fn()}
+        onQueueAdvancedChange={vi.fn()}
+        availableQueueFilters={["all"]}
+        providerKind="native"
+        queueAdvanced={{
+          stringType: "plural",
+          approvalStatus: "not_approved",
+          updatedFrom: "2026-11-01",
+          updatedTo: "2026-11-20",
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Filter queue" })).toHaveTextContent(
+      "Advanced Filter (3 fields)",
+    );
+  });
 });
