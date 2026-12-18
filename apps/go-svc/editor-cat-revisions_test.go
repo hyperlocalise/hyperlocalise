@@ -54,6 +54,7 @@ func TestEditorCatSaveRecordsRevisionsWithBaseline(t *testing.T) {
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Salut", "draft")
 
+	editorCatGiveTask(t, scope, "fr")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 
@@ -84,6 +85,7 @@ func TestEditorCatRestoreRevision(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	editorCatGiveTask(t, scope, "fr")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 	editorCatSave(t, api, scope, keyID, "Salut")
 	revisions := editorCatRevisions(t, api, scope, keyID)
@@ -119,6 +121,7 @@ func TestEditorCatRestoreRevisionRejectsLockedSegment(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	editorCatGiveTask(t, scope, "fr")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 	editorCatSave(t, api, scope, keyID, "Salut")
 	revisions := editorCatRevisions(t, api, scope, keyID)
@@ -141,6 +144,7 @@ func TestEditorCatBaselineOfJobTranslationHasNoOperation(t *testing.T) {
 	_, err := scope.Pool.Exec(t.Context(), `update project_translations set provenance='translation_job' where id=$1`, translationID)
 	require.NoError(t, err)
 
+	editorCatGiveTask(t, scope, "fr")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 
 	var baselineOperations int
@@ -165,6 +169,7 @@ func TestEditorCatUndoGroupedSave(t *testing.T) {
 	mustEditorCatTranslation(t, scope, first, "fr", "Adhérent", "draft")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"*","sourcePaths":["a.json","b.json"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
@@ -200,6 +205,7 @@ func TestEditorCatSaveReturnsDatabaseVersion(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	editorCatGiveTask(t, scope, "fr")
 
 	save := func(text string) editorCatTranslation {
 		t.Helper()

@@ -40,6 +40,21 @@ func editorCatTestAPI(t *testing.T, role string) (*editorCatAPI, *testenv.Scope)
 	return &editorCatAPI{pool: scope.Pool, membership: scope.Membership(role)}, scope
 }
 
+// editorCatGiveTask gives the scope's user an open task on every string the project has now, in
+// the languages. A translator saves only to strings of their open tasks.
+func editorCatGiveTask(t *testing.T, scope *testenv.Scope, locales ...string) string {
+	t.Helper()
+	payload, err := json.Marshal(map[string]any{"targetLocales": locales})
+	require.NoError(t, err)
+	owner := scope.UserID
+	job := mustProjectJob(t, scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", jobType: "keys", inputPayload: string(payload), ownerUserID: &owner})
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into translation_job_keys (job_id, translation_key_id)
+        select $1, id from project_translation_keys where project_id = $2`, job, scope.ProjectID)
+	require.NoError(t, err)
+	return job
+}
+
 func editorCatRequest(api *editorCatAPI, method, path, body string) *httptest.ResponseRecorder {
 	return editorCatRequestAs(api, "user_live", method, path, body)
 }
@@ -919,6 +934,7 @@ func TestEditorCatSaveTranslation(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Bonjour"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var body struct {
@@ -944,6 +960,7 @@ func TestEditorCatUpdateTranslationStatusPost(t *testing.T) {
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "draft")
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations/status"), `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"needs_review"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"status":"needs_review"`)

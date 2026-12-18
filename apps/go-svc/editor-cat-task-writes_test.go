@@ -3,7 +3,11 @@ package main
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestWritesOnlyThroughTasksIsForTranslators(t *testing.T) {
@@ -44,4 +48,46 @@ func TestTranslatorTaskKeysRefuseKeysThatAreNotStrings(t *testing.T) {
 	if !errors.As(err, &failure) || failure.status != 403 || failure.code != "outside_assigned_task" {
 		t.Fatalf("err = %v, want 403 outside_assigned_task", err)
 	}
+}
+
+func TestEditorCatTranslatorSavesOnlyToTheirOpenTasks(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	inTask := mustEditorCatKey(t, scope, file, "in.task", "Cart")
+	outside := mustEditorCatKey(t, scope, file, "outside", "Checkout")
+	task := mustProjectJob(t, scope, projectJobSeed{
+		kind: "proofread", status: "waiting_for_review", jobType: "keys",
+		inputPayload: `{"targetLocales":["fr-FR"]}`, ownerUserID: &scope.UserID,
+	})
+	_, err := scope.Pool.Exec(t.Context(), `insert into translation_job_keys (job_id, translation_key_id) values ($1, $2)`, task, inTask)
+	require.NoError(t, err)
+	save := func(keyID, locale string) *httptest.ResponseRecorder {
+		return editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
+			`{"sourcePath":"a.json","targetLocale":"`+locale+`","externalStringId":"`+keyID+`","text":"Panier"}`)
+	}
+
+	rec := save(inTask, "fr_fr")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	for name, tc := range map[string]struct{ keyID, locale string }{
+		"a string outside the task":  {outside, "fr-FR"},
+		"the task's string in de-DE": {inTask, "de-DE"},
+	} {
+		rec := save(tc.keyID, tc.locale)
+		require.Equal(t, http.StatusForbidden, rec.Code, name)
+		require.Contains(t, rec.Body.String(), "outside_assigned_task", name)
+	}
+
+	// Once the task is done, its strings are closed to the translator.
+	_, err = scope.Pool.Exec(t.Context(), `update jobs set status = 'succeeded' where id = $1`, task)
+	require.NoError(t, err)
+	rec = save(inTask, "fr-FR")
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatManagersEditOutsideTasks(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, file, "hello", "Hello")
+	editorCatSave(t, api, scope, keyID, "Bonjour")
 }

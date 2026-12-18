@@ -20,7 +20,7 @@ import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { db, schema } from "@/lib/database/client";
-import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -483,10 +483,10 @@ describe("a translator in a task", () => {
 
       if (change === "reassigned") {
         const { user } = await resolveIdentityOrganizationAndUser(manager);
-        await db
-          .update(schema.jobs)
-          .set({ ownerUserId: user.id })
-          .where(eq(schema.jobs.id, world.taskId));
+        await updateJobs(db, {
+          set: { ownerUserId: user.id },
+          where: eq(schema.jobs.id, world.taskId),
+        });
       } else {
         await db.delete(schema.jobs).where(inArray(schema.jobs.id, [world.nextId, world.taskId]));
       }
@@ -521,10 +521,10 @@ describe("a translator in a task", () => {
     async () => {
       const world = await provisionTask();
       const { page, translator, project } = world;
-      await db
-        .update(schema.jobs)
-        .set({ dueAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) })
-        .where(eq(schema.jobs.id, world.taskId));
+      await updateJobs(db, {
+        set: { dueAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
+        where: eq(schema.jobs.id, world.taskId),
+      });
       await signInAs(page, translator.identity);
 
       await page.goto(e2eUrl(organizationPath(project.organizationSlug, "/my-jobs")), {
