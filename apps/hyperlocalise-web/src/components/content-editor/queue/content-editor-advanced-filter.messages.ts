@@ -227,6 +227,18 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     id: "95K5F/R+Zw",
     description: "Shown when the Crowdin label filter has reached its selection limit",
   },
+  dateRangeInvalid: {
+    defaultMessage: "The end date is before the start date.",
+    id: "WpUfrrvg0V",
+    description: "Shown in the CAT advanced filter when a date range ends before it starts",
+  },
+  titleWithCount: {
+    defaultMessage:
+      "{count, plural, one {Advanced Filter (# field)} other {Advanced Filter (# fields)}}",
+    id: "Yh42Ew7rj0",
+    description:
+      "Filter button label when the CAT advanced filter is on, with how many of its fields are set",
+  },
 });
 
 export const contentEditorQueueFilterQualifierMessages = defineMessages({

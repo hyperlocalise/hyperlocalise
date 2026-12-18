@@ -68,4 +68,27 @@ describe("ContentEditorAdvancedQueueFilterDialog", () => {
 
     expect(screen.getByLabelText("String type")).toHaveTextContent("ICU");
   });
+
+  it("refuses a date range that ends before it starts", async () => {
+    const onApply = vi.fn();
+    renderDialog({
+      onApply,
+      value: { updatedFrom: "2026-11-20", updatedTo: "2026-11-10" },
+    });
+    await screen.findByRole("dialog", { name: "Advanced Filter" });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The end date is before the start date.");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
+  it("applies a one-day range", async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
+    renderDialog({ onApply, value: { updatedFrom: "2026-11-10", updatedTo: "2026-11-10" } });
+    await screen.findByRole("dialog", { name: "Advanced Filter" });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply).toHaveBeenCalledWith({ updatedFrom: "2026-11-10", updatedTo: "2026-11-10" });
+  });
 });

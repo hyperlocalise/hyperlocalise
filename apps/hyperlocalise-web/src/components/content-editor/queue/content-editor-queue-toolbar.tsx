@@ -35,6 +35,7 @@ import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-rep
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
+  countAdvancedQueueFilterFields,
   includedTagsOnly,
   isCatQueueFilterEmpty,
   withoutShownScope,
@@ -166,11 +167,13 @@ export function ContentEditorQueueToolbar({
   const tagSearchEnabled = providerKind == null || providerKind === "native";
   // A key job's scope and searched tags show beside the search box, so the button names the
   // quick filter unless other advanced filters are set.
+  const shownAdvanced = withoutShownScope(queueAdvanced, tagSearchEnabled);
   const filterButtonMessage = resolveQueueFilterButtonMessage({
     queueFilter,
     queueSort,
-    queueAdvanced: withoutShownScope(queueAdvanced, tagSearchEnabled),
+    queueAdvanced: shownAdvanced,
   });
+  const filterButtonValues = { count: countAdvancedQueueFilterFields(shownAdvanced) };
   // Placeholder reuse or a not-yet-ingested cache hit can keep chrome mounted
   // while the store still holds the previous page — never treat those ids as
   // bulk targets.
@@ -347,7 +350,7 @@ export function ContentEditorQueueToolbar({
                 >
                   <FunnelIcon className="size-3.5" />
                   <span className="text-xs">
-                    <FormattedMessage {...filterButtonMessage} />
+                    <FormattedMessage {...filterButtonMessage} values={filterButtonValues} />
                   </span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64">
@@ -420,7 +423,7 @@ export function ContentEditorQueueToolbar({
           availableQueueSorts={availableQueueSorts}
         />
         <ContentEditorOverflowMenu
-          filterLabel={intl.formatMessage(filterButtonMessage)}
+          filterLabel={intl.formatMessage(filterButtonMessage, filterButtonValues)}
           onDownloadFilteredView={onDownloadFilteredView}
           isDownloadingFilteredView={isDownloadingFilteredView}
           onImportBilingualFile={onImportBilingualFile}
