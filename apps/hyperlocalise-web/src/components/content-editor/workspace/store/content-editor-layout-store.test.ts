@@ -14,9 +14,11 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
 import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
+import { findLayoutViewTabset } from "../views/content-editor-workspace-layout-slots";
 import {
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
+  moveContentEditorLayoutViewToSlot,
   selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
 } from "../views/content-editor-workspace-layout-model";
@@ -104,9 +106,11 @@ describe("ContentEditorLayoutStore", () => {
     expect(layout.isHidden("tm")).toBe(true);
     expect(layout.lastChange).toBeNull();
 
+    // Review was picked, so it is the starting layout Reset returns to.
     layout.resetLayout();
     layout.handleModelChanged(layout.pendingModel!, setModel);
-    expect(layout.model).toEqual(opened);
+    expect(layout.model).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    expect(layout.model).not.toEqual(opened);
     expect(layout.lastChange?.summary).toEqual({ kind: "reset" });
   });
 
@@ -273,6 +277,63 @@ describe("ContentEditorLayoutStore", () => {
     layout.resetLayout();
     expect(layout.pendingModel).toEqual(createDefaultContentEditorLayout("strings"));
   });
+
+  it("resets to the starting layout someone picked, in this visit and the next", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+    layout.applyPreset("review");
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    layout.handleModelChanged(
+      hideContentEditorLayoutView(layout.model!, "qa"),
+      userChange("close"),
+    );
+    layout.resetLayout();
+    expect(layout.pendingModel).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    // Another family keeps its own.
+    expect(layout.startingPresetFor("visual")).toBe("visual");
+
+    const next = new ContentEditorLayoutStore({
+      readSavedLayout: () => null,
+      readStartingPreset: (family) => (family === "strings" ? "review" : null),
+    });
+    next.openFamily("strings");
+    expect(next.model).toEqual(createContentEditorLayoutPreset("review", "strings"));
+    next.resetLayout();
+    expect(next.pendingModel).toEqual(createContentEditorLayoutPreset("review", "strings"));
+  });
+
+  it("tucks an area away while none of its panels apply, and saves it as it was", () => {
+    const arranged = moveContentEditorLayoutViewToSlot(
+      createContentEditorLayoutPreset("visual", "visual"),
+      "glossary",
+      "bottom",
+    );
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => arranged });
+    layout.openFamily("visual");
+    const opened = layout.model!;
+
+    // An image opens: Glossary doesn't apply.
+    layout.setUnavailableViews(["glossary", "unicode"]);
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(findLayoutViewTabset(layout.model!, "glossary")?.collapsed).toBe(true);
+    expect(layout.savedModel).toEqual(opened);
+    // Not a change to undo or announce.
+    expect(layout.canUndo).toBe(false);
+    expect(layout.lastChange).toBeNull();
+
+    // A Markdown file opens: Glossary is back.
+    layout.setUnavailableViews([]);
+    layout.handleModelChanged(layout.pendingModel!, setModel);
+    expect(layout.model).toEqual(opened);
+  });
+
+  it("ignores a saved starting layout that no longer exists", () => {
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => null,
+      readStartingPreset: () => "retired-preset",
+    });
+    expect(layout.startingPresetFor("strings")).toBe("sidebars");
+  });
 });
 
 describe("ContentEditorLayoutPersistenceController", () => {
@@ -313,6 +374,23 @@ describe("ContentEditorLayoutPersistenceController", () => {
     layout.handleModelChanged(layout.model!, userChange("move"));
     controller.dispose();
     expect(storage.setItem).toHaveBeenCalledTimes(6);
+  });
+
+  it("saves the starting layout someone picks", () => {
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 60_000 },
+    );
+    controller.start();
+    layout.openFamily("strings");
+    layout.applyPreset("review");
+    expect(storage.setItem).toHaveBeenCalledWith(
+      "content-editor-layout-starting:v1:strings",
+      "review",
+    );
+    controller.dispose();
   });
 
   it("neither loads nor saves a fixed layout", () => {

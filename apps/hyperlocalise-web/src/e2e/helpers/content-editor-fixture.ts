@@ -31,9 +31,10 @@ import { onboardingMessages } from "@/components/onboarding/onboarding.messages"
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
-import { e2eUrl, organizationPath } from "../constants";
+import { E2E_DEFAULT_LOCALE, e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, provisionWorkspaceMember } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "./emulator-identity";
 import {
@@ -395,16 +396,51 @@ export async function openTaskContentEditor(
 ) {
   await page.evaluate(() => localStorage.clear());
   await forgetEditorTips(project.organizationId);
+  const [row] = await db
+    .select({
+      id: schema.jobs.id,
+      kind: schema.jobs.kind,
+      status: schema.jobs.status,
+      afterJobId: schema.jobs.afterJobId,
+      inputPayload: schema.jobs.inputPayload,
+      type: schema.translationJobDetails.type,
+    })
+    .from(schema.jobs)
+    .leftJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .where(eq(schema.jobs.id, jobId))
+    .limit(1);
+  const inputPayload =
+    row?.inputPayload && typeof row.inputPayload === "object"
+      ? {
+          ...(row.inputPayload as Record<string, unknown>),
+          ...(locale ? { targetLocales: [locale] } : {}),
+        }
+      : locale
+        ? { targetLocales: [locale] }
+        : null;
+  const href =
+    row &&
+    // The whole target, as the app passes it: without `kind` no job opens, and the page below
+    // cannot open a strings task, whose link is the project's editor filtered to the job.
+    buildJobContentEditorHref(project.organizationSlug, project.projectId, {
+      id: row.id,
+      kind: row.kind,
+      status: row.status,
+      afterJobId: row.afterJobId,
+      type: row.type ?? "file",
+      externalProviderKind: null,
+      externalTargetLocales: null,
+      reviewTargetLocale: null,
+      inputPayload,
+    });
   const query = locale ? `?${new URLSearchParams({ targetLocale: locale })}` : "";
-  await page.goto(
-    e2eUrl(
-      organizationPath(
+  const path = href
+    ? `/${E2E_DEFAULT_LOCALE}${href}`
+    : organizationPath(
         project.organizationSlug,
         `/projects/${project.projectId}/jobs/${jobId}/strings${query}`,
-      ),
-    ),
-    { waitUntil: "domcontentloaded", timeout: 60_000 },
-  );
+      );
+  await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
   await skipEditorIntroduction(page);
 }
 
@@ -418,8 +454,16 @@ export async function skipEditorIntroduction(page: Page) {
 }
 
 /** The editor row that shows this text. */
+/**
+ * The row whose text has this text, not followed by another digit: "Layout source 2" is not
+ * "Layout source 20".
+ */
 export function editorRow(page: Page, text: string) {
-  return page.locator("[data-segment-row]").filter({ hasText: text });
+  const rows = page.locator("[data-segment-row]").filter({ hasText: text });
+  // "Layout source 2" is also the start of "Layout source 20": a text ending in a number must
+  // be a whole cell. Not a lookahead over the row: a cell is followed by more text, such as
+  // the translation's character count.
+  return /\d$/.test(text) ? rows.filter({ has: page.getByText(text, { exact: true }) }) : rows;
 }
 
 /**

@@ -157,11 +157,12 @@ type ContentEditorLateWrite = {
 export function dropInactiveContentEditorQueues(
   queryClient: QueryClient,
   scope: ContentEditorQueueSyncScope,
+  options: { keepQueryHash?: string | null } = {},
 ) {
   for (const query of queryClient
     .getQueryCache()
     .findAll({ queryKey: contentEditorQueueScopeKey(scope) })) {
-    if (query.getObserversCount() === 0) {
+    if (query.getObserversCount() === 0 && query.queryHash !== options.keepQueryHash) {
       queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
     }
   }
@@ -253,6 +254,10 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
         }
         this.writeRows(scope, confirmed);
         this.noteRowsChanged(confirmed.segmentIds);
+        // Another list nothing shows can't take the row in or out with the write above: a
+        // filter the row now matches would miss it. Drop them, so going back to one reads it
+        // again instead of showing it as it was for the next 30 seconds.
+        dropInactiveContentEditorQueues(this.queryClient, scope, { keepQueryHash: this.keyHash });
         const inFlight = this.fetchingQueues(contentEditorQueueScopeKey(scope));
         if (inFlight.length === 0) {
           // The re-render this causes reads the query's cache, which already holds the write.

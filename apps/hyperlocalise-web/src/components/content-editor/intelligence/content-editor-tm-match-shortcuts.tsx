@@ -17,6 +17,7 @@ import { useState, type ReactNode } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage } from "react-intl";
 
+import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
@@ -73,6 +74,9 @@ export function useContentEditorTmMatchUse({
   useHotkeys(
     TM_MATCH_SHORTCUTS.map((shortcut) => getCatShortcutHotkey(shortcut)).join(", "),
     (event) => {
+      if (isCommentInputFocused()) {
+        return;
+      }
       const index = TM_MATCH_SHORTCUT_DIGITS.indexOf(event.code);
       const match = index >= 0 ? matches?.[index] : undefined;
       if (match) {
@@ -81,7 +85,7 @@ export function useContentEditorTmMatchUse({
     },
     {
       enabled: shortcutsOn,
-      enableOnFormTags: false,
+      enableOnFormTags: ["textbox"],
       enableOnContentEditable: true,
       preventDefault: true,
     },

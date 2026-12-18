@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 
 import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
@@ -51,7 +50,7 @@ import {
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { chooseFileAction, openFilesPage } from "../helpers/project-files";
+import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
 import {
   BACKGROUND_WORK,
   createApiKey,
@@ -213,11 +212,7 @@ async function readDownload(page: Page, button: Locator) {
     page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS }),
     button.click(),
   ]);
-  const path = await download.path();
-  if (!path) {
-    throw new Error(`download ${download.suggestedFilename()} failed: ${await download.failure()}`);
-  }
-  return readFile(path, "utf8");
+  return (await readPlaywrightDownload(download)).toString("utf8");
 }
 
 /**
@@ -347,12 +342,24 @@ async function setQaCheckLevelInSettings(
 /** Sets the open row's character limit from the Key details panel, as a manager does. */
 async function setCharacterLimit(page: Page, row: Locator, maxLength: number) {
   await openRow(row);
-  await page
-    .getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.key) })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
-  await page
-    .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
+  const edit = page.getByRole("button", {
+    name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit),
+  });
+  // Clicking the tab of a panel that is already open tucks it into its rail, so open Key details
+  // only when it is not open yet (a second limit in the same test).
+  const keyDetailsOpen = await page.evaluate(() => {
+    const tab = document.querySelector<HTMLElement>('[data-tab][data-tab-id="key"]');
+    const tabset = tab?.closest("[data-tabset-id]");
+    return Boolean(
+      tab?.hasAttribute("data-tab-selected") && !tabset?.hasAttribute("data-tabset-collapsed"),
+    );
+  });
+  if (!keyDetailsOpen) {
+    await page
+      .getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.key) })
+      .click({ timeout: EDITOR_TIMEOUT_MS });
+  }
+  await edit.click({ timeout: EDITOR_TIMEOUT_MS });
   const input = page.getByRole("spinbutton", {
     name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
   });
@@ -525,8 +532,8 @@ describe("whitespace and ending punctuation", () => {
       }, SAVED);
       expect(await overrideDialog(page).count()).toBe(0);
 
-      // A trailing space alone.
-      const trailing = "Bon retour. ";
+      // Trailing non-space whitespace (trailing regular spaces are intentionally ignored by segmentvalidate).
+      const trailing = "Bon retour.\n";
       await typeTranslation(page, row, trailing);
       await waitForCheckToStart(row);
       await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn).waitFor({

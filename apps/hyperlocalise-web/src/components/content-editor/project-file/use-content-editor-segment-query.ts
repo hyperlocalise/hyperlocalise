@@ -40,6 +40,7 @@ import {
   parseCatWorkspaceSearchParam,
 } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import {
+  advancedQueueTimeZoneParam,
   serializeAdvancedQueueFilter,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -263,6 +264,8 @@ export function useContentEditorSegmentQuery(input: {
         queueSort,
         ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
         ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
+        // go-svc counts the filter's days in this zone, as the download does.
+        ...advancedQueueTimeZoneParam(serializedQueueAdvanced),
         limit,
         offset: pageParam.offset,
         ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),

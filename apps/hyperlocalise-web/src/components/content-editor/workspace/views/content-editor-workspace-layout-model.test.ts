@@ -29,6 +29,8 @@ import {
   selectVisibleLayoutViews,
   syncContentEditorEditorWithPreview,
   toggleContentEditorLayoutCenterMaximized,
+  tuckUnavailableContentEditorLayoutAreas,
+  untuckContentEditorLayoutAreas,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
 } from "./content-editor-workspace-layout-model";
@@ -383,5 +385,46 @@ describe("content editor layout model", () => {
   it("leaves layouts without the editor beside the preview alone", () => {
     const strings = createDefaultContentEditorLayout("strings");
     expect(syncContentEditorEditorWithPreview(strings)).toBe(strings);
+  });
+});
+
+describe("tucking areas that don't apply to the open file", () => {
+  // The Visual layout with Glossary alone at the bottom, the way someone might arrange it.
+  const arranged = moveContentEditorLayoutViewToSlot(
+    createContentEditorLayoutPreset("visual", "visual"),
+    "glossary",
+    "bottom",
+  );
+  const onImage = new Set(["glossary", "unicode"] as const);
+
+  it("tucks an area whose panels all don't apply, and leaves the rest", () => {
+    const tucked = tuckUnavailableContentEditorLayoutAreas(arranged, onImage);
+    const bottom = findLayoutViewTabset(tucked, "glossary")!;
+    expect(bottom.collapsed).toBe(true);
+    expect(bottom.data?.autoTucked).toBe(true);
+    // The right sidebar still has panels that apply, Unicode among them.
+    expect(findLayoutViewTabset(tucked, "tm")).toEqual(findLayoutViewTabset(arranged, "tm"));
+    // Nothing more to do: the same model back.
+    expect(tuckUnavailableContentEditorLayoutAreas(tucked, onImage)).toBe(tucked);
+  });
+
+  it("opens the area again once a panel applies, as it was", () => {
+    const tucked = tuckUnavailableContentEditorLayoutAreas(arranged, onImage);
+    const back = tuckUnavailableContentEditorLayoutAreas(tucked, new Set());
+    expect(back).toEqual(arranged);
+    expect(untuckContentEditorLayoutAreas(tucked)).toEqual(arranged);
+    expect(untuckContentEditorLayoutAreas(arranged)).toBe(arranged);
+  });
+
+  it("leaves an area someone tucked away themselves, and never tucks the centre", () => {
+    const collapsed = replaceLayoutTabsets(arranged, (tabset) =>
+      tabset.tabs.some((tab) => tab.data?.view === "glossary")
+        ? { ...tabset, collapsed: true }
+        : tabset,
+    );
+    expect(tuckUnavailableContentEditorLayoutAreas(collapsed, onImage)).toBe(collapsed);
+    expect(
+      tuckUnavailableContentEditorLayoutAreas(arranged, new Set(["file-preview", "grid"] as const)),
+    ).toBe(arranged);
   });
 });

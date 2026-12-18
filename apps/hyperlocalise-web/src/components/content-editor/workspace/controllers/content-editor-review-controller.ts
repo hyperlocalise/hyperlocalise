@@ -12,6 +12,7 @@
  */
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
+import { toast } from "sonner";
 
 import {
   contentEditorEditorPanelMessages,
@@ -771,15 +772,18 @@ export class ContentEditorReviewController {
     ) {
       return;
     }
-    this.workspace.addSaveFailureCheck(
-      segmentId,
+    const message =
       error instanceof Error
         ? error.message
         : this.ports.intl.formatMessage(
             contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-          ),
+          );
+    this.workspace.addSaveFailureCheck(
+      segmentId,
+      message,
       this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
     );
+    toast.error(message);
   }
 
   async approve(segmentId: string, targetText: string) {

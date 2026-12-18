@@ -291,4 +291,24 @@ describe("ContentEditorEditorPanel MQM errors", () => {
     renderEditorPanel({ onMarkMqmError, isTargetDirty: true });
     expect(screen.queryByRole("button", { name: "Mark an error" })).toBeNull();
   });
+
+  it("fires copySource and clearTarget shortcuts while focused in a contenteditable textbox", () => {
+    const onCopySource = vi.fn();
+    const onClearTarget = vi.fn();
+    renderEditorPanel({ onCopySource, onClearTarget });
+
+    const textbox = screen.getByRole("textbox", { name: "Target translation" });
+    textbox.focus();
+
+    fireEvent.keyDown(textbox, { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true });
+    expect(onCopySource).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(textbox, {
+      key: "Backspace",
+      code: "Backspace",
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    expect(onClearTarget).toHaveBeenCalledTimes(1);
+  });
 });

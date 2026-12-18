@@ -114,7 +114,7 @@ describe("ContentEditorQueueSync row mutations", () => {
     expect(sync.pending.applyTo(data.pages[0]!.segments)[1]!.isHidden).toBe(true);
   });
 
-  it("writes a confirmed mutation to every cached list of the project and stops showing it as pending", () => {
+  it("writes a confirmed mutation to every list of the project on screen, drops the others, and stops showing it as pending", () => {
     const { queryClient, sync, row, fetchPage } = setup();
     queryClient.setQueryData(otherListKey, queueTestData([queueTestPage(queueTestRows(1, 2), 0)]));
     queryClient.setQueryData(
@@ -124,6 +124,11 @@ describe("ContentEditorQueueSync row mutations", () => {
     // A single page cached by the old, non-infinite queue key.
     const singlePageKey = ["project-file-content-editor-queue", "acme", "proj_1", "single"];
     queryClient.setQueryData(singlePageKey, queueTestPage(queueTestRows(0, 2), 0));
+    // Lists on screen elsewhere, such as another view of the same strings.
+    const stopObserving = [observe(queryClient, otherListKey), observe(queryClient, singlePageKey)];
+    // A filtered list nothing shows: a filter the row now matches would miss it, so it goes.
+    const closedListKey = ["project-file-content-editor-queue", "acme", "proj_1", "closed"];
+    queryClient.setQueryData(closedListKey, queueTestData([queueTestPage(queueTestRows(1, 2), 0)]));
 
     const handle = sync.beginRowMutation({
       kind: "set_hidden",
@@ -131,6 +136,8 @@ describe("ContentEditorQueueSync row mutations", () => {
       isHidden: true,
     });
     handle.confirm();
+    expect(queryClient.getQueryData(closedListKey)).toBeUndefined();
+    for (const stop of stopObserving) stop();
 
     expect(row("s-1")!.isHidden).toBe(true);
     expect(

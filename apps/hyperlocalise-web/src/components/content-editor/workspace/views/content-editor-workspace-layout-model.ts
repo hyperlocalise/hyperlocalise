@@ -50,7 +50,14 @@ export type ContentEditorLayoutFamily = "strings" | "visual";
 export type ContentEditorLayoutTabData = { view: ContentEditorViewId };
 
 /** Marks the centre tabset, which holds the surfaces and can't be closed or moved. */
-export type ContentEditorLayoutTabsetData = { role: "center" };
+export type ContentEditorLayoutTabsetData = {
+  role?: "center";
+  /**
+   * Tucked away because none of its panels apply to the open file. It opens again once one
+   * does, and is never saved: the saved layout keeps the area as it was.
+   */
+  autoTucked?: true;
+};
 
 export type ContentEditorLayoutModel = WorkspaceModel<
   ContentEditorLayoutTabData,
@@ -75,6 +82,7 @@ export type ContentEditorLayoutCollapsedSidebars = { left?: boolean; right?: boo
 const LAYOUT_STORAGE_KEY_PREFIX = "content-editor-layout:v1:";
 const HIDDEN_STORAGE_KEY_PREFIX = "content-editor-layout-hidden:v1:";
 const UPDATED_AT_STORAGE_KEY_PREFIX = "content-editor-layout-updated-at:v1:";
+const STARTING_PRESET_STORAGE_KEY_PREFIX = "content-editor-layout-starting:v1:";
 
 const VISUAL_FILE_FAMILIES: ReadonlySet<ContentEditorFileViewFamily> = new Set([
   "image",
@@ -134,6 +142,11 @@ export function contentEditorLayoutHiddenStorageKey(family: ContentEditorLayoutF
  */
 export function contentEditorLayoutUpdatedAtStorageKey(family: ContentEditorLayoutFamily) {
   return `${UPDATED_AT_STORAGE_KEY_PREFIX}${family}`;
+}
+
+/** The starting layout someone last picked for a family, which Reset returns to. */
+export function contentEditorLayoutStartingPresetStorageKey(family: ContentEditorLayoutFamily) {
+  return `${STARTING_PRESET_STORAGE_KEY_PREFIX}${family}`;
 }
 
 /** Lock layout applies to every family. */
@@ -711,4 +724,64 @@ export function syncContentEditorEditorWithPreview(
   return replaceLayoutTabsets(model, (candidate) =>
     candidate.id === editor.id ? { ...candidate, collapsed } : candidate,
   );
+}
+
+function tabsetViews(tabset: ContentEditorLayoutTabset): ContentEditorViewId[] {
+  return tabset.tabs.flatMap((tab) => (tab.data?.view ? [tab.data.view] : []));
+}
+
+/**
+ * Tucks away every area whose panels all don't apply to the open file, so none sits on
+ * screen with no tab to pick, and opens again an area it tucked once a panel applies. The
+ * centre always shows. Returns the same model when nothing changes.
+ */
+export function tuckUnavailableContentEditorLayoutAreas(
+  model: ContentEditorLayoutModel,
+  unavailable: ReadonlySet<ContentEditorViewId>,
+): ContentEditorLayoutModel {
+  const appliesNow = (tabset: ContentEditorLayoutTabset) =>
+    tabsetViews(tabset).some((view) => !unavailable.has(view));
+  const update = (tabset: ContentEditorLayoutTabset): ContentEditorLayoutTabset => {
+    if (tabset.data?.autoTucked) {
+      return appliesNow(tabset) ? untuck(tabset) : tabset;
+    }
+    if (
+      tabset.data?.role === "center" ||
+      !tabset.collapsible ||
+      tabset.collapsed ||
+      tabset.tabs.length === 0 ||
+      appliesNow(tabset)
+    ) {
+      return tabset;
+    }
+    return { ...tabset, collapsed: true, data: { ...tabset.data, autoTucked: true } };
+  };
+  let changed = false;
+  const next = replaceLayoutTabsets(model, (tabset) => {
+    const updated = update(tabset);
+    changed ||= updated !== tabset;
+    return updated;
+  });
+  return changed ? next : model;
+}
+
+function untuck(tabset: ContentEditorLayoutTabset): ContentEditorLayoutTabset {
+  const { data: tabsetData, ...rest } = tabset;
+  const { autoTucked: _autoTucked, ...data } = tabsetData ?? {};
+  return { ...rest, collapsed: false, ...(Object.keys(data).length > 0 ? { data } : {}) };
+}
+
+/** The layout to save: areas tucked away for the open file are as their owner left them. */
+export function untuckContentEditorLayoutAreas(
+  model: ContentEditorLayoutModel,
+): ContentEditorLayoutModel {
+  let changed = false;
+  const next = replaceLayoutTabsets(model, (tabset) => {
+    if (!tabset.data?.autoTucked) {
+      return tabset;
+    }
+    changed = true;
+    return untuck(tabset);
+  });
+  return changed ? next : model;
 }

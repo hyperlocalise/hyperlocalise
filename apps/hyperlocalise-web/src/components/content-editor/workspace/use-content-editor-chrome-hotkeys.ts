@@ -16,7 +16,10 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 
-import { focusContentEditorLayoutTab } from "./content-editor-workspace-dom";
+import {
+  focusContentEditorLayoutTab,
+  hasFocusableContentEditorLayoutTab,
+} from "./content-editor-workspace-dom";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 
 const STRING_SEARCH_SELECTOR = "[data-content-editor-string-search='true']";
@@ -127,7 +130,11 @@ export function useContentEditorChromeHotkeys({
     getCatShortcutHotkey("focusPanel"),
     (event) => {
       const number = panelNumberFromEvent(event);
-      const view = number ? layout.visibleViews[number - 1] : undefined;
+      // Numbered among the panels whose tab is on screen: a hidden tab can't take focus, so
+      // counting it would leave its number doing nothing.
+      const view = number
+        ? layout.visibleViews.filter((id) => hasFocusableContentEditorLayoutTab(id))[number - 1]
+        : undefined;
       if (view) {
         focusContentEditorLayoutTab(view);
       }

@@ -254,7 +254,9 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
               setPermissions([...available]);
               setIsCreateOpen(true);
             }}
-            disabled={createKey.isPending}
+            // The new key starts with every permission the person may grant, so wait for that
+            // list: opened before it loads, every box stays empty and the key cannot be made.
+            disabled={createKey.isPending || !apiKeysQuery.isSuccess}
           >
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...apiKeysPageContentMessages.createButton} />

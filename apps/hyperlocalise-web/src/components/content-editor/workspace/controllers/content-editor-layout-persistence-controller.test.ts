@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorLayoutStore } from "../store/content-editor-layout-store";
@@ -18,6 +19,7 @@ import {
   collectLayoutViewIds,
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
+  moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   type ContentEditorLayoutModel,
 } from "../views/content-editor-workspace-layout-model";
@@ -95,6 +97,69 @@ function listableStorage(initial: Record<string, string> = {}) {
     },
   };
 }
+
+describe("ContentEditorLayoutPersistenceController leaving the page", () => {
+  it("writes a change still waiting for its save when the page is hidden", () => {
+    const storage = memoryStorage();
+    const read = (key: string) => {
+      const raw = storage.getItem(key);
+      return raw ? (JSON.parse(raw) as unknown) : null;
+    };
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => read(LAYOUT_KEY),
+      readHiddenViews: () => read(HIDDEN_KEY),
+    });
+    // A save far in the future: only leaving the page writes it.
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 60_000 },
+    );
+    controller.start();
+    layout.openFamily("strings");
+    const moved = hideContentEditorLayoutView(layout.model!, "qa");
+    layout.handleModelChanged(moved, userChange("close"));
+    expect(storage.items.get(LAYOUT_KEY)).toBeUndefined();
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(JSON.parse(storage.items.get(LAYOUT_KEY)!)).toEqual(moved);
+    expect(JSON.parse(storage.items.get(HIDDEN_KEY)!)).toContain("qa");
+
+    // Once stopped, leaving the page writes nothing more.
+    controller.dispose();
+    storage.items.clear();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(storage.items.size).toBe(0);
+  });
+});
+
+describe("ContentEditorLayoutPersistenceController with a file panels don't apply to", () => {
+  it("saves an area tucked away for the open file as it was left", () => {
+    const storage = memoryStorage();
+    const arranged = moveContentEditorLayoutViewToSlot(
+      createContentEditorLayoutPreset("visual", "visual"),
+      "glossary",
+      "bottom",
+    );
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => arranged });
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 60_000 },
+    );
+    controller.start();
+    layout.openFamily("visual");
+    const opened = layout.model!;
+    layout.setUnavailableViews(["glossary", "unicode"]);
+    layout.handleModelChanged(layout.pendingModel!, {
+      reason: "set-model",
+      isUserInteraction: false,
+    });
+    controller.flush();
+
+    expect(JSON.parse(storage.items.get("content-editor-layout:v1:visual")!)).toEqual(opened);
+    expect(layout.model).not.toEqual(opened);
+    controller.dispose();
+  });
+});
 
 describe("ContentEditorLayoutPersistenceController legacy keys", () => {
   it("removes the keys of the old view modes, personas and fixed panels when it starts", () => {

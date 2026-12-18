@@ -109,6 +109,24 @@ describe("ApiKeySettingsPageContent", () => {
     );
   });
 
+  it("opens a new key with every grantable permission, once they have loaded", async () => {
+    let resolveList: (value: unknown) => void = () => {};
+    listMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+    renderPage();
+    const createButton = screen.getByRole("button", { name: "Create key" });
+    expect(createButton).toBeDisabled();
+
+    resolveList({ apiKeys: [], grantablePermissions: ["jobs:read", "files:read"] });
+    await waitFor(() => expect(createButton).toBeEnabled());
+    fireEvent.click(createButton);
+    expect(await screen.findByRole("checkbox", { name: "jobs:read" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "files:read" })).toBeChecked();
+  });
+
   it("shows last-used state for organization API keys", async () => {
     listMock.mockResolvedValue({
       apiKeys: [

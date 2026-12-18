@@ -10,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 import { eq } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { Download, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
@@ -50,7 +52,9 @@ export async function chooseFileAction(page: Page, sourcePath: string, label: Me
   await fileRow(page, sourcePath).hover();
   // The file tree library names this button.
   await page.getByRole("button", { name: "Options", exact: true }).click();
-  await page.getByRole("menuitem", { name: uiText(label), exact: true }).click();
+  // Some menu items include a trailing shortcut hint (e.g. "Open Editor Double-click").
+  const escaped = uiText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await page.getByRole("menuitem", { name: new RegExp(`^${escaped}(?:\\s|$)`) }).click();
 }
 
 /**
@@ -115,6 +119,25 @@ export async function translateFileInBrowser(
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
+/**
+ * Reads a Playwright download into memory. Uses `saveAs()` rather than `download.path()` so it
+ * works both with a local browser and when connected to a shared remote Chromium server.
+ */
+export async function readPlaywrightDownload(download: Download): Promise<Buffer> {
+  const dir = await mkdtemp(path.join(tmpdir(), "e2e-download-"));
+  const filePath = path.join(dir, download.suggestedFilename() || "download");
+  try {
+    await download.saveAs(filePath);
+    const failure = await download.failure();
+    if (failure) {
+      throw new Error(`download ${download.suggestedFilename()} failed: ${failure}`);
+    }
+    return await readFile(filePath);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 /** Downloads one language of a file from its menu, with only approved translations in it. */
 export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.download);
@@ -134,7 +157,10 @@ export async function downloadApprovedTranslations(page: Page, sourcePath: strin
       })
       .click(),
   ]);
-  return { filename: download.suggestedFilename(), content: await readFile(await download.path()) };
+  return {
+    filename: download.suggestedFilename(),
+    content: await readPlaywrightDownload(download),
+  };
 }
 
 /** The id and path of every source file in a project, with the path its version is found at. */

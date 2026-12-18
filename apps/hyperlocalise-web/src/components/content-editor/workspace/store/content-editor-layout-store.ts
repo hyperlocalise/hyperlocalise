@@ -20,6 +20,7 @@ import {
 import {
   contentEditorLayoutDefaultPreset,
   createContentEditorLayoutPreset,
+  isContentEditorLayoutPresetId,
   type ContentEditorLayoutPresetId,
 } from "../views/content-editor-layout-presets";
 import {
@@ -30,8 +31,11 @@ import {
 import {
   collapseContentEditorLayoutView,
   syncContentEditorEditorWithPreview,
+  tuckUnavailableContentEditorLayoutAreas,
+  untuckContentEditorLayoutAreas,
   collectLayoutViewIds,
   contentEditorLayoutHiddenStorageKey,
+  contentEditorLayoutStartingPresetStorageKey,
   contentEditorLayoutStorageKey,
   CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY,
   hideContentEditorLayoutView,
@@ -69,6 +73,8 @@ export type ContentEditorLayoutStoreDeps = {
   /** The panels hidden when the family's layout was saved; anything it returns is filtered. */
   readHiddenViews?: (family: ContentEditorLayoutFamily) => unknown;
   readLocked?: () => boolean;
+  /** The starting layout last picked for a family; anything it returns is checked. */
+  readStartingPreset?: (family: ContentEditorLayoutFamily) => unknown;
   /** The starting layout of a family with no saved layout; its default preset when unset. */
   initialPreset?: ContentEditorLayoutPresetId;
   /** False keeps the layout out of this browser's saved layouts. Defaults to true. */
@@ -150,6 +156,10 @@ export function readSavedContentEditorHiddenViews(family: ContentEditorLayoutFam
   }
 }
 
+export function readSavedContentEditorStartingPreset(family: ContentEditorLayoutFamily): unknown {
+  return readLocalStorage(contentEditorLayoutStartingPresetStorageKey(family));
+}
+
 export function readSavedContentEditorLayoutLocked(): boolean {
   return readLocalStorage(CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY) === "true";
 }
@@ -159,6 +169,7 @@ const DEFAULT_DEPS: ContentEditorLayoutStoreDeps = {
   readInitialCollapsedSidebars: readInitialContentEditorCollapsedSidebars,
   readHiddenViews: readSavedContentEditorHiddenViews,
   readLocked: readSavedContentEditorLayoutLocked,
+  readStartingPreset: readSavedContentEditorStartingPreset,
 };
 
 /** A layout that always opens on `preset` and isn't saved, for demos and stories. */
@@ -210,6 +221,10 @@ export class ContentEditorLayoutStore {
   lastChange: ContentEditorLayoutLastChange | null = null;
   /** Bumped each time the lock blocks a drag or close, for the "Unlock" toast. */
   blockedChangeCount = 0;
+  /** Panels that don't apply to the open file; see `setUnavailableViews`. */
+  unavailableViews: ReadonlySet<ContentEditorViewId> = new Set();
+  /** Starting layouts picked in this visit, by family; saved for later visits. */
+  readonly pickedPresets = new Map<ContentEditorLayoutFamily, ContentEditorLayoutPresetId>();
   private undoStack: UndoEntry[] = [];
   private nextUndoId = 1;
   private applyingUndo = false;
@@ -240,6 +255,7 @@ export class ContentEditorLayoutStore {
         model: observableRef,
         pendingModel: observableRef,
         popoutModels: observableRef,
+        unavailableViews: observableRef,
         lastChange: observableRef,
         undoStack: observableRef,
         nextUndoId: false,
@@ -271,8 +287,15 @@ export class ContentEditorLayoutStore {
     return views;
   }
 
-  /** The preset a family opens on when nothing is saved: the fixed one, or its default. */
-  startingPresetFor(family: ContentEditorLayoutFamily) {
+  /**
+   * The preset a family opens on when nothing is saved, and Reset returns to: the one last
+   * picked under Arrange panels, else the fixed one, else the family's default.
+   */
+  startingPresetFor(family: ContentEditorLayoutFamily): ContentEditorLayoutPresetId {
+    const picked = this.pickedPresets.get(family) ?? this.deps.readStartingPreset?.(family);
+    if (typeof picked === "string" && isContentEditorLayoutPresetId(picked)) {
+      return picked;
+    }
     return this.deps.initialPreset ?? contentEditorLayoutDefaultPreset(family);
   }
 
@@ -414,6 +437,35 @@ export class ContentEditorLayoutStore {
     this.revision += 1;
     // Follows the centre's tab, so it's no change of its own: nothing to undo or announce.
     this.requestChange(syncContentEditorEditorWithPreview, null, { undoable: false });
+    this.tuckUnavailableAreas();
+  }
+
+  /**
+   * The panels that don't apply to the open file. An area holding only such panels is
+   * tucked away, and opens again when the file changes to one they apply to.
+   */
+  setUnavailableViews(views: Iterable<ContentEditorViewId>) {
+    const next = new Set(views);
+    const same =
+      next.size === this.unavailableViews.size &&
+      [...next].every((view) => this.unavailableViews.has(view));
+    if (!same) {
+      this.unavailableViews = next;
+    }
+    this.tuckUnavailableAreas();
+  }
+
+  /** The layout as it is saved: without the areas tucked away for the open file. */
+  get savedModel() {
+    return this.model ? untuckContentEditorLayoutAreas(this.model) : null;
+  }
+
+  private tuckUnavailableAreas() {
+    this.requestChange(
+      (model) => tuckUnavailableContentEditorLayoutAreas(model, this.unavailableViews),
+      null,
+      { undoable: false },
+    );
   }
 
   /**
@@ -584,6 +636,8 @@ export class ContentEditorLayoutStore {
   /** Replaces the layout with a starting layout. */
   applyPreset(preset: ContentEditorLayoutPresetId) {
     if (this.family) {
+      // It becomes the family's starting layout: Reset comes back to it.
+      this.pickedPresets.set(this.family, preset);
       this.requestModel(createContentEditorLayoutPreset(preset, this.family), {
         kind: "preset",
         preset,
@@ -591,11 +645,11 @@ export class ContentEditorLayoutStore {
     }
   }
 
-  /** Back to the family's starting layout. */
+  /** Back to the family's starting layout: the one last picked, or its default. */
   resetLayout() {
     if (this.family) {
       this.requestModel(
-        createContentEditorLayoutPreset(contentEditorLayoutDefaultPreset(this.family), this.family),
+        createContentEditorLayoutPreset(this.startingPresetFor(this.family), this.family),
         { kind: "reset" },
       );
     }

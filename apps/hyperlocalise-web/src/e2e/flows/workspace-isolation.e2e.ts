@@ -81,7 +81,7 @@ describe("workspace isolation", () => {
     );
     await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
 
-    await page.goto(e2eUrl(organizationPath(second.organizationSlug, "/settings/api-keys")), {
+    await page.goto(e2eUrl(organizationPath(second.organizationSlug, "/settings/webhooks")), {
       waitUntil: "domcontentloaded",
       timeout: 60_000,
     });
@@ -89,8 +89,8 @@ describe("workspace isolation", () => {
 
     await openPage(
       page,
-      organizationPath(identity.organizationSlug, "/settings/api-keys"),
-      "page-api-keys",
+      organizationPath(identity.organizationSlug, "/settings/webhooks"),
+      "page-webhooks",
     );
   }, 240_000);
 });

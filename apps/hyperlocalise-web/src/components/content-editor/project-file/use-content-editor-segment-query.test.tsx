@@ -20,6 +20,7 @@ import type {
   ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
 import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
@@ -185,6 +186,42 @@ describe("useContentEditorSegmentQuery paging", () => {
     expect(started).toBe(true);
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(4));
     expect(fetchQueuePage).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
+  });
+});
+
+describe("useContentEditorSegmentQuery go-svc reads", () => {
+  it("names the browser's time zone with an advanced filter, as the download does", async () => {
+    const queue = vi.fn(
+      async (_org: string, _project: string, _query: object, _options: object) => ({
+        contentEditorQueue: {
+          segments: [{ externalStringId: "s-0" }],
+          pagination: { offset: 0, limit: 20, returnedCount: 1, totalCount: 1, hasMore: false },
+        },
+      }),
+    );
+    const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialQueueAdvanced: { stringType: "plain" },
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(1));
+    expect(queue).toHaveBeenCalledWith(
+      "acme",
+      "proj_1",
+      expect.objectContaining({ queueAdvanced: expect.any(String), timeZone: zone }),
+      expect.anything(),
+    );
+
+    queue.mockClear();
+    act(() => {
+      result.current.setQueueAdvanced(undefined);
+    });
+    await waitFor(() => expect(queue).toHaveBeenCalled());
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("timeZone");
   });
 });
 

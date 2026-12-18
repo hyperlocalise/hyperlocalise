@@ -40,12 +40,17 @@ function isSegmentCheckboxFocused() {
   return Boolean(document.activeElement?.hasAttribute(CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE));
 }
 
-/** TipTap renders the target as contenteditable; these must fire while typing in it. */
+/**
+ * TipTap renders the target as contenteditable with `role="textbox"`. `react-hotkeys-hook` treats
+ * `role="textbox"` as a form tag, so `enableOnFormTags: ["textbox"]` is required alongside
+ * `enableOnContentEditable: true` for shortcuts to fire while typing in the target editor without
+ * hijacking `<input>` or `<textarea>` fields.
+ */
 const WHILE_TYPING_OPTIONS = {
-  enableOnFormTags: false,
+  enableOnFormTags: ["textbox"] as const,
   enableOnContentEditable: true,
   preventDefault: true,
-} as const;
+};
 
 const OUTSIDE_TEXT_OPTIONS = {
   enableOnFormTags: false,
@@ -148,14 +153,24 @@ export function useContentEditorEditorHotkeys({
 
   useHotkeys(
     getCatShortcutHotkey("copySource"),
-    () => onCopySource?.(),
+    () => {
+      if (isCommentInputFocused()) {
+        return;
+      }
+      onCopySource?.();
+    },
     { ...WHILE_TYPING_OPTIONS, enabled: canEditTarget && Boolean(onCopySource) },
     [canEditTarget, onCopySource],
   );
 
   useHotkeys(
     getCatShortcutHotkey("clearTarget"),
-    () => onClearTarget?.(),
+    () => {
+      if (isCommentInputFocused()) {
+        return;
+      }
+      onClearTarget?.();
+    },
     { ...WHILE_TYPING_OPTIONS, enabled: canEditTarget && Boolean(onClearTarget) },
     [canEditTarget, onClearTarget],
   );
