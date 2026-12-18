@@ -23,7 +23,8 @@ import {
 } from "./src/lib/localisation-audit/playwright-trace";
 
 // Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock, keeps test
-// IDs, and skips the type check, which CI runs.
+// IDs, and skips the type check, which CI runs. src/app/[lang]/(marketing)/prerender-locales.ts
+// also reads it, to pre-render marketing pages in the default locale only.
 const isE2eImage = process.env.E2E_IMAGE_BUILD === "true";
 
 const nextConfig: NextConfig = {

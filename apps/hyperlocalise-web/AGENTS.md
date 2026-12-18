@@ -119,24 +119,19 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build ai-mock
-docker compose -f docker-compose.e2e.yml build autumn-mock
-docker compose -f docker-compose.e2e.yml build blob-mock
-docker compose -f docker-compose.e2e.yml build go-svc
-docker compose -f docker-compose.e2e.yml build public-api
-docker compose -f docker-compose.e2e.yml build workers
+docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
 
 Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
 
-- Build one image at a time, with the stack stopped.
+- Build with the stack stopped. Build `web` on its own: its `next build` needs most of Docker's memory. The other images can build together.
 - Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
 - Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
 - All state is in memory. Run `down` and `up` instead of restarting one container.
 - Keep Floci's port 4566 on loopback. It mounts the Docker socket.
-- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check and uses four build workers. Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.
+- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check, uses four build workers and pre-renders marketing pages in the default locale only (the others render on first request). Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.
 
 Do not type the app's labels in an e2e test. Open pages with `openPage` and a `page-*` test ID, find controls by role and `uiText(message)` from [`src/e2e/helpers/ui-text.ts`](src/e2e/helpers/ui-text.ts), and put test IDs on containers, never on buttons or fields. Never use a message's `id`: it is a hash of the text. The rules are in [Find elements](../../docs/contributing/e2e-testing.mdx#find-elements). `vp check` does not lint or type-check `src/e2e`.
 

@@ -26,17 +26,14 @@ import {
 } from "@/components/marketing/use-case/use-case-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getPostBySlug, type PostSummary } from "@/lib/blog/blog-post";
-import {
-  DEFAULT_APP_LOCALE,
-  normalizeAppLocale,
-  SUPPORTED_APP_LOCALES,
-} from "@/lib/app-i18n/locales";
+import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildBreadcrumbJsonLd, stripBrandTitleSuffix } from "@/lib/seo/breadcrumb-json-ld";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
 import { buildUseCaseArticleJsonLd } from "./build-use-case-article-json-ld";
 import { getUseCaseRouteMetadata } from "./use-case-route-metadata";
+import { marketingPrerenderLocales } from "../../prerender-locales";
 
 type UseCaseRouteParams = {
   lang: string;
@@ -60,7 +57,9 @@ function getRelatedPosts(slugs: readonly string[] | undefined, locale: string): 
 }
 
 export function generateStaticParams() {
-  return SUPPORTED_APP_LOCALES.flatMap((lang) => useCaseSlugs.map((slug) => ({ lang, slug })));
+  return marketingPrerenderLocales().flatMap((lang) =>
+    useCaseSlugs.map((slug) => ({ lang, slug })),
+  );
 }
 
 export async function generateMetadata({ params }: UseCaseRouteProps): Promise<Metadata> {

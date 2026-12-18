@@ -31,7 +31,10 @@ RUN set -eux; \
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* values are inlined here. e2e.env holds no real keys.
-RUN set -a; . ./e2e/e2e.env; set +a; \
+# Turbopack keeps its build cache in .next/cache. The cache mount carries it from one build to the
+# next, for as long as Docker keeps it. It stays out of the image: next start does not need it.
+RUN --mount=type=cache,id=hyperlocalise-e2e-next-cache,target=/app/.next/cache \
+    set -a; . ./e2e/e2e.env; set +a; \
     E2E_IMAGE_BUILD=true NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 npm run build
 ENV NODE_ENV=production
 EXPOSE 3000

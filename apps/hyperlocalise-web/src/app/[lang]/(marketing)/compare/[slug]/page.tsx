@@ -24,19 +24,19 @@ import {
   getComparePageBySlug,
 } from "@/components/marketing/compare/compare-page-content";
 import { JsonLd } from "@/components/seo/json-ld";
-import {
-  DEFAULT_APP_LOCALE,
-  normalizeAppLocale,
-  SUPPORTED_APP_LOCALES,
-} from "@/lib/app-i18n/locales";
+import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
+
+import { marketingPrerenderLocales } from "../../prerender-locales";
 
 type CompareRouteProps = {
   params: Promise<{ lang: string; slug: string }>;
 };
 
 export function generateStaticParams() {
-  return SUPPORTED_APP_LOCALES.flatMap((lang) => compareSlugs.map((slug) => ({ lang, slug })));
+  return marketingPrerenderLocales().flatMap((lang) =>
+    compareSlugs.map((slug) => ({ lang, slug })),
+  );
 }
 
 export async function generateMetadata({ params }: CompareRouteProps): Promise<Metadata> {
