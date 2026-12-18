@@ -344,12 +344,21 @@ function LocaleProgressItem({
         </span>
         <CaretDownIcon
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform",
+            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out-quint",
             open && "rotate-180",
           )}
         />
       </CollapsibleTrigger>
-      <CollapsibleContent>
+      {/* Transitions, not keyframes, so a second click mid-open reverses from where it is. */}
+      <CollapsibleContent
+        className={cn(
+          "h-(--collapsible-panel-height) overflow-hidden",
+          "[transition:height_200ms_var(--ease-out-quint),opacity_var(--duration-enter)_var(--ease-out-quint)]",
+          "data-starting-style:h-0 data-starting-style:opacity-0",
+          "data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-exit",
+          "motion-reduce:[transition:opacity_var(--duration-enter)_var(--ease-out-quint)]",
+        )}
+      >
         <div className="border-t border-border/50 bg-muted/20 px-4 py-3">
           <LocaleProgressDetails
             row={row}
@@ -420,7 +429,14 @@ export function ProjectLocaleProgressList({
                 }}
                 placeholder={searchLabel}
                 aria-label={searchLabel}
-                className="h-7 w-56 rounded-full text-sm"
+                className={cn(
+                  "h-7 w-56 rounded-full text-sm",
+                  // Grows out of the 28px search icon it replaces. The -4px inset keeps the focus ring.
+                  "[clip-path:inset(-4px_round_9999px)] [transition:clip-path_200ms_var(--ease-out-quint),opacity_var(--duration-enter)_var(--ease-out-quint),color_150ms,border-color_150ms]",
+                  "starting:opacity-0 starting:[clip-path:inset(-4px_-4px_-4px_calc(100%-28px)_round_9999px)]",
+                  "rtl:starting:[clip-path:inset(-4px_calc(100%-28px)_-4px_-4px_round_9999px)]",
+                  "motion-reduce:[transition:opacity_var(--duration-enter)_var(--ease-out-quint)]",
+                )}
               />
             ) : (
               <IconTool label={searchLabel}>
@@ -488,7 +504,8 @@ export function ProjectLocaleProgressList({
           <FormattedMessage {...messages.noSearchResults} values={{ query }} />
         </TypographyP>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        // Fades in over the skeleton swap; opacity only.
+        <div className="overflow-hidden rounded-xl border bg-card fade-in-on-mount">
           {visibleLocales.map((row) => (
             <LocaleProgressItem
               key={row.locale}
