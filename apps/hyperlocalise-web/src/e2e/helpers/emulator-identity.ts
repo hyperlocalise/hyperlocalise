@@ -223,45 +223,49 @@ async function cleanupRecordsWithRetry(input: Parameters<typeof cleanupWorkosTes
   }
 }
 
-export async function cleanupEmulatorIdentity(identity: EmulatorIdentity) {
-  // Onboarding identities only learn their workspace ids once the workspace exists,
-  // so resolve them here too — a spec that fails after creation never captures them.
-  try {
-    await captureOnboardingWorkspace(identity);
-  } catch {
-    // Best-effort; fall back to whatever ids the identity already carries.
+export async function cleanupEmulatorIdentities(identities: readonly EmulatorIdentity[]) {
+  if (identities.length === 0) {
+    return;
   }
 
-  const workosOrganizationIds = identity.workosOrganizationId
-    ? [identity.workosOrganizationId]
-    : [];
-  const workosUserIds = identity.workosUserId ? [identity.workosUserId] : [];
+  // Onboarding identities only learn their workspace ids once the workspace exists,
+  // so resolve them here too — a spec that fails after creation never captures them.
+  await Promise.allSettled(
+    identities
+      .filter((identity) => identity.workosUserId && !identity.workosOrganizationId)
+      .map((identity) => captureOnboardingWorkspace(identity)),
+  );
 
-  await cleanupRecordsWithRetry({ workosOrganizationIds, workosUserIds });
+  const workosOrganizationIds = [
+    ...new Set(identities.map((identity) => identity.workosOrganizationId).filter(Boolean)),
+  ];
+  const workosUserIds = [
+    ...new Set(identities.map((identity) => identity.workosUserId).filter(Boolean)),
+  ];
+  const workosMembershipIds = [
+    ...new Set(
+      identities
+        .map((identity) => identity.workosMembershipId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  if (workosOrganizationIds.length > 0 || workosUserIds.length > 0) {
+    await cleanupRecordsWithRetry({ workosOrganizationIds, workosUserIds });
+  }
 
   const workos = createEmulatorWorkosClient();
 
-  if (identity.workosMembershipId) {
-    try {
-      await workos.userManagement.deleteOrganizationMembership(identity.workosMembershipId);
-    } catch {
-      // Best-effort; membership may already be gone with the org.
-    }
-  }
+  await Promise.allSettled(
+    workosMembershipIds.map((id) => workos.userManagement.deleteOrganizationMembership(id)),
+  );
 
-  if (identity.workosOrganizationId) {
-    try {
-      await workos.organizations.deleteOrganization(identity.workosOrganizationId);
-    } catch {
-      // Best-effort emulator cleanup.
-    }
-  }
+  await Promise.allSettled([
+    ...workosOrganizationIds.map((id) => workos.organizations.deleteOrganization(id)),
+    ...workosUserIds.map((id) => workos.userManagement.deleteUser(id)),
+  ]);
+}
 
-  if (identity.workosUserId) {
-    try {
-      await workos.userManagement.deleteUser(identity.workosUserId);
-    } catch {
-      // Best-effort emulator cleanup.
-    }
-  }
+export async function cleanupEmulatorIdentity(identity: EmulatorIdentity) {
+  await cleanupEmulatorIdentities([identity]);
 }

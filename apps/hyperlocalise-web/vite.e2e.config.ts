@@ -17,11 +17,37 @@ import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-
 // Never .env: it points at the development database. The first file to set a value wins.
 loadDotenv({ path: [path.join(rootDir, ".env.e2e"), path.join(rootDir, "e2e/e2e.env")] });
 
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseNonNegativeInt(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+/**
+ * Flows that mutate shared stack state (pausing/purging Floci worker queues or invoking global
+ * crons) run after the isolated flows, one file at a time.
+ */
+const SERIAL_FLOWS = [
+  "src/e2e/flows/file-translation-pipeline.e2e.ts",
+  "src/e2e/flows/cron.e2e.ts",
+  "src/e2e/flows/job-template.e2e.ts",
+  "src/e2e/flows/translator-task-scope.e2e.ts",
+];
+
+const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);
+const e2eRetry = parseNonNegativeInt(process.env.E2E_RETRY, 0);
+
 export default defineConfig({
+  cacheDir: ".cache/vite",
   test: {
     // Vitest v4 compatibility: preserve mock call history.
     // Remove after tests no longer rely on calls from setup or earlier tests.
@@ -29,10 +55,53 @@ export default defineConfig({
     // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
     clearMocks: false,
     environment: "node",
-    include: ["src/e2e/**/*.e2e.ts"],
-    fileParallelism: false,
+    pool: "threads",
+    // E2E flows do not use vi.mock; sharing the module graph per worker avoids re-importing
+    // drizzle-orm, pg, and message catalogs for every file.
+    isolate: false,
+    maxWorkers: e2eWorkers,
+    retry: e2eRetry,
     testTimeout: 60_000,
     hookTimeout: 60_000,
+    globalSetup: ["./src/e2e/global-setup.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "e2e-parallel",
+          include: ["src/e2e/**/*.e2e.ts"],
+          exclude: SERIAL_FLOWS,
+          fileParallelism: true,
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "e2e-serial",
+          include: SERIAL_FLOWS,
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
+        },
+      },
+    ],
+    deps: {
+      optimizer: {
+        ssr: {
+          enabled: true,
+          include: [
+            "drizzle-orm",
+            "drizzle-orm/node-postgres",
+            "drizzle-orm/pg-core",
+            "pg",
+            "react",
+            "react-dom",
+            "react-intl",
+            "zod",
+          ],
+        },
+      },
+    },
     server: {
       deps: {
         inline: ["@workos-inc/authkit-nextjs", "@workos-inc/node"],

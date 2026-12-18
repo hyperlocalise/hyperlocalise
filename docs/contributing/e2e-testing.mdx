@@ -99,6 +99,14 @@ vp run test:e2e
 vp run test:e2e src/e2e/flows/public-api.e2e.ts
 ```
 
+Isolated flows run in parallel across 4 workers by default, sharing one Chromium server with a fresh browser context per file. Flows that pause Floci workers or invoke global cron jobs run afterwards, one file at a time.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `E2E_WORKERS` | `4` | Number of parallel workers for isolated flows. Set `1` to run everything serially. |
+| `E2E_RETRY` | `0` | Number of retries per failed test. |
+| `E2E_TRACE` | `1` | Records a Playwright trace per test and saves `trace.zip`, `failure.png` and `diagnostics.txt` under `apps/hyperlocalise-web/test-results/e2e/` on failure. Set `0` to turn tracing off. |
+
 ## Emulated services
 
 | Service | Stand-in | Limits |

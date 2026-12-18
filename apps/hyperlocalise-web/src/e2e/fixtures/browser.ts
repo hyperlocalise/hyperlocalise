@@ -10,9 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { chromium, type Browser, type Locator, type Page } from "playwright";
-import { afterAll, beforeAll } from "vite-plus/test";
+import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
+import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFailed } from "vite-plus/test";
 
+import {
+  selectUpdateAnnouncement,
+  UPDATE_ANNOUNCEMENTS,
+} from "@/components/app-shell/update-announcer/update-announcements";
 import { updateAnnouncerMessages } from "@/components/app-shell/update-announcer/update-announcer.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -20,12 +24,17 @@ import { E2E_BASE_URL, organizationDashboardPath } from "../constants";
 import {
   addEmulatorMembership,
   captureOnboardingWorkspace,
-  cleanupEmulatorIdentity,
+  cleanupEmulatorIdentities,
   provisionEmulatorIdentity,
   type EmulatorIdentity,
   type PersonName,
 } from "../helpers/emulator-identity";
 import { uiText } from "../helpers/ui-text";
+import {
+  createTestDiagnosticsSession,
+  isTracingEnabled,
+  type TestDiagnosticsSession,
+} from "./diagnostics";
 
 export { captureOnboardingWorkspace };
 
@@ -33,16 +42,37 @@ const ONBOARDING_PATH = "/auth/onboarding";
 const SIGN_IN_PATH = "/auth/sign-in";
 const DIALOG_OPEN_ATTEMPTS = 3;
 const DIALOG_OPEN_TIMEOUT_MS = 5_000;
-const DIALOG_ANNOUNCER_TIMEOUT_MS = 1_000;
 const SETTLED_PAGE_TIMEOUT_MS = 15_000;
 
 type E2eBrowserContext = {
   browser: Browser;
+  browserContext: BrowserContext;
   page: Page;
   identities: EmulatorIdentity[];
+  dismissedAnnouncerUserIds: Set<string>;
+  tracingActive: boolean;
+  diagnostics: TestDiagnosticsSession | null;
+  currentTestFailed: boolean;
 };
 
 let sharedContext: E2eBrowserContext | null = null;
+
+function hasActiveUpdateAnnouncement(): boolean {
+  return (
+    selectUpdateAnnouncement(UPDATE_ANNOUNCEMENTS, {
+      now: new Date(),
+      isDismissed: () => false,
+    }) !== null
+  );
+}
+
+function getSharedBrowserWsEndpoint(): string | undefined {
+  try {
+    return inject("e2eBrowserWsEndpoint" as never) as string | undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export async function completeEmulatorLogin(page: Page, email: string) {
   await page.goto(new URL(SIGN_IN_PATH, E2E_BASE_URL).toString(), {
@@ -62,9 +92,68 @@ export async function submitEmulatorLogin(page: Page, email: string) {
 
 export function useE2eBrowser() {
   beforeAll(async () => {
-    const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
-    sharedContext = { browser, page, identities: [] };
+    const wsEndpoint = getSharedBrowserWsEndpoint();
+    const browser = wsEndpoint
+      ? await chromium.connect(wsEndpoint)
+      : await chromium.launch({ headless: true });
+    const browserContext = await browser.newContext();
+    let tracingActive = false;
+    if (isTracingEnabled()) {
+      await browserContext.tracing.start({ screenshots: true, snapshots: true });
+      tracingActive = true;
+    }
+    const page = await browserContext.newPage();
+    sharedContext = {
+      browser,
+      browserContext,
+      page,
+      identities: [],
+      dismissedAnnouncerUserIds: new Set(),
+      tracingActive,
+      diagnostics: null,
+      currentTestFailed: false,
+    };
+  });
+
+  beforeEach(async (ctx) => {
+    if (!sharedContext) {
+      return;
+    }
+
+    const active = sharedContext;
+    active.currentTestFailed = false;
+
+    const fileName = ctx.task.file?.name ?? "unknown";
+    const testName = ctx.task.name;
+
+    if (active.tracingActive) {
+      await active.browserContext.tracing.startChunk({ title: testName }).catch(() => {});
+    }
+
+    const session = createTestDiagnosticsSession({
+      browserContext: active.browserContext,
+      page: active.page,
+      fileName,
+      testName,
+      tracingActive: active.tracingActive,
+    });
+    active.diagnostics = session;
+
+    onTestFailed(async () => {
+      active.currentTestFailed = true;
+      await session.captureFailure();
+    });
+  });
+
+  afterEach(async (ctx) => {
+    if (!sharedContext?.diagnostics) {
+      return;
+    }
+
+    const session = sharedContext.diagnostics;
+    sharedContext.diagnostics = null;
+    const failed = sharedContext.currentTestFailed || ctx.task.result?.state === "fail";
+    await session.finish(failed);
   });
 
   afterAll(async () => {
@@ -76,10 +165,12 @@ export function useE2eBrowser() {
     }
 
     try {
-      for (const identity of context.identities) {
-        await cleanupEmulatorIdentity(identity);
-      }
+      await cleanupEmulatorIdentities(context.identities);
     } finally {
+      if (context.tracingActive) {
+        await context.browserContext.tracing.stop().catch(() => {});
+      }
+      await context.browserContext.close().catch(() => {});
       await context.browser.close();
     }
   });
@@ -177,7 +268,15 @@ export async function loginAsIdentity(page: Page, identity: EmulatorIdentity) {
     });
   }
 
-  await dismissUpdateAnnouncer(page);
+  const isSharedPageContext = sharedContext?.browserContext === page.context();
+  const alreadyDismissed =
+    isSharedPageContext && sharedContext.dismissedAnnouncerUserIds.has(identity.workosUserId);
+  if (!alreadyDismissed) {
+    await dismissUpdateAnnouncer(page);
+    if (isSharedPageContext) {
+      sharedContext.dismissedAnnouncerUserIds.add(identity.workosUserId);
+    }
+  }
 
   return identity;
 }
@@ -210,7 +309,7 @@ export async function waitForSettledPage(page: Page) {
 export async function openDialog(page: Page, trigger: Locator, dialogName: string) {
   const dialog = page.getByRole("dialog", { name: dialogName });
   for (let attempt = 0; attempt < DIALOG_OPEN_ATTEMPTS; attempt += 1) {
-    await dismissUpdateAnnouncer(page, DIALOG_ANNOUNCER_TIMEOUT_MS);
+    await dismissUpdateAnnouncer(page, 0);
     await trigger.click();
     try {
       await dialog.waitFor({ state: "visible", timeout: DIALOG_OPEN_TIMEOUT_MS });
@@ -225,9 +324,19 @@ export async function openDialog(page: Page, trigger: Locator, dialogName: strin
 }
 
 export async function dismissUpdateAnnouncer(page: Page, timeout = 5_000) {
+  if (!hasActiveUpdateAnnouncement()) {
+    return;
+  }
+
   const dismiss = page.getByRole("button", { name: uiText(updateAnnouncerMessages.notNow) });
   try {
-    await dismiss.waitFor({ state: "visible", timeout });
+    if (timeout <= 0) {
+      if (!(await dismiss.isVisible())) {
+        return;
+      }
+    } else {
+      await dismiss.waitFor({ state: "visible", timeout });
+    }
     await dismiss.click();
     await dismiss.waitFor({ state: "hidden", timeout: 5_000 });
   } catch {
