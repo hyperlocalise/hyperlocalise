@@ -15,7 +15,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -328,6 +328,10 @@ function OverviewFeed({
   loadingLabel: string;
   children: ReactNode;
 }) {
+  // Fade in only when content replaces a skeleton, not when cached data renders straight away.
+  const [revealOnLoad] = useState(Boolean(isLoading));
+  const revealClassName = revealOnLoad ? "fade-in-on-mount" : undefined;
+
   if (isLoading) {
     return (
       <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
@@ -340,7 +344,7 @@ function OverviewFeed({
 
   if (isError || isEmpty) {
     return (
-      <div className="rounded-xl border border-border px-4 py-5">
+      <div className={cn("rounded-xl border border-border px-4 py-5", revealClassName)}>
         <TypographyP size="small" tone="subtle">
           {isError ? errorMessage : emptyMessage}
         </TypographyP>
@@ -348,7 +352,11 @@ function OverviewFeed({
     );
   }
 
-  return <Rows spacing="1.5u">{children}</Rows>;
+  return (
+    <div className={revealClassName}>
+      <Rows spacing="1.5u">{children}</Rows>
+    </div>
+  );
 }
 
 function OverviewMetricCard({
@@ -365,14 +373,26 @@ function OverviewMetricCard({
   isLoading: boolean;
 }) {
   const intl = useIntl();
+  // Fade in only when values replace the skeleton, not when cached data renders straight away.
+  const [revealOnLoad] = useState(isLoading);
 
   return (
     <Card
       size="sm"
-      className={cn("relative min-h-[148px] min-w-0", isLoading && "bg-transparent ring-0")}
+      className={cn(
+        "relative min-h-[148px] min-w-0",
+        revealOnLoad && "transition-[background-color,box-shadow] duration-enter ease-out-quint",
+        isLoading && "bg-transparent ring-0",
+      )}
     >
       {isLoading ? <Skeleton className="absolute inset-0" aria-hidden /> : null}
-      <CardContent className={isLoading ? "invisible" : undefined} aria-hidden={isLoading}>
+      <CardContent
+        className={cn(
+          revealOnLoad && "transition-opacity duration-enter ease-out-quint",
+          isLoading && "invisible opacity-0",
+        )}
+        aria-hidden={isLoading}
+      >
         <Rows spacing="2u">
           <TypographyP size="small" weight="medium" tone="subtle">
             {label}
