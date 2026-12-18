@@ -140,6 +140,13 @@ export function ContentEditorEditorPanel({
         !isActionBlocked &&
         !segment.isLocked &&
         !hasTranslationVariants,
+      // Saving a draft needs edit rights, not approval: a translator saves drafts too.
+      canTriggerSaveDraft:
+        canEditTranslations &&
+        hasTargetText &&
+        !isActionBlocked &&
+        !segment.isLocked &&
+        !hasTranslationVariants,
       canTriggerFindContext:
         canLookupContext && !isApproving && !isSavingDraft && !isLookingUpContext && !isImageBusy,
       canEditTarget: canEditTranslations && !isEditorBusy && !isImageBusy && !segment.isLocked,
@@ -173,6 +180,7 @@ export function ContentEditorEditorPanel({
     hasPreviousSegment,
     hasNextSegment,
     canTriggerApprove: actionState.canTriggerApprove,
+    canTriggerSaveDraft: actionState.canTriggerSaveDraft,
     canTriggerFindContext: actionState.canTriggerFindContext,
     canEditTarget: canEditSingleTarget && !isSegmentTargetLoading,
     onPrevious,
@@ -295,6 +303,7 @@ export function ContentEditorEditorPanel({
               primaryActionLabel={resolvedPrimaryActionLabel}
               isMac={isMac}
               canTriggerApprove={actionState.canTriggerApprove}
+              canTriggerSaveDraft={actionState.canTriggerSaveDraft}
               isApproving={isApproving}
               isSavingDraft={isSavingDraft}
               onApprove={onApprove}
