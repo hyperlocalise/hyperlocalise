@@ -17,7 +17,7 @@ overrides:
   qs: "6.17.2"
   "ip-address@^10.0.0": "10.7.7"
   hono: "4.13.27"
-  "@hono/node-server": "2.1.12"
+  "@hono/node-server": "2.1.13"
   # GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 can exhaust memory on oversized constrained collections.
   zod: "4.6.7"
   # node-tar 8 is an API rewrite and deepsec still requires tar ^7: pin within 7.x, never force 8.
