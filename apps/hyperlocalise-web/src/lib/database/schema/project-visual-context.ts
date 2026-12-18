@@ -20,6 +20,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -269,6 +270,221 @@ export const projectVisualContextBindings = pgTable(
         and ${table.markerHeight} > 0 and ${table.markerHeight} <= 100
         and ${table.markerLeft} + ${table.markerWidth} <= 100.000001
         and ${table.markerTop} + ${table.markerHeight} <= 100.000001
+      )`,
+    ),
+  ],
+);
+
+/**
+ * A stable place visual context is captured from, such as one Storybook story at one
+ * viewport, locale and variant. A re-capture adds a revision instead of a new capture, so
+ * bindings and history follow the screen. `title` is display metadata only: renaming a
+ * story keeps its capture. `branch_id` null is the default branch, as for screenshots.
+ */
+export const projectVisualContextCaptures = pgTable(
+  "project_visual_context_captures",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    branchId: uuid("branch_id").references(() => projectBranches.id, { onDelete: "cascade" }),
+    /** What produced the capture: `storybook`, `upload`, `figma`, `extension` or `api`. */
+    source: text("source").notNull(),
+    /** Which Storybook, Figma file or site the screen belongs to, so two instances never collide. */
+    sourceInstance: text("source_instance").notNull(),
+    /** The stable screen ID within the instance. For Storybook this is the story ID. */
+    screenId: text("screen_id").notNull(),
+    locale: text("locale").notNull(),
+    viewportWidth: integer("viewport_width").notNull(),
+    viewportHeight: integer("viewport_height").notNull(),
+    /** A named state of the screen, such as `dark` or `error`. `default` when there is one. */
+    variant: text("variant").notNull().default("default"),
+    title: text("title"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    unique("project_visual_context_captures_identity")
+      .on(
+        table.projectId,
+        table.branchId,
+        table.sourceInstance,
+        table.screenId,
+        table.locale,
+        table.viewportWidth,
+        table.viewportHeight,
+        table.variant,
+      )
+      .nullsNotDistinct(),
+    index("idx_project_visual_context_captures_org_project").on(
+      table.organizationId,
+      table.projectId,
+    ),
+    index("idx_project_visual_context_captures_branch").on(table.branchId),
+    check(
+      "project_visual_context_captures_source_check",
+      sql`${table.source} in ('storybook', 'upload', 'figma', 'extension', 'api')`,
+    ),
+    check(
+      "project_visual_context_captures_viewport_check",
+      sql`${table.viewportWidth} between 1 and 10000 and ${table.viewportHeight} between 1 and 10000`,
+    ),
+  ],
+);
+
+/**
+ * An immutable version of a capture's asset: an image, a portable HTML bundle or a video.
+ * Bytes live privately in object storage. A retry with the same content returns the same
+ * revision (`content_sha256` is unique per capture); new content gets the next number.
+ * `fallback_screenshot_id` is the image shown when the asset cannot render.
+ */
+export const projectVisualContextAssetRevisions = pgTable(
+  "project_visual_context_asset_revisions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    captureId: uuid("capture_id")
+      .notNull()
+      .references(() => projectVisualContextCaptures.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    mediaType: text("media_type").notNull(),
+    contentType: text("content_type").notNull(),
+    contentSha256: text("content_sha256").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    objectLocation: text("object_location").notNull(),
+    objectKey: text("object_key").notNull(),
+    status: text("status").notNull().default("upload_pending"),
+    fallbackScreenshotId: uuid("fallback_screenshot_id").references(
+      () => projectVisualContextScreenshots.id,
+      { onDelete: "set null" },
+    ),
+    /** Video length. Null for images and HTML. */
+    durationMs: integer("duration_ms"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("project_visual_context_asset_revisions_number").on(
+      table.captureId,
+      table.revision,
+    ),
+    uniqueIndex("project_visual_context_asset_revisions_content").on(
+      table.captureId,
+      table.contentSha256,
+    ),
+    uniqueIndex("project_visual_context_asset_revisions_object").on(
+      table.objectLocation,
+      table.objectKey,
+    ),
+    index("idx_project_visual_context_asset_revisions_org_project").on(
+      table.organizationId,
+      table.projectId,
+    ),
+    index("idx_project_visual_context_asset_revisions_fallback").on(table.fallbackScreenshotId),
+    check(
+      "project_visual_context_asset_revisions_media_type_check",
+      sql`${table.mediaType} in ('image', 'html', 'video')`,
+    ),
+    check(
+      "project_visual_context_asset_revisions_status_check",
+      sql`${table.status} in ('upload_pending', 'ready')`,
+    ),
+    check("project_visual_context_asset_revisions_revision_check", sql`${table.revision} >= 1`),
+    check(
+      "project_visual_context_asset_revisions_sha_check",
+      sql`${table.contentSha256} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check("project_visual_context_asset_revisions_size_check", sql`${table.byteSize} > 0`),
+    check(
+      "project_visual_context_asset_revisions_duration_check",
+      sql`(${table.mediaType} = 'video' and ${table.durationMs} > 0) or (${table.mediaType} <> 'video' and ${table.durationMs} is null)`,
+    ),
+  ],
+);
+
+/**
+ * Where a string appears in an asset revision. One string can appear many times: an image
+ * rectangle (percent of the image), an HTML node ID from the bundle, or a video time range.
+ */
+export const projectVisualContextOccurrences = pgTable(
+  "project_visual_context_occurrences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => projectVisualContextAssetRevisions.id, { onDelete: "cascade" }),
+    translationKeyId: uuid("translation_key_id")
+      .notNull()
+      .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
+    /** Order of the occurrence within the revision. */
+    position: integer("position").notNull(),
+    kind: text("kind").notNull(),
+    regionLeft: doublePrecision("region_left"),
+    regionTop: doublePrecision("region_top"),
+    regionWidth: doublePrecision("region_width"),
+    regionHeight: doublePrecision("region_height"),
+    nodeId: text("node_id"),
+    startMs: integer("start_ms"),
+    endMs: integer("end_ms"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("project_visual_context_occurrences_position").on(table.revisionId, table.position),
+    index("idx_project_visual_context_occurrences_key").on(
+      table.organizationId,
+      table.projectId,
+      table.translationKeyId,
+    ),
+    // Cascade when a key is deleted.
+    index("idx_project_visual_context_occurrences_translation_key").on(table.translationKeyId),
+    check(
+      "project_visual_context_occurrences_kind_check",
+      sql`(
+        ${table.kind} = 'image_region'
+        and ${table.nodeId} is null and ${table.startMs} is null and ${table.endMs} is null
+        and ${table.regionLeft} >= 0 and ${table.regionTop} >= 0
+        and ${table.regionWidth} > 0 and ${table.regionHeight} > 0
+        and ${table.regionLeft} + ${table.regionWidth} <= 100.000001
+        and ${table.regionTop} + ${table.regionHeight} <= 100.000001
+      ) or (
+        ${table.kind} = 'html_node'
+        and ${table.nodeId} is not null and length(${table.nodeId}) between 1 and 256
+        and ${table.regionLeft} is null and ${table.regionTop} is null
+        and ${table.regionWidth} is null and ${table.regionHeight} is null
+        and ${table.startMs} is null and ${table.endMs} is null
+      ) or (
+        ${table.kind} = 'video_range'
+        and ${table.startMs} >= 0 and ${table.endMs} > ${table.startMs}
+        and ${table.nodeId} is null
+        and ${table.regionLeft} is null and ${table.regionTop} is null
+        and ${table.regionWidth} is null and ${table.regionHeight} is null
       )`,
     ),
   ],
