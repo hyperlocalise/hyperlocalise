@@ -924,6 +924,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
+      // Bulk approve skips untranslated rows, so both ticked rows get text.
+      store.setTargetText("seg-02", "Deuxième");
       store.toggleSegmentChecked("seg-02", true);
       store.toggleSegmentChecked("seg-03", true);
     });
