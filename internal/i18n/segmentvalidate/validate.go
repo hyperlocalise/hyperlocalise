@@ -1,6 +1,7 @@
 package segmentvalidate
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -307,6 +308,20 @@ func checkFromError(err error) Check {
 			Status:   StatusFail,
 			Message:  message,
 			Category: "syntax",
+		}
+	case strings.Contains(lower, "placeholder count mismatch"):
+		var countErr *placeholderCountError
+		var tokens []string
+		if errors.As(err, &countErr) {
+			tokens = countErr.tokens
+		}
+		return Check{
+			ID:            "format-missing-token",
+			Label:         "Placeholders",
+			Status:        StatusFail,
+			Message:       message,
+			Category:      "placeholder",
+			RelatedTokens: tokens,
 		}
 	case strings.Contains(lower, "placeholder parity mismatch"):
 		return Check{

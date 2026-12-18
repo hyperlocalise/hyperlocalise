@@ -193,6 +193,32 @@ describe("validateTranslationSegment", () => {
     ]);
   });
 
+  it("fails when the target repeats an ICU placeholder outside a plural", () => {
+    const checks = validateTranslationSegment({
+      sourceText: "Hello {name}, <b>welcome</b>",
+      targetText: "Bonjour {name} {name}, <b>bienvenue</b>",
+      targetLocale: "fr-FR",
+    });
+
+    expect(checks).toEqual([
+      expect.objectContaining({
+        checkType: "placeholder_mismatch",
+        relatedTokens: ["{name}"],
+      }),
+    ]);
+  });
+
+  it("accepts a placeholder in every form of a plural with more forms than the source", () => {
+    const checks = validateTranslationSegment({
+      sourceText: "{count, plural, one {{name} has # item} other {{name} has # items}}",
+      targetText:
+        "{count, plural, one {{name} ma # element} few {{name} ma # elementy} many {{name} ma # elementów} other {{name} ma # elementu}}",
+      targetLocale: "pl-PL",
+    });
+
+    expect(checks.filter((check) => check.checkType === "placeholder_mismatch")).toEqual([]);
+  });
+
   it("fails when the target drops a Word formatting token", () => {
     const open = "\x1eHLOXPH_6F30_0\x1f";
     const close = "\x1eHLOXPH_6330_1\x1f";

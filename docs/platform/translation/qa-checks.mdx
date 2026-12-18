@@ -30,7 +30,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Same as source** | `same_as_source` | Warning | The translation is identical to the source text. |
 | **Unexpected escape characters** | `escaped_char_mismatch` | Warning | The translation adds escapes or control characters, such as `\n`, that the source does not have. |
 | **Character limit exceeded** | `length` | Error | The translation is longer than the string's character limit. |
-| **Placeholder mismatch** | `placeholder_mismatch` | Error | A placeholder such as `{name}`, `%s`, or a [custom placeholder](/platform/projects/files#import-filters-and-placeholders) is missing, changed, or added. |
+| **Placeholder mismatch** | `placeholder_mismatch` | Error | A placeholder such as `{name}`, `%s`, or a [custom placeholder](/platform/projects/files#import-filters-and-placeholders) is missing, changed, or added, or is used more or fewer times than in the source. Plural and select forms are compared one by one, so `{name}` in each of the four Polish forms is fine. |
 | **Glossary terminology** | `glossary_violation` | Warning | A required [glossary](/platform/knowledge/glossaries) term is missing, or a forbidden term appears. |
 | **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, or invalid markup for the file format. |
 | **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary. Add product names to a [dictionary](/platform/knowledge/dictionaries). |

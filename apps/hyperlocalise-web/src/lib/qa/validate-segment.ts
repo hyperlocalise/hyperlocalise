@@ -35,6 +35,8 @@ import type {
 } from "./types";
 
 const PLACEHOLDER_PATTERN = /\{[^{}\s]+\}|%\d*\$?[sd]|%\w+/gu;
+// An ICU plural, selectordinal or select block: `{count, plural, …}`.
+const ICU_BRANCH_BLOCK_PATTERN = /\{\s*[^{}\s,]+\s*,\s*(?:plural|selectordinal|select)\s*,/u;
 const PRINTF_PLACEHOLDER_PATTERN = /%\d*\$?[sd]|%\w+/gu;
 // Ingest sentinels for markup the file writer restores (\x1eHL<family>PH_<hex>_<n>\x1f).
 const INTERNAL_MARKUP_PATTERN = new RegExp(
@@ -336,10 +338,19 @@ export function validateTranslationSegment(input: TranslationQaSegmentInput): Tr
 
   if (targetTrimmed !== "") {
     const format = normalizeMessageFormat(input.messageFormat);
-    const { absent, extra } = leftoverPlaceholders(
-      collectPlaceholders(source, format, input.placeholderPatterns),
-      collectPlaceholders(target, format, input.placeholderPatterns),
-    );
+    let sourceTokens = collectPlaceholders(source, format, input.placeholderPatterns);
+    let targetTokens = collectPlaceholders(target, format, input.placeholderPatterns);
+    // A plural or select repeats its placeholders in every branch, and the target
+    // locale can have more plural forms than the source. Go compares those counts
+    // branch by branch; this fallback only checks which placeholders appear.
+    if (
+      messageFormatParsesIcu(format) &&
+      (ICU_BRANCH_BLOCK_PATTERN.test(source) || ICU_BRANCH_BLOCK_PATTERN.test(target))
+    ) {
+      sourceTokens = [...new Set(sourceTokens)];
+      targetTokens = [...new Set(targetTokens)];
+    }
+    const { absent, extra } = leftoverPlaceholders(sourceTokens, targetTokens);
     if (absent.length > 0 || extra.length > 0) {
       checks.push({
         checkType: "placeholder_mismatch",
