@@ -324,7 +324,8 @@ function LocaleProgressItem({
             })}
           />
         </div>
-        <span className="ms-auto shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:ms-0">
+        {/* Fixed width so every row's bar ends at the same point; fits "99.99% · 99.99%". */}
+        <span className="ms-auto shrink-0 font-mono text-xs whitespace-nowrap tabular-nums text-muted-foreground sm:ms-0 sm:w-28 sm:text-end">
           <span className={cn(row.translationProgress > 0 && TRANSLATED_TEXT_CLASS)}>
             <FormattedMessage
               {...messages.translationPercent}
