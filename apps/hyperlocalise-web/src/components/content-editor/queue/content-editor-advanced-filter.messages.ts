@@ -232,6 +232,17 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     id: "WpUfrrvg0V",
     description: "Shown in the CAT advanced filter when a date range ends before it starts",
   },
+  withoutLabels: {
+    defaultMessage: "Only strings with no labels",
+    id: "+wV4PdYf8D",
+    description: "Advanced filter checkbox: keep only the strings that carry no label",
+  },
+  timeZoneHint: {
+    defaultMessage: "Days are counted in your time zone ({timeZone}).",
+    id: "m0DhhLeZbp",
+    description:
+      "Advanced filter hint under the date ranges, naming the time zone the days are counted in",
+  },
   titleWithCount: {
     defaultMessage:
       "{count, plural, one {Advanced Filter (# field)} other {Advanced Filter (# fields)}}",

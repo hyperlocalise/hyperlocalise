@@ -175,6 +175,7 @@ function crowdinAdvancedFilterPredicates(
       includeLabelIds: filter.includeLabelIds,
       excludeLabelMode: filter.excludeLabelMode,
       excludeLabelIds: filter.excludeLabelIds,
+      withoutLabels: filter.withoutLabels,
     }),
   );
 

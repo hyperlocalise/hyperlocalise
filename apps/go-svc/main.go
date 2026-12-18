@@ -10,6 +10,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	// Date filters count days in the reader's time zone, which needs the zone database even
+	// where the image has none.
+	_ "time/tzdata"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"

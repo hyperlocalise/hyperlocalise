@@ -167,13 +167,18 @@ func taskJobOf(body any) taskJobResponse {
 }
 
 // complete marks an open task for people done, as Mark done in the app. API clients finish a task
-// with open queries as they always have; open must-fix QA findings stop everyone.
+// with open queries as they always have, and reviewers and managers with untranslated strings;
+// open must-fix QA findings stop everyone, and untranslated strings stop the task's owner.
 func (api *publicJobWritesAPI) complete(r *http.Request, actor projectActor) (any, int, error) {
 	jobID, err := publicJobWriteID(r)
 	if err != nil {
 		return nil, 0, err
 	}
-	err = api.projects.markJobDone(r.Context(), actor, orgJobScope(actor, jobID, true), true)
+	err = api.projects.markJobDone(r.Context(), actor, orgJobScope(actor, jobID, true), markDoneOptions{
+		acknowledgeOpenQueries:              true,
+		completeWithUntranslated:            false,
+		completeWithUntranslatedWhenAllowed: true,
+	})
 	if err != nil {
 		err = withCode(err, "not_task_assignee", "forbidden", "")
 		err = withCode(err, "job_action_unavailable", "job_action_unavailable", "Only an open task for people can be completed")

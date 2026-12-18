@@ -32,6 +32,7 @@ import {
   provisionEditorFixture,
   readTranslations,
   saveDraft,
+  seedTaskForFile,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -54,6 +55,10 @@ async function openEditorAs(role: OrganizationMembershipRole, strings: SeededStr
   await page.context().clearCookies();
   const identity = await loginWithRole(page, role);
   const fixture = await provisionEditorFixture(identity, strings);
+  // A translator changes only the strings an open task of theirs gives them.
+  if (role === "translator") {
+    await seedTaskForFile(fixture.project, fixture.project.userId, fixture.file);
+  }
   await openContentEditor(page, fixture.project, fixture.file.sourcePath);
   return { page, ...fixture };
 }

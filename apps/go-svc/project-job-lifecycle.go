@@ -197,6 +197,20 @@ func holdJobActionToGrants(ctx context.Context, db dictionaryDB, actor projectAc
 	return nil
 }
 
+// insertJobEventWithPayload records a job event with details, such as how many strings a task
+// was completed with untranslated.
+func insertJobEventWithPayload(ctx context.Context, tx pgx.Tx, actor projectActor, jobID, eventType string, payload map[string]any) error {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("encode job event: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `insert into job_events (job_id, organization_id, actor_user_id, type, payload)
+        values ($1, $2, $3, $4, $5::jsonb)`, jobID, actor.organizationID, actor.userID, eventType, string(encoded)); err != nil {
+		return fmt.Errorf("record job event: %w", err)
+	}
+	return nil
+}
+
 // insertJobEvent records what happened to a job for its history (recordJobEvents).
 func insertJobEvent(ctx context.Context, tx pgx.Tx, actor projectActor, jobID, eventType string) error {
 	if _, err := tx.Exec(ctx, `insert into job_events (job_id, organization_id, actor_user_id, type, payload)
@@ -341,10 +355,25 @@ func lockLaterJobs(ctx context.Context, tx pgx.Tx, actor projectActor, jobID str
 	return jobs, nil
 }
 
+// markDoneOptions are the checks a person may pass over when they mark a task done.
+type markDoneOptions struct {
+	// acknowledgeOpenQueries finishes the task although queries are still open on its languages.
+	acknowledgeOpenQueries bool
+	// completeWithUntranslated finishes the task although some of its strings have no
+	// translation in one of its languages. Only reviewers and managers may: anyone else is
+	// refused with untranslated_override_forbidden, even when nothing is left.
+	completeWithUntranslated bool
+	// completeWithUntranslatedWhenAllowed passes over untranslated strings for a reviewer or
+	// manager and refuses them for anyone else, as the public API always has for managers.
+	completeWithUntranslatedWhenAllowed bool
+}
+
 // markJobDone marks an open task done, which opens a task waiting on it. Reviewers and managers
 // may finish any task they can reach; anyone else only a task assigned to them. Open must-fix QA
-// findings stop everyone, and open queries stop the person until they acknowledge them.
-func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scope jobScope, acknowledgeOpenQueries bool) error {
+// findings stop everyone, and open queries stop the person until they acknowledge them. Strings
+// of the task with no translation in one of its languages stop the task's owner; a reviewer or
+// manager may complete it anyway, and the activity log records how many were left.
+func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scope jobScope, options markDoneOptions) error {
 	tx, err := api.beginJobTx(ctx)
 	if err != nil {
 		return err
@@ -369,7 +398,7 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 				fmt.Sprintf("Fix the %d open must-fix QA findings before marking this task done", findings),
 				map[string]any{"count": findings})
 		}
-		if !acknowledgeOpenQueries {
+		if !options.acknowledgeOpenQueries {
 			queries, err := countOpenQueries(ctx, tx, actor.organizationID, job)
 			if err != nil {
 				return err
@@ -387,6 +416,20 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 	if !job.isMarkable() {
 		return jobActionUnavailable()
 	}
+	if options.completeWithUntranslated && !mayFinishAny {
+		return projectFailure(http.StatusForbidden, "untranslated_override_forbidden",
+			"Only a reviewer or manager can complete a task with untranslated strings")
+	}
+	untranslated, err := countUntranslatedTaskStrings(ctx, tx, actor.organizationID, job)
+	if err != nil {
+		return err
+	}
+	overridden := options.completeWithUntranslated || (options.completeWithUntranslatedWhenAllowed && mayFinishAny)
+	if untranslated > 0 && !overridden {
+		return projectFailureDetails(http.StatusConflict, "untranslated_strings",
+			fmt.Sprintf("%d strings of this task are not translated yet. Translate them before marking it done", untranslated),
+			map[string]any{"count": untranslated})
+	}
 	// No message: lists show an outcome message as a failure reason.
 	outcome, err := jobOutcome("marked_done_by_user", "")
 	if err != nil {
@@ -398,7 +441,11 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 		`j.id = $1 and j.organization_id = $2`, job.ID, actor.organizationID, outcome); err != nil {
 		return err
 	}
-	if err := insertJobEvent(ctx, tx, actor, job.ID, "job_marked_done"); err != nil {
+	eventPayload := map[string]any{}
+	if untranslated > 0 {
+		eventPayload["untranslatedCount"] = untranslated
+	}
+	if err := insertJobEventWithPayload(ctx, tx, actor, job.ID, "job_marked_done", eventPayload); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -411,8 +458,44 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 	for key, value := range taskStepExtra(job.TaskStep) {
 		extra[key] = value
 	}
+	if untranslated > 0 {
+		extra["untranslatedCount"] = untranslated
+	}
 	api.publishJobActivity(ctx, actor, "job_completed", job.ID, job.Kind, job.ProjectID, extra)
 	return nil
+}
+
+// countUntranslatedTaskStrings counts the visible strings of a task with no translation, or only
+// blank text, in at least one of its languages: every string of its file for a task on a file,
+// its chosen strings for a task on strings.
+func countUntranslatedTaskStrings(ctx context.Context, tx pgx.Tx, organizationID string, job actionJob) (int, error) {
+	if len(job.TargetLocales) == 0 || job.ProjectID == nil {
+		return 0, nil
+	}
+	var count int
+	if err := tx.QueryRow(ctx, `
+        select count(*) from project_translation_keys k
+        where k.organization_id = $2 and k.project_id = $3 and not k.is_hidden
+            and (
+                exists (select 1 from translation_job_keys jk where jk.job_id = $1 and jk.translation_key_id = k.id)
+                or k.repository_source_file_id = (
+                    select sf.id from jobs j
+                    `+taskFileJoinSQL+`
+                    where j.id = $1 and j.organization_id = $2
+                        and coalesce(j.input_payload->>'sourceFileId', '') <> ''
+                    limit 1)
+            )
+            and exists (
+                select 1 from unnest($4::text[]) as wanted(locale)
+                where not exists (
+                    select 1 from project_translations t
+                    where t.translation_key_id = k.id and t.target_locale = wanted.locale
+                        and btrim(t.text) <> ''
+                )
+            )`, job.ID, organizationID, *job.ProjectID, job.TargetLocales).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count untranslated task strings: %w", err)
+	}
+	return count, nil
 }
 
 // countOpenMustFixFindings counts the open findings from must-fix QA checks on the task's file and
@@ -666,7 +749,10 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		AssigneeUserID         json.RawMessage `json:"assigneeUserId"`
 		DueAt                  json.RawMessage `json:"dueAt"`
 		AcknowledgeOpenQueries bool            `json:"acknowledgeOpenQueries"`
-		Cascade                bool            `json:"cascade"`
+		// CompleteWithUntranslated is a reviewer's or manager's Mark done of a task with
+		// untranslated strings.
+		CompleteWithUntranslated bool `json:"completeWithUntranslated"`
+		Cascade                  bool `json:"cascade"`
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
@@ -682,7 +768,10 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		}
 		result["cancelledLaterJobIds"] = later
 	case "mark_done":
-		err = api.markJobDone(ctx, actor, scope, body.AcknowledgeOpenQueries)
+		err = api.markJobDone(ctx, actor, scope, markDoneOptions{
+			acknowledgeOpenQueries:   body.AcknowledgeOpenQueries,
+			completeWithUntranslated: body.CompleteWithUntranslated,
+		})
 	case "mark_failed":
 		err = api.markJobFailed(ctx, actor, scope)
 	case "retry":

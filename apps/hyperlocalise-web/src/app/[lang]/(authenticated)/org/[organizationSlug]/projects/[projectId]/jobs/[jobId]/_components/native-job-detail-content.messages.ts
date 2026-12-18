@@ -183,6 +183,32 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "RDRyzJUSs9",
     description: "Mark task done dialog body when open queries remain on the task's languages",
   },
+  markTaskDoneUntranslated: {
+    defaultMessage:
+      "{count, plural, one {# string of this task is not translated yet. Translate it before marking the task done.} other {# strings of this task are not translated yet. Translate them before marking the task done.}}",
+    id: "grz6L1v1Sb",
+    description:
+      "Mark task done dialog body when some of the task's strings have no translation in one of its languages",
+  },
+  markTaskDoneUntranslatedManager: {
+    defaultMessage:
+      "{count, plural, one {# string of this task is not translated yet. You can still complete the task, and the activity log will record it.} other {# strings of this task are not translated yet. You can still complete the task, and the activity log will record them.}}",
+    id: "aW+lLzlDy0",
+    description:
+      "Mark task done dialog body for a reviewer or manager when some of the task's strings have no translation",
+  },
+  showUntranslatedStrings: {
+    defaultMessage: "Show untranslated strings",
+    id: "m/CkDFzxZr",
+    description:
+      "Link in the Mark task done dialog that opens the editor filtered to the task's untranslated strings",
+  },
+  completeTaskAnyway: {
+    defaultMessage: "Complete anyway",
+    id: "6Fkq5nyQ7b",
+    description:
+      "Confirm button that lets a reviewer or manager finish a task although some of its strings are not translated",
+  },
   markTaskDoneAnyway: {
     defaultMessage: "Mark done anyway",
     id: "c5YeTx9J7G",

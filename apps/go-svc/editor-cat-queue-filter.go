@@ -31,8 +31,13 @@ type editorCatAdvancedFilter struct {
 	IncludeLabelIDs  []string `json:"includeLabelIds"`
 	ExcludeLabelMode string   `json:"excludeLabelMode"`
 	ExcludeLabelIDs  []string `json:"excludeLabelIds"`
+	// Only keys with no tags (labels) at all.
+	WithoutLabels bool `json:"withoutLabels"`
 	// Only the keys of this key job.
 	JobID string `json:"jobId"`
+	// The IANA time zone whose days the date ranges count, from the queue's timeZone
+	// parameter. Not part of the JSON filter: a shared link is read in the reader's zone.
+	TimeZone string `json:"-"`
 }
 
 var editorCatTagPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
@@ -174,6 +179,10 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		}
 		has = true
 	}
+	if filter.WithoutLabels {
+		out.WithoutLabels = true
+		has = true
+	}
 	if jobID := trimEditorCat(filter.JobID); jobID != "" && len(jobID) <= 128 {
 		out.JobID = jobID
 		has = true
@@ -228,7 +237,47 @@ func editorCatQueueNeedsLocale(query editorCatQueueQuery) bool {
 		return false
 	}
 	advanced := query.advancedFilter
-	return advanced.TranslationStatus != "" || advanced.ApprovalStatus != "" || advanced.QaIssues != "" || advanced.Comments != ""
+	// The partial statuses look at every target language of the project, not the open one.
+	perLocaleTranslation := advanced.TranslationStatus != "" && advanced.TranslationStatus != "partially_translated"
+	perLocaleApproval := advanced.ApprovalStatus != "" && advanced.ApprovalStatus != "partially_approved"
+	return perLocaleTranslation || perLocaleApproval || advanced.QaIssues != "" || advanced.Comments != ""
+}
+
+const editorCatDefaultTimeZone = "UTC"
+
+var editorCatTimeZonePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$`)
+
+// parseEditorCatTimeZone returns the IANA zone the date ranges count days in. An empty,
+// malformed or unknown zone falls back to UTC, the days counted before the parameter existed.
+func parseEditorCatTimeZone(value string) (string, *time.Location) {
+	trimmed := trimEditorCat(value)
+	if trimmed != "" && editorCatTimeZonePattern.MatchString(trimmed) {
+		if location, err := time.LoadLocation(trimmed); err == nil {
+			return trimmed, location
+		}
+	}
+	return editorCatDefaultTimeZone, time.UTC
+}
+
+// editorCatPartialStatusSQL keeps the keys that are translated (or approved) in some of the
+// project's target languages but not all. A plural form the source lacks only counts in the
+// languages that use it.
+func editorCatPartialStatusSQL(orgN, projectN int, approved bool) string {
+	state := `trim(t.text) != ''`
+	if approved {
+		state = `t.status = 'approved'`
+	}
+	org, project := strconv.Itoa(orgN), strconv.Itoa(projectN)
+	return `(
+            select count(*) filter (where exists (
+                select 1 from project_translations t
+                where t.translation_key_id = k.id and t.organization_id=$` + org + `
+                  and t.project_id=$` + project + ` and t.target_locale = l.locale and ` + state + `
+            )) between 1 and count(*) - 1
+            from projects p, jsonb_array_elements_text(p.target_locales) as l(locale)
+            where p.id=$` + project + `
+              and (not k.plural_target_only or plural_category_used(k.plural_category, l.locale))
+        )`
 }
 
 func editorCatTranslationMatchSQL(orgN, projectN, localeN int) string {
@@ -389,18 +438,26 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 	}
 }
 
-func editorCatDateBoundSQL(column, from, to string, args *[]any) string {
+// editorCatDateBoundSQL keeps the rows whose column falls on the days from..to, both
+// included, as counted in timeZone. The bounds are turned into instants, so an index on the
+// column still applies.
+func editorCatDateBoundSQL(column, from, to, timeZone string, args *[]any) string {
+	if from == "" && to == "" {
+		return ""
+	}
+	if timeZone == "" {
+		timeZone = editorCatDefaultTimeZone
+	}
+	*args = append(*args, timeZone)
+	zoneN := strconv.Itoa(len(*args))
 	parts := make([]string, 0, 2)
 	if from != "" {
 		*args = append(*args, from)
-		parts = append(parts, column+` >= CAST($`+strconv.Itoa(len(*args))+` AS date)`)
+		parts = append(parts, column+` >= (CAST($`+strconv.Itoa(len(*args))+` AS date)::timestamp AT TIME ZONE $`+zoneN+`::text)`)
 	}
 	if to != "" {
 		*args = append(*args, to)
-		parts = append(parts, column+` < (CAST($`+strconv.Itoa(len(*args))+` AS date) + interval '1 day')`)
-	}
-	if len(parts) == 0 {
-		return ""
+		parts = append(parts, column+` < ((CAST($`+strconv.Itoa(len(*args))+` AS date) + 1)::timestamp AT TIME ZONE $`+zoneN+`::text)`)
 	}
 	return ` and ` + strings.Join(parts, " and ")
 }
@@ -426,22 +483,26 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 		return ""
 	}
 	sql := ""
-	sql += editorCatDateBoundSQL("k.created_at", filter.AddedFrom, filter.AddedTo, args)
-	sql += editorCatDateBoundSQL("k.updated_at", filter.UpdatedFrom, filter.UpdatedTo, args)
+	sql += editorCatDateBoundSQL("k.created_at", filter.AddedFrom, filter.AddedTo, filter.TimeZone, args)
+	sql += editorCatDateBoundSQL("k.updated_at", filter.UpdatedFrom, filter.UpdatedTo, filter.TimeZone, args)
 	sql += editorCatStringTypeSQL(filter.StringType)
 
 	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
 	switch filter.TranslationStatus {
 	case "untranslated":
 		sql += ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
-	case "translated", "partially_translated":
+	case "translated":
 		sql += ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
+	case "partially_translated":
+		sql += ` and ` + editorCatPartialStatusSQL(orgN, projectN, false)
 	}
 	switch filter.ApprovalStatus {
 	case "approved":
 		sql += ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`
-	case "not_approved", "partially_approved":
+	case "not_approved":
 		sql += ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`
+	case "partially_approved":
+		sql += ` and ` + editorCatPartialStatusSQL(orgN, projectN, true)
 	}
 	if filter.QaIssues == "with" {
 		checkTypeN := 0
@@ -466,6 +527,9 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	}
 	if filter.Visibility == "visible" {
 		sql += ` and k.is_hidden = false`
+	}
+	if filter.WithoutLabels {
+		sql += ` and cardinality(k.tags) = 0`
 	}
 	if len(filter.IncludeLabelIDs) > 0 {
 		*args = append(*args, filter.IncludeLabelIDs)
@@ -549,10 +613,11 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 	if filter.Visibility == "hidden" || len(filter.IncludeLabelIDs) > 0 || len(filter.ExcludeLabelIDs) > 0 || filter.JobID != "" {
 		return false
 	}
-	if !editorCatWholeFileDateMatches(subject.createdAt, filter.AddedFrom, filter.AddedTo) {
+	_, location := parseEditorCatTimeZone(filter.TimeZone)
+	if !editorCatWholeFileDateMatches(subject.createdAt, filter.AddedFrom, filter.AddedTo, location) {
 		return false
 	}
-	if !editorCatWholeFileDateMatches(subject.updatedAt, filter.UpdatedFrom, filter.UpdatedTo) {
+	if !editorCatWholeFileDateMatches(subject.updatedAt, filter.UpdatedFrom, filter.UpdatedTo, location) {
 		return false
 	}
 	return true
@@ -574,6 +639,9 @@ func editorCatWholeFileTranslationMatches(hasTarget bool, translationStatus stri
 		return true
 	case "untranslated":
 		return !hasTarget
+	case "partially_translated":
+		// A whole file is one variant per language: it is never partly translated.
+		return false
 	default:
 		return hasTarget
 	}
@@ -585,27 +653,34 @@ func editorCatWholeFileApprovalMatches(hasTarget bool, status, approvalStatus st
 		return true
 	case "approved":
 		return status == "approved"
+	case "partially_approved":
+		return false
 	default:
 		return hasTarget && status != "approved"
 	}
 }
 
-func editorCatWholeFileDateMatches(at time.Time, from, to string) bool {
+// editorCatWholeFileDateMatches reports whether at falls on the days from..to, both included,
+// as counted in location.
+func editorCatWholeFileDateMatches(at time.Time, from, to string, location *time.Location) bool {
 	if from == "" && to == "" {
 		return true
 	}
 	if at.IsZero() {
 		return false
 	}
-	day := at.UTC()
+	if location == nil {
+		location = time.UTC
+	}
+	day := at.In(location)
 	if from != "" {
-		start, err := time.Parse(time.DateOnly, from)
+		start, err := time.ParseInLocation(time.DateOnly, from, location)
 		if err != nil || day.Before(start) {
 			return false
 		}
 	}
 	if to != "" {
-		end, err := time.Parse(time.DateOnly, to)
+		end, err := time.ParseInLocation(time.DateOnly, to, location)
 		if err != nil || !day.Before(end.AddDate(0, 0, 1)) {
 			return false
 		}

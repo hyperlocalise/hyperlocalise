@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ScreenshotObject is a visual-context image in object storage that no screenshot
-// points at any more. The caller deletes it after the transaction commits.
+// ScreenshotObject is a visual-context object (a screenshot image or a capture revision's
+// bytes) in object storage that nothing points at any more. The caller deletes it after the transaction commits.
 type ScreenshotObject struct {
 	Location string
 	Key      string
@@ -197,6 +197,35 @@ func deleteBranchScreenshots(ctx context.Context, db DB, branchID string) ([]Scr
 		if _, err := db.Exec(ctx, `delete from stored_files where id = any($1::text[])`, storedFileIDs); err != nil {
 			return nil, fmt.Errorf("delete branch screenshot files: %w", err)
 		}
+	}
+	captureObjects, err := deleteBranchCaptures(ctx, db, branchID)
+	if err != nil {
+		return nil, err
+	}
+	return append(removed, captureObjects...), nil
+}
+
+// deleteBranchCaptures removes a deleted branch's visual context captures and returns the
+// bytes of their revisions. Occurrences go with the revisions.
+func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]ScreenshotObject, error) {
+	rows, err := db.Query(ctx, `
+		delete from project_visual_context_asset_revisions v
+		using project_visual_context_captures c
+		where v.capture_id = c.id and c.branch_id = $1
+		returning v.object_location, v.object_key`, branchID)
+	if err != nil {
+		return nil, fmt.Errorf("delete branch capture revisions: %w", err)
+	}
+	removed, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ScreenshotObject, error) {
+		var object ScreenshotObject
+		err := row.Scan(&object.Location, &object.Key)
+		return object, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan branch capture revisions: %w", err)
+	}
+	if _, err := db.Exec(ctx, `delete from project_visual_context_captures where branch_id = $1`, branchID); err != nil {
+		return nil, fmt.Errorf("delete branch captures: %w", err)
 	}
 	return removed, nil
 }

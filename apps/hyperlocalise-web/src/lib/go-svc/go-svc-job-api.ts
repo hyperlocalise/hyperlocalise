@@ -134,17 +134,23 @@ export class GoSvcJobApi {
 
   /**
    * Marks a task for people done. Refused with `open_queries` until the person acknowledges the
-   * open queries on its languages, and with `qa_must_fix_findings` while must-fix findings are open.
+   * open queries on its languages, with `qa_must_fix_findings` while must-fix findings are open,
+   * and with `untranslated_strings` while some of its strings have no translation. A reviewer or
+   * manager finishes it anyway with `completeWithUntranslated`, which anyone else is refused
+   * (`untranslated_override_forbidden`).
    */
   markDone<T>(
     organizationSlug: string,
     jobId: string,
-    query: { acknowledgeOpenQueries?: boolean } = {},
+    query: { acknowledgeOpenQueries?: boolean; completeWithUntranslated?: boolean } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "mark-done"), {
       method: "POST",
-      query: query.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {},
+      query: {
+        ...(query.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {}),
+        ...(query.completeWithUntranslated ? { completeWithUntranslated: "true" } : {}),
+      },
       ...options,
     });
   }

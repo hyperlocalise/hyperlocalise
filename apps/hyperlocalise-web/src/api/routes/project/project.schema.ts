@@ -369,6 +369,8 @@ export const projectFileCatQuerySchema = z.object({
   queueFilterQualifier: z.string().trim().min(1).max(64).optional(),
   /** JSON blob of Crowdin-style advanced CAT filters. */
   queueAdvanced: z.string().trim().min(1).max(4096).optional(),
+  /** The IANA zone the advanced filter's days are counted in. go-svc reads it; UTC otherwise. */
+  timeZone: z.string().trim().min(1).max(64).optional(),
   offset: z.coerce.number().int().min(0).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   phraseScanPage: z.coerce.number().int().min(1).optional(),

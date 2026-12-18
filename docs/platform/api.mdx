@@ -424,6 +424,7 @@ Finishes an open task for people, such as a key job, a proofread task or a post-
 | 403 | `forbidden` | The task is assigned to someone else, or your role can't change jobs |
 | 404 | `job_not_found` | No such job in a project you can access |
 | 409 | `job_action_unavailable` | The job is not an open task for people, or it still waits for the task it comes after |
+| 409 | `untranslated_strings` | You are the task's owner and some of its strings have no translation in one of its languages. `details.count` says how many. Reviewers, localization managers, and admins complete it anyway |
 
 ### Claim or give back a task
 

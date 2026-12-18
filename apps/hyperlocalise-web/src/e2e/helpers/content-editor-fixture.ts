@@ -196,6 +196,60 @@ export async function seedPostEditTask(
   return taskId;
 }
 
+/**
+ * Gives a person an open post-edit task on chosen strings, in French unless other languages are
+ * named. A translator changes only the strings their open tasks give them.
+ */
+export async function seedStringsTask(
+  { organizationId, projectId }: ProjectRef,
+  input: {
+    ownerUserId: string;
+    keyIds: readonly string[];
+    title?: string;
+    targetLocales?: readonly string[];
+    dueAt?: Date;
+  },
+) {
+  const taskId = `job_${randomUUID()}`;
+  await insertJobs(db, {
+    values: {
+      id: taskId,
+      organizationId,
+      projectId,
+      ownerUserId: input.ownerUserId,
+      assigneeType: "user",
+      kind: "proofread",
+      status: "waiting_for_review",
+      dueAt: input.dueAt ?? null,
+      inputPayload: {
+        sourceLocale: "en-US",
+        targetLocales: [...(input.targetLocales ?? [TARGET_LOCALE])],
+        metadata: { title: input.title ?? "Strings task", workflowTaskStep: "edit" },
+      },
+    },
+  });
+  await db.insert(schema.translationJobDetails).values({ jobId: taskId, type: "keys" });
+  await db
+    .insert(schema.translationJobKeys)
+    .values(input.keyIds.map((translationKeyId) => ({ jobId: taskId, translationKeyId })));
+  return taskId;
+}
+
+/** Gives a translator an open task on every string of a seeded file, so they may change them. */
+export async function seedTaskForFile(
+  project: ProjectRef,
+  ownerUserId: string,
+  file: SeededFile,
+  targetLocales?: readonly string[],
+) {
+  return seedStringsTask(project, {
+    ownerUserId,
+    keyIds: Object.values(file.keyIds),
+    title: `Translate ${file.sourcePath}`,
+    targetLocales,
+  });
+}
+
 /** A project in the person's default team with one file. The person must have signed in once. */
 export async function provisionEditorFixture(
   identity: EmulatorIdentity,
@@ -309,6 +363,40 @@ export async function openContentEditor(
   locale?: string,
 ) {
   await openContentEditorFirstVisit(page, project, sourcePath, branch, locale);
+  for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
+    await page
+      .getByRole("button", { name: uiText(message), exact: true })
+      .click({ timeout: EDITOR_TIMEOUT_MS });
+  }
+}
+
+/**
+ * Opens a task's editor as a first visit and closes its layout question and tour, as
+ * `openContentEditor` does for a file. Sign in first. French unless another language is named.
+ */
+export async function openTaskContentEditor(
+  page: Page,
+  project: NativeProjectFixture,
+  jobId: string,
+  locale?: string,
+) {
+  await page.evaluate(() => localStorage.clear());
+  await forgetEditorTips(project.organizationId);
+  const query = locale ? `?${new URLSearchParams({ targetLocale: locale })}` : "";
+  await page.goto(
+    e2eUrl(
+      organizationPath(
+        project.organizationSlug,
+        `/projects/${project.projectId}/jobs/${jobId}/strings${query}`,
+      ),
+    ),
+    { waitUntil: "domcontentloaded", timeout: 60_000 },
+  );
+  await skipEditorIntroduction(page);
+}
+
+/** Closes the layout question and the tour of an editor's first visit. */
+export async function skipEditorIntroduction(page: Page) {
   for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
     await page
       .getByRole("button", { name: uiText(message), exact: true })

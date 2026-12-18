@@ -177,6 +177,8 @@ export const contentEditorAdvancedQueueFilterSchema = z
       .array(labelIdSchema)
       .max(contentEditorAdvancedQueueFilterLabelLimit)
       .optional(),
+    /** Only the strings that carry no label (no tag on native projects). */
+    withoutLabels: z.boolean().optional(),
     stringType: z.enum(contentEditorStringTypes).optional(),
     translationStatus: z.enum(contentEditorTranslationStatuses).optional(),
     approvalStatus: z.enum(contentEditorApprovalStatuses).optional(),
@@ -229,10 +231,11 @@ export function advancedQueueFilterSupportsUnreviewedScreenshots(
   return providerKind == null || providerKind === "native";
 }
 
+/** Partly translated or approved: some target languages are, others are not. */
 export function advancedQueueFilterSupportsPartialStatuses(
   providerKind: string | null | undefined,
 ) {
-  return providerKind === "crowdin";
+  return providerKind == null || providerKind === "native" || providerKind === "crowdin";
 }
 
 export function catQueueFilterQueryParams(input: {
@@ -271,6 +274,7 @@ export function compactAdvancedQueueFilter(
     compacted.excludeLabelMode = filter.excludeLabelMode ?? "exclude_all";
     compacted.excludeLabelIds = capLabelIds(filter.excludeLabelIds);
   }
+  if (filter.withoutLabels === true) compacted.withoutLabels = true;
   if (filter.stringType) compacted.stringType = filter.stringType;
   if (filter.translationStatus) compacted.translationStatus = filter.translationStatus;
   if (filter.approvalStatus) compacted.approvalStatus = filter.approvalStatus;
@@ -413,8 +417,12 @@ export function croqlLabelPredicates(input: {
   includeLabelIds?: readonly string[];
   excludeLabelMode?: ContentEditorLabelExcludeMode;
   excludeLabelIds?: readonly string[];
+  withoutLabels?: boolean;
 }) {
   const parts: string[] = [];
+  if (input.withoutLabels) {
+    parts.push("count of labels = 0");
+  }
   const includeIds = (input.includeLabelIds ?? [])
     .map((id) => Number(id))
     .filter((id) => Number.isInteger(id) && id > 0);
@@ -445,6 +453,23 @@ export function croqlLabelPredicates(input: {
   }
 
   return parts;
+}
+
+/** The person's time zone, which go-svc counts the filter's days in. */
+export function browserTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The time zone go-svc counts an advanced filter's days in; nothing without a filter. */
+export function advancedQueueTimeZoneParam(queueAdvanced: string | null | undefined): {
+  timeZone?: string;
+} {
+  const timeZone = queueAdvanced ? browserTimeZone() : undefined;
+  return timeZone ? { timeZone } : {};
 }
 
 export function catQueueHasServerSideFilter(input: {
@@ -547,6 +572,7 @@ export function countAdvancedQueueFilterFields(
     compacted.updatedFrom || compacted.updatedTo,
     compacted.includeLabelIds,
     compacted.excludeLabelIds,
+    compacted.withoutLabels,
     compacted.stringType,
     compacted.translationStatus,
     compacted.approvalStatus,

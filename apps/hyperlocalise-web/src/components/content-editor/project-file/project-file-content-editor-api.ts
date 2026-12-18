@@ -25,6 +25,7 @@ import {
 } from "@/components/content-editor/shared/content-editor-native-project";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { advancedQueueTimeZoneParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
@@ -205,6 +206,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
             ? { queueFilterQualifier: input.queueFilterQualifier }
             : {}),
           ...(input.queueAdvanced ? { queueAdvanced: input.queueAdvanced } : {}),
+          ...advancedQueueTimeZoneParam(input.queueAdvanced),
           ...(input.branch ? { branch: input.branch } : {}),
           offset: input.offset,
           limit: input.limit,
