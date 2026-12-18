@@ -41,6 +41,7 @@ export function ContentEditorPluralFormsGate({
   framed = false,
   autoFocus = false,
   className,
+  footerActions,
   onChange,
   renderRaw,
 }: {
@@ -50,6 +51,8 @@ export function ContentEditorPluralFormsGate({
   /** Condensed only: focus the first empty form (or the first form) on mount. */
   autoFocus?: boolean;
   className?: string;
+  /** Condensed only: row actions shown after the Forms/ICU switch, so form lines use the full width. */
+  footerActions?: ReactNode;
   sourceText: string;
   messageFormat?: string | null;
   value: string;
@@ -72,6 +75,7 @@ export function ContentEditorPluralFormsGate({
         framed={framed}
         autoFocus={autoFocus}
         className={className}
+        footerActions={footerActions}
         renderRaw={renderRaw}
       />
     );

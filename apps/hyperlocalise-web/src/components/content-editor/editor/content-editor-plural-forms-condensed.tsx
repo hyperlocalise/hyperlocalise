@@ -56,6 +56,7 @@ export function ContentEditorPluralFormsCondensed({
   framed = false,
   autoFocus = false,
   className,
+  footerActions,
   renderRaw,
 }: {
   state: ContentEditorPluralFormsState;
@@ -63,6 +64,7 @@ export function ContentEditorPluralFormsCondensed({
   framed?: boolean;
   autoFocus?: boolean;
   className?: string;
+  footerActions?: ReactNode;
   renderRaw: () => ReactNode;
 }) {
   const intl = useIntl();
@@ -180,7 +182,10 @@ export function ContentEditorPluralFormsCondensed({
             total: state.forms.length,
           })}
         </p>
-        <ContentEditorPluralFormsModeToggle state={state} disabled={disabled} />
+        <div className="flex items-center gap-2">
+          <ContentEditorPluralFormsModeToggle state={state} disabled={disabled} />
+          {footerActions}
+        </div>
       </div>
     </div>
   );

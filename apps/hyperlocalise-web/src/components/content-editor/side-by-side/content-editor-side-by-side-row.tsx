@@ -788,6 +788,32 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </div>
     </TooltipProvider>
   );
+  const showCompactEditActions =
+    isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
+  const collapsedQaStatus = (
+    // Compact centres the 24px mark on the first text line, like the row's other marks.
+    <div
+      className={cn("shrink-0", isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2")}
+    >
+      <ContentEditorSideBySideQaStatus
+        formatChecks={formatChecks}
+        isLoading={isFormatChecksLoading}
+        onActivate={() => {
+          onFocus();
+          workspace?.ui.openDetailsTab("qa");
+        }}
+      />
+    </div>
+  );
+  // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
+  // Forms/ICU switch, so each form line gets the cell's full width.
+  const pluralFooterActions =
+    isCompact && showPluralForms ? (
+      <>
+        {showCompactEditActions ? compactEditActions : null}
+        {showCollapsedQaStatus ? collapsedQaStatus : null}
+      </>
+    ) : null;
   const lockedTextTarget = (
     <Rows spacing="1.5u">
       <div className={cn(cellBoxClassName, !isCompact && "bg-muted/40")}>
@@ -1076,6 +1102,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       value={segment.targetText}
                       locale={segment.targetLocale}
                       onChange={onTargetChange}
+                      footerActions={pluralFooterActions}
                       renderRaw={() => (
                         <ContentEditorTargetEditor
                           sourceText={segment.sourceText}
@@ -1262,27 +1289,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               </button>
             )}
           </div>
-          {isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget
-            ? compactEditActions
-            : null}
-          {showCollapsedQaStatus ? (
-            // Compact centres the 24px mark on the first text line, like the row's other marks.
-            <div
-              className={cn(
-                "shrink-0",
-                isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2",
-              )}
-            >
-              <ContentEditorSideBySideQaStatus
-                formatChecks={formatChecks}
-                isLoading={isFormatChecksLoading}
-                onActivate={() => {
-                  onFocus();
-                  workspace?.ui.openDetailsTab("qa");
-                }}
-              />
-            </div>
-          ) : null}
+          {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
+          {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
         </div>
         {rowToolbar}
         {isDirty ? (
