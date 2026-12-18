@@ -128,7 +128,7 @@ export function GlossaryInterchangeHistory({
   );
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8">
+    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-imports">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <TypographyH1>

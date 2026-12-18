@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+
 export const workspaceListViewMessages = defineMessages({
   all: {
     id: "365g3IGZa5",
@@ -35,25 +37,6 @@ export const workspaceListViewMessages = defineMessages({
     id: "uIR8RuFMK1",
     defaultMessage: "External TMS",
     description: "View showing external TMS resources",
-  },
-});
-
-const messages = defineMessages({
-  view: { id: "fmvxxXdsfk", defaultMessage: "View", description: "Label for list view choices" },
-  search: {
-    id: "Lrf2H5BuEP",
-    defaultMessage: "Search",
-    description: "Accessible label for list search",
-  },
-  closeSearch: {
-    id: "VxUFmemuay",
-    defaultMessage: "Close search",
-    description: "Accessible label for closing list search",
-  },
-  filters: {
-    id: "PA6dn5c0iy",
-    defaultMessage: "Filters",
-    description: "Accessible label for list filters",
   },
 });
 
@@ -125,11 +108,11 @@ export function WorkspaceListHeader({
       )}
       <div
         role="group"
-        aria-label={intl.formatMessage(messages.view)}
+        aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
         className="flex min-w-0 flex-wrap items-center gap-1.5"
       >
         <span className="me-1 text-xs font-medium text-muted-foreground">
-          {intl.formatMessage(messages.view)}
+          {intl.formatMessage(workspaceListHeaderMessages.view)}
         </span>
         {views.map((view) => (
           <Button
@@ -155,7 +138,7 @@ export function WorkspaceListHeader({
               <Input
                 ref={searchRef}
                 type="search"
-                aria-label={intl.formatMessage(messages.search)}
+                aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
                 placeholder={search.placeholder}
                 value={search.value}
                 className="h-7 w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 md:w-56"
@@ -168,7 +151,7 @@ export function WorkspaceListHeader({
                 type="button"
                 variant="ghost"
                 size="icon-compact"
-                aria-label={intl.formatMessage(messages.closeSearch)}
+                aria-label={intl.formatMessage(workspaceListHeaderMessages.closeSearch)}
                 onClick={closeSearch}
               >
                 <XIcon />
@@ -180,7 +163,7 @@ export function WorkspaceListHeader({
               type="button"
               variant="pill"
               size="icon-compact"
-              aria-label={intl.formatMessage(messages.search)}
+              aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
               onClick={() => setSearchOpen(true)}
             >
               <MagnifyingGlassIcon />
@@ -194,7 +177,7 @@ export function WorkspaceListHeader({
                   type="button"
                   variant="pill"
                   size={activeFilterCount ? "compact" : "icon-compact"}
-                  aria-label={intl.formatMessage(messages.filters)}
+                  aria-label={intl.formatMessage(workspaceListHeaderMessages.filters)}
                   data-active={activeFilterCount ? "" : undefined}
                 />
               }

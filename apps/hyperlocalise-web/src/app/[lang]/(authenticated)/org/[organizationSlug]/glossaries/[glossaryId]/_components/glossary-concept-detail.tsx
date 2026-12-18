@@ -420,7 +420,10 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <main
+      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+      data-testid="page-glossary-concept"
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           {!isCreatingConcept ? (
@@ -617,6 +620,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           <div
                             key={group.locale}
                             className="overflow-hidden rounded-lg border border-border"
+                            data-testid={`glossary-concept-locale-${group.locale}`}
                           >
                             <div
                               className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-success-muted" : "bg-warning-muted"}`}
@@ -910,6 +914,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       <div
                         key={group.locale}
                         className="overflow-hidden rounded-lg border border-border"
+                        data-testid={`glossary-concept-locale-${group.locale}`}
                       >
                         <div
                           className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-success-muted" : "bg-warning-muted"}`}
