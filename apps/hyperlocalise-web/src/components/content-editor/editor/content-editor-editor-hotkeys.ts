@@ -52,6 +52,7 @@ export function useContentEditorEditorHotkeys({
   hasPreviousSegment,
   hasNextSegment,
   canTriggerApprove,
+  canTriggerSaveDraft = canTriggerApprove,
   canTriggerFindContext,
   canEditTarget = false,
   onPrevious,
@@ -67,6 +68,8 @@ export function useContentEditorEditorHotkeys({
   hasPreviousSegment: boolean;
   hasNextSegment: boolean;
   canTriggerApprove: boolean;
+  /** Defaults to `canTriggerApprove`. A translator saves drafts without approving. */
+  canTriggerSaveDraft?: boolean;
   canTriggerFindContext: boolean;
   canEditTarget?: boolean;
   onPrevious: () => void;
@@ -130,13 +133,13 @@ export function useContentEditorEditorHotkeys({
   useHotkeys(
     getCatShortcutHotkey("saveDraft"),
     () => {
-      if (canTriggerApprove) {
+      if (canTriggerSaveDraft) {
         onSaveDraft?.();
       }
     },
     // Swallow ⌘S even when saving is unavailable so the browser save dialog never opens.
     { ...WHILE_TYPING_OPTIONS, enableOnFormTags: true, enabled: Boolean(onSaveDraft) },
-    [canTriggerApprove, onSaveDraft],
+    [canTriggerSaveDraft, onSaveDraft],
   );
 
   useHotkeys(

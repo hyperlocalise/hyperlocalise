@@ -86,6 +86,36 @@ describe("ContentEditorEditorPanel UI", () => {
     expect(onSaveDraft).toHaveBeenCalled();
   });
 
+  it("lets someone who cannot approve save a draft, with the button and Mod+S", async () => {
+    const user = userEvent.setup();
+    const onSaveDraft = vi.fn();
+
+    renderEditorPanel({ canApprove: false, onSaveDraft });
+
+    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /Save draft/i }));
+    expect(onSaveDraft).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "s", code: "KeyS", ctrlKey: true });
+    expect(onSaveDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not save a draft of blank text", async () => {
+    const onSaveDraft = vi.fn();
+    const segment = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-02",
+    }).segments!.find((item) => item.id === "seg-02")!;
+
+    renderEditorPanel({
+      canApprove: false,
+      onSaveDraft,
+      segment: { ...segment, targetText: "   " },
+    });
+
+    expect(screen.getByRole("button", { name: /Save draft/i })).toBeDisabled();
+    fireEvent.keyDown(document, { key: "s", code: "KeyS", ctrlKey: true });
+    expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
   it("surfaces comment post errors in the comments section", () => {
     renderEditorPanel({
       canAddComment: true,

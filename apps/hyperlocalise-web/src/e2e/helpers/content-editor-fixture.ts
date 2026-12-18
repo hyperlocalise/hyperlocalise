@@ -43,8 +43,8 @@ const UNTRANSLATED_ROW_TEXT = "Click to translate";
 export type SeededString = {
   key: string;
   sourceText: string;
-  /** The French translation the string starts with. */
-  text: string;
+  /** The French translation the string starts with. Left out, the string is untranslated. */
+  text?: string;
   status?: "draft" | "needs_review" | "approved";
   locked?: boolean;
 };
@@ -113,14 +113,16 @@ export async function seedSourceFile(
       })
       .returning({ id: schema.projectTranslationKeys.id });
     keyIds[string.key] = translationKey!.id;
-    await db.insert(schema.projectTranslations).values({
-      organizationId,
-      projectId,
-      translationKeyId: translationKey!.id,
-      targetLocale: TARGET_LOCALE,
-      text: string.text,
-      status: string.status ?? "needs_review",
-    });
+    if (string.text !== undefined) {
+      await db.insert(schema.projectTranslations).values({
+        organizationId,
+        projectId,
+        translationKeyId: translationKey!.id,
+        targetLocale: TARGET_LOCALE,
+        text: string.text,
+        status: string.status ?? "needs_review",
+      });
+    }
     if (string.locked) {
       await lockString({ organizationId, projectId }, translationKey!.id);
     }
@@ -254,8 +256,9 @@ export async function seedTaskForFile(
 export async function provisionEditorFixture(
   identity: EmulatorIdentity,
   strings: readonly SeededString[],
+  locales?: { targetLocales?: string[] },
 ): Promise<{ project: NativeProjectFixture; file: SeededFile }> {
-  const project = await provisionNativeProjectFixture(identity, "Editor E2E");
+  const project = await provisionNativeProjectFixture(identity, "Editor E2E", locales);
   await ensureDefaultWorkspaceTeamMembership({
     organizationId: project.organizationId,
     userId: project.userId,
@@ -291,7 +294,7 @@ export async function readTranslations(projectId: string, targetLocale = TARGET_
 }
 
 /** Makes the accounts in a workspace forget the editor tips and tours they have seen. */
-async function forgetEditorTips(organizationId: string) {
+export async function forgetEditorTips(organizationId: string) {
   await db
     .update(schema.userPreferences)
     .set({ editorTipsSeen: [] })

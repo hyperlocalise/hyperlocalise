@@ -25,6 +25,7 @@ export function ContentEditorEditorActions({
   primaryActionLabel,
   isMac,
   canTriggerApprove,
+  canTriggerSaveDraft = canTriggerApprove,
   isApproving,
   isSavingDraft,
   onApprove,
@@ -34,6 +35,8 @@ export function ContentEditorEditorActions({
   primaryActionLabel: string;
   isMac: boolean;
   canTriggerApprove: boolean;
+  /** Defaults to `canTriggerApprove`. */
+  canTriggerSaveDraft?: boolean;
   isApproving: boolean;
   isSavingDraft: boolean;
   onApprove: () => void;
@@ -69,7 +72,7 @@ export function ContentEditorEditorActions({
           variant="outline"
           className="relative min-h-11 flex-1 sm:flex-none lg:min-h-0"
           onClick={onSaveDraft}
-          disabled={!canTriggerApprove}
+          disabled={!canTriggerSaveDraft}
         >
           {isSavingDraft ? <Spinner className="size-4" /> : <FloppyDiskIcon className="size-4" />}
           <FormattedMessage {...contentEditorEditorPanelMessages.saveAsDraft} />
