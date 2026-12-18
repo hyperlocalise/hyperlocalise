@@ -1,0 +1,40 @@
+---
+title: "Give translators context from code"
+sidebarTitle: "add-context"
+description: "Use add-context to explain ambiguous strings, document variables and identify translation keys with conflicting meanings."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill add-context
+```
+
+## When to use it
+
+Use this skill when a translator asks what a short label means or which value fills a placeholder. Give the agent keys, a catalogue or a feature. It follows each message to the control, action or state that gives it meaning.
+
+## Example — two meanings of “Open”
+
+Suppose a project picker and a ticket list both use the key `common.open`. The picker opens an editor. The list describes unresolved tickets.
+
+| Proposed key | Note for the translator | Possible French copy |
+| --- | --- | --- |
+| `project.actions.open` | Button that opens the selected project for editing. Use a verb. | Ouvrir |
+| `ticket.status.open` | Status of an unresolved ticket. The label describes the ticket. | Ouvert |
+
+Here the agent proposes splitting the key and lists the affected callers. You can review the split before changing any IDs.
+
+## Example — explain a placeholder
+
+For `From {amount}`, a useful note might say “Lowest monthly price across plans. The amount already includes the currency symbol, for example €12.”
+
+Ask the agent to write notes into your existing description or comment fields and check that extraction preserves them. If your format has no safe place for notes, it returns a table you can share with translators.
+
+## Prompts to try
+
+```text
+Use add-context to trace every use of common.open. Show me which meanings need separate keys before editing anything.
+```
+
+```text
+Use add-context to add translator notes for pricing messages. Explain units and formatting, then verify that message IDs stay stable.
+```

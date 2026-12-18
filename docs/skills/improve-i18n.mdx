@@ -1,0 +1,37 @@
+---
+title: "Plan localisation fixes"
+sidebarTitle: "improve-i18n"
+description: "Use improve-i18n to turn recurring problems into prioritised tasks with code locations and acceptance tests."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill improve-i18n
+```
+
+## When to use it
+
+Use this skill when you want a plan your team can divide into pull requests. Start with an [audit](/skills/audit-i18n) or point the agent at a feature. It checks the current code and groups failures that share a cause. By default, it leaves the files unchanged.
+
+## Example — fix one reminder template
+
+Suppose every overdue invoice email uses English singular and plural logic. Here is one task you could hand to an engineer.
+
+| Plan | Example |
+| --- | --- |
+| User impact | Polish recipients see the same noun form for 2 and 5 invoices. |
+| Location | `reminders/send:38` selects the English phrase before looking up the recipient locale. |
+| Change | Follow the receipt worker's locale selection. Pass the original count into a complete plural message in the reminder catalogue. |
+| Scope | Keep the invoice calculations and delivery schedule unchanged. |
+| Acceptance test | Render Polish reminders for 2, 5 and 22. Verify that 2 and 22 select `few` and 5 selects `many`. Check English 1 and 2 as well. |
+
+If multiple tasks change the same catalogue or depend on a shared formatter, the plan identifies which one to land first.
+
+## Prompts to try
+
+```text
+Use improve-i18n to plan fixes for our top three checkout issues. Include the affected files, dependencies and a regression test for each.
+```
+
+```text
+Use improve-i18n to turn this audit into independent pull requests. Group issues that share a cause and flag anything that still needs reproduction.
+```
