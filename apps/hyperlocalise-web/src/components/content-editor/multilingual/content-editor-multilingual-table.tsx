@@ -14,7 +14,15 @@
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -49,11 +57,24 @@ import {
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
 
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "../editor/content-editor-plural-forms-condensed";
+import { ContentEditorPluralFormsGate } from "../editor/content-editor-plural-forms-gate";
 import { MultilingualDrafts } from "./content-editor-multilingual-drafts";
 import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+
+/** True when Tab (or Shift+Tab) has another plural form field to go to inside the cell. */
+function pluralFieldTakesTab(event: ReactKeyboardEvent<HTMLElement>) {
+  const target = event.target as HTMLElement;
+  if (!target.hasAttribute(PLURAL_FORM_FIELD_ATTRIBUTE)) return false;
+  const fields = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>(`[${PLURAL_FORM_FIELD_ATTRIBUTE}]`),
+  ];
+  const index = fields.indexOf(target);
+  return event.shiftKey ? index > 0 : index < fields.length - 1;
+}
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -355,6 +376,9 @@ const TranslationCell = observer(function TranslationCell({
             cancelled.current = true;
             draft.cancel();
             onFinish();
+          } else if (event.key === "Tab" && pluralFieldTakesTab(event)) {
+            // Tab moves between a plural's form fields before it leaves the cell.
+            return;
           } else if (event.key === "Tab" || (event.key === "Enter" && !event.shiftKey)) {
             event.preventDefault();
             event.stopPropagation();
@@ -363,18 +387,30 @@ const TranslationCell = observer(function TranslationCell({
           }
         }}
       >
-        <ContentEditorTargetEditor
+        <ContentEditorPluralFormsGate
+          layout="condensed"
           sourceText={segment.sourceText}
-          sourcePath={segment.sourcePath}
-          value={draft.text}
-          maxLength={segment.maxLength}
           messageFormat={segment.messageFormat}
-          placeholderPatterns={segment.placeholderPatterns}
-          onChange={(text) => draft.change(text)}
-          compact
-          inline
+          value={draft.text}
+          locale={locale}
           autoFocus
-          ariaLabel={label}
+          className="px-3 py-2"
+          onChange={(text) => draft.change(text)}
+          renderRaw={() => (
+            <ContentEditorTargetEditor
+              sourceText={segment.sourceText}
+              sourcePath={segment.sourcePath}
+              value={draft.text}
+              maxLength={segment.maxLength}
+              messageFormat={segment.messageFormat}
+              placeholderPatterns={segment.placeholderPatterns}
+              onChange={(text) => draft.change(text)}
+              compact
+              inline
+              autoFocus
+              ariaLabel={label}
+            />
+          )}
         />
         {draft.error ? (
           <p role="alert" className="px-3 py-1 text-xs text-destructive">

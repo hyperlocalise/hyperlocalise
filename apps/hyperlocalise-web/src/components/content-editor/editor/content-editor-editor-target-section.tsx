@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
+import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
@@ -30,6 +31,7 @@ import {
   ContentEditorIcuStructureSummary,
   ContentEditorTargetEditor,
 } from "./content-editor-target-editor";
+import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
 
 export function ContentEditorEditorTargetSection({
@@ -54,6 +56,12 @@ export function ContentEditorEditorTargetSection({
         placeholderPatterns: segment.placeholderPatterns,
       }),
     [segment.messageFormat, segment.placeholderPatterns, segment.sourceText],
+  );
+
+  // A lone plural gets one field per form, so the structure summary would only repeat it.
+  const isPluralSource = useMemo(
+    () => parsePluralMessage(segment.sourceText, segment.messageFormat) !== null,
+    [segment.messageFormat, segment.sourceText],
   );
 
   return (
@@ -100,19 +108,33 @@ export function ContentEditorEditorTargetSection({
       {isLoading ? (
         <Skeleton className="min-h-36 w-full rounded-2xl" />
       ) : (
-        <ContentEditorTargetEditor
-          key={segment.id}
+        <ContentEditorPluralFormsGate
+          key={`${segment.id}:${segment.targetLocale}`}
+          layout="stacked"
           sourceText={segment.sourceText}
-          sourcePath={segment.sourcePath}
-          value={segment.targetText}
-          maxLength={segment.maxLength}
           messageFormat={segment.messageFormat}
-          placeholderPatterns={segment.placeholderPatterns}
-          onChange={onTargetChange}
+          value={segment.targetText}
+          locale={segment.targetLocale}
           disabled={!canEditTarget}
+          onChange={onTargetChange}
+          renderRaw={() => (
+            <ContentEditorTargetEditor
+              key={segment.id}
+              sourceText={segment.sourceText}
+              sourcePath={segment.sourcePath}
+              value={segment.targetText}
+              maxLength={segment.maxLength}
+              messageFormat={segment.messageFormat}
+              placeholderPatterns={segment.placeholderPatterns}
+              onChange={onTargetChange}
+              disabled={!canEditTarget}
+            />
+          )}
         />
       )}
-      <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
+      {isPluralSource ? null : (
+        <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
+      )}
     </section>
   );
 }

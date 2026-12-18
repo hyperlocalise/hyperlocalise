@@ -72,6 +72,9 @@ import {
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
+import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorPluralSourceForms } from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
@@ -305,6 +308,19 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           }),
     [isAssetSegment, segment.messageFormat, segment.placeholderPatterns, segment.sourceText],
   );
+  // A lone ICU plural edits one form per line while the row is focused (HL-1374).
+  const isPluralSource = useMemo(
+    () => !isAssetSegment && parsePluralMessage(segment.sourceText, segment.messageFormat) !== null,
+    [isAssetSegment, segment.messageFormat, segment.sourceText],
+  );
+  const showPluralForms = isFocused && canEdit && isPluralSource;
+  const pluralSourceForms = showPluralForms ? (
+    <ContentEditorPluralSourceForms
+      sourceText={segment.sourceText}
+      messageFormat={segment.messageFormat}
+      locale={segment.targetLocale}
+    />
+  ) : null;
   const hasApprovingTarget = isAssetSegment
     ? hasAssetTarget(segment)
     : segment.targetText.trim().length > 0;
@@ -927,11 +943,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
-                  <ContentEditorMessagePreview
-                    message={segment.sourceText}
-                    placeholderPatterns={segment.placeholderPatterns}
-                    companionMessage={segment.targetText}
-                  />
+                  {pluralSourceForms ?? (
+                    <ContentEditorMessagePreview
+                      message={segment.sourceText}
+                      placeholderPatterns={segment.placeholderPatterns}
+                      companionMessage={segment.targetText}
+                    />
+                  )}
                 </Text>
                 {occurrenceBadge}
               </div>
@@ -945,11 +963,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   className={CELL_TEXT_CLASS_NAME}
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
-                  <ContentEditorMessagePreview
-                    message={segment.sourceText}
-                    placeholderPatterns={segment.placeholderPatterns}
-                    companionMessage={segment.targetText}
-                  />
+                  {pluralSourceForms ?? (
+                    <ContentEditorMessagePreview
+                      message={segment.sourceText}
+                      placeholderPatterns={segment.placeholderPatterns}
+                      companionMessage={segment.targetText}
+                    />
+                  )}
                 </Text>
               </div>
               <div className={CELL_FOOTER_CLASS_NAME}>
@@ -1048,32 +1068,56 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
                     // suggestion from the ⋯ menu, so the row stays one string tall.
-                    <ContentEditorTargetEditor
+                    <ContentEditorPluralFormsGate
+                      key={`${segment.id}:${segment.targetLocale}`}
+                      layout="condensed"
                       sourceText={segment.sourceText}
-                      value={segment.targetText}
-                      maxLength={segment.maxLength}
                       messageFormat={segment.messageFormat}
-                      placeholderPatterns={segment.placeholderPatterns}
-                      bare
-                      highlightTokens={highlightTokens}
-                      highlightStatus={highlightStatus}
-                      highlightWholeTerm={highlightWholeTerm}
+                      value={segment.targetText}
+                      locale={segment.targetLocale}
                       onChange={onTargetChange}
-                    />
-                  ) : (
-                    <Rows spacing="1.5u">
-                      <div className="relative">
+                      renderRaw={() => (
                         <ContentEditorTargetEditor
                           sourceText={segment.sourceText}
                           value={segment.targetText}
                           maxLength={segment.maxLength}
                           messageFormat={segment.messageFormat}
                           placeholderPatterns={segment.placeholderPatterns}
-                          compact
+                          bare
                           highlightTokens={highlightTokens}
                           highlightStatus={highlightStatus}
                           highlightWholeTerm={highlightWholeTerm}
                           onChange={onTargetChange}
+                        />
+                      )}
+                    />
+                  ) : (
+                    <Rows spacing="1.5u">
+                      <div className="relative">
+                        <ContentEditorPluralFormsGate
+                          key={`${segment.id}:${segment.targetLocale}`}
+                          layout="condensed"
+                          sourceText={segment.sourceText}
+                          messageFormat={segment.messageFormat}
+                          value={segment.targetText}
+                          locale={segment.targetLocale}
+                          onChange={onTargetChange}
+                          // The box matches the source card, so form lines sit level with it.
+                          framed
+                          renderRaw={() => (
+                            <ContentEditorTargetEditor
+                              sourceText={segment.sourceText}
+                              value={segment.targetText}
+                              maxLength={segment.maxLength}
+                              messageFormat={segment.messageFormat}
+                              placeholderPatterns={segment.placeholderPatterns}
+                              compact
+                              highlightTokens={highlightTokens}
+                              highlightStatus={highlightStatus}
+                              highlightWholeTerm={highlightWholeTerm}
+                              onChange={onTargetChange}
+                            />
+                          )}
                         />
                         {showFloatingQaChecking ? (
                           <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
@@ -1089,7 +1133,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           onExplain={onExplainGuideline}
                         />
                       ) : null}
-                      {sourceMessageAnalysis ? (
+                      {sourceMessageAnalysis && !isPluralSource ? (
                         <ContentEditorIcuStructureSummary
                           blocks={sourceMessageAnalysis.icuBlocks}
                         />

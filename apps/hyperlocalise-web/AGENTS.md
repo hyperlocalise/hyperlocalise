@@ -9,6 +9,10 @@ generated files. From the repository root:
 node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 ```
 
+# Design
+
+Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md).
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or
