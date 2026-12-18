@@ -90,6 +90,8 @@ describe("buildContentEditorReplaceBody", () => {
       search: "brand",
       queueFilter: "needs_review",
       queueAdvanced: '{"stringType":"icu"}',
+      // go-svc counts the filter's days in the person's time zone.
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       find: "Acme",
       replace: "Nova",
       in: "target",
@@ -106,6 +108,7 @@ describe("buildContentEditorReplaceBody", () => {
     );
     expect(body).not.toHaveProperty("queueFilter");
     expect(body).not.toHaveProperty("search");
+    expect(body).not.toHaveProperty("timeZone");
   });
 });
 

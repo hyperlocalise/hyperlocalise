@@ -137,32 +137,49 @@ export function buildFilterSeed(prefix = "filter"): FilterSeedString[] {
   ];
 }
 
-function utcDay(date: Date) {
-  return date.toISOString().slice(0, 10);
+/** The calendar day of a moment in a time zone, as YYYY-MM-DD. */
+export function dayIn(date: Date, timeZone: string) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
-function inRange(date: Date, from?: string, to?: string) {
-  const day = utcDay(date);
+function inRange(date: Date, timeZone: string, from?: string, to?: string) {
+  const day = dayIn(date, timeZone);
   return (!from || day >= from) && (!to || day <= to);
 }
 
+/** Done in some of the project's languages but not all. */
+function partly(
+  string: FilterSeedString,
+  done: (state: FilterSeedString["translations"][FilterLocale]) => boolean,
+) {
+  const count = FILTER_LOCALES.filter((locale) => done(string.translations[locale])).length;
+  return count > 0 && count < FILTER_LOCALES.length;
+}
+
 /**
- * The keys a filter should show in one language, worked out from the seed alone. Native projects
- * read translation and approval in the open language, so the partial statuses read as their
- * whole ones there, as go-svc does.
+ * The keys a filter should show in one language, worked out from the seed alone. The partial
+ * statuses look at every target language; the others at the open one. Days are counted in
+ * timeZone, the person's own, as go-svc does.
  */
 export function expectedFilterKeys(
   seed: readonly FilterSeedString[],
   filter: ContentEditorAdvancedQueueFilter,
   locale: FilterLocale = FRENCH,
+  timeZone = "UTC",
 ): string[] {
   const f = compactAdvancedQueueFilter(filter);
   return seed
     .filter((string) => {
       const state = string.translations[locale];
       const inLocale = locale === FRENCH;
-      if (!inRange(string.createdAt, f.addedFrom, f.addedTo)) return false;
-      if (!inRange(string.updatedAt, f.updatedFrom, f.updatedTo)) return false;
+      if (!inRange(string.createdAt, timeZone, f.addedFrom, f.addedTo)) return false;
+      if (!inRange(string.updatedAt, timeZone, f.updatedFrom, f.updatedTo)) return false;
+      if (f.withoutLabels && string.tags.length > 0) return false;
       if (f.includeLabelIds) {
         const has = (tag: string) => string.tags.includes(tag);
         const included =
@@ -181,17 +198,13 @@ export function expectedFilterKeys(
       }
       if (f.stringType && string.type !== f.stringType) return false;
       if (f.translationStatus === "untranslated" && state !== "none") return false;
-      if (
-        (f.translationStatus === "translated" || f.translationStatus === "partially_translated") &&
-        state === "none"
-      ) {
+      if (f.translationStatus === "translated" && state === "none") return false;
+      if (f.translationStatus === "partially_translated" && !partly(string, (s) => s !== "none")) {
         return false;
       }
       if (f.approvalStatus === "approved" && state !== "approved") return false;
-      if (
-        (f.approvalStatus === "not_approved" || f.approvalStatus === "partially_approved") &&
-        state !== "draft"
-      ) {
+      if (f.approvalStatus === "not_approved" && state !== "draft") return false;
+      if (f.approvalStatus === "partially_approved" && !partly(string, (s) => s === "approved")) {
         return false;
       }
       const qaIssue = inLocale && string.qaIssue;

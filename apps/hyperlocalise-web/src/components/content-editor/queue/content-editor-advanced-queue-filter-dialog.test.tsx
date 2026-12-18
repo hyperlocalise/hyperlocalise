@@ -91,4 +91,47 @@ describe("ContentEditorAdvancedQueueFilterDialog", () => {
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(onApply).toHaveBeenCalledWith({ updatedFrom: "2026-11-10", updatedTo: "2026-11-10" });
   });
+
+  it("clears the applied filter at once on Reset", async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
+    const onOpenChange = vi.fn();
+    renderDialog({ onApply, onOpenChange, value: { stringType: "icu" } });
+    await screen.findByRole("dialog", { name: "Advanced Filter" });
+
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(onApply).toHaveBeenCalledWith(undefined);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("offers the partial statuses on native projects", async () => {
+    const user = userEvent.setup();
+    renderDialog({ providerKind: "native" });
+    await screen.findByRole("dialog", { name: "Advanced Filter" });
+
+    await user.click(screen.getByLabelText("Translation status"));
+    expect(screen.getByRole("option", { name: "Partially translated" })).toBeInTheDocument();
+  });
+
+  it("applies only the strings with no labels", async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
+    renderDialog({ onApply, providerKind: "native" });
+    await screen.findByRole("dialog", { name: "Advanced Filter" });
+
+    await user.click(screen.getByRole("checkbox", { name: "Only strings with no labels" }));
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply).toHaveBeenCalledWith({ withoutLabels: true });
+  });
+
+  it("names the time zone the days are counted in on native projects", async () => {
+    renderDialog({ providerKind: "native" });
+    await screen.findByRole("dialog", { name: "Advanced Filter" });
+
+    expect(
+      screen.getByText(
+        `Days are counted in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone}).`,
+      ),
+    ).toBeInTheDocument();
+  });
 });

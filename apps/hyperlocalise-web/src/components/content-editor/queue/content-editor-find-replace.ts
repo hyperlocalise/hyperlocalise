@@ -18,6 +18,7 @@ import type {
   CatReplaceSkipped,
 } from "@/lib/go-svc/go-svc-cat-replace.types";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
+import { advancedQueueTimeZoneParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 /**
  * Where a find and replace looks, always in the queue's locale: the open file, every file the
@@ -133,6 +134,7 @@ export function buildContentEditorReplaceBody(
           ? { queueFilterQualifier: queue.queueFilterQualifier }
           : {}),
         ...(queue.queueAdvanced ? { queueAdvanced: queue.queueAdvanced } : {}),
+        ...advancedQueueTimeZoneParam(queue.queueAdvanced),
         ...options,
       };
     }

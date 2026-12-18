@@ -251,19 +251,51 @@ function nativeTranslatedBySql(
   )`;
 }
 
+/**
+ * Keeps the keys that are translated (or approved) in some of the project's target languages but
+ * not all. A plural form the source lacks only counts in the languages that use it.
+ */
+function nativePartialStatusSql(
+  input: { organizationId: string; projectId: string },
+  approved: boolean,
+) {
+  const translations = schema.projectTranslations;
+  const keys = schema.projectTranslationKeys;
+  const state = approved
+    ? sql`${translations.status} = 'approved'`
+    : sql`trim(${translations.text}) != ''`;
+  return sql`(
+    select count(*) filter (where exists (
+      select 1 from ${translations}
+      where ${translations.translationKeyId} = ${keys.id}
+        and ${translations.organizationId} = ${input.organizationId}
+        and ${translations.projectId} = ${input.projectId}
+        and ${translations.targetLocale} = l.locale
+        and ${state}
+    )) between 1 and count(*) - 1
+    from ${schema.projects} p, jsonb_array_elements_text(p.target_locales) as l(locale)
+    where p.id = ${input.projectId}
+      and (not ${keys.pluralTargetOnly} or plural_category_used(${keys.pluralCategory}, l.locale))
+  )`;
+}
+
+/** The days from..to, both included, as counted in timeZone (UTC when not given). */
 function nativeDateBoundSql(
   column:
     | typeof schema.projectTranslationKeys.createdAt
     | typeof schema.projectTranslationKeys.updatedAt,
-  from?: string,
-  to?: string,
+  from: string | undefined,
+  to: string | undefined,
+  timeZone: string,
 ) {
   const parts: SQL[] = [];
   if (from) {
-    parts.push(sql`${column} >= CAST(${from} AS date)`);
+    parts.push(sql`${column} >= (CAST(${from} AS date)::timestamp AT TIME ZONE ${timeZone}::text)`);
   }
   if (to) {
-    parts.push(sql`${column} < (CAST(${to} AS date) + interval '1 day')`);
+    parts.push(
+      sql`${column} < ((CAST(${to} AS date) + 1)::timestamp AT TIME ZONE ${timeZone}::text)`,
+    );
   }
   if (parts.length === 0) {
     return undefined;
@@ -292,6 +324,18 @@ function nativeStringTypeSql(stringType: ContentEditorAdvancedQueueFilter["strin
   return undefined;
 }
 
+/** A valid IANA zone, or UTC. */
+export function nativeQueueFilterTimeZone(value: string | undefined) {
+  if (!value) {
+    return "UTC";
+  }
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    return "UTC";
+  }
+}
+
 export function nativeQueueFilterCondition(input: {
   organizationId: string;
   projectId: string;
@@ -299,6 +343,8 @@ export function nativeQueueFilterCondition(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   queueFilterQualifier?: string;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
+  /** The IANA zone the filter's days are counted in. UTC when missing or unknown. */
+  timeZone?: string;
 }) {
   const fragments: SQL[] = [];
   const filter = input.queueFilter;
@@ -370,16 +416,19 @@ export function nativeQueueFilterCondition(input: {
 
   const advanced = input.advancedFilter;
   if (advanced) {
+    const timeZone = nativeQueueFilterTimeZone(input.timeZone);
     const added = nativeDateBoundSql(
       schema.projectTranslationKeys.createdAt,
       advanced.addedFrom,
       advanced.addedTo,
+      timeZone,
     );
     if (added) fragments.push(added);
     const updated = nativeDateBoundSql(
       schema.projectTranslationKeys.updatedAt,
       advanced.updatedFrom,
       advanced.updatedTo,
+      timeZone,
     );
     if (updated) fragments.push(updated);
 
@@ -392,10 +441,10 @@ export function nativeQueueFilterCondition(input: {
         where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
       )`);
     }
-    if (
-      advanced.translationStatus === "translated" ||
-      advanced.translationStatus === "partially_translated"
-    ) {
+    if (advanced.translationStatus === "partially_translated") {
+      fragments.push(nativePartialStatusSql(input, false));
+    }
+    if (advanced.translationStatus === "translated") {
       fragments.push(sql`exists (
         select 1 from ${schema.projectTranslations}
         where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
@@ -407,10 +456,10 @@ export function nativeQueueFilterCondition(input: {
         where ${translationMatch} and ${schema.projectTranslations.status} = 'approved'
       )`);
     }
-    if (
-      advanced.approvalStatus === "not_approved" ||
-      advanced.approvalStatus === "partially_approved"
-    ) {
+    if (advanced.approvalStatus === "partially_approved") {
+      fragments.push(nativePartialStatusSql(input, true));
+    }
+    if (advanced.approvalStatus === "not_approved") {
       fragments.push(sql`exists (
         select 1 from ${schema.projectTranslations}
         where ${translationMatch}
@@ -448,6 +497,9 @@ export function nativeQueueFilterCondition(input: {
           ? sql`${tags} && ${include}`
           : sql`${tags} @> ${include}`,
       );
+    }
+    if (advanced.withoutLabels) {
+      fragments.push(sql`cardinality(${tags}) = 0`);
     }
     if (advanced.excludeLabelIds?.length) {
       const exclude = sql`array[${sql.join(

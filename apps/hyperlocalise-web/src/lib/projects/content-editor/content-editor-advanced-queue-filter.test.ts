@@ -14,6 +14,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   advancedQueueFilterSupportsLabels,
+  advancedQueueFilterSupportsPartialStatuses,
+  advancedQueueTimeZoneParam,
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsUnreviewedScreenshots,
   includedTagsOnly,
@@ -281,5 +283,35 @@ describe("countAdvancedQueueFilterFields", () => {
 
   it("leaves out an empty label list", () => {
     expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
+  });
+});
+
+describe("strings with no labels", () => {
+  it("keeps the field only when it is on, and counts it", () => {
+    expect(compactAdvancedQueueFilter({ withoutLabels: false })).toEqual({});
+    expect(parseAdvancedQueueFilter(JSON.stringify({ withoutLabels: true }))).toEqual({
+      withoutLabels: true,
+    });
+    expect(countAdvancedQueueFilterFields({ withoutLabels: true, stringType: "icu" })).toBe(2);
+  });
+
+  it("asks Crowdin for strings with no label", () => {
+    expect(croqlLabelPredicates({ withoutLabels: true })).toEqual(["count of labels = 0"]);
+  });
+});
+
+describe("partial statuses and time zones", () => {
+  it("offers partial statuses on native and Crowdin projects", () => {
+    expect(advancedQueueFilterSupportsPartialStatuses(null)).toBe(true);
+    expect(advancedQueueFilterSupportsPartialStatuses("native")).toBe(true);
+    expect(advancedQueueFilterSupportsPartialStatuses("crowdin")).toBe(true);
+    expect(advancedQueueFilterSupportsPartialStatuses("phrase")).toBe(false);
+  });
+
+  it("sends the person's time zone only with a filter", () => {
+    expect(advancedQueueTimeZoneParam(undefined)).toEqual({});
+    expect(advancedQueueTimeZoneParam('{"addedFrom":"2026-11-10"}')).toEqual({
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
   });
 });

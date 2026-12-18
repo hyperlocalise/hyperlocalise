@@ -13,7 +13,10 @@
 import { is, SQL, StringChunk } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { nativeQueueFilterCondition } from "./native-content-editor-queue-filter";
+import {
+  nativeQueueFilterCondition,
+  nativeQueueFilterTimeZone,
+} from "./native-content-editor-queue-filter";
 
 function renderSql(fragment: SQL): string {
   return fragment.queryChunks
@@ -254,5 +257,58 @@ describe("nativeQueueFilterCondition key tags and key jobs", () => {
     });
     expect(sqlText).toContain("= true");
     expect(sqlText).not.toContain("= false");
+  });
+});
+
+describe("nativeQueueFilterCondition across languages, labels and days", () => {
+  const scope = { organizationId: "org", projectId: "project", targetLocale: "fr" };
+
+  it("counts partial statuses over every target language", () => {
+    const translated = filterSql({
+      ...scope,
+      advancedFilter: { translationStatus: "partially_translated" },
+    });
+    expect(translated).toContain("jsonb_array_elements_text(p.target_locales)");
+    expect(translated).toContain("between 1 and count(*) - 1");
+    expect(translated).toContain("!= ''");
+
+    const approved = filterSql({
+      ...scope,
+      advancedFilter: { approvalStatus: "partially_approved" },
+    });
+    expect(approved).toContain("between 1 and count(*) - 1");
+    expect(approved).toContain("= 'approved'");
+    expect(approved).not.toContain("!= 'approved'");
+  });
+
+  it("keeps not approved to the open language", () => {
+    const sqlText = filterSql({ ...scope, advancedFilter: { approvalStatus: "not_approved" } });
+    expect(sqlText).toContain("!= 'approved'");
+    expect(sqlText).not.toContain("between 1 and count(*) - 1");
+  });
+
+  it("keeps only the keys with no tag", () => {
+    expect(filterSql({ ...scope, advancedFilter: { withoutLabels: true } })).toContain(
+      "cardinality(",
+    );
+  });
+
+  it("counts the days in the given time zone, UTC by default", () => {
+    const zoned = filterSql({
+      ...scope,
+      advancedFilter: { addedFrom: "2026-11-10", addedTo: "2026-11-10" },
+      timeZone: "Pacific/Auckland",
+    });
+    expect(zoned).toContain("AT TIME ZONE Pacific/Auckland::text");
+    expect(zoned).toContain("+ 1)::timestamp");
+
+    const utc = filterSql({ ...scope, advancedFilter: { updatedFrom: "2026-11-10" } });
+    expect(utc).toContain("AT TIME ZONE UTC::text");
+  });
+
+  it("falls back to UTC for a missing or unknown zone", () => {
+    expect(nativeQueueFilterTimeZone(undefined)).toBe("UTC");
+    expect(nativeQueueFilterTimeZone("Not/AZone")).toBe("UTC");
+    expect(nativeQueueFilterTimeZone("Europe/Paris")).toBe("Europe/Paris");
   });
 });

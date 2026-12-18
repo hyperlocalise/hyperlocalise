@@ -183,6 +183,10 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 	if err != nil {
 		return editorCatQueueQuery{}, err
 	}
+	if advancedFilter != nil {
+		// Days of the date ranges count in the reader's zone; UTC when it is not sent.
+		advancedFilter.TimeZone, _ = parseEditorCatTimeZone(values.Get("timeZone"))
+	}
 	offset, err := parseEditorCatIntQuery(values, "offset", 0, 0, 1_000_000)
 	if err != nil {
 		return editorCatQueueQuery{}, err
