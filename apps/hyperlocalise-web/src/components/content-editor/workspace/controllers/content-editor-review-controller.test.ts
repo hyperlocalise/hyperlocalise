@@ -21,6 +21,8 @@ import type {
   ContentEditorSegmentStatus,
 } from "@/components/content-editor/shared/types";
 
+import { createCatTranslation } from "@/components/content-editor/shared/content-editor-api.fixture";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { ApiResponseError } from "@/lib/api-error";
 
 import {
@@ -845,6 +847,58 @@ describe("ContentEditorReviewController", () => {
       );
       expect(workspace.queue.selectedSegmentId).toBe("seg-02");
     });
+
+    it("shows the newer text when someone changed the translation first", async () => {
+      const workspace = createTestWorkspace();
+      const server = new Map([["seg-03", createCatTranslation({ text: "Troisième" })]]);
+      workspace.attachServerTargetSource({
+        get: (segmentId) => server.get(segmentId),
+        subscribe: () => () => undefined,
+      });
+      const { controller } = createController(workspace, {
+        review: {
+          onApprove: vi.fn().mockImplementation(async () => {
+            // The save hook reloads the row before it refuses.
+            server.set("seg-03", createCatTranslation({ text: "Le troisième" }));
+            throw new ContentEditorStaleTranslationError("Someone changed this translation.");
+          }),
+        },
+      });
+      workspace.setTargetText("seg-03", "Troisième");
+
+      await controller.approve("seg-03", "Troisième");
+
+      expect(workspace.getSegmentView("seg-03")?.targetText).toBe("Le troisième");
+      expect(workspace.segments.drafts.has("seg-03")).toBe(false);
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-03"] ?? []).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: "save-failed-seg-03" })]),
+      );
+    });
+
+    it("keeps unsaved edits when someone changed the translation first", async () => {
+      const workspace = createTestWorkspace();
+      workspace.attachServerTargetSource({
+        get: () => createCatTranslation({ text: "Le troisième" }),
+        subscribe: () => () => undefined,
+      });
+      const { controller } = createController(workspace, {
+        review: {
+          onApprove: vi
+            .fn()
+            .mockRejectedValue(new ContentEditorStaleTranslationError("Someone changed it.")),
+        },
+      });
+      workspace.setTargetText("seg-03", "Mon troisième");
+
+      await controller.approve("seg-03", "Mon troisième");
+
+      expect(workspace.getSegmentView("seg-03")?.targetText).toBe("Mon troisième");
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-03"]).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: "save-failed-seg-03", message: "Someone changed it." }),
+        ]),
+      );
+    });
   });
 
   describe("saveDraft", () => {
@@ -1147,12 +1201,19 @@ describe("ContentEditorReviewController", () => {
     const { controller, workspace } = createController(undefined, {
       review: { onApprove, onBulkApproveComplete },
     });
+    workspace.setTargetText("seg-02", "Deuxième");
     workspace.toggleSegmentChecked("seg-02", true);
     workspace.toggleSegmentChecked("seg-03", true);
     await controller.bulkApprove();
     expect([...workspace.queue.checkedSegmentIds]).toEqual(["seg-02"]);
     expect(workspace.getSegmentView("seg-03")?.status).toBe("reviewed");
     expect(onBulkApproveComplete).toHaveBeenCalledTimes(1);
+    expect(onBulkApproveComplete).toHaveBeenCalledWith({
+      approved: 1,
+      untranslated: 0,
+      locked: 0,
+      failed: 1,
+    });
     expect(workspace.bulk.completedCount).toBe(2);
     expect(onApprove).toHaveBeenCalledWith("seg-03", "Troisième", {
       deferQueueRefresh: true,
@@ -1175,6 +1236,28 @@ describe("ContentEditorReviewController", () => {
       expect(onBulkApprove).toHaveBeenCalledWith(["seg-02", "seg-03"]);
       expect(workspace.queue.checkedSegmentIds.size).toBe(0);
       expect(workspace.bulk.isPending).toBe(false);
+    });
+
+    it("skips and counts untranslated and locked rows, which stay ticked", async () => {
+      const onApprove = vi.fn(async () => "reviewed" as const);
+      const onBulkApproveComplete = vi.fn();
+      const { controller, workspace } = createController(undefined, {
+        review: { onApprove, onBulkApproveComplete },
+      });
+      workspace.setSegmentsLocked(["seg-01"], true);
+      for (const id of ["seg-01", "seg-02", "seg-03"]) workspace.toggleSegmentChecked(id, true);
+
+      await controller.bulkApprove();
+
+      expect(onApprove).toHaveBeenCalledTimes(1);
+      expect(onApprove).toHaveBeenCalledWith("seg-03", "Troisième", expect.anything());
+      expect([...workspace.queue.checkedSegmentIds].sort()).toEqual(["seg-01", "seg-02"]);
+      expect(onBulkApproveComplete).toHaveBeenCalledWith({
+        approved: 1,
+        untranslated: 1,
+        locked: 1,
+        failed: 0,
+      });
     });
 
     it("no-ops when no segments are checked", async () => {

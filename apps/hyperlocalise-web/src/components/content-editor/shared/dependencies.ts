@@ -41,6 +41,16 @@ export interface ContentEditorSegmentConcordanceResult {
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;
 
+/** What a bulk approve did with the ticked rows. */
+export type ContentEditorBulkApproveResult = {
+  approved: number;
+  /** Rows with no translation, which are never approved. */
+  untranslated: number;
+  locked: number;
+  /** Rows whose save was refused, such as by a QA check the project marks must fix. */
+  failed: number;
+};
+
 export interface ContentEditorWorkspaceNavigation {
   onSelectSegment: (segmentId: string) => void;
   onPreviousSegment: () => void;
@@ -112,7 +122,8 @@ export interface ContentEditorWorkspaceReview {
   /** Marks an MQM error on the saved translation in the latest scored QA scan (native projects). */
   onMarkMqmError?: (segmentId: string, values: QaMqmFormValues) => Promise<void>;
   onSkip: (segmentId: string) => void;
-  onBulkApproveComplete?: () => void | Promise<void>;
+  /** Called once a bulk approve ends, with its counts when the rows were approved one by one. */
+  onBulkApproveComplete?: (result?: ContentEditorBulkApproveResult) => void | Promise<void>;
   onBulkApprove?: (segmentIds: string[]) => void | Promise<void>;
   onBulkSkip?: (segmentIds: string[]) => void | Promise<void>;
   onBulkHide?: (segmentIds: string[]) => void | Promise<void>;

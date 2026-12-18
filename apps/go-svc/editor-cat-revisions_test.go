@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"testing"
@@ -238,6 +239,95 @@ func TestEditorCatSaveReturnsDatabaseVersion(t *testing.T) {
 	require.EqualValues(t, 1, before)
 	require.EqualValues(t, 2, after)
 	require.Equal(t, "1", beforeRevision)
+}
+
+func TestEditorCatSaveRefusesStaleBaseVersion(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "draft")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+	save := func(text, base string) *httptest.ResponseRecorder {
+		body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"` + text + `","approve":true`
+		if base != "" {
+			body += `,"baseVersion":` + base
+		}
+		return editorCatRequestScope(api, scope, http.MethodPost, path, body+`}`)
+	}
+	read := func() (text, status string) {
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID,
+		).Scan(&text, &status))
+		return text, status
+	}
+
+	// Someone saves after the reviewer loaded version 1.
+	editorCatSave(t, api, scope, keyID, "Salut")
+
+	rec := save("Bonjour", "1")
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "stale_base")
+	text, status := read()
+	require.Equal(t, "Salut", text, "the newer text is kept")
+	require.Equal(t, "draft", status, "nothing is approved")
+
+	rec = save("Bonjour", "0")
+	require.Equal(t, http.StatusConflict, rec.Code, "a client that saw no translation is stale too")
+
+	rec = save("Bonjour", "-1")
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+
+	// Approving the text that is there is not stale, whatever version the client saw.
+	rec = save("Salut", "1")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	text, status = read()
+	require.Equal(t, "Salut", text)
+	require.Equal(t, "approved", status)
+
+	// Older clients send no base version and save as before.
+	rec = save("Coucou", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatStatusRefusesStaleBaseVersion(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "draft")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations/status")
+	approve := func(base string) *httptest.ResponseRecorder {
+		body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","status":"approved"`
+		if base != "" {
+			body += `,"baseVersion":` + base
+		}
+		return editorCatRequestScope(api, scope, http.MethodPatch, path, body+`}`)
+	}
+	status := func() string {
+		var value string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID,
+		).Scan(&value))
+		return value
+	}
+
+	// Someone saves after the reviewer loaded version 1. This route sends no text, so it
+	// cannot tell the reviewer saw the same words: any change is stale.
+	editorCatSave(t, api, scope, keyID, "Salut")
+	rec := approve("1")
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "stale_base")
+	require.Equal(t, "draft", status(), "nothing is approved")
+
+	require.Equal(t, http.StatusBadRequest, approve("-1").Code)
+
+	rec = approve("2")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "approved", status())
+
+	// Older clients send no base version and change the status as before.
+	rec = editorCatRequestScope(api, scope, http.MethodPatch, path,
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"needs_review"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
 
 // Writers outside go-svc (the web app, the public API) get the version bump from the database.

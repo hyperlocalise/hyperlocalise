@@ -405,6 +405,22 @@ export type ContentEditorSegmentTargetQueryInput = {
   externalStringId: string;
 };
 
+/**
+ * The version of the translation the editor shows for a segment, sent as `baseVersion` so go-svc
+ * can refuse a save over text someone changed since. 0 when it showed no translation; undefined
+ * when it has not loaded one, or the server gave no version (TMS projects).
+ */
+export function loadedSegmentTargetVersion(
+  queryClient: QueryClient,
+  input: ContentEditorSegmentTargetQueryInput,
+): number | undefined {
+  const target = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
+    projectFileCatSegmentTargetQueryKey(input),
+  );
+  if (target === undefined) return undefined;
+  return target === null ? 0 : target.version;
+}
+
 export function useInvalidateCatSegmentTarget() {
   const queryClient = useQueryClient();
 

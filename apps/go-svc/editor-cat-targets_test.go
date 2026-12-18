@@ -26,6 +26,8 @@ func TestEditorCatTargetsRectangle(t *testing.T) {
 	require.Len(t, body.Targets, 1)
 	require.Equal(t, "Bonjour", body.Targets[0].Targets["fr"].Text)
 	require.True(t, body.Targets[0].Targets["fr"].IsApproved)
+	require.NotNil(t, body.Targets[0].Targets["fr"].Version, "the base version for the next save")
+	require.EqualValues(t, 1, *body.Targets[0].Targets["fr"].Version)
 	require.Nil(t, body.Targets[0].Targets["de"])
 }
 

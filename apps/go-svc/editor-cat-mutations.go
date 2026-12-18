@@ -337,8 +337,18 @@ type editorCatTranslationInput struct {
 	Group *editorCatSaveGroupScope `json:"group"`
 	// QA is the editor's save-gate outcome: saved anyway, and failing checks it ran that
 	// go-svc cannot re-run. Optional; older clients omit it.
-	QA          *editorCatQaReport `json:"qa"`
-	baseVersion *int64
+	QA *editorCatQaReport `json:"qa"`
+	// BaseVersion is the version of the translation the client showed when the person edited or
+	// approved it, or 0 when it showed none. Optional; older clients omit it. When it is set and
+	// someone else has changed the text since, the save is refused with stale_base. A group save
+	// checks it against the row the person saved from only.
+	BaseVersion *int64 `json:"baseVersion,omitempty"`
+}
+
+// errEditorCatEmptyApproval refuses to approve a translation with no text: an approved empty
+// string would ship as a blank in the approved download.
+func errEditorCatEmptyApproval() error {
+	return editorCatFailure(422, "cat_translation_empty", "Empty translations can't be approved")
 }
 
 func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -358,11 +368,14 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 func (api *editorCatAPI) applyTranslation(r *http.Request, actor editorCatActor, project editorCatProject, body editorCatTranslationInput) (any, int, error) {
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
-	if sourcePath == "" || targetLocale == "" || len(body.Text) > 100_000 {
+	if sourcePath == "" || targetLocale == "" || len(body.Text) > 100_000 || (body.BaseVersion != nil && *body.BaseVersion < 0) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	if !actor.canEditLocale(targetLocale) || (body.Approve != nil && *body.Approve && !actor.canApproveLocale(targetLocale)) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
+	if body.Approve != nil && *body.Approve && strings.TrimSpace(body.Text) == "" {
+		return nil, 0, errEditorCatEmptyApproval()
 	}
 	if body.Group != nil && (trimEditorCat(body.Group.SourcePath) == "" || len(body.Group.SourcePaths) > editorCatMaxGroupSaveOccurrences || len(body.Group.OccurrenceIDs) > editorCatMaxGroupSaveOccurrences) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
@@ -508,7 +521,7 @@ func (api *editorCatAPI) applyTranslation(r *http.Request, actor editorCatActor,
 		if err != nil {
 			return nil, 0, err
 		}
-		if base := body.baseVersion; base != nil {
+		if base := body.BaseVersion; base != nil && (body.Group == nil || occurrenceID == keyID) {
 			if before == nil && *base != 0 {
 				return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation deleted")
 			}
@@ -630,6 +643,10 @@ type editorCatStatusInput struct {
 	TargetLocale     string `json:"targetLocale"`
 	ExternalStringID string `json:"externalStringId"`
 	Status           string `json:"status"`
+	// BaseVersion is the version of the translation the client showed. This route sends no
+	// text, so any change since then is refused with stale_base: nobody approves text they
+	// never saw. Older clients leave it out and change the status of whatever is stored.
+	BaseVersion *int64 `json:"baseVersion,omitempty"`
 }
 
 func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -650,6 +667,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	switch body.Status {
 	case "needs_review", "approved", "rejected":
 	default:
+		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if body.BaseVersion != nil && *body.BaseVersion < 0 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	statusLocale := trimEditorCat(body.TargetLocale)
@@ -688,6 +708,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	if err != nil {
 		return nil, 0, err
 	}
+	if base := body.BaseVersion; base != nil && before != nil && *base != before.version {
+		return nil, 0, editorCatFailure(409, "stale_base", "Translation changed")
+	}
 	var id, text, status string
 	err = tx.QueryRow(r.Context(), `
         update project_translations
@@ -712,6 +735,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	}
 	// Approving needs the text to pass the must-fix checks, whoever saved it.
 	if status == "approved" {
+		if strings.TrimSpace(text) == "" {
+			return nil, 0, errEditorCatEmptyApproval()
+		}
 		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
 			return nil, 0, err
 		}

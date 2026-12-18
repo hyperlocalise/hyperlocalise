@@ -19,6 +19,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorAiRecommendationResult,
+  ContentEditorBulkApproveResult,
   ContentEditorSegmentConcordanceResult,
   ContentEditorWorkspaceReview,
   ContentEditorWorkspaceServices,
@@ -39,6 +40,7 @@ import {
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
@@ -85,6 +87,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "matchesQueueFilter"
   | "mergeSegmentIntelligence"
   | "queue"
+  | "releaseDraft"
   | "rememberLocalStatusOverride"
   | "removeQueueSegmentIfClean"
   | "segments"
@@ -756,6 +759,29 @@ export class ContentEditorReviewController {
     }
   }
 
+  /**
+   * Shows why a save or approval failed. When someone else changed the translation first, a
+   * clean row shows their text instead, so nobody approves text they never saw; the save
+   * hook has already said so.
+   */
+  private recordWriteFailure(segmentId: string, error: unknown) {
+    if (
+      error instanceof ContentEditorStaleTranslationError &&
+      this.workspace.releaseDraft(segmentId)
+    ) {
+      return;
+    }
+    this.workspace.addSaveFailureCheck(
+      segmentId,
+      error instanceof Error
+        ? error.message
+        : this.ports.intl.formatMessage(
+            contentEditorWorkspaceContainerMessages.saveTranslationFailed,
+          ),
+      this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
+    );
+  }
+
   async approve(segmentId: string, targetText: string) {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     if (!this.workspace.beginWrite(segmentId, "approve")) return;
@@ -807,15 +833,7 @@ export class ContentEditorReviewController {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
       }
-      this.workspace.addSaveFailureCheck(
-        segmentId,
-        error instanceof Error
-          ? error.message
-          : this.ports.intl.formatMessage(
-              contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-            ),
-        this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
-      );
+      this.recordWriteFailure(segmentId, error);
     } finally {
       if (this.isCurrentFileScope(fileScopeGeneration)) {
         this.workspace.endWrite(segmentId);
@@ -852,15 +870,7 @@ export class ContentEditorReviewController {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
       }
-      this.workspace.addSaveFailureCheck(
-        segmentId,
-        error instanceof Error
-          ? error.message
-          : this.ports.intl.formatMessage(
-              contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-            ),
-        this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
-      );
+      this.recordWriteFailure(segmentId, error);
     } finally {
       if (this.isCurrentFileScope(fileScopeGeneration)) {
         this.workspace.endWrite(segmentId);
@@ -946,16 +956,29 @@ export class ContentEditorReviewController {
     if (segmentIds.length === 0 || this.workspace.bulk.isPending) return;
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.bulk.begin(segmentIds.length);
+    // Counted only when this controller approves row by row; onBulkApprove reports its own.
+    let result: ContentEditorBulkApproveResult | undefined;
     try {
       if (this.ports.review?.onBulkApprove) {
         await this.ports.review.onBulkApprove(segmentIds);
         if (this.isCurrentFileScope(fileScopeGeneration)) this.workspace.clearChecked();
       } else {
+        result = { approved: 0, untranslated: 0, locked: 0, failed: 0 };
+        const counts = result;
         await mapWithConcurrency(segmentIds, 3, async (segmentId) => {
           if (!this.isCurrentFileScope(fileScopeGeneration)) return;
           const segment = this.workspace.getSegmentView(segmentId);
-          if (!segment || segment.isLocked || !this.workspace.beginWrite(segmentId, "approve"))
+          if (!segment) return;
+          // Skipped rows stay ticked, so the reviewer can see which ones the count means.
+          if (segment.isLocked) {
+            counts.locked += 1;
             return;
+          }
+          if (segment.targetText.trim() === "") {
+            counts.untranslated += 1;
+            return;
+          }
+          if (!this.workspace.beginWrite(segmentId, "approve")) return;
           const targetText = segment.targetText;
           try {
             const status =
@@ -964,6 +987,7 @@ export class ContentEditorReviewController {
                 formatChecks: this.formatChecksFor(segmentId),
               })) ?? "reviewed";
             if (!this.isCurrentFileScope(fileScopeGeneration)) return;
+            counts.approved += 1;
             const currentText = this.workspace.segments.drafts.get(segmentId)?.targetText;
             this.workspace.markSegmentSaved(segmentId, targetText, status);
             if (currentText !== undefined && currentText !== targetText)
@@ -977,17 +1001,8 @@ export class ContentEditorReviewController {
             }
           } catch (error) {
             if (this.isCurrentFileScope(fileScopeGeneration)) {
-              this.workspace.addSaveFailureCheck(
-                segmentId,
-                error instanceof Error
-                  ? error.message
-                  : this.ports.intl.formatMessage(
-                      contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-                    ),
-                this.ports.intl.formatMessage(
-                  contentEditorWorkspaceContainerMessages.saveFailedLabel,
-                ),
-              );
+              counts.failed += 1;
+              this.recordWriteFailure(segmentId, error);
             }
           } finally {
             if (this.isCurrentFileScope(fileScopeGeneration)) {
@@ -1004,7 +1019,9 @@ export class ContentEditorReviewController {
           this.workspace.setSelectedSegmentId(this.workspace.queue.segments[0]?.id ?? "");
         }
         // Reconcile once, without extending the completed writes' busy state.
-        void Promise.resolve(this.ports.review?.onBulkApproveComplete?.()).catch(() => undefined);
+        void Promise.resolve(this.ports.review?.onBulkApproveComplete?.(result)).catch(
+          () => undefined,
+        );
       }
     }
   }

@@ -34,7 +34,13 @@ export const SEGMENT_ACTIVITY_FILTERS: readonly SegmentActivityFilter[] = [
   "comments",
 ];
 
-const APPROVED_STATUS = "reviewed";
+/** go-svc writes "approved"; older events and the editor's own status say "reviewed". */
+const APPROVED_STATUSES: ReadonlySet<string> = new Set(["approved", "reviewed"]);
+
+function isApprovedStatus(item: ActivityLogItem): boolean {
+  const status = payloadString(item, "nextStatus");
+  return status !== null && APPROVED_STATUSES.has(status);
+}
 
 /** An edit this long after the last approval counts as made after it, not as part of it. */
 const EDITED_AFTER_APPROVAL_GRACE_MS = 1000;
@@ -49,9 +55,9 @@ export function classifySegmentActivity(item: ActivityLogItem): SegmentActivityK
     case "string_segment_approved":
       return "approval";
     case "string_segment_status_changed":
-      return payloadString(item, "nextStatus") === APPROVED_STATUS ? "approval" : "send_back";
+      return isApprovedStatus(item) ? "approval" : "send_back";
     case "string_segment_translation_updated":
-      if (payloadString(item, "nextStatus") === APPROVED_STATUS) {
+      if (isApprovedStatus(item)) {
         return "approval";
       }
       return item.payload.qaOverridden === true ? "qa_override" : "edit";

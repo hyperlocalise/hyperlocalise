@@ -26,9 +26,13 @@ import type { ContentEditorSegment } from "@/components/content-editor/shared/ty
 
 import { getCatShortcutHotkey } from "./content-editor-keyboard-shortcuts";
 
-function isCommentInputFocused() {
+/** The plain comment box carries the mark itself; the mention composer's editor sits inside it. */
+export function isCommentInputFocused() {
   const activeElement = document.activeElement;
-  return activeElement instanceof HTMLElement && activeElement.dataset.catCommentInput === "true";
+  return (
+    activeElement instanceof HTMLElement &&
+    activeElement.closest('[data-cat-comment-input="true"]') !== null
+  );
 }
 
 /** A ticked string's box keeps focus after a click; approving then would act on another string. */

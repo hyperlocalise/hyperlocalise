@@ -56,6 +56,10 @@ export function isServerQueueFilter(
   return filter !== "skipped" && filter !== "unsaved";
 }
 
+/**
+ * Whether the queue offers this filter for the file's provider. A native file has no provider,
+ * which reaches here as null or, through optional chaining, undefined.
+ */
 export function isQueueFilterSupportedForProvider(
   filter: ContentEditorQueueFilter,
   providerKind: string | null | undefined,
@@ -69,17 +73,17 @@ export function isQueueFilterSupportedForProvider(
       providerKind === "crowdin" ||
       providerKind === "smartling" ||
       providerKind === "native" ||
-      providerKind === null
+      providerKind == null
     );
   }
 
   if (filter === "origin" || filter === "translated_by" || filter === "source_changed") {
     // Origin and authorship are recorded on native translations only.
-    return providerKind === "native" || providerKind === null;
+    return providerKind === "native" || providerKind == null;
   }
 
   if (filter === "machine_translated" || filter === "with_comments") {
-    return providerKind === "crowdin" || providerKind === "native" || providerKind === null;
+    return providerKind === "crowdin" || providerKind === "native" || providerKind == null;
   }
 
   if (

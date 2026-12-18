@@ -205,6 +205,16 @@ describe("resolveAvailableCatQueueFilters", () => {
     expect(resolveAvailableCatQueueFilters("native")).toContain("translated_by");
     expect(resolveAvailableCatQueueFilters("crowdin")).not.toContain("translated_by");
   });
+
+  it("offers native files every native filter when the provider is missing", () => {
+    // go-svc sends `provider: null`, which `provider?.kind` turns into undefined.
+    expect(resolveAvailableCatQueueFilters(undefined)).toEqual(
+      resolveAvailableCatQueueFilters("native"),
+    );
+    expect(resolveAvailableCatQueueFilters(null)).toEqual(
+      resolveAvailableCatQueueFilters("native"),
+    );
+  });
 });
 
 describe("resolveAvailableCatQueueSorts", () => {

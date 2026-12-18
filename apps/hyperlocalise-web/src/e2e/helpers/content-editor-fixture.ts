@@ -12,25 +12,35 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorBulkBarMessages,
+  contentEditorSegmentActionsMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
+  contentEditorQueuePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
-import type { EmulatorIdentity } from "./emulator-identity";
-import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
+import { loginAsIdentity, provisionWorkspaceMember } from "../fixtures/browser";
+import type { EmulatorIdentity, PersonName } from "./emulator-identity";
+import {
+  provisionNativeProjectFixture,
+  resolveIdentityOrganizationAndUser,
+  type NativeProjectFixture,
+} from "./issue-sheet-fixture";
 import { uiText } from "./ui-text";
 
 const TARGET_LOCALE = "fr-FR";
@@ -477,4 +487,112 @@ export async function chooseStringAction(page: Page, row: Locator, label: Messag
     .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
     .click();
   await page.getByRole("menuitem", { name: uiText(label) }).click();
+}
+
+/**
+ * Signs in as a new member of the owner's workspace with this role, in the team that holds its
+ * projects. Signs the page out first.
+ */
+export async function signInMember(
+  page: Page,
+  owner: EmulatorIdentity,
+  role: OrganizationMembershipRole,
+  name?: PersonName,
+) {
+  const person = await provisionWorkspaceMember(owner, role, name);
+  await page.context().clearCookies();
+  await loginAsIdentity(page, person);
+  const { organization, user } = await resolveIdentityOrganizationAndUser(person);
+  await ensureDefaultWorkspaceTeamMembership({ organizationId: organization.id, userId: user.id });
+  return { identity: person, userId: user.id };
+}
+
+/**
+ * Opens a file in the editor, like `openContentEditor`, and returns the address and bearer token
+ * the editor uses for its own requests, to send ones it would not.
+ */
+export async function openContentEditorWithAuth(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+) {
+  const queuePath = "/files/detail/cat/queue";
+  const [request] = await Promise.all([
+    page.waitForRequest(
+      (r) => r.method() === "GET" && new URL(r.url()).pathname.endsWith(queuePath),
+    ),
+    openContentEditor(page, project, sourcePath),
+  ]);
+  const authorization = await request.headerValue("authorization");
+  if (!authorization) throw new Error("The editor sent its queue request without a token");
+  return { base: request.url().split(queuePath)[0]!, headers: { authorization } };
+}
+
+/** Turns on Select in the queue and ticks the rows that show these source texts. */
+export async function tickRows(page: Page, sourceTexts: readonly string[]) {
+  const select = page.getByRole("button", {
+    name: uiText(contentEditorBulkBarMessages.select),
+    exact: true,
+  });
+  if ((await select.getAttribute("aria-pressed")) === "false") await select.click();
+  for (const text of sourceTexts) await editorRow(page, text).getByRole("checkbox").check();
+}
+
+/** Picks this quick filter from the queue's filter menu. */
+export async function filterQueue(page: Page, name: string) {
+  await page
+    .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.filterQueueAria) })
+    .click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
+/** Each French translation's text, status and approver, by string key. */
+export async function readApprovals(projectId: string) {
+  const rows = await db
+    .select({
+      key: schema.projectTranslationKeys.key,
+      text: schema.projectTranslations.text,
+      status: schema.projectTranslations.status,
+      reviewedByUserId: schema.projectTranslations.reviewedByUserId,
+      sourceOutdated: schema.projectTranslations.sourceOutdated,
+    })
+    .from(schema.projectTranslations)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.projectTranslations.translationKeyId),
+    )
+    .where(
+      and(
+        eq(schema.projectTranslations.projectId, projectId),
+        eq(schema.projectTranslations.targetLocale, TARGET_LOCALE),
+      ),
+    );
+  return Object.fromEntries(rows.map(({ key, ...row }) => [key, row]));
+}
+
+/**
+ * The revisions people made to a string's French translation, oldest first. The editor also
+ * keeps the text a string had before its first change, with no author; that one is left out.
+ */
+export async function readRevisions(keyId: string) {
+  const revisions = schema.projectTranslationRevisions;
+  const rows = await db
+    .select({
+      actorUserId: revisions.actorUserId,
+      text: revisions.text,
+      status: revisions.status,
+    })
+    .from(revisions)
+    .innerJoin(
+      schema.projectTranslations,
+      eq(schema.projectTranslations.id, revisions.translationId),
+    )
+    .where(
+      and(
+        eq(revisions.translationKeyId, keyId),
+        eq(schema.projectTranslations.targetLocale, TARGET_LOCALE),
+      ),
+    )
+    .orderBy(asc(revisions.createdAt));
+  return rows.filter((row) => row.actorUserId !== null);
 }

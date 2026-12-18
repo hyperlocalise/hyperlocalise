@@ -115,6 +115,7 @@ import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import type { ContentEditorBulkApproveResult } from "@/components/content-editor/shared/dependencies";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
@@ -1156,12 +1157,23 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   // Each approve already updated its row in the queue, so only push targets need refreshing.
-  const handleBulkApproveComplete = useCallback(() => {
-    invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
-    invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
-    invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
-    invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
-  }, [organizationSlug, projectId, queryClient]);
+  const handleBulkApproveComplete = useCallback(
+    (result?: ContentEditorBulkApproveResult) => {
+      invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
+      if (!result) return;
+      if (result.untranslated + result.locked + result.failed === 0) {
+        toast.success(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result));
+      } else {
+        toast.warning(
+          intl.formatMessage(projectFileCatWorkspaceMessages.bulkApprovePartial, result),
+        );
+      }
+    },
+    [intl, organizationSlug, projectId, queryClient],
+  );
 
   const isKeyedDocumentFileView = (segmentId: string) =>
     isNativeProject &&

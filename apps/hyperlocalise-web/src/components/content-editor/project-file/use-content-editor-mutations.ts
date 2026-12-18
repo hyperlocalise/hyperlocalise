@@ -16,6 +16,7 @@ import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import type { MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
+import { toast } from "sonner";
 
 import {
   maxCatLockedStringBatch,
@@ -27,9 +28,11 @@ import { apiClient } from "@/lib/api-client-instance";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
   ContentEditorQueueSegment,
@@ -42,6 +45,7 @@ import {
   useInvalidateCatSegmentComments,
 } from "./use-content-editor-segment-comments";
 import {
+  loadedSegmentTargetVersion,
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
 } from "./use-content-editor-segment-target";
@@ -66,6 +70,8 @@ import {
 export type ContentEditorSegmentEditInput =
   | { kind: "split"; externalStringId: string; offset: number; confirmDiscard: boolean }
   | { kind: "join"; externalStringId: string; confirmDiscard: boolean };
+
+const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
 
 type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
 
@@ -245,6 +251,8 @@ async function runNativeCat<T>(
     if (isCatDeferredToApp(error)) {
       return app();
     }
+    // The editor reloads the row on this one, so it must keep its type.
+    if (error instanceof ContentEditorStaleTranslationError) throw error;
     throw new Error(goSvcErrorMessage(error, fallback));
   }
 }
@@ -347,23 +355,58 @@ export function useContentEditorMutations(input: {
         useContentEditorMutationsMessages.failedToSaveTranslation,
       );
 
+      // The version of the text this person saw, so a save over someone else's newer text is
+      // refused. A group save writes rows the person did not each see, so it sends none.
+      const targetInput = group
+        ? undefined
+        : {
+            organizationSlug: input.organizationSlug,
+            projectId: input.projectId,
+            ...resolveCatMutationFileIdentity(input, mutationInput.externalStringId, intl),
+            targetLocale: mutationInput.targetLocale ?? input.targetLocale,
+            externalStringId: mutationInput.externalStringId,
+          };
+      const baseVersion = targetInput
+        ? loadedSegmentTargetVersion(queryClient, targetInput)
+        : undefined;
+
       return runNativeCat(
         prefersGoSvcCat(input),
         async () => {
-          const body = await input.goSvcClient!.cat.saveTranslation(
-            input.organizationSlug,
-            input.projectId,
-            {
-              sourcePath,
-              targetLocale: mutationInput.targetLocale ?? input.targetLocale,
-              externalStringId: mutationInput.externalStringId,
-              text: mutationInput.text,
-              approve: mutationInput.approve,
-              ...(group ? { group } : {}),
-              ...(mutationInput.qa ? { qa: mutationInput.qa } : {}),
-            },
-            catOptions,
-          );
+          const body = await input
+            .goSvcClient!.cat.saveTranslation(
+              input.organizationSlug,
+              input.projectId,
+              {
+                sourcePath,
+                targetLocale: mutationInput.targetLocale ?? input.targetLocale,
+                externalStringId: mutationInput.externalStringId,
+                text: mutationInput.text,
+                approve: mutationInput.approve,
+                ...(group ? { group } : {}),
+                ...(mutationInput.qa ? { qa: mutationInput.qa } : {}),
+                ...(baseVersion !== undefined ? { baseVersion } : {}),
+              },
+              catOptions,
+            )
+            .catch(async (error: unknown) => {
+              if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") throw error;
+              // Show the newer text, so the person decides with it in front of them. A failed
+              // refresh still leaves the message saying why the save was refused.
+              if (targetInput) {
+                try {
+                  await invalidateSegmentTarget(targetInput);
+                } catch {
+                  // Keep the refusal below.
+                }
+              }
+              const message = intl.formatMessage(
+                useContentEditorMutationsMessages.translationChangedSinceLoaded,
+              );
+              // One toast however many rows a bulk approve finds changed.
+              toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+              throw new ContentEditorStaleTranslationError(message);
+            });
           // Product analytics only; Reports learns of the save from the Go service's activity
           // event through the reporting-capture cron, so the save does not wait on this.
           void captureNativeCatTranslationSideEffectsViaApp({

@@ -291,7 +291,11 @@ export class GoSvcCatApi {
   saveTranslation(
     organizationSlug: string,
     projectId: string,
-    body: ProjectFileContentEditorTranslationBody & { qa?: TranslationSaveQaReport },
+    body: ProjectFileContentEditorTranslationBody & {
+      qa?: TranslationSaveQaReport;
+      /** The version of the translation the person saw; 0 for none. See `loadedSegmentTargetVersion`. */
+      baseVersion?: number;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<ProjectFileContentEditorTranslationResponse>(

@@ -20,32 +20,25 @@ import {
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
-import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
-import {
-  getE2ePage,
-  loginWithRole,
-  loginAsIdentity,
-  provisionWorkspaceMember,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
   chooseStringAction,
   editorRow,
+  filterQueue,
   openContentEditor,
+  openContentEditorWithAuth,
   openRow,
   provisionEditorFixture,
   readTranslations,
   SAVED,
   seedTaskForFile,
   seedTranslations,
+  signInMember,
+  tickRows,
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
-import {
-  resolveIdentityOrganizationAndUser,
-  provisionNativeProjectFixture,
-  type NativeProjectFixture,
-} from "../helpers/issue-sheet-fixture";
+import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   downloadApprovedTranslations,
   openFilesPage,
@@ -80,30 +73,7 @@ async function signIn(role: "localization_manager" | "translator" | "member") {
 }
 
 // Reuse the editor's own bearer token for direct calls, including refused writes.
-async function openEditor(page: Page, project: NativeProjectFixture, path: string) {
-  const [request] = await Promise.all([
-    page.waitForRequest(
-      (r) => r.method() === "GET" && new URL(r.url()).pathname.endsWith("/files/detail/cat/queue"),
-    ),
-    openContentEditor(page, project, path),
-  ]);
-  const authorization = await request.headerValue("authorization");
-  if (!authorization) throw new Error("Missing CAT authorization");
-  return { base: request.url().split("/files/detail/cat/queue")[0]!, headers: { authorization } };
-}
-
-async function signInMember(
-  page: Page,
-  owner: Parameters<typeof provisionWorkspaceMember>[0],
-  role: "translator" | "member",
-) {
-  const person = await provisionWorkspaceMember(owner, role);
-  await page.context().clearCookies();
-  await loginAsIdentity(page, person);
-  const { organization, user } = await resolveIdentityOrganizationAndUser(person);
-  await ensureDefaultWorkspaceTeamMembership({ organizationId: organization.id, userId: user.id });
-  return user.id;
-}
+const openEditor = openContentEditorWithAuth;
 
 async function manager(rows = strings) {
   const { page, identity } = await signIn("localization_manager");
@@ -128,16 +98,14 @@ async function expectKey(
 }
 
 async function selectRows(page: Page, rows: SeededString[]) {
-  const select = button(page, "Select");
-  if ((await select.getAttribute("aria-pressed")) === "false") await select.click();
-  for (const row of rows) await editorRow(page, row.sourceText).getByRole("checkbox").check();
+  await tickRows(
+    page,
+    rows.map((row) => row.sourceText),
+  );
   await button(page.getByRole("toolbar"), "More").click();
 }
 
-async function filter(page: Page, name: string) {
-  await button(page, "Filter queue").click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
-}
+const filter = filterQueue;
 
 async function taskDialog(page: Page, rows: SeededString[]) {
   await selectRows(page, rows);
@@ -168,7 +136,7 @@ describe("localisation manager in the editor", () => {
       const { page, identity, project, file } = await manager();
       const other = await page.context().browser()!.newPage();
       try {
-        const translatorId = await signInMember(other, identity, "translator");
+        const { userId: translatorId } = await signInMember(other, identity, "translator");
         // A translator changes only the strings an open task of theirs gives them.
         await seedTaskForFile(project, translatorId, file);
         await openContentEditor(page, project, file.sourcePath);
