@@ -4,15 +4,15 @@
 #   web  Node.js packages and the hl CLI (the deps stage of apps/hyperlocalise-web/Dockerfile.e2e)
 #
 #   scripts/e2e-base-images.sh tag <go|web>                     # print the tag for this checkout
-#   scripts/e2e-base-images.sh ensure <go|web>                  # get the image, print its name
+#   scripts/e2e-base-images.sh pull <go|web>                    # get the image, print its name
 #   scripts/e2e-base-images.sh missing <registry>               # JSON list of images to publish
 #   scripts/e2e-base-images.sh push <go|web> <registry> <arch>  # build and push for one architecture
 #   scripts/e2e-base-images.sh merge <go|web> <registry>        # publish the tag for both
 #
 # A tag is a hash of every file that decides what is in the image, so a tag never changes meaning
-# and a dependency change gives a new one. scripts/e2e.sh runs `ensure`: it uses the local image,
-# else pulls it when E2E_BASE_IMAGE_REGISTRY is set, else builds it. The other commands are for
-# .github/workflows/e2e-base-images.yml. Guide: docs/contributing/e2e-testing.mdx.
+# and a dependency change gives a new one. scripts/e2e.sh --base=ecr runs `pull`, which reads the
+# registry from E2E_BASE_IMAGE_REGISTRY and fails when the image is not there. The other commands
+# are for .github/workflows/e2e-base-images.yml. Guide: docs/contributing/e2e-testing.mdx.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -92,36 +92,27 @@ build() {
     fi
 }
 
-# Pulls the image and gives it its local name. Any failure means "build it here instead".
+# Gives the image its local name, so the next run finds it without asking the registry.
 pull() {
-    local name="$1" registry="${E2E_BASE_IMAGE_REGISTRY:-}"
-    [[ -n "$registry" ]] || return 1
-
-    if [[ "$registry" =~ ^[0-9]{12}\.dkr\.ecr\.([a-z0-9-]+)\.amazonaws\.com$ ]]; then
-        if ! aws ecr get-login-password --region "${BASH_REMATCH[1]}" \
-            | docker login --username AWS --password-stdin "$registry" >/dev/null; then
-            log "==> Could not sign in to ECR. Check AWS_PROFILE and run: aws sso login"
-            return 1
-        fi
-    fi
-    log "==> Pulling $name"
-    if ! docker pull "$registry/$name" >&2; then
-        log "==> $name is not published. To publish it, run the \"E2E Base Images\" workflow on main."
-        return 1
-    fi
-    docker tag "$registry/$name" "$name" || return 1
-    docker image rm "$registry/$name" >/dev/null || true
-}
-
-ensure() {
-    local name
+    local name registry="${E2E_BASE_IMAGE_REGISTRY:-}"
     name="$(imageName "$1")"
     if docker image inspect "$name" >/dev/null 2>&1; then
         log "==> Using $name"
-    elif ! pull "$name"; then
-        log "==> Building $name. This happens once for each change of dependencies."
-        build "$1" --load --tag "$name" >&2
+        echo "$name"
+        return
     fi
+    [[ -n "$registry" ]] || fail "set E2E_BASE_IMAGE_REGISTRY to the address of the registry"
+
+    if [[ "$registry" =~ ^[0-9]{12}\.dkr\.ecr\.([a-z0-9-]+)\.amazonaws\.com$ ]]; then
+        aws ecr get-login-password --region "${BASH_REMATCH[1]}" \
+            | docker login --username AWS --password-stdin "$registry" >/dev/null \
+            || fail "could not sign in to ECR. Check AWS_PROFILE and run: aws sso login"
+    fi
+    log "==> Pulling $name"
+    docker pull "$registry/$name" >&2 \
+        || fail "could not pull $name. If it is not published, run the \"E2E Base Images\" workflow on main."
+    docker tag "$registry/$name" "$name"
+    docker image rm "$registry/$name" >/dev/null || true
     echo "$name"
 }
 
@@ -180,7 +171,7 @@ merge() {
 
 command="${1:-}"
 case "$command" in
-    tag | ensure)
+    tag | pull)
         checkImage "${2:-}"
         "$command" "$2"
         ;;

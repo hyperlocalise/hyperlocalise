@@ -6,8 +6,8 @@ name: E2E Base Images
 # developers' machines. Guide: docs/contributing/e2e-testing.mdx.
 on:
   schedule:
-    # Tuesday, after Monday's Renovate updates.
-    - cron: "17 2 * * 2"
+    # Monday at 02:00 UTC.
+    - cron: "0 2 * * 1"
   workflow_dispatch:
 
 permissions:

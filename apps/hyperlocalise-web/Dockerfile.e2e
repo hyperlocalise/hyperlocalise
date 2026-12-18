@@ -7,7 +7,7 @@
 # Keep the Node.js version in sync with .nvmrc.
 #
 # scripts/e2e-base-images.sh builds the deps stage on its own as the web base image, and
-# scripts/e2e.sh puts that image in its place. Every file the stage copies must be in the script's
+# `scripts/e2e.sh --base=ecr` puts that image in its place. Every file the stage copies must be in the script's
 # `inputs`, or a change to it would keep the old image.
 FROM node:24.24.0-bookworm-slim AS deps
 # docker-compose.e2e.yml uses socat to forward localhost ports to the other containers.

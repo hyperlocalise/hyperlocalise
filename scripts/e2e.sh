@@ -6,9 +6,11 @@
 #   scripts/e2e.sh src/e2e/flows/public-api.e2e.ts       # run only the files you name
 #   scripts/e2e.sh --no-build                            # reuse the images from the last build
 #   scripts/e2e.sh --keep                                # leave the stack running afterwards
+#   scripts/e2e.sh --base=public                         # build from the public Go and Node.js images
+#   scripts/e2e.sh --base=ecr                            # build from our prebuilt images in ECR
 #
-# Test paths are relative to apps/hyperlocalise-web. Builds start from the base images of
-# scripts/e2e-base-images.sh. Guide: docs/contributing/e2e-testing.mdx.
+# Test paths are relative to apps/hyperlocalise-web. --base is ecr when
+# E2E_BASE_IMAGE_REGISTRY is set, else public. Guide: docs/contributing/e2e-testing.mdx.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,13 +22,18 @@ parallel_images=(ai-mock autumn-mock blob-mock go-svc public-api workers)
 
 build=1
 keep=0
+base=public
+if [[ -n "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
+    base=ecr
+fi
 tests=()
 for arg in "$@"; do
     case "$arg" in
         --no-build) build=0 ;;
         --keep) keep=1 ;;
+        --base=public | --base=ecr) base="${arg#--base=}" ;;
         -h | --help)
-            sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*)
@@ -36,6 +43,11 @@ for arg in "$@"; do
         *) tests+=("$arg") ;;
     esac
 done
+
+if [[ $build -eq 1 && $base == ecr && -z "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
+    echo "--base=ecr needs E2E_BASE_IMAGE_REGISTRY, such as <account>.dkr.ecr.<region>.amazonaws.com" >&2
+    exit 2
+fi
 
 teardown() {
     local status=$?
@@ -52,15 +64,28 @@ echo "==> Removing any earlier e2e stack"
 "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
 
 if [[ $build -eq 1 ]]; then
-    echo "==> Getting the base images"
-    E2E_GO_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" ensure go)"
-    E2E_WEB_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" ensure web)"
-    export E2E_GO_BASE_IMAGE E2E_WEB_BASE_IMAGE
-    compose_build=("${compose[@]}" -f "$repo_root/docker-compose.e2e-base.yml" build)
+    build_go=("${compose[@]}")
+    build_web=("${compose[@]}")
+    if [[ $base == ecr ]]; then
+        # An image that cannot be pulled is not an error: that part builds from the public image.
+        base_compose=("${compose[@]}" -f "$repo_root/docker-compose.e2e-base.yml")
+        if E2E_GO_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" pull go)"; then
+            export E2E_GO_BASE_IMAGE
+            build_go=("${base_compose[@]}")
+        else
+            echo "==> Building the Go images from the public image instead" >&2
+        fi
+        if E2E_WEB_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" pull web)"; then
+            export E2E_WEB_BASE_IMAGE
+            build_web=("${base_compose[@]}")
+        else
+            echo "==> Building web from the public image instead" >&2
+        fi
+    fi
     echo "==> Building ${parallel_images[*]}"
-    "${compose_build[@]}" "${parallel_images[@]}"
+    "${build_go[@]}" build "${parallel_images[@]}"
     echo "==> Building web"
-    "${compose_build[@]}" web
+    "${build_web[@]}" build web
 fi
 
 trap teardown EXIT
