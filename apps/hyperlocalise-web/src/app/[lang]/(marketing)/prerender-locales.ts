@@ -15,9 +15,9 @@ import { type AppLocale, DEFAULT_APP_LOCALE, SUPPORTED_APP_LOCALES } from "@/lib
 /**
  * Locales whose marketing pages `next build` renders ahead of time, for `generateStaticParams`.
  *
- * The e2e image (`E2E_IMAGE_BUILD`, set only by Dockerfile.e2e) renders only the default locale:
- * every locale takes minutes off its build. The other locales still work there. Next.js renders
- * them on their first request. Every other build renders all of them.
+ * The e2e image (`E2E_IMAGE_BUILD`, set only by Dockerfile.e2e) renders only the default locale,
+ * because rendering all of them adds minutes to its build. The other locales still work there:
+ * Next.js renders them on their first request. Every other build renders all of them.
  */
 export function marketingPrerenderLocales(): readonly AppLocale[] {
   return process.env.E2E_IMAGE_BUILD === "true" ? [DEFAULT_APP_LOCALE] : SUPPORTED_APP_LOCALES;
