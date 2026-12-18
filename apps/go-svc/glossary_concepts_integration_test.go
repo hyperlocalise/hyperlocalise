@@ -85,6 +85,49 @@ func TestGlossaryConceptValidationAndExternal(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 }
 
+func TestGlossaryTermEnumValidation(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	glossaryID := scope.MustGlossary(t, "", "Enum terms", "en-US")
+	base := scope.OrgPath("/glossaries/" + glossaryID + "/concepts")
+
+	requireInvalid := func(method, path, body string) {
+		t.Helper()
+		rec := glossaryRequest(api, scope, method, path, body)
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "invalid_glossary_payload")
+	}
+
+	requireInvalid(http.MethodPost, base, `{"primaryTerm":"Checkout","terms":[{"locale":"fr-FR","term":"Paiement","status":"deprecated"}]}`)
+
+	rec := glossaryRequest(api, scope, http.MethodPost, base, `{"primaryTerm":"Checkout"}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var created struct {
+		Concept glossaryConceptRecord `json:"concept"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
+	conceptPath := base + "/" + created.Concept.ID
+	termPath := conceptPath + "/terms/" + created.Concept.Terms[0].ID
+
+	requireInvalid(http.MethodPost, conceptPath+"/terms", `{"locale":"fr-FR","term":"Paiement","partOfSpeech":"Noun"}`)
+	requireInvalid(http.MethodPatch, termPath, `{"status":"Preferred"}`)
+	requireInvalid(http.MethodPatch, termPath, `{"gender":"male"}`)
+	requireInvalid(http.MethodPatch, conceptPath, `{"terms":[{"locale":"de-DE","term":"Kasse","termType":"fullForm"}]}`)
+	requireInvalid(http.MethodPatch, conceptPath, `{"terms":[{"id":"`+created.Concept.Terms[0].ID+`","status":"deprecated"}]}`)
+
+	rec = glossaryRequest(api, scope, http.MethodPatch, termPath, `{"status":"admitted","partOfSpeech":"noun","gender":"neuter","termType":"full form"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"status":"admitted"`)
+
+	rec = glossaryRequest(api, scope, http.MethodPatch, termPath, `{"partOfSpeech":"","gender":null,"termType":""}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	// A value stored before validation, such as by an import, can be sent back unchanged.
+	_, err := scope.Pool.Exec(t.Context(), `update glossary_terms set part_of_speech='Noun' where id=$1`, created.Concept.Terms[0].ID)
+	require.NoError(t, err)
+	rec = glossaryRequest(api, scope, http.MethodPatch, conceptPath, `{"terms":[{"id":"`+created.Concept.Terms[0].ID+`","partOfSpeech":"Noun","note":"kept"}]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestGlossaryTermPronunciationPatch(t *testing.T) {
 	api, scope := glossaryTestAPI(t, "admin")
 	glossaryID := scope.MustGlossary(t, "", "Spoken terms", "en-US")

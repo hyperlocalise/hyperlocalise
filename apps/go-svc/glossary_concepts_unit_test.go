@@ -78,3 +78,50 @@ func TestGlossaryPronunciationInput(t *testing.T) {
 	_, err = glossaryPronunciationInput(&tooLong)
 	require.EqualError(t, err, "invalid_glossary_payload")
 }
+
+func TestValidateGlossaryTermEnums(t *testing.T) {
+	str := func(value string) *string { return &value }
+	nullable := func(value string) glossaryNullableString {
+		return glossaryNullableString{Set: true, Value: &value}
+	}
+
+	valid := []glossaryConceptTermInput{
+		{},
+		{Status: str("preferred"), PartOfSpeech: str("proper noun"), Gender: nullable("feminine"), TermType: nullable("full form")},
+		{PartOfSpeech: str(""), Gender: nullable(""), TermType: nullable("")},
+		{Gender: glossaryNullableString{Set: true}, TermType: glossaryNullableString{Set: true}},
+	}
+	for _, term := range valid {
+		require.NoError(t, validateGlossaryTermEnums(term))
+	}
+
+	invalid := map[string]glossaryConceptTermInput{
+		"unknown status":         {Status: str("deprecated")},
+		"capitalised status":     {Status: str("Preferred")},
+		"empty status":           {Status: str("")},
+		"unknown part of speech": {PartOfSpeech: str("Noun")},
+		"unknown gender":         {Gender: nullable("male")},
+		"unknown term type":      {TermType: nullable("fullForm")},
+	}
+	for name, term := range invalid {
+		t.Run(name, func(t *testing.T) {
+			requireGlossaryFailure(t, validateGlossaryTermEnums(term), 400, "invalid_glossary_payload")
+		})
+	}
+}
+
+func TestChangedGlossaryTermEnumsSkipsHeldValues(t *testing.T) {
+	legacy := "Noun"
+	termType := "fullForm"
+	existing := glossaryConceptTermRecord{Status: "Preferred", PartOfSpeech: legacy, TermType: &termType}
+	input := glossaryConceptTermInput{
+		Status:       &existing.Status,
+		PartOfSpeech: &legacy,
+		TermType:     glossaryNullableString{Set: true, Value: &termType},
+	}
+	require.NoError(t, validateGlossaryTermEnums(changedGlossaryTermEnums(existing, input)))
+
+	deprecated := "deprecated"
+	input.Status = &deprecated
+	requireGlossaryFailure(t, validateGlossaryTermEnums(changedGlossaryTermEnums(existing, input)), 400, "invalid_glossary_payload")
+}

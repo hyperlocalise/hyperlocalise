@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -237,6 +238,9 @@ func (api *glossaryAPI) createConceptTermHandler(r *http.Request, actor glossary
 	if err := readGlossaryBody(r, []string{"locale", "term", "partOfSpeech", "note", "gender", "termType", "url", "lemma", "pronunciation", "status", "description", "caseSensitive", "forbidden"}, &payload); err != nil {
 		return nil, 0, err
 	}
+	if err := validateGlossaryTermEnums(payload); err != nil {
+		return nil, 0, err
+	}
 	term, err := insertGlossaryTerm(r.Context(), api.pool, g, conceptID, actor.userID, payload)
 	if err != nil {
 		return nil, 0, err
@@ -415,6 +419,9 @@ func (api *glossaryAPI) createConcept(r *http.Request, actor glossaryActor, g gl
 		if locale == "" || text == "" || utf16Length(text) > 1000 {
 			return nil, 0, invalidGlossary()
 		}
+		if err := validateGlossaryTermEnums(term); err != nil {
+			return nil, 0, err
+		}
 		key := locale + "\x00" + strings.ToLower(text)
 		if seenKeys[key] {
 			return nil, 0, glossaryFailure(409, "duplicate_glossary_concept_term", "A term with the same locale and text already exists in this glossary")
@@ -525,6 +532,51 @@ func resolveNullableStringUpdate(field glossaryNullableString, existing *string)
 		return existing
 	}
 	return emptyToNil(field.Value)
+}
+
+// validateGlossaryTermEnums rejects term values outside the glossary enums, as the
+// web app's zod schemas did. Part of speech, gender and term type may be empty to
+// clear them; a given status must be one of the linguistic statuses.
+func validateGlossaryTermEnums(term glossaryConceptTermInput) error {
+	if term.Status != nil && !slices.Contains(glossaryConceptLinguisticStatuses, *term.Status) {
+		return invalidGlossary()
+	}
+	if term.PartOfSpeech != nil {
+		if err := glossaryQueryOneOf(*term.PartOfSpeech, glossaryConceptPartsOfSpeech); err != nil {
+			return err
+		}
+	}
+	if term.Gender.Value != nil {
+		if err := glossaryQueryOneOf(*term.Gender.Value, glossaryConceptGenders); err != nil {
+			return err
+		}
+	}
+	if term.TermType.Value != nil {
+		if err := glossaryQueryOneOf(*term.TermType.Value, glossaryConceptTermTypes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// changedGlossaryTermEnums keeps only the enum fields an update changes. Imports
+// still store free-text values, and clients send a term's unchanged fields back on
+// save, so a value the term already holds is not checked again.
+func changedGlossaryTermEnums(existing glossaryConceptTermRecord, input glossaryConceptTermInput) glossaryConceptTermInput {
+	changed := glossaryConceptTermInput{}
+	if input.Status != nil && *input.Status != existing.Status {
+		changed.Status = input.Status
+	}
+	if input.PartOfSpeech != nil && *input.PartOfSpeech != existing.PartOfSpeech {
+		changed.PartOfSpeech = input.PartOfSpeech
+	}
+	if input.Gender.Value != nil && (existing.Gender == nil || *input.Gender.Value != *existing.Gender) {
+		changed.Gender = input.Gender
+	}
+	if input.TermType.Value != nil && (existing.TermType == nil || *input.TermType.Value != *existing.TermType) {
+		changed.TermType = input.TermType
+	}
+	return changed
 }
 
 func insertGlossaryTerm(ctx context.Context, db dictionaryDB, g glossaryRecord, conceptID, userID string, term glossaryConceptTermInput) (glossaryConceptTermRecord, error) {
@@ -693,6 +745,9 @@ func (api *glossaryAPI) patchConcept(r *http.Request, actor glossaryActor, g glo
 						continue
 					}
 				}
+				if err := validateGlossaryTermEnums(input); err != nil {
+					return nil, 0, err
+				}
 				createdTerm, insertErr := insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, input)
 				if insertErr != nil {
 					return nil, 0, insertErr
@@ -743,6 +798,9 @@ func updateReconciledGlossaryTerm(
 	input glossaryConceptTermInput,
 	userID string,
 ) (glossaryConceptTermRecord, []glossaryHistoryChange, error) {
+	if err := validateGlossaryTermEnums(changedGlossaryTermEnums(existing, input)); err != nil {
+		return existing, nil, err
+	}
 	locale := existing.Locale
 	if trimmed := strings.ReplaceAll(trimGlossaryInput(input.Locale), "_", "-"); trimmed != "" {
 		locale = trimmed
