@@ -124,7 +124,16 @@ func (api *editorCatAPI) loadVisualContext(r *http.Request, actor editorCatActor
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"visualContext": map[string]any{"screenshots": screenshots}}, http.StatusOK, nil
+	visualContext := map[string]any{"screenshots": screenshots}
+	assets, err := api.listVisualContextAssets(r, actor, project, keyID)
+	if err != nil {
+		return nil, 0, err
+	}
+	// Screenshot-only strings keep the response older clients know.
+	if len(assets) > 0 {
+		visualContext["assets"] = assets
+	}
+	return map[string]any{"visualContext": visualContext}, http.StatusOK, nil
 }
 
 func (api *editorCatAPI) createVisualContextScreenshot(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
