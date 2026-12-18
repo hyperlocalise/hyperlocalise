@@ -228,8 +228,12 @@ export class ContentEditorLayoutStore {
   private undoStack: UndoEntry[] = [];
   private nextUndoId = 1;
   private applyingUndo = false;
-  /** The pending model is a layout loaded from the account, not a change to save back. */
-  private applyingSavedLayout = false;
+  /**
+   * The pending model is someone's own change. False for changes the store makes on its
+   * own (tucking areas for the open file, following the preview) and for a layout loaded
+   * from the account: none of them is a newer layout to save back.
+   */
+  private pendingOwn = true;
   /** What the pending programmatic change does, for its toast. */
   private pendingSummary: ContentEditorLayoutChangeSummary | null = null;
   /** False when the pending change only opens or tucks panels, like a rail click. */
@@ -245,7 +249,7 @@ export class ContentEditorLayoutStore {
       | "undoStack"
       | "nextUndoId"
       | "applyingUndo"
-      | "applyingSavedLayout"
+      | "pendingOwn"
       | "pendingSummary"
       | "pendingUndoable"
       | "deps"
@@ -260,7 +264,7 @@ export class ContentEditorLayoutStore {
         undoStack: observableRef,
         nextUndoId: false,
         applyingUndo: false,
-        applyingSavedLayout: false,
+        pendingOwn: false,
         pendingSummary: false,
         pendingUndoable: false,
         deps: false,
@@ -379,7 +383,7 @@ export class ContentEditorLayoutStore {
     this.lastChange = null;
     this.undoStack = [];
     this.applyingUndo = false;
-    this.applyingSavedLayout = false;
+    this.pendingOwn = true;
   }
 
   /**
@@ -403,16 +407,14 @@ export class ContentEditorLayoutStore {
       this.undoStack = [];
       return;
     }
-    this.requestModel(model, null, { undoable: false });
-    this.applyingSavedLayout = true;
+    this.requestModel(model, null, { undoable: false, own: false });
   }
 
   /** The host's `onModelChanged`: the single place `model` changes after a family opens. */
   handleModelChanged(model: ContentEditorLayoutModel, change: ContentEditorLayoutChange) {
     const previous = this.model;
     const isSetModel = change.reason === "set-model";
-    this.lastChangeIsOwn = isSetModel ? !this.applyingSavedLayout : change.isUserInteraction;
-    this.applyingSavedLayout = false;
+    this.lastChangeIsOwn = isSetModel ? this.pendingOwn : change.isUserInteraction;
     if (this.applyingUndo) {
       this.lastChange = null;
     } else if (
@@ -434,9 +436,10 @@ export class ContentEditorLayoutStore {
     this.pendingModel = null;
     this.pendingSummary = null;
     this.pendingUndoable = true;
+    this.pendingOwn = true;
     this.revision += 1;
-    // Follows the centre's tab, so it's no change of its own: nothing to undo or announce.
-    this.requestChange(syncContentEditorEditorWithPreview, null, { undoable: false });
+    // Follows the centre's tab, so it's no change of its own: nothing to undo, announce or save.
+    this.requestChange(syncContentEditorEditorWithPreview, null, { undoable: false, own: false });
     this.tuckUnavailableAreas();
   }
 
@@ -460,11 +463,12 @@ export class ContentEditorLayoutStore {
     return this.model ? untuckContentEditorLayoutAreas(this.model) : null;
   }
 
+  /** Tucking follows the open file, not someone's choice: it isn't saved to the account. */
   private tuckUnavailableAreas() {
     this.requestChange(
       (model) => tuckUnavailableContentEditorLayoutAreas(model, this.unavailableViews),
       null,
-      { undoable: false },
+      { undoable: false, own: false },
     );
   }
 
@@ -492,12 +496,12 @@ export class ContentEditorLayoutStore {
   requestModel(
     model: ContentEditorLayoutModel,
     summary: ContentEditorLayoutChangeSummary | null = null,
-    { undoable = true }: { undoable?: boolean } = {},
+    { undoable = true, own = true }: { undoable?: boolean; own?: boolean } = {},
   ) {
-    this.applyingSavedLayout = false;
     this.pendingModel = model;
     this.pendingSummary = summary;
     this.pendingUndoable = undoable;
+    this.pendingOwn = own;
   }
 
   setHostMounted(mounted: boolean) {
@@ -512,7 +516,7 @@ export class ContentEditorLayoutStore {
   private requestChange(
     change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel,
     summary: ContentEditorLayoutChangeSummary | null = null,
-    options?: { undoable?: boolean },
+    options?: { undoable?: boolean; own?: boolean },
   ) {
     const base = this.baseModel;
     if (!base) {
@@ -520,10 +524,11 @@ export class ContentEditorLayoutStore {
     }
     const next = change(base);
     if (next !== base) {
-      // A change that builds on a pending undoable one stays undoable.
-      const undoable =
-        (options?.undoable ?? true) || (this.pendingModel !== null && this.pendingUndoable);
-      this.requestModel(next, summary ?? this.pendingSummary, { undoable });
+      // A change that builds on a pending undoable (or own) one stays undoable (or own).
+      const buildsOnPending = this.pendingModel !== null;
+      const undoable = (options?.undoable ?? true) || (buildsOnPending && this.pendingUndoable);
+      const own = (options?.own ?? true) || (buildsOnPending && this.pendingOwn);
+      this.requestModel(next, summary ?? this.pendingSummary, { undoable, own });
     }
   }
 
