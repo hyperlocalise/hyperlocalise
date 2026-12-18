@@ -1234,6 +1234,10 @@ export const projectFileCatSegmentSchema = z.object({
   divergentLocales: z.array(z.string()).optional(),
   /** Individual queues: strings in scope that repeat this one's source, including it. */
   repetitionCount: z.number().int().positive().optional(),
+  /** Android `<plurals>` and other key-per-form plurals: the form's CLDR category. */
+  pluralCategory: z.string().optional(),
+  /** The key the plural's forms share (the key without `.<category>`). */
+  pluralBase: z.string().optional(),
 });
 
 export const projectFileCatSegmentParamsSchema = z.object({

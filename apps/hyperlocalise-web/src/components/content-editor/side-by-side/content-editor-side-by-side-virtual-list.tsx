@@ -49,6 +49,10 @@ import type {
 
 import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
 import { partitionSideBySideVirtualItems } from "./content-editor-side-by-side-visible-range";
+import {
+  groupSideBySidePluralForms,
+  sideBySideListItemSegmentIds,
+} from "./content-editor-side-by-side-plural-groups";
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
@@ -183,11 +187,33 @@ type SideBySideVirtualRowProps = Omit<
   | "onUploadImage"
   | "onToggleLocked"
   | "onCheckedChange"
+  | "onPluralFormFocus"
+  | "onPluralFormChange"
 > & {
   selectable: boolean;
   actions: SideBySideRowActions;
   available: SideBySideAvailableActions;
 };
+
+/**
+ * Approves every form of a key-per-form plural row. An empty form blocks it: the caret moves
+ * there instead. The last form is approved with the row selected on it, so selection then
+ * moves past the whole group, as it does past an ordinary row.
+ */
+function approvePluralForms(forms: readonly ContentEditorSegment[], actions: SideBySideRowActions) {
+  const empty = forms.find((form) => form.targetText.trim().length === 0);
+  if (empty) {
+    actions.focus(empty.id);
+    return;
+  }
+  const pending = forms.filter((form) => form.status !== "reviewed" && !form.isLocked);
+  const last = pending.at(-1);
+  if (!last) return;
+  actions.focus(last.id);
+  for (const form of pending) {
+    actions.approve(form.id);
+  }
+}
 
 /**
  * One row of the list. An observer is memoised on its props (all stable between
@@ -211,7 +237,16 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
         {...rowProps}
         onFocus={() => actions.focus(id)}
         onTargetChange={(value) => actions.targetChange(id, value)}
-        onApprove={available.approve ? () => actions.approve(id) : undefined}
+        onPluralFormFocus={(formId) => actions.focus(formId)}
+        onPluralFormChange={(formId, value) => actions.targetChange(formId, value)}
+        onApprove={
+          available.approve
+            ? () =>
+                rowProps.pluralForms
+                  ? approvePluralForms(rowProps.pluralForms, actions)
+                  : actions.approve(id)
+            : undefined
+        }
         onSaveDraft={available.saveDraft ? () => actions.saveDraft(id) : undefined}
         onAddToIssueSheet={
           available.addToIssueSheet ? () => actions.addToIssueSheet(id) : undefined
@@ -363,6 +398,8 @@ export function ContentEditorSideBySideVirtualList({
   className?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
+  // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
+  const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
   // Rows are memoised: hand them one stable set of handlers that reads the latest
   // props, so focusing a row or typing in it does not re-render every row.
   const latestActions = useRef<SideBySideRowActionProps>({});
@@ -403,33 +440,42 @@ export function ContentEditorSideBySideVirtualList({
   const checkForNearEnd = useNearEndPagination({
     hasMore,
     isLoadingMore,
-    itemCount: segments.length,
+    itemCount: items.length,
     prefetchDistance: EDITOR_LIST_PREFETCH_ROWS,
     onNearEnd,
   });
 
   const publishVisibleRange = useCallback(
     (
-      items: Array<{ index: number; start: number; end: number }>,
+      virtualItems: Array<{ index: number; start: number; end: number }>,
       metrics: { scrollOffset: number; viewportHeight: number },
     ) => {
-      onVisibleRangeChange(
-        partitionSideBySideVirtualItems({
-          items,
-          segments,
-          scrollOffset: metrics.scrollOffset,
-          viewportHeight: metrics.viewportHeight,
-        }),
+      const range = partitionSideBySideVirtualItems({
+        items: virtualItems,
+        segments: items.map((item) => item.segment),
+        scrollOffset: metrics.scrollOffset,
+        viewportHeight: metrics.viewportHeight,
+      });
+      // A plural row stands for all its forms.
+      const formIds = new Map(
+        items
+          .filter((item) => item.pluralForms)
+          .map((item) => [item.segment.id, sideBySideListItemSegmentIds(item)]),
       );
+      const expand = (ids: string[]) => ids.flatMap((id) => formIds.get(id) ?? [id]);
+      onVisibleRangeChange({
+        visibleSegmentIds: expand(range.visibleSegmentIds),
+        loadSegmentIds: expand(range.loadSegmentIds),
+      });
     },
-    [onVisibleRangeChange, segments],
+    [onVisibleRangeChange, items],
   );
 
   const previousSelectedId = useRef<string | null>(null);
-  const getItemKey = useCallback((index: number) => segments[index]?.id ?? index, [segments]);
+  const getItemKey = useCallback((index: number) => items[index]?.segment.id ?? index, [items]);
 
   const virtualizer = useVirtualizer({
-    count: segments.length,
+    count: items.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => sideBySideRowEstimate(density, oneLine),
     overscan: 6,
@@ -466,11 +512,13 @@ export function ContentEditorSideBySideVirtualList({
 
   useEffect(() => {
     if (previousSelectedId.current === focusedSegmentId) return;
-    const index = segments.findIndex((segment) => segment.id === focusedSegmentId);
+    const index = items.findIndex((item) =>
+      sideBySideListItemSegmentIds(item).includes(focusedSegmentId),
+    );
     if (index < 0) return;
     previousSelectedId.current = focusedSegmentId;
     virtualizer.scrollToIndex(index, { align: "auto" });
-  }, [focusedSegmentId, segments, virtualizer]);
+  }, [focusedSegmentId, items, virtualizer]);
 
   useEffect(() => {
     const virtualItems = virtualizer.getVirtualItems();
@@ -496,10 +544,13 @@ export function ContentEditorSideBySideVirtualList({
     >
       <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
         {virtualizer.getVirtualItems().map((virtualRow) => {
-          const segment = segments[virtualRow.index];
-          if (!segment) {
+          const item = items[virtualRow.index];
+          if (!item) {
             return null;
           }
+          const pluralForms = item.pluralForms;
+          // A plural row acts on the form being edited: Approve, QA and the menu follow it.
+          const segment = pluralForms?.find((form) => form.id === focusedSegmentId) ?? item.segment;
           const isFocused = segment.id === focusedSegmentId;
 
           return (
@@ -513,7 +564,12 @@ export function ContentEditorSideBySideVirtualList({
               <SideBySideVirtualRow
                 segment={segment}
                 isFocused={isFocused}
-                isDirty={dirtySegmentIds?.has(segment.id) ?? false}
+                isDirty={
+                  pluralForms
+                    ? pluralForms.some((form) => dirtySegmentIds?.has(form.id))
+                    : (dirtySegmentIds?.has(segment.id) ?? false)
+                }
+                pluralForms={pluralForms}
                 canEdit={canEdit}
                 isTargetLoading={loadingSegmentIds?.has(segment.id) ?? false}
                 isApproving={isApproving && isFocused}

@@ -72,6 +72,13 @@ import {
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
+import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorPluralSourceForms } from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
+import {
+  ContentEditorKeyPluralSourceForms,
+  ContentEditorKeyPluralTargetForms,
+} from "@/components/content-editor/editor/content-editor-key-plural-forms";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
@@ -102,6 +109,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
+  ContentEditorSegmentStatus,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
@@ -188,7 +196,10 @@ function hasAssetTarget(segment: ContentEditorSegment) {
 }
 
 export const ContentEditorSideBySideRow = observer(function ContentEditorSideBySideRow({
-  segment,
+  segment: rowSegment,
+  pluralForms,
+  onPluralFormFocus,
+  onPluralFormChange,
   isFocused,
   isHovered,
   isDirty,
@@ -277,7 +288,21 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showTmMatch?: boolean;
   /** This string's best translation memory match %, when it has one. */
   tmMatchPercent?: number;
+  /**
+   * The forms of a plural stored as a key per form (Android `<plurals>`), shown in this one
+   * row. `segment` is then the form being edited.
+   */
+  pluralForms?: readonly ContentEditorSegment[];
+  /** Selects a form of `pluralForms`, so Approve, QA and the menu act on it. */
+  onPluralFormFocus?: (formId: string) => void;
+  onPluralFormChange?: (formId: string, value: string) => void;
 }) {
+  // A plural row is named by the key its forms share and shows their least complete status.
+  // Built on each render, not memoised: segments are observable and their text changes in place.
+  const segment =
+    pluralForms && rowSegment.pluralBase
+      ? { ...rowSegment, key: rowSegment.pluralBase, status: leastCompleteStatus(pluralForms) }
+      : rowSegment;
   const intl = useIntl();
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
@@ -305,6 +330,21 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           }),
     [isAssetSegment, segment.messageFormat, segment.placeholderPatterns, segment.sourceText],
   );
+  // A lone ICU plural edits one form per line while the row is focused (HL-1374).
+  const isPluralSource = useMemo(
+    () => !isAssetSegment && parsePluralMessage(segment.sourceText, segment.messageFormat) !== null,
+    [isAssetSegment, segment.messageFormat, segment.sourceText],
+  );
+  const showPluralForms = isFocused && canEdit && isPluralSource;
+  const pluralSourceForms = pluralForms ? (
+    <ContentEditorKeyPluralSourceForms forms={pluralForms} />
+  ) : showPluralForms ? (
+    <ContentEditorPluralSourceForms
+      sourceText={segment.sourceText}
+      messageFormat={segment.messageFormat}
+      locale={segment.targetLocale}
+    />
+  ) : null;
   const hasApprovingTarget = isAssetSegment
     ? hasAssetTarget(segment)
     : segment.targetText.trim().length > 0;
@@ -772,6 +812,32 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </div>
     </TooltipProvider>
   );
+  const showCompactEditActions =
+    isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
+  const collapsedQaStatus = (
+    // Compact centres the 24px mark on the first text line, like the row's other marks.
+    <div
+      className={cn("shrink-0", isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2")}
+    >
+      <ContentEditorSideBySideQaStatus
+        formatChecks={formatChecks}
+        isLoading={isFormatChecksLoading}
+        onActivate={() => {
+          onFocus();
+          workspace?.ui.openDetailsTab("qa");
+        }}
+      />
+    </div>
+  );
+  // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
+  // Forms/ICU switch, so each form line gets the cell's full width.
+  const pluralFooterActions =
+    isCompact && (showPluralForms || (pluralForms && isFocused && canEdit)) ? (
+      <>
+        {showCompactEditActions ? compactEditActions : null}
+        {showCollapsedQaStatus ? collapsedQaStatus : null}
+      </>
+    ) : null;
   const lockedTextTarget = (
     <Rows spacing="1.5u">
       <div className={cn(cellBoxClassName, !isCompact && "bg-muted/40")}>
@@ -927,11 +993,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
-                  <ContentEditorMessagePreview
-                    message={segment.sourceText}
-                    placeholderPatterns={segment.placeholderPatterns}
-                    companionMessage={segment.targetText}
-                  />
+                  {pluralSourceForms ?? (
+                    <ContentEditorMessagePreview
+                      message={segment.sourceText}
+                      placeholderPatterns={segment.placeholderPatterns}
+                      companionMessage={segment.targetText}
+                    />
+                  )}
                 </Text>
                 {occurrenceBadge}
               </div>
@@ -945,11 +1013,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   className={CELL_TEXT_CLASS_NAME}
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
-                  <ContentEditorMessagePreview
-                    message={segment.sourceText}
-                    placeholderPatterns={segment.placeholderPatterns}
-                    companionMessage={segment.targetText}
-                  />
+                  {pluralSourceForms ?? (
+                    <ContentEditorMessagePreview
+                      message={segment.sourceText}
+                      placeholderPatterns={segment.placeholderPatterns}
+                      companionMessage={segment.targetText}
+                    />
+                  )}
                 </Text>
               </div>
               <div className={CELL_FOOTER_CLASS_NAME}>
@@ -993,7 +1063,36 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       >
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            {isFocused && canEdit ? (
+            {pluralForms ? (
+              isFocused && canEdit ? (
+                <Rows spacing="1u">
+                  <ContentEditorKeyPluralTargetForms
+                    forms={pluralForms}
+                    locale={segment.targetLocale}
+                    focusedFormId={segment.id}
+                    editable
+                    disabled={isTargetLoading}
+                    framed={!isCompact}
+                    footerActions={pluralFooterActions}
+                    onFocusForm={(formId) => onPluralFormFocus?.(formId)}
+                    onFormChange={(formId, value) => onPluralFormChange?.(formId, value)}
+                  />
+                  {isCompact ? null : reviewActions}
+                </Rows>
+              ) : (
+                // Clicking the forms opens the row, like an ordinary row's preview.
+                <div className={cn("cursor-text", cellBoxClassName)} onClick={onFocus}>
+                  <ContentEditorKeyPluralTargetForms
+                    forms={pluralForms}
+                    locale={segment.targetLocale}
+                    focusedFormId={segment.id}
+                    editable={false}
+                    onFocusForm={() => onFocus()}
+                    onFormChange={() => undefined}
+                  />
+                </div>
+              )
+            ) : isFocused && canEdit ? (
               isVideoSegment ? (
                 <Rows spacing="1u">
                   <ContentEditorEditorVideoTargetSection
@@ -1048,32 +1147,57 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
                     // suggestion from the ⋯ menu, so the row stays one string tall.
-                    <ContentEditorTargetEditor
+                    <ContentEditorPluralFormsGate
+                      key={`${segment.id}:${segment.targetLocale}`}
+                      layout="condensed"
                       sourceText={segment.sourceText}
-                      value={segment.targetText}
-                      maxLength={segment.maxLength}
                       messageFormat={segment.messageFormat}
-                      placeholderPatterns={segment.placeholderPatterns}
-                      bare
-                      highlightTokens={highlightTokens}
-                      highlightStatus={highlightStatus}
-                      highlightWholeTerm={highlightWholeTerm}
+                      value={segment.targetText}
+                      locale={segment.targetLocale}
                       onChange={onTargetChange}
-                    />
-                  ) : (
-                    <Rows spacing="1.5u">
-                      <div className="relative">
+                      footerActions={pluralFooterActions}
+                      renderRaw={() => (
                         <ContentEditorTargetEditor
                           sourceText={segment.sourceText}
                           value={segment.targetText}
                           maxLength={segment.maxLength}
                           messageFormat={segment.messageFormat}
                           placeholderPatterns={segment.placeholderPatterns}
-                          compact
+                          bare
                           highlightTokens={highlightTokens}
                           highlightStatus={highlightStatus}
                           highlightWholeTerm={highlightWholeTerm}
                           onChange={onTargetChange}
+                        />
+                      )}
+                    />
+                  ) : (
+                    <Rows spacing="1.5u">
+                      <div className="relative">
+                        <ContentEditorPluralFormsGate
+                          key={`${segment.id}:${segment.targetLocale}`}
+                          layout="condensed"
+                          sourceText={segment.sourceText}
+                          messageFormat={segment.messageFormat}
+                          value={segment.targetText}
+                          locale={segment.targetLocale}
+                          onChange={onTargetChange}
+                          // The box matches the source card, so form lines sit level with it.
+                          framed
+                          renderRaw={() => (
+                            <ContentEditorTargetEditor
+                              sourceText={segment.sourceText}
+                              value={segment.targetText}
+                              maxLength={segment.maxLength}
+                              messageFormat={segment.messageFormat}
+                              placeholderPatterns={segment.placeholderPatterns}
+                              compact
+                              highlightTokens={highlightTokens}
+                              highlightStatus={highlightStatus}
+                              highlightWholeTerm={highlightWholeTerm}
+                              onChange={onTargetChange}
+                            />
+                          )}
                         />
                         {showFloatingQaChecking ? (
                           <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
@@ -1089,7 +1213,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           onExplain={onExplainGuideline}
                         />
                       ) : null}
-                      {sourceMessageAnalysis ? (
+                      {sourceMessageAnalysis && !isPluralSource ? (
                         <ContentEditorIcuStructureSummary
                           blocks={sourceMessageAnalysis.icuBlocks}
                         />
@@ -1218,27 +1342,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               </button>
             )}
           </div>
-          {isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget
-            ? compactEditActions
-            : null}
-          {showCollapsedQaStatus ? (
-            // Compact centres the 24px mark on the first text line, like the row's other marks.
-            <div
-              className={cn(
-                "shrink-0",
-                isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2",
-              )}
-            >
-              <ContentEditorSideBySideQaStatus
-                formatChecks={formatChecks}
-                isLoading={isFormatChecksLoading}
-                onActivate={() => {
-                  onFocus();
-                  workspace?.ui.openDetailsTab("qa");
-                }}
-              />
-            </div>
-          ) : null}
+          {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
+          {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
         </div>
         {rowToolbar}
         {isDirty ? (
@@ -1282,5 +1387,21 @@ function IconActionButton({
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+const STATUS_COMPLETENESS: Record<ContentEditorSegmentStatus, number> = {
+  pending: 0,
+  needs_review: 1,
+  skipped: 2,
+  reviewed: 3,
+};
+
+/** A plural row is only as done as its least done form. */
+function leastCompleteStatus(forms: readonly ContentEditorSegment[]): ContentEditorSegmentStatus {
+  return forms.reduce<ContentEditorSegmentStatus>(
+    (least, form) =>
+      STATUS_COMPLETENESS[form.status] < STATUS_COMPLETENESS[least] ? form.status : least,
+    "reviewed",
   );
 }

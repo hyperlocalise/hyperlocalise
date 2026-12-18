@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -359,4 +360,256 @@ export const ComfortableFallbackOnMobile: Story = {
     await expect(canvas.getByRole("tab", { name: "AI" })).toBeInTheDocument();
     await expect(canvas.queryByText("Source")).not.toBeInTheDocument();
   },
+};
+
+/** The focused string is a lone ICU plural into Polish, half translated (HL-1374). */
+function createPluralState() {
+  const base = createSideBySideState();
+  const segments = base.segments
+    .map((segment) => ({ ...segment, targetLocale: "pl-PL" }))
+    .map((segment) =>
+      segment.id === "seg-02"
+        ? {
+            ...segment,
+            key: "review.queue.pending",
+            sourceText:
+              "{count, plural, =0 {No files waiting for review} one {# file waiting for {reviewer}} other {# files waiting for {reviewer}}}",
+            targetText:
+              "{count, plural, =0 {Brak plików do sprawdzenia} one {# plik czeka na {reviewer}} few {# pliki czekają na sprawdzenie} other {# pliku czeka na {reviewer}}}",
+            messageFormat: "icu" as const,
+          }
+        : segment,
+    );
+  return {
+    ...base,
+    fileContext: { ...base.fileContext, targetLocale: "pl-PL" },
+    segments,
+    queueSegments: segments.map(toQueueSegment),
+  };
+}
+
+function pluralFormFields(canvasElement: HTMLElement) {
+  return within(canvasElement).getAllByRole("textbox", { name: /^Translation for the .+ form$/ });
+}
+
+export const PluralFormsComfortable: Story = {
+  args: { ...sideBySideArgs, initialState: createPluralState() },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(5));
+    const [, , few, many] = pluralFormFields(canvasElement);
+    await expect(few).toHaveAttribute("aria-invalid", "true");
+    await expect(many).toHaveValue("");
+    await expect(canvasElement.querySelector('[data-slot="plural-source-forms"]')).not.toBeNull();
+  },
+};
+
+export const PluralFormsCompact: Story = {
+  args: { ...sideBySideArgs, initialState: createPluralState() },
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity("compact");
+      return (
+        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+          <Story />
+        </div>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(5));
+  },
+};
+
+/*
+ * An Android <plurals> stored as a key per form (files_waiting.one, .few, ...), as ingest
+ * writes it. few and many are target-only forms ingest added for Polish.
+ */
+function createAndroidPluralState() {
+  const base = createSideBySideState();
+  const forms = [
+    { category: "one", source: "%d file waiting for %s", target: "%d plik czeka na %s" },
+    { category: "few", source: "%d files waiting for %s", target: "%d pliki czekają" },
+    { category: "many", source: "%d files waiting for %s", target: "" },
+    { category: "other", source: "%d files waiting for %s", target: "%d pliku czeka na %s" },
+  ];
+  const segments = base.segments.flatMap((segment) => {
+    const localized = { ...segment, targetLocale: "pl-PL" };
+    if (segment.id !== "seg-02") return [localized];
+    return forms.map((form) => ({
+      ...localized,
+      id: form.category === "one" ? "seg-02" : `seg-02-${form.category}`,
+      key: `files_waiting.${form.category}`,
+      sourceText: form.source,
+      targetText: form.target,
+      status: form.target ? ("needs_review" as const) : ("pending" as const),
+      messageFormat: "auto" as const,
+      pluralBase: "files_waiting",
+      pluralCategory: form.category,
+    }));
+  });
+  return {
+    ...base,
+    fileContext: { ...base.fileContext, targetLocale: "pl-PL" },
+    segments,
+    queueSegments: segments.map(toQueueSegment),
+  };
+}
+
+export const AndroidPluralsComfortable: Story = {
+  args: { ...sideBySideArgs, initialState: createAndroidPluralState() },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(4));
+    const [, few, many] = pluralFormFields(canvasElement);
+    await expect(few).toHaveAttribute("aria-invalid", "true");
+    await expect(many).toHaveAttribute("aria-invalid", "true");
+    await expect(within(canvasElement).getByText("files_waiting")).toBeVisible();
+  },
+};
+
+export const AndroidPluralsCompact: Story = {
+  args: { ...sideBySideArgs, initialState: createAndroidPluralState() },
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity("compact");
+      return (
+        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+          <Story />
+        </div>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(4));
+  },
+};
+
+/*
+ * Worst-case data for the plural editor (dev-only story). Each state swaps the focused
+ * string at the fixture boundary; `?data=` keeps the choice across reloads.
+ */
+const PLURAL_DATA_STATES = {
+  demo: {
+    label: "Demo data",
+    locale: "pl-PL",
+    source:
+      "{count, plural, =0 {No files waiting for review} one {# file waiting for {reviewer}} other {# files waiting for {reviewer}}}",
+    target:
+      "{count, plural, =0 {Brak plików do sprawdzenia} one {# plik czeka na {reviewer}} few {# pliki czekają na sprawdzenie} other {# pliku czeka na {reviewer}}}",
+  },
+  worst: {
+    label: "Worst case",
+    locale: "ar",
+    source:
+      "{numberOfPendingReviewFiles, plural, =0 {Nothing is waiting for <b>{reviewerDisplayName}</b> in {workspaceName}} =1 {Exactly one file from {uploaderDisplayName} is waiting for <b>{reviewerDisplayName}</b>} one {# file from {uploaderDisplayName} is waiting for <b>{reviewerDisplayName}</b> to review before the {releaseName} deadline} other {# files from {uploaderDisplayName} are waiting for <b>{reviewerDisplayName}</b> to review before the {releaseName} deadline}}",
+    target:
+      "{numberOfPendingReviewFiles, plural, =0 {لا يوجد شيء بانتظار <b>{reviewerDisplayName}</b> في {workspaceName}} one {ملف واحد من {uploaderDisplayName} بانتظار <b>{reviewerDisplayName}</b> للمراجعة قبل موعد {releaseName} النهائي} two {ملفان من {uploaderDisplayName} بانتظار {reviewerDisplayName} للمراجعة قبل موعد {releaseName} النهائي} few {# ملفات من {uploaderDisplayName} بانتظار <b>{reviewerDisplayName}</b> للمراجعة قبل موعد {releaseName} النهائي وهو نص طويل جدا يتجاوز عرض الحقل بكثير} other {}}",
+  },
+  untranslated: {
+    label: "Untranslated",
+    locale: "pl-PL",
+    source: "{count, plural, one {# file} other {# files}}",
+    target: "",
+  },
+  one: {
+    label: "One form",
+    locale: "ja-JP",
+    source: "{count, plural, one {# file} other {# files}}",
+    target: "",
+  },
+} as const;
+
+type PluralDataState = keyof typeof PLURAL_DATA_STATES;
+
+function createPluralDataState(state: PluralDataState) {
+  const data = PLURAL_DATA_STATES[state];
+  const base = createSideBySideState();
+  const segments = base.segments
+    .map((segment) => ({ ...segment, targetLocale: data.locale }))
+    .map((segment) =>
+      segment.id === "seg-02"
+        ? {
+            ...segment,
+            key: "review.queue.pending_files_for_reviewer_before_release_deadline",
+            sourceText: data.source,
+            targetText: data.target,
+            messageFormat: "icu" as const,
+          }
+        : segment,
+    );
+  return {
+    ...base,
+    fileContext: { ...base.fileContext, targetLocale: data.locale },
+    segments,
+    queueSegments: segments.map(toQueueSegment),
+  };
+}
+
+function PluralDataToggleHost(args: Story["args"]) {
+  const [state, setState] = useState<PluralDataState>(() => {
+    const requested = new URLSearchParams(window.location.search).get("data");
+    return requested && requested in PLURAL_DATA_STATES ? (requested as PluralDataState) : "demo";
+  });
+  function choose(next: PluralDataState) {
+    setState(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("data", next);
+    window.history.replaceState(null, "", url);
+  }
+  return (
+    <>
+      <ContentEditorWorkspaceContainer
+        key={state}
+        {...(args as Parameters<typeof ContentEditorWorkspaceContainer>[0])}
+        initialState={createPluralDataState(state)}
+      />
+      <div
+        role="radiogroup"
+        aria-label="Story data"
+        style={{
+          position: "fixed",
+          bottom: 16,
+          left: "50%",
+          transform: "translateX(-50%)",
+          zIndex: 2147483647,
+          display: "flex",
+          gap: 2,
+          padding: 3,
+          borderRadius: 999,
+          background: "#e5e5e5",
+          font: "12px -apple-system, BlinkMacSystemFont, sans-serif",
+        }}
+      >
+        {(Object.keys(PLURAL_DATA_STATES) as PluralDataState[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={state === key}
+            onClick={() => choose(key)}
+            style={{
+              border: 0,
+              borderRadius: 999,
+              padding: "4px 10px",
+              background: state === key ? "#fff" : "transparent",
+              color: "#171717",
+              cursor: "pointer",
+            }}
+          >
+            {PLURAL_DATA_STATES[key].label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export const PluralFormsWorstCase: Story = {
+  args: sideBySideArgs,
+  render: (args) => <PluralDataToggleHost {...args} />,
+};
+
+export const PluralFormsWorstCaseCompact: Story = {
+  args: sideBySideArgs,
+  decorators: CompactDensity.decorators,
+  render: (args) => <PluralDataToggleHost {...args} />,
 };
