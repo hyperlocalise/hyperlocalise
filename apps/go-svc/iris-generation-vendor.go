@@ -64,7 +64,7 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 	switch req.Model.Provider {
 	case irisProviderElevenLabs:
 		if p.elevenlabs != nil {
-			return generateElevenLabs(ctx, p.elevenlabs, p.fetcher(), req)
+			return generateElevenLabs(ctx, p.elevenlabs, fetchLipsyncVideo, req)
 		}
 	case irisProviderFal:
 		if p.fal != nil {
@@ -392,15 +392,15 @@ func generateDub(ctx context.Context, client *elevenlabs.Client, req irisProvide
 
 // generateElevenLabsLipsync re-times the lips in `video` to `audio`, or to
 // the video's own soundtrack when no audio is given. The synced video is
-// downloaded through fetch, which caps its size and refuses non-public
-// addresses like every other Iris output download.
+// downloaded through fetch (fetchLipsyncVideo when nil), which caps its size
+// and refuses non-public addresses like every other Iris output download.
 func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, fetch irisMediaFetcher, req irisProviderRequest) ([]irisProviderOutput, error) {
 	video, ok := firstInput(req.Inputs, "video")
 	if !ok {
 		return nil, fmt.Errorf("video input is required")
 	}
 	if fetch == nil {
-		fetch = fetchHTTPS
+		fetch = fetchLipsyncVideo
 	}
 	lipsync := elevenlabs.LipsyncRequest{
 		Video:            video.Bytes,
