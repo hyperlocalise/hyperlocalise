@@ -643,6 +643,10 @@ type editorCatStatusInput struct {
 	TargetLocale     string `json:"targetLocale"`
 	ExternalStringID string `json:"externalStringId"`
 	Status           string `json:"status"`
+	// BaseVersion is the version of the translation the client showed. This route sends no
+	// text, so any change since then is refused with stale_base: nobody approves text they
+	// never saw. Older clients leave it out and change the status of whatever is stored.
+	BaseVersion *int64 `json:"baseVersion,omitempty"`
 }
 
 func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -663,6 +667,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	switch body.Status {
 	case "needs_review", "approved", "rejected":
 	default:
+		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if body.BaseVersion != nil && *body.BaseVersion < 0 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	statusLocale := trimEditorCat(body.TargetLocale)
@@ -700,6 +707,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, keyID, trimEditorCat(body.TargetLocale))
 	if err != nil {
 		return nil, 0, err
+	}
+	if base := body.BaseVersion; base != nil && before != nil && *base != before.version {
+		return nil, 0, editorCatFailure(409, "stale_base", "Translation changed")
 	}
 	var id, text, status string
 	err = tx.QueryRow(r.Context(), `
