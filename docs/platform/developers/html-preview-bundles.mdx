@@ -1,0 +1,163 @@
+---
+title: "HTML preview bundles"
+sidebarTitle: "HTML preview bundles"
+description: "Package one screen as a portable .hlpreview.zip so reviewers can see translations in your layout without running your app."
+---
+
+An HTML preview bundle is a saved copy of one screen. Hyperlocalise Platform renders it in the reviewer's browser, so reviewers can see whether a translation fits even when your app is private, local or offline.
+
+Storybook captures and hand-written pages use the same format. Each bundle is one screen at one viewport, locale and variant.
+
+<Note>
+HTML previews are part of a pilot. The format is stable at version 1.
+</Note>
+
+## What a bundle contains
+
+A bundle is a zip archive. Put these files at the root of the archive, not inside a folder:
+
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Describes the screen and maps elements to strings. Required. |
+| `index.html` | The page. Required. It is the only HTML file. |
+| `*.css` | Stylesheets, in any folder. |
+| `.png`, `.jpg`, `.gif`, `.webp`, `.avif` | Images, including an optional fallback screenshot. |
+| `.woff`, `.woff2`, `.ttf`, `.otf` | Fonts. |
+
+Other files are refused. SVG files are refused because they can carry scripts. Export them as PNG or WebP, or inline the SVG in `index.html`.
+
+To zip a folder's contents rather than the folder:
+
+```bash
+cd my-screen && zip -r -X ../my-screen.hlpreview.zip .
+```
+
+## Write the manifest
+
+```json manifest.json
+{
+  "format": "hlpreview",
+  "version": 1,
+  "source": {
+    "type": "storybook",
+    "screenId": "components-button--primary",
+    "title": "Components/Button/Primary",
+    "variant": "default"
+  },
+  "locale": "en-US",
+  "direction": "ltr",
+  "viewport": { "width": 1280, "height": 720 },
+  "screenshot": "screenshot.png",
+  "nodes": [
+    { "id": "n1", "key": "checkout.cta", "sourcePath": "locales/en.json" },
+    { "id": "n2", "key": "checkout.hint" }
+  ],
+  "capturedAt": "2026-12-18T00:00:00Z"
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `format`, `version` | Always `"hlpreview"` and `1`. |
+| `source.type` | `storybook`, `html` for a hand-written page, `figma` or `extension`. |
+| `source.screenId` | A stable ID for the screen. For Storybook, use the story ID. Renaming the story keeps the ID. |
+| `source.title` | Display name. Optional. |
+| `source.variant` | For example `dark`. Defaults to `default`. |
+| `locale`, `direction` | The language shown, and `ltr` or `rtl`. |
+| `viewport` | The width and height in CSS pixels the screen was captured at. |
+| `screenshot` | Optional. A fallback image in the archive, shown when the page cannot render. |
+| `nodes` | Each element that shows a string: a node `id`, the string `key` and, when the key is in more than one file, its `sourcePath`. |
+| `capturedAt` | Optional. Display only. |
+| `digest` | Optional. If you send it, it must match the content. |
+
+Unknown fields are refused, so a misspelled field is reported instead of ignored.
+
+## Mark the elements
+
+Put `data-hl-node` on the element that shows each string. Its value is a node `id` from the manifest:
+
+```html index.html
+<button class="btn" data-hl-node="n1">Buy now</button>
+<p class="hint" data-hl-node="n2">Free returns within 30 days</p>
+```
+
+Each node must be on exactly one element. A string that appears twice needs two nodes with the same `key`.
+
+## What Hyperlocalise removes
+
+Hyperlocalise sanitizes every bundle before anyone can view it. Reviewers only ever see the sanitized copy.
+
+- Scripts, frames, objects, `<base>`, `http-equiv` meta tags, comments and SVG animation are removed.
+- Event handlers such as `onclick` are removed.
+- Links to other pages are removed. Links to `#anchors` in the page stay.
+- URLs to other hosts, `data:` URLs and `javascript:` URLs are removed from HTML and CSS. The upload is still accepted, with a warning for each removal.
+
+Images, stylesheets and fonts must be files in the archive. Use relative paths such as `assets/card.png`. A path that starts with `/` is read from the archive root.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Archive size | 25 MB |
+| All files after unzipping | 50 MB |
+| One file | 20 MB |
+| Files and folders | 2,000 |
+
+Paths must use forward slashes and cannot contain `..`, `:`, `?`, `#` or `%`. Symbolic links are refused.
+
+## Upload a bundle
+
+Uploading uses the visual context routes of the content editor API.
+
+1. Register the revision with `POST …/files/detail/cat/visual-context/captures/revisions`. Use `mediaType: "html"` and `contentType: "application/zip"`, and send the archive's SHA-256 and size. The response includes a signed upload URL.
+2. Upload the archive to that URL.
+3. Call `POST …/captures/revisions/{revisionId}/finalize`.
+
+Finalize validates the bundle. It also checks that the manifest's screen ID, variant, locale and viewport match the registered capture.
+
+If the bundle is invalid, finalize answers `422` with `visual_context_bundle_invalid` and lists each problem. The upload is deleted, and the screen keeps showing its previous preview. Fix the problems and upload again.
+
+```json
+{
+  "error": "visual_context_bundle_invalid",
+  "message": "The preview bundle is not valid. Fix the listed problems and upload it again.",
+  "details": {
+    "problems": [
+      {
+        "code": "resource_missing",
+        "path": "assets/button.css",
+        "message": "\"icons/arrow.png\" is not in the bundle; add assets/icons/arrow.png to the archive"
+      }
+    ]
+  }
+}
+```
+
+Branch on `code`. Messages can change.
+
+## Skip unchanged screens
+
+Every bundle has a digest that ignores timestamps and zip settings. Before uploading from CI, send the digests of your captures to `POST …/captures/digest-check?branch=<branch>`. Up to 500 at a time:
+
+```json
+{
+  "captures": [
+    {
+      "sourceInstance": "https://storybook.example.com",
+      "screenId": "components-button--primary",
+      "locale": "en-US",
+      "viewport": { "width": 1280, "height": 720 },
+      "variant": "default",
+      "digest": "sha256:…"
+    }
+  ]
+}
+```
+
+Each result is `unchanged`, `changed` or `new`. Upload only the captures that are not `unchanged`.
+
+The Hyperlocalise CLI computes the digest for you. It hashes the manifest without `capturedAt` and `digest`, the nodes in ID order, and every other file's SHA-256 in path order.
+
+## Examples
+
+The repository has [valid and invalid example bundles](https://github.com/hyperlocalise/hyperlocalise/tree/main/internal/previewbundle/testdata/fixtures): a Storybook capture, a hand-written right-to-left page, and one bundle for each common problem.

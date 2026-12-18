@@ -27,6 +27,6 @@ A screenshot is one image with at most one marker per string (`project_visual_co
 
 ## Not in this change
 
-- Bundle validation and sanitising (HL-1364) will run at finalize. Until then an HTML revision is stored but never served.
+- Bundle validation and sanitising run at finalize since HL-1364. See [portable HTML preview bundles](2026-12-18-portable-html-preview-bundles-design.md).
 - Merging a branch leaves its captures on the merged branch. Moving them to the target, and resolving identity clashes there, comes with the Screenshots library work (HL-1366).
 - The Screenshots library and Iris do not list captures yet.

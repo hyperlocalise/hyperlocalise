@@ -612,7 +612,8 @@ func (api *editorCatAPI) requireVisualContextFallback(r *http.Request, actor edi
 
 // finalizeVisualContextRevision checks the uploaded bytes against the registered size and
 // SHA-256 and marks the revision ready. Bytes that do not match are deleted, so the client
-// can upload again with a fresh URL from the register call.
+// can upload again with a fresh URL from the register call. HTML bundles are also
+// validated and sanitized (finalizeVisualContextBundle).
 func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -627,14 +628,18 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	if err != nil {
 		return nil, 0, err
 	}
-	var location, key, sha, status string
+	var location, key, sha, status, mediaType string
 	var byteSize int64
+	bundle := visualContextBundleRevision{id: revisionID}
 	err = api.pool.QueryRow(r.Context(), `
-        select object_location, object_key, content_sha256, byte_size, status
-        from project_visual_context_asset_revisions
-        where id = $1 and organization_id = $2 and project_id = $3`,
+        select v.object_location, v.object_key, v.content_sha256, v.byte_size, v.status, v.media_type,
+               c.screen_id, c.locale, c.variant, c.viewport_width, c.viewport_height
+        from project_visual_context_asset_revisions v
+        join project_visual_context_captures c on c.id = v.capture_id
+        where v.id = $1 and v.organization_id = $2 and v.project_id = $3`,
 		revisionID, actor.organizationID, project.ID,
-	).Scan(&location, &key, &sha, &byteSize, &status)
+	).Scan(&location, &key, &sha, &byteSize, &status, &mediaType,
+		&bundle.screenID, &bundle.locale, &bundle.variant, &bundle.width, &bundle.height)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_revision_not_found", "Visual context revision not found")
 	}
@@ -647,6 +652,10 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	store, err := api.objects.Resolve(location)
 	if err != nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable")
+	}
+	if mediaType == visualContextMediaHTML {
+		bundle.location, bundle.key, bundle.sha, bundle.byteSize = location, key, sha, byteSize
+		return api.finalizeVisualContextBundle(r, store, bundle)
 	}
 	digest, size, err := hashVisualContextObject(r, store, key, byteSize)
 	if errors.Is(err, objectstore.ErrNotFound) {
@@ -685,7 +694,7 @@ func hashVisualContextObject(r *http.Request, store objectstore.Store, key strin
 }
 
 // deleteVisualContextCapture removes a capture with every revision, its occurrences and
-// stored bytes. Fallback screenshots stay in the library.
+// stored bytes, sanitized previews included. Fallback screenshots stay in the library.
 func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -705,14 +714,17 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	rows, err := tx.Query(r.Context(), `
         delete from project_visual_context_asset_revisions
         where capture_id = $1 and organization_id = $2 and project_id = $3
-        returning object_location, object_key`, captureID, actor.organizationID, project.ID)
+        returning object_location, object_key, preview_object_key`, captureID, actor.organizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
-	type storedObject struct{ location, key string }
+	type storedObject struct {
+		location, key string
+		previewKey    *string
+	}
 	removed, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (storedObject, error) {
 		var object storedObject
-		err := row.Scan(&object.location, &object.key)
+		err := row.Scan(&object.location, &object.key, &object.previewKey)
 		return object, err
 	})
 	if err != nil {
@@ -732,6 +744,9 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	}
 	for _, object := range removed {
 		api.deleteVisualContextObject(r, object.location, object.key)
+		if object.previewKey != nil {
+			api.deleteVisualContextObject(r, object.location, *object.previewKey)
+		}
 	}
 	return nil, http.StatusNoContent, nil
 }
