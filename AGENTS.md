@@ -36,7 +36,7 @@ Do not finalize work until all commands complete successfully.
 
 ## Lambda deployment (CI)
 
-Production Go Lambdas deploy from [`.github/workflows/lambda-deploy.yml`](.github/workflows/lambda-deploy.yml) on every push to `prod` and via **Lambda Deploy** (`workflow_dispatch`). The same applies to `go-svc-deploy.yml` and the `prod` push of `sandbox-image.yml`.
+Production Go Lambdas deploy from [`.github/workflows/lambda-deploy.yml`](.github/workflows/lambda-deploy.yml) on every push to `prod` and via **Lambda Deploy** (`workflow_dispatch`). The no-path-filter rule below also applies to `go-svc-deploy.yml` and the `prod` push of `sandbox-image.yml` (its pull-request trigger may keep path filters). The concurrency and `ensure-deploy-main-tip` rules are for `lambda-deploy.yml` only: `go-svc-deploy.yml` uses one workflow-level group with `cancel-in-progress`.
 
 - **No path filters on prod deploys.** Every push to `prod` deploys every Lambda. Path filters drift from the Go import graph and silently skip deploys.
 - **Concurrency:** use a separate `concurrency` group on each deploy job (`lambda-deploy-<worker>-${{ github.ref }}`). Push deploy jobs call `ensure-deploy-main-tip` after checkout; it skips an older run when `prod` has moved past its commit, because the newer run deploys everything.
@@ -46,15 +46,15 @@ Production Go Lambdas deploy from [`.github/workflows/lambda-deploy.yml`](.githu
 
 ### Prerequisites
 
-Docker must be running for the web app (PostgreSQL). Start the daemon and compose stack:
+Docker must be running for the web app (PostgreSQL) and go-svc (Valkey). Start the daemon and compose stack:
 
 ```
 sudo dockerd &>/tmp/dockerd.log &
 sudo chmod 666 /var/run/docker.sock
-docker compose up -d          # starts Postgres 18 on :5432
+docker compose up -d          # starts Postgres 18 on :5432 and Valkey 9 on :6379
 ```
 
-Ensure `$(go env GOPATH)/bin` is on PATH for `golangci-lint`. The Makefile `bootstrap` target installs it, but it may build with a lower Go version. If `make lint` fails with a Go version mismatch, rebuild it from the workspace module:
+Ensure `$(go env GOPATH)/bin` is on PATH for `golangci-lint`. The Makefile `bootstrap` target installs a pinned version (`golangci_lint_version` in the Makefile), which can lag the one in `go.mod`'s `tool` block and be built with a lower Go version. If `make lint` fails with a Go version mismatch, rebuild it from the workspace module:
 
 ```
 go build -o $(go env GOPATH)/bin/golangci-lint github.com/golangci/golangci-lint/v2/cmd/golangci-lint
@@ -90,9 +90,9 @@ go build -o $(go env GOPATH)/bin/golangci-lint github.com/golangci/golangci-lint
   # NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
   # Optional. Localisation audit cloud Chrome (Tilion). Sandbox Chromium is used when unset.
   # TILION_API_KEY=
- ```
+  ```
 - Run `vp run db:migrate` after starting Postgres to apply Drizzle migrations.
-- The `make test` target uses coverage flags that may warn about a missing `covdata` tool — all actual tests still pass. Use `go test ./...` if you want a clean exit code without coverage.
+- `make test` runs `go test` without coverage (the CLI under `-race`); only `make test-root` collects coverage.
 
 ### WorkOS Agent Registration (dashboard)
 
@@ -121,12 +121,15 @@ Install `vp` via `curl -fsSL https://vite.plus | bash`, then run `vp env setup` 
 
 ## Code Style & Conventions
 
-Use 4 spaces indentation
+Let the formatters decide indentation (`make fmt`, `vp check --fix`, `buf format` via `make proto`):
+
+- **Go**: tabs (gofumpt).
+- **TypeScript, JavaScript, JSON, YAML, Markdown, `.proto`**: 2 spaces.
 
 ### Naming Conventions
 
-- **Classes**: PascalCase
-- **Variables/Functions/Methods**: camelCase
-- **Files/Directories**: kebab-case
-- **Environment Variables**: UPPERCASE
-- **Constants**: UPPERCASE (avoid magic numbers)
+- **Classes, types, React components**: PascalCase
+- **Variables/Functions/Methods**: camelCase (Go: camelCase, PascalCase when exported)
+- **Files/Directories**: kebab-case, except Go `_test.go` suffixes and agent tool files named after their snake_case tool (for example [`src/agents/automations/workspace/agent/tools/create_issue.ts`](apps/hyperlocalise-web/src/agents/automations/workspace/agent/tools/create_issue.ts)). Some older Go files use snake_case; use kebab-case for new ones.
+- **Environment Variables**: UPPER_SNAKE_CASE
+- **Constants**: TypeScript module-level constants in UPPER_SNAKE_CASE; Go constants follow Go naming (camelCase or PascalCase, never UPPER_SNAKE_CASE). Avoid magic numbers.
