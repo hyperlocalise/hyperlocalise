@@ -260,33 +260,15 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "Fqhf+2LVu/",
     description: "Empty state when no projects are assigned to a translation memory",
   },
-  projectWritableLabel: {
-    defaultMessage: "Writes approved translations",
-    id: "J3oEORjYal",
-    description:
-      "Switch label: the project writes its approved translations and job drafts into this translation memory",
-  },
-  projectWritableBadge: {
-    defaultMessage: "Read and write",
-    id: "qxVyNPyGr2",
-    description:
-      "Badge for a project that writes its approved translations into this translation memory",
-  },
-  projectReadOnlyBadge: {
-    defaultMessage: "Read only",
-    id: "rPtTPQzPYi",
-    description: "Badge for a project that only searches this translation memory",
-  },
   projectWritableUpdated: {
-    defaultMessage: "Project access updated",
-    id: "+lhAds3SeO",
-    description: "Toast after switching whether a project writes to a translation memory",
+    defaultMessage: "Memory role updated",
+    id: "DRlgqFe9LP",
+    description: "Toast after changing how a project uses a translation memory",
   },
   projectWritableUpdateFailed: {
-    defaultMessage: "Unable to update project access",
-    id: "q841cWMfjE",
-    description:
-      "Fallback error when switching whether a project writes to a translation memory fails",
+    defaultMessage: "Unable to update the memory role",
+    id: "HQttEq8w6Y",
+    description: "Fallback error when changing how a project uses a translation memory fails",
   },
   languageCount: {
     defaultMessage: "{count, plural, one {# language} other {# languages}}",

@@ -376,3 +376,87 @@ func TestProjectTemplateWritableMemorySkipsArchived(t *testing.T) {
 	require.NoError(t, rows.Err())
 	require.Equal(t, map[string]bool{archivedID: false, activeID: true}, writable)
 }
+
+func projectMemoryStates(t *testing.T, scope *testenv.Scope, projectID string) map[string]string {
+	t.Helper()
+	states := map[string]string{}
+	rows, err := scope.Pool.Query(t.Context(), `select memory_id::text, writable, master_promotion from project_memories where project_id=$1`, projectID)
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var id, promotion string
+		var writable bool
+		require.NoError(t, rows.Scan(&id, &writable, &promotion))
+		if writable {
+			promotion = "writable"
+		}
+		states[id] = promotion
+	}
+	require.NoError(t, rows.Err())
+	return states
+}
+
+func seedNamedMemory(t *testing.T, scope *testenv.Scope, name, source, status string) string {
+	t.Helper()
+	var id string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		insert into memories (organization_id, created_by_user_id, name, description, source, status)
+		values ($1, $2, $3, '', $4, $5) returning id::text`,
+		scope.OrganizationID, scope.UserID, name, source, status).Scan(&id))
+	return id
+}
+
+func TestProjectTemplateMemoryRoles(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin"), autumn: allowingAutumn(t)}
+	working := seedNamedMemory(t, scope, "Working", "native", "active")
+	master := seedNamedMemory(t, scope, "Master", "native", "active")
+	manual := seedNamedMemory(t, scope, "Manual master", "native", "active")
+	archived := seedNamedMemory(t, scope, "Archived master", "native", "archived")
+	reference := seedNamedMemory(t, scope, "Reference", "native", "active")
+
+	tmpl := createTemplate(t, api, scope, map[string]any{
+		"name": "Roles", "sourceLocale": "en", "targetLocales": []string{"fr"},
+		"memoryIds": []string{reference, working, master, manual, archived},
+		"memoryRoles": map[string]any{
+			reference: map[string]any{"role": "reference"},
+			working:   map[string]any{"role": "working"},
+			master:    map[string]any{"role": "master", "autoPromote": true},
+			manual:    map[string]any{"role": "master", "autoPromote": false},
+			archived:  map[string]any{"role": "master", "autoPromote": true},
+		},
+	})
+	get := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath("/project-templates/"+tmpl.ProjectTemplate.ID), nil)
+	require.Equal(t, http.StatusOK, get.Code, get.Body.String())
+	require.Contains(t, get.Body.String(), `"memoryRoles"`)
+
+	rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name": "From roles", "templateId": tmpl.ProjectTemplate.ID,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var project projectResponseBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+	require.Equal(t, map[string]string{
+		reference: "none", working: "writable", master: "auto", manual: "manual",
+		archived: "none", // an archived memory cannot be a master, so it is a reference memory
+	}, projectMemoryStates(t, scope, project.Project.ID))
+
+	// Saving the project as a template keeps each memory's role.
+	copied := createTemplate(t, api, scope, map[string]any{"name": "Copied roles", "fromProjectId": project.Project.ID})
+	rec = projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name": "From copied roles", "templateId": copied.ProjectTemplate.ID,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+	require.Equal(t, map[string]string{
+		reference: "none", working: "writable", master: "auto", manual: "manual", archived: "none",
+	}, projectMemoryStates(t, scope, project.Project.ID))
+
+	external := seedNamedMemory(t, scope, "Connected", "external_tms", "active")
+	bad := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/project-templates"), map[string]any{
+		"name": "Bad", "sourceLocale": "en", "targetLocales": []string{"fr"},
+		"memoryIds": []string{external}, "memoryRoles": map[string]any{external: map[string]any{"role": "master"}},
+	})
+	require.Equal(t, http.StatusBadRequest, bad.Code, bad.Body.String())
+}

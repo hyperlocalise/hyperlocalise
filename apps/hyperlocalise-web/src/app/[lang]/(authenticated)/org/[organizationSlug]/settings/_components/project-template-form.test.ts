@@ -15,12 +15,16 @@ import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  memoryRoleOf,
+  setTemplateMemoryRole,
+  toggleTemplateMemory,
   createEmptyProjectTemplateForm,
   keepGlossariesForSourceLocale,
   projectTemplateFormFromRecord,
   toggleOrderedId,
   toProjectTemplateBody,
   validateProjectTemplateForm,
+  type ProjectTemplateFormValues,
 } from "./project-template-form";
 
 const intl = createIntl({ locale: "en-US" });
@@ -75,6 +79,7 @@ describe("project template form", () => {
         strictTerminology: true,
       },
       memoryIds: ["m2", "m1"],
+      memoryRoles: {},
       glossaryIds: [],
       defaultJobTemplateId: "jt-tep",
       qaCheckPolicy: null,
@@ -100,6 +105,11 @@ describe("project template form", () => {
         strictTerminology: true,
       },
       memoryIds: ["m2", "m1"],
+      // A template saved before roles: the first memory was the working one.
+      memoryRoles: {
+        m2: { role: "working", autoPromote: true },
+        m1: { role: "reference", autoPromote: true },
+      },
       defaultJobTemplateId: "jt-tep",
       qaCheckPolicy: null,
       qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 90 },
@@ -125,5 +135,64 @@ describe("project template form", () => {
         validateProjectTemplateForm({ ...base, placeholderPatterns }, intl).placeholderPatterns,
       ).toBeDefined();
     }
+  });
+
+  it("makes the first memory that can take writes working when a template has no roles", () => {
+    const record = {
+      ...createEmptyProjectTemplateForm(),
+      id: "t1",
+      memoryIds: ["archived", "external", "active"],
+      memoryRoles: {},
+      placeholderPatterns: [],
+    } as unknown as Parameters<typeof projectTemplateFormFromRecord>[0];
+    const values = projectTemplateFormFromRecord(record, (id) => id === "active");
+    expect(memoryRoleOf(values, "archived").role).toBe("reference");
+    expect(memoryRoleOf(values, "external").role).toBe("reference");
+    expect(memoryRoleOf(values, "active").role).toBe("working");
+  });
+
+  it("adds a memory that cannot take writes as reference", () => {
+    let values: Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles"> = {
+      memoryIds: [],
+      memoryRoles: {},
+    };
+    const canWrite = (id: string) => id !== "external";
+    values = toggleTemplateMemory(values, "external", canWrite);
+    values = toggleTemplateMemory(values, "native", canWrite);
+    expect(memoryRoleOf(values, "external").role).toBe("reference");
+    expect(memoryRoleOf(values, "native").role).toBe("working");
+  });
+
+  it("gives a new memory the working role until one is working, and drops a removed memory's role", () => {
+    let values: Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles"> = {
+      memoryIds: [],
+      memoryRoles: {},
+    };
+    values = toggleTemplateMemory(values, "m1");
+    values = toggleTemplateMemory(values, "m2");
+    expect(memoryRoleOf(values, "m1").role).toBe("working");
+    expect(memoryRoleOf(values, "m2").role).toBe("reference");
+
+    values = {
+      ...values,
+      memoryRoles: setTemplateMemoryRole(values.memoryRoles, "m2", { role: "master" }),
+    };
+    values = {
+      ...values,
+      memoryRoles: setTemplateMemoryRole(values.memoryRoles, "m2", { autoPromote: false }),
+    };
+    expect(memoryRoleOf(values, "m2")).toEqual({ role: "master", autoPromote: false });
+
+    values = toggleTemplateMemory(values, "m1");
+    expect(values.memoryIds).toEqual(["m2"]);
+    expect(values.memoryRoles).not.toHaveProperty("m1");
+
+    const body = toProjectTemplateBody({
+      ...createEmptyProjectTemplateForm(),
+      name: "Roles",
+      targetLocales: ["fr-FR"],
+      ...values,
+    });
+    expect(body.memoryRoles).toEqual({ m2: { role: "master", autoPromote: false } });
   });
 });

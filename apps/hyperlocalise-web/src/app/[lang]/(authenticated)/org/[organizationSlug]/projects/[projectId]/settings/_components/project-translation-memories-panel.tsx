@@ -1,0 +1,311 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState } from "react";
+import { DatabaseIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { TypographyP } from "@/components/ui/typography";
+import type {
+  MemoryAttachmentRole,
+  ProjectMemoryAttachment,
+} from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+
+import { projectTranslationMemoriesMessages as messages } from "./project-translation-memories-panel.messages";
+import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+
+export function projectTranslationMemoriesQueryKey(organizationSlug: string, projectId: string) {
+  return ["project-translation-memories", organizationSlug, projectId];
+}
+
+/**
+ * The project's translation memories with how it uses each one: Working, Master or Reference. A
+ * Master memory shows how many approved translations it does not hold yet and promotes them on
+ * request, after a confirmation that says what will change.
+ */
+export function ProjectTranslationMemoriesPanel({
+  organizationSlug,
+  projectId,
+  canManage,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  canManage: boolean;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const queryKey = projectTranslationMemoriesQueryKey(organizationSlug, projectId);
+  const [promoteTarget, setPromoteTarget] = useState<ProjectMemoryAttachment | null>(null);
+
+  const attachmentsQuery = useQuery({
+    queryKey,
+    queryFn: async () => {
+      try {
+        const body = await goSvcClient.memory.projects.listForProject(organizationSlug, projectId);
+        return body.attachments;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadError)), {
+          cause: error,
+        });
+      }
+    },
+  });
+
+  const sharedProjectsQuery = useQuery({
+    queryKey: ["translation-memory-projects", organizationSlug, promoteTarget?.memoryId],
+    enabled: promoteTarget !== null,
+    queryFn: async () => {
+      const body = await goSvcClient.memory.projects.list(
+        organizationSlug,
+        promoteTarget?.memoryId ?? "",
+      );
+      return body.projects;
+    },
+  });
+
+  const updateRole = useMutation({
+    mutationFn: async (input: {
+      memoryId: string;
+      role?: MemoryAttachmentRole;
+      autoPromote?: boolean;
+    }) => {
+      try {
+        await goSvcClient.memory.projects.attach(organizationSlug, input.memoryId, {
+          projectId,
+          role: input.role,
+          autoPromote: input.autoPromote,
+        });
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.roleUpdateFailed)), {
+          cause: error,
+        });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey });
+      toast.success(intl.formatMessage(messages.roleUpdated));
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  const promote = useMutation({
+    mutationFn: async (memoryId: string) => {
+      try {
+        return await goSvcClient.memory.entries.promoteFromProject(organizationSlug, memoryId, {
+          projectId,
+        });
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.promoteFailed)), {
+          cause: error,
+        });
+      }
+    },
+    onSuccess: async (result) => {
+      setPromoteTarget(null);
+      await queryClient.invalidateQueries({ queryKey });
+      toast.success(intl.formatMessage(messages.promoted, { count: result.promoted }));
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  const attachments = attachmentsQuery.data ?? [];
+  const hasMaster = attachments.some((attachment) => attachment.role === "master");
+  const hasWorking = attachments.some((attachment) => attachment.role === "working");
+  const otherProjects = Math.max(
+    0,
+    (sharedProjectsQuery.data ?? []).filter((project) => project.projectId !== projectId).length,
+  );
+
+  return (
+    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+      <ProjectSettingsSectionHeading
+        icon={DatabaseIcon}
+        tone="beam"
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+      />
+      {attachmentsQuery.isLoading ? <Spinner /> : null}
+      {attachmentsQuery.isError ? (
+        <TypographyP size="small" tone="subtle">
+          {attachmentsQuery.error.message}
+        </TypographyP>
+      ) : null}
+      {attachmentsQuery.isSuccess && attachments.length === 0 ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.empty} />
+        </TypographyP>
+      ) : null}
+      {hasMaster && !hasWorking ? (
+        <Alert intent="warning" announce="static">
+          <AlertDescription>
+            <FormattedMessage {...messages.noWorkingWarning} />
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {attachments.length > 0 ? (
+        <ul className="grid gap-2">
+          {attachments.map((attachment) => {
+            const pending = attachment.pendingPromotionCount;
+            return (
+              <li
+                key={attachment.memoryId}
+                className="grid gap-2 rounded-lg border border-border bg-card px-3 py-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <OrgNavLink
+                      href={`/org/${organizationSlug}/translation-memories/${attachment.memoryId}`}
+                      className="truncate text-sm font-medium text-foreground hover:underline"
+                    >
+                      {attachment.memoryName}
+                    </OrgNavLink>
+                    {attachment.source === "external_tms" ? (
+                      <Badge variant="outline">
+                        <FormattedMessage {...messages.external} />
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <MemoryRoleSelect
+                    id={`project-memory-role-${attachment.memoryId}`}
+                    role={attachment.role}
+                    autoPromote={attachment.autoPromote}
+                    disabled={!canManage || updateRole.isPending}
+                    masterDisabled={
+                      attachment.source !== "native" || attachment.status !== "active"
+                    }
+                    onRoleChange={(role) =>
+                      updateRole.mutate({ memoryId: attachment.memoryId, role })
+                    }
+                    onAutoPromoteChange={(autoPromote) =>
+                      updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
+                    }
+                  />
+                </div>
+                {attachment.role === "master" && pending !== null ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <TypographyP size="small" tone="subtle" className="tabular-nums">
+                      <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
+                    </TypographyP>
+                    {canManage ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={pending === 0 || promote.isPending}
+                        onClick={() => setPromoteTarget(attachment)}
+                      >
+                        <FormattedMessage {...messages.promoteNow} />
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      <AlertDialog
+        open={promoteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !promote.isPending) setPromoteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage
+                {...messages.promoteTitle}
+                values={{ memoryName: promoteTarget?.memoryName ?? "" }}
+              />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage
+                {...messages.promoteDescription}
+                values={{
+                  count: promoteTarget?.pendingPromotionCount ?? 0,
+                  memoryName: promoteTarget?.memoryName ?? "",
+                }}
+              />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {sharedProjectsQuery.isError ? (
+            <Alert intent="destructive" announce="static">
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                <FormattedMessage {...messages.sharedProjectsError} />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={sharedProjectsQuery.isFetching}
+                  onClick={() => void sharedProjectsQuery.refetch()}
+                >
+                  <FormattedMessage {...messages.retry} />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {otherProjects > 0 ? (
+            <Alert intent="warning" announce="static">
+              <AlertDescription>
+                <FormattedMessage
+                  {...messages.promoteSharedWarning}
+                  values={{ count: otherProjects }}
+                />
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={promote.isPending}>
+              <FormattedMessage {...messages.cancel} />
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              // Wait for the shared-project check, so the warning is seen before confirming.
+              disabled={
+                promote.isPending || promoteTarget === null || !sharedProjectsQuery.isSuccess
+              }
+              onClick={() => {
+                if (promoteTarget) promote.mutate(promoteTarget.memoryId);
+              }}
+            >
+              {promote.isPending || sharedProjectsQuery.isPending ? <Spinner /> : null}
+              <FormattedMessage {...messages.promoteNow} />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}

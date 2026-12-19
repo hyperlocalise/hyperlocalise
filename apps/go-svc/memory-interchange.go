@@ -320,13 +320,23 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 		return nil, 0, err
 	}
 	projectID := trimMemoryInput(payload.ProjectID)
-	sourceLocale := strings.ReplaceAll(trimMemoryInput(payload.SourceLocale), "_", "-")
-	if projectID == "" || sourceLocale == "" {
+	if projectID == "" {
 		return nil, 0, invalidMemory()
 	}
 	ownedProject, err := api.ownedMemoryProject(r.Context(), actor, projectID)
 	if err != nil {
 		return nil, 0, err
+	}
+	// sourceLocale is optional: the project's source locale is the default.
+	sourceLocale := strings.ReplaceAll(trimMemoryInput(payload.SourceLocale), "_", "-")
+	if sourceLocale == "" {
+		if err := api.pool.QueryRow(r.Context(), `select coalesce(source_locale, '') from projects where id=$1 and organization_id=$2`, ownedProject, actor.organizationID).Scan(&sourceLocale); err != nil {
+			return nil, 0, err
+		}
+		sourceLocale = projectmemory.NormalizeLocale(sourceLocale)
+	}
+	if sourceLocale == "" {
+		return nil, 0, invalidMemory()
 	}
 	var attached string
 	err = api.pool.QueryRow(r.Context(), `select memory_id from project_memories where project_id=$1 and memory_id=$2 and organization_id=$3`, ownedProject, m.ID, actor.organizationID).Scan(&attached)
@@ -336,11 +346,9 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 	if err != nil {
 		return nil, 0, err
 	}
-	where := `t.organization_id=$1 and t.project_id=$2 and t.status='approved' and k.organization_id=$1 and k.project_id=$2`
-	args := []any{actor.organizationID, ownedProject}
+	scope := projectmemory.PromoteScope{}
 	if payload.TargetLocale != nil && trimMemoryInput(*payload.TargetLocale) != "" {
-		args = append(args, strings.ReplaceAll(trimMemoryInput(*payload.TargetLocale), "_", "-"))
-		where += ` and t.target_locale=$` + strconv.Itoa(len(args))
+		scope.TargetLocales = []string{strings.ReplaceAll(trimMemoryInput(*payload.TargetLocale), "_", "-")}
 	}
 	if payload.SourcePath != nil && trimMemoryInput(*payload.SourcePath) != "" {
 		var sourceFileID string
@@ -351,51 +359,30 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 		if fileErr != nil {
 			return nil, 0, fileErr
 		}
-		args = append(args, sourceFileID)
-		where += ` and k.repository_source_file_id=$` + strconv.Itoa(len(args))
+		scope.SourceFileID = sourceFileID
 	}
-	rows, err := api.pool.Query(r.Context(), `select k.key, coalesce(k.context, ''), k.source_text, t.target_locale, t.text, k.id, t.id, f.source_path from project_translations t join project_translation_keys k on t.translation_key_id=k.id left join repository_source_files f on k.repository_source_file_id=f.id where `+where, args...)
+	_, entries, err := projectmemory.ApprovedEntries(r.Context(), api.pool, actor.organizationID, ownedProject, scope)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-	type promoteRow struct {
-		key, context, sourceText, targetLocale, targetText, keyID, translationID string
-		sourcePath                                                               *string
-	}
-	eligible := []promoteRow{}
-	for rows.Next() {
-		var row promoteRow
-		if err := rows.Scan(&row.key, &row.context, &row.sourceText, &row.targetLocale, &row.targetText, &row.keyID, &row.translationID, &row.sourcePath); err != nil {
-			return nil, 0, err
-		}
-		if strings.TrimSpace(row.targetText) == "" {
-			continue
-		}
-		eligible = append(eligible, row)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
-	}
-	if len(eligible) == 0 {
+	if len(entries) == 0 {
 		return map[string]any{"promoted": 0, "skipped": 0, "reason": "no_approved_translations"}, 200, nil
 	}
-	entries := make([]projectmemory.Entry, 0, len(eligible))
-	for _, row := range eligible {
-		// The key and context note make the unit's context, for in-context (101%) matches.
-		entries = append(entries, projectmemory.Entry{
-			TargetLocale: row.targetLocale, SourceText: row.sourceText, TargetText: row.targetText,
-			ExternalKey: row.keyID + ":" + row.targetLocale,
-			SegmentKey:  row.key, Context: row.context,
-			Metadata: map[string]any{
-				"projectId": ownedProject, "sourcePath": row.sourcePath, "translationId": row.translationID,
-			},
-		})
-	}
-	promoted, err := projectmemory.UpsertApproved(r.Context(), api.pool, m.ID, sourceLocale, entries)
+	promoted, err := projectmemory.PromoteEntries(r.Context(), api.pool, m.ID, sourceLocale, entries)
 	if err != nil {
 		return nil, 0, err
 	}
+	api.publishActivity(r.Context(), activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      "translation_memory_promoted",
+		OrganizationID: actor.organizationID,
+		Payload: map[string]any{
+			"projectId": ownedProject, "resourceId": m.ID, "trigger": "manual",
+			"translations": len(entries), "units": promoted,
+		},
+		TargetID:   m.ID,
+		TargetKind: "translation_memory",
+	})
 	return map[string]any{"promoted": promoted, "skipped": 0, "reason": nil}, 200, nil
 }
 

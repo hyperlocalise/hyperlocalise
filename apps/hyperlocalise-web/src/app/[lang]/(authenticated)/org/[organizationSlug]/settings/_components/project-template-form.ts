@@ -14,7 +14,9 @@ import type { IntlShape } from "@formatjs/intl";
 
 import type {
   ApprovedTranslationsOnSourceChange,
+  MemoryAttachmentRole,
   ProjectTemplateBody,
+  ProjectTemplateMemoryRole,
   ProjectTemplateRecord,
 } from "@/lib/go-svc/go-svc-client.types";
 import { normalizeProjectLocales } from "@/lib/i18n/locales";
@@ -52,6 +54,8 @@ export type ProjectTemplateFormValues = {
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */
   memoryIds: string[];
+  /** Each selected memory's role in new projects, by memory ID. */
+  memoryRoles: Record<string, ProjectTemplateMemoryRole>;
   /** Highest priority first. */
   glossaryIds: string[];
   /** The job template new projects preselect when creating jobs. */
@@ -83,6 +87,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     approvedTranslationsOnSourceChange: "needs_review",
     pretranslation: { ...DEFAULT_PRETRANSLATION_POLICY },
     memoryIds: [],
+    memoryRoles: {},
     glossaryIds: [],
     defaultJobTemplateId: null,
     qaCheckPolicy: null,
@@ -93,6 +98,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
 
 export function projectTemplateFormFromRecord(
   template: ProjectTemplateRecord,
+  canWrite: (memoryId: string) => boolean = () => true,
 ): ProjectTemplateFormValues {
   return {
     name: template.name,
@@ -107,6 +113,7 @@ export function projectTemplateFormFromRecord(
     approvedTranslationsOnSourceChange: template.approvedTranslationsOnSourceChange,
     pretranslation: { ...(template.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY) },
     memoryIds: [...template.memoryIds],
+    memoryRoles: templateMemoryRoles(template, canWrite),
     glossaryIds: [...template.glossaryIds],
     defaultJobTemplateId: template.defaultJobTemplateId ?? null,
     qaCheckPolicy: template.qaCheckPolicy ?? null,
@@ -124,6 +131,70 @@ export function parsePlaceholderPatternLines(text: string): string[] {
     }
   }
   return patterns;
+}
+
+const DEFAULT_MEMORY_ROLE: ProjectTemplateMemoryRole = { role: "reference", autoPromote: true };
+
+/**
+ * The template's memory roles. A template saved before roles has none: the first memory that can
+ * take writes (an active native one) is then the working memory and the others are reference,
+ * which is what new projects got.
+ */
+function templateMemoryRoles(
+  template: ProjectTemplateRecord,
+  canWrite: (memoryId: string) => boolean,
+): Record<string, ProjectTemplateMemoryRole> {
+  const saved = template.memoryRoles ?? {};
+  if (Object.keys(saved).length > 0) {
+    return { ...saved };
+  }
+  const working = template.memoryIds.find(canWrite);
+  return Object.fromEntries(
+    template.memoryIds.map((id) => [
+      id,
+      { role: id === working ? "working" : "reference", autoPromote: true },
+    ]),
+  );
+}
+
+/** A selected memory's role; reference when none is set. */
+export function memoryRoleOf(
+  values: Pick<ProjectTemplateFormValues, "memoryRoles">,
+  memoryId: string,
+): ProjectTemplateMemoryRole {
+  return values.memoryRoles[memoryId] ?? DEFAULT_MEMORY_ROLE;
+}
+
+/**
+ * Adds or removes a memory. A memory that can take writes, added while no selected memory is
+ * working, becomes the working memory, so new projects keep somewhere to store approved
+ * translations. An external, draft or archived memory is added as reference.
+ */
+export function toggleTemplateMemory(
+  values: Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles">,
+  memoryId: string,
+  canWrite: (memoryId: string) => boolean = () => true,
+): Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles"> {
+  const memoryIds = toggleOrderedId(values.memoryIds, memoryId);
+  const memoryRoles = { ...values.memoryRoles };
+  if (memoryIds.includes(memoryId)) {
+    const hasWorking = values.memoryIds.some((id) => memoryRoles[id]?.role === "working");
+    const role = hasWorking || !canWrite(memoryId) ? "reference" : "working";
+    memoryRoles[memoryId] = { role, autoPromote: true };
+  } else {
+    delete memoryRoles[memoryId];
+  }
+  return { memoryIds, memoryRoles };
+}
+
+/** Sets a selected memory's role or its auto-promote switch. */
+export function setTemplateMemoryRole(
+  memoryRoles: Record<string, ProjectTemplateMemoryRole>,
+  memoryId: string,
+  change: { role?: MemoryAttachmentRole; autoPromote?: boolean },
+): Record<string, ProjectTemplateMemoryRole> {
+  const current = memoryRoles[memoryId] ?? DEFAULT_MEMORY_ROLE;
+  return { ...memoryRoles, [memoryId]: { ...current, ...change } };
 }
 
 /** Adds the ID at the end (lowest priority) or removes it, keeping the others in order. */
@@ -233,6 +304,7 @@ export function toProjectTemplateBody(values: ProjectTemplateFormValues): Projec
     approvedTranslationsOnSourceChange: values.approvedTranslationsOnSourceChange,
     pretranslation: values.pretranslation,
     memoryIds: values.memoryIds,
+    memoryRoles: Object.fromEntries(values.memoryIds.map((id) => [id, memoryRoleOf(values, id)])),
     glossaryIds: values.glossaryIds,
     defaultJobTemplateId: values.defaultJobTemplateId,
     qaCheckPolicy: values.qaCheckPolicy,

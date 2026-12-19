@@ -436,6 +436,8 @@ func main() {
 		if err := <-serveErrCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Warn("serve after shutdown failed", "error", err)
 		}
+		// Master TM promotions run after their request; let them finish within the budget.
+		waitForMasterPromotions(serverShutdownCtx)
 
 		if shutdownTelemetry != nil {
 			// Use the overall shutdown context so telemetry gets the reserved flush window.

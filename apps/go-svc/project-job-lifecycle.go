@@ -462,6 +462,8 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 		extra["untranslatedCount"] = untranslated
 	}
 	api.publishJobActivity(ctx, actor, "job_completed", job.ID, job.Kind, job.ProjectID, extra)
+	// The last task of a chain promotes its approved translations into auto Master TMs.
+	api.startMasterPromotion(ctx, actor, job)
 	return nil
 }
 

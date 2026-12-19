@@ -781,6 +781,11 @@ export const projectMemories = pgTable(
     // read-only attachment is only searched, so one project's work does not land in a shared
     // memory unless the project chose it.
     writable: boolean("writable").notNull().default(false),
+    // Makes the attachment the project's Master TM: it is never written while work is in
+    // progress, and receives the project's approved translations only when they are promoted.
+    // 'auto' promotes when a task chain finishes, 'manual' only on request, 'none' is a Working
+    // (writable) or Reference (read-only) attachment. A Master TM is never writable.
+    masterPromotion: text("master_promotion").notNull().default("none"),
     // When the attachment was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When the attachment last changed.
@@ -793,5 +798,13 @@ export const projectMemories = pgTable(
     uniqueIndex("project_memories_project_memory_key").on(table.projectId, table.memoryId),
     index("idx_project_memories_org").on(table.organizationId),
     index("idx_project_memories_project_priority").on(table.projectId, table.priority),
+    check(
+      "project_memories_master_promotion_check",
+      sql`${table.masterPromotion} in ('none', 'manual', 'auto')`,
+    ),
+    check(
+      "project_memories_master_not_writable",
+      sql`not (${table.masterPromotion} <> 'none' and ${table.writable})`,
+    ),
   ],
 );

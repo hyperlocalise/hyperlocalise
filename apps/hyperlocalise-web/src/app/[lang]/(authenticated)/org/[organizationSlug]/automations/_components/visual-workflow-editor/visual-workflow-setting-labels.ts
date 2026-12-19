@@ -178,6 +178,11 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     pathPrefix: messages.listFilesPathPrefix,
     ...ON_ERROR,
   },
+  "action.promote_to_master_tm": {
+    projectId: messages.localizationProjectId,
+    targetLocale: messages.promoteTargetLocale,
+    ...ON_ERROR,
+  },
   "action.file_read": {
     fileId: messages.localizationSourceFileId,
     encoding: messages.fileEncoding,

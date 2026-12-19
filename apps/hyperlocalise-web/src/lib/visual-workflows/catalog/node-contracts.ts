@@ -543,6 +543,23 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       truncated: false,
     },
   },
+  "action.promote_to_master_tm": {
+    inputs: [field("projectId"), field("targetLocale", "string", false)],
+    outputs: [
+      output("promoted", "boolean"),
+      output("reason", "string", true),
+      output("translations", "number"),
+      output("units", "number"),
+      output("memoryIds", "array"),
+    ],
+    mock: {
+      promoted: true,
+      reason: null,
+      translations: 42,
+      units: 42,
+      memoryIds: ["tm_mock_master"],
+    },
+  },
   "action.translation_as_source": {
     inputs: [field("jobId")],
     outputs: [

@@ -112,14 +112,25 @@ export function createTranslationMemoryDetailMswHandlers({
     http.post(
       "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/projects",
       async ({ request }) => {
-        const body = (await request.json()) as { projectId: string; writable?: boolean };
+        const body = (await request.json()) as {
+          projectId: string;
+          writable?: boolean;
+          role?: MemoryProjectRecord["role"];
+          autoPromote?: boolean;
+        };
         const project = projects.find((item) => item.id === body.projectId);
         if (currentAttachedProjects.some((item) => item.projectId === body.projectId)) {
-          currentAttachedProjects = currentAttachedProjects.map((item) =>
-            item.projectId === body.projectId
-              ? { ...item, writable: body.writable ?? item.writable }
-              : item,
-          );
+          currentAttachedProjects = currentAttachedProjects.map((item) => {
+            if (item.projectId !== body.projectId) return item;
+            const role = body.role ?? (body.writable ? "working" : item.role);
+            return {
+              ...item,
+              role,
+              writable: role === "working",
+              autoPromote:
+                role === "master" ? (body.autoPromote ?? item.autoPromote ?? true) : false,
+            };
+          });
         } else if (project) {
           currentAttachedProjects = [
             ...currentAttachedProjects,
@@ -128,6 +139,8 @@ export function createTranslationMemoryDetailMswHandlers({
               projectName: project.name,
               priority: 0,
               writable: body.writable ?? false,
+              role: body.writable ? "working" : "reference",
+              autoPromote: false,
               sourceLocale: "en-US",
               targetLocales: ["fr-FR"],
             },

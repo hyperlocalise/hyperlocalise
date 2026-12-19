@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { PretranslationFields } from "@/components/projects/pretranslation-fields";
+import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
@@ -51,7 +52,10 @@ import {
 import { projectTemplateDialogMessages as messages } from "./project-template-dialog.messages";
 import {
   keepGlossariesForSourceLocale,
+  memoryRoleOf,
+  setTemplateMemoryRole,
   toggleOrderedId,
+  toggleTemplateMemory,
   validateProjectTemplateForm,
   type ProjectTemplateFormErrors,
   type ProjectTemplateFormValues,
@@ -60,7 +64,13 @@ import {
 
 const NO_TEAM_VALUE = "__creator_team__";
 
-export type ProjectTemplateResourceOption = { id: string; name: string };
+export type ProjectTemplateResourceOption = {
+  id: string;
+  name: string;
+  /** For a memory: false when it cannot be a Master TM (external, draft or archived). */
+  /** False for an external, draft or archived memory, which can be neither Working nor Master. */
+  canWrite?: boolean;
+};
 
 export function ProjectTemplateDialog({
   open,
@@ -95,6 +105,7 @@ export function ProjectTemplateDialog({
     projectDescription: useId(),
     translationContext: useId(),
     team: useId(),
+    memoryRole: useId(),
     sourceChange: useId(),
     sourceTextEditable: useId(),
     grouping: useId(),
@@ -215,6 +226,7 @@ export function ProjectTemplateDialog({
               </FieldLabel>
               <Select
                 value={values.teamId ?? NO_TEAM_VALUE}
+                items={teamItems}
                 disabled={isSaving}
                 onValueChange={(value) => {
                   if (value) {
@@ -251,7 +263,41 @@ export function ProjectTemplateDialog({
               selected={values.memoryIds}
               disabled={isSaving}
               error={errors.memoryIds}
-              onToggle={(id) => update({ memoryIds: toggleOrderedId(values.memoryIds, id) })}
+              onToggle={(id) =>
+                update(
+                  toggleTemplateMemory(
+                    values,
+                    id,
+                    (memoryId) =>
+                      memories.find((memory) => memory.id === memoryId)?.canWrite !== false,
+                  ),
+                )
+              }
+              renderSelected={(option) => {
+                const memoryRole = memoryRoleOf(values, option.id);
+                return (
+                  <MemoryRoleSelect
+                    id={`${ids.memoryRole}-${option.id}`}
+                    role={memoryRole.role}
+                    autoPromote={memoryRole.autoPromote}
+                    disabled={isSaving}
+                    masterDisabled={option.canWrite === false}
+                    workingDisabled={option.canWrite === false}
+                    onRoleChange={(role) =>
+                      update({
+                        memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, { role }),
+                      })
+                    }
+                    onAutoPromoteChange={(autoPromote) =>
+                      update({
+                        memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, {
+                          autoPromote,
+                        }),
+                      })
+                    }
+                  />
+                );
+              }}
             />
             <ResourcePicker
               legend={intl.formatMessage(messages.glossariesLabel)}
@@ -342,6 +388,7 @@ export function ProjectTemplateDialog({
                   <FormattedMessage {...messages.sourceChangeLabel} />
                 </FieldLabel>
                 <Select
+                  items={sourceChangeItems}
                   value={values.approvedTranslationsOnSourceChange}
                   disabled={isSaving}
                   onValueChange={(value) => {
@@ -507,6 +554,7 @@ function ResourcePicker({
   disabled,
   error,
   onToggle,
+  renderSelected,
 }: {
   legend: string;
   hint: string;
@@ -516,6 +564,8 @@ function ResourcePicker({
   disabled: boolean;
   error?: string;
   onToggle: (id: string) => void;
+  /** Extra controls on a selected row, such as a memory's role. */
+  renderSelected?: (option: ProjectTemplateResourceOption) => ReactNode;
 }) {
   const baseId = useId();
   return (
@@ -525,7 +575,7 @@ function ResourcePicker({
       {options.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <div className="grid max-h-44 gap-1 overflow-y-auto rounded-lg border border-border p-2">
+        <div className="grid max-h-64 gap-1 overflow-y-auto rounded-lg border border-border p-2">
           {options.map((option) => {
             const position = selected.indexOf(option.id);
             const checkboxId = `${baseId}-${option.id}`;
@@ -540,6 +590,7 @@ function ResourcePicker({
                 <Label htmlFor={checkboxId} className="min-w-0 flex-1 truncate font-normal">
                   {option.name}
                 </Label>
+                {position >= 0 && renderSelected ? renderSelected(option) : null}
                 {position >= 0 ? (
                   <span className="tabular-nums text-xs text-muted-foreground">{position + 1}</span>
                 ) : null}

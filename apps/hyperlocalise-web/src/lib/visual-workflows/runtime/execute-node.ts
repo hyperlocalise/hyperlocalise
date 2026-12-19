@@ -52,6 +52,7 @@ import {
 import { runApplyJobTemplateAction } from "./job-template-actions";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
+import { runPromoteToMasterTmAction } from "./promote-to-master-tm-node";
 import { implicitBatchWorkScope } from "./implicit-batch-scope";
 import {
   runScopedCheckProgressAction,
@@ -486,6 +487,12 @@ export async function executeVisualWorkflowNode(input: {
         organizationId: input.organizationId,
         projectId: text(node.config.projectId).trim(),
         pathPrefix: text(node.config.pathPrefix),
+      });
+    case "action.promote_to_master_tm":
+      return runPromoteToMasterTmAction({
+        organizationId: input.organizationId,
+        projectId: text(node.config.projectId).trim(),
+        targetLocale: text(node.config.targetLocale),
       });
     case "action.list_review_work":
       return runListReviewWorkAction({

@@ -425,6 +425,27 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "LSAb8ph9tQ",
     description: "Catalog description for the list source files node",
   },
+  nodePromoteToMasterTm: {
+    defaultMessage: "Promote to Master TM",
+    id: "v0B7vS25je",
+    description: "Catalog title for the step that promotes approved translations into Master TMs",
+  },
+  nodePromoteToMasterTmHint: {
+    defaultMessage: "Write a project's approved translations into its Master TMs.",
+    id: "QYsBRb+B8z",
+    description:
+      "Catalog description for the step that promotes approved translations into Master TMs",
+  },
+  promoteTargetLocale: {
+    defaultMessage: "Language (optional)",
+    id: "tX8ZErGJAy",
+    description: "Setting on the Promote to Master TM step that promotes only one language",
+  },
+  promoteTargetLocaleHint: {
+    defaultMessage: "For example fr-FR. Leave it empty to promote every language.",
+    id: "vdnSMw32no",
+    description: "Help text under the language setting of the Promote to Master TM step",
+  },
   nodeListReviewWork: {
     defaultMessage: "List work to review",
     id: "x6+CVCpXnQ",

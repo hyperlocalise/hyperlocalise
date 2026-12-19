@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -49,8 +49,13 @@ import { projectTemplatesPageContentMessages as messages } from "./project-templ
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 
 const RESOURCE_PAGE_SIZE = 100;
+const EMPTY_FORM = createEmptyProjectTemplateForm();
 
-type DialogState = { mode: "create" } | { mode: "edit"; template: ProjectTemplateRecord } | null;
+/** The form values are fixed when the dialog opens, so a refetch never replaces what was typed. */
+type DialogState =
+  | { mode: "create"; initialValues: ProjectTemplateFormValues }
+  | { mode: "edit"; template: ProjectTemplateRecord; initialValues: ProjectTemplateFormValues }
+  | null;
 
 export function ProjectTemplatesPageContent({
   organizationSlug,
@@ -93,7 +98,11 @@ export function ProjectTemplatesPageContent({
         teams: teams.teams
           .filter((team) => !team.isVendor)
           .map((team) => ({ id: team.id, name: team.name })),
-        memories: memories.memories.map((memory) => ({ id: memory.id, name: memory.name })),
+        memories: memories.memories.map((memory) => ({
+          id: memory.id,
+          name: memory.name,
+          canWrite: memory.source === "native" && memory.status === "active",
+        })),
         glossaries: glossaries.glossaries.map((glossary) => ({
           id: glossary.id,
           name: glossary.name,
@@ -156,13 +165,22 @@ export function ProjectTemplatesPageContent({
     onError: (error) => toast.error(error.message),
   });
 
-  const initialValues = useMemo(
-    () =>
-      dialog?.mode === "edit"
-        ? projectTemplateFormFromRecord(dialog.template)
-        : createEmptyProjectTemplateForm(),
-    [dialog],
-  );
+  // Roles for a template saved before roles depend on which memories can take writes, so the
+  // editor opens only once the memories have loaded.
+  const resources = resourcesQuery.data;
+  const openCreate = () => {
+    setDialog({ mode: "create", initialValues: createEmptyProjectTemplateForm() });
+  };
+  const openEdit = (template: ProjectTemplateRecord) => {
+    const writable = new Set(
+      (resources?.memories ?? []).filter((memory) => memory.canWrite).map((memory) => memory.id),
+    );
+    setDialog({
+      mode: "edit",
+      template,
+      initialValues: projectTemplateFormFromRecord(template, (id) => writable.has(id)),
+    });
+  };
   const memoryNames = new Map(
     (resourcesQuery.data?.memories ?? []).map((memory) => [memory.id, memory.name]),
   );
@@ -181,12 +199,18 @@ export function ProjectTemplatesPageContent({
           </TypographyP>
         </div>
         {canManage ? (
-          <Button type="button" className="shrink-0" onClick={() => setDialog({ mode: "create" })}>
+          <Button type="button" className="shrink-0" disabled={!resources} onClick={openCreate}>
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.addButton} />
           </Button>
         ) : null}
       </div>
+
+      {canManage && resourcesQuery.isError ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.resourcesLoadFailed} />
+        </TypographyP>
+      ) : null}
 
       {templatesQuery.isPending ? (
         <div className="flex justify-center py-10">
@@ -245,7 +269,8 @@ export function ProjectTemplatesPageContent({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setDialog({ mode: "edit", template })}
+                    disabled={!resources}
+                    onClick={() => openEdit(template)}
                   >
                     <PencilSimpleIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.edit} />
@@ -269,7 +294,7 @@ export function ProjectTemplatesPageContent({
       <ProjectTemplateDialog
         open={dialog !== null}
         mode={dialog?.mode ?? "create"}
-        initialValues={initialValues}
+        initialValues={dialog?.initialValues ?? EMPTY_FORM}
         teams={resourcesQuery.data?.teams ?? []}
         memories={resourcesQuery.data?.memories ?? []}
         glossaries={resourcesQuery.data?.glossaries ?? []}

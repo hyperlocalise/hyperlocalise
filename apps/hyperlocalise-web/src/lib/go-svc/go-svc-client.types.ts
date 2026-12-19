@@ -439,14 +439,47 @@ export type MemoryEntryReviewSummary = {
   sameAsSource: number;
 };
 
+/**
+ * How a project uses an attached memory. `working` receives drafts and approvals as they happen,
+ * `master` receives approved translations only when they are promoted, `reference` is searched
+ * only.
+ */
+export type MemoryAttachmentRole = "working" | "master" | "reference";
+
+/** How projects made from a template use one of its memories. */
+export type ProjectTemplateMemoryRole = { role: MemoryAttachmentRole; autoPromote: boolean };
+
 export type MemoryProject = {
   projectId: string;
   projectName: string;
   priority: number;
   /** Whether the project writes its approved translations and job drafts into the memory. */
   writable: boolean;
+  role: MemoryAttachmentRole;
+  /** A Master TM promotes approved translations when a task chain finishes. */
+  autoPromote: boolean;
   sourceLocale: string | null;
   targetLocales: string[];
+};
+
+/** One memory attached to a project, as the project's settings list it. */
+export type ProjectMemoryAttachment = {
+  memoryId: string;
+  memoryName: string;
+  source: "native" | "external_tms";
+  status: string;
+  priority: number;
+  writable: boolean;
+  role: MemoryAttachmentRole;
+  autoPromote: boolean;
+  /** On a Master TM, the approved translations it does not hold yet; null otherwise. */
+  pendingPromotionCount: number | null;
+};
+
+export type MemoryPromoteResult = {
+  promoted: number;
+  skipped: number;
+  reason: string | null;
 };
 
 export type MemoryInterchangeAttemptStatus =
@@ -957,6 +990,11 @@ export type ProjectTemplateRecord = {
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */
   memoryIds: string[];
+  /**
+   * Each memory's role in new projects, by memory ID. Empty on templates saved before roles:
+   * the first active native memory is then working and the rest are reference.
+   */
+  memoryRoles: Record<string, ProjectTemplateMemoryRole>;
   /** Highest priority first. */
   glossaryIds: string[];
   /** Copied to new projects; the create-job dialog preselects it. Null for none. */
