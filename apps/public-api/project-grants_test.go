@@ -177,6 +177,33 @@ func TestLimitedOwningTeamWorksOnlyInItsLanguages(t *testing.T) {
 	require.Equal(t, "fr", saved.Locale)
 	_, err = f.store.exportBilingualRows(ctx, translator, f.project, bilingualExportQuery{Locale: "fr"})
 	require.NoError(t, err)
+
+	// HL-1433: their role does not approve, so a bilingual import that would save rows as
+	// approved is refused in French too; needs_review is an edit and goes through.
+	for _, status := range []bilingualImportStatus{"", bilingualImportStatusApproveChanged, bilingualImportStatusApproved} {
+		_, err = f.store.importBilingualRows(ctx, translator, f.project, bilingualImportInput{
+			Locale: "fr",
+			Status: status,
+			Rows:   []editor_export.Row{{Key: "home.title", TargetText: "Bonjour"}},
+		})
+		require.ErrorIs(t, err, errApprovalForbidden, "status %q", status)
+	}
+	french, err := f.store.getStringTranslation(ctx, f.actor, f.project, item.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "Bienvenue", french.Text)
+	require.Equal(t, "draft", french.Status)
+	counts, err := f.store.importBilingualRows(ctx, translator, f.project, bilingualImportInput{
+		Locale: "fr",
+		Status: bilingualImportStatusNeedsReview,
+		Rows:   []editor_export.Row{{Key: "home.title", TargetText: "Bonjour"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, counts.Imported)
+	french, err = f.store.getStringTranslation(ctx, f.actor, f.project, item.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "Bonjour", french.Text)
+	require.Equal(t, "needs_review", french.Status)
+
 	_, err = loadProjectScope(ctx, f.pool, translator, f.project)
 	require.NoError(t, err)
 
@@ -186,6 +213,28 @@ func TestLimitedOwningTeamWorksOnlyInItsLanguages(t *testing.T) {
 	german, err := f.store.getStringTranslation(ctx, translator, f.project, item.ID, "de")
 	require.NoError(t, err)
 	require.Equal(t, "Willkommen", german.Text)
+	// HL-1438: the bilingual routes honor the share too. The German translation is approved, so
+	// a translator's import may not change it, but may leave it as it is.
+	germanRows, err := f.store.exportBilingualRows(ctx, translator, f.project, bilingualExportQuery{Locale: "de"})
+	require.NoError(t, err)
+	require.Len(t, germanRows, 1)
+	_, err = f.store.importBilingualRows(ctx, translator, f.project, bilingualImportInput{
+		Locale: "de",
+		Status: bilingualImportStatusNeedsReview,
+		Rows:   []editor_export.Row{{Key: "home.title", TargetText: "Hallo"}},
+	})
+	require.ErrorIs(t, err, errApprovalForbidden)
+	counts, err = f.store.importBilingualRows(ctx, translator, f.project, bilingualImportInput{
+		Locale: "de",
+		Status: bilingualImportStatusNeedsReview,
+		Rows:   []editor_export.Row{{Key: "home.title", TargetText: "Willkommen"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, counts.Unchanged)
+	german, err = f.store.getStringTranslation(ctx, f.actor, f.project, item.ID, "de")
+	require.NoError(t, err)
+	require.Equal(t, "Willkommen", german.Text)
+	require.Equal(t, "approved", german.Status)
 
 	// Clearing the limit opens every language again.
 	f.exec(t, `DELETE FROM project_access_grants WHERE project_id = $1`, f.project)
