@@ -68,12 +68,65 @@ export type XlsxCellCoord = {
   col: number;
 };
 
+export type XlsxMergeRange = {
+  start: XlsxCellCoord;
+  end: XlsxCellCoord;
+};
+
+/**
+ * Finds the top-left anchor of the merge range covering a cell. Ranges are kept as they are
+ * declared and indexed per column on first lookup, so a merge spanning a whole sheet costs
+ * the same as a small one.
+ */
+export class XlsxMergedCells {
+  private readonly ranges: readonly XlsxMergeRange[];
+  private readonly byColumn = new Map<number, XlsxMergeRange[]>();
+
+  constructor(ranges: readonly XlsxMergeRange[]) {
+    this.ranges = ranges;
+  }
+
+  anchorOf(row: number, column: number): XlsxCellCoord | undefined {
+    if (this.ranges.length === 0) {
+      return undefined;
+    }
+    const ranges = this.columnRanges(column);
+    // Merges in one sheet never overlap, so the ranges covering a column are disjoint in
+    // rows: the candidate is the last range starting at or above `row`.
+    let low = 0;
+    let high = ranges.length - 1;
+    let found: XlsxMergeRange | undefined;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      const range = ranges[middle];
+      if (range.start.row <= row) {
+        found = range;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return found && row <= found.end.row ? found.start : undefined;
+  }
+
+  private columnRanges(column: number): XlsxMergeRange[] {
+    let ranges = this.byColumn.get(column);
+    if (!ranges) {
+      ranges = this.ranges
+        .filter((range) => range.start.col <= column && column <= range.end.col)
+        .toSorted((left, right) => left.start.row - right.start.row);
+      this.byColumn.set(column, ranges);
+    }
+    return ranges;
+  }
+}
+
 export type XlsxSheet = {
   name: string;
   /** Cells by zero-based row, then zero-based column. */
   rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>;
-  /** Merged cell coordinates (`"${row}:${col}"`) mapped to their top-left anchor. */
-  mergedAnchors: ReadonlyMap<string, XlsxCellCoord>;
+  /** Merge ranges, resolved to their top-left anchor on lookup. */
+  mergedCells: XlsxMergedCells;
   /** One past the last row with a value. */
   rowCount: number;
   /** One past the last column with a value, across all rows. */
@@ -193,29 +246,26 @@ function readSheetCells(sheet: XLSX.WorkSheet) {
   return { rows, rowCount, columnCount };
 }
 
-function readSheetMergedAnchors(sheet: XLSX.WorkSheet): Map<string, XlsxCellCoord> {
-  const anchors = new Map<string, XlsxCellCoord>();
+function readSheetMergedCells(sheet: XLSX.WorkSheet): XlsxMergedCells {
   const merges = sheet["!merges"];
-  if (!Array.isArray(merges)) {
-    return anchors;
-  }
-  for (const range of merges) {
-    if (!range?.s || !range?.e) {
-      continue;
-    }
-    const anchor: XlsxCellCoord = { row: range.s.r, col: range.s.c };
-    for (let r = range.s.r; r <= range.e.r; r += 1) {
-      for (let c = range.s.c; c <= range.e.c; c += 1) {
-        anchors.set(`${r}:${c}`, anchor);
+  const ranges: XlsxMergeRange[] = [];
+  if (Array.isArray(merges)) {
+    for (const range of merges) {
+      if (!range?.s || !range?.e || range.e.r < range.s.r || range.e.c < range.s.c) {
+        continue;
       }
+      ranges.push({
+        start: { row: range.s.r, col: range.s.c },
+        end: { row: range.e.r, col: range.e.c },
+      });
     }
   }
-  return anchors;
+  return new XlsxMergedCells(ranges);
 }
 
 function xlsxMetaValue(
   rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>,
-  mergedAnchors: ReadonlyMap<string, XlsxCellCoord>,
+  mergedCells: XlsxMergedCells,
   row: number,
   column: number,
   firstRow: number,
@@ -227,7 +277,7 @@ function xlsxMetaValue(
   if (direct) {
     return direct;
   }
-  const anchor = mergedAnchors.get(`${row}:${column}`);
+  const anchor = mergedCells.anchorOf(row, column);
   if (!anchor || anchor.row < firstRow) {
     return "";
   }
@@ -306,18 +356,18 @@ export async function loadXlsxWorkbook(
       return;
     }
     const { rows, rowCount, columnCount } = readSheetCells(worksheet);
-    const mergedAnchors = readSheetMergedAnchors(worksheet);
+    const mergedCells = readSheetMergedCells(worksheet);
     const columns = resolveXlsxHeaderColumns(headerRow(rows));
     const rowKeys = new Map<number, string>();
     for (let row = 1; row < rowCount; row += 1) {
-      let key = xlsxMetaValue(rows, mergedAnchors, row, columns.key, 1).trim();
+      let key = xlsxMetaValue(rows, mergedCells, row, columns.key, 1).trim();
       if (!key || seenKeys.has(key)) {
         key = uniqueXlsxRowKey(seenKeys, name, row);
       }
       seenKeys.add(key);
       rowKeys.set(row, key);
     }
-    sheets.push({ name, rows, mergedAnchors, rowCount, columnCount, columns, rowKeys });
+    sheets.push({ name, rows, mergedCells, rowCount, columnCount, columns, rowKeys });
   });
   return ok({ sheets, archive: archive.value });
 }
@@ -381,7 +431,7 @@ export function readXlsxEntries(
       }
       let key = scheme ? "" : (sheet.rowKeys.get(row) ?? "");
       if (!key) {
-        key = xlsxMetaValue(sheet.rows, sheet.mergedAnchors, row, keyColumn, firstRow).trim();
+        key = xlsxMetaValue(sheet.rows, sheet.mergedCells, row, keyColumn, firstRow).trim();
         if (!key || seenKeys.has(key)) {
           key = uniqueXlsxRowKey(seenKeys, sheet.name, row);
         }
@@ -392,15 +442,9 @@ export function readXlsxEntries(
         text: xlsxCellValue(sheet, row, column),
         sheet: sheet.name,
         cell: xlsxCellAddress(row, column),
-        comment: xlsxMetaValue(
-          sheet.rows,
-          sheet.mergedAnchors,
-          row,
-          commentColumn,
-          firstRow,
-        ).trim(),
+        comment: xlsxMetaValue(sheet.rows, sheet.mergedCells, row, commentColumn, firstRow).trim(),
         maxLength: parseMaxLength(
-          xlsxMetaValue(sheet.rows, sheet.mergedAnchors, row, maxLengthColumn, firstRow),
+          xlsxMetaValue(sheet.rows, sheet.mergedCells, row, maxLengthColumn, firstRow),
         ),
       });
     }

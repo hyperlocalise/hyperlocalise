@@ -21,7 +21,12 @@ import {
   cellLayoutXlsxFixture,
   multilingualXlsxFixture,
 } from "./xlsx-workbook.fixture";
-import { checkXlsxArchiveSize, loadXlsxWorkbook, readXlsxEntries } from "./xlsx-workbook";
+import {
+  checkXlsxArchiveSize,
+  loadXlsxWorkbook,
+  readXlsxEntries,
+  XlsxMergedCells,
+} from "./xlsx-workbook";
 
 async function load(content: Uint8Array) {
   const workbook = await loadXlsxWorkbook(content);
@@ -165,6 +170,40 @@ describe("readXlsxEntries", () => {
       { key: "promo.title", text: "Deposit now", comment: "Campaign banner copy", maxLength: 40 },
       { key: "promo.body", text: "Get rewards", comment: "Campaign banner copy", maxLength: 40 },
     ]);
+  });
+
+  it("resolves a merge spanning the whole sheet without expanding it cell by cell", async () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["Key", "Comment", "en-US"],
+      ["promo.title", "Shared note", "Deposit now"],
+      ["promo.body", "", "Get rewards"],
+    ]);
+    // Excel's limits: 1,048,576 rows by 16,384 columns. Expanding this range cell by cell
+    // would add about 1.7e10 entries.
+    ws["!merges"] = [{ s: { r: 1, c: 1 }, e: { r: 1_048_575, c: 16_383 } }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Copy");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+
+    const workbook = await load(bytes);
+    const entries = readXlsxEntries(workbook, "en-US", "en-US");
+    expect(entries.map(({ key, comment }) => ({ key, comment }))).toEqual([
+      { key: "promo.title", comment: "Shared note" },
+      { key: "promo.body", comment: "Shared note" },
+    ]);
+  });
+
+  it("finds merge anchors per column and ignores cells outside every range", () => {
+    const merged = new XlsxMergedCells([
+      { start: { row: 5, col: 0 }, end: { row: 9, col: 1 } },
+      { start: { row: 1, col: 1 }, end: { row: 3, col: 1 } },
+    ]);
+    expect(merged.anchorOf(2, 1)).toEqual({ row: 1, col: 1 });
+    expect(merged.anchorOf(4, 1)).toBeUndefined();
+    expect(merged.anchorOf(9, 1)).toEqual({ row: 5, col: 0 });
+    expect(merged.anchorOf(7, 0)).toEqual({ row: 5, col: 0 });
+    expect(merged.anchorOf(2, 0)).toBeUndefined();
+    expect(merged.anchorOf(7, 2)).toBeUndefined();
   });
 
   it("rejects content that is not a workbook", async () => {
