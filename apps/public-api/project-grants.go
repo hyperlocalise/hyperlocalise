@@ -20,6 +20,11 @@ import (
 // languages. Every other project route still needs full access: being an admin or localization
 // manager, or being in the team that owns the project.
 //
+// A project can limit its owning team to some languages (projects.owning_team_locales). A member
+// of that team then reads, translates and approves, with their workspace role, only in those
+// languages plus what their grants add, as if the team held a manager grant for them. They still
+// reach the project's other routes, which change the project as a whole.
+//
 // Keep in step with apps/go-svc/project-access.go and
 // apps/hyperlocalise-web/src/lib/projects/access/project-grant-policy.ts.
 
@@ -202,21 +207,62 @@ func (scope projectScope) requireLocales(action projectGrantAction, locales []st
 	return nil
 }
 
+// owningTeamColumns selects, for a project aliased p, whether the person is an admin or
+// localization manager of the workspace, whether they are in the team that owns the project, and
+// the languages the project limits that team to. It expects $1 organization and $2 user.
+func owningTeamColumns(actor principal) string {
+	return `(` + workspaceOperatorPredicate(actor) + `), ` + projectTeamMemberPredicate + `, p.owning_team_locales`
+}
+
+// owningTeamAccess is what owningTeamColumns selects.
+type owningTeamAccess struct {
+	operator    bool
+	inTeam      bool
+	teamLocales []string
+}
+
+func (a *owningTeamAccess) scanTargets() []any {
+	return []any{&a.operator, &a.inTeam, &a.teamLocales}
+}
+
+// languageLimited reports whether the person reaches the project through an owning team that the
+// project limits to some languages, and through nothing wider.
+func (a owningTeamAccess) languageLimited() bool {
+	return !a.operator && a.inTeam && len(a.teamLocales) > 0
+}
+
+// full reports whether the person reaches every language of the project.
+func (a owningTeamAccess) full() bool {
+	return a.operator || (a.inTeam && len(a.teamLocales) == 0)
+}
+
+// teamEntry is the owning team's language limit as a grant: what the workspace role allows, in
+// the team's languages.
+func (a owningTeamAccess) teamEntry() projectGrantEntry {
+	return projectGrantEntry{Role: "manager", Locales: a.teamLocales}
+}
+
 // loadSharedProjectScope loads a project the person reaches in full or through a grant. Through
-// a grant only, the scope's Grant says what they may do; it is nil for full access. A grant that
-// lets them read nothing, as for a vendor, is no access at all.
+// a grant only, or through an owning team limited to some languages, the scope's Grant says what
+// they may do; it is nil for full access. A grant that lets them read nothing, as for a vendor,
+// is no access at all.
 func loadSharedProjectScope(ctx context.Context, db queryRower, actor principal, projectID string) (projectScope, error) {
 	var scope projectScope
 	var targetLocales, grants []byte
-	var full bool
+	var access owningTeamAccess
+	targets := []any{
+		&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview,
+		&scope.SourceTextEditable,
+	}
+	targets = append(targets, access.scanTargets()...)
+	targets = append(targets, &grants)
 	err := db.QueryRow(ctx, `SELECT p.id, p.source, p.source_locale, p.target_locales,
 			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable,
-			(`+accessibleProjectPredicate(actor)+`), `+projectGrantsJSON+`
+			`+owningTeamColumns(actor)+`, `+projectGrantsJSON+`
 		FROM projects p
 		WHERE `+readableProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID,
-	).Scan(&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview,
-		&scope.SourceTextEditable, &full, &grants)
+	).Scan(targets...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return projectScope{}, errProjectNotFound
 	}
@@ -229,12 +275,15 @@ func loadSharedProjectScope(ctx context.Context, db queryRower, actor principal,
 	if scope.TargetLocales == nil {
 		scope.TargetLocales = []string{}
 	}
-	if full {
+	if access.full() {
 		return scope, nil
 	}
 	var entries []projectGrantEntry
 	if err := json.Unmarshal(grants, &entries); err != nil {
 		return projectScope{}, fmt.Errorf("decode project grants: %w", err)
+	}
+	if access.languageLimited() {
+		entries = append(entries, access.teamEntry())
 	}
 	scope.Grant = buildProjectGrantScope(actor.Role, entries)
 	if !scope.Grant.allowsAny(projectGrantRead) {

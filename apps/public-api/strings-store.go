@@ -151,6 +151,10 @@ type projectScope struct {
 	// Grant is what the person may do when they reach the project only through project access
 	// grants (project-grants.go), or nil when they reach it in full.
 	Grant *projectGrantScope
+	// LanguageLimit is set by loadProjectScope when the person reaches the project through an
+	// owning team limited to some languages: they manage the project as a whole, but read, translate
+	// and approve only in those languages. It is nil when no limit applies.
+	LanguageLimit *projectGrantScope
 }
 
 type queryRower interface {
@@ -160,12 +164,19 @@ type queryRower interface {
 func loadProjectScope(ctx context.Context, db queryRower, actor principal, projectID string) (projectScope, error) {
 	var scope projectScope
 	var targetLocales []byte
+	var access owningTeamAccess
+	targets := []any{
+		&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview,
+		&scope.SourceTextEditable,
+	}
+	targets = append(targets, access.scanTargets()...)
 	err := db.QueryRow(ctx, `SELECT p.id, p.source, p.source_locale, p.target_locales,
-			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable
+			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable,
+			`+owningTeamColumns(actor)+`
 		FROM projects p
 		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID,
-	).Scan(&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview, &scope.SourceTextEditable)
+	).Scan(targets...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return projectScope{}, errProjectNotFound
 	}
@@ -178,7 +189,19 @@ func loadProjectScope(ctx context.Context, db queryRower, actor principal, proje
 	if scope.TargetLocales == nil {
 		scope.TargetLocales = []string{}
 	}
+	if access.languageLimited() {
+		scope.LanguageLimit = buildProjectGrantScope(actor.Role, []projectGrantEntry{access.teamEntry()})
+	}
 	return scope, nil
+}
+
+// requireLanguage fails unless the person may do action in locale on a project loaded by
+// loadProjectScope, whose owning team may be limited to some languages.
+func (scope projectScope) requireLanguage(action projectGrantAction, locale string) error {
+	if scope.LanguageLimit != nil && !scope.LanguageLimit.allowsLocale(action, locale) {
+		return errLocaleForbidden
+	}
+	return nil
 }
 
 func (scope projectScope) requireNative() error {

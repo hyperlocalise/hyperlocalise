@@ -586,11 +586,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // public-api treats anyone in the owning team as having the whole project
-  // (accessibleProjectPredicate in apps/public-api/store.go, used as `full` by
-  // loadSharedProjectScope in apps/public-api/project-grants.go) and never reads
-  // projects.owning_team_locales, so German is not refused. Enable when public-api applies it.
-  it.skip(
+  it(
     "keeps a limited owning team to its languages through the public API",
     async () => {
       const page = getE2ePage();

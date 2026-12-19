@@ -157,6 +157,9 @@ func (s *postgresStore) exportBilingualRows(ctx context.Context, actor principal
 	if !slices.Contains(scope.TargetLocales, query.Locale) {
 		return nil, errLocaleNotInProject
 	}
+	if err := scope.requireLanguage(projectGrantRead, query.Locale); err != nil {
+		return nil, err
+	}
 	where := newSQLFilter("k.organization_id = $1 AND k.project_id = $2", actor.OrganizationID, scope.ID)
 	where.args = append(where.args, query.Locale)
 	where.add("k.branch_name = ?", bilingualBranchName(query.Branch))
@@ -215,6 +218,9 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		if !slices.Contains(scope.TargetLocales, input.Locale) {
 			return errLocaleNotInProject
+		}
+		if err := scope.requireLanguage(projectGrantEdit, input.Locale); err != nil {
+			return err
 		}
 		branch := bilingualBranchName(input.Branch)
 		if err := rejectProtectedBranch(ctx, tx, scope, branch); err != nil {
