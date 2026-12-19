@@ -12,11 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-
+import { QaExportMenu } from "@/components/qa/qa-export-menu";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
   QA_OVERVIEW_MAX_CHART_ROWS,
@@ -31,6 +29,7 @@ import { mqmDimensionLabel } from "@/components/qa/qa-mqm-error-form";
 import { qaMqmMessages as mqmMessages } from "@/components/qa/qa-mqm.messages";
 import { mqmDimensions } from "@/lib/qa/mqm";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
+import type { QaExportFormat } from "@/lib/qa/qa-scorecard";
 
 import { qaProjectMessages as messages } from "../qa-project.messages";
 import { qaTrendReports } from "./qa-project-trend";
@@ -57,7 +56,7 @@ export function QaProjectOverview({
   onSelectLocale: (locale: string) => void;
   onSelectCheck: (checkType: string) => void;
   onSelectRun: (runId: string) => void;
-  onExportScorecard?: () => void;
+  onExportScorecard?: (format: QaExportFormat) => void;
   isExportingScorecard?: boolean;
 }) {
   const intl = useIntl();
@@ -128,18 +127,12 @@ export function QaProjectOverview({
             </span>
           ) : null}
           {onExportScorecard ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              disabled={isExportingScorecard}
-              onClick={onExportScorecard}
-            >
-              <DownloadSimpleIcon data-icon="inline-start" />
-              {intl.formatMessage(
-                isExportingScorecard ? messages.exportingScorecard : messages.exportScorecard,
-              )}
-            </Button>
+            <QaExportMenu
+              label={intl.formatMessage(messages.exportScorecard)}
+              exportingLabel={intl.formatMessage(messages.exportingScorecard)}
+              isExporting={isExportingScorecard}
+              onExport={onExportScorecard}
+            />
           ) : null}
         </>
       }

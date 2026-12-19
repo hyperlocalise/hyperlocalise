@@ -15,8 +15,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
+import { toast } from "sonner";
+import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
@@ -28,7 +30,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { createWorkspaceQaReportClient } from "@/lib/qa/qa-report-client";
+import { createWorkspaceQaReportClient, type WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
+import {
+  buildWorkspaceQaCsv,
+  buildWorkspaceQaXlsx,
+  QA_EXPORT_CSV_CONTENT_TYPE,
+  QA_EXPORT_XLSX_CONTENT_TYPE,
+  QA_SCORECARD_MAX_FINDINGS,
+  workspaceQaFilename,
+  type QaExportFormat,
+} from "@/lib/qa/qa-scorecard";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
@@ -39,6 +50,8 @@ import {
 import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
 import { QaWorkspaceOverview } from "./qa-workspace-overview";
 import { summarizeWorkspaceQa } from "./qa-workspace-summary";
+
+const EXPORT_PAGE_SIZE = 100;
 
 export function QaWorkspacePageContent({
   organizationSlug,
@@ -123,6 +136,36 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     },
   });
   const findings = findingsQuery.data?.pages.flatMap((page) => page.findings) ?? [];
+  const exportFindings = useMutation({
+    mutationFn: async (format: QaExportFormat) => {
+      const all: WorkspaceQaFinding[] = [];
+      let total = 0;
+      do {
+        const page = await api.listFindings({
+          param: { organizationSlug },
+          query: { status: "all", limit: String(EXPORT_PAGE_SIZE), offset: String(all.length) },
+        });
+        total = page.total;
+        all.push(...page.findings);
+        if (page.findings.length === 0) break;
+      } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
+      const exportedAt = new Date().toISOString();
+      const input = {
+        organizationSlug,
+        reports,
+        findings: all.slice(0, QA_SCORECARD_MAX_FINDINGS),
+        truncated: total > QA_SCORECARD_MAX_FINDINGS,
+        exportedAt,
+      };
+      const blob =
+        format === "xlsx"
+          ? new Blob([await buildWorkspaceQaXlsx(input)], { type: QA_EXPORT_XLSX_CONTENT_TYPE })
+          : new Blob([buildWorkspaceQaCsv(input)], { type: QA_EXPORT_CSV_CONTENT_TYPE });
+      triggerQaExportDownload(blob, workspaceQaFilename({ organizationSlug, exportedAt, format }));
+    },
+    onError: () => toast.error(intl.formatMessage(messages.findingsExportFailed)),
+  });
+  const hasCompletedScan = reports.some((row) => Boolean(row.lastSuccessfulAt));
   const locales = [
     ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
   ].sort();
@@ -147,6 +190,12 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           onSelectProject={(value) => showFindingsFor({ projectId: value })}
           onSelectLocale={(value) => showFindingsFor({ locale: value })}
           onSelectCheck={(value) => showFindingsFor({ checkType: value })}
+          onExport={
+            !reportsQuery.isPending && hasCompletedScan
+              ? (format) => exportFindings.mutate(format)
+              : undefined
+          }
+          isExporting={exportFindings.isPending}
         />
       ) : null}
       {failedReports.length ? (

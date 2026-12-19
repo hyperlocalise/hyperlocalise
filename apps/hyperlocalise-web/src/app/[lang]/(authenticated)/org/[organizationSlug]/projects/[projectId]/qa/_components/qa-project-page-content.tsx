@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
@@ -35,8 +36,12 @@ import {
 } from "@/lib/qa/qa-report-client";
 import {
   buildQaScorecardCsv,
+  buildQaScorecardXlsx,
+  QA_EXPORT_CSV_CONTENT_TYPE,
+  QA_EXPORT_XLSX_CONTENT_TYPE,
   QA_SCORECARD_MAX_FINDINGS,
   qaScorecardFilename,
+  type QaExportFormat,
 } from "@/lib/qa/qa-scorecard";
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
 import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
@@ -157,7 +162,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   });
   const findings = detail.data?.pages.flatMap((page) => page.findings) ?? [];
   const exportScorecard = useMutation({
-    mutationFn: async (target: ProjectQaReport) => {
+    mutationFn: async ({ target, format }: { target: ProjectQaReport; format: QaExportFormat }) => {
       const all: ProjectQaFinding[] = [];
       let total = 0;
       do {
@@ -175,19 +180,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         findings: all.slice(0, QA_SCORECARD_MAX_FINDINGS),
         truncated: total > QA_SCORECARD_MAX_FINDINGS,
       };
-      const blob = new Blob([buildQaScorecardCsv(input)], { type: "text/csv;charset=utf-8" });
-      const objectUrl = URL.createObjectURL(blob);
-      try {
-        const anchor = document.createElement("a");
-        anchor.href = objectUrl;
-        anchor.download = qaScorecardFilename(input);
-        anchor.rel = "noopener";
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
+      const blob =
+        format === "xlsx"
+          ? new Blob([await buildQaScorecardXlsx(input)], { type: QA_EXPORT_XLSX_CONTENT_TYPE })
+          : new Blob([buildQaScorecardCsv(input)], { type: QA_EXPORT_CSV_CONTENT_TYPE });
+      triggerQaExportDownload(blob, qaScorecardFilename({ ...input, format }));
     },
     onError: () => toast.error(intl.formatMessage(messages.scorecardExportFailed)),
   });
@@ -339,7 +336,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           onSelectLocale={(value) => pageStore.showFindingsFor({ locale: value })}
           onSelectCheck={(value) => pageStore.showFindingsFor({ checkType: value })}
           onSelectRun={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
-          onExportScorecard={() => exportScorecard.mutate(report)}
+          onExportScorecard={(format) => exportScorecard.mutate({ target: report, format })}
           isExportingScorecard={exportScorecard.isPending}
         />
       ) : null}
