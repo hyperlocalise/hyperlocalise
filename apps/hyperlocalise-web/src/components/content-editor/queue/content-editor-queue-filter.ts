@@ -47,7 +47,17 @@ export const contentEditorQueueFilterValues: ContentEditorQueueFilter[] = [
 
 export const contentEditorQueueSortValues: ContentEditorQueueSort[] = [
   "file_order",
+  "file_order_desc",
   "untranslated_first",
+  "key_asc",
+  "key_desc",
+  "source_length_asc",
+  "source_length_desc",
+  "updated_desc",
+  "updated_asc",
+  "created_desc",
+  "created_asc",
+  "qa_issues_desc",
 ];
 
 export function isServerQueueFilter(
@@ -104,7 +114,11 @@ export function isQueueSortSupportedForProvider(
     return true;
   }
 
-  return providerKind == null || providerKind === "native" || providerKind === "crowdin";
+  if (sort === "untranslated_first") {
+    return providerKind == null || providerKind === "native" || providerKind === "crowdin";
+  }
+
+  return providerKind == null || providerKind === "native";
 }
 
 export function resolveAvailableCatQueueFilters(

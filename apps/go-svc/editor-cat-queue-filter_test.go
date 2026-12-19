@@ -445,3 +445,67 @@ func TestEditorCatAdvancedFilterTagsAndJob(t *testing.T) {
 	require.False(t, editorCatWholeFileMatchesAdvanced(editorCatWholeFileSubject{}, &editorCatAdvancedFilter{IncludeLabelIDs: []string{"a"}}))
 	require.False(t, editorCatWholeFileMatchesAdvanced(editorCatWholeFileSubject{}, &editorCatAdvancedFilter{ExcludeLabelIDs: []string{"a"}}))
 }
+
+func TestEditorCatQueueSortOptions(t *testing.T) {
+	allSorts := []string{
+		"file_order",
+		"file_order_desc",
+		"untranslated_first",
+		"key_asc",
+		"key_desc",
+		"source_length_asc",
+		"source_length_desc",
+		"updated_desc",
+		"updated_asc",
+		"created_desc",
+		"created_asc",
+		"qa_issues_desc",
+	}
+	for _, sort := range allSorts {
+		query, err := parseEditorCatQueueQuery(url.Values{
+			"sourcePath":   {"lang/en.json"},
+			"targetLocale": {"de-DE"},
+			"queueSort":    {sort},
+		})
+		require.NoError(t, err, sort)
+		require.Equal(t, sort, query.queueSort)
+	}
+
+	_, err := parseEditorCatQueueQuery(url.Values{
+		"sourcePath":   {"lang/en.json"},
+		"targetLocale": {"de-DE"},
+		"queueSort":    {"unknown_sort"},
+	})
+	require.Error(t, err)
+
+	checkOrder := func(sort string, includeSourcePath bool, wantContains []string, wantLocaleBound bool) {
+		t.Helper()
+		args := []any{"org_1", "proj_1"}
+		sql := editorCatQueueOrderSQL(sort, includeSourcePath, "de-DE", &args)
+		for _, fragment := range wantContains {
+			require.Contains(t, sql, fragment, "sort=%s includeSourcePath=%v", sort, includeSourcePath)
+		}
+		if wantLocaleBound {
+			require.Equal(t, []any{"org_1", "proj_1", "de-DE"}, args, "sort=%s", sort)
+			require.Contains(t, sql, "$3", "sort=%s", sort)
+		} else {
+			require.Equal(t, []any{"org_1", "proj_1"}, args, "sort=%s", sort)
+			require.NotContains(t, sql, "$3", "sort=%s", sort)
+		}
+	}
+
+	checkOrder("file_order", false, []string{"k.position, k.key, k.id"}, false)
+	checkOrder("file_order", true, []string{"f.source_path, k.position, k.key, k.id"}, false)
+	checkOrder("file_order_desc", false, []string{"k.position desc nulls first, k.key desc, k.id desc"}, false)
+	checkOrder("file_order_desc", true, []string{"f.source_path desc, k.position desc nulls first, k.key desc, k.id desc"}, false)
+	checkOrder("untranslated_first", false, []string{"when not exists", "t.target_locale=$3", "k.position, k.key, k.id"}, true)
+	checkOrder("key_asc", false, []string{"lower(k.key) asc, k.key asc, k.id asc"}, false)
+	checkOrder("key_desc", false, []string{"lower(k.key) desc, k.key desc, k.id desc"}, false)
+	checkOrder("source_length_asc", false, []string{"char_length(k.source_text) asc, k.position, k.key, k.id"}, false)
+	checkOrder("source_length_desc", true, []string{"char_length(k.source_text) desc, f.source_path, k.position, k.key, k.id"}, false)
+	checkOrder("updated_desc", false, []string{"greatest(k.updated_at", "t.target_locale=$3", "desc, k.position, k.key, k.id"}, true)
+	checkOrder("updated_asc", false, []string{"greatest(k.updated_at", "t.target_locale=$3", "asc, k.position, k.key, k.id"}, true)
+	checkOrder("created_desc", false, []string{"k.created_at desc, k.position, k.key, k.id"}, false)
+	checkOrder("created_asc", false, []string{"k.created_at asc, k.position, k.key, k.id"}, false)
+	checkOrder("qa_issues_desc", false, []string{"select count(*) from translation_qa_findings q", "q.target_locale=$3", "desc, k.position, k.key, k.id"}, true)
+}

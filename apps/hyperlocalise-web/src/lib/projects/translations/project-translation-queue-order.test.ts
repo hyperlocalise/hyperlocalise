@@ -58,4 +58,55 @@ describe("translationKeysQueueOrderBy", () => {
       }),
     ).toHaveLength(5);
   });
+
+  it("supports reverse file order, key, length, date, and QA count sorts", () => {
+    expect(
+      translationKeysQueueOrderBy({
+        organizationId: "org_1",
+        projectId: "proj_1",
+        queueSort: "file_order_desc",
+        targetLocale: "fr",
+      }),
+    ).toHaveLength(3);
+
+    expect(
+      translationKeysQueueOrderBy({
+        organizationId: "org_1",
+        projectId: "proj_1",
+        queueSort: "file_order_desc",
+        targetLocale: "fr",
+        includeSourcePath: true,
+      }),
+    ).toHaveLength(4);
+
+    for (const sort of ["key_asc", "key_desc"] as const) {
+      expect(
+        translationKeysQueueOrderBy({
+          organizationId: "org_1",
+          projectId: "proj_1",
+          queueSort: sort,
+          targetLocale: "fr",
+        }),
+      ).toHaveLength(3);
+    }
+
+    for (const sort of [
+      "source_length_asc",
+      "source_length_desc",
+      "updated_desc",
+      "updated_asc",
+      "created_desc",
+      "created_asc",
+      "qa_issues_desc",
+    ] as const) {
+      expect(
+        translationKeysQueueOrderBy({
+          organizationId: "org_1",
+          projectId: "proj_1",
+          queueSort: sort,
+          targetLocale: "fr",
+        }),
+      ).toHaveLength(4);
+    }
+  });
 });

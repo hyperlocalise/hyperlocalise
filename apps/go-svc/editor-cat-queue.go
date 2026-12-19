@@ -169,7 +169,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 	if queueSort == "" {
 		queueSort = "file_order"
 	}
-	if queueSort != "file_order" && queueSort != "untranslated_first" {
+	if !isValidEditorCatQueueSort(queueSort) {
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
 	queueFilterQualifier := parseEditorCatQueueFilterQualifier(values.Get("queueFilterQualifier"))
@@ -720,6 +720,79 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	return editorCatQueueScope{join: join, where: where, args: countArgs, scopeWhere: scopeWhere, scopeArgs: scopeArgs}
 }
 
+func isValidEditorCatQueueSort(sort string) bool {
+	switch sort {
+	case "file_order",
+		"file_order_desc",
+		"untranslated_first",
+		"key_asc",
+		"key_desc",
+		"source_length_asc",
+		"source_length_desc",
+		"updated_desc",
+		"updated_asc",
+		"created_desc",
+		"created_asc",
+		"qa_issues_desc":
+		return true
+	default:
+		return false
+	}
+}
+
+// editorCatQueueOrderSQL returns the ORDER BY clause for listKeys, appending targetLocale to args
+// only when the sort expression references it (pgx rejects unused arguments).
+func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLocale string, args *[]any) string {
+	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
+	fileOrder := `k.position, k.key, k.id`
+	reverseFileOrder := `k.position desc nulls first, k.key desc, k.id desc`
+	if includeSourcePath {
+		fileOrder = `f.source_path, ` + fileOrder
+		reverseFileOrder = `f.source_path desc, ` + reverseFileOrder
+	}
+	bindLocale := func() string {
+		*args = append(*args, targetLocale)
+		return strconv.Itoa(len(*args))
+	}
+	switch queueSort {
+	case "file_order_desc":
+		return reverseFileOrder
+	case "untranslated_first":
+		localeN := bindLocale()
+		rank := `case
+            when not exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '') then 0
+            when exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '' and t.status != 'approved') then 1
+            else 2 end`
+		return rank + `, ` + fileOrder
+	case "key_asc":
+		return `lower(k.key) asc, k.key asc, k.id asc`
+	case "key_desc":
+		return `lower(k.key) desc, k.key desc, k.id desc`
+	case "source_length_asc":
+		return `char_length(k.source_text) asc, ` + fileOrder
+	case "source_length_desc":
+		return `char_length(k.source_text) desc, ` + fileOrder
+	case "updated_desc":
+		localeN := bindLocale()
+		updatedAt := `greatest(k.updated_at, coalesce((select t.updated_at from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + `), k.updated_at))`
+		return updatedAt + ` desc, ` + fileOrder
+	case "updated_asc":
+		localeN := bindLocale()
+		updatedAt := `greatest(k.updated_at, coalesce((select t.updated_at from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + `), k.updated_at))`
+		return updatedAt + ` asc, ` + fileOrder
+	case "created_desc":
+		return `k.created_at desc, ` + fileOrder
+	case "created_asc":
+		return `k.created_at asc, ` + fileOrder
+	case "qa_issues_desc":
+		localeN := bindLocale()
+		qaCount := `(select count(*) from translation_qa_findings q where q.translation_key_id=k.id and q.organization_id=$1 and q.project_id=$2 and q.target_locale=$` + localeN + ` and q.status='open' and q.run_id=(select r.id from translation_qa_runs r where r.organization_id=$1 and r.project_id=$2 and r.status='succeeded' and not (r.summary ? 'scope') order by r.completed_at desc nulls last, r.created_at desc limit 1))`
+		return qaCount + ` desc, ` + fileOrder
+	default:
+		return fileOrder
+	}
+}
+
 func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
 	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
 	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
@@ -733,23 +806,8 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err != nil {
 		return nil, 0, err
 	}
-	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
-	order := `k.position, k.key, k.id`
-	if includeSourcePath {
-		order = `f.source_path, k.position, k.key, k.id`
-	}
 	listArgs := append([]any(nil), countArgs...)
-	if query.queueSort == "untranslated_first" {
-		if !editorCatQueueNeedsLocale(query) {
-			listArgs = append(listArgs, query.targetLocale)
-		}
-		localeN := strconv.Itoa(len(listArgs))
-		rank := `case
-            when not exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '') then 0
-            when exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '' and t.status != 'approved') then 1
-            else 2 end`
-		order = rank + `, ` + order
-	}
+	order := editorCatQueueOrderSQL(query.queueSort, includeSourcePath, query.targetLocale, &listArgs)
 	lockLocaleN := ""
 	if query.grouped {
 		listArgs = append(listArgs, query.targetLocale)
@@ -773,7 +831,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         where ` + where + `
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN
-	if includeSourcePath && query.queueSort != "untranslated_first" {
+	if includeSourcePath && query.queueSort == "file_order" {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
 		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.

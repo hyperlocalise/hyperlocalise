@@ -282,7 +282,7 @@ export function ContentEditorQueueToolbar({
                 <InputGroup className="h-8 rounded-lg">
                   <InputGroupAddon
                     align="inline-start"
-                    className="max-w-[60%] gap-1 overflow-x-auto py-0 ps-2.5"
+                    className="max-w-[60%] gap-1 overflow-x-auto py-0 ps-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" />
                     {tagSearch.chips}
@@ -292,13 +292,18 @@ export function ContentEditorQueueToolbar({
                     onChange={(event) => tagSearch.onInputChange(event.target.value)}
                     onKeyDown={tagSearch.onInputKeyDown}
                     {...tagSearch.inputProps}
+                    inputMode="search"
+                    enterKeyHint="search"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder={
                       tagSearch.hasTags
                         ? undefined
                         : intl.formatMessage(contentEditorTagSearchMessages.searchPlaceholder)
                     }
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    className="h-8 pe-9 font-mono text-xs"
+                    className="h-8 pe-9 font-mono text-xs [@media(pointer:coarse)]:text-base"
                     data-content-editor-string-search="true"
                   />
                 </InputGroup>
@@ -307,12 +312,18 @@ export function ContentEditorQueueToolbar({
                   <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={search}
+                    maxLength={256}
+                    inputMode="search"
+                    enterKeyHint="search"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     onChange={(event) => onSearchChange(event.target.value)}
                     placeholder={intl.formatMessage(
                       contentEditorQueuePanelMessages.searchPlaceholder,
                     )}
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    className="h-8 pl-9 font-mono text-xs"
+                    className="h-8 pl-9 font-mono text-xs [@media(pointer:coarse)]:text-base"
                     data-content-editor-string-search="true"
                   />
                 </>
@@ -338,22 +349,20 @@ export function ContentEditorQueueToolbar({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className={cn(
-                        "h-8 shrink-0 gap-1.5 font-normal",
-                        hasActiveFilter && "border-success-border",
-                      )}
+                      data-active={hasActiveFilter || undefined}
+                      className="h-8 shrink-0 touch-manipulation gap-1.5 font-normal select-none"
                       aria-label={intl.formatMessage(
                         contentEditorQueuePanelMessages.filterQueueAria,
                       )}
                     />
                   }
                 >
-                  <FunnelIcon className="size-3.5" />
-                  <span className="max-[360px]:sr-only text-xs">
+                  <FunnelIcon className="size-3.5 shrink-0" />
+                  <span className="max-[360px]:sr-only max-w-44 truncate text-xs tabular-nums">
                     <FormattedMessage {...filterButtonMessage} values={filterButtonValues} />
                   </span>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]">
                   <ContentEditorQueueFilterMenu
                     queueFilter={queueFilter}
                     queueSort={queueSort}
@@ -407,7 +416,10 @@ export function ContentEditorQueueToolbar({
             type="button"
             variant="outline"
             size="sm"
-            className={cn("h-8 gap-1.5 font-normal", isSelecting && "border-foreground bg-muted")}
+            className={cn(
+              "h-8 touch-manipulation gap-1.5 font-normal select-none",
+              isSelecting && "border-foreground bg-muted",
+            )}
             aria-pressed={isSelecting}
             onClick={() => onSelectionModeChange?.(!isSelecting)}
           >

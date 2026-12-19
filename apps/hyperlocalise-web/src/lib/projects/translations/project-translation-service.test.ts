@@ -31,6 +31,7 @@ vi.mock("drizzle-orm", () => ({
   and: vi.fn((...conditions: unknown[]) => ["and", conditions]),
   asc: vi.fn((field: unknown) => ["asc", field]),
   count: vi.fn(() => ({ count: "count" })),
+  desc: vi.fn((field: unknown) => ["desc", field]),
   eq: vi.fn((field: string, value: unknown) => ["eq", field, value]),
   ilike: vi.fn((field: string, value: unknown) => ["ilike", field, value]),
   inArray: vi.fn((field: string, values: unknown[]) => ["inArray", field, values]),

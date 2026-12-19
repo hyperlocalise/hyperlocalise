@@ -211,7 +211,7 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full left-0 z-50 mt-1 w-full min-w-48 rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-floating">
+      <div className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full min-w-48 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-floating">
         {suggestions.length > 0 ? (
           <ul id={listboxId} role="listbox" aria-label={intl.formatMessage(messages.suggestions)}>
             {suggestions.map((tag, index) => (
@@ -221,7 +221,7 @@ export function useContentEditorTagSearch({
                 role="option"
                 aria-selected={index === highlight}
                 className={cn(
-                  "flex cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1.5 font-mono",
+                  "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono transition-colors duration-75 select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
                   index === highlight && "bg-accent text-accent-foreground",
                 )}
                 onMouseDown={(event) => {
@@ -231,13 +231,15 @@ export function useContentEditorTagSearch({
                 }}
                 onMouseEnter={() => setHighlight(index)}
               >
-                <TagIcon className="size-3.5 text-muted-foreground" />
-                {tag}
+                <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate" title={tag}>
+                  {tag}
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="px-2 py-1.5 text-muted-foreground">
+          <p className="px-2 py-1.5 break-words text-muted-foreground">
             {pending && isValidLabelId(pending)
               ? intl.formatMessage(messages.noMatch, { tag: pending })
               : intl.formatMessage(messages.typeTag)}
@@ -257,13 +259,15 @@ export function useContentEditorTagSearch({
               key={tag}
               data-slot="tag-pill"
               // The visual workflow editor's pill look, so tokens in fields read alike.
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary"
+              className="inline-flex h-5 max-w-40 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary select-none"
             >
-              <TagIcon className="size-3 opacity-70" />
-              {tag}
+              <TagIcon className="size-3 shrink-0 opacity-70" />
+              <span className="min-w-0 truncate" title={tag}>
+                {tag}
+              </span>
               <button
                 type="button"
-                className="rounded-sm opacity-70 hover:opacity-100"
+                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-100 ease-out focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 onClick={() => onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, tag))}
               >

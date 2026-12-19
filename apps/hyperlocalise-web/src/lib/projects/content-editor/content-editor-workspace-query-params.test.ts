@@ -31,9 +31,19 @@ describe("parseCatWorkspaceQueueFilterParam", () => {
 });
 
 describe("parseCatWorkspaceQueueSortParam", () => {
-  it("accepts untranslated first and rejects unknown values", () => {
+  it("accepts all supported sort options and rejects unknown values", () => {
     expect(parseCatWorkspaceQueueSortParam("untranslated_first")).toBe("untranslated_first");
     expect(parseCatWorkspaceQueueSortParam("file_order")).toBe("file_order");
+    expect(parseCatWorkspaceQueueSortParam("file_order_desc")).toBe("file_order_desc");
+    expect(parseCatWorkspaceQueueSortParam("key_asc")).toBe("key_asc");
+    expect(parseCatWorkspaceQueueSortParam("key_desc")).toBe("key_desc");
+    expect(parseCatWorkspaceQueueSortParam("source_length_asc")).toBe("source_length_asc");
+    expect(parseCatWorkspaceQueueSortParam("source_length_desc")).toBe("source_length_desc");
+    expect(parseCatWorkspaceQueueSortParam("updated_desc")).toBe("updated_desc");
+    expect(parseCatWorkspaceQueueSortParam("updated_asc")).toBe("updated_asc");
+    expect(parseCatWorkspaceQueueSortParam("created_desc")).toBe("created_desc");
+    expect(parseCatWorkspaceQueueSortParam("created_asc")).toBe("created_asc");
+    expect(parseCatWorkspaceQueueSortParam("qa_issues_desc")).toBe("qa_issues_desc");
     expect(parseCatWorkspaceQueueSortParam("alpha")).toBeUndefined();
     expect(parseCatWorkspaceQueueSortParam(undefined)).toBeUndefined();
   });

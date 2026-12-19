@@ -47,6 +47,7 @@ import {
   compactAdvancedQueueFilter,
   contentEditorAdvancedQueueFilterLabelLimit,
   hasInvalidAdvancedQueueFilterDateRange,
+  isCatQueueFilterEmpty,
   nextAdvancedQueueFilterLabelIds,
   type ContentEditorAdvancedQueueFilter,
   type ContentEditorCatLabel,
@@ -97,6 +98,7 @@ function DateRangeFields({
   toId,
   from,
   to,
+  invalid = false,
   fromLabel,
   toLabel,
   onFromChange,
@@ -106,22 +108,24 @@ function DateRangeFields({
   toId: string;
   from?: string;
   to?: string;
+  invalid?: boolean;
   fromLabel: string;
   toLabel: string;
   onFromChange: (value: string | undefined) => void;
   onToChange: (value: string | undefined) => void;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
       <Input
         id={fromId}
         type="date"
         value={from ?? ""}
         aria-label={fromLabel}
+        aria-invalid={invalid || undefined}
         onChange={(event) => onFromChange(event.target.value || undefined)}
-        className="h-8 min-w-0 flex-1"
+        className="h-8 w-full min-w-0 tabular-nums sm:flex-1 [@media(pointer:coarse)]:text-base"
       />
-      <span className="text-muted-foreground" aria-hidden>
+      <span className="hidden shrink-0 text-muted-foreground sm:inline" aria-hidden>
         –
       </span>
       <Input
@@ -129,8 +133,9 @@ function DateRangeFields({
         type="date"
         value={to ?? ""}
         aria-label={toLabel}
+        aria-invalid={invalid || undefined}
         onChange={(event) => onToChange(event.target.value || undefined)}
-        className="h-8 min-w-0 flex-1"
+        className="h-8 w-full min-w-0 tabular-nums sm:flex-1 [@media(pointer:coarse)]:text-base"
       />
     </div>
   );
@@ -138,11 +143,13 @@ function DateRangeFields({
 
 function LabelMultiSelect({
   labels,
+  isLoading = false,
   selectedIds,
   onChange,
   placeholder,
 }: {
   labels: ContentEditorCatLabel[];
+  isLoading?: boolean;
   selectedIds: string[];
   onChange: (ids: string[]) => void;
   placeholder: string;
@@ -163,16 +170,23 @@ function LabelMultiSelect({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 min-w-0 flex-1 justify-start font-normal"
+            className="h-8 w-full min-w-0 justify-start font-normal tabular-nums"
             aria-label={intl.formatMessage(messages.selectLabels)}
+            title={summary}
           />
         }
       >
-        <span className="truncate">{summary}</span>
+        <span className="min-w-0 truncate">{summary}</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-2">
-        <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-          {labels.length === 0 ? (
+      <PopoverContent align="start" className="w-64 max-w-[calc(100vw-2rem)] p-2">
+        <div className="flex max-h-56 flex-col gap-1 overflow-y-auto overscroll-contain">
+          {isLoading ? (
+            <div className="flex flex-col gap-1" aria-busy="true">
+              <div className="h-8 w-full rounded-md bg-muted/60" />
+              <div className="h-8 w-5/6 rounded-md bg-muted/60" />
+              <div className="h-8 w-2/3 rounded-md bg-muted/60" />
+            </div>
+          ) : labels.length === 0 ? (
             <p className="px-2 py-1.5 text-sm text-muted-foreground">
               <FormattedMessage {...messages.noLabels} />
             </p>
@@ -182,9 +196,10 @@ function LabelMultiSelect({
               return (
                 <label
                   key={label.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+                  className="flex min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-md px-2 py-2 text-sm select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(pointer:fine)]:py-1.5"
                 >
                   <Checkbox
+                    className="shrink-0"
                     checked={checked}
                     disabled={!checked && atLimit}
                     onCheckedChange={(next) => {
@@ -193,14 +208,16 @@ function LabelMultiSelect({
                       );
                     }}
                   />
-                  <span className="truncate">{label.title}</span>
+                  <span className="min-w-0 truncate" title={label.title}>
+                    {label.title}
+                  </span>
                 </label>
               );
             })
           )}
         </div>
         {atLimit ? (
-          <p className="px-2 pt-2 text-xs text-muted-foreground">
+          <p className="px-2 pt-2 text-xs text-muted-foreground tabular-nums">
             <FormattedMessage
               {...messages.labelSelectionLimit}
               values={{ count: contentEditorAdvancedQueueFilterLabelLimit }}
@@ -222,11 +239,11 @@ function FilterRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-3">
-      <Label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
+    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+      <Label htmlFor={htmlFor} className="min-w-0 text-xs font-medium text-muted-foreground">
         {label}
       </Label>
-      {children}
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
@@ -259,6 +276,13 @@ export function ContentEditorAdvancedQueueFilterDialog({
   const showPartial = advancedQueueFilterSupportsPartialStatuses(providerKind);
   const selectPlaceholder = intl.formatMessage(messages.selectPlaceholder);
   const invalidDateRange = hasInvalidAdvancedQueueFilterDateRange(draft);
+  const addedRangeInvalid = Boolean(
+    draft.addedFrom && draft.addedTo && draft.addedTo < draft.addedFrom,
+  );
+  const updatedRangeInvalid = Boolean(
+    draft.updatedFrom && draft.updatedTo && draft.updatedTo < draft.updatedFrom,
+  );
+  const hasAnyFilter = !isCatQueueFilterEmpty(draft) || !isCatQueueFilterEmpty(value);
   const timeZone = useMemo(() => browserTimeZone(), []);
   const labelsQuery = useQuery({
     queryKey: ["content-editor-cat-labels", organizationSlug, projectId],
@@ -321,311 +345,329 @@ export function ContentEditorAdvancedQueueFilterDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(40rem,calc(100vh-4rem))] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[min(40rem,calc(100dvh-4rem))] overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable] sm:max-w-lg sm:pb-4">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
-            <FormattedMessage {...messages.stringsSection} />
-          </p>
-
-          <FilterRow
-            label={<FormattedMessage {...messages.stringsAdded} />}
-            htmlFor="cat-added-from"
-          >
-            <DateRangeFields
-              fromId="cat-added-from"
-              toId="cat-added-to"
-              from={draft.addedFrom}
-              to={draft.addedTo}
-              fromLabel={intl.formatMessage(messages.dateFrom)}
-              toLabel={intl.formatMessage(messages.dateTo)}
-              onFromChange={(addedFrom) => setDraft((current) => ({ ...current, addedFrom }))}
-              onToChange={(addedTo) => setDraft((current) => ({ ...current, addedTo }))}
-            />
-          </FilterRow>
-
-          <FilterRow
-            label={<FormattedMessage {...messages.stringsUpdated} />}
-            htmlFor="cat-updated-from"
-          >
-            <DateRangeFields
-              fromId="cat-updated-from"
-              toId="cat-updated-to"
-              from={draft.updatedFrom}
-              to={draft.updatedTo}
-              fromLabel={intl.formatMessage(messages.dateFrom)}
-              toLabel={intl.formatMessage(messages.dateTo)}
-              onFromChange={(updatedFrom) => setDraft((current) => ({ ...current, updatedFrom }))}
-              onToChange={(updatedTo) => setDraft((current) => ({ ...current, updatedTo }))}
-            />
-          </FilterRow>
-
-          {invalidDateRange ? (
-            <p role="alert" className="text-xs text-destructive">
-              <FormattedMessage {...messages.dateRangeInvalid} />
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (invalidDateRange) {
+              return;
+            }
+            const compacted = compactAdvancedQueueFilter(draft);
+            onApply(Object.keys(compacted).length > 0 ? compacted : undefined);
+            onOpenChange(false);
+          }}
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
+              <FormattedMessage {...messages.stringsSection} />
             </p>
-          ) : null}
-          {timeZone && providerKind !== "crowdin" ? (
-            <p className="text-xs text-muted-foreground">
-              <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
-            </p>
-          ) : null}
 
-          {showLabels ? (
-            <>
-              <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-3">
-                <Select
-                  value={draft.includeLabelMode ?? "include_all"}
-                  items={[
-                    { value: "include_all", label: intl.formatMessage(messages.includeAll) },
-                    { value: "include_any", label: intl.formatMessage(messages.includeAny) },
-                  ]}
-                  onValueChange={(includeLabelMode) =>
-                    setDraft((current) => ({
-                      ...current,
-                      includeLabelMode: includeLabelMode as "include_all" | "include_any",
-                    }))
-                  }
-                >
-                  <SelectTrigger size="sm" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="include_all">
-                      <FormattedMessage {...messages.includeAll} />
-                    </SelectItem>
-                    <SelectItem value="include_any">
-                      <FormattedMessage {...messages.includeAny} />
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <LabelMultiSelect
-                  labels={labels}
-                  selectedIds={draft.includeLabelIds ?? []}
-                  onChange={(includeLabelIds) =>
-                    setDraft((current) => ({ ...current, includeLabelIds }))
-                  }
-                  placeholder={selectPlaceholder}
-                />
-              </div>
-              <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-3">
-                <Select
-                  value={draft.excludeLabelMode ?? "exclude_all"}
-                  items={[
-                    { value: "exclude_all", label: intl.formatMessage(messages.excludeAll) },
-                    { value: "exclude_any", label: intl.formatMessage(messages.excludeAny) },
-                  ]}
-                  onValueChange={(excludeLabelMode) =>
-                    setDraft((current) => ({
-                      ...current,
-                      excludeLabelMode: excludeLabelMode as "exclude_all" | "exclude_any",
-                    }))
-                  }
-                >
-                  <SelectTrigger size="sm" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="exclude_all">
-                      <FormattedMessage {...messages.excludeAll} />
-                    </SelectItem>
-                    <SelectItem value="exclude_any">
-                      <FormattedMessage {...messages.excludeAny} />
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <LabelMultiSelect
-                  labels={labels}
-                  selectedIds={draft.excludeLabelIds ?? []}
-                  onChange={(excludeLabelIds) =>
-                    setDraft((current) => ({ ...current, excludeLabelIds }))
-                  }
-                  placeholder={selectPlaceholder}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="cat-without-labels"
-                  checked={draft.withoutLabels === true}
-                  onCheckedChange={(next) =>
-                    setDraft((current) => ({
-                      ...current,
-                      withoutLabels: next === true ? true : undefined,
-                    }))
-                  }
-                />
-                <Label htmlFor="cat-without-labels" className="text-xs font-medium">
-                  <FormattedMessage {...messages.withoutLabels} />
-                </Label>
-              </div>
-            </>
-          ) : null}
-
-          <FilterRow
-            label={<FormattedMessage {...messages.stringType} />}
-            htmlFor="cat-string-type"
-          >
-            <FilterSelect
-              id="cat-string-type"
-              value={draft.stringType}
-              onValueChange={(stringType) =>
-                setDraft((current) => ({
-                  ...current,
-                  stringType: stringType as ContentEditorAdvancedQueueFilter["stringType"],
-                }))
-              }
-              placeholder={selectPlaceholder}
-              items={[
-                { value: "plain", label: intl.formatMessage(messages.typePlain) },
-                { value: "plural", label: intl.formatMessage(messages.typePlural) },
-                { value: "icu", label: intl.formatMessage(messages.typeIcu) },
-                { value: "asset", label: intl.formatMessage(messages.typeAsset) },
-              ]}
-            />
-          </FilterRow>
-
-          <FilterRow
-            label={<FormattedMessage {...messages.translationStatus} />}
-            htmlFor="cat-translation-status"
-          >
-            <FilterSelect
-              id="cat-translation-status"
-              value={draft.translationStatus}
-              onValueChange={(translationStatus) =>
-                setDraft((current) => ({
-                  ...current,
-                  translationStatus:
-                    translationStatus as ContentEditorAdvancedQueueFilter["translationStatus"],
-                }))
-              }
-              placeholder={selectPlaceholder}
-              items={translationStatusItems}
-            />
-          </FilterRow>
-
-          <FilterRow
-            label={<FormattedMessage {...messages.approvalStatus} />}
-            htmlFor="cat-approval-status"
-          >
-            <FilterSelect
-              id="cat-approval-status"
-              value={draft.approvalStatus}
-              onValueChange={(approvalStatus) =>
-                setDraft((current) => ({
-                  ...current,
-                  approvalStatus:
-                    approvalStatus as ContentEditorAdvancedQueueFilter["approvalStatus"],
-                }))
-              }
-              placeholder={selectPlaceholder}
-              items={approvalStatusItems}
-            />
-          </FilterRow>
-
-          <FilterRow label={<FormattedMessage {...messages.qaIssues} />} htmlFor="cat-qa-issues">
-            <FilterSelect
-              id="cat-qa-issues"
-              value={draft.qaIssues}
-              onValueChange={(qaIssues) =>
-                setDraft((current) => ({
-                  ...current,
-                  qaIssues: qaIssues as ContentEditorAdvancedQueueFilter["qaIssues"],
-                }))
-              }
-              placeholder={selectPlaceholder}
-              items={presenceItems}
-            />
-          </FilterRow>
-
-          <FilterRow label={<FormattedMessage {...messages.comments} />} htmlFor="cat-comments">
-            <FilterSelect
-              id="cat-comments"
-              value={draft.comments}
-              onValueChange={(comments) =>
-                setDraft((current) => ({
-                  ...current,
-                  comments: comments as ContentEditorAdvancedQueueFilter["comments"],
-                }))
-              }
-              placeholder={selectPlaceholder}
-              items={presenceItems}
-            />
-          </FilterRow>
-
-          {showScreenshots ? (
             <FilterRow
-              label={<FormattedMessage {...messages.screenshots} />}
-              htmlFor="cat-screenshots"
+              label={<FormattedMessage {...messages.stringsAdded} />}
+              htmlFor="cat-added-from"
+            >
+              <DateRangeFields
+                fromId="cat-added-from"
+                toId="cat-added-to"
+                from={draft.addedFrom}
+                to={draft.addedTo}
+                invalid={addedRangeInvalid}
+                fromLabel={intl.formatMessage(messages.dateFrom)}
+                toLabel={intl.formatMessage(messages.dateTo)}
+                onFromChange={(addedFrom) => setDraft((current) => ({ ...current, addedFrom }))}
+                onToChange={(addedTo) => setDraft((current) => ({ ...current, addedTo }))}
+              />
+            </FilterRow>
+
+            <FilterRow
+              label={<FormattedMessage {...messages.stringsUpdated} />}
+              htmlFor="cat-updated-from"
+            >
+              <DateRangeFields
+                fromId="cat-updated-from"
+                toId="cat-updated-to"
+                from={draft.updatedFrom}
+                to={draft.updatedTo}
+                invalid={updatedRangeInvalid}
+                fromLabel={intl.formatMessage(messages.dateFrom)}
+                toLabel={intl.formatMessage(messages.dateTo)}
+                onFromChange={(updatedFrom) => setDraft((current) => ({ ...current, updatedFrom }))}
+                onToChange={(updatedTo) => setDraft((current) => ({ ...current, updatedTo }))}
+              />
+            </FilterRow>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="min-h-4">
+                {invalidDateRange ? (
+                  <p role="alert" className="text-xs leading-4 text-destructive">
+                    <FormattedMessage {...messages.dateRangeInvalid} />
+                  </p>
+                ) : null}
+              </div>
+              {timeZone && providerKind !== "crowdin" ? (
+                <p className="text-xs leading-4 break-words text-muted-foreground">
+                  <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
+                </p>
+              ) : null}
+            </div>
+
+            {showLabels ? (
+              <>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                  <Select
+                    value={draft.includeLabelMode ?? "include_all"}
+                    items={[
+                      { value: "include_all", label: intl.formatMessage(messages.includeAll) },
+                      { value: "include_any", label: intl.formatMessage(messages.includeAny) },
+                    ]}
+                    onValueChange={(includeLabelMode) =>
+                      setDraft((current) => ({
+                        ...current,
+                        includeLabelMode: includeLabelMode as "include_all" | "include_any",
+                      }))
+                    }
+                  >
+                    <SelectTrigger size="sm" className="w-full min-w-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="include_all">
+                        <FormattedMessage {...messages.includeAll} />
+                      </SelectItem>
+                      <SelectItem value="include_any">
+                        <FormattedMessage {...messages.includeAny} />
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <LabelMultiSelect
+                    labels={labels}
+                    isLoading={labelsQuery.isLoading}
+                    selectedIds={draft.includeLabelIds ?? []}
+                    onChange={(includeLabelIds) =>
+                      setDraft((current) => ({ ...current, includeLabelIds }))
+                    }
+                    placeholder={selectPlaceholder}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                  <Select
+                    value={draft.excludeLabelMode ?? "exclude_all"}
+                    items={[
+                      { value: "exclude_all", label: intl.formatMessage(messages.excludeAll) },
+                      { value: "exclude_any", label: intl.formatMessage(messages.excludeAny) },
+                    ]}
+                    onValueChange={(excludeLabelMode) =>
+                      setDraft((current) => ({
+                        ...current,
+                        excludeLabelMode: excludeLabelMode as "exclude_all" | "exclude_any",
+                      }))
+                    }
+                  >
+                    <SelectTrigger size="sm" className="w-full min-w-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="exclude_all">
+                        <FormattedMessage {...messages.excludeAll} />
+                      </SelectItem>
+                      <SelectItem value="exclude_any">
+                        <FormattedMessage {...messages.excludeAny} />
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <LabelMultiSelect
+                    labels={labels}
+                    isLoading={labelsQuery.isLoading}
+                    selectedIds={draft.excludeLabelIds ?? []}
+                    onChange={(excludeLabelIds) =>
+                      setDraft((current) => ({ ...current, excludeLabelIds }))
+                    }
+                    placeholder={selectPlaceholder}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="cat-without-labels"
+                    checked={draft.withoutLabels === true}
+                    onCheckedChange={(next) =>
+                      setDraft((current) => ({
+                        ...current,
+                        withoutLabels: next === true ? true : undefined,
+                      }))
+                    }
+                  />
+                  <Label htmlFor="cat-without-labels" className="text-xs font-medium">
+                    <FormattedMessage {...messages.withoutLabels} />
+                  </Label>
+                </div>
+              </>
+            ) : null}
+
+            <FilterRow
+              label={<FormattedMessage {...messages.stringType} />}
+              htmlFor="cat-string-type"
             >
               <FilterSelect
-                id="cat-screenshots"
-                value={draft.screenshots}
-                onValueChange={(screenshots) =>
+                id="cat-string-type"
+                value={draft.stringType}
+                onValueChange={(stringType) =>
                   setDraft((current) => ({
                     ...current,
-                    screenshots: screenshots as ContentEditorAdvancedQueueFilter["screenshots"],
+                    stringType: stringType as ContentEditorAdvancedQueueFilter["stringType"],
                   }))
                 }
                 placeholder={selectPlaceholder}
-                items={screenshotItems}
+                items={[
+                  { value: "plain", label: intl.formatMessage(messages.typePlain) },
+                  { value: "plural", label: intl.formatMessage(messages.typePlural) },
+                  { value: "icu", label: intl.formatMessage(messages.typeIcu) },
+                  { value: "asset", label: intl.formatMessage(messages.typeAsset) },
+                ]}
               />
             </FilterRow>
-          ) : null}
 
-          <FilterRow label={<FormattedMessage {...messages.visibility} />} htmlFor="cat-visibility">
-            <FilterSelect
-              id="cat-visibility"
-              value={draft.visibility}
-              onValueChange={(visibility) =>
-                setDraft((current) => ({
-                  ...current,
-                  visibility: visibility as ContentEditorAdvancedQueueFilter["visibility"],
-                }))
-              }
-              placeholder={selectPlaceholder}
-              items={[
-                { value: "visible", label: intl.formatMessage(messages.visible) },
-                { value: "hidden", label: intl.formatMessage(messages.hidden) },
-              ]}
-            />
-          </FilterRow>
-        </div>
+            <FilterRow
+              label={<FormattedMessage {...messages.translationStatus} />}
+              htmlFor="cat-translation-status"
+            >
+              <FilterSelect
+                id="cat-translation-status"
+                value={draft.translationStatus}
+                onValueChange={(translationStatus) =>
+                  setDraft((current) => ({
+                    ...current,
+                    translationStatus:
+                      translationStatus as ContentEditorAdvancedQueueFilter["translationStatus"],
+                  }))
+                }
+                placeholder={selectPlaceholder}
+                items={translationStatusItems}
+              />
+            </FilterRow>
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              // Reset clears the filter at once, as the quick filters do.
-              setDraft(EMPTY_ADVANCED_QUEUE_FILTER);
-              onApply(undefined);
-              onOpenChange(false);
-            }}
-          >
-            <ArrowCounterClockwiseIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.reset} />
-          </Button>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            disabled={invalidDateRange}
-            onClick={() => {
-              const compacted = compactAdvancedQueueFilter(draft);
-              onApply(Object.keys(compacted).length > 0 ? compacted : undefined);
-              onOpenChange(false);
-            }}
-          >
-            <CheckIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.apply} />
-          </Button>
-        </DialogFooter>
+            <FilterRow
+              label={<FormattedMessage {...messages.approvalStatus} />}
+              htmlFor="cat-approval-status"
+            >
+              <FilterSelect
+                id="cat-approval-status"
+                value={draft.approvalStatus}
+                onValueChange={(approvalStatus) =>
+                  setDraft((current) => ({
+                    ...current,
+                    approvalStatus:
+                      approvalStatus as ContentEditorAdvancedQueueFilter["approvalStatus"],
+                  }))
+                }
+                placeholder={selectPlaceholder}
+                items={approvalStatusItems}
+              />
+            </FilterRow>
+
+            <FilterRow label={<FormattedMessage {...messages.qaIssues} />} htmlFor="cat-qa-issues">
+              <FilterSelect
+                id="cat-qa-issues"
+                value={draft.qaIssues}
+                onValueChange={(qaIssues) =>
+                  setDraft((current) => ({
+                    ...current,
+                    qaIssues: qaIssues as ContentEditorAdvancedQueueFilter["qaIssues"],
+                  }))
+                }
+                placeholder={selectPlaceholder}
+                items={presenceItems}
+              />
+            </FilterRow>
+
+            <FilterRow label={<FormattedMessage {...messages.comments} />} htmlFor="cat-comments">
+              <FilterSelect
+                id="cat-comments"
+                value={draft.comments}
+                onValueChange={(comments) =>
+                  setDraft((current) => ({
+                    ...current,
+                    comments: comments as ContentEditorAdvancedQueueFilter["comments"],
+                  }))
+                }
+                placeholder={selectPlaceholder}
+                items={presenceItems}
+              />
+            </FilterRow>
+
+            {showScreenshots ? (
+              <FilterRow
+                label={<FormattedMessage {...messages.screenshots} />}
+                htmlFor="cat-screenshots"
+              >
+                <FilterSelect
+                  id="cat-screenshots"
+                  value={draft.screenshots}
+                  onValueChange={(screenshots) =>
+                    setDraft((current) => ({
+                      ...current,
+                      screenshots: screenshots as ContentEditorAdvancedQueueFilter["screenshots"],
+                    }))
+                  }
+                  placeholder={selectPlaceholder}
+                  items={screenshotItems}
+                />
+              </FilterRow>
+            ) : null}
+
+            <FilterRow
+              label={<FormattedMessage {...messages.visibility} />}
+              htmlFor="cat-visibility"
+            >
+              <FilterSelect
+                id="cat-visibility"
+                value={draft.visibility}
+                onValueChange={(visibility) =>
+                  setDraft((current) => ({
+                    ...current,
+                    visibility: visibility as ContentEditorAdvancedQueueFilter["visibility"],
+                  }))
+                }
+                placeholder={selectPlaceholder}
+                items={[
+                  { value: "visible", label: intl.formatMessage(messages.visible) },
+                  { value: "hidden", label: intl.formatMessage(messages.hidden) },
+                ]}
+              />
+            </FilterRow>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              className="sm:me-auto"
+              disabled={!hasAnyFilter}
+              onClick={() => {
+                // Reset clears the filter at once, as the quick filters do.
+                setDraft(EMPTY_ADVANCED_QUEUE_FILTER);
+                onApply(undefined);
+                onOpenChange(false);
+              }}
+            >
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.reset} />
+            </Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <FormattedMessage {...messages.cancel} />
+            </Button>
+            <Button type="submit" disabled={invalidDateRange}>
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.apply} />
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
