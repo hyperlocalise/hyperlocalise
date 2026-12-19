@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v10"
@@ -161,15 +162,23 @@ func Seed(t *testing.T, opts Options) *Scope {
 	return scope
 }
 
+// SetRole stores role as the seeded person's workspace role, for a test that acts as them with
+// another role: go-svc takes the less privileged of the stored role and the one WorkOS reports.
+func (s *Scope) SetRole(t *testing.T, role string) {
+	t.Helper()
+	_, err := s.Pool.Exec(context.Background(), `
+        update organization_memberships set role=$3
+        where organization_id=$1 and user_id=$2`, s.OrganizationID, s.UserID, mapSeedRole(role))
+	require.NoError(t, err)
+}
+
 func mapSeedRole(role string) string {
-	switch role {
-	case "admin", "member":
+	// organization_memberships.role holds the same role WorkOS does: go-svc reads WorkOS live
+	// when the two disagree and takes the less privileged one.
+	if authz.IsKnownRole(role) {
 		return role
-	default:
-		// organization_memberships.role is owner|admin|member. Fine-grained
-		// product roles come from the WorkOS lookup stub, not this column.
-		return "member"
 	}
+	return "member"
 }
 
 // Membership returns a WorkOS lookup that matches the seeded identity.

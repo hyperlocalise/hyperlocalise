@@ -17,6 +17,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { db, type DatabaseClient } from "@/lib/database/client";
 import { enqueueActivityLogEvents } from "@/lib/activity-log/activity-log-writer";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { ActivityLogEventInput } from "@/lib/activity-log/activity-log-contract";
 import { organizationApiKeyRevokedActivity } from "@/lib/activity-log/organization-api-key-events";
 import {
@@ -819,6 +820,9 @@ async function revokeMembershipAccessForTarget(
   }
 
   const dependentDeletes = await deleteTeamMembershipsAndMcpSessions(database, target);
+  if (deletedMemberships[0]) {
+    await releaseRemovedMemberTasks(database, target, actor);
+  }
   const pluginOauthRevocation = await revokePluginOauthTokensForUser(database, target);
   const apiKeyRevocation = await revokeOrganizationApiKeysForUser(
     database,
@@ -834,6 +838,29 @@ async function revokeMembershipAccessForTarget(
     ...pluginOauthRevocation,
     ...apiKeyRevocation,
   };
+}
+
+/**
+ * Takes the open tasks a removed person owns off them, so nobody who can no longer sign in holds
+ * work. A task given to a vendor team or another audience goes back to it (the job change pump
+ * gives an `auto` task out again and tells a `claim` task's audience it is available); any other
+ * task is left with no owner for a manager to hand out. Finished tasks keep their owner for the
+ * record. Keep in step with releaseRemovedMemberTasks in apps/go-svc/member-revoke.go.
+ */
+async function releaseRemovedMemberTasks(
+  database: DatabaseClient,
+  target: RevocationTarget,
+  actor: MembershipRevocationActor,
+): Promise<void> {
+  await updateJobs(database, {
+    actorUserId: actor.type === "user" ? actor.id : null,
+    set: { ownerUserId: null, assigneeType: null, updatedAt: new Date() },
+    where: and(
+      eq(schema.jobs.organizationId, target.organizationId),
+      eq(schema.jobs.ownerUserId, target.userId),
+      inArray(schema.jobs.status, ["queued", "running", "waiting_for_review"]),
+    ),
+  });
 }
 
 function isRootDatabaseClient(database: DatabaseClient): database is typeof db {

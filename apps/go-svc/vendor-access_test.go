@@ -1199,6 +1199,7 @@ func TestTaskScopedQueueCarriesNoTeamsButTheQaRules(t *testing.T) {
 
 	// The same project for an admin still carries its team and glossaries, and no QA rules here.
 	leaveVendorTeams(t, f.scope)
+	f.scope.SetRole(t, "admin")
 	admin := &editorCatAPI{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
 	adminBody := editorCatRequestScope(admin, f.scope, http.MethodGet, editorCatPathFor(f.scope, "/files/detail/cat/queue?sourcePath="+url.QueryEscape(f.path)+"&targetLocale=fr"), "").Body.String()
 	for _, teamField := range []string{"Default team name", "projectTeamId", "projectTeamSlug", "canContributeTeamGlossary"} {
@@ -1224,6 +1225,7 @@ func TestTaskScopedCommentsNameAuthorsWithoutEmail(t *testing.T) {
 
 	f.scope.MustTeam(t, "default", "Default", "")
 	leaveVendorTeams(t, f.scope)
+	f.scope.SetRole(t, "admin")
 	admin := &editorCatAPI{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
 	adminBody := editorCatRequestScope(admin, f.scope, http.MethodGet, editorCatPathFor(f.scope, "/files/detail/cat"+path), "").Body.String()
 	require.Contains(t, adminBody, other+"@example.test")

@@ -310,17 +310,21 @@ func TestMemberDemoteCountsAPromotionTheRequestDidNotSee(t *testing.T) {
 }
 
 func TestMemberRevokeClearsItsMarkWhenTheRemovalFails(t *testing.T) {
-	api, scope, _ := memberTestAPI(t, "admin")
+	api, scope, workos := memberTestAPI(t, "admin")
 	_, workosUserID := mustInvitedMember(t, scope, uniqueTestEmail("pending-admin"), "admin")
-	// No accepted admin is left, so removing the invited admin is refused after the revoke.
-	_, err := scope.Pool.Exec(t.Context(), `update organization_memberships set role='member' where user_id=$1`, scope.UserID)
-	require.NoError(t, err)
+	// The caller is demoted while the removal is on its way, so no accepted admin is left and
+	// removing the invited admin is refused after the revoke.
+	workos.pendingID = "invitation_pending_admin"
+	workos.afterRevoke = func() {
+		_, err := scope.Pool.Exec(context.Background(), `update organization_memberships set role='member' where user_id=$1`, scope.UserID)
+		require.NoError(t, err)
+	}
 
 	rec := memberRequest(api, scope, http.MethodDelete, scope.OrgPath("/members/"+workosUserID), "")
 	require.Equal(t, 409, rec.Code, rec.Body.String())
 
 	var membershipID *string
-	err = scope.Pool.QueryRow(t.Context(), `select m.workos_membership_id from organization_memberships m join users u on u.id=m.user_id where u.workos_user_id=$1`, workosUserID).Scan(&membershipID)
+	err := scope.Pool.QueryRow(t.Context(), `select m.workos_membership_id from organization_memberships m join users u on u.id=m.user_id where u.workos_user_id=$1`, workosUserID).Scan(&membershipID)
 	require.NoError(t, err)
 	require.Nil(t, membershipID)
 }

@@ -696,6 +696,70 @@ describe("revokeOrganizationMembershipAccess", () => {
     expect(remaining).toEqual([{ userId: owner.user.id }]);
   });
 
+  it("gives the departing member's open tasks back and keeps finished ones", async () => {
+    const ownerIdentity = createWorkosIdentity();
+    const departingIdentity = createWorkosIdentityForOrganization(
+      ownerIdentity.organization,
+      "translator",
+    );
+    await syncWorkosIdentity(db, ownerIdentity);
+    const departing = await syncWorkosIdentity(db, departingIdentity);
+    const organizationId = departing.organization.id;
+
+    const jobId = (status: string) => `job_${status}_${randomUUID()}`;
+    const tasks = {
+      queued: jobId("queued"),
+      waiting_for_review: jobId("waiting"),
+      succeeded: jobId("succeeded"),
+      cancelled: jobId("cancelled"),
+    } as const;
+    await db.insert(schema.jobs).values(
+      Object.entries(tasks).map(([status, id]) => ({
+        id,
+        organizationId,
+        kind: "sync" as const,
+        status: status as keyof typeof tasks,
+        inputPayload: {},
+        ownerUserId: departing.user.id,
+        assigneeType: "user" as const,
+      })),
+    );
+
+    // The WorkOS webhook removes a member through this function.
+    await revokeOrganizationMembershipAccess(db, {
+      workosMembershipId: departingIdentity.membership.workosMembershipId,
+      workosOrganizationId: ownerIdentity.organization.workosOrganizationId,
+      workosUserId: departingIdentity.user.workosUserId,
+      actor: { type: "system", id: "workos_webhook" },
+    });
+
+    const rows = await db
+      .select({ id: schema.jobs.id, ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.organizationId, organizationId));
+    const owners = Object.fromEntries(rows.map((row) => [row.id, row.ownerUserId]));
+    expect(owners).toEqual({
+      [tasks.queued]: null,
+      [tasks.waiting_for_review]: null,
+      [tasks.succeeded]: departing.user.id,
+      [tasks.cancelled]: departing.user.id,
+    });
+
+    // Recorded as an assignee change, so the job change pump gives the tasks out again.
+    const changes = await db
+      .select({ jobId: schema.jobChangeEvents.jobId })
+      .from(schema.jobChangeEvents)
+      .where(
+        and(
+          eq(schema.jobChangeEvents.organizationId, organizationId),
+          eq(schema.jobChangeEvents.type, "job.assignee_changed"),
+        ),
+      );
+    expect(changes.map((change) => change.jobId).sort()).toEqual(
+      [tasks.queued, tasks.waiting_for_review].sort(),
+    );
+  });
+
   it("revokes the departing member's Figma and Canva OAuth tokens", async () => {
     const ownerIdentity = createWorkosIdentity();
     const departingIdentity = createWorkosIdentityForOrganization(

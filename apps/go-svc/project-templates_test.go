@@ -176,7 +176,9 @@ func TestProjectTemplatePermissions(t *testing.T) {
 	})
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 
+	scope.SetRole(t, "admin")
 	tmpl := createTemplate(t, admin, scope, map[string]any{"name": "Shared", "sourceLocale": "en", "targetLocales": []string{"fr"}})
+	scope.SetRole(t, "developer")
 
 	list := projectMutationRequest(developer, scope, http.MethodGet, scope.OrgPath("/project-templates"), nil)
 	require.Equal(t, http.StatusOK, list.Code, list.Body.String())

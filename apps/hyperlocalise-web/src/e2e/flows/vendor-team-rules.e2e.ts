@@ -41,7 +41,12 @@ import {
   readTeamNames,
 } from "../helpers/members";
 import { uiText } from "../helpers/ui-text";
-import { makeVendorTeamManager, provisionVendorTaskFixture } from "../helpers/vendor-task-fixture";
+import {
+  makeVendorTeamManager,
+  provisionTeamTaskFixture,
+  provisionVendorTaskFixture,
+  readTaskOwner,
+} from "../helpers/vendor-task-fixture";
 
 const TEST_TIMEOUT_MS = 300_000;
 
@@ -401,8 +406,66 @@ describe("vendor team rules", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // go-svc removes the membership, team rows, grants and sessions (member-revoke.go), but leaves
-  // jobs.owner_user_id on the removed person, so their open task stays with nobody who can work it.
-  // The removal dialog says they "lose their tasks". Decide whether the task returns to the team.
-  it.todo("gives a removed freelancer's open task back to the vendor team for its manager");
+  it(
+    "gives a removed freelancer's open task back to the vendor team for its manager",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const slug = admin.organizationSlug;
+      const adminAuthorization = await openMembersPage(page, admin);
+
+      const manager = await provisionWorkspaceMember(admin, "reviewer");
+      const freelancer = await provisionWorkspaceMember(admin, "translator");
+      const nextFreelancer = await provisionWorkspaceMember(admin, "translator");
+
+      const freelancerBrowser = await openSecondBrowser(page);
+      try {
+        // Each signs in before joining the vendor team: the first sign-in sets up their teams.
+        await loginAsIdentity(freelancerBrowser.page, freelancer);
+        await freelancerBrowser.page.context().clearCookies();
+        await loginAsIdentity(freelancerBrowser.page, nextFreelancer);
+        await page.context().clearCookies();
+        await loginAsIdentity(page, manager);
+        const team = await makeVendorTeamManager(manager);
+        for (const person of [freelancer, nextFreelancer]) {
+          expect(
+            await addToTeam(adminAuthorization, slug, team.teamId, person, "member"),
+            person.email,
+          ).toMatchObject({ status: 201 });
+        }
+        const { userId: freelancerUserId } = await localIds(freelancer);
+        const { userId: nextFreelancerUserId } = await localIds(nextFreelancer);
+
+        // The manager hands the team's task to the freelancer.
+        const task = await provisionTeamTaskFixture(admin, team.teamId);
+        const authorization = await openMyTeam(page, manager);
+        const handOut = (ownerUserId: string | null) =>
+          orgRequest(authorization, slug, "POST", `/jobs/${task.taskId}/hand-out`, {
+            ownerUserId,
+          });
+        expect(await handOut(freelancerUserId)).toMatchObject({ status: 200 });
+        expect(await readTaskOwner(task.taskId)).toBe(freelancerUserId);
+
+        // Removed from the workspace, the freelancer no longer holds it: it is back with the team.
+        expect(
+          await orgRequest(
+            authorization,
+            slug,
+            "DELETE",
+            `/vendor-team/members/${freelancer.workosUserId}`,
+          ),
+        ).toMatchObject({ status: 204 });
+        expect(await readMembership(slug, freelancer.email)).toBeUndefined();
+        expect(await readTaskOwner(task.taskId)).toBeNull();
+
+        // So the manager can hand it to someone else in the team.
+        expect(await handOut(nextFreelancerUserId)).toMatchObject({ status: 200 });
+        expect(await readTaskOwner(task.taskId)).toBe(nextFreelancerUserId);
+      } finally {
+        await freelancerBrowser.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

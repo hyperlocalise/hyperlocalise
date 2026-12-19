@@ -83,6 +83,7 @@ type stubMemberWorkos struct {
 	deleteID    string
 	afterDelete func()
 	afterSend   func()
+	afterRevoke func()
 }
 
 func (s *stubMemberWorkos) SendInvitation(ctx context.Context, _ memberInvitationInput) error {
@@ -114,9 +115,14 @@ func (s *stubMemberWorkos) ResendInvitation(_ context.Context, invitationID stri
 
 func (s *stubMemberWorkos) RevokeInvitation(_ context.Context, invitationID string) error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.revokeID = invitationID
-	return s.revokeErr
+	afterRevoke := s.afterRevoke
+	err := s.revokeErr
+	s.mu.Unlock()
+	if afterRevoke != nil {
+		afterRevoke()
+	}
+	return err
 }
 
 func (s *stubMemberWorkos) FindPendingInvitation(_ context.Context, _, _ string) (string, bool, error) {

@@ -16,7 +16,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -49,13 +49,6 @@ import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
-
-/**
- * go-svc and public-api read a person's role from WorkOS through a shared cache that keeps it for
- * 30 seconds (`internal/publicauth/membership-cache.go`), so a role change reaches them within that
- * window. The web app and MCP read the role from the database, which changes with the request.
- */
-const ROLE_CACHE = { timeout: 75_000, interval: 2_000 };
 
 const MCP_URL = e2eUrl("/mcp");
 
@@ -224,16 +217,13 @@ describe("a role change", () => {
           .waitFor({ state: "visible", timeout: 30_000 });
         expect(await mcpGlossaryWriteError(tokens.accessToken)).toBe("glossary_not_found");
 
-        // go-svc, with the token the open page already holds.
-        await vi.waitFor(async () => {
-          expect(await createTeamStatus(authorization, translator)).toBe(201);
-        }, ROLE_CACHE);
+        // go-svc, with the token the open page already holds, on the very next request: its
+        // membership cache still holds the old role, and the role in the database overrides it.
+        expect(await createTeamStatus(authorization, translator)).toBe(201);
 
         // public-api: the key follows the new role where its stored scopes allow it, and gets no
         // permission its scopes never had.
-        await vi.waitFor(async () => {
-          expect(await keyPermissions(secret)).toContain(ROLE_DERIVED_PERMISSION);
-        }, ROLE_CACHE);
+        expect(await keyPermissions(secret)).toContain(ROLE_DERIVED_PERMISSION);
         const after = await keyPermissions(secret);
         for (const permission of SCOPE_ONLY_PERMISSIONS) {
           expect(after).not.toContain(permission);
@@ -287,20 +277,17 @@ describe("a role change", () => {
         expect(await mcpGlossaryWriteError(tokens.accessToken)).toBe("forbidden");
         expect(await mcpStatus(tokens.accessToken)).toBe(200);
 
-        // go-svc, with the token the open page already holds.
-        await vi.waitFor(async () => {
-          expect(await createTeamStatus(authorization, manager)).toBe(403);
-        }, ROLE_CACHE);
+        // go-svc, with the token the open page already holds, on the very next request: its
+        // membership cache still holds the old role, and the role in the database overrides it.
+        expect(await createTeamStatus(authorization, manager)).toBe(403);
 
         // public-api: the key still works, cut down to what a translator may do. Its stored scopes
         // are kept, so the key is not changed, only read through the lower role.
-        await vi.waitFor(async () => {
-          const permissions = await keyPermissions(secret);
-          expect(permissions).toContain("strings:write");
-          for (const permission of [...SCOPE_ONLY_PERMISSIONS, ROLE_DERIVED_PERMISSION]) {
-            expect(permissions).not.toContain(permission);
-          }
-        }, ROLE_CACHE);
+        const permissions = await keyPermissions(secret);
+        expect(permissions).toContain("strings:write");
+        for (const permission of [...SCOPE_ONLY_PERMISSIONS, ROLE_DERIVED_PERMISSION]) {
+          expect(permissions).not.toContain(permission);
+        }
         expect(await readStoredKeyScopes(organizationId, keyName)).toEqual(storedScopes);
       } finally {
         await managerBrowser.close();
@@ -351,9 +338,7 @@ describe("a role change", () => {
       await expectWorkosRole(admin, "localization_manager");
 
       // go-svc no longer lets them hand out Admin, through the same token.
-      await vi.waitFor(async () => {
-        expect(await assignableRoles(authorization, admin)).not.toContain("admin");
-      }, ROLE_CACHE);
+      expect(await assignableRoles(authorization, admin)).not.toContain("admin");
       expect(
         await membersRequest(authorization, admin.organizationSlug, "POST", "", {
           email: `e2e-admin-${randomUUID().slice(0, 8)}@example.test`,
@@ -386,12 +371,5 @@ describe("a role change", () => {
       expect(await assignableRoles(fresh, admin)).not.toContain("admin");
     },
     TEST_TIMEOUT_MS,
-  );
-
-  // go-svc and public-api keep a person's role for up to 30 seconds after it changes
-  // (internal/publicauth/membership-cache.go has no eviction, and member-handlers.go updateMember
-  // does not clear it), so a demoted person keeps the old role there for that long.
-  it.todo(
-    "applies a role change to go-svc and public-api on the very next request, with no cache window",
   );
 });

@@ -578,6 +578,7 @@ func TestLinearQaFindingIssues(t *testing.T) {
 	}}
 	path := scope.OrgPath("/linear/qa-finding-issues")
 	send := func(role string, ids ...string) *httptest.ResponseRecorder {
+		scope.SetRole(t, role)
 		h, _ := devToolsHandler(scope, role, &stubPipesAccounts{}, provider)
 		return pipesRequest(t, h, scope, http.MethodPost, path, devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": ids}))
 	}
