@@ -146,6 +146,50 @@ describe("loadProjectTranslationFileDownload for documents", () => {
     expect(result.value.sandbox).toBe(true);
   });
 
+  it("writes HTML from strings after a correction even when not every key is translated", async () => {
+    const variant = savedVariant("<p>Bonjour</p><p>Unchanged</p>");
+    mocks.loadProjectFileVariant.mockResolvedValue(variant);
+    mocks.documentStringsChangedSince.mockResolvedValue(true);
+    mocks.documentStringsCoverDocument.mockResolvedValue(false);
+    mocks.getRepositorySourceFileByPath.mockResolvedValue({
+      id: "file_1",
+      importSettings: { html: { excludedElements: ["img"] } },
+    });
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Salut</p><p>Unchanged</p>"), contentType: "text/html" }),
+    );
+
+    const result = await loadProjectTranslationFileDownload(input("pages/welcome.html"));
+
+    expect(mocks.documentStringsCoverDocument).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ excludedElements: ["img"] }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(await text(result.value.content)).toBe("<p>Salut</p><p>Unchanged</p>");
+    expect(variant.cancel).toHaveBeenCalled();
+  });
+
+  it("writes HTML from approved strings when approvedOnly is set instead of returning a saved job file", async () => {
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Approuve</p>"), contentType: "text/html" }),
+    );
+
+    const result = await loadProjectTranslationFileDownload({
+      ...input("pages/welcome.html"),
+      approvedOnly: true,
+    });
+
+    expect(mocks.loadProjectFileVariant).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedTranslationsOnly: true }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(await text(result.value.content)).toBe("<p>Approuve</p>");
+  });
+
   it("keeps a saved file its strings only partly translate, even after an edit", async () => {
     // A regenerated document: the saved file is translated, its strings mostly are not.
     mocks.loadProjectFileVariant.mockResolvedValue(savedVariant("# Bonjour\n"));

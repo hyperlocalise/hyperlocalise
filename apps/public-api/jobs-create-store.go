@@ -109,7 +109,10 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 	result := createdJobResult{ID: "job_" + uuid.NewString(), Type: input.Type, Status: "queued"}
 	kind := "translation"
 	if isPersonTask {
-		result.Status, kind = "waiting_for_review", "proofread"
+		result.Status = "waiting_for_review"
+		if input.File == nil || input.File.Step == nil || *input.File.Step != "translate" {
+			kind = "proofread"
+		}
 	}
 	var afterJobID *string
 	if input.File != nil {

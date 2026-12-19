@@ -375,9 +375,10 @@ type fileImportSettings struct {
 }
 
 type htmlImportSettings struct {
-	ExcludedElements []string `json:"excludedElements"`
-	MetaNames        []string `json:"metaNames"`
-	ICUSubfilter     bool     `json:"icuSubfilter"`
+	ExcludedElements   []string `json:"excludedElements"`
+	ExcludedAttributes []string `json:"excludedAttributes"`
+	MetaNames          []string `json:"metaNames"`
+	ICUSubfilter       bool     `json:"icuSubfilter"`
 }
 
 type jsonImportSettings struct {
@@ -418,6 +419,7 @@ func parseImportSettings(raw []byte) (fileImportSettings, error) {
 		pattern             *regexp.Regexp
 	}{
 		{&settings.HTML.ExcludedElements, 20, 40, htmlTagNamePattern},
+		{&settings.HTML.ExcludedAttributes, 20, 40, htmlTagNamePattern},
 		{&settings.HTML.MetaNames, 20, 64, htmlMetaNamePattern},
 		{&settings.JSON.KeyPaths, 50, 200, nil},
 		{&settings.JSON.ExcludeKeyPaths, 50, 200, nil},

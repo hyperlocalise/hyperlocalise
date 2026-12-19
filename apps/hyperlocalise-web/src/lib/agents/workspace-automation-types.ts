@@ -237,7 +237,7 @@ const contentfulToolConfigSchema = z
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
     entryId: z.string().trim().min(1).max(256).optional(),
     contentTypeIds: z.array(z.string().trim().min(1).max(128)).max(50).default([]),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     fieldMode: z.enum(["auto", "configured"]).default("auto"),
     overwriteDraftLocales: z.boolean().default(false),
     runQa: z.boolean().default(true),
@@ -258,7 +258,7 @@ const createNativeTmsJobToolConfigSchema = z
   .object({
     enabled: z.boolean().default(false),
     useProjectTargetLocales: z.boolean().default(true),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
   })
   .default({ enabled: false, useProjectTargetLocales: true, targetLocales: [] });
 
@@ -552,7 +552,7 @@ const webflowToolConfigSchema = z
     siteId: z.string().trim().min(1).max(128).optional(),
     collectionIds: z.array(z.string().trim().min(1).max(128)).max(50).default([]),
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     existingTranslationPolicy: z
       .enum(["seed_empty", "refresh_imported", "overwrite_all"])
       .default("seed_empty"),
@@ -578,7 +578,7 @@ const storyblokToolConfigSchema = z
     workosUserId: z.string().trim().min(1).max(128).optional(),
     // Folder full slugs to import. Empty falls back to the connection's folders.
     folderSlugs: z.array(z.string().trim().min(1).max(512)).max(50).default([]),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     existingTranslationPolicy: z
       .enum(["seed_empty", "refresh_imported", "overwrite_all"])
       .default("seed_empty"),
@@ -604,7 +604,7 @@ const sanityToolConfigSchema = z
     languages: z.array(z.string().trim().min(1).max(32)).max(50).default([]),
     languagesByType: sanityLanguagesByTypeSchema,
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     includeDrafts: z.boolean().default(true),
     overwriteSanityDrafts: z.boolean().default(true),
     existingTranslationPolicy: z
@@ -635,7 +635,7 @@ const googleDriveToolConfigSchema = z
     workosUserId: z.string().trim().min(1).max(128).optional(),
     folderIds: z.array(z.string().uuid()).max(50).default([]),
     fileIds: z.array(z.string().trim().min(1).max(128)).max(500).default([]),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     includeTranslatedFiles: z.boolean().default(false),
     translationOutput: z.enum(GOOGLE_DRIVE_TRANSLATION_OUTPUTS).default("folder"),
     existingTranslationPolicy: z
@@ -661,7 +661,7 @@ const intercomToolConfigSchema = z
     helpCenterLocales: z.array(z.string().trim().min(1).max(32)).max(50).default([]),
     collectionIds: z.array(z.string().trim().min(1).max(64)).max(50).default([]),
     sourceLocale: z.string().trim().min(1).max(32).default("en"),
-    targetLocales: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
     includeDrafts: z.boolean().default(true),
     overwriteIntercomDrafts: z.boolean().default(true),
     existingTranslationPolicy: z

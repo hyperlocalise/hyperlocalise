@@ -71,6 +71,10 @@ export async function loadProjectHtmlTranslationDownload(input: {
   branchName?: string | null;
   /** Keys left as the source has them, whatever their translation. */
   omitKeys?: ReadonlySet<string>;
+  /** Tag names excluded by the file's HTML import settings. */
+  excludedElements?: readonly string[];
+  /** Attribute names excluded by the file's HTML import settings. */
+  excludedAttributes?: readonly string[];
 }): Promise<Result<ProjectHtmlTranslationDownload | null, ProjectHtmlTranslationDownloadError>> {
   if (inferSupportedTranslationFileFormat(input.sourcePath) !== "html") {
     return ok(null);
@@ -115,11 +119,19 @@ export async function loadProjectHtmlTranslationDownload(input: {
           Object.entries(translations.prefilled).filter(([key]) => !input.omitKeys!.has(key)),
         )
       : translations.prefilled;
+    const htmlOptions =
+      input.excludedElements?.length || input.excludedAttributes?.length
+        ? {
+            excludedElements: input.excludedElements,
+            excludedAttributes: input.excludedAttributes,
+          }
+        : undefined;
     // The page says it is in the target language, and reads right to left for one that does.
     const content = setHtmlDocumentLanguage(
       applyHtmlIngestTranslations(
         template,
         foldEditedSegments(prefilled, translations.editedSegmentSources),
+        htmlOptions,
       ),
       input.targetLocale,
     );

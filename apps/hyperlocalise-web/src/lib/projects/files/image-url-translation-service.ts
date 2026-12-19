@@ -26,6 +26,7 @@ import {
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
 import { createStoredFile } from "@/lib/file-storage/records";
+import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/image-translation-context-loader";
 import { fetchImageBytesFromUrl } from "@/lib/projects/files/image-variant-service";
 import { publicMediaAssetUrl, publicMediaMetadata } from "@/lib/projects/files/public-media";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -106,6 +107,7 @@ export async function localizeImageUrlTranslation(input: {
   sourceLocale?: string | null;
   origin?: string | null;
   instructions?: string | null;
+  contextLines?: readonly (string | null | undefined)[];
   actorUserId?: string | null;
   force?: boolean;
   signal?: AbortSignal;
@@ -167,6 +169,15 @@ export async function localizeImageUrlTranslation(input: {
     });
   }
 
+  const contextLines =
+    input.contextLines ??
+    (await loadProjectImageTranslationContextLines({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      targetLocale: input.targetLocale,
+      sourceLocale: input.sourceLocale,
+    }));
+
   const prompt = buildImageLocalizationPrompt({
     attachment: {
       type: "image",
@@ -177,6 +188,7 @@ export async function localizeImageUrlTranslation(input: {
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     instructions: input.instructions,
+    contextLines: [...contextLines],
   });
 
   let localized: { image: Buffer; mimeType: string };

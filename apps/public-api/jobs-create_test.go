@@ -154,7 +154,7 @@ func TestJobCreateRoutes(t *testing.T) {
 			`{"type":"string","projectId":"p","stringInput":{"sourceText":" ","sourceLocale":"en","targetLocales":["fr"]}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"exe","sourceLocale":"en","targetLocales":["fr"]}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"branch":"a//b"}}`,
-			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"translate"}}`,
+			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"unknown"}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"after":"job_1"}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","after":" "}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","differentReviewer":"previous"}}`,
@@ -755,5 +755,61 @@ func TestJobBudgetLeavesOutTasksForPeople(t *testing.T) {
 		var budget nativejob.BudgetError
 		require.ErrorAs(t, err, &budget)
 		require.Contains(t, budget.Error(), "rate limit")
+	})
+}
+
+func TestJobCreateFilePretranslationAndTranslateStep(t *testing.T) {
+	t.Run("accepts step translate as a person task", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		h := newHandler(authFunc(func(context.Context, string) (principal, error) {
+			return resourcePrincipal("jobs:write"), nil
+		}), store)
+		w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs",
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"translate"}}`))
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.NotNil(t, store.createInput.File)
+		require.Equal(t, "translate", *store.createInput.File.Step)
+	})
+
+	t.Run("forwards fileInput.pretranslation override to platform for AI file jobs", func(t *testing.T) {
+		var forwardedBody string
+		platform := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var payload map[string]any
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+			raw, _ := json.Marshal(payload)
+			forwardedBody = string(raw)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"job":{"id":"job_ai","type":"file","status":"queued"}}`))
+		}))
+		defer platform.Close()
+
+		h := newHandlerWithOutbound(
+			authFunc(func(context.Context, string) (principal, error) {
+				return resourcePrincipal("jobs:write"), nil
+			}),
+			&fakeResourceStore{},
+			nil,
+			withPlatform(&platformClient{baseURL: platform.URL, http: platform.Client()}),
+		)
+		w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs",
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"pretranslation":{"memoryThreshold":85,"confirmExactMatches":true,"lockExactMatches":true,"aiFill":false}}}`))
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Contains(t, forwardedBody, `"memoryThreshold":85`)
+		require.Contains(t, forwardedBody, `"lockExactMatches":true`)
+		require.Contains(t, forwardedBody, `"aiFill":false`)
+	})
+
+	t.Run("rejects invalid fileInput.pretranslation values", func(t *testing.T) {
+		h := newHandler(authFunc(func(context.Context, string) (principal, error) {
+			return resourcePrincipal("jobs:write"), nil
+		}), &fakeResourceStore{})
+		for _, body := range []string{
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"pretranslation":{"memoryThreshold":49}}}`,
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"pretranslation":{"confirmExactMatches":false,"lockExactMatches":true}}}`,
+		} {
+			w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs", body))
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+		}
 	})
 }

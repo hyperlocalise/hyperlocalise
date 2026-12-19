@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
@@ -42,6 +43,7 @@ var (
 // taskStepStored is how a file task's step is saved and titled, as the web app's
 // TASK_STEP_STORED: the visual workflow Assign task step saves post-edit as edit.
 var taskStepStored = map[string]struct{ Step, TitlePrefix string }{
+	"translate": {"translate", "Translate"},
 	"post_edit": {"edit", "Post-edit"},
 	"proofread": {"proofread", "Proofread"},
 }
@@ -105,7 +107,9 @@ type fileJobInput struct {
 	TargetLocales []string          `json:"targetLocales"`
 	Metadata      map[string]string `json:"metadata,omitempty"`
 	Branch        *string           `json:"branch,omitempty"`
-	// Step makes the job a task for a person (post_edit or proofread) instead of AI work.
+	// Pretranslation overrides the project's pre-translation settings for this AI file job only.
+	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation,omitempty"`
+	// Step makes the job a task for a person (translate, post_edit, or proofread) instead of AI work.
 	Step *string `json:"step,omitempty"`
 	// After is the job a task comes after: it waits until that job is marked done or cancelled.
 	After *string `json:"after,omitempty"`
@@ -314,6 +318,17 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 			}
 			normalized := nativejob.NormalizeBranchName(trimmed)
 			input.Branch = &normalized
+		}
+		if input.Pretranslation != nil {
+			if input.Pretranslation.MemoryThreshold != nil &&
+				(*input.Pretranslation.MemoryThreshold < nativeproject.MinPretranslationMemoryThreshold ||
+					*input.Pretranslation.MemoryThreshold > nativeproject.MaxPretranslationMemoryThreshold) {
+				return jobCreate{}, false
+			}
+			if input.Pretranslation.LockExactMatches != nil && *input.Pretranslation.LockExactMatches &&
+				input.Pretranslation.ConfirmExactMatches != nil && !*input.Pretranslation.ConfirmExactMatches {
+				return jobCreate{}, false
+			}
 		}
 		if input.Step != nil {
 			if _, known := taskStepStored[*input.Step]; !known {

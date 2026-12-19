@@ -163,6 +163,7 @@ import {
   imageEditRequestSchema,
   imageEditUsesMask,
 } from "@/lib/projects/files/image-edit";
+import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/image-translation-context-loader";
 import {
   editAndStoreImageVariant,
   localizeAndStoreImageVariant,
@@ -2678,6 +2679,12 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return badRequestResponse(c, "source_bytes_missing", "Source image bytes are missing");
           }
 
+          const contextLines = await loadProjectImageTranslationContextLines({
+            organizationId,
+            projectId: params.projectId,
+            targetLocale: body.targetLocale,
+            sourceLocale: project.sourceLocale,
+          });
           const result = await localizeAndStoreImageVariant({
             organizationId,
             projectId: params.projectId,
@@ -2687,6 +2694,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             sourceStoredFileId: latestVersion.storedFileId,
             repositorySourceFileId: sourceFile.id,
             instructions: body.instructions,
+            contextLines,
             provenance: "agent",
             createdByUserId: c.var.auth.user.localUserId,
             force: body.force,

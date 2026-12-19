@@ -26,12 +26,36 @@ type bilingualExportQuery struct {
 	Branch string
 }
 
+type bilingualImportStatus string
+
+const (
+	bilingualImportStatusNeedsReview    bilingualImportStatus = "needs_review"
+	bilingualImportStatusApproveChanged bilingualImportStatus = "approve_changed"
+	bilingualImportStatusApproved       bilingualImportStatus = "approved"
+)
+
 type bilingualImportInput struct {
 	Locale   string
 	FilePath *string
 	Rows     []editor_export.Row
 	// Branch is the native version branch. Empty means the default branch, main.
 	Branch string
+	// Status controls how imported rows are saved:
+	// - approve_changed (default when empty): changed rows saved as approved; unchanged rows kept as-is.
+	// - needs_review: changed rows saved as needs_review; unchanged rows kept as-is.
+	// - approved: all matched rows saved as approved, including unchanged rows not yet approved.
+	Status bilingualImportStatus
+	// AllowExceedMaxLength imports rows that exceed the string's max_length instead of skipping them.
+	AllowExceedMaxLength bool
+}
+
+func normalizedBilingualImportStatus(status bilingualImportStatus) bilingualImportStatus {
+	switch status {
+	case bilingualImportStatusNeedsReview, bilingualImportStatusApproved, bilingualImportStatusApproveChanged:
+		return status
+	default:
+		return bilingualImportStatusApproveChanged
+	}
 }
 
 func bilingualBranchName(value string) string {
@@ -59,6 +83,11 @@ type bilingualImportCounts struct {
 	// QAMustFix counts rows skipped because they fail a QA check the project requires fixing.
 	// They are counted in Skipped too.
 	QAMustFix int `json:"qaMustFix"`
+	// MaxLengthExceeded counts rows skipped because their text exceeds the string's max_length.
+	// They are counted in Skipped too.
+	MaxLengthExceeded int `json:"maxLengthExceeded"`
+	// MaxLengthExceededKeys lists the first maxReportedTagMismatchKeys of those rows' keys.
+	MaxLengthExceededKeys []string `json:"maxLengthExceededKeys,omitempty"`
 }
 
 // maxReportedTagMismatchKeys matches the web app's bilingual import result.
@@ -235,12 +264,26 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 		if err != nil {
 			return err
 		}
-		write := bilingualWrite{}
+		statusMode := normalizedBilingualImportStatus(input.Status)
+		approveAll := statusMode == bilingualImportStatusApproved
+		targetStatus := "approved"
+		if statusMode == bilingualImportStatusNeedsReview {
+			targetStatus = "needs_review"
+		}
+		write := bilingualWrite{status: targetStatus}
 		importedByPath := map[string]int{}
 		for i, key := range keys {
 			text := texts[[2]string{key.path, key.key}]
-			if _, ok := locked[key.id]; ok || (key.maxLength != nil && *key.maxLength > 0 && utf8.RuneCountInString(text) > *key.maxLength) {
+			if _, ok := locked[key.id]; ok {
 				counts.Skipped++
+				continue
+			}
+			if !input.AllowExceedMaxLength && key.maxLength != nil && *key.maxLength > 0 && utf8.RuneCountInString(text) > *key.maxLength {
+				counts.Skipped++
+				counts.MaxLengthExceeded++
+				if len(counts.MaxLengthExceededKeys) < maxReportedTagMismatchKeys {
+					counts.MaxLengthExceededKeys = append(counts.MaxLengthExceededKeys, key.key)
+				}
 				continue
 			}
 			if !editor_export.InlineTagsMatch(key.sourceText, text) {
@@ -253,13 +296,15 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				continue
 			}
 			snapshot, existed := before[key.id]
-			if _, failed := mustFix[i]; failed && (!existed || snapshot.text != text) {
+			willWrite := !existed || snapshot.text != text || (approveAll && snapshot.status != "approved")
+			if _, failed := mustFix[i]; failed && willWrite {
 				counts.Skipped++
 				counts.QAMustFix++
 				continue
 			}
-			if existed && snapshot.text == text {
-				// An untouched row is not a person's approval (HL-1065).
+			if !willWrite {
+				// An untouched row is not a person's approval (HL-1065), unless status=approved
+				// explicitly approves rows not yet approved.
 				counts.Unchanged++
 				continue
 			}
@@ -371,6 +416,7 @@ func lockBilingualTranslations(ctx context.Context, tx pgx.Tx, actor principal, 
 }
 
 type bilingualWrite struct {
+	status  string
 	keyIDs  []string
 	texts   []string
 	origins []string
@@ -413,12 +459,23 @@ func saveBilingualTranslations(ctx context.Context, tx pgx.Tx, actor principal, 
 			return fmt.Errorf("record baseline revisions: %w", err)
 		}
 	}
-	reviewedAt := time.Now().UTC()
+	targetStatus := write.status
+	if targetStatus == "" {
+		targetStatus = "approved"
+	}
+	var reviewedByUserID *string
+	var reviewedAt *time.Time
+	if targetStatus == "approved" {
+		userID := actor.UserID
+		reviewedByUserID = &userID
+		now := time.Now().UTC()
+		reviewedAt = &now
+	}
 	rows, err := tx.Query(ctx, `INSERT INTO project_translations (
 			organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
 			reviewed_by_user_id, reviewed_at, origin
 		)
-		SELECT $1, $2, w.key_id, $3, w.text, 'approved', 'import', $6::uuid, $7::timestamptz,
+		SELECT $1, $2, w.key_id, $3, w.text, $9::project_translation_status, 'import', $6::uuid, $7::timestamptz,
 			w.origin::project_translation_origin
 		FROM unnest($4::uuid[], $5::text[], $8::text[]) AS w(key_id, text, origin)
 		ON CONFLICT (translation_key_id, target_locale) DO UPDATE SET
@@ -431,7 +488,7 @@ func saveBilingualTranslations(ctx context.Context, tx pgx.Tx, actor principal, 
 			reviewed_at = excluded.reviewed_at,
 			updated_at = now()
 		RETURNING id`,
-		actor.OrganizationID, scope.ID, locale, write.keyIDs, write.texts, actor.UserID, reviewedAt, write.origins)
+		actor.OrganizationID, scope.ID, locale, write.keyIDs, write.texts, reviewedByUserID, reviewedAt, write.origins, targetStatus)
 	if err != nil {
 		return fmt.Errorf("save translations: %w", err)
 	}
@@ -455,9 +512,11 @@ func saveBilingualTranslations(ctx context.Context, tx pgx.Tx, actor principal, 
 	); err != nil {
 		return fmt.Errorf("record revisions: %w", err)
 	}
-	// The imported, approved texts go into the project's writable memories; a memory failure
-	// never fails the import.
-	projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, ids)
+	if targetStatus == "approved" {
+		// The imported, approved texts go into the project's writable memories; a memory failure
+		// never fails the import.
+		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, scope.ID, ids)
+	}
 	return nil
 }
 

@@ -344,6 +344,21 @@ describe("sentence layout (CLI 1.16.0+)", () => {
     ).toEqual({ "html.body.p": "Body" });
   });
 
+  it("skips self-closing void tags listed in excludedElements", () => {
+    const html = `<html><body><div><img src="app.png" alt="App Store" /><img src="play.png" alt="Google Play"><p>Deposit to earn</p></div></body></html>`;
+    expect(extractHtmlIngestEntries(html, { ...SENTENCES, excludedElements: ["img"] })).toEqual({
+      "html.body.div.p": "Deposit to earn",
+    });
+  });
+
+  it("skips attributes listed in excludedAttributes while keeping other attributes", () => {
+    const html = `<html><body><a href="/go" title="Open app"><img src="app.png" alt="App Store" /></a><p>Deposit to earn</p></body></html>`;
+    expect(extractHtmlIngestEntries(html, { ...SENTENCES, excludedAttributes: ["alt"] })).toEqual({
+      "html.body.a.title": "Open app",
+      "html.body.p": "Deposit to earn",
+    });
+  });
+
   it("reads Mailchimp head metadata once", () => {
     const html = `<!doctype html><html><head>
 <title data-hl-mailchimp-field="subject">Campaign subject</title>

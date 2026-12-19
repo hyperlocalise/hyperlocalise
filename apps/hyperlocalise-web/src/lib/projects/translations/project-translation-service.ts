@@ -111,24 +111,46 @@ export function excludeMarkdownCalloutFenceKeys() {
   )`;
 }
 
+function queueShowsHidden(input: {
+  queueFilter?: ProjectFileContentEditorQueueFilter;
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
+}) {
+  return input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+}
+
 function translationKeysFileConditions(input: {
   organizationId: string;
   projectId: string;
   repositorySourceFileId: string;
+  queueFilter?: ProjectFileContentEditorQueueFilter;
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
+  /** Keep strings an upload dropped (hidden by a sync), for callers that compare whole files. */
+  includeSyncHidden?: boolean;
 }) {
   return and(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
+    input.includeSyncHidden || queueShowsHidden(input)
+      ? undefined
+      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
     excludeMarkdownCalloutFenceKeys(),
   );
 }
 
-function translationKeysProjectConditions(input: ProjectKeysScopeInput) {
+function translationKeysProjectConditions(
+  input: ProjectKeysScopeInput & {
+    queueFilter?: ProjectFileContentEditorQueueFilter;
+    advancedFilter?: ContentEditorAdvancedQueueFilter;
+  },
+) {
   return and(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.branchName, input.branchName?.trim() || "main"),
+    queueShowsHidden(input)
+      ? undefined
+      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -396,6 +418,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .select({
         id: schema.repositorySourceFiles.id,
         sourcePath: schema.repositorySourceFiles.sourcePath,
+        importSettings: schema.repositorySourceFiles.importSettings,
         createdAt: schema.repositorySourceFiles.createdAt,
         updatedAt: schema.repositorySourceFiles.updatedAt,
       })
@@ -873,6 +896,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     queueFilterQualifier?: string;
     advancedFilter?: ContentEditorAdvancedQueueFilter;
     queueSort?: ProjectFileContentEditorQueueSort;
+    includeSyncHidden?: boolean;
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
@@ -1232,6 +1256,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
         repositorySourceFileId: sourceFileId,
         limit: prefillKeysPageSize,
         offset,
+        // Entries are matched by key, so a string an upload dropped is harmless here.
+        includeSyncHidden: true,
       });
 
       if (keys.length === 0) {

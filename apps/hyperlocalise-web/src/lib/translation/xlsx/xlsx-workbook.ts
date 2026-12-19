@@ -63,10 +63,17 @@ export type XlsxCell = {
   hasFormula: boolean;
 };
 
+export type XlsxCellCoord = {
+  row: number;
+  col: number;
+};
+
 export type XlsxSheet = {
   name: string;
   /** Cells by zero-based row, then zero-based column. */
   rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>;
+  /** Merged cell coordinates (`"${row}:${col}"`) mapped to their top-left anchor. */
+  mergedAnchors: ReadonlyMap<string, XlsxCellCoord>;
   /** One past the last row with a value. */
   rowCount: number;
   /** One past the last column with a value, across all rows. */
@@ -186,6 +193,47 @@ function readSheetCells(sheet: XLSX.WorkSheet) {
   return { rows, rowCount, columnCount };
 }
 
+function readSheetMergedAnchors(sheet: XLSX.WorkSheet): Map<string, XlsxCellCoord> {
+  const anchors = new Map<string, XlsxCellCoord>();
+  const merges = sheet["!merges"];
+  if (!Array.isArray(merges)) {
+    return anchors;
+  }
+  for (const range of merges) {
+    if (!range?.s || !range?.e) {
+      continue;
+    }
+    const anchor: XlsxCellCoord = { row: range.s.r, col: range.s.c };
+    for (let r = range.s.r; r <= range.e.r; r += 1) {
+      for (let c = range.s.c; c <= range.e.c; c += 1) {
+        anchors.set(`${r}:${c}`, anchor);
+      }
+    }
+  }
+  return anchors;
+}
+
+function xlsxMetaValue(
+  rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>,
+  mergedAnchors: ReadonlyMap<string, XlsxCellCoord>,
+  row: number,
+  column: number,
+  firstRow: number,
+): string {
+  if (column < 0) {
+    return "";
+  }
+  const direct = rows.get(row)?.get(column)?.value ?? "";
+  if (direct) {
+    return direct;
+  }
+  const anchor = mergedAnchors.get(`${row}:${column}`);
+  if (!anchor || anchor.row < firstRow) {
+    return "";
+  }
+  return rows.get(anchor.row)?.get(anchor.col)?.value ?? "";
+}
+
 function headerRow(rows: ReadonlyMap<number, ReadonlyMap<number, XlsxCell>>): string[] {
   const first = rows.get(0);
   if (!first) {
@@ -258,17 +306,18 @@ export async function loadXlsxWorkbook(
       return;
     }
     const { rows, rowCount, columnCount } = readSheetCells(worksheet);
+    const mergedAnchors = readSheetMergedAnchors(worksheet);
     const columns = resolveXlsxHeaderColumns(headerRow(rows));
     const rowKeys = new Map<number, string>();
     for (let row = 1; row < rowCount; row += 1) {
-      let key = (columns.key >= 0 ? (rows.get(row)?.get(columns.key)?.value ?? "") : "").trim();
+      let key = xlsxMetaValue(rows, mergedAnchors, row, columns.key, 1).trim();
       if (!key || seenKeys.has(key)) {
         key = uniqueXlsxRowKey(seenKeys, name, row);
       }
       seenKeys.add(key);
       rowKeys.set(row, key);
     }
-    sheets.push({ name, rows, rowCount, columnCount, columns, rowKeys });
+    sheets.push({ name, rows, mergedAnchors, rowCount, columnCount, columns, rowKeys });
   });
   return ok({ sheets, archive: archive.value });
 }
@@ -332,7 +381,7 @@ export function readXlsxEntries(
       }
       let key = scheme ? "" : (sheet.rowKeys.get(row) ?? "");
       if (!key) {
-        key = xlsxCellValue(sheet, row, keyColumn).trim();
+        key = xlsxMetaValue(sheet.rows, sheet.mergedAnchors, row, keyColumn, firstRow).trim();
         if (!key || seenKeys.has(key)) {
           key = uniqueXlsxRowKey(seenKeys, sheet.name, row);
         }
@@ -343,8 +392,16 @@ export function readXlsxEntries(
         text: xlsxCellValue(sheet, row, column),
         sheet: sheet.name,
         cell: xlsxCellAddress(row, column),
-        comment: xlsxCellValue(sheet, row, commentColumn).trim(),
-        maxLength: parseMaxLength(xlsxCellValue(sheet, row, maxLengthColumn)),
+        comment: xlsxMetaValue(
+          sheet.rows,
+          sheet.mergedAnchors,
+          row,
+          commentColumn,
+          firstRow,
+        ).trim(),
+        maxLength: parseMaxLength(
+          xlsxMetaValue(sheet.rows, sheet.mergedAnchors, row, maxLengthColumn, firstRow),
+        ),
       });
     }
   }

@@ -152,7 +152,11 @@ func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	out, _ := translationfileparser.MarshalHTML(template, values)
+	importOpts, err := api.loadEditorCatImportOptions(ctx, actor.organizationID, project.ID, sourceFileID)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	out, _ := translationfileparser.MarshalHTMLWithOptions(template, values, importOpts.HTML)
 	out = translationfileparser.SetHTMLDocumentLanguage(out, targetLocale)
 	ext := ".html"
 	if strings.HasSuffix(strings.ToLower(sourcePath), ".htm") {
@@ -368,24 +372,32 @@ func (api *editorCatAPI) requireEditorCatDownloadBranch(ctx context.Context, act
 	return nil
 }
 
-// loadEditorCatExcelImportOptions reads a source file's Excel import settings, which key its
-// rows and map each locale to its column. Settings that do not decode are ignored, as
-// ingest ignores them.
-func (api *editorCatAPI) loadEditorCatExcelImportOptions(ctx context.Context, organizationID, projectID, sourceFileID string) (translationfileparser.ExcelImportOptions, error) {
+func (api *editorCatAPI) loadEditorCatImportOptions(ctx context.Context, organizationID, projectID, sourceFileID string) (translationfileparser.ImportOptions, error) {
 	var raw []byte
 	err := api.pool.QueryRow(ctx, `
         select f.import_settings
         from repository_source_files f
         where f.organization_id=$1 and f.project_id=$2 and f.id=$3`, organizationID, projectID, sourceFileID).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return translationfileparser.ExcelImportOptions{}, nil
+		return translationfileparser.ImportOptions{}, nil
 	}
 	if err != nil {
-		return translationfileparser.ExcelImportOptions{}, err
+		return translationfileparser.ImportOptions{}, err
 	}
 	opts, err := translationfileparser.ParseImportOptionsJSON(raw)
 	if err != nil {
-		return translationfileparser.ExcelImportOptions{}, nil
+		return translationfileparser.ImportOptions{}, nil
+	}
+	return opts, nil
+}
+
+// loadEditorCatExcelImportOptions reads a source file's Excel import settings, which key its
+// rows and map each locale to its column. Settings that do not decode are ignored, as
+// ingest ignores them.
+func (api *editorCatAPI) loadEditorCatExcelImportOptions(ctx context.Context, organizationID, projectID, sourceFileID string) (translationfileparser.ExcelImportOptions, error) {
+	opts, err := api.loadEditorCatImportOptions(ctx, organizationID, projectID, sourceFileID)
+	if err != nil {
+		return translationfileparser.ExcelImportOptions{}, err
 	}
 	return opts.Excel, nil
 }

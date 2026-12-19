@@ -188,7 +188,7 @@ func importSettingsActive(sourcePath string, options translationfileparser.Impor
 			len(json.CharacterLimitFields) > 0 || json.HTMLSubfilter || json.ICUSubfilter
 	case "html", "htm":
 		html := options.HTML
-		return len(html.ExcludedElements) > 0 || len(html.MetaNames) > 0 || html.ICUSubfilter
+		return len(html.ExcludedElements) > 0 || len(html.ExcludedAttributes) > 0 || len(html.MetaNames) > 0 || html.ICUSubfilter
 	case "xlsx", "xls":
 		excel := options.Excel
 		columns := excel.Columns

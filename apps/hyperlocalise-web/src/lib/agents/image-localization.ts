@@ -105,6 +105,7 @@ export function buildImageLocalizationPrompt(input: LocalizeImageAttachmentInput
   return [
     "Use the attached image as the visual source and generate a localized version.",
     "Preserve the original layout, style, composition, brand treatment, and visual hierarchy unless the user explicitly asks for a change.",
+    "Keep all amounts, dates, and figures exact, formatted according to the target locale's number and date conventions.",
     sourceLocale ? `Source locale: ${sourceLocale}` : "Source locale: auto-detect",
     targetLocale ? `Target locale: ${targetLocale}` : null,
     instructions ? `User instructions: ${instructions}` : null,

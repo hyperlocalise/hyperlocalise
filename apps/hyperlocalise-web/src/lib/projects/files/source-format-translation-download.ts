@@ -151,6 +151,7 @@ async function loadSpanSourceTexts(input: {
       ...fileInput,
       limit: SPAN_SOURCE_PAGE_SIZE,
       offset,
+      includeSyncHidden: true,
     });
     for (const key of keys) {
       if (SRX_SPAN_KEY_PATTERN.test(key.key) && !skipKeys.has(key.key)) {
