@@ -433,6 +433,13 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 		}
 	case err != nil:
 		return nil, 0, err
+	case body.Asset.MediaType == visualContextMediaHTML:
+		// The revision already exists: its stored occurrences hold the bindings carried
+		// over when it was created and those people made since, so a node bound there is
+		// not unresolved whatever the key lookup says now.
+		if unresolved, err = dropStoredVisualContextBindings(r, tx, revision.ID, body.Occurrences, unresolved); err != nil {
+			return nil, 0, err
+		}
 	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
@@ -625,6 +632,46 @@ func carryOverVisualContextBindings(
 					key := occurrence.Key
 					chosenFor[entry.Index] = &key
 				}
+				continue
+			}
+		}
+		remaining = append(remaining, entry)
+	}
+	return remaining, nil
+}
+
+// dropStoredVisualContextBindings removes from unresolved the HTML occurrences whose node
+// the stored revision already binds to a string.
+func dropStoredVisualContextBindings(
+	r *http.Request, tx pgx.Tx, revisionID string, occurrences []editorCatVisualContextOccurrenceInput,
+	unresolved []editorCatVisualContextUnresolvedKey,
+) ([]editorCatVisualContextUnresolvedKey, error) {
+	if len(unresolved) == 0 {
+		return unresolved, nil
+	}
+	rows, err := tx.Query(r.Context(), `
+        select distinct node_id from project_visual_context_occurrences
+        where revision_id = $1 and node_id is not null`, revisionID)
+	if err != nil {
+		return nil, err
+	}
+	bound := map[string]struct{}{}
+	for rows.Next() {
+		var nodeID string
+		if err := rows.Scan(&nodeID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		bound[nodeID] = struct{}{}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	remaining := make([]editorCatVisualContextUnresolvedKey, 0, len(unresolved))
+	for _, entry := range unresolved {
+		if nodeID := occurrences[entry.Index].NodeID; nodeID != nil {
+			if _, ok := bound[*nodeID]; ok {
 				continue
 			}
 		}

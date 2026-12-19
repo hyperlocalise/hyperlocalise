@@ -251,6 +251,14 @@ func TestEditorCatVisualContextResolveUnboundNodes(t *testing.T) {
 		revision.Revision.ID, webSave).Scan(&boundNode))
 	require.Equal(t, "b", boundNode)
 
+	// Registering the identical bundle again returns the stored revision, and the node
+	// the person bound is no longer reported as unresolved.
+	code, again := registerVisualContextTestRevision(t, api, scope, capture)
+	require.Equal(t, http.StatusOK, code)
+	require.Equal(t, revision.Revision.ID, again.Revision.ID)
+	require.Len(t, again.Unresolved, 1)
+	require.Equal(t, "missing", again.Unresolved[0].Key)
+
 	// Unknown nodes and strings are refused.
 	code, _ = bindVisualContextTestNode(t, api, scope, revision.Revision.ID, `{"nodeId":"zz","translationKeyId":"`+webSave+`"}`)
 	require.Equal(t, http.StatusNotFound, code)
