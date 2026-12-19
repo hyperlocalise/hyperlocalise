@@ -12,6 +12,11 @@
  */
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import type { ContentEditorVisualContext } from "@/lib/translation/content-editor-visual-context";
+import type {
+  HtmlPreviewBundle,
+  HtmlPreviewBundleError,
+} from "@/lib/visual-context/html-preview-bundle";
+import type { Result } from "@/lib/primitives/result/results";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import type {
   ContentEditorFormatCheck,
@@ -40,6 +45,16 @@ export interface ContentEditorSegmentConcordanceResult {
 }
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;
+
+/** Why an HTML preview could not be loaded. */
+export type ContentEditorVisualContextPreviewError =
+  | HtmlPreviewBundleError
+  | { code: "unavailable" }
+  | { code: "load_failed" };
+
+export type ContentEditorVisualContextPreviewLoader = (
+  revisionId: string,
+) => Promise<Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>>;
 
 /** What a bulk approve did with the ticked rows. */
 export type ContentEditorBulkApproveResult = {
@@ -185,6 +200,14 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;
+  /**
+   * Downloads the sanitized bundle of a ready HTML capture revision, for the rendered preview.
+   * Native projects only.
+   */
+  loadVisualContextPreview?: (
+    revisionId: string,
+    options?: { signal?: AbortSignal },
+  ) => Promise<Blob>;
   generateAiRecommendation?: (
     segment: ContentEditorSegment,
     targetText: string,
@@ -247,6 +270,8 @@ export interface ContentEditorWorkspaceViewProps {
   projectId?: string;
   nativeIssuesEnabled?: boolean;
   onReloadConcordance?: (segmentId: string) => void;
+  /** Loads an HTML capture revision for the rendered preview, through the intelligence controller. */
+  onLoadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
 }
 
 export const noopCatDependencies: ContentEditorWorkspaceDependencies = {

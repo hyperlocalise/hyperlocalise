@@ -407,5 +407,7 @@ export function useContentEditorWorkspaceRuntime({
     canUseAiRecommendation,
     handleReloadConcordance: (segmentId: string) =>
       intelligenceController.reloadConcordance(segmentId),
+    handleLoadVisualContextPreview: (revisionId: string) =>
+      intelligenceController.loadVisualContextPreview(revisionId),
   };
 }

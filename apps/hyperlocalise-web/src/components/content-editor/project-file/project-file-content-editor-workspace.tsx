@@ -1683,6 +1683,29 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
 
+  // Rendered HTML previews are native captures. The bundle is downloaded from storage with a
+  // short-lived link go-svc signs for anyone who can read the project.
+  const loadVisualContextPreview = useCallback(
+    async (revisionId: string, options?: { signal?: AbortSignal }) => {
+      const { preview } = await goSvcClient.cat.visualContextPreview(
+        organizationSlug,
+        projectId,
+        revisionId,
+        { signal: options?.signal },
+      );
+      const response = await fetch(preview.bundleUrl, {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: options?.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`Preview bundle download failed with ${response.status}`);
+      }
+      return response.blob();
+    },
+    [goSvcClient, organizationSlug, projectId],
+  );
+
   const lookupSegmentVisualContext = useCallback(
     async (segment: ContentEditorSegment) => {
       if (!contentEditorFile?.provider?.kind || contentEditorFile.provider.kind === "native") {
@@ -2331,6 +2354,10 @@ export function ProjectFileContentEditorWorkspace({
                                 lookupSegmentConcordance,
                                 lookupSegmentContext: taskScoped ? undefined : lookupSegmentContext,
                                 lookupSegmentVisualContext,
+                                loadVisualContextPreview:
+                                  isNativeProject && !taskScoped
+                                    ? loadVisualContextPreview
+                                    : undefined,
                                 generateAiRecommendation: aiSuggestionAllowed
                                   ? generateAiRecommendation
                                   : undefined,

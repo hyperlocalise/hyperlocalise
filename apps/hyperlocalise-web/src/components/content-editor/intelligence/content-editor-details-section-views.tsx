@@ -35,6 +35,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
+import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-text";
+import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
 
 import {
   contentEditorIntelligencePanelMessages,
@@ -62,6 +64,10 @@ import {
 } from "./content-editor-key-details";
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import {
+  ContentEditorHtmlPreview,
+  hasContentEditorHtmlPreview,
+} from "./content-editor-html-preview";
 import {
   ContentEditorVisualContextAddRow,
   ContentEditorVisualContextPanel,
@@ -100,6 +106,10 @@ export type ContentEditorDetailsSectionProps = {
   canUploadVisualContext?: boolean;
   isUploadingVisualContext?: boolean;
   onUploadVisualContext?: (file: File) => void | Promise<void>;
+  /** Loads an HTML capture for the rendered preview. Without it, only screenshots show. */
+  loadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
+  /** Finds the other strings a rendered preview shows, to show their translations. */
+  lookupPreviewString?: HtmlPreviewStringLookup;
 };
 
 /** The order the Details stack shows its sections in. */
@@ -482,7 +492,14 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
     return null;
   }
   const visualScreenshots = intelligence.visualContext?.screenshots ?? [];
-  const visualIsEmpty = !isVisualContextLoading && visualScreenshots.length === 0;
+  const loadVisualContextPreview = props.loadVisualContextPreview;
+  const showHtmlPreview = Boolean(
+    loadVisualContextPreview &&
+    !isVisualContextLoading &&
+    hasContentEditorHtmlPreview(intelligence.visualContext?.assets),
+  );
+  const visualIsEmpty =
+    !isVisualContextLoading && visualScreenshots.length === 0 && !showHtmlPreview;
   const visualCanUpload = Boolean(
     canUploadVisualContext && !isTranslationLocked && onUploadVisualContext,
   );
@@ -515,21 +532,43 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
           title={intl.formatMessage(contentEditorVisualContextPanelMessages.title)}
           icon={ImagesIcon}
         >
-          <ContentEditorVisualContextPanel
-            bare
-            visualContext={intelligence.visualContext}
-            isLoading={isVisualContextLoading}
-            showPanel
-            canUpload={visualCanUpload}
-            isUploading={isUploadingVisualContext}
-            onUpload={onUploadVisualContext}
-            editTagsHref={
-              canUploadVisualContext && organizationSlug && projectId
-                ? (screenshotId) =>
-                    `${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`
-                : undefined
-            }
-          />
+          {showHtmlPreview && loadVisualContextPreview ? (
+            <div className={visualScreenshots.length > 0 || visualCanUpload ? "mb-3" : undefined}>
+              <ContentEditorHtmlPreview
+                assets={intelligence.visualContext?.assets}
+                sourceText={props.sourceText ?? ""}
+                targetText={props.targetText ?? ""}
+                sourceLocale={props.sourceLocale ?? ""}
+                targetLocale={props.targetLocale ?? ""}
+                loadPreview={loadVisualContextPreview}
+                lookupString={props.lookupPreviewString}
+              />
+            </div>
+          ) : null}
+          {showHtmlPreview && visualScreenshots.length === 0 ? (
+            visualCanUpload && onUploadVisualContext ? (
+              <ContentEditorVisualContextAddRow
+                isUploading={isUploadingVisualContext}
+                onUpload={onUploadVisualContext}
+              />
+            ) : null
+          ) : (
+            <ContentEditorVisualContextPanel
+              bare
+              visualContext={intelligence.visualContext}
+              isLoading={isVisualContextLoading}
+              showPanel
+              canUpload={visualCanUpload}
+              isUploading={isUploadingVisualContext}
+              onUpload={onUploadVisualContext}
+              editTagsHref={
+                canUploadVisualContext && organizationSlug && projectId
+                  ? (screenshotId) =>
+                      `${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`
+                  : undefined
+              }
+            />
+          )}
         </ContentEditorDetailsSection>
       )}
     </ContentEditorSectionErrorBoundary>

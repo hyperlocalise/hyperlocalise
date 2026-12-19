@@ -156,6 +156,20 @@ The page uses these routes:
 - `GET …/captures/revisions/{revisionId}/bindings` lists every node of an HTML revision: `bound`, `unbound` (one string has the key), `ambiguous` or `not_found`, with the strings it can be bound to.
 - `PUT …/captures/revisions/{revisionId}/bindings` with `{"nodeId": "…", "translationKeyId": "…"}` binds a node. `null` removes its binding. The string must be on the capture's branch, and a protected branch refuses both with `409 protected_branch`.
 
+## Preview translations in the Content Editor
+
+When a string is mapped to a node in a bundle, the **Visual Context** section of the Content Editor shows the page with the translation in place. It updates as the reviewer types, before anything is saved.
+
+- Every node that shows the string is outlined. The translation goes into each of them as plain text.
+- Other mapped strings on the page show their current translation when they are loaded in the editor, or their source text when they have none. Strings that are not loaded keep the text they were captured with.
+- **Source** shows the source text in the same layout, to compare.
+- When the string appears in several stories or viewports, pick the **Screen** and **Viewport**. Switching keeps the draft.
+- The page keeps its captured size and is scaled to fit the panel, so text wraps and truncates as it does at that size.
+
+The page cannot run scripts or load anything but the bundle's own files, and it never takes focus from the editor.
+
+For the preview to update a node, the node's element must hold the string as one run of text. Icons and wrapper elements around it are fine, but a string split across formatted text, such as `Save <strong>50%</strong> today`, cannot be updated as you type. In that case, and when the page no longer has the node or cannot be loaded, the editor shows the fallback screenshot when there is one. Editing and approving always work.
+
 ## Skip unchanged screens
 
 Every bundle has a digest that ignores timestamps and zip settings. Before uploading from CI, send the digests of your captures to `POST …/captures/digest-check?branch=<branch>`. Up to 500 at a time:

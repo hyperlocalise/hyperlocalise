@@ -33,6 +33,7 @@ import type {
   ProjectCaptureFinalizeResponse,
   ProjectCaptureListQuery,
   ProjectCaptureListResponse,
+  ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
 } from "@/lib/visual-context/project-captures.types";
@@ -797,6 +798,27 @@ export class GoSvcCatApi {
         "finalize",
       ),
       { method: "POST", body: {}, ...options },
+    );
+  }
+
+  /** A ready HTML revision's manifest and a short-lived signed URL to its sanitized bundle. */
+  visualContextPreview(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCapturePreviewResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "preview",
+      ),
+      options,
     );
   }
 

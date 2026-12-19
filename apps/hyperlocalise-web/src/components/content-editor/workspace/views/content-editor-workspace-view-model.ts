@@ -29,6 +29,10 @@ import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capa
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
+import type {
+  HtmlPreviewStringLookup,
+  HtmlPreviewStringText,
+} from "@/lib/visual-context/html-preview-text";
 
 /*
  * Read-only selectors over the workspace stores. Views call them while rendering, so an
@@ -386,6 +390,8 @@ export function selectDetailsPanelProps(
       ? (maxLength) => editing.onSetMaxLength!(segment.id, maxLength)
       : undefined,
     onTmSegmentMutated: () => inputs.onReloadConcordance?.(segment.id),
+    loadVisualContextPreview: inputs.onLoadVisualContextPreview,
+    lookupPreviewString: selectPreviewStringLookup(store, segment.targetLocale),
     ...(selectPanelLocaleFocus(store, segment.id)
       ? {
           // The followed Multilingual cell: TM, Insert and reloads act on its language.
@@ -399,6 +405,43 @@ export function selectDetailsPanelProps(
           onTmSegmentMutated: selectReloadConcordance(store, segment.id),
         }
       : {}),
+  };
+}
+
+/**
+ * Finds the loaded string a rendered preview node shows, by key and, when the node names
+ * one, file. A key in several loaded files without a file named matches none: the preview
+ * keeps the captured text rather than guess. Reads the editor's current text, unsaved
+ * drafts included, so an observer re-renders the preview as they change. Strings in other
+ * languages than the file's have no loaded translation and show their source.
+ */
+export function selectPreviewStringLookup(
+  store: Workspace,
+  targetLocale: string,
+): HtmlPreviewStringLookup {
+  let byKey: Map<string, { id: string; sourcePath: string }[]> | null = null;
+  const fileSourcePath = store.fileContext.sourcePath;
+  const ownLocale = targetLocale === store.fileContext.targetLocale;
+  return (key, sourcePath) => {
+    if (!byKey) {
+      byKey = new Map();
+      for (const meta of store.queue.segments) {
+        const entries = byKey.get(meta.key) ?? [];
+        entries.push({ id: meta.id, sourcePath: meta.sourcePath ?? fileSourcePath });
+        byKey.set(meta.key, entries);
+      }
+    }
+    const candidates = (byKey.get(key) ?? []).filter(
+      (candidate) => !sourcePath || candidate.sourcePath === sourcePath,
+    );
+    if (candidates.length !== 1) return undefined;
+    const segment = store.getSegmentView(candidates[0]!.id);
+    if (!segment) return undefined;
+    const text: HtmlPreviewStringText = {
+      sourceText: segment.sourceText,
+      targetText: ownLocale ? segment.targetText : "",
+    };
+    return text;
   };
 }
 
