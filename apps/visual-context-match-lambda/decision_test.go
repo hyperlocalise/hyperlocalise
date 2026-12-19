@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
@@ -28,12 +29,15 @@ func rivalLines() []ocrLine {
 }
 
 type fakeDecisionAPI struct {
-	requests []aisdk.DecideRequest
-	answer   func(req aisdk.DecideRequest) (*aisdk.DecideResult, error)
+	requests  []aisdk.DecideRequest
+	deadlines []time.Time
+	answer    func(req aisdk.DecideRequest) (*aisdk.DecideResult, error)
 }
 
-func (f *fakeDecisionAPI) ExperimentalDecide(_ context.Context, req aisdk.DecideRequest) (*aisdk.DecideResult, error) {
+func (f *fakeDecisionAPI) ExperimentalDecide(ctx context.Context, req aisdk.DecideRequest) (*aisdk.DecideResult, error) {
 	f.requests = append(f.requests, req)
+	deadline, _ := ctx.Deadline()
+	f.deadlines = append(f.deadlines, deadline)
 	return f.answer(req)
 }
 
@@ -206,6 +210,57 @@ func TestRegionDeciderBatchesAndCapsRegions(t *testing.T) {
 	for _, request := range api.requests {
 		require.LessOrEqual(t, len(request.Questions), decisionRegionsPerCall)
 	}
+}
+
+func TestRegionDeciderLeavesTimeToSaveResults(t *testing.T) {
+	plan := planMatches(rivalLines(), rivalCandidates)
+	assigner := plan.assignConfident()
+	parentDeadline := time.Now().Add(decisionPersistenceReserve + 30*time.Second)
+	ctx, cancel := context.WithDeadline(context.Background(), parentDeadline)
+	defer cancel()
+	api := &fakeDecisionAPI{answer: answerOption("Archive selected item", 0.9)}
+	decisions, _ := testDecider(api).decide(ctx, "proc-1", testScreenshot(), plan, assigner.openRegions())
+
+	require.Len(t, decisions, 1)
+	require.Len(t, api.deadlines, 1)
+	require.Equal(t, parentDeadline.Add(-decisionPersistenceReserve), api.deadlines[0])
+}
+
+func TestRegionDeciderSkipsWhenOnlyReserveIsLeft(t *testing.T) {
+	plan := planMatches(rivalLines(), rivalCandidates)
+	assigner := plan.assignConfident()
+	ctx, cancel := context.WithTimeout(context.Background(), decisionPersistenceReserve-time.Second)
+	defer cancel()
+	api := &fakeDecisionAPI{answer: answerOption("Archive selected item", 0.9)}
+	decisions, stats := testDecider(api).decide(ctx, "proc-1", testScreenshot(), plan, assigner.openRegions())
+
+	require.Empty(t, api.requests)
+	require.Empty(t, decisions)
+	require.Equal(t, decisionStats{Regions: 1}, stats)
+	require.Len(t, assigner.finish(decisions), 1)
+}
+
+func TestDecisionDeadline(t *testing.T) {
+	now := time.Now()
+	deadline, ok := decisionDeadline(context.Background(), now)
+	require.True(t, ok)
+	require.Equal(t, now.Add(decisionTimeout), deadline)
+
+	ctx, cancel := context.WithDeadline(context.Background(), now.Add(matchTimeout))
+	defer cancel()
+	deadline, ok = decisionDeadline(ctx, now)
+	require.True(t, ok)
+	require.Equal(t, now.Add(decisionTimeout), deadline)
+
+	parent := now.Add(decisionPersistenceReserve + 10*time.Second)
+	short, cancelShort := context.WithDeadline(context.Background(), parent)
+	defer cancelShort()
+	deadline, ok = decisionDeadline(short, now)
+	require.True(t, ok)
+	require.Equal(t, parent.Add(-decisionPersistenceReserve), deadline)
+
+	_, ok = decisionDeadline(short, parent.Add(-decisionPersistenceReserve))
+	require.False(t, ok)
 }
 
 func TestOptionTextUsesReadableSource(t *testing.T) {

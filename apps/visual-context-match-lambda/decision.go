@@ -30,7 +30,10 @@ const (
 	// decisionMinProbability is the lowest probability a decided key is bound at.
 	decisionMinProbability = 0.7
 	decisionTimeout        = 75 * time.Second
-	maxOptionRunes         = 300
+	// decisionPersistenceReserve is the time left on the match deadline after
+	// the decision step, so the results can still be saved.
+	decisionPersistenceReserve = 15 * time.Second
+	maxOptionRunes             = 300
 	// cropPaddingLines pads a crop by this many region heights on each side
 	// so the model sees the text's surroundings.
 	cropPaddingLines = 1.0
@@ -76,7 +79,12 @@ func (d *regionDecider) decide(ctx context.Context, processID string, img image.
 	if len(regions) > maxDecisionRegions {
 		regions = regions[:maxDecisionRegions]
 	}
-	ctx, cancel := context.WithTimeout(ctx, decisionTimeout)
+	deadline, ok := decisionDeadline(ctx, time.Now())
+	if !ok {
+		d.logger.WarnContext(ctx, "visual_context_match_decision_skipped", "process_id", processID, "error", "not enough time left before the match deadline")
+		return nil, stats
+	}
+	ctx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
 	decisions := make(map[int]regionDecision, len(regions))
 	for start := 0; start < len(regions); start += decisionRegionsPerCall {
@@ -108,6 +116,19 @@ func (d *regionDecider) decide(ctx context.Context, processID string, img image.
 		}
 	}
 	return decisions, stats
+}
+
+// decisionDeadline caps the decision step at decisionTimeout from now and
+// leaves decisionPersistenceReserve before the parent deadline for saving
+// results. It reports false when no time is left for decisions.
+func decisionDeadline(ctx context.Context, now time.Time) (time.Time, bool) {
+	deadline := now.Add(decisionTimeout)
+	if parent, ok := ctx.Deadline(); ok {
+		if reserved := parent.Add(-decisionPersistenceReserve); reserved.Before(deadline) {
+			deadline = reserved
+		}
+	}
+	return deadline, deadline.After(now)
 }
 
 func (d *regionDecider) buildRequest(img image.Image, plan *matchPlan, regions []openRegion) (aisdk.DecideRequest, map[string]openRegion, error) {
