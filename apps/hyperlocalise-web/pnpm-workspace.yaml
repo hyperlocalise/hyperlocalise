@@ -11,8 +11,8 @@ allowBuilds:
   protobufjs: false
   sharp: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
-  vite-plus: 1.10.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
+  vite-plus: 1.11.0
   vitest: 5.1.2
   '@vitest/browser-playwright': 5.1.2
 ignoredBuiltDependencies:
@@ -62,7 +62,7 @@ overrides:
   "cross-spawn@^7.0.0": "7.1.2"
   fast-uri: "3.1.9"
   # Memory exhaustion DoS via unbounded automatic pong responses (ws >= 8.0.0, < 8.23.0).
-  "ws@^8.0.0": "8.23.2"
+  "ws@^8.0.0": "8.23.3"
   # mammoth is built for the 0.8 line; 0.9 rejects parseFromString without a mimeType.
   "@xmldom/xmldom": "0.9.12"
   browserslist: "4.29.6"
@@ -78,7 +78,7 @@ overrides:
   "nanoid@^3.0.0": "6.0.2"
   "nanoid@^5.0.0": "6.0.2"
   "brace-expansion@^2.0.0": "2.1.8"
-  "brace-expansion@^5.0.0": "5.1.4"
+  "brace-expansion@^5.0.0": "5.1.5"
   mermaid: "12.4.1"
   valibot: "1.6.0"
   # eslint-plugin-formatjs imports Binary_Property/*/regex.js; @unicode 2.0.5+ ships .mjs only.

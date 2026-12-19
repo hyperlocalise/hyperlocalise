@@ -186,7 +186,7 @@ overrides:
   minimatch@^11.0.0: 11.0.13
   undici@^7.0.0: 7.30.5
   undici@^8.0.0: 8.14.1
-  brace-expansion@^5.0.0: 5.1.4
+  brace-expansion@^5.0.0: 5.1.5
   fast-uri@^3.0.0: 3.1.9
   cross-spawn@^7.0.0: 7.1.2
   qs: 6.17.2
@@ -626,8 +626,8 @@ packages:
   bowser@2.14.1:
     resolution: {integrity: sha512-tzPjzCxygAKWFOJP011oxFHs57HzIhOEracIgAePE4pqB3LikALKnSzUyU4MGs9/iCEUuHlAJTjTc5M+u7YEGg==}
 
-  brace-expansion@5.1.4:
-    resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
+  brace-expansion@5.1.5:
+    resolution: {integrity: sha512-+yXzsV+RwvCAGqV8W0WILg2cuoFtwpbbgup8JMlffopXf4sr/IJIewUK3tzaoO7oapMGKT4OEBFOh6bvxIy3rA==}
     engines: {node: 20 || >=22}
 
   buffer-equal-constant-time@1.0.1:
@@ -1727,7 +1727,7 @@ snapshots:
       '@earendil-works/pi-mcp': 1.5.0
       '@earendil-works/pi-tui': 1.5.0
       '@silvia-odwyer/photon-node': 0.3.4
-      brace-expansion: 5.1.4
+      brace-expansion: 5.1.5
       chalk: 6.0.0
       cross-spawn: 7.1.2
       diff: 8.0.4
@@ -2003,7 +2003,7 @@ snapshots:
 
   bowser@2.14.1: {}
 
-  brace-expansion@5.1.4:
+  brace-expansion@5.1.5:
     dependencies:
       balanced-match: 4.0.4
 
@@ -2464,12 +2464,12 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.4
+      brace-expansion: 5.1.5
 
   minimatch@11.0.13:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.1.4
+      brace-expansion: 5.1.5
 
   minipass@7.1.3: {}
 
