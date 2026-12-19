@@ -340,6 +340,15 @@ func (p memoryAttachmentPayload) resolve(current *attachmentState) attachmentSta
 	return next
 }
 
+// checkMasterMemory refuses a role change that makes an external or inactive memory a Master.
+func checkMasterMemory(payload memoryAttachmentPayload, next attachmentState, m memoryRecord) error {
+	roleChanged := payload.Role != nil || payload.AutoPromote != nil
+	if roleChanged && next.masterPromotion != projectmemory.MasterPromotionNone && (m.Source != "native" || m.Status != "active") {
+		return memoryFailure(400, "invalid_memory_role", "Only an active native memory can be a master memory")
+	}
+	return nil
+}
+
 type memoryProjectRecord struct {
 	ProjectID     string   `json:"projectId"`
 	ProjectName   string   `json:"projectName"`
@@ -401,21 +410,29 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 	if payload.Priority != nil {
 		priority = *payload.Priority
 	}
-	var current *attachmentState
-	var existing attachmentState
-	err = api.pool.QueryRow(ctx, `select writable, master_promotion from project_memories where project_id=$1 and memory_id=$2 and organization_id=$3`, projectID, m.ID, actor.organizationID).Scan(&existing.writable, &existing.masterPromotion)
-	if err == nil {
-		current = &existing
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, err
-	}
-	next := payload.resolve(current)
-	roleChanged := payload.Role != nil || payload.AutoPromote != nil
-	if roleChanged && next.masterPromotion != projectmemory.MasterPromotionNone && (m.Source != "native" || m.Status != "active") {
-		return nil, 0, memoryFailure(400, "invalid_memory_role", "Only an active native memory can be a master memory")
-	}
-	// Re-attaching updates only the fields sent, so the role picker keeps the priority.
-	_, err = api.pool.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion) values ($1,$2,$3,$4,$5,$7) on conflict (project_id, memory_id) do update set priority=case when $6::boolean then excluded.priority else project_memories.priority end, writable=excluded.writable, master_promotion=excluded.master_promotion, updated_at=now()`, actor.organizationID, projectID, m.ID, priority, next.writable, payload.Priority != nil, next.masterPromotion)
+	// Fields the request leaves out keep their stored value, so the attachment is read and
+	// written under a row lock: a concurrent role change is never overwritten with a stale one.
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		next := payload.resolve(nil)
+		if err := checkMasterMemory(payload, next, m); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion) values ($1,$2,$3,$4,$5,$6) on conflict (project_id, memory_id) do nothing`, actor.organizationID, projectID, m.ID, priority, next.writable, next.masterPromotion)
+		if err != nil || tag.RowsAffected() > 0 {
+			return err
+		}
+		var current attachmentState
+		if err := tx.QueryRow(ctx, `select writable, master_promotion from project_memories where project_id=$1 and memory_id=$2 and organization_id=$3 for update`, projectID, m.ID, actor.organizationID).Scan(&current.writable, &current.masterPromotion); err != nil {
+			return err
+		}
+		next = payload.resolve(&current)
+		if err := checkMasterMemory(payload, next, m); err != nil {
+			return err
+		}
+		// Re-attaching updates only the fields sent, so the role picker keeps the priority.
+		_, err = tx.Exec(ctx, `update project_memories set priority=case when $4::boolean then $5 else priority end, writable=$6, master_promotion=$7, updated_at=now() where project_id=$1 and memory_id=$2 and organization_id=$3`, projectID, m.ID, actor.organizationID, payload.Priority != nil, priority, next.writable, next.masterPromotion)
+		return err
+	})
 	if err != nil {
 		return nil, 0, err
 	}

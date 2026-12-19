@@ -34,9 +34,9 @@ const meta = {
     },
     teams: [{ id: "team_1", name: "Localization" }],
     memories: [
-      { id: "tm_working", name: "Checkout working TM", canBeMaster: true },
-      { id: "tm_master", name: "Brand master TM", canBeMaster: true },
-      { id: "tm_crowdin", name: "Crowdin product TM", canBeMaster: false },
+      { id: "tm_working", name: "Checkout working TM", canWrite: true },
+      { id: "tm_master", name: "Brand master TM", canWrite: true },
+      { id: "tm_crowdin", name: "Crowdin product TM", canWrite: false },
     ],
     glossaries: [],
     isSaving: false,

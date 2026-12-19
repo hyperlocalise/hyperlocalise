@@ -12,6 +12,7 @@
  */
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 
+import { enqueueActivityLogEvent } from "@/lib/activity-log/activity-log-writer";
 import { db, schema } from "@/lib/database/client";
 import { writeApprovedTranslationsToProjectMemories } from "@/lib/memory/write-approved-project-translations";
 
@@ -105,12 +106,35 @@ export async function runPromoteToMasterTmAction(input: {
     };
   }
 
-  const units = await writeApprovedTranslationsToProjectMemories(db, {
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    translationIds: approved.map((row) => row.id),
-    memoryIds,
-  });
+  // One memory at a time, so each Master TM's activity event counts its own units.
+  const translationIds = approved.map((row) => row.id);
+  let units = 0;
+  for (const memoryId of memoryIds) {
+    const written = await writeApprovedTranslationsToProjectMemories(db, {
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      translationIds,
+      memoryIds: [memoryId],
+    });
+    units += written;
+    // Activity is best effort: a failure is logged by the writer and never fails the step.
+    await enqueueActivityLogEvent({
+      actorCredentialId: null,
+      actorKind: "system",
+      actorUserId: null,
+      eventType: "translation_memory_promoted",
+      organizationId: input.organizationId,
+      payload: {
+        projectId: input.projectId,
+        resourceId: memoryId,
+        trigger: "workflow",
+        translations: approved.length,
+        units: written,
+      },
+      targetId: memoryId,
+      targetKind: "translation_memory",
+    });
+  }
   return {
     ok: true,
     output: { promoted: true, reason: null, translations: approved.length, units, memoryIds },

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -215,23 +216,73 @@ func PromoteToMastersBestEffort(ctx context.Context, db DB, organizationID, proj
 }
 
 // PendingPromotionCount counts the project's approved translations that the Master TM does not
-// hold yet with the same text: never promoted, or changed since.
+// hold yet with the same text: never promoted, or changed since. It matches units the way
+// UpsertApproved writes them (target locale, normalized source and context key), so
+// translations that share a unit count as promoted once that unit holds the text a promotion
+// would write.
 func PendingPromotionCount(ctx context.Context, db Querier, organizationID, projectID, memoryID string) (int, error) {
-	rows, err := db.Query(ctx, `
-		select count(*)
-		from project_translations t
-		join project_translation_keys k on k.id = t.translation_key_id and k.organization_id = t.organization_id
-		where t.organization_id = $1 and t.project_id = $2 and k.project_id = $2
-			and t.status = 'approved' and btrim(t.text) <> ''
-			and not exists (
-				select 1 from memory_entries e
-				where e.memory_id = $3::uuid and e.external_key = k.id::text || ':' || t.target_locale
-					and e.target_text = t.text
-			)`,
-		organizationID, projectID, memoryID)
+	sourceLocale, entries, err := ApprovedEntries(ctx, db, organizationID, projectID, PromoteScope{})
 	if err != nil {
 		return 0, err
 	}
-	count, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[int])
-	return count, err
+	sourceLocale = NormalizeLocale(sourceLocale)
+	if sourceLocale == "" || len(entries) == 0 {
+		// Without a source locale a promotion writes nothing, so nothing waits for one.
+		return 0, nil
+	}
+	// The last entry for a unit is the one a promotion writes (dedupeEntries).
+	type unit struct {
+		targetLocale, normalized, contextKey string
+	}
+	winners := map[unit]string{}
+	counts := map[unit]int{}
+	order := []unit{}
+	for _, entry := range dedupeInput(entries) {
+		key := unit{entry.TargetLocale, entry.normalized(), entry.ContextKey()}
+		if _, seen := counts[key]; !seen {
+			order = append(order, key)
+		}
+		winners[key] = entry.TargetText
+		counts[key]++
+	}
+	n := len(order)
+	targetLocales := make([]string, n)
+	normalized := make([]string, n)
+	contextKeys := make([]string, n)
+	targetTexts := make([]string, n)
+	translations := make([]int32, n)
+	for i, key := range order {
+		targetLocales[i] = key.targetLocale
+		normalized[i] = key.normalized
+		contextKeys[i] = key.contextKey
+		targetTexts[i] = winners[key]
+		translations[i] = int32(counts[key])
+	}
+	rows, err := db.Query(ctx, `
+		select coalesce(sum(t.translations), 0)::int
+		from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::int[])
+			as t(target_locale, normalized, context_key, target_text, translations)
+		where not exists (
+			select 1 from memory_entries e
+			where e.memory_id = $1::uuid and e.source_locale = $2
+				and e.target_locale = t.target_locale and e.normalized_source_text = t.normalized
+				and e.context_key = t.context_key and e.target_text = t.target_text
+		)`,
+		memoryID, sourceLocale, targetLocales, normalized, contextKeys, targetTexts, translations)
+	if err != nil {
+		return 0, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowTo[int])
+}
+
+// dedupeInput keeps the entries UpsertApproved would write, before it merges units.
+func dedupeInput(entries []Entry) []Entry {
+	out := make([]Entry, 0, len(entries))
+	for _, entry := range entries {
+		if strings.TrimSpace(entry.SourceText) == "" || strings.TrimSpace(entry.TargetText) == "" || strings.TrimSpace(entry.TargetLocale) == "" {
+			continue
+		}
+		out = append(out, entry)
+	}
+	return out
 }

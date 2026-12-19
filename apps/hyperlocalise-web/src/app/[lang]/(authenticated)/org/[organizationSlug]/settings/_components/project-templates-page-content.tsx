@@ -96,7 +96,7 @@ export function ProjectTemplatesPageContent({
         memories: memories.memories.map((memory) => ({
           id: memory.id,
           name: memory.name,
-          canBeMaster: memory.source === "native" && memory.status === "active",
+          canWrite: memory.source === "native" && memory.status === "active",
         })),
         glossaries: glossaries.glossaries.map((glossary) => ({
           id: glossary.id,
@@ -160,13 +160,18 @@ export function ProjectTemplatesPageContent({
     onError: (error) => toast.error(error.message),
   });
 
-  const initialValues = useMemo(
-    () =>
-      dialog?.mode === "edit"
-        ? projectTemplateFormFromRecord(dialog.template)
-        : createEmptyProjectTemplateForm(),
-    [dialog],
-  );
+  // A string, so a refetch that returns the same memories does not reset an open dialog.
+  const writableMemoryIds = (resourcesQuery.data?.memories ?? [])
+    .filter((memory) => memory.canWrite)
+    .map((memory) => memory.id)
+    .join(",");
+  const initialValues = useMemo(() => {
+    if (dialog?.mode !== "edit") {
+      return createEmptyProjectTemplateForm();
+    }
+    const writable = new Set(writableMemoryIds.split(","));
+    return projectTemplateFormFromRecord(dialog.template, (id) => writable.has(id));
+  }, [dialog, writableMemoryIds]);
   const memoryNames = new Map(
     (resourcesQuery.data?.memories ?? []).map((memory) => [memory.id, memory.name]),
   );

@@ -46,6 +46,7 @@ export function MemoryRoleSelect({
   autoPromote,
   disabled,
   masterDisabled,
+  workingDisabled,
   onRoleChange,
   onAutoPromoteChange,
 }: {
@@ -55,6 +56,8 @@ export function MemoryRoleSelect({
   disabled?: boolean;
   /** An external, draft or archived memory cannot be a Master TM. */
   masterDisabled?: boolean;
+  /** A memory that cannot take writes cannot be a Working TM. */
+  workingDisabled?: boolean;
   onRoleChange: (role: MemoryAttachmentRole) => void;
   onAutoPromoteChange: (autoPromote: boolean) => void;
 }) {
@@ -96,7 +99,11 @@ export function MemoryRoleSelect({
               key={item.role}
               value={item.role}
               label={intl.formatMessage(item.label)}
-              disabled={item.role === "master" && masterDisabled && role !== "master"}
+              disabled={
+                item.role !== role &&
+                ((item.role === "master" && masterDisabled) ||
+                  (item.role === "working" && workingDisabled))
+              }
             >
               <span className="flex flex-col gap-0.5">
                 <span className="text-sm text-foreground">

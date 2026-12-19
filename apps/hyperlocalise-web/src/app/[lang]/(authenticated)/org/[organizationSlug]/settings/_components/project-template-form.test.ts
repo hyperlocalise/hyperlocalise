@@ -137,6 +137,32 @@ describe("project template form", () => {
     }
   });
 
+  it("makes the first memory that can take writes working when a template has no roles", () => {
+    const record = {
+      ...createEmptyProjectTemplateForm(),
+      id: "t1",
+      memoryIds: ["archived", "external", "active"],
+      memoryRoles: {},
+      placeholderPatterns: [],
+    } as unknown as Parameters<typeof projectTemplateFormFromRecord>[0];
+    const values = projectTemplateFormFromRecord(record, (id) => id === "active");
+    expect(memoryRoleOf(values, "archived").role).toBe("reference");
+    expect(memoryRoleOf(values, "external").role).toBe("reference");
+    expect(memoryRoleOf(values, "active").role).toBe("working");
+  });
+
+  it("adds a memory that cannot take writes as reference", () => {
+    let values: Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles"> = {
+      memoryIds: [],
+      memoryRoles: {},
+    };
+    const canWrite = (id: string) => id !== "external";
+    values = toggleTemplateMemory(values, "external", canWrite);
+    values = toggleTemplateMemory(values, "native", canWrite);
+    expect(memoryRoleOf(values, "external").role).toBe("reference");
+    expect(memoryRoleOf(values, "native").role).toBe("working");
+  });
+
   it("gives a new memory the working role until one is working, and drops a removed memory's role", () => {
     let values: Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles"> = {
       memoryIds: [],

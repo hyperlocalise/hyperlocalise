@@ -103,4 +103,14 @@ export const projectTranslationMemoriesMessages = defineMessages({
     id: "zoXEbj+mib",
     description: "Error when changing how a project uses a translation memory fails",
   },
+  sharedProjectsError: {
+    defaultMessage: "Could not check which other projects use this memory.",
+    id: "SFhhFl1X3Z",
+    description: "Error in the promote confirmation when the memory's projects fail to load",
+  },
+  retry: {
+    defaultMessage: "Try again",
+    id: "xVOVTpcrVY",
+    description: "Button that loads the memory's projects again",
+  },
 });

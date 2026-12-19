@@ -137,8 +137,40 @@ func TestMemoryRolesAndManualPromotion(t *testing.T) {
 	require.NoError(t, json.Unmarshal(list.Body.Bytes(), &body))
 	require.Equal(t, 0, *body.Attachments[0].PendingPromotionCount)
 
+	// A request that leaves the role out keeps it.
+	rec = memoryRequest(api, scope, "POST", attach, `{"projectId":"`+projectID+`","priority":3}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"role":"master"`)
+	require.Contains(t, rec.Body.String(), `"priority":3`)
+
 	// An old client's writable switch turns the Master TM back into a Working TM.
 	rec = memoryRequest(api, scope, "POST", attach, `{"projectId":"`+projectID+`","writable":true}`)
 	require.Equal(t, 200, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"role":"working"`)
+}
+
+func TestPendingPromotionCountMatchesSharedUnits(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	projectID := scope.MustProject(t, scope.ProjectID, "Project")
+	mustProjectSourceLocale(t, scope, "en-US")
+	memoryID := scope.MustMemory(t, "", "Brand master")
+	mustAttachMemoryAs(t, scope, memoryID, false, projectmemory.MasterPromotionManual)
+	// The same string in two files is one memory unit with one external key.
+	for _, file := range []string{"a.json", "b.json"} {
+		keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, file), "greeting", "Hello")
+		mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+	}
+
+	pending := func() int {
+		t.Helper()
+		count, err := projectmemory.PendingPromotionCount(t.Context(), scope.Pool, scope.OrganizationID, projectID, memoryID)
+		require.NoError(t, err)
+		return count
+	}
+	require.Equal(t, 2, pending())
+
+	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+memoryID+"/entries/promote-from-project"), `{"projectId":"`+projectID+`"}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Equal(t, 1, memoryEntryCount(t, scope, memoryID))
+	require.Equal(t, 0, pending(), "both translations are in the shared unit")
 }

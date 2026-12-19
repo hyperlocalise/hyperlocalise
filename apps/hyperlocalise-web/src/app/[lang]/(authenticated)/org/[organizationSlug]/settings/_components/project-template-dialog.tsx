@@ -68,7 +68,8 @@ export type ProjectTemplateResourceOption = {
   id: string;
   name: string;
   /** For a memory: false when it cannot be a Master TM (external, draft or archived). */
-  canBeMaster?: boolean;
+  /** False for an external, draft or archived memory, which can be neither Working nor Master. */
+  canWrite?: boolean;
 };
 
 export function ProjectTemplateDialog({
@@ -262,7 +263,16 @@ export function ProjectTemplateDialog({
               selected={values.memoryIds}
               disabled={isSaving}
               error={errors.memoryIds}
-              onToggle={(id) => update(toggleTemplateMemory(values, id))}
+              onToggle={(id) =>
+                update(
+                  toggleTemplateMemory(
+                    values,
+                    id,
+                    (memoryId) =>
+                      memories.find((memory) => memory.id === memoryId)?.canWrite !== false,
+                  ),
+                )
+              }
               renderSelected={(option) => {
                 const memoryRole = memoryRoleOf(values, option.id);
                 return (
@@ -271,7 +281,8 @@ export function ProjectTemplateDialog({
                     role={memoryRole.role}
                     autoPromote={memoryRole.autoPromote}
                     disabled={isSaving}
-                    masterDisabled={option.canBeMaster === false}
+                    masterDisabled={option.canWrite === false}
+                    workingDisabled={option.canWrite === false}
                     onRoleChange={(role) =>
                       update({
                         memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, { role }),

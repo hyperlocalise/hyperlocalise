@@ -260,6 +260,22 @@ export function ProjectTranslationMemoriesPanel({
               />
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {sharedProjectsQuery.isError ? (
+            <Alert intent="destructive" announce="static">
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                <FormattedMessage {...messages.sharedProjectsError} />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={sharedProjectsQuery.isFetching}
+                  onClick={() => void sharedProjectsQuery.refetch()}
+                >
+                  <FormattedMessage {...messages.retry} />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {otherProjects > 0 ? (
             <Alert intent="warning" announce="static">
               <AlertDescription>
@@ -276,12 +292,15 @@ export function ProjectTranslationMemoriesPanel({
             </AlertDialogCancel>
             <Button
               type="button"
-              disabled={promote.isPending || promoteTarget === null}
+              // Wait for the shared-project check, so the warning is seen before confirming.
+              disabled={
+                promote.isPending || promoteTarget === null || !sharedProjectsQuery.isSuccess
+              }
               onClick={() => {
                 if (promoteTarget) promote.mutate(promoteTarget.memoryId);
               }}
             >
-              {promote.isPending ? <Spinner /> : null}
+              {promote.isPending || sharedProjectsQuery.isPending ? <Spinner /> : null}
               <FormattedMessage {...messages.promoteNow} />
             </Button>
           </AlertDialogFooter>

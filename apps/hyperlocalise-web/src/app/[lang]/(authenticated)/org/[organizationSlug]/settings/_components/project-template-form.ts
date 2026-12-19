@@ -98,6 +98,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
 
 export function projectTemplateFormFromRecord(
   template: ProjectTemplateRecord,
+  canWrite: (memoryId: string) => boolean = () => true,
 ): ProjectTemplateFormValues {
   return {
     name: template.name,
@@ -112,7 +113,7 @@ export function projectTemplateFormFromRecord(
     approvedTranslationsOnSourceChange: template.approvedTranslationsOnSourceChange,
     pretranslation: { ...(template.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY) },
     memoryIds: [...template.memoryIds],
-    memoryRoles: templateMemoryRoles(template),
+    memoryRoles: templateMemoryRoles(template, canWrite),
     glossaryIds: [...template.glossaryIds],
     defaultJobTemplateId: template.defaultJobTemplateId ?? null,
     qaCheckPolicy: template.qaCheckPolicy ?? null,
@@ -135,20 +136,23 @@ export function parsePlaceholderPatternLines(text: string): string[] {
 const DEFAULT_MEMORY_ROLE: ProjectTemplateMemoryRole = { role: "reference", autoPromote: true };
 
 /**
- * The template's memory roles. A template saved before roles has none: the first memory is then
- * the working memory and the others are reference, which is what new projects got.
+ * The template's memory roles. A template saved before roles has none: the first memory that can
+ * take writes (an active native one) is then the working memory and the others are reference,
+ * which is what new projects got.
  */
 function templateMemoryRoles(
   template: ProjectTemplateRecord,
+  canWrite: (memoryId: string) => boolean,
 ): Record<string, ProjectTemplateMemoryRole> {
   const saved = template.memoryRoles ?? {};
   if (Object.keys(saved).length > 0) {
     return { ...saved };
   }
+  const working = template.memoryIds.find(canWrite);
   return Object.fromEntries(
-    template.memoryIds.map((id, index) => [
+    template.memoryIds.map((id) => [
       id,
-      { role: index === 0 ? "working" : "reference", autoPromote: true },
+      { role: id === working ? "working" : "reference", autoPromote: true },
     ]),
   );
 }
@@ -162,18 +166,21 @@ export function memoryRoleOf(
 }
 
 /**
- * Adds or removes a memory. A memory added while no selected memory is working becomes the
- * working memory, so new projects keep somewhere to store approved translations.
+ * Adds or removes a memory. A memory that can take writes, added while no selected memory is
+ * working, becomes the working memory, so new projects keep somewhere to store approved
+ * translations. An external, draft or archived memory is added as reference.
  */
 export function toggleTemplateMemory(
   values: Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles">,
   memoryId: string,
+  canWrite: (memoryId: string) => boolean = () => true,
 ): Pick<ProjectTemplateFormValues, "memoryIds" | "memoryRoles"> {
   const memoryIds = toggleOrderedId(values.memoryIds, memoryId);
   const memoryRoles = { ...values.memoryRoles };
   if (memoryIds.includes(memoryId)) {
     const hasWorking = values.memoryIds.some((id) => memoryRoles[id]?.role === "working");
-    memoryRoles[memoryId] = { role: hasWorking ? "reference" : "working", autoPromote: true };
+    const role = hasWorking || !canWrite(memoryId) ? "reference" : "working";
+    memoryRoles[memoryId] = { role, autoPromote: true };
   } else {
     delete memoryRoles[memoryId];
   }
