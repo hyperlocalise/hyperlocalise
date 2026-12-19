@@ -600,7 +600,7 @@ func irisImageLocalisePrompt(locale string, translations []irisTranslationPair, 
 	var b strings.Builder
 	fmt.Fprintf(&b, "Localise this image for the %s market. Replace every piece of visible text with its translation into %s. ", locale, locale)
 	b.WriteString("Keep everything else exactly as it is: composition, people, products, colours, lighting, and each text block's position, size, alignment, colour, weight and font style. ")
-	b.WriteString("Fit each translation inside the area of the text it replaces, wrapping or tightening it if it is longer. Do not add, remove or reorder text, and leave logos and brand names untranslated. ")
+	b.WriteString("Fit each translation inside the area of the text it replaces, wrapping or tightening it if it is longer. Keep all amounts, dates, and figures exact, formatted according to the target locale's number and date conventions. Do not add, remove or reorder text, and leave logos and brand names untranslated. ")
 	if prompt := irisImageRegionPrompt(regions); prompt != "" {
 		b.WriteString(prompt)
 		b.WriteByte('\n')

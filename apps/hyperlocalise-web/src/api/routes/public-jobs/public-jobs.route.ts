@@ -163,6 +163,7 @@ class PublicJobIdempotencyConflictError extends Error {}
 class AfterJobNotFoundError extends Error {}
 
 const TASK_STEP_STORED: Record<PublicTaskStep, { step: string; titlePrefix: string }> = {
+  translate: { step: "translate", titlePrefix: "Translate" },
   post_edit: { step: "edit", titlePrefix: "Post-edit" },
   proofread: { step: "proofread", titlePrefix: "Proofread" },
 };
@@ -668,7 +669,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                   id: jobId,
                   organizationId,
                   projectId: payload.projectId,
-                  kind: isPersonTask ? "proofread" : "translation",
+                  kind:
+                    isPersonTask &&
+                    !(payload.type === "file" && payload.fileInput.step === "translate")
+                      ? "proofread"
+                      : "translation",
                   status: isPersonTask ? taskStatus : "queued",
                   inputPayload,
                   apiKeyId: storedOrganizationApiKeyId(c.var.auth),

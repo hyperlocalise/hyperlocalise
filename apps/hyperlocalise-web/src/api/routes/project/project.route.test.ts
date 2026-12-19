@@ -1083,7 +1083,12 @@ describe("project file import settings", () => {
         json: {
           sourcePath: "locales/en.json",
           importSettings: {
-            html: { excludedElements: ["nav"], metaNames: [], icuSubfilter: true },
+            html: {
+              excludedElements: ["nav"],
+              excludedAttributes: [],
+              metaNames: [],
+              icuSubfilter: true,
+            },
             json: {
               keyPaths: ["*.text"],
               excludeKeyPaths: ["debug.**"],

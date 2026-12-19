@@ -177,6 +177,67 @@ func TestEditorCatImageRegenerate(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"status":"needs_review"`)
 }
 
+func TestEditorCatImageRegenerateIncludesProjectGlossaryAndGuidelines(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	provider := &stubIrisProvider{outputs: []irisProviderOutput{{
+		Bytes: []byte("localized-png"), Filename: "hero-fr.png", ContentType: "image/png",
+	}}}
+	api.ai = &irisGenerationAPI{provider: provider, meter: &stubIrisMeter{features: true, tokens: true}}
+	api.objects = visualContextObjectRegistry(t)
+	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+	png := mustVisualContextPNG(t, 8, 8)
+	mustEditorCatRepositoryImage(t, api, scope, fileID, "hero.png", png)
+
+	_, err := scope.Pool.Exec(t.Context(), `
+        update projects set translation_context = 'Crypto exchange campaign banner', source_locale = 'en-US'
+        where id = $1`, scope.ProjectID)
+	require.NoError(t, err)
+
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into guideline_documents (
+            id, organization_id, project_id, locale, locales, is_global, title,
+            storage_location_id, storage_key, filename, content_type, byte_size,
+            content, revision_id, version, mandatory, status
+        ) values (
+            gen_random_uuid(), $1, $2, 'fr-FR', array['fr-FR']::text[], false, 'French style guide',
+            'r2', 'guidelines/fr.md', 'fr.md', 'text/markdown', 32,
+            'Use formal French and keep Acme untranslated.', gen_random_uuid(), 1, true, 'ready'
+        )`, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+
+	var glossaryID, conceptID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into glossaries (organization_id, name, source_locale, source, status)
+        values ($1, 'Acme Terms', 'en-US', 'native', 'active')
+        returning id::text`, scope.OrganizationID).Scan(&glossaryID))
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_glossaries (organization_id, project_id, glossary_id, priority)
+        values ($1, $2, $3, 1)`, scope.OrganizationID, scope.ProjectID, glossaryID)
+	require.NoError(t, err)
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into glossary_concepts (glossary_id, primary_term)
+        values ($1, 'Trial fund')
+        returning id::text`, glossaryID).Scan(&conceptID))
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into glossary_terms (glossary_id, concept_id, locale, term, source_term, target_term, review_status, forbidden)
+        values
+            ($1, $2, 'en-US', 'Trial fund', 'Trial fund', 'Trial fund', 'approved', false),
+            ($1, $2, 'fr-FR', 'crédit d''essai', 'Trial fund', 'crédit d''essai', 'approved', false),
+            ($1, $2, 'fr-FR', 'fonds gratuit', 'Trial fund', 'fonds gratuit', 'approved', true)`,
+		glossaryID, conceptID)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/regenerate"),
+		`{"sourcePath":"hero.png","targetLocale":"fr-FR","instructions":"Keep the CTA short"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, 1, provider.calls)
+	require.Contains(t, provider.last.Prompt, "Project translation context: Crypto exchange campaign banner")
+	require.Contains(t, provider.last.Prompt, "Workspace guidelines (style guide): Use formal French and keep Acme untranslated.")
+	require.Contains(t, provider.last.Prompt, "Project instructions: Keep the CTA short")
+	require.Contains(t, provider.last.Prompt, "- Trial fund -> crédit d'essai (fr-FR)")
+	require.Contains(t, provider.last.Prompt, "- Trial fund -> fonds gratuit (fr-FR); forbidden")
+}
+
 func TestEditorCatImageEditMarkup(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	provider := &stubIrisProvider{outputs: []irisProviderOutput{{

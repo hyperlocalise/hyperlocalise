@@ -188,6 +188,31 @@ describe("loadProjectHtmlTranslationDownload", () => {
     expect(result.value.extension).toBe(".htm");
   });
 
+  it("respects excludedElements including self-closing img tags when rendering HTML", async () => {
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      prefilled: { "html.p": "欢迎" },
+      loadedKeyCount: 1,
+      translatedKeyCount: 1,
+      editedSegmentSources: {},
+    });
+    mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
+    mocks.getStoredFileContent.mockResolvedValue({
+      content: Buffer.from('<img src="badge.png" alt="App Store" /><p>Welcome</p>', "utf-8"),
+    });
+
+    const result = await loadProjectHtmlTranslationDownload({
+      ...INPUT,
+      excludedElements: ["img"],
+    });
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result) || !result.value) {
+      throw new Error("expected HTML download");
+    }
+    expect(result.value.content.toString("utf-8")).toBe(
+      '<img src="badge.png" alt="App Store" /><p>欢迎</p>',
+    );
+  });
+
   it("reports source_content_not_found when the source version is missing", async () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { "html.p": "欢迎" },

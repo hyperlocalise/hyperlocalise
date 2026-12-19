@@ -135,12 +135,35 @@ func TestBilingualImportRoute(t *testing.T) {
 		store.bilingualCounts = bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}
 		w := sendBilingualForm(t, resourcePrincipal(approveScopes...), store, map[string]string{"locale": "fr", "filePath": "en.json"}, "fixed.csv", csv)
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
-		require.JSONEq(t, `{"import":{"matched":1,"imported":1,"unchanged":0,"skipped":0,"files":1,"tagMismatch":0,"qaMustFix":0}}`, w.Body.String())
+		require.JSONEq(t, `{"import":{"matched":1,"imported":1,"unchanged":0,"skipped":0,"files":1,"tagMismatch":0,"qaMustFix":0,"maxLengthExceeded":0}}`, w.Body.String())
 		require.Equal(t, "fr", store.bilingualImport.Locale)
 		require.Equal(t, ptr("en.json"), store.bilingualImport.FilePath)
 		require.Equal(t, "main", store.bilingualImport.Branch)
+		require.Equal(t, bilingualImportStatusApproveChanged, store.bilingualImport.Status)
+		require.False(t, store.bilingualImport.AllowExceedMaxLength)
 		require.Len(t, store.bilingualImport.Rows, 1)
 		require.Equal(t, "Accueil", store.bilingualImport.Rows[0].TargetText)
+	})
+
+	t.Run("passes status and allowExceedMaxLength fields", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		store.bilingualCounts = bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}
+		w := sendBilingualForm(t, resourcePrincipal(approveScopes...), store, map[string]string{
+			"locale":               "fr",
+			"status":               "needs_review",
+			"allowExceedMaxLength": "true",
+		}, "fixed.csv", csv)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, bilingualImportStatusNeedsReview, store.bilingualImport.Status)
+		require.True(t, store.bilingualImport.AllowExceedMaxLength)
+
+		w = sendBilingualForm(t, resourcePrincipal(approveScopes...), store, map[string]string{
+			"locale": "fr",
+			"status": "approved",
+		}, "fixed.csv", csv)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, bilingualImportStatusApproved, store.bilingualImport.Status)
+		require.False(t, store.bilingualImport.AllowExceedMaxLength)
 	})
 
 	t.Run("imports a docx file", func(t *testing.T) {
@@ -192,6 +215,8 @@ func TestBilingualImportRoute(t *testing.T) {
 			{map[string]string{"locale": "fr"}, "fixed.pdf", csv, "unsupported_bilingual_format"},
 			{map[string]string{"locale": "fr", "extra": "x"}, "fixed.csv", csv, "invalid_body"},
 			{map[string]string{"locale": "fr", "branch": "a//b"}, "fixed.csv", csv, "invalid_body"},
+			{map[string]string{"locale": "fr", "status": "draft"}, "fixed.csv", csv, "invalid_body"},
+			{map[string]string{"locale": "fr", "allowExceedMaxLength": "yes"}, "fixed.csv", csv, "invalid_body"},
 			{map[string]string{"locale": "fr"}, "fixed.tmx", []byte("<not-tmx"), "invalid_bilingual_file"},
 		}
 		for _, tc := range cases {

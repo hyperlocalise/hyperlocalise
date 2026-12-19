@@ -106,6 +106,7 @@ export function ProjectFileImportSettingsDialog({
   const kind = sourcePathImportKind(sourcePath);
   const [draft, setDraft] = useState<RepositorySourceFileImportSettings | null>(null);
   const excludedId = useId();
+  const excludedAttributesId = useId();
   const metaNamesId = useId();
   const keyPathsId = useId();
   const excludePathsId = useId();
@@ -201,6 +202,10 @@ export function ProjectFileImportSettingsDialog({
     () => settings.html.excludedElements.join("\n"),
     [settings.html.excludedElements],
   );
+  const htmlExcludedAttributesText = useMemo(
+    () => settings.html.excludedAttributes.join("\n"),
+    [settings.html.excludedAttributes],
+  );
   const htmlMetaNamesText = useMemo(
     () => settings.html.metaNames.join("\n"),
     [settings.html.metaNames],
@@ -265,6 +270,25 @@ export function ProjectFileImportSettingsDialog({
                 />
                 <p className="text-sm text-muted-foreground">
                   <FormattedMessage {...messages.htmlExcludedHint} />
+                </p>
+                <Label htmlFor={excludedAttributesId}>
+                  <FormattedMessage {...messages.htmlExcludedAttributesLabel} />
+                </Label>
+                <Textarea
+                  id={excludedAttributesId}
+                  value={htmlExcludedAttributesText}
+                  onChange={(event) =>
+                    update({
+                      html: { ...settings.html, excludedAttributes: lines(event.target.value) },
+                    })
+                  }
+                  placeholder={intl.formatMessage(messages.htmlExcludedAttributesPlaceholder)}
+                  className="max-h-36 font-mono text-sm"
+                  spellCheck={false}
+                  rows={2}
+                />
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage {...messages.htmlExcludedAttributesHint} />
                 </p>
                 <Label htmlFor={metaNamesId}>
                   <FormattedMessage {...messages.htmlMetaNamesLabel} />

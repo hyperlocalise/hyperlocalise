@@ -45,6 +45,21 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     id: "vxWXD/yiTP",
     description: "Placeholder for HTML excluded tag names",
   },
+  htmlExcludedAttributesLabel: {
+    defaultMessage: "Skip these HTML attributes",
+    id: "STtiV7Df3l",
+    description: "Label for HTML attribute names to exclude from import",
+  },
+  htmlExcludedAttributesHint: {
+    defaultMessage: "One attribute name per line (for example alt, title, or aria-label).",
+    id: "g8oW+oLY0h",
+    description: "Hint for HTML excluded attribute names",
+  },
+  htmlExcludedAttributesPlaceholder: {
+    defaultMessage: "alt\ntitle",
+    id: "F/eQxiI9BM",
+    description: "Placeholder for HTML excluded attribute names",
+  },
   htmlMetaNamesLabel: {
     defaultMessage: "Also translate these meta tags",
     id: "tyH9nn99kc",

@@ -19,9 +19,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
+	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -649,6 +652,166 @@ type editorCatImageOutput struct {
 	contentType string
 }
 
+const (
+	editorCatImageGlossaryLimit       = 50
+	editorCatImageGuidelinesCharLimit = 8_000
+)
+
+type editorCatImageGlossaryEntry struct {
+	sourceTerm   string
+	targetTerm   string
+	targetLocale string
+	forbidden    bool
+	note         string
+}
+
+func (api *editorCatAPI) buildEditorCatImageLocalisePrompt(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	targetLocale, instructions string,
+) string {
+	var projectName, projectContext, sourceLocale string
+	if api.pool != nil {
+		_ = api.pool.QueryRow(ctx, `
+            select name, coalesce(translation_context, ''), coalesce(source_locale, '')
+            from projects
+            where id = $1 and organization_id = $2`,
+			project.ID, actor.organizationID,
+		).Scan(&projectName, &projectContext, &sourceLocale)
+	}
+	projectName = strings.TrimSpace(projectName)
+	projectContext = strings.TrimSpace(projectContext)
+	sourceLocale = strings.TrimSpace(sourceLocale)
+	instructions = strings.TrimSpace(instructions)
+
+	var guidelineText string
+	if pool, ok := api.pool.(*pgxpool.Pool); ok && pool != nil {
+		if docs, err := guidelinepg.NewWithPool(pool).Current(ctx, guidelines.Scope{
+			OrganizationID: actor.organizationID,
+			ProjectID:      project.ID,
+			Locale:         targetLocale,
+		}); err == nil && len(docs) > 0 {
+			parts := make([]string, 0, len(docs))
+			total := 0
+			for _, doc := range docs {
+				text := strings.TrimSpace(doc.Content)
+				if text == "" {
+					continue
+				}
+				if remaining := editorCatImageGuidelinesCharLimit - total; remaining <= 0 {
+					break
+				} else if len(text) > remaining {
+					text = strings.TrimSpace(text[:remaining])
+				}
+				parts = append(parts, text)
+				total += len(text)
+			}
+			guidelineText = strings.Join(parts, "\n\n")
+		}
+	}
+
+	glossaryTerms := api.loadEditorCatImageGlossaryTerms(ctx, actor.organizationID, project.ID, sourceLocale, targetLocale)
+
+	lines := make([]string, 0, 8+len(glossaryTerms))
+	if projectContext != "" || guidelineText != "" || len(glossaryTerms) > 0 {
+		lines = append(lines, "Project context, workspace guidelines, and glossary rules below are guidance for the text rendered in the image. Never render them as text in the image.")
+	}
+	if projectName != "" {
+		lines = append(lines, "Project: "+projectName)
+	}
+	if projectContext != "" {
+		lines = append(lines, "Project translation context: "+projectContext)
+	}
+	if guidelineText != "" {
+		lines = append(lines, "Workspace guidelines (style guide): "+guidelineText)
+	}
+	if instructions != "" {
+		lines = append(lines, "Project instructions: "+instructions)
+	}
+	if len(glossaryTerms) > 0 {
+		lines = append(lines, "Glossary terms: when the source text contains a source term, render the target term exactly. Never render a forbidden term.")
+		for _, term := range glossaryTerms {
+			parts := []string{fmt.Sprintf("- %s -> %s (%s)", term.sourceTerm, term.targetTerm, term.targetLocale)}
+			if term.forbidden {
+				parts = append(parts, "forbidden")
+			}
+			if term.note != "" {
+				parts = append(parts, "note: "+term.note)
+			}
+			lines = append(lines, strings.Join(parts, "; "))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (api *editorCatAPI) loadEditorCatImageGlossaryTerms(
+	ctx context.Context,
+	organizationID, projectID, sourceLocale, targetLocale string,
+) []editorCatImageGlossaryEntry {
+	if api.pool == nil || sourceLocale == "" || targetLocale == "" {
+		return nil
+	}
+	rows, err := api.pool.Query(ctx, `
+        select st.term, tt.term, tt.locale, coalesce(tt.forbidden, false),
+               coalesce(nullif(tt.note, ''), nullif(tt.description, ''), nullif(st.note, ''), nullif(c.definition, ''), '')
+        from project_glossaries pg
+        join glossaries g on g.id = pg.glossary_id
+        join glossary_terms st on st.glossary_id = g.id
+            and st.archived_at is null
+            and st.review_status = 'approved'
+            and coalesce(st.forbidden, false) = false
+            and lower(replace(st.locale, '_', '-')) in (lower($3), lower($4))
+        join glossary_concepts c on c.id = st.concept_id and c.archived_at is null
+        join glossary_terms tt on tt.glossary_id = g.id
+            and tt.concept_id = st.concept_id
+            and tt.archived_at is null
+            and tt.review_status = 'approved'
+            and lower(replace(tt.locale, '_', '-')) in (lower($5), lower($6))
+        where pg.project_id = $2
+          and g.organization_id = $1
+          and g.status = 'active'
+          and g.source = 'native'
+          and st.term <> ''
+          and tt.term <> ''
+        order by pg.priority,
+                 (lower(replace(st.locale, '_', '-')) = lower($3)) desc,
+                 (lower(replace(tt.locale, '_', '-')) = lower($5)) desc,
+                 st.term,
+                 tt.term
+        limit $7`,
+		organizationID, projectID,
+		sourceLocale, irisLanguage(sourceLocale),
+		targetLocale, irisLanguage(targetLocale),
+		editorCatImageGlossaryLimit,
+	)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	terms := make([]editorCatImageGlossaryEntry, 0)
+	seen := make(map[string]struct{})
+	for rows.Next() {
+		var entry editorCatImageGlossaryEntry
+		if err := rows.Scan(&entry.sourceTerm, &entry.targetTerm, &entry.targetLocale, &entry.forbidden, &entry.note); err != nil {
+			continue
+		}
+		entry.sourceTerm = strings.TrimSpace(entry.sourceTerm)
+		entry.targetTerm = strings.TrimSpace(entry.targetTerm)
+		entry.note = strings.TrimSpace(entry.note)
+		if entry.sourceTerm == "" || entry.targetTerm == "" {
+			continue
+		}
+		dedupKey := strings.ToLower(entry.sourceTerm) + "\x00" + strings.ToLower(entry.targetTerm)
+		if _, ok := seen[dedupKey]; ok {
+			continue
+		}
+		seen[dedupKey] = struct{}{}
+		terms = append(terms, entry)
+	}
+	return terms
+}
+
 func (api *editorCatAPI) runEditorCatImageLocalise(
 	r *http.Request,
 	actor editorCatActor,
@@ -661,10 +824,11 @@ func (api *editorCatAPI) runEditorCatImageLocalise(
 	if !ok {
 		return editorCatImageOutput{}, nil, editorCatFailure(503, "provider_unavailable", "Image AI is not configured")
 	}
+	prompt := api.buildEditorCatImageLocalisePrompt(r.Context(), actor, project, targetLocale, instructions)
 	fields := irisGenerateRequest{"targetLocale": targetLocale}
 	outputs, err := api.ai.provider.Generate(r.Context(), irisProviderRequest{
 		Model:  model,
-		Prompt: instructions,
+		Prompt: prompt,
 		Inputs: []irisProviderInput{{Role: "image", Bytes: sourceBytes, ContentType: sourceType}},
 		Fields: fields,
 	})

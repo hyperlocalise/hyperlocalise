@@ -1783,6 +1783,43 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/files/translation-source:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: sendTranslationAsSource
+      tags: [Files]
+      summary: Send approved translations as a source file to another project
+      description: >-
+        Requires `files:write` and `projects:write`. Builds the target-locale copy of `sourcePath`
+        from its approved translations (in the destination project's source language) and uploads it
+        as a source file into `destinationProjectId` (Use translation as source). Supports Word
+        (`.docx`), Excel (`.xlsx`/`.xls`), JSON (`.json`/`.jsonc`), and HTML (`.html`/`.htm`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sourcePath, destinationProjectId]
+              properties:
+                sourcePath: { type: string, minLength: 1, maxLength: 2048 }
+                destinationProjectId: { type: string, minLength: 1, maxLength: 128 }
+                replaceVersionId: { type: string, format: uuid, description: Version ID to replace when overwriting an existing file at the destination path. }
+      responses:
+        "201":
+          description: The source file created or updated in the destination project.
+          content:
+            application/json:
+              schema:
+                type: object
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/translations/download:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -3118,15 +3155,17 @@ paths:
       summary: Re-import a bilingual file
       description: >-
         Requires `translations:approve` (admins, localization managers and reviewers). Native
-        projects only. Saves each row's changed target text as an
-        approved, imported translation of the string with the same key and file on the chosen
-        native version branch (`branch`; omit or leave empty for `main`). A row whose text
-        matches the current translation is left as it is, whatever its status, and counted in
-        `unchanged`. Rows without a
-        key or target text, for another locale, for an unknown string, for a locked segment, or
-        longer than the string's `maxLength` are skipped. With `filePath`, rows that name no file
-        belong to it and rows that name another file are skipped. The format comes from the file
-        name unless `format` is set.
+        projects only. Imports target texts into the project on the chosen native version branch
+        (`branch`; omit or leave empty for `main`). Use `status` to control how rows are saved:
+        `approve_changed` (default) approves changed rows and leaves unchanged rows in their
+        current status, `needs_review` saves changed rows as `needs_review` and leaves unchanged
+        rows alone, and `approved` approves all matched rows (including unchanged rows not yet
+        approved). Rows without a key or target text, for another locale, for an unknown string,
+        or for a locked segment are skipped. Rows longer than the string's `maxLength` are skipped
+        and reported in `maxLengthExceeded` / `maxLengthExceededKeys` unless
+        `allowExceedMaxLength=true` is set. With `filePath`, rows that name no file belong to it
+        and rows that name another file are skipped. The format comes from the file name unless
+        `format` is set.
       requestBody:
         required: true
         content:
@@ -3140,6 +3179,15 @@ paths:
                 filePath: { type: string, maxLength: 2048 }
                 branch: { type: string, maxLength: 128, description: Native version branch. Empty or omitted uses `main`. }
                 format: { type: string, enum: [csv, docx, tmx, xlf, xliff, xlsx] }
+                status:
+                  type: string
+                  enum: [needs_review, approve_changed, approved]
+                  default: approve_changed
+                  description: How imported rows are saved (`approve_changed` approves only changed rows; `needs_review` keeps them in review; `approved` approves all matched rows including unchanged ones not yet approved).
+                allowExceedMaxLength:
+                  type: boolean
+                  default: false
+                  description: When true, imports rows that exceed the string's `maxLength` instead of skipping them.
       responses:
         "200":
           description: Import counts.
@@ -3290,7 +3338,9 @@ paths:
                     targetLocales: { type: array, minItems: 1, maxItems: 40, items: { type: string, minLength: 1, maxLength: 32 } }
                     metadata: { $ref: "#/components/schemas/JobMetadata" }
                     branch: { type: string, minLength: 1, maxLength: 128, description: "The project version branch; `main` when left out." }
-                    step: { type: string, enum: [post_edit, proofread], description: "Makes the job a task for a person at this step, not AI work." }
+                    pretranslation:
+                      $ref: "#/components/schemas/PretranslationInput"
+                    step: { type: string, enum: [translate, post_edit, proofread], description: "Makes the job a task for a person at this step, not AI work." }
                     after: { type: string, minLength: 1, maxLength: 128, description: "With `step`: the id of a job in the same project that this task comes after. The task waits as `queued` until that job is marked done or cancelled." }
       responses:
         "200":
@@ -5669,11 +5719,11 @@ components:
               tuid: { type: string }
     BilingualImportCounts:
       type: object
-      required: [matched, imported, unchanged, skipped, files, tagMismatch, qaMustFix]
+      required: [matched, imported, unchanged, skipped, files, tagMismatch, qaMustFix, maxLengthExceeded]
       properties:
         matched: { type: integer, minimum: 0, description: Strings found for the file's rows. }
-        imported: { type: integer, minimum: 0, description: Rows whose changed text was saved and approved. }
-        unchanged: { type: integer, minimum: 0, description: Rows whose text matches the current translation. They keep their status. }
+        imported: { type: integer, minimum: 0, description: Rows saved by the import. }
+        unchanged: { type: integer, minimum: 0, description: Rows left untouched because their text (and status when `status=approved`) already matched. }
         skipped: { type: integer, minimum: 0 }
         files: { type: integer, minimum: 0 }
         tagMismatch: { type: integer, minimum: 0, description: Rows skipped because their inline tags differ from the source text's. Also counted in `skipped`. }
@@ -5682,6 +5732,11 @@ components:
           description: The first 20 keys counted in `tagMismatch`. Omitted when there are none.
           items: { type: string }
         qaMustFix: { type: integer, minimum: 0, description: Rows skipped because they fail a QA check the project requires fixing. Also counted in `skipped`. }
+        maxLengthExceeded: { type: integer, minimum: 0, description: Rows skipped because their text exceeds the string's `maxLength` (when `allowExceedMaxLength` is false). Also counted in `skipped`. }
+        maxLengthExceededKeys:
+          type: array
+          description: The first 20 keys counted in `maxLengthExceeded`. Omitted when there are none.
+          items: { type: string }
     UploadedFileResponse:
       type: object
       required: [file]

@@ -48,7 +48,14 @@ func TestBilingualRoundTripDatabase(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	require.Equal(t, bilingualImportCounts{Matched: 4, Imported: 2, Skipped: 4, Files: 2}, counts)
+	require.Equal(t, bilingualImportCounts{
+		Matched:               4,
+		Imported:              2,
+		Skipped:               4,
+		Files:                 2,
+		MaxLengthExceeded:     1,
+		MaxLengthExceededKeys: []string{"home.cta"},
+	}, counts)
 	events := f.activities(t, "file_translations_imported")
 	require.Len(t, events, 1)
 	require.Equal(t, f.project+":en.json", events[0].TargetID)
@@ -129,6 +136,68 @@ func TestBilingualImportLeavesUnchangedRowsAlone(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Commencer", corrected.Text)
 	require.Equal(t, "approved", corrected.Status)
+}
+
+func TestBilingualImportStatusModesAndMaxLengthOverride(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.sourceFile(t, "en.json")
+	title := f.createString(t, "en.json", "home.title", "Home", nil)
+	short := f.createString(t, "en.json", "home.cta", "Go", ptr(3))
+	_, err := f.store.putTranslation(ctx, f.actor, f.project, title.ID, "fr", translationWrite{Text: "Maison", Status: "needs_review"})
+	require.NoError(t, err)
+
+	// status=needs_review saves changed rows as needs_review (no reviewer) and allows maxLength override.
+	counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
+		Locale:               "fr",
+		FilePath:             ptr("en.json"),
+		Status:               bilingualImportStatusNeedsReview,
+		AllowExceedMaxLength: true,
+		Rows: []editor_export.Row{
+			{Key: "home.title", TargetText: "Maison"},
+			{Key: "home.cta", TargetText: "Allez-y"},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, bilingualImportCounts{Matched: 2, Imported: 1, Unchanged: 1, Files: 1}, counts)
+
+	savedShort, err := f.store.getStringTranslation(ctx, f.actor, f.project, short.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "Allez-y", savedShort.Text)
+	require.Equal(t, "needs_review", savedShort.Status)
+	require.Nil(t, savedShort.ReviewedByUserID)
+
+	// status=approved promotes unchanged needs_review rows to approved, and re-running leaves approved rows unchanged.
+	counts, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
+		Locale:               "fr",
+		FilePath:             ptr("en.json"),
+		Status:               bilingualImportStatusApproved,
+		AllowExceedMaxLength: true,
+		Rows: []editor_export.Row{
+			{Key: "home.title", TargetText: "Maison"},
+			{Key: "home.cta", TargetText: "Allez-y"},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, bilingualImportCounts{Matched: 2, Imported: 2, Files: 1}, counts)
+
+	approvedTitle, err := f.store.getStringTranslation(ctx, f.actor, f.project, title.ID, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "approved", approvedTitle.Status)
+	require.Equal(t, f.actor.UserID, *approvedTitle.ReviewedByUserID)
+
+	counts, err = f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
+		Locale:               "fr",
+		FilePath:             ptr("en.json"),
+		Status:               bilingualImportStatusApproved,
+		AllowExceedMaxLength: true,
+		Rows: []editor_export.Row{
+			{Key: "home.title", TargetText: "Maison"},
+			{Key: "home.cta", TargetText: "Allez-y"},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, bilingualImportCounts{Matched: 2, Unchanged: 2, Files: 1}, counts)
 }
 
 func TestBilingualImportStaysOnNamedBranch(t *testing.T) {

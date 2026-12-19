@@ -55,6 +55,7 @@ import {
   isWrittenInSourceFormat,
   loadProjectSourceFormatTranslationDownload,
 } from "./source-format-translation-download";
+import { normalizeImportSettings } from "./source-file-import-settings-schema";
 import { loadProjectSubtitleTranslationDownload } from "./subtitle-translation-download";
 import {
   loadProjectTxtTranslationDownload,
@@ -171,13 +172,19 @@ async function writeDocumentFromStrings(input: {
   targetLocale: string;
   branchName: string;
   approvedTranslationsOnly: boolean;
+  htmlExcludedElements?: readonly string[];
+  htmlExcludedAttributes?: readonly string[];
 }): Promise<DocumentFromStrings | null> {
   const exportFailed = (failure: { code: string; message: string }): DocumentFromStrings =>
     err({ code: "export_failed", errorCode: failure.code, message: failure.message });
 
   switch (inferSupportedTranslationFileFormat(input.sourcePath)) {
     case "html": {
-      const html = await loadProjectHtmlTranslationDownload(input);
+      const html = await loadProjectHtmlTranslationDownload({
+        ...input,
+        excludedElements: input.htmlExcludedElements,
+        excludedAttributes: input.htmlExcludedAttributes,
+      });
       if (isErr(html)) {
         return html.error.code === "source_content_not_found"
           ? err({ code: "source_file_not_found" })
@@ -357,12 +364,27 @@ export async function loadProjectTranslationFileDownload(
 
   if (isWholeFile) {
     // Images, video, documents and text files are translated as whole files: the download
-    // is the file saved for the locale, or a page written from its strings. A document's
-    // strings win once one of them changed after the file was saved (an edit, approval or
-    // bilingual import after the job) and they translate the whole document; an upload or
-    // regeneration saved later wins over them, and so does a saved file the strings only
-    // partly translate (a regenerated or imported document, whose strings were not all written).
-    const fileVariant = await loadFileVariant();
+    // is the file saved for the locale, or a page written from its strings.
+    // - When `approvedOnly` is set on a document with a string writer, always build from
+    //   approved strings so an unapproved saved job file is never served.
+    // - For HTML, any edit/import after the saved file always wins so corrections are never
+    //   masked when one or more keys are untranslated or rejected.
+    // - For other documents (Markdown/MDX/AsciiDoc/TXT), strings win once they changed after
+    //   the saved file and cover the document (preserving regenerated whole-file variants).
+    const format = inferSupportedTranslationFileFormat(input.sourcePath);
+    const isHtml = format === "html";
+    const hasDocumentStringWriter =
+      isHtml ||
+      format === "markdown" ||
+      format === "mdx" ||
+      format === "asciidoc" ||
+      format === "txt";
+    const htmlImportSettings = isHtml
+      ? normalizeImportSettings(sourceFile.importSettings).html
+      : null;
+    const htmlExcludedElements = htmlImportSettings?.excludedElements;
+    const htmlExcludedAttributes = htmlImportSettings?.excludedAttributes;
+    const fileVariant = approvedOnly && hasDocumentStringWriter ? null : await loadFileVariant();
     const variantDownload = (variant: ProjectFileVariantDownload) =>
       file(
         variant.body,
@@ -374,27 +396,32 @@ export async function loadProjectTranslationFileDownload(
         }),
         { sandbox: true },
       );
-    if (
-      fileVariant &&
-      !(
-        (await documentStringsChangedSince({
-          ...scope,
-          repositorySourceFileId: sourceFile.id,
-          targetLocale: input.locale,
-          since: fileVariant.savedAt,
-        })) &&
-        (await documentStringsCoverDocument({
-          ...scope,
-          repositorySourceFileId: sourceFile.id,
-          targetLocale: input.locale,
-          approvedTranslationsOnly: approvedOnly,
-        }))
-      )
-    ) {
-      return variantDownload(fileVariant);
+    if (fileVariant) {
+      const stringsChanged = await documentStringsChangedSince({
+        ...scope,
+        repositorySourceFileId: sourceFile.id,
+        targetLocale: input.locale,
+        since: fileVariant.savedAt,
+      });
+      const stringsWin =
+        stringsChanged &&
+        (isHtml ||
+          (await documentStringsCoverDocument({
+            ...scope,
+            repositorySourceFileId: sourceFile.id,
+            targetLocale: input.locale,
+            approvedTranslationsOnly: approvedOnly,
+          })));
+      if (!stringsWin) {
+        return variantDownload(fileVariant);
+      }
     }
 
-    const written = await writeDocumentFromStrings(stringOptions);
+    const written = await writeDocumentFromStrings({
+      ...stringOptions,
+      htmlExcludedElements,
+      htmlExcludedAttributes,
+    });
     if (written && isOk(written)) {
       await fileVariant?.body.cancel().catch(() => undefined);
       return file(written.value.content, written.value.contentType);

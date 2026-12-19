@@ -174,6 +174,7 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/string-metadata-keys", s.stringMetadataKeys)
 	mux.HandleFunc("/v1/files", s.fileUpload)
 	mux.HandleFunc("/v1/files/{fileId}/download", s.fileDownload)
+	mux.HandleFunc("/v1/projects/{projectId}/files/translation-source", s.projectTranslationSource)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/download", s.translationsDownload)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/builds", s.translationBuilds)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/builds/{buildId}", s.translationBuild)

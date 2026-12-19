@@ -45,7 +45,7 @@ export const maxPublicJobIdempotencyKeyLength = 255;
  * The steps a file job can be made a task for a person at. Stored as the visual workflow Assign
  * task step stores them: `edit` for post-edit.
  */
-export const PUBLIC_TASK_STEPS = ["post_edit", "proofread"] as const;
+export const PUBLIC_TASK_STEPS = ["translate", "post_edit", "proofread"] as const;
 export type PublicTaskStep = (typeof PUBLIC_TASK_STEPS)[number];
 
 function publicTaskAssigneeSchema() {

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import JSZip from "jszip";
+import * as XLSX from "xlsx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { isErr, isOk } from "@/lib/primitives/result/results";
@@ -139,6 +140,30 @@ describe("readXlsxEntries", () => {
     ).toEqual([
       { key: "home.title", text: "Home", comment: "Nav label", maxLength: 12 },
       { key: "home.cta", text: "Start now", comment: "", maxLength: 0 },
+    ]);
+  });
+
+  it("propagates merged metadata cells to spanned data rows without duplicating source text", async () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["Key", "Comment", "MaxLength", "en-US"],
+      ["promo.title", "Campaign banner copy", 40, "Deposit now"],
+      ["promo.body", "", "", "Get rewards"],
+    ]);
+    ws["!merges"] = [
+      { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } },
+      { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } },
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Copy");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+
+    const workbook = await load(bytes);
+    const entries = readXlsxEntries(workbook, "en-US", "en-US");
+    expect(
+      entries.map(({ key, text, comment, maxLength }) => ({ key, text, comment, maxLength })),
+    ).toEqual([
+      { key: "promo.title", text: "Deposit now", comment: "Campaign banner copy", maxLength: 40 },
+      { key: "promo.body", text: "Get rewards", comment: "Campaign banner copy", maxLength: 40 },
     ]);
   });
 

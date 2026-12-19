@@ -111,24 +111,44 @@ export function excludeMarkdownCalloutFenceKeys() {
   )`;
 }
 
+function queueShowsHidden(input: {
+  queueFilter?: ProjectFileContentEditorQueueFilter;
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
+}) {
+  return input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+}
+
 function translationKeysFileConditions(input: {
   organizationId: string;
   projectId: string;
   repositorySourceFileId: string;
+  queueFilter?: ProjectFileContentEditorQueueFilter;
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
 }) {
   return and(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
+    queueShowsHidden(input)
+      ? undefined
+      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
     excludeMarkdownCalloutFenceKeys(),
   );
 }
 
-function translationKeysProjectConditions(input: ProjectKeysScopeInput) {
+function translationKeysProjectConditions(
+  input: ProjectKeysScopeInput & {
+    queueFilter?: ProjectFileContentEditorQueueFilter;
+    advancedFilter?: ContentEditorAdvancedQueueFilter;
+  },
+) {
   return and(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.branchName, input.branchName?.trim() || "main"),
+    queueShowsHidden(input)
+      ? undefined
+      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -396,6 +416,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .select({
         id: schema.repositorySourceFiles.id,
         sourcePath: schema.repositorySourceFiles.sourcePath,
+        importSettings: schema.repositorySourceFiles.importSettings,
         createdAt: schema.repositorySourceFiles.createdAt,
         updatedAt: schema.repositorySourceFiles.updatedAt,
       })
