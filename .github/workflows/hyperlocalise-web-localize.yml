@@ -47,7 +47,8 @@ jobs:
       - name: Install Hyperlocalise
         uses: ./install
         with:
-          version: 1.19.1
+          version: config
+          working-directory: ${{ env.WEB_WORKING_DIRECTORY }}
 
       - name: Extract source catalog
         run: |
@@ -102,7 +103,8 @@ jobs:
       - name: Install Hyperlocalise
         uses: ./install
         with:
-          version: 1.19.1
+          version: config
+          working-directory: ${{ env.WEB_WORKING_DIRECTORY }}
 
       - name: Extract source catalog
         run: |
