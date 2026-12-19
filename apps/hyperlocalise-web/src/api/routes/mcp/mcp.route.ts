@@ -49,7 +49,14 @@ import {
   canAccessGlossary,
   canAccessProject,
   ownedProjectWhere,
+  resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
+import {
+  accessAllowsLocale,
+  mcpLocaleForbidden,
+  mcpLocaleReadForbidden,
+  projectAllowsLocale,
+} from "@/api/routes/mcp/mcp-locale-access";
 import { jobIdParamsSchema } from "@/api/routes/public-jobs/public-jobs.schema";
 import {
   findAccessiblePublicJob,
@@ -1230,10 +1237,23 @@ async function createMcpServerForRequest(
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
+      // Leave out the languages the caller cannot read (project access grants and the owning
+      // team's languages).
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      const readableLocales = project.targetLocales.filter((locale) =>
+        accessAllowsLocale(access, "read", locale),
+      );
+      if (targetLocale && !accessAllowsLocale(access, "read", targetLocale)) {
+        return mcpLocaleReadForbidden();
+      }
+      if (!targetLocale && access.kind !== "full" && readableLocales.length === 0) {
+        return mcpLocaleReadForbidden();
+      }
+
       const result = await loadMcpListTranslations({
         organizationId: apiAuth.organization.localOrganizationId,
         projectId: project.id,
-        projectTargetLocales: project.targetLocales,
+        projectTargetLocales: readableLocales,
         sourcePath,
         targetLocale,
         search,
@@ -2327,7 +2347,17 @@ async function createMcpServerForRequest(
         .where(await ownedProjectWhere(apiAuth, target.projectId))
         .limit(1);
 
-      if (!project || !project.targetLocales.includes(targetLocale)) {
+      if (
+        !project ||
+        !projectAllowsLocale(
+          {
+            targetLocales: project.targetLocales,
+            access: await resolveCallerProjectAccessLevel(apiAuth, project.id),
+          },
+          "read",
+          targetLocale,
+        )
+      ) {
         return mcpToolError("translation_not_found", "Translation not found");
       }
 
@@ -2396,6 +2426,14 @@ async function createMcpServerForRequest(
 
       if (!project || !project.targetLocales.includes(targetLocale)) {
         return mcpToolError("translation_not_found", "Translation not found");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (
+        !accessAllowsLocale(access, "edit", targetLocale) ||
+        (approve && !accessAllowsLocale(access, "approve", targetLocale))
+      ) {
+        return mcpLocaleForbidden();
       }
 
       const result = await updateMcpTranslation({
@@ -2641,6 +2679,11 @@ async function createMcpServerForRequest(
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsLocale(access, "read", locale)) {
+        return mcpLocaleReadForbidden();
       }
 
       const result = await downloadMcpTranslations({

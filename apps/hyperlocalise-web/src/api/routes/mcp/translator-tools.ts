@@ -41,9 +41,9 @@ import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
 import {
-  grantScopeAllowsLocale,
-  type ProjectGrantAction,
-} from "@/lib/projects/access/project-grant-policy";
+  mcpLocaleForbidden as localeForbidden,
+  projectAllowsLocale,
+} from "@/api/routes/mcp/mcp-locale-access";
 import type { ProjectAccessLevel } from "@/lib/projects/access/project-grant-scope";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 import { trackNativeCatCommentProductUsage } from "@/lib/projects/content-editor/native-cat-product-analytics";
@@ -110,28 +110,6 @@ type NativeMcpProject = {
   /** Full, or limited to some languages by project access grants or the owning team's languages. */
   access: ProjectAccessLevel;
 };
-
-/**
- * Whether the caller may take the action in this language of the project: one of the project's
- * languages, and within their access (`resolveCallerProjectAccessLevel`), as the app and go-svc
- * check it.
- */
-function projectAllowsLocale(
-  project: NativeMcpProject,
-  action: ProjectGrantAction,
-  locale: string,
-): boolean {
-  if (!project.targetLocales.includes(locale)) {
-    return false;
-  }
-  return (
-    project.access.kind === "full" || grantScopeAllowsLocale(project.access.scope, action, locale)
-  );
-}
-
-function localeForbidden() {
-  return mcpToolError("locale_forbidden", "You cannot change translations in this language");
-}
 
 async function resolveNativeMcpProject(
   apiAuth: ApiAuthContext,
