@@ -1,0 +1,21 @@
+Update old helpers
+
+---
+
+### Issue 1
+apps/hyperlocalise-web/src/e2e/flows/editor-quick-filters.e2e.ts:585-587
+When Skip finishes, `bulkSkip()` clears the checked rows. This removes the bulk bar, including Done, so this click waits for a button that is gone. The test stops before checking Skipped, keyboard navigation, or reload behavior. Toggle Select off instead.
+
+### Issue 2
+apps/hyperlocalise-web/src/e2e/flows/editor-quick-filters.e2e.ts:803-806
+Typing `tag:` does not show `typeTag` when the project has tags. An empty prefix matches the seeded tags, so the editor shows suggestions instead. This wait times out before the test checks invalid tags. Check suggestions for `tag:` and reserve the hint check for `tag:é`.
+
+### Issue 3
+apps/hyperlocalise-web/src/e2e/flows/editor-quick-filters.e2e.ts:189-196
+For nonempty results, `expectShown()` checks the server response and a count, but not the rows the browser displays or their order. These tests can pass when the browser keeps old rows or sorts them incorrectly, as long as the count matches. Walk the rendered list, scrolling as needed, and compare its keys or source texts with `expected`.
+
+Note: If this suggestion doesn't match your team's coding style, reply to this and let me know. I'll remember it for next time!
+
+---
+
+For each issue above, determine whether it is valid and should be fixed. If so, fix it directly.
