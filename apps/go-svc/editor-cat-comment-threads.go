@@ -85,7 +85,7 @@ func (api *editorCatAPI) requireCommentThreadRoot(ctx context.Context, actor edi
 }
 
 func (api *editorCatAPI) reopenComment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -98,8 +98,38 @@ func (api *editorCatAPI) reopenComment(r *http.Request, actor editorCatActor, pr
 	return api.setCommentThreadResolved(r, actor, project, commentID, false)
 }
 
+// requireCommentThreadResolver refuses to resolve or reopen a thread for anyone canResolveComment
+// does not allow, such as another translator.
+func (api *editorCatAPI) requireCommentThreadResolver(ctx context.Context, actor editorCatActor, project editorCatProject, commentID string) error {
+	var authorUserID *string
+	var locale string
+	err := api.pool.QueryRow(ctx, `
+        select author_user_id::text, target_locale
+        from project_translation_comments
+        where id=$1 and organization_id=$2 and project_id=$3 and type='comment' and parent_id is null`,
+		commentID, actor.organizationID, project.ID,
+	).Scan(&authorUserID, &locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNotCommentThreadRoot()
+	}
+	if err != nil {
+		return err
+	}
+	if actor.canResolveComment("comment", authorUserID, nil, locale) {
+		return nil
+	}
+	return editorCatFailure(403, "forbidden", "Only the person who started this thread or a reviewer can resolve or reopen it")
+}
+
+func errNotCommentThreadRoot() error {
+	return editorCatFailure(400, "invalid_comment_thread", "Only the first comment in a thread can be resolved")
+}
+
 // setCommentThreadResolved resolves or reopens a root string comment's thread.
 func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorCatActor, project editorCatProject, commentID string, resolved bool) (any, int, error) {
+	if err := api.requireCommentThreadResolver(r.Context(), actor, project, commentID); err != nil {
+		return nil, 0, err
+	}
 	var comment editorCatComment
 	var created time.Time
 	var locale string
@@ -118,7 +148,7 @@ func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorC
 		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale, &authorUserID, &resolvedAt, &mentionedRaw)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, editorCatFailure(400, "invalid_comment_thread", "Only the first comment in a thread can be resolved")
+		return nil, 0, errNotCommentThreadRoot()
 	}
 	if err != nil {
 		return nil, 0, err
@@ -127,6 +157,7 @@ func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorC
 	comment.CreatedAt = &createdAt
 	comment.Locale = &locale
 	comment.AuthorUserID = authorUserID
+	comment.CanResolve = true
 	comment.MentionedUserIDs = decodeEditorCatMentionIDs(mentionedRaw)
 	if resolvedAt != nil {
 		formatted := formatGlossaryTime(*resolvedAt)
@@ -216,17 +247,27 @@ func (api *editorCatAPI) fanOutStringComment(ctx context.Context, input stringCo
 	if err != nil {
 		return err
 	}
+	notificationIDs := make([]string, 0, len(mentioned)+len(others))
 	insert := func(recipient, notifType string) error {
-		_, err := api.pool.Exec(ctx, `
+		var id string
+		err := api.pool.QueryRow(ctx, `
             insert into issue_notifications (
                 organization_id, project_id, recipient_user_id, actor_user_id, translation_comment_id,
                 type, dedupe_key, payload
             ) values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
-            on conflict (recipient_user_id, dedupe_key) do nothing`,
+            on conflict (recipient_user_id, dedupe_key) do nothing
+            returning id::text`,
 			input.organizationID, input.projectID, recipient, input.actorUserID, input.commentID,
 			notifType, "string_"+notifType+":"+input.commentID+":"+recipient, string(payloadJSON),
-		)
-		return err
+		).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		notificationIDs = append(notificationIDs, id)
+		return nil
 	}
 	for _, recipient := range mentioned {
 		if err := insert(recipient, "mentioned"); err != nil {
@@ -238,6 +279,7 @@ func (api *editorCatAPI) fanOutStringComment(ctx context.Context, input stringCo
 			return err
 		}
 	}
+	startImmediateNotificationEmails(ctx, api.pool, input.organizationID, input.actorUserID, notificationIDs)
 	return nil
 }
 

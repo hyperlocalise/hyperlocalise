@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -466,4 +467,69 @@ func TestParseIssueListQueryQACheckType(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/?qaCheckType=nope", nil)
 	_, err = parseIssueListQuery(req, "actor")
 	require.Error(t, err)
+}
+
+func TestIssueSheetCreateNotifications(t *testing.T) {
+	for _, tc := range []struct {
+		issueType     string
+		tellsManagers bool
+	}{{"source_mistake", true}, {"translation_mistake", false}, {"context_request", false}, {"general_question", false}} {
+		t.Run(tc.issueType, func(t *testing.T) {
+			api, scope := issueSheetTestAPIRole(t, true, "translator")
+			teamID := scope.MustTeam(t, "default", "Default", "member")
+			assignee := mustAssignableOrgMember(t, scope, teamID)
+			managers := []string{mustAssignableOrgMember(t, scope, teamID), mustAssignableOrgMember(t, scope, teamID)}
+			_, err := scope.Pool.Exec(t.Context(), `update organization_memberships set role='localization_manager' where user_id = any($1::uuid[])`, managers)
+			require.NoError(t, err)
+
+			req := issueSheetAuthedRequest(http.MethodPost, "http://localhost"+issueSheetPath(scope, ""),
+				`{"title":"Typo","issueType":"`+tc.issueType+`","assigneeUserId":"`+assignee+`"}`)
+			rec := issueSheetServe(api, scope.WorkOSUserID, req)
+			require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+
+			rows, err := scope.Pool.Query(t.Context(), `select type || ':' || recipient_user_id from issue_notifications where project_id=$1`, scope.ProjectID)
+			require.NoError(t, err)
+			got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			require.NoError(t, err)
+			want := []string{"assigned:" + assignee}
+			if tc.tellsManagers {
+				want = append(want, "source_mistake_raised:"+managers[0], "source_mistake_raised:"+managers[1])
+			}
+			require.ElementsMatch(t, want, got)
+		})
+	}
+}
+
+func TestIssueSheetNotificationsStartImmediateEmails(t *testing.T) {
+	for _, tc := range []struct {
+		format  string
+		enabled bool
+		emailed bool
+	}{{"immediate", true, true}, {"immediate", false, false}, {"digest", true, false}} {
+		t.Run(fmt.Sprintf("%s enabled=%t", tc.format, tc.enabled), func(t *testing.T) {
+			calls := captureJobActions(t, nil)
+			api, scope := issueSheetTestAPIRole(t, true, "translator")
+			manager := mustAssignableOrgMember(t, scope, scope.MustTeam(t, "default", "Default", "member"))
+			_, err := scope.Pool.Exec(t.Context(), `update organization_memberships set role='localization_manager' where user_id=$1`, manager)
+			require.NoError(t, err)
+			_, err = scope.Pool.Exec(t.Context(), `insert into user_notification_preferences (user_id, email_enabled, email_format) values ($1, $2, $3)`, manager, tc.enabled, tc.format)
+			require.NoError(t, err)
+
+			req := issueSheetAuthedRequest(http.MethodPost, "http://localhost"+issueSheetPath(scope, ""), `{"title":"Typo","issueType":"source_mistake"}`)
+			rec := issueSheetServe(api, scope.WorkOSUserID, req)
+			require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+
+			if !tc.emailed {
+				require.Empty(t, calls.all())
+				return
+			}
+			var id string
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id::text from issue_notifications where recipient_user_id=$1`, manager).Scan(&id))
+			require.Len(t, calls.all(), 1)
+			require.Equal(t, "notification_emails_start", calls.all()[0]["action"])
+			payload := jobActionPayload(t, calls.all()[0])
+			require.Equal(t, []any{id}, payload["notificationIds"])
+			require.Equal(t, scope.OrganizationID, payload["organizationId"])
+		})
+	}
 }

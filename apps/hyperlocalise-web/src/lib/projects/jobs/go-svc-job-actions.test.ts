@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   selectRows: vi.fn(),
   enqueueSourceFileIngestAfterUpload: vi.fn(),
   track: vi.fn(),
+  scheduleImmediateDelivery: vi.fn(),
   applyJobTemplate: vi.fn(),
 }));
 
@@ -26,6 +27,9 @@ vi.mock("@/lib/database/client", async () => ({
 vi.mock("@/lib/analytics/server", () => ({ serverAnalytics: { track: mocks.track } }));
 vi.mock("@/lib/projects/files/source-file-ingest", () => ({
   enqueueSourceFileIngestAfterUpload: mocks.enqueueSourceFileIngestAfterUpload,
+}));
+vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
+  issueNotificationEmailService: { scheduleImmediateDelivery: mocks.scheduleImmediateDelivery },
 }));
 vi.mock("@/lib/qa/run-project-qa-scan", () => ({ failTranslationQaRun: vi.fn() }));
 vi.mock("@/lib/qa/qa-scan-notifications", () => ({ notifyQaScanFailed: vi.fn() }));
@@ -165,6 +169,27 @@ describe("source_ingest_start", () => {
     mocks.enqueueSourceFileIngestAfterUpload.mockRejectedValue(new Error("queue down"));
     const result = await runGoSvcJobAction("source_ingest_start", payload, deps);
     expect(result).toMatchObject({ status: 503, body: { error: "workflow_queue_unavailable" } });
+  });
+});
+
+describe("notification_emails_start", () => {
+  const payload = { ...identity, notificationIds: [versionId] };
+
+  it("emails the organization's notifications right away", async () => {
+    mocks.selectRows.mockResolvedValue([{ id: versionId }]);
+    const result = await runGoSvcJobAction("notification_emails_start", payload, deps);
+    expect(result).toEqual({ status: 200, body: { result: { started: true } } });
+    expect(mocks.scheduleImmediateDelivery).toHaveBeenCalledWith([versionId]);
+  });
+
+  it("refuses a call without notifications", async () => {
+    const result = await runGoSvcJobAction(
+      "notification_emails_start",
+      { ...payload, notificationIds: [] },
+      deps,
+    );
+    expect(result.status).toBe(400);
+    expect(mocks.scheduleImmediateDelivery).not.toHaveBeenCalled();
   });
 });
 

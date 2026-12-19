@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,6 +17,12 @@ import (
 )
 
 const notificationDedupeBucketMillis = int64(5 * time.Minute / time.Millisecond)
+
+const (
+	notificationEmailStartTimeout = 10 * time.Second
+	// notificationEmailBatch is the most ids the web app takes in one notification_emails_start.
+	notificationEmailBatch = 100
+)
 
 type notificationRow struct {
 	organizationID  string
@@ -27,13 +35,29 @@ type notificationRow struct {
 	dedupeKey       string
 }
 
-func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificationRow) error {
+// sendNotifications saves the notifications and starts the emails of people who want them right
+// away. Call it once the change they are about is committed.
+func sendNotifications(ctx context.Context, db dictionaryDB, rows []notificationRow) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	ids, err := upsertNotifications(ctx, db, rows)
+	if err != nil {
+		return err
+	}
+	startImmediateNotificationEmails(ctx, db, rows[0].organizationID, rows[0].actorUserID, ids)
+	return nil
+}
+
+func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificationRow) ([]string, error) {
+	ids := make([]string, 0, len(rows))
 	for _, row := range rows {
 		payload, err := json.Marshal(row.payload)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if _, err := db.Exec(ctx, `
+		var id string
+		if err := db.QueryRow(ctx, `
             insert into issue_notifications (
                 organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload
             ) values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
@@ -43,14 +67,66 @@ func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificati
                 payload = excluded.payload,
                 read_at = null,
                 emailed_at = null,
-                created_at = now()`,
+                created_at = now()
+            returning id::text`,
 			row.organizationID, row.projectID, row.recipientUserID, row.actorUserID, row.issueID,
 			row.notifType, row.dedupeKey, string(payload),
-		); err != nil {
-			return err
+		).Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+// startImmediateNotificationEmails has the web app email the people who chose immediate email. Its
+// digest tick emails everyone else, and skips them. Best effort: the notifications are already in
+// the Inbox, so a failure is only logged.
+func startImmediateNotificationEmails(ctx context.Context, db dictionaryDB, organizationID, actorUserID string, notificationIDs []string) {
+	if len(notificationIDs) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), notificationEmailStartTimeout)
+	defer cancel()
+	rows, err := db.Query(ctx, `
+        select n.id::text
+        from issue_notifications n
+        join user_notification_preferences p on p.user_id = n.recipient_user_id
+        where n.id = any($1::uuid[]) and p.email_enabled and p.email_format = 'immediate'`, notificationIDs)
+	var wanted []string
+	if err == nil {
+		wanted, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "notification_emails_start_failed", "organization_id", organizationID, "error", err)
+		return
+	}
+	actor := projectActor{organizationID: organizationID, userID: actorUserID}
+	for batch := range slices.Chunk(wanted, notificationEmailBatch) {
+		if _, _, err := callJobWorkflow(ctx, actor, "notification_emails_start", map[string]any{"notificationIds": batch}); err != nil {
+			slog.WarnContext(ctx, "notification_emails_start_failed", "organization_id", organizationID, "count", len(batch), "error", err)
 		}
 	}
-	return nil
+}
+
+// issueProjectMemberSQL matches a membership (aliased m) whose person works on the project (aliased
+// p): not a vendor, and a manager, in the owning team, or given access to the project.
+// organizationArg is the position of the organization id, such as "$1".
+func issueProjectMemberSQL(organizationArg string) string {
+	return activeOrgMembershipSQL + `
+              and not ` + publicauth.VendorTeamMemberSQLFor("m.user_id", organizationArg) + `
+              and (
+                m.role in ('admin', 'localization_manager')
+                or exists (
+                    select 1
+                    from team_memberships tm
+                    join teams t on t.id = tm.team_id
+                    where tm.user_id = m.user_id
+                      and t.organization_id = ` + organizationArg + `
+                      and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
+                )
+                or ` + projectGrantAccessSQL("p.id", "m.user_id", organizationArg) + `
+              )`
 }
 
 func userHasIssueProjectAccess(ctx context.Context, db dictionaryDB, organizationID, projectID, userID string) (bool, error) {
@@ -62,20 +138,7 @@ func userHasIssueProjectAccess(ctx context.Context, db dictionaryDB, organizatio
             join projects p on p.id = $3 and p.organization_id = $1
             where m.organization_id = $1
               and m.user_id = $2
-              and `+activeOrgMembershipSQL+`
-              and not `+publicauth.VendorTeamMemberSQLFor("m.user_id", "$1")+`
-              and (
-                m.role in ('admin', 'localization_manager')
-                or exists (
-                    select 1
-                    from team_memberships tm
-                    join teams t on t.id = tm.team_id
-                    where tm.user_id = $2
-                      and t.organization_id = $1
-                      and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-                )
-                or `+projectGrantAccessSQL("p.id", "$2", "$1")+`
-              )
+              and `+issueProjectMemberSQL("$1")+`
         )`, organizationID, userID, projectID).Scan(&allowed)
 	return allowed, err
 }
@@ -171,7 +234,7 @@ func (api *issueSheetAPI) notifyStatusChanged(ctx context.Context, db dictionary
 			dedupeKey: fmt.Sprintf("status:%s:%s:%d", issueID, nextStatus, bucket),
 		})
 	}
-	return upsertNotifications(ctx, db, rows)
+	return sendNotifications(ctx, db, rows)
 }
 
 func (api *issueSheetAPI) notifyAssigned(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID, actorUserID, issueTitle, assigneeUserID string) error {
@@ -199,7 +262,48 @@ func (api *issueSheetAPI) notifyAssigned(ctx context.Context, db dictionaryDB, o
 			dedupeKey: fmt.Sprintf("assigned:%s:%s", issueID, assigneeUserID),
 		})
 	}
-	return upsertNotifications(ctx, db, rows)
+	return sendNotifications(ctx, db, rows)
+}
+
+// notifySourceMistake tells every localization manager on the project that someone raised a
+// mistake in the source text, which only they can have corrected.
+func (api *issueSheetAPI) notifySourceMistake(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID, actorUserID, issueTitle string) error {
+	managers, err := localizationManagerUserIDs(ctx, db, organizationID)
+	if err != nil {
+		return err
+	}
+	recipients, err := resolveAccessibleRecipients(ctx, db, organizationID, projectID, actorUserID, managers)
+	if err != nil {
+		return err
+	}
+	rows := make([]notificationRow, 0, len(recipients))
+	for _, recipient := range recipients {
+		rows = append(rows, notificationRow{
+			organizationID:  organizationID,
+			projectID:       projectID,
+			issueID:         issueID,
+			recipientUserID: recipient,
+			notifType:       "source_mistake_raised",
+			actorUserID:     actorUserID,
+			payload: map[string]any{
+				"issueTitle": issueTitle,
+				"projectId":  projectID,
+			},
+			dedupeKey: "source_mistake_raised:" + issueID,
+		})
+	}
+	return sendNotifications(ctx, db, rows)
+}
+
+func localizationManagerUserIDs(ctx context.Context, db dictionaryDB, organizationID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+        select m.user_id::text from organization_memberships m
+        where m.organization_id = $1 and m.role = 'localization_manager' and `+activeOrgMembershipSQL,
+		organizationID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (api *issueSheetAPI) notifyAssigneeChanged(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID, actorUserID, issueTitle string, previousAssignee, nextAssignee *string) error {
@@ -259,7 +363,7 @@ func (api *issueSheetAPI) notifyAssigneeChanged(ctx context.Context, db dictiona
 			dedupeKey:       dedupeKey,
 		})
 	}
-	return upsertNotifications(ctx, db, rows)
+	return sendNotifications(ctx, db, rows)
 }
 
 func (api *issueSheetAPI) safeNotify(r *http.Request, label string, fn func() error) {
@@ -375,7 +479,7 @@ func (api *issueSheetAPI) notifyMentions(ctx context.Context, db dictionaryDB, o
 			dedupeKey: fmt.Sprintf("mentioned:%s:%s", commentID, recipient),
 		})
 	}
-	return upsertNotifications(ctx, db, rows)
+	return sendNotifications(ctx, db, rows)
 }
 
 func (api *issueSheetAPI) notifyCommentCreated(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID, actorUserID, commentID, commentBody string, mentionedUserIDs []string) error {
@@ -433,5 +537,5 @@ func (api *issueSheetAPI) notifyCommentCreated(ctx context.Context, db dictionar
 			dedupeKey: fmt.Sprintf("comment:%s:%s", commentID, recipient),
 		})
 	}
-	return upsertNotifications(ctx, db, rows)
+	return sendNotifications(ctx, db, rows)
 }

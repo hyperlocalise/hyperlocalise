@@ -136,6 +136,20 @@ func (a editorCatActor) canApproveLocale(locale string) bool {
 	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
 }
 
+// canResolveComment lets the person who started a thread resolve and reopen it, and anyone who
+// can approve in its language. An older issue without an author is open to every editor. It is
+// judged on the comment's own language, which can differ from the one the editor is open in.
+func (a editorCatActor) canResolveComment(commentType string, authorUserID, parentID *string, locale string) bool {
+	// The resolve and reopen routes are closed to someone here only through a task.
+	if a.taskScope != nil || parentID != nil || !a.canEditLocale(locale) {
+		return false
+	}
+	if authorUserID == nil && commentType == "issue" {
+		return true
+	}
+	return (authorUserID != nil && *authorUserID == a.userID) || a.canApproveLocale(locale)
+}
+
 // canManageSegments is the manager roles: hiding, locking, unlocking and limiting the length of
 // strings shape what translators may change, so translators, reviewers and developers do not.
 func (a editorCatActor) canManageSegments() bool {

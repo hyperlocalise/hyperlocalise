@@ -55,6 +55,12 @@ export const inboxNotificationsMessages = defineMessages({
     id: "H/zIVmChfF",
     description: "Inbox notification preview for an assignee change",
   },
+  sourceMistakeRaised: {
+    defaultMessage: "{actor} raised a source mistake: {issueTitle}",
+    id: "7SOkqNl6P2",
+    description:
+      "Inbox notification preview telling a localization manager that someone raised a mistake in the source text",
+  },
   qaErrorsIncreased: {
     defaultMessage:
       "{count, plural, one {# new QA error} other {# new QA errors}} since the previous scan",
@@ -133,6 +139,11 @@ export const inboxNotificationsMessages = defineMessages({
     defaultMessage: "Status change",
     id: "/xLTphGoSI",
     description: "Short label for status-change notification type icon in the inbox list",
+  },
+  sourceMistakeRaisedType: {
+    defaultMessage: "Source mistake",
+    id: "MKLC0PhAob",
+    description: "Short label for source mistake notification type icon in the inbox list",
   },
   assigneeChangedType: {
     defaultMessage: "Assignee change",

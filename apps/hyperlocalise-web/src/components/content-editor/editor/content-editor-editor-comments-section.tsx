@@ -276,6 +276,7 @@ function ContentEditorCommentThreadItem({
   const [isReopening, setIsReopening] = useState(false);
   const isThreadRoot = root.type === "comment" && !root.parentId;
   const isResolved = Boolean(root.resolvedAt);
+  const canResolve = threads.canResolve(root);
   const resolvingThis = isResolvingComment && resolvingCommentId === root.id;
 
   async function sendReply() {
@@ -301,7 +302,11 @@ function ContentEditorCommentThreadItem({
   async function reopen() {
     setIsReopening(true);
     try {
-      await threads.onReopenComment(segmentId, root.id);
+      await threads.onReopenComment(
+        segmentId,
+        root.id,
+        root.locale ? { targetLocale: root.locale } : undefined,
+      );
     } catch {
       toast.error(intl.formatMessage(threadMessages.reopenFailed));
     } finally {
@@ -365,15 +370,15 @@ function ContentEditorCommentThreadItem({
             </Button>
           </div>
         </div>
-      ) : isThreadRoot && canAddComment && (threads.canResolve || !isResolved) ? (
+      ) : isThreadRoot && (canResolve || (canAddComment && !isResolved)) ? (
         <div className="flex justify-end gap-1">
-          {!isResolved && onAddComment ? (
+          {!isResolved && canAddComment && onAddComment ? (
             <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
               <ArrowBendUpLeftIcon className="size-4" />
               <FormattedMessage {...threadMessages.reply} />
             </Button>
           ) : null}
-          {!threads.canResolve ? null : isResolved ? (
+          {!canResolve ? null : isResolved ? (
             <Button
               variant="ghost"
               size="sm"
@@ -510,7 +515,7 @@ export function ContentEditorEditorCommentsSection({
                 isResolvingComment={isResolvingComment}
                 isPostingComment={isPostingComment}
                 resolvingCommentId={resolvingCommentId}
-                onResolveComment={threads.canResolve ? onResolveComment : undefined}
+                onResolveComment={threads.canResolve(thread.root) ? onResolveComment : undefined}
               />
             ) : (
               <ContentEditorCommentThreadItem

@@ -1068,6 +1068,8 @@ export const projectFileCatCommentSchema = z.object({
   // Native threads: replies name their root comment, which can be resolved.
   authorUserId: z.string().nullable().optional(),
   parentCommentId: z.string().nullable().optional(),
+  /** Whether the person asking may resolve or reopen it (go-svc). */
+  canResolve: z.boolean().optional(),
   mentionedUserIds: z.array(z.string()).optional(),
   resolvedAt: z.string().nullable().optional(),
   resolvedBy: z.string().nullable().optional(),
