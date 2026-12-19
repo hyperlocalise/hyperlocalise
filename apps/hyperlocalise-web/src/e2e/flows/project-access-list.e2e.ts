@@ -621,10 +621,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The MCP `update_translations` tool checks only that the language is one of the project's
-  // (apps/hyperlocalise-web/src/api/routes/mcp/translator-tools.ts), never the caller's grant or
-  // owning-team languages, so German saves. Enable when it uses resolveCallerProjectAccessLevel.
-  it.skip(
+  it(
     "keeps a limited owning team to its languages through MCP",
     async () => {
       const page = getE2ePage();

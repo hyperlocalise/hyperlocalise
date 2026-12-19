@@ -18,7 +18,7 @@ import {
   isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
-import { ownedProjectWhere } from "@/api/auth/team-access";
+import { ownedProjectWhere, resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   MCP_CREATE_TOOL,
@@ -40,6 +40,11 @@ import {
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
+import {
+  grantScopeAllowsLocale,
+  type ProjectGrantAction,
+} from "@/lib/projects/access/project-grant-policy";
+import type { ProjectAccessLevel } from "@/lib/projects/access/project-grant-scope";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 import { trackNativeCatCommentProductUsage } from "@/lib/projects/content-editor/native-cat-product-analytics";
 import {
@@ -102,7 +107,31 @@ const mcpUpdateTranslationsInputSchema = z.object({
 type NativeMcpProject = {
   id: string;
   targetLocales: string[];
+  /** Full, or limited to some languages by project access grants or the owning team's languages. */
+  access: ProjectAccessLevel;
 };
+
+/**
+ * Whether the caller may take the action in this language of the project: one of the project's
+ * languages, and within their access (`resolveCallerProjectAccessLevel`), as the app and go-svc
+ * check it.
+ */
+function projectAllowsLocale(
+  project: NativeMcpProject,
+  action: ProjectGrantAction,
+  locale: string,
+): boolean {
+  if (!project.targetLocales.includes(locale)) {
+    return false;
+  }
+  return (
+    project.access.kind === "full" || grantScopeAllowsLocale(project.access.scope, action, locale)
+  );
+}
+
+function localeForbidden() {
+  return mcpToolError("locale_forbidden", "You cannot change translations in this language");
+}
 
 async function resolveNativeMcpProject(
   apiAuth: ApiAuthContext,
@@ -138,7 +167,10 @@ async function resolveNativeMcpProject(
     };
   }
 
-  return { ok: true, project };
+  return {
+    ok: true,
+    project: { ...project, access: await resolveCallerProjectAccessLevel(apiAuth, project.id) },
+  };
 }
 
 function translationNotFound() {
@@ -164,7 +196,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       }
 
       const { project } = resolved;
-      if (!project.targetLocales.includes(targetLocale)) {
+      if (!projectAllowsLocale(project, "read", targetLocale)) {
         return translationNotFound();
       }
 
@@ -220,6 +252,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       const { project } = resolved;
       if (!project.targetLocales.includes(targetLocale)) {
         return translationNotFound();
+      }
+      if (!projectAllowsLocale(project, "edit", targetLocale)) {
+        return localeForbidden();
       }
 
       const detail = await getNativeProjectContentEditorSegmentDetail({
@@ -300,6 +335,12 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       const { project } = resolved;
       if (!project.targetLocales.includes(targetLocale)) {
         return translationNotFound();
+      }
+      // Sending back to review is an edit; approving or rejecting is a review decision.
+      if (
+        !projectAllowsLocale(project, status === "needs_review" ? "edit" : "approve", targetLocale)
+      ) {
+        return localeForbidden();
       }
 
       const result = await setMcpTranslationStatus({
@@ -393,6 +434,18 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             targetLocale: update.targetLocale,
             ok: false as const,
             error: "translation_not_found",
+          });
+          continue;
+        }
+        if (
+          !projectAllowsLocale(project, "edit", update.targetLocale) ||
+          (update.approve && !projectAllowsLocale(project, "approve", update.targetLocale))
+        ) {
+          results.push({
+            translationKeyId: update.translationKeyId,
+            targetLocale: update.targetLocale,
+            ok: false as const,
+            error: "locale_forbidden",
           });
           continue;
         }
