@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
 import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
@@ -239,89 +240,97 @@ function compassCaption(page: Page) {
 // Menus
 // ---------------------------------------------------------------------------------------------
 
+function viewMenuTrigger(page: Page) {
+  return page.getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) });
+}
+
+/** The editor's display menu, once open: the popover that holds the Lock layout switch. */
+function displayMenu(page: Page) {
+  return page.locator('[data-slot="popover-content"]').filter({
+    has: page.getByRole("switch", { name: uiText(contentEditorLayoutMessages.lockLayout) }),
+  });
+}
+
+/** Opens the display menu: layouts, row size, display switches, panels and layout actions. */
 async function openViewMenu(page: Page) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
+  if ((await displayMenu(page).count()) === 0) {
+    await viewMenuTrigger(page).click({ timeout: EDITOR_TIMEOUT_MS });
+  }
+  await displayMenu(page).waitFor({ state: "visible", timeout: SETTLED.timeout });
 }
 
-/** Opens View, then Arrange panels. */
-async function openArrangePanels(page: Page) {
-  await openViewMenu(page);
-  await page
-    .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.layoutButton) })
-    .click();
-}
-
-/** Closes every open menu: Escape closes one level, and View, Arrange panels, Panels nest three. */
+/**
+ * Closes every open menu: Escape closes a panel's ⋯ menu a level at a time, and the display menu
+ * closes from its button, so Escape never reaches a tour or toast it started.
+ */
 async function closeMenus(page: Page) {
   const menus = page.getByRole("menu");
   await vi.waitFor(async () => {
     if ((await menus.count()) > 0) {
       await page.keyboard.press("Escape");
+    } else if ((await displayMenu(page).count()) > 0) {
+      await viewMenuTrigger(page).click();
     }
     expect(await menus.count()).toBe(0);
+    expect(await displayMenu(page).count()).toBe(0);
   }, SETTLED);
 }
 
-/** Chooses an item of View, then Arrange panels: a starting layout, Undo or Reset. */
-async function chooseArrangeItem(page: Page, item: MessageDescriptor | string) {
-  await openArrangePanels(page);
-  await page
-    .getByRole("menuitem", { name: typeof item === "string" ? item : uiText(item), exact: true })
-    .click();
+/** One of the layout actions at the foot of the display menu: Undo, Reset, the tour… */
+function layoutAction(page: Page, item: MessageDescriptor) {
+  return displayMenu(page).getByRole("button", { name: uiText(item), exact: true });
+}
+
+/** Chooses a layout action of the display menu, then closes the menu. */
+async function chooseArrangeItem(page: Page, item: MessageDescriptor) {
+  await openViewMenu(page);
+  await layoutAction(page, item).click();
+  await closeMenus(page);
 }
 
 function presetName(preset: ContentEditorLayoutPresetId) {
   return uiText(CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset].name);
 }
 
+/** Picks a starting layout from the display menu's Layout choices. */
 async function applyPreset(page: Page, preset: ContentEditorLayoutPresetId) {
-  await chooseArrangeItem(page, presetName(preset));
+  await openViewMenu(page);
+  await displayMenu(page)
+    .getByRole("radio", { name: presetName(preset), exact: true })
+    .click();
+  await closeMenus(page);
 }
 
 async function resetLayout(page: Page) {
   await chooseArrangeItem(page, contentEditorLayoutMessages.resetLayout);
 }
 
-/** The Panels checklist under View, then Arrange panels. */
+/** Opens the display menu, whose Panels chips show and hide each panel. */
 async function openPanelsChecklist(page: Page) {
-  await openArrangePanels(page);
-  // Exact: "Arrange panels" holds the word too.
-  const trigger = page.getByRole("menuitem", {
-    name: uiText(contentEditorLayoutMessages.panels),
-    exact: true,
-  });
-  await trigger.hover();
-  // View has checkboxes of its own (row size, columns), so wait for one only Panels lists: the
-  // grid is always a panel.
-  const checkbox = panelCheckbox(page, "grid");
-  try {
-    await checkbox.waitFor({ state: "visible", timeout: 2_000 });
-  } catch {
-    await trigger.click();
-    await checkbox.waitFor({ state: "visible", timeout: SETTLED.timeout });
-  }
+  await openViewMenu(page);
 }
 
+/** A panel's chip in the display menu: pressed while the panel shows. */
 function panelCheckbox(page: Page, view: ViewId) {
-  return page.getByRole("menuitemcheckbox", { name: panelName(view), exact: true });
+  return displayMenu(page).getByRole("button", { name: panelName(view), exact: true });
+}
+
+function lockSwitch(page: Page) {
+  return displayMenu(page).getByRole("switch", {
+    name: uiText(contentEditorLayoutMessages.lockLayout),
+  });
 }
 
 async function setLayoutLocked(page: Page, locked: boolean) {
-  await openArrangePanels(page);
-  const lock = page.getByRole("menuitemcheckbox", {
-    name: uiText(contentEditorLayoutMessages.lockLayout),
-  });
-  expect(await lock.getAttribute("aria-checked")).toBe(String(!locked));
-  await lock.click();
+  await openViewMenu(page);
+  expect(await lockSwitch(page).getAttribute("aria-checked")).toBe(String(!locked));
+  await lockSwitch(page).click();
   await closeMenus(page);
 }
 
+/** The tour and the starting layout question are layout actions of the display menu. */
 async function chooseHelpItem(page: Page, item: MessageDescriptor) {
-  await openViewMenu(page);
-  await page.getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.help) }).click();
-  await page.getByRole("menuitem", { name: uiText(item) }).click();
+  await chooseArrangeItem(page, item);
 }
 
 /** Opens a panel's ⋯ menu. The panel must be the open tab of its place. */
@@ -480,7 +489,7 @@ async function chooseFilesPanelAction(page: Page, sourcePath: string, item: Mess
 }
 
 function showHiddenFilesItem(page: Page) {
-  return page.getByRole("menuitemcheckbox", {
+  return displayMenu(page).getByRole("switch", {
     name: uiText(contentEditorViewMenuMessages.showHiddenFiles),
   });
 }
@@ -566,10 +575,20 @@ async function rowsInView(page: Page) {
   }, CONTENT_EDITOR_WORKSPACE_ID);
 }
 
+function rowSizeSelect(page: Page) {
+  return displayMenu(page).getByRole("combobox", {
+    name: uiText(contentEditorRowSizeMessages.rowSizeGroup),
+  });
+}
+
 async function chooseRowSize(page: Page, size: MessageDescriptor) {
   await openViewMenu(page);
-  await page.getByRole("menuitemradio", { name: uiText(size) }).click();
+  await rowSizeSelect(page).selectOption({ label: uiText(size) });
   await closeMenus(page);
+}
+
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -582,7 +601,6 @@ const STARTING_LAYOUTS: {
   places: Partial<Record<ViewId, Slot>>;
 }[] = [
   { preset: "sidebars", places: { files: "left", grid: "center", tm: "right", qa: "right" } },
-  { preset: "focus", places: { strings: "left", segment: "center", tm: "right", key: "right" } },
   {
     preset: "grid-context",
     places: { key: "top", grid: "center", tm: "right", qa: "right", comments: "right" },
@@ -709,7 +727,7 @@ describe("content editor layout", () => {
         await expectPlaces(page, { tm: null });
 
         await openPanelsChecklist(page);
-        await expect(panelCheckbox(page, "tm").getAttribute("aria-checked")).resolves.toBe("false");
+        await expect(panelCheckbox(page, "tm").getAttribute("aria-pressed")).resolves.toBe("false");
         await panelCheckbox(page, "tm").click();
         await closeMenus(page);
         await expectToast(page, contentEditorLayoutMessages.changeShown, "tm");
@@ -806,9 +824,12 @@ describe("content editor layout", () => {
 
         for (const collapsed of [true, false]) {
           await openViewMenu(page);
-          await page
-            .getByRole("menuitemcheckbox", {
-              name: uiText(contentEditorViewMenuMessages.filesPanel),
+          // The label ends with the panel's shortcut.
+          await displayMenu(page)
+            .getByRole("switch", {
+              name: new RegExp(
+                `^${escapeRegExp(uiText(contentEditorViewMenuMessages.filesPanel))}`,
+              ),
             })
             .click();
           await closeMenus(page);
@@ -1093,11 +1114,7 @@ describe("content editor layout", () => {
           expect(await readAccountDensity(project.userId)).toBe("compact");
         }, ACCOUNT_SAVED);
         await openViewMenu(page);
-        await expect(
-          page
-            .getByRole("menuitemradio", { name: uiText(contentEditorRowSizeMessages.compact) })
-            .getAttribute("aria-checked"),
-        ).resolves.toBe("true");
+        await expect(rowSizeSelect(page).inputValue()).resolves.toBe("compact");
         await closeMenus(page);
         await reloadEditor(page);
         await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
@@ -1333,12 +1350,8 @@ describe("content editor layout", () => {
         await expectState(page, "tm", { slot: "bottom" });
 
         // The lock is off in the menu too.
-        await openArrangePanels(page);
-        await expect(
-          page
-            .getByRole("menuitemcheckbox", { name: uiText(contentEditorLayoutMessages.lockLayout) })
-            .getAttribute("aria-checked"),
-        ).resolves.toBe("false");
+        await openViewMenu(page);
+        await expect(lockSwitch(page).getAttribute("aria-checked")).resolves.toBe("false");
         await closeMenus(page);
       },
       TEST_TIMEOUT_MS,
@@ -1372,12 +1385,10 @@ describe("content editor layout", () => {
         await expectPlaces(page, start);
 
         // Nothing left to undo.
-        await openArrangePanels(page);
-        expect(
-          await page
-            .getByRole("menuitem", { name: uiText(contentEditorLayoutMessages.undoLayoutChange) })
-            .count(),
-        ).toBe(0);
+        await openViewMenu(page);
+        expect(await layoutAction(page, contentEditorLayoutMessages.undoLayoutChange).count()).toBe(
+          0,
+        );
         await closeMenus(page);
       },
       TEST_TIMEOUT_MS,
@@ -1405,12 +1416,12 @@ describe("content editor layout", () => {
         await showPanelTab(page, "tm");
         await movePanelWithMenu(page, "tm", "top");
         await chooseHelpItem(page, contentEditorLayoutMessages.changeStartingLayout);
-        const focus = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.focus;
+        const gridContext = CONTENT_EDITOR_LAYOUT_PRESET_LABELS["grid-context"];
         await page
           .getByRole("button", {
             name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(focus.name),
-              hint: uiText(focus.hint),
+              name: uiText(gridContext.name),
+              hint: uiText(gridContext.hint),
             }),
           })
           .click({ timeout: EDITOR_TIMEOUT_MS });
@@ -1424,7 +1435,8 @@ describe("content editor layout", () => {
             // The tour runs once; a replayed layout question may not start it again.
           });
         await expectPlaces(page, {
-          segment: "center",
+          key: "top",
+          grid: "center",
           tm: "right",
           qa: "right",
           comments: "right",
@@ -1542,23 +1554,30 @@ describe("content editor layout", () => {
             .count(),
         ).toBe(0);
         await openPanelsChecklist(page);
-        await expect(panelCheckbox(page, "grid").getAttribute("aria-checked")).resolves.toBe(
+        await expect(panelCheckbox(page, "grid").getAttribute("aria-pressed")).resolves.toBe(
           "true",
         );
-        await expect(panelCheckbox(page, "grid").getAttribute("aria-disabled")).resolves.toBe(
-          "true",
-        );
+        await expect(panelCheckbox(page, "grid").isDisabled()).resolves.toBe(true);
         await closeMenus(page);
 
-        // Nor in Focus, where the centre is the string editor.
-        await applyPreset(page, "focus");
-        await expectPlaces(page, { segment: "center" });
+        // Nor in All languages, where the centre is every language's translations.
+        await applyPreset(page, "all-languages");
+        await expectPlaces(page, { multilingual: "center" });
         await openPanelsChecklist(page);
-        await expect(panelCheckbox(page, "segment").getAttribute("aria-disabled")).resolves.toBe(
-          "true",
-        );
+        await expect(panelCheckbox(page, "multilingual").isDisabled()).resolves.toBe(true);
         await closeMenus(page);
-        await expectTranslationBoxUncovered(page);
+        // Its cells open a translation box on click, named by the string's key and language.
+        const cell = page
+          .locator(WORKSPACE)
+          .getByRole("button", { name: uiPattern(multilingualMessages.open) })
+          .first();
+        await cell.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        const cellLabel = (await cell.getAttribute("aria-label"))!;
+        await cell.click();
+        await expectTranslationBoxUncovered(
+          page,
+          page.locator(WORKSPACE).getByRole("textbox", { name: cellLabel, exact: true }),
+        );
       },
       TEST_TIMEOUT_MS,
     );

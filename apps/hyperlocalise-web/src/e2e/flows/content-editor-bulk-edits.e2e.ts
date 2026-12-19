@@ -19,8 +19,8 @@ import { contentEditorFindReplaceMessages } from "@/components/content-editor/qu
 import {
   contentEditorOverflowMenuMessages,
   contentEditorSegmentActionsMessages,
-  contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -34,6 +34,7 @@ import {
   saveDraft,
   seedTaskForFile,
   type SeededString,
+  chooseDisplayOption,
 } from "../helpers/content-editor-fixture";
 import { uiText } from "../helpers/ui-text";
 
@@ -65,11 +66,7 @@ async function openEditorAs(role: OrganizationMembershipRole, strings: SeededStr
 
 /** Puts identical strings on one row and saves one translation for all of them. */
 async function saveMergedRow(page: Page, text: string) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-    .click();
-  await page.getByRole("menuitemradio", { name: uiText(groupMessages.grouped) }).click();
-  await page.keyboard.press("Escape");
+  await chooseDisplayOption(page, viewToolbarMessages.groupingLabel, "grouped");
   const row = editorRow(page, "Save changes");
   // The copies show the count for a moment before they become one row.
   await vi.waitFor(async () => {

@@ -48,6 +48,7 @@ import {
   SAVED,
   saveDraft,
   typeTranslation,
+  filterQueue,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
@@ -292,17 +293,7 @@ async function filterQaIssues(
   page: Page,
   check: MessageDescriptor = contentEditorQueuePanelMessages.filterSubmenuAll,
 ) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.filterQueueAria) })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
-  await page
-    .getByRole("menuitem", { name: uiText(contentEditorQueuePanelMessages.filterQaIssues) })
-    .click();
-  await page
-    .getByRole("menu")
-    .last()
-    .getByRole("menuitem", { name: uiText(check), exact: true })
-    .click();
+  await filterQueue(page, contentEditorQueuePanelMessages.filterQaIssues, uiText(check));
 }
 
 async function readQaPolicy(projectId: string) {
