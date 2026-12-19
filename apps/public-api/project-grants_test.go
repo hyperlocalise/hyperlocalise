@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
 	"github.com/stretchr/testify/require"
 )
 
@@ -130,4 +131,66 @@ func TestTeamShareWithReviewerApprovesInItsLanguages(t *testing.T) {
 	// With no languages named the review reaches German too, which the share does not cover.
 	_, err = f.store.reviewTranslations(ctx, reviewer, f.project, stringSelector{Keys: []string{"home.title"}}, nil, reviewSendToReview)
 	require.ErrorIs(t, err, errLocaleForbidden)
+}
+
+func TestLimitedOwningTeamWorksOnlyInItsLanguages(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	item := f.createString(t, "", "home.title", "Welcome", nil)
+	_, err := f.store.putTranslation(ctx, f.actor, f.project, item.ID, "de", translationWrite{Text: "Willkommen", Status: "approved"})
+	require.NoError(t, err)
+
+	translator := f.member(t, "translator")
+	translator.Permissions = authz.EffectivePermissions([]string{"files:read", "files:write"}, "translator")
+	f.joinDefaultTeam(t, translator.UserID)
+	f.exec(t, `UPDATE projects SET owning_team_locales = '{fr}' WHERE id = $1`, f.project)
+
+	locales, err := f.store.getProjectLocales(ctx, translator, f.project)
+	require.NoError(t, err)
+	require.Len(t, locales.Locales, 1)
+	require.Equal(t, "fr", locales.Locales[0].Locale)
+
+	// German is outside the team's languages: not listed, read or written.
+	translations, total, err := f.store.listTranslations(ctx, translator, f.project, translationFilters{Limit: 20})
+	require.NoError(t, err)
+	require.Zero(t, total)
+	require.Empty(t, translations)
+	_, err = f.store.getStringTranslation(ctx, translator, f.project, item.ID, "de")
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.putTranslation(ctx, translator, f.project, item.ID, "de", translationWrite{Text: "Hallo", Status: "draft"})
+	require.ErrorIs(t, err, errLocaleForbidden)
+	require.ErrorIs(t, f.store.deleteTranslation(ctx, translator, f.project, item.ID, "de"), errLocaleForbidden)
+	_, err = f.store.exportBilingualRows(ctx, translator, f.project, bilingualExportQuery{Locale: "de"})
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.importBilingualRows(ctx, translator, f.project, bilingualImportInput{
+		Locale: "de",
+		Rows:   []editor_export.Row{{Key: "home.title", TargetText: "Hallo"}},
+	})
+	require.ErrorIs(t, err, errLocaleForbidden)
+	stored, err := f.store.getStringTranslation(ctx, f.actor, f.project, item.ID, "de")
+	require.NoError(t, err)
+	require.Equal(t, "Willkommen", stored.Text)
+
+	// French is theirs, and the project's other routes stay open to the owning team.
+	saved, err := f.store.putTranslation(ctx, translator, f.project, item.ID, "fr", translationWrite{Text: "Bienvenue", Status: "draft"})
+	require.NoError(t, err)
+	require.Equal(t, "fr", saved.Locale)
+	_, err = f.store.exportBilingualRows(ctx, translator, f.project, bilingualExportQuery{Locale: "fr"})
+	require.NoError(t, err)
+	_, err = loadProjectScope(ctx, f.pool, translator, f.project)
+	require.NoError(t, err)
+
+	// A share adds its languages to the team's.
+	f.exec(t, `INSERT INTO project_access_grants (organization_id, project_id, user_id, role, locales)
+		VALUES ($1, $2, $3, 'translator', '{de}')`, f.actor.OrganizationID, f.project, translator.UserID)
+	german, err := f.store.getStringTranslation(ctx, translator, f.project, item.ID, "de")
+	require.NoError(t, err)
+	require.Equal(t, "Willkommen", german.Text)
+
+	// Clearing the limit opens every language again.
+	f.exec(t, `DELETE FROM project_access_grants WHERE project_id = $1`, f.project)
+	f.exec(t, `UPDATE projects SET owning_team_locales = '{}' WHERE id = $1`, f.project)
+	scope, err := loadSharedProjectScope(ctx, f.pool, translator, f.project)
+	require.NoError(t, err)
+	require.Nil(t, scope.Grant)
 }

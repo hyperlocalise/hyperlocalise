@@ -185,7 +185,31 @@ func (api *teamAPI) listTeams(ctx context.Context, actor teamActor) (any, int, e
 	return map[string]any{"teams": teams}, 200, nil
 }
 
+// managesAnyTeam reports whether the actor can add people to at least one team.
+func (api *teamAPI) managesAnyTeam(ctx context.Context, actor teamActor) (bool, error) {
+	if actor.canManageTeams() {
+		return true, nil
+	}
+	var manages bool
+	err := api.pool.QueryRow(ctx, `
+        select exists (
+            select 1 from team_memberships m
+            join teams t on t.id = m.team_id
+            where m.user_id = $1 and m.role = 'manager' and t.organization_id = $2
+        )`, actor.userID, actor.organizationID).Scan(&manages)
+	return manages, err
+}
+
+// listMemberDirectory lists every workspace member's email, so only people who
+// pick members for a team or a project share can read it.
 func (api *teamAPI) listMemberDirectory(ctx context.Context, actor teamActor) (any, int, error) {
+	manages, err := api.managesAnyTeam(ctx, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !manages {
+		return nil, 0, teamFailure(403, "forbidden")
+	}
 	rows, err := api.pool.Query(ctx, `
         select u.workos_user_id, u.email
         from users u

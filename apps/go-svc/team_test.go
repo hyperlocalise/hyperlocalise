@@ -170,11 +170,33 @@ func TestTeamListTeams(t *testing.T) {
 }
 
 func TestTeamMemberDirectory(t *testing.T) {
-	api, scope := teamTestAPI(t, "admin")
-	rec := teamRequest(api, scope, http.MethodGet, scope.OrgPath("/teams/member-directory"), "")
-	require.Equal(t, 200, rec.Code)
-	require.Contains(t, rec.Body.String(), `"members"`)
-	require.Contains(t, rec.Body.String(), "@example.com")
+	t.Run("admin", func(t *testing.T) {
+		api, scope := teamTestAPI(t, "admin")
+		rec := teamRequest(api, scope, http.MethodGet, scope.OrgPath("/teams/member-directory"), "")
+		require.Equal(t, 200, rec.Code)
+		require.Contains(t, rec.Body.String(), `"members"`)
+		require.Contains(t, rec.Body.String(), "@example.com")
+	})
+	t.Run("team manager", func(t *testing.T) {
+		api, scope := teamTestAPI(t, "member")
+		scope.MustTeam(t, "platform", "Platform", "manager")
+		rec := teamRequest(api, scope, http.MethodGet, scope.OrgPath("/teams/member-directory"), "")
+		require.Equal(t, 200, rec.Code)
+		require.Contains(t, rec.Body.String(), "@example.com")
+	})
+	t.Run("team member who manages no team", func(t *testing.T) {
+		api, scope := teamTestAPI(t, "member")
+		scope.MustTeam(t, "platform", "Platform", "member")
+		rec := teamRequest(api, scope, http.MethodGet, scope.OrgPath("/teams/member-directory"), "")
+		require.Equal(t, 403, rec.Code)
+		require.Contains(t, rec.Body.String(), `"forbidden"`)
+		require.NotContains(t, rec.Body.String(), "@example.com")
+	})
+	t.Run("member in no team", func(t *testing.T) {
+		api, scope := teamTestAPI(t, "member")
+		rec := teamRequest(api, scope, http.MethodGet, scope.OrgPath("/teams/member-directory"), "")
+		require.Equal(t, 403, rec.Code)
+	})
 }
 
 func TestTeamGet(t *testing.T) {

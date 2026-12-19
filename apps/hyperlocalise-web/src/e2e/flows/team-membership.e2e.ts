@@ -415,10 +415,58 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // go-svc lists every member of the workspace to anyone signed in (team-handlers.go
-  // listMemberDirectory), because a team manager picks people from it. Decide whether a person
-  // who manages no team should see it before testing that it is scoped.
-  it.todo("shows the member directory only to people who manage a team");
+  it(
+    "shows the member directory only to people who manage a team",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const adminAuthorization = await openMembersPage(page, admin);
+      const slug = admin.organizationSlug;
+
+      const team = await createTeamThroughApi(adminAuthorization, slug, uniqueName("Directory"));
+      const member = await provisionWorkspaceMember(admin, "translator");
+
+      expect(
+        await orgRequest(adminAuthorization, slug, "GET", "/teams/member-directory"),
+      ).toMatchObject({ status: 200, body: { members: expect.any(Array) } });
+
+      const memberBrowser = await openSecondBrowser(page);
+      try {
+        const memberPage = memberBrowser.page;
+        await loginAsIdentity(memberPage, member);
+        await leaveAllTeams((await localIds(member)).userId);
+        expect(await addToTeam(adminAuthorization, slug, team.id, member, "member")).toMatchObject({
+          status: 201,
+        });
+        const memberAuthorization = await openMembersPage(memberPage, member);
+
+        // A plain team member manages no team, so they cannot read everyone's email.
+        const refused = await orgRequest(
+          memberAuthorization,
+          slug,
+          "GET",
+          "/teams/member-directory",
+        );
+        expect(refused).toMatchObject({ status: 403, body: { error: "forbidden" } });
+        expect(JSON.stringify(refused.body)).not.toContain(admin.email);
+
+        // Once they manage the team, they pick people from it.
+        await removeFromTeam(adminAuthorization, slug, team.id, member);
+        expect(await addToTeam(adminAuthorization, slug, team.id, member, "manager")).toMatchObject(
+          {
+            status: 201,
+          },
+        );
+        expect(
+          await orgRequest(memberAuthorization, slug, "GET", "/teams/member-directory"),
+        ).toMatchObject({ status: 200, body: { members: expect.any(Array) } });
+      } finally {
+        await memberBrowser.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
 
   it(
     "renames a team on its page, and refuses a slug another team has",
