@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -85,6 +86,11 @@ type Input struct {
 	// memories, the project gets its own new, writable translation memory.
 	MemoryIDs   []string
 	GlossaryIDs []string
+	// MemoryRoles sets how the project uses each memory in MemoryIDs, by memory ID. Empty keeps
+	// the default above. A memory missing from a non-empty map is a reference memory, and a role
+	// the memory cannot take (working or master on an external, draft or archived memory) falls
+	// back to reference.
+	MemoryRoles map[string]MemoryRole
 	// DefaultJobTemplateID is the job template the create-job dialog preselects. An ID that is
 	// not an active job template of the workspace is dropped.
 	DefaultJobTemplateID *string
@@ -151,7 +157,7 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 		return "", err
 	}
 
-	if err := attachMemories(ctx, tx, actor.OrganizationID, createdID, in.MemoryIDs); err != nil {
+	if err := attachMemories(ctx, tx, actor.OrganizationID, createdID, in.MemoryIDs, in.MemoryRoles); err != nil {
 		return "", err
 	}
 	if err := attachGlossaries(ctx, tx, actor.OrganizationID, createdID, in.SourceLocale, in.GlossaryIDs); err != nil {
@@ -300,10 +306,28 @@ func CheckJobTemplate(ctx context.Context, db DB, organizationID, jobTemplateID 
 	return nil
 }
 
-// attachMemories attaches memoryIDs in priority order. The first native, active memory is
-// writable: approved translations and job drafts go into it. The others are read-only, searched
-// only. An external, draft or archived memory is never written to, so it is not the one picked.
-func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string) error {
+// MemoryRole is how a new project uses one attached translation memory.
+type MemoryRole struct {
+	// Role is projectmemory.RoleWorking, RoleMaster or RoleReference.
+	Role string `json:"role"`
+	// AutoPromote, for a master, promotes approved translations when a task chain finishes.
+	AutoPromote bool `json:"autoPromote"`
+}
+
+// ValidMemoryRole reports whether role names a memory role.
+func ValidMemoryRole(role string) bool {
+	switch role {
+	case projectmemory.RoleWorking, projectmemory.RoleMaster, projectmemory.RoleReference:
+		return true
+	}
+	return false
+}
+
+// attachMemories attaches memoryIDs in priority order. With no roles, the first native, active
+// memory is writable (working): approved translations and job drafts go into it. The others are
+// read-only, searched only. With roles, each memory takes its role. An external, draft or
+// archived memory is never written to, so it is never working or master.
+func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string, roles map[string]MemoryRole) error {
 	writablePicked := false
 	for priority, memoryID := range memoryIDs {
 		var found string
@@ -316,17 +340,50 @@ func attachMemories(ctx context.Context, tx DB, organizationID, projectID string
 		if err != nil {
 			return err
 		}
+		if len(roles) > 0 {
+			writable, masterPromotion := memoryRoleState(roles[memoryID], canWrite)
+			if _, err := tx.Exec(ctx, `
+				insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion)
+				values ($1,$2,$3,$4,$5,$6)
+				on conflict (project_id, memory_id) do update set
+					priority=excluded.priority, writable=excluded.writable,
+					master_promotion=excluded.master_promotion, updated_at=now()`,
+				organizationID, projectID, found, priority, writable, masterPromotion); err != nil {
+				return err
+			}
+			continue
+		}
 		if _, err := tx.Exec(ctx, `
 			insert into project_memories (organization_id, project_id, memory_id, priority, writable)
 			values ($1,$2,$3,$4,$5)
 			on conflict (project_id, memory_id) do update set
-				priority=excluded.priority, writable=project_memories.writable or excluded.writable, updated_at=now()`,
+				priority=excluded.priority,
+				writable=(project_memories.writable or excluded.writable) and project_memories.master_promotion = 'none',
+				updated_at=now()`,
 			organizationID, projectID, found, priority, canWrite && !writablePicked); err != nil {
 			return err
 		}
 		writablePicked = writablePicked || canWrite
 	}
 	return nil
+}
+
+// memoryRoleState is the stored writable flag and master promotion for a role. A memory that
+// cannot be written to is always a reference memory.
+func memoryRoleState(role MemoryRole, canWrite bool) (writable bool, masterPromotion string) {
+	if !canWrite {
+		return false, projectmemory.MasterPromotionNone
+	}
+	switch role.Role {
+	case projectmemory.RoleWorking:
+		return true, projectmemory.MasterPromotionNone
+	case projectmemory.RoleMaster:
+		if role.AutoPromote {
+			return false, projectmemory.MasterPromotionAuto
+		}
+		return false, projectmemory.MasterPromotionManual
+	}
+	return false, projectmemory.MasterPromotionNone
 }
 
 // CheckGlossary returns the glossary's ID, or an error when it cannot attach to a native project

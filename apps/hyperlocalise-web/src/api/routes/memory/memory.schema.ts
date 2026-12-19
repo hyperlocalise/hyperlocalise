@@ -297,6 +297,9 @@ export const memoryProjectRecordSchema = z.object({
   priority: z.number().int(),
   /** Whether the project writes its approved translations and job drafts into the memory. */
   writable: z.boolean(),
+  role: z.enum(["working", "master", "reference"]),
+  /** A Master TM promotes approved translations when a task chain finishes. */
+  autoPromote: z.boolean(),
   sourceLocale: z.string().nullable(),
   targetLocales: z.array(z.string()),
 });

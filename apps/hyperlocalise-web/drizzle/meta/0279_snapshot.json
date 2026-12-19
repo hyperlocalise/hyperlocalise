@@ -1,5 +1,5 @@
 {
-  "id": "573fc07c-2b22-4a8a-864e-5eaea737ee49",
+  "id": "13a5fb11-452a-46b9-a494-467c77b5b8e2",
   "prevId": "ae3f693d-b316-458e-b79c-5f3cfe7a74a7",
   "version": "7",
   "dialect": "postgresql",
@@ -7660,6 +7660,13 @@
           "notNull": true,
           "default": false
         },
+        "master_promotion": {
+          "name": "master_promotion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'none'"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -7765,7 +7772,16 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "project_memories_master_promotion_check": {
+          "name": "project_memories_master_promotion_check",
+          "value": "\"project_memories\".\"master_promotion\" in ('none', 'manual', 'auto')"
+        },
+        "project_memories_master_not_writable": {
+          "name": "project_memories_master_not_writable",
+          "value": "not (\"project_memories\".\"master_promotion\" <> 'none' and \"project_memories\".\"writable\")"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.project_template_glossaries": {
@@ -7886,6 +7902,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "auto_promote": {
+          "name": "auto_promote",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         }
       },
       "indexes": {
@@ -7957,7 +7986,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "project_template_memories_role_check": {
+          "name": "project_template_memories_role_check",
+          "value": "\"project_template_memories\".\"role\" IS NULL OR \"project_template_memories\".\"role\" IN ('working', 'master', 'reference')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.project_templates": {
@@ -35391,18 +35425,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "thumbnail_object_key": {
-          "name": "thumbnail_object_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "validation_problems": {
-          "name": "validation_problems",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
@@ -36463,12 +36485,6 @@
         "end_ms": {
           "name": "end_ms",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chosen_for_key": {
-          "name": "chosen_for_key",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

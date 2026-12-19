@@ -26,6 +26,7 @@ export type ProjectSettingsNavItemId =
   | "issue-templates"
   | "issue-columns"
   | "content-editor"
+  | "translation-memories"
   | "repositories"
   | "sync"
   | "cli"
@@ -38,7 +39,10 @@ const PROJECT_SETTINGS_NAV_GROUPS: {
   items: ProjectSettingsNavItemId[];
 }[] = [
   { id: "project", items: ["general", "style-guide", "locales", "people"] },
-  { id: "workflow", items: ["issue-templates", "issue-columns", "content-editor"] },
+  {
+    id: "workflow",
+    items: ["issue-templates", "issue-columns", "content-editor", "translation-memories"],
+  },
   { id: "developer", items: ["repositories", "sync", "cli", "cdn"] },
 ];
 
@@ -56,6 +60,7 @@ const itemMessages = {
   "issue-templates": messages.issueTemplates,
   "issue-columns": messages.issueColumns,
   "content-editor": messages.contentEditor,
+  "translation-memories": messages.translationMemories,
   repositories: messages.repositories,
   sync: messages.sync,
   cli: messages.cli,

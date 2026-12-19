@@ -30,6 +30,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
+import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
+import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import type { MemoryAttachmentRole } from "@/lib/go-svc/go-svc-client.types";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -67,7 +70,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -256,8 +258,12 @@ const TranslationMemoryDetailPageContentView = observer(
       onError: (error) => toast.error(error.message),
     });
 
-    const setProjectWritable = useMutation({
-      mutationFn: async (input: { projectId: string; writable: boolean }) => {
+    const setProjectRole = useMutation({
+      mutationFn: async (input: {
+        projectId: string;
+        role?: MemoryAttachmentRole;
+        autoPromote?: boolean;
+      }) => {
         try {
           return await goSvcClient.memory.projects.attach(organizationSlug, memoryId, input);
         } catch (error) {
@@ -711,24 +717,22 @@ const TranslationMemoryDetailPageContentView = observer(
                   </OrgNavLink>
                   <div className="flex items-center gap-3">
                     {canEdit ? (
-                      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Switch
-                          size="sm"
-                          checked={project.writable}
-                          disabled={setProjectWritable.isPending}
-                          onCheckedChange={(writable) =>
-                            setProjectWritable.mutate({ projectId: project.projectId, writable })
-                          }
-                        />
-                        <FormattedMessage {...messages.projectWritableLabel} />
-                      </label>
+                      <MemoryRoleSelect
+                        id={`memory-project-role-${project.projectId}`}
+                        role={project.role}
+                        autoPromote={project.autoPromote}
+                        disabled={setProjectRole.isPending}
+                        masterDisabled={memory.source !== "native" || memory.status !== "active"}
+                        onRoleChange={(role) =>
+                          setProjectRole.mutate({ projectId: project.projectId, role })
+                        }
+                        onAutoPromoteChange={(autoPromote) =>
+                          setProjectRole.mutate({ projectId: project.projectId, autoPromote })
+                        }
+                      />
                     ) : (
                       <Badge variant="outline">
-                        <FormattedMessage
-                          {...(project.writable
-                            ? messages.projectWritableBadge
-                            : messages.projectReadOnlyBadge)}
-                        />
+                        <FormattedMessage {...memoryRoleSelectMessages[project.role]} />
                       </Badge>
                     )}
                     {canEdit ? (

@@ -95,6 +95,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "List a project's source files, optionally under a path, so a For each can translate or assign every file.",
   },
+  "action.promote_to_master_tm": {
+    title: "Promote to Master TM",
+    purpose:
+      "Write a project's approved translations into its Master TMs, in every language or one. Use it after a QA gate or approval so only signed-off work reaches the Master TM. A project with no Master TM promotes nothing and returns reason no_master_tm.",
+  },
   "action.translation_as_source": {
     title: "Use translation as source",
     purpose:

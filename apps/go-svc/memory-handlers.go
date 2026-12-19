@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -268,8 +269,14 @@ type memoryAttachmentPayload struct {
 	Priority  *int   `json:"priority"`
 	// Writable makes the project write its approved translations and job drafts into the
 	// memory. A new attachment is read-only unless the caller asks; omitted on an existing
-	// attachment, it keeps its setting.
+	// attachment, it keeps its setting. true on a Master TM makes it a Working TM again.
 	Writable *bool `json:"writable"`
+	// Role is "working" (writable), "master" (written only by promotion) or "reference"
+	// (searched only). Omitted, the attachment keeps its role, or follows writable.
+	Role *string `json:"role"`
+	// AutoPromote, for a Master TM, promotes approved translations when a task chain finishes;
+	// false leaves promotion to a manual request. A new Master TM promotes automatically.
+	AutoPromote *bool `json:"autoPromote"`
 }
 
 func (p memoryAttachmentPayload) validate() error {
@@ -279,6 +286,66 @@ func (p memoryAttachmentPayload) validate() error {
 	if p.Priority != nil && (*p.Priority < 0 || *p.Priority > 10000) {
 		return invalidMemory()
 	}
+	if p.Role != nil {
+		switch *p.Role {
+		case projectmemory.RoleWorking, projectmemory.RoleMaster, projectmemory.RoleReference:
+		default:
+			return memoryFailure(400, "invalid_memory_role", "Role must be working, master or reference")
+		}
+		if p.Writable != nil && *p.Writable != (*p.Role == projectmemory.RoleWorking) {
+			return memoryFailure(400, "invalid_memory_role", "Only a working memory is writable")
+		}
+	}
+	return nil
+}
+
+// attachmentState is what an attachment stores for its role.
+type attachmentState struct {
+	writable        bool
+	masterPromotion string
+}
+
+// resolve applies the payload to an attachment's current state (nil for a new attachment).
+func (p memoryAttachmentPayload) resolve(current *attachmentState) attachmentState {
+	next := attachmentState{masterPromotion: projectmemory.MasterPromotionNone}
+	if current != nil {
+		next = *current
+	}
+	if p.Writable != nil && p.Role == nil {
+		if *p.Writable {
+			next = attachmentState{writable: true, masterPromotion: projectmemory.MasterPromotionNone}
+		} else {
+			next.writable = false
+		}
+	}
+	if p.Role != nil {
+		switch *p.Role {
+		case projectmemory.RoleWorking:
+			next = attachmentState{writable: true, masterPromotion: projectmemory.MasterPromotionNone}
+		case projectmemory.RoleReference:
+			next = attachmentState{masterPromotion: projectmemory.MasterPromotionNone}
+		case projectmemory.RoleMaster:
+			if next.masterPromotion == projectmemory.MasterPromotionNone {
+				next.masterPromotion = projectmemory.MasterPromotionAuto
+			}
+			next.writable = false
+		}
+	}
+	if p.AutoPromote != nil && next.masterPromotion != projectmemory.MasterPromotionNone {
+		next.masterPromotion = projectmemory.MasterPromotionManual
+		if *p.AutoPromote {
+			next.masterPromotion = projectmemory.MasterPromotionAuto
+		}
+	}
+	return next
+}
+
+// checkMasterMemory refuses a role change that makes an external or inactive memory a Master.
+func checkMasterMemory(payload memoryAttachmentPayload, next attachmentState, m memoryRecord) error {
+	roleChanged := payload.Role != nil || payload.AutoPromote != nil
+	if roleChanged && next.masterPromotion != projectmemory.MasterPromotionNone && (m.Source != "native" || m.Status != "active") {
+		return memoryFailure(400, "invalid_memory_role", "Only an active native memory can be a master memory")
+	}
 	return nil
 }
 
@@ -287,12 +354,14 @@ type memoryProjectRecord struct {
 	ProjectName   string   `json:"projectName"`
 	Priority      int      `json:"priority"`
 	Writable      bool     `json:"writable"`
+	Role          string   `json:"role"`
+	AutoPromote   bool     `json:"autoPromote"`
 	SourceLocale  *string  `json:"sourceLocale"`
 	TargetLocales []string `json:"targetLocales"`
 }
 
 func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, memoryID string) ([]memoryProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, a.master_promotion, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return nil, err
 	}
@@ -301,9 +370,12 @@ func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, mem
 	for rows.Next() {
 		var record memoryProjectRecord
 		var targets []byte
-		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority, &record.Writable, &record.SourceLocale, &targets); err != nil {
+		var masterPromotion string
+		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority, &record.Writable, &masterPromotion, &record.SourceLocale, &targets); err != nil {
 			return nil, err
 		}
+		record.Role = projectmemory.Role(record.Writable, masterPromotion)
+		record.AutoPromote = masterPromotion == projectmemory.MasterPromotionAuto
 		record.TargetLocales = []string{}
 		if len(targets) > 0 {
 			_ = json.Unmarshal(targets, &record.TargetLocales)
@@ -323,7 +395,7 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memoryAttachmentPayload
-	if err := readMemoryBody(r, []string{"projectId", "priority", "writable"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"projectId", "priority", "writable", "role", "autoPromote"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.validate(); err != nil {
@@ -338,8 +410,29 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 	if payload.Priority != nil {
 		priority = *payload.Priority
 	}
-	// Re-attaching updates only the fields sent, so the read/write switch keeps the priority.
-	_, err = api.pool.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable) values ($1,$2,$3,$4,coalesce($5::boolean, false)) on conflict (project_id, memory_id) do update set priority=case when $6::boolean then excluded.priority else project_memories.priority end, writable=coalesce($5::boolean, project_memories.writable), updated_at=now()`, actor.organizationID, projectID, m.ID, priority, payload.Writable, payload.Priority != nil)
+	// Fields the request leaves out keep their stored value, so the attachment is read and
+	// written under a row lock: a concurrent role change is never overwritten with a stale one.
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		next := payload.resolve(nil)
+		if err := checkMasterMemory(payload, next, m); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion) values ($1,$2,$3,$4,$5,$6) on conflict (project_id, memory_id) do nothing`, actor.organizationID, projectID, m.ID, priority, next.writable, next.masterPromotion)
+		if err != nil || tag.RowsAffected() > 0 {
+			return err
+		}
+		var current attachmentState
+		if err := tx.QueryRow(ctx, `select writable, master_promotion from project_memories where project_id=$1 and memory_id=$2 and organization_id=$3 for update`, projectID, m.ID, actor.organizationID).Scan(&current.writable, &current.masterPromotion); err != nil {
+			return err
+		}
+		next = payload.resolve(&current)
+		if err := checkMasterMemory(payload, next, m); err != nil {
+			return err
+		}
+		// Re-attaching updates only the fields sent, so the role picker keeps the priority.
+		_, err = tx.Exec(ctx, `update project_memories set priority=case when $4::boolean then $5 else priority end, writable=$6, master_promotion=$7, updated_at=now() where project_id=$1 and memory_id=$2 and organization_id=$3`, projectID, m.ID, actor.organizationID, payload.Priority != nil, priority, next.writable, next.masterPromotion)
+		return err
+	})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -516,4 +609,53 @@ func (api *memoryAPI) attachMemoryProjectCounts(ctx context.Context, actor memor
 		}
 	}
 	return rows.Err()
+}
+
+type projectMemoryAttachment struct {
+	MemoryID    string `json:"memoryId"`
+	MemoryName  string `json:"memoryName"`
+	Source      string `json:"source"`
+	Status      string `json:"status"`
+	Priority    int    `json:"priority"`
+	Writable    bool   `json:"writable"`
+	Role        string `json:"role"`
+	AutoPromote bool   `json:"autoPromote"`
+	// PendingPromotionCount, on a Master TM, counts approved translations it does not hold yet.
+	PendingPromotionCount *int `json:"pendingPromotionCount"`
+}
+
+// listProjectMemoryAttachments lists the memories attached to one project with their roles, in
+// search order. Each Master TM carries how many approved translations wait for promotion.
+func (api *memoryAPI) listProjectMemoryAttachments(r *http.Request, actor memoryActor) (any, int, error) {
+	ctx := r.Context()
+	projectID, err := api.ownedMemoryProject(ctx, actor, r.PathValue("projectId"))
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := api.pool.Query(ctx, `select m.id::text, m.name, m.source, m.status, a.priority, a.writable, a.master_promotion from project_memories a join memories m on m.id=a.memory_id and m.organization_id=a.organization_id where a.project_id=$1 and a.organization_id=$2 order by a.priority, a.created_at, m.id`, projectID, actor.organizationID)
+	if err != nil {
+		return nil, 0, err
+	}
+	attachments, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (projectMemoryAttachment, error) {
+		var a projectMemoryAttachment
+		var masterPromotion string
+		err := row.Scan(&a.MemoryID, &a.MemoryName, &a.Source, &a.Status, &a.Priority, &a.Writable, &masterPromotion)
+		a.Role = projectmemory.Role(a.Writable, masterPromotion)
+		a.AutoPromote = masterPromotion == projectmemory.MasterPromotionAuto
+		return a, err
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range attachments {
+		if attachments[i].Role != projectmemory.RoleMaster {
+			continue
+		}
+		count, err := projectmemory.PendingPromotionCount(ctx, api.pool, actor.organizationID, projectID, attachments[i].MemoryID)
+		if err != nil {
+			return nil, 0, err
+		}
+		attachments[i].PendingPromotionCount = &count
+	}
+	return map[string]any{"attachments": attachments}, 200, nil
 }

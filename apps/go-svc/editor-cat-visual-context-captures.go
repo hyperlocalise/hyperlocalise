@@ -468,8 +468,9 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 		return nil, 0, err
 	}
 	// A protected branch refuses binding changes, as it does for screenshots. The branch
-	// is the capture's, whatever branch the page shows.
-	if err := api.rejectProtectedBranchName(r.Context(), project.ID, revision.branchName); err != nil {
+	// is the capture's, whatever branch the page shows. The check runs on the transaction:
+	// asking the pool for a second connection while this one is held can use up the pool.
+	if err := rejectProtectedBranchName(r.Context(), tx, project.ID, revision.branchName); err != nil {
 		return nil, 0, err
 	}
 	var nodeKey *string
@@ -531,9 +532,9 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 }
 
 // rejectProtectedBranchName refuses a change to a protected branch's visual context.
-func (api *editorCatAPI) rejectProtectedBranchName(ctx context.Context, projectID, branchName string) error {
+func rejectProtectedBranchName(ctx context.Context, tx pgx.Tx, projectID, branchName string) error {
 	var protected bool
-	if err := api.pool.QueryRow(ctx, `
+	if err := tx.QueryRow(ctx, `
         select coalesce((
             select is_protected from project_branches
             where project_id = $1 and name = $2 and status = 'active'

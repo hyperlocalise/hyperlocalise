@@ -190,3 +190,52 @@ func TestProjectInputCopiesQASettings(t *testing.T) {
 	require.JSONEq(t, `{"enabled":true}`, string(in.Settings.QAScoringPolicy))
 	require.Equal(t, []string{`%\w+%`}, in.Settings.PlaceholderPatterns)
 }
+
+func TestNormalizeMemoryRoles(t *testing.T) {
+	working := "6f1c1f3e-8a51-4cf0-9d0e-1e2f3a4b5c6d"
+	master := "7a2d2e4f-9b62-4d01-8e1f-2f3a4b5c6d7e"
+	removed := "8b3e3f50-ac73-4e12-9f20-3a4b5c6d7e8f"
+	f, err := Normalize(Fields{
+		Name: "Roles", SourceLocale: "en", TargetLocales: []string{"fr"},
+		MemoryIDs: []string{working, master},
+		MemoryRoles: map[string]MemoryRole{
+			working: {Role: "working", AutoPromote: false},
+			master:  {Role: "master", AutoPromote: false},
+			removed: {Role: "master", AutoPromote: true},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, map[string]MemoryRole{
+		working: {Role: "working", AutoPromote: true},
+		master:  {Role: "master", AutoPromote: false},
+	}, f.MemoryRoles, "a memory no longer attached loses its role, and only a master turns auto-promote off")
+
+	_, err = Normalize(Fields{
+		Name: "Roles", SourceLocale: "en", TargetLocales: []string{"fr"},
+		MemoryIDs: []string{working}, MemoryRoles: map[string]MemoryRole{working: {Role: "owner"}},
+	})
+	var validation ValidationError
+	require.ErrorAs(t, err, &validation)
+	require.Equal(t, "memoryRoles", validation.Field)
+}
+
+func TestBodyApplyToMemoryRoles(t *testing.T) {
+	memory := "6f1c1f3e-8a51-4cf0-9d0e-1e2f3a4b5c6d"
+	base := Fields{Name: "Old", MemoryIDs: []string{memory}, MemoryRoles: map[string]MemoryRole{memory: {Role: "master", AutoPromote: true}}}
+
+	var keep Body
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"New"}`), &keep))
+	require.Equal(t, base.MemoryRoles, keep.ApplyTo(base).MemoryRoles, "absent roles keep their value")
+
+	var change Body
+	require.NoError(t, json.Unmarshal([]byte(`{"memoryRoles":{"`+memory+`":{"role":"working"}}}`), &change))
+	require.False(t, change.Empty())
+	require.Equal(t, "working", change.ApplyTo(base).MemoryRoles[memory].Role)
+}
+
+func TestProjectInputCopiesMemoryRoles(t *testing.T) {
+	roles := map[string]MemoryRole{"m": {Role: "master", AutoPromote: true}}
+	in, err := ProjectInput(&Template{SourceLocale: "en", TargetLocales: []string{"fr"}, MemoryIDs: []string{"m"}, MemoryRoles: roles}, ProjectRequest{Name: "Roles"})
+	require.NoError(t, err)
+	require.Equal(t, roles, in.MemoryRoles)
+}

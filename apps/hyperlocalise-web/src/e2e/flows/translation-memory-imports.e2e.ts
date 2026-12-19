@@ -54,6 +54,7 @@ import {
   waitForPathId,
 } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
+import { memoryRoleSelectMessages as roleMessages } from "@/components/translation-memory/memory-role-select.messages";
 
 const pageMessages = translationMemoryDetailPageContentMessages;
 const TEST_TIMEOUT_MS = 300_000;
@@ -273,13 +274,16 @@ describe("translation memory imports", () => {
       const projects = page.getByRole("dialog", {
         name: uiText(pageMessages.assignedProjectsTitle),
       });
-      // The project's row holds its name, the switch and its label.
+      // The project's row holds its name and the role picker.
       const projectRow = projects
         .locator("div")
         .filter({ hasText: project.projectName })
-        .filter({ hasText: uiText(pageMessages.projectWritableLabel) })
+        .filter({ has: page.getByRole("combobox", { name: uiText(roleMessages.roleLabel) }) })
         .last();
-      await projectRow.getByRole("switch").click({ timeout: 30_000 });
+      await projectRow
+        .getByRole("combobox", { name: uiText(roleMessages.roleLabel) })
+        .click({ timeout: 30_000 });
+      await page.getByRole("option", { name: uiText(roleMessages.working) }).click();
       await vi.waitFor(async () => {
         expect(await readMemoryWritable(project.projectId, switched.id)).toBe(true);
       }, SAVED);

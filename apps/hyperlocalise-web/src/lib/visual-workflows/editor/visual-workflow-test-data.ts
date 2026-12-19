@@ -96,6 +96,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.check_progress": true,
   "action.run_qa": true,
   "action.list_source_files": true,
+  "action.promote_to_master_tm": true,
   "action.list_review_work": true,
   "action.translation_as_source": true,
   "action.find_string_context": true,

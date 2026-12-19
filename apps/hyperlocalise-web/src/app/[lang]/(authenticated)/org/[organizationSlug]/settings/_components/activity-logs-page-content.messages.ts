@@ -270,6 +270,12 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "WMQy9MxPzs",
     description: "Activity log event type label for detaching translation memory from a project",
   },
+  translationMemoryPromotedEventType: {
+    defaultMessage: "Translation Memory Promoted",
+    id: "R/8yOcxu9S",
+    description:
+      "Activity log event type label for promoting approved translations into a Master TM",
+  },
   translationMemoryActionRejectedEventType: {
     defaultMessage: "Translation Memory Action Rejected",
     id: "V9EOgHjiEJ",
@@ -985,6 +991,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "detached translation memory from a project",
     id: "sz2LfqYMb0",
     description: "Action for detaching translation memory from a project",
+  },
+  translationMemoryPromotedAction: {
+    defaultMessage: "promoted approved translations into a Master TM",
+    id: "oXsfI/72fp",
+    description: "Action for promoting approved project translations into a Master TM",
   },
   translationMemoryActionRejectedAction: {
     defaultMessage: "was denied a translation memory action",

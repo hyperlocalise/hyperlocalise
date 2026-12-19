@@ -96,6 +96,11 @@ export const projectTemplatesPageContentMessages = defineMessages({
     id: "+cUNOVeSWp",
     description: "Error when project templates fail to load",
   },
+  resourcesLoadFailed: {
+    defaultMessage: "Couldn't load teams, memories and glossaries, so templates can't be edited.",
+    id: "5rh4KAtwLx",
+    description: "Error when the resources the project template editor needs fail to load",
+  },
   saveFailed: {
     defaultMessage: "Couldn't save the template.",
     id: "Y1aLi3HRj0",

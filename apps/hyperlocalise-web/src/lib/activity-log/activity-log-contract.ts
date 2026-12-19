@@ -92,6 +92,7 @@ export const V1_ACTIVITY_EVENT_TYPES = [
   "translation_memory_entries_deleted",
   "translation_memory_project_attached",
   "translation_memory_project_detached",
+  "translation_memory_promoted",
   "translation_memory_action_rejected",
 ] as const;
 export type V1ActivityEventType = (typeof V1_ACTIVITY_EVENT_TYPES)[number];
@@ -483,6 +484,15 @@ export type ActivityPayloadByEventType = {
   };
   translation_memory_project_attached: AttachmentPayload;
   translation_memory_project_detached: AttachmentPayload;
+  /** Approved project translations written into a Master TM, by hand or when a task chain finished. */
+  translation_memory_promoted: {
+    projectId: string;
+    resourceId: string;
+    trigger: "manual" | "auto" | "workflow";
+    translations: number;
+    units: number;
+    jobId?: string;
+  };
   translation_memory_action_rejected: {
     action: string;
     reason: string;
@@ -831,6 +841,7 @@ export type ActivityTargetKindByEventType = {
   translation_memory_entries_deleted: "translation_memory";
   translation_memory_project_attached: "project";
   translation_memory_project_detached: "project";
+  translation_memory_promoted: "translation_memory";
   translation_memory_action_rejected: "translation_memory";
   job_created: "job";
   job_cancelled: "job";

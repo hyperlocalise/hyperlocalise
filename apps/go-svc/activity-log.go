@@ -58,6 +58,7 @@ var implementedActivityEventTypes = []string{
 	"translation_memory_entries_deleted",
 	"translation_memory_project_attached",
 	"translation_memory_project_detached",
+	"translation_memory_promoted",
 	"translation_memory_action_rejected",
 	"dictionary_created",
 	"dictionary_deleted",

@@ -150,6 +150,14 @@ export const projectTemplateMemories = pgTable(
       .references(() => memories.id, { onDelete: "cascade" }),
     // Lower values are searched first, as on project_memories.
     priority: integer("priority").notNull().default(0),
+    /**
+     * How new projects use the memory: working, master or reference. Null on templates saved
+     * before roles existed: the first active native memory is then working and the rest are
+     * reference.
+     */
+    role: text("role"),
+    /** For a master: whether approved translations are promoted when a task chain finishes. */
+    autoPromote: boolean("auto_promote").notNull().default(true),
   },
   (table) => [
     uniqueIndex("project_template_memories_template_memory_key").on(
@@ -157,6 +165,10 @@ export const projectTemplateMemories = pgTable(
       table.memoryId,
     ),
     index("idx_project_template_memories_memory_id").on(table.memoryId),
+    check(
+      "project_template_memories_role_check",
+      sql`${table.role} IS NULL OR ${table.role} IN ('working', 'master', 'reference')`,
+    ),
   ],
 );
 
