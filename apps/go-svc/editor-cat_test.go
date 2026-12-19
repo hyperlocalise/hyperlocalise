@@ -1563,7 +1563,7 @@ func TestEditorCatQueueHiddenStringsExcludedFromUntranslated(t *testing.T) {
 	_, err = scope.Pool.Exec(ctx, `
 		insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
 		values ($1, $2, $3, 'de-DE', 'Genehmigt', 'approved'),
-		       ($1, $2, $4, 'de-DE', 'Zu pruefen', 'translated')
+		       ($1, $2, $4, 'de-DE', 'Zu pruefen', 'draft')
 	`, scope.OrganizationID, scope.ProjectID, kApproved, kNeedsReview)
 	require.NoError(t, err)
 
