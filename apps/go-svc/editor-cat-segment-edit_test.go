@@ -477,3 +477,47 @@ func TestEditorCatSegmentEditIgnoresSentencesAnUploadDropped(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, body)
 	require.Equal(t, []string{"One. Two ", "three."}, segmentEditSaved(t, scope, fileID)[0].Parts)
 }
+
+func TestJoinSentenceTranslations(t *testing.T) {
+	cases := []struct {
+		name                                       string
+		leftSource, rightSource, left, right, want string
+	}{
+		{"right source leads with space", "Hello.", " World.", "Bonjour.", "Monde.", "Bonjour. Monde."},
+		{"left source trails a space", "Hello. ", "World.", "Bonjour.", "Monde.", "Bonjour. Monde."},
+		{"left translation keeps the space", "Hello. ", "World.", "Bonjour. ", "Monde.", "Bonjour. Monde."},
+		{"right translation keeps the space", "Hello.", " World.", "Bonjour.", " Monde.", "Bonjour. Monde."},
+		{"no space in source", "你好。", "世界。", "Hello.", "World.", "Hello.World."},
+		{"left translation empty", "Hello.", " World.", "", "Monde.", "Monde."},
+		{"right translation empty", "Hello.", " World.", "Bonjour.", "", "Bonjour."},
+		{"source gap is kept as is", "Hello.\n", "World.", "Bonjour.", "Monde.", "Bonjour.\nMonde."},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, joinSentenceTranslations(tc.leftSource, tc.rightSource, tc.left, tc.right))
+		})
+	}
+}
+
+func TestEditorCatJoinSentencesKeepsTheSpaceBetweenTranslations(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "Hello. World.")
+
+	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("Hello.")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	rightID := segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.1")
+	require.Equal(t, " World.", segmentEditKeys(t, scope, fileID)[1].SourceText)
+	mustEditorCatTranslation(t, scope, ids[0], "fr", "Bonjour.", "approved")
+	mustEditorCatTranslation(t, scope, rightID, "fr", "Monde.", "approved")
+
+	status, body = postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []segmentEditTestKey{{"word/document.xml#1", "Hello. World.", 1}}, segmentEditKeys(t, scope, fileID))
+
+	var text, trStatus string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select text, status::text from project_translations
+        where translation_key_id=$1 and target_locale='fr'`, ids[0]).Scan(&text, &trStatus))
+	require.Equal(t, "Bonjour. Monde.", text)
+	require.Equal(t, "approved", trStatus)
+}
