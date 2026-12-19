@@ -760,6 +760,7 @@ func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLoca
 	case "untranslated_first":
 		localeN := bindLocale()
 		rank := `case
+            when k.is_hidden then 3
             when not exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '') then 0
             when exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '' and t.status != 'approved') then 1
             else 2 end`

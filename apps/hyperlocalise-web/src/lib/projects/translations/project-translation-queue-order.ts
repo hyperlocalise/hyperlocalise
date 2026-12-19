@@ -78,6 +78,7 @@ export function translationKeysQueueOrderBy(input: {
         and ${schema.projectTranslations.targetLocale} = ${input.targetLocale}
       `;
       const untranslatedFirstRank = sql`case
+        when ${schema.projectTranslationKeys.isHidden} then 3
         when not exists (
           select 1
           from ${schema.projectTranslations}

@@ -391,7 +391,11 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
 	switch query.queueFilter {
 	case "untranslated":
-		return ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
+		sql := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
+		if !editorCatQueueShowsHidden(query) {
+			sql += ` and k.is_hidden = false`
+		}
+		return sql
 	case "reviewed":
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`
 	case "needs_review":
@@ -563,9 +567,11 @@ func appendEditorCatQueueFilterSQL(where string, args []any, query editorCatQueu
 	}
 	where += editorCatPresetFilterSQL(query, orgN, projectN, localeN, &args)
 	where += editorCatAdvancedFilterSQL(query.advancedFilter, orgN, projectN, localeN, &args)
-	// A key job leaves out its hidden strings, as its progress does, unless they are asked for.
-	if advanced := query.advancedFilter; advanced != nil && advanced.JobID != "" &&
-		advanced.Visibility != "hidden" && query.queueFilter != "hidden" {
+	// Key jobs and the untranslated filter leave out hidden strings, as progress does,
+	// unless hidden strings are explicitly asked for.
+	if advanced := query.advancedFilter; advanced != nil &&
+		(advanced.JobID != "" || advanced.TranslationStatus == "untranslated") &&
+		!editorCatQueueShowsHidden(query) && query.queueFilter != "untranslated" {
 		where += ` and k.is_hidden = false`
 	}
 	return where, args

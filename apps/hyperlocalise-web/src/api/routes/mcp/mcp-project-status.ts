@@ -70,7 +70,7 @@ async function countLocaleStatus(input: {
   return {
     locale: input.locale,
     total,
-    translated: total - untranslated,
+    translated: needsReview + approved,
     untranslated,
     needsReview,
     approved,

@@ -1376,6 +1376,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, untranslated, "not exists (select 1 from project_translations t where")
 	require.Contains(t, untranslated, "t.target_locale=$4")
 	require.Contains(t, untranslated, "trim(t.text) != ''")
+	require.Contains(t, untranslated, "k.is_hidden = false")
 
 	reviewed := editorCatQueueFilterSQL("reviewed", orgN, projectN, localeN)
 	require.Contains(t, reviewed, "exists (select 1 from project_translations t where")
@@ -1541,6 +1542,51 @@ func TestEditorCatQueueSortOptionsIntegration(t *testing.T) {
 	require.Equal(t, []string{"alpha", "gamma", "beta"}, keysForSort("updated_desc"))
 	require.Equal(t, []string{"beta", "gamma", "alpha"}, keysForSort("updated_asc"))
 	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("qa_issues_desc"))
+}
+
+func TestEditorCatQueueHiddenStringsExcludedFromUntranslated(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "lang/en-US.json")
+	kHidden := mustEditorCatKey(t, scope, fileID, "hidden_untranslated", "Hidden")
+	kApproved := mustEditorCatKey(t, scope, fileID, "approved", "Approved")
+	kNeedsReview := mustEditorCatKey(t, scope, fileID, "needs_review", "Needs review")
+	kUntranslated := mustEditorCatKey(t, scope, fileID, "untranslated", "Untranslated")
+
+	ctx := t.Context()
+	for i, id := range []string{kHidden, kApproved, kNeedsReview, kUntranslated} {
+		_, err := scope.Pool.Exec(ctx, `update project_translation_keys set position=$1 where id=$2`, i+1, id)
+		require.NoError(t, err)
+	}
+	// Manually hide kHidden (hidden_by_sync_at remains null so it stays in the All queue).
+	_, err := scope.Pool.Exec(ctx, `update project_translation_keys set is_hidden=true where id=$1`, kHidden)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+		values ($1, $2, $3, 'de-DE', 'Genehmigt', 'approved'),
+		       ($1, $2, $4, 'de-DE', 'Zu pruefen', 'draft')
+	`, scope.OrganizationID, scope.ProjectID, kApproved, kNeedsReview)
+	require.NoError(t, err)
+
+	keysForQuery := func(params string) []string {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=lang%2Fen-US.json&targetLocale=de-DE&"+params), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, seg := range body.ContentEditorQueue.Segments {
+			keys = append(keys, seg.Key)
+		}
+		return keys
+	}
+
+	require.Equal(t, []string{"untranslated", "needs_review", "approved", "hidden_untranslated"}, keysForQuery("queueFilter=all&queueSort=untranslated_first"))
+	require.Equal(t, []string{"untranslated"}, keysForQuery("queueFilter=untranslated"))
+	require.Equal(t, []string{"untranslated"}, keysForQuery("queueFilter=all&queueAdvanced=%7B%22translationStatus%22%3A%22untranslated%22%7D"))
+	require.Equal(t, []string{"hidden_untranslated"}, keysForQuery("queueFilter=hidden&queueAdvanced=%7B%22translationStatus%22%3A%22untranslated%22%7D"))
+	require.Equal(t, []string{"hidden_untranslated"}, keysForQuery("queueFilter=all&queueAdvanced=%7B%22translationStatus%22%3A%22untranslated%22%2C%22visibility%22%3A%22hidden%22%7D"))
 }
 
 func TestEditorCatSetTags(t *testing.T) {

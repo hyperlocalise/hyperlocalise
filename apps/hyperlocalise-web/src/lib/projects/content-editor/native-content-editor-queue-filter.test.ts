@@ -217,6 +217,36 @@ describe("nativeQueueFilterCondition", () => {
     expect(filterSql({ ...scope, queueFilter: "not_hidden" })).toContain("false");
     expect(filterSql({ ...scope, queueFilter: "hidden" })).toContain("true");
   });
+
+  it("excludes hidden strings from untranslated filters unless hidden is requested", () => {
+    expect(filterSql({ ...scope, queueFilter: "untranslated" })).toContain("= false");
+    expect(
+      filterSql({ ...scope, advancedFilter: { translationStatus: "untranslated" } }),
+    ).toContain("= false");
+
+    const hiddenPreset = filterSql({
+      ...scope,
+      queueFilter: "hidden",
+      advancedFilter: { translationStatus: "untranslated" },
+    });
+    expect(hiddenPreset).toContain("= true");
+    expect(hiddenPreset).not.toContain("= false");
+
+    const hiddenAdvanced = filterSql({
+      ...scope,
+      advancedFilter: { translationStatus: "untranslated", visibility: "hidden" },
+    });
+    expect(hiddenAdvanced).toContain("= true");
+    expect(hiddenAdvanced).not.toContain("= false");
+
+    const untranslatedPresetHiddenAdv = filterSql({
+      ...scope,
+      queueFilter: "untranslated",
+      advancedFilter: { visibility: "hidden" },
+    });
+    expect(untranslatedPresetHiddenAdv).toContain("= true");
+    expect(untranslatedPresetHiddenAdv).not.toContain("= false");
+  });
 });
 
 describe("nativeQueueFilterCondition key tags and key jobs", () => {
