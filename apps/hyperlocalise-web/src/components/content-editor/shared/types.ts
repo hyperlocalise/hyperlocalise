@@ -83,6 +83,8 @@ export interface ContentEditorSegmentComment {
   /** Set on a resolved root comment. */
   resolvedAt?: string | null;
   resolvedBy?: string | null;
+  /** Whether go-svc lets this person resolve or reopen it, in the comment's own language. */
+  canResolve?: boolean;
 }
 
 /** Queue list identity — no locale, target, or editor metadata. */

@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { ContentEditorCommentThreadsProvider } from "@/components/content-editor/editor/content-editor-comment-threads-context";
 import { toast } from "sonner";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
@@ -1291,9 +1290,13 @@ export function ProjectFileContentEditorWorkspace({
     [contentEditorFile?.canEditTranslations, intl, postComment],
   );
 
+  const canEditFile = Boolean(contentEditorFile?.canEditTranslations);
+  // A native thread can be in another language than the file's, so go-svc checks its rights.
+  const canAttemptResolve = isNativeProject || canEditFile;
+
   const handleResolveComment = useCallback(
     async (segmentId: string, commentId: string, options?: { targetLocale?: string }) => {
-      if (!contentEditorFile?.canEditTranslations) {
+      if (!canAttemptResolve) {
         throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.cannotResolveIssues));
       }
 
@@ -1303,26 +1306,21 @@ export function ProjectFileContentEditorWorkspace({
         ...(options?.targetLocale ? { targetLocale: options.targetLocale } : {}),
       });
     },
-    [contentEditorFile?.canEditTranslations, intl, resolveComment],
+    [canAttemptResolve, intl, resolveComment],
   );
 
   const handleReopenComment = useCallback(
-    async (segmentId: string, commentId: string) => {
-      if (!contentEditorFile?.canEditTranslations) {
-        throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.cannotResolveIssues));
-      }
-
+    async (segmentId: string, commentId: string, options?: { targetLocale?: string }) => {
       await resolveComment({
         externalStringId: segmentId,
         externalCommentId: commentId,
         reopen: true,
+        ...(options?.targetLocale ? { targetLocale: options.targetLocale } : {}),
       });
     },
-    [contentEditorFile?.canEditTranslations, intl, resolveComment],
+    [resolveComment],
   );
 
-  const currentUserId = useOptionalAppShellSession()?.currentUserId;
-  const canResolveOthersThreads = contentEditorFile?.canApproveTranslations !== false;
   const commentThreads = useMemo(
     () =>
       isNativeProject
@@ -1330,21 +1328,12 @@ export function ProjectFileContentEditorWorkspace({
             organizationSlug,
             projectId,
             onReopenComment: handleReopenComment,
-            canResolve: (authorUserId: string | null | undefined) =>
-              !taskScoped &&
-              (canResolveOthersThreads ||
-                (Boolean(authorUserId) && authorUserId === currentUserId)),
+            // A go-svc that does not send the flag yet still refuses what it must.
+            canResolve: (comment: { canResolve?: boolean }) =>
+              !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [
-      canResolveOthersThreads,
-      currentUserId,
-      handleReopenComment,
-      isNativeProject,
-      organizationSlug,
-      projectId,
-      taskScoped,
-    ],
+    [canEditFile, handleReopenComment, isNativeProject, organizationSlug, projectId, taskScoped],
   );
 
   const handleSetStringsHidden = useCallback(

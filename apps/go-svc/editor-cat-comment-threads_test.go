@@ -86,8 +86,12 @@ func TestCommentThreadResolveRights(t *testing.T) {
 				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select resolved_at is not null from project_translation_comments where id=$1`, commentID).Scan(&value))
 				return value
 			}
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/comments?sourcePath=a.json&targetLocale=fr"), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.Contains(t, rec.Body.String(), fmt.Sprintf(`"canResolve":%t`, tc.want == http.StatusOK))
+
 			path := editorCatPathFor(scope, "/files/detail/cat/comments/"+commentID)
-			rec := editorCatRequestScope(api, scope, http.MethodPatch, path+"/resolve", "")
+			rec = editorCatRequestScope(api, scope, http.MethodPatch, path+"/resolve", "")
 			require.Equal(t, tc.want, rec.Code, rec.Body.String())
 			require.Equal(t, tc.want == http.StatusOK, resolved())
 
@@ -96,6 +100,41 @@ func TestCommentThreadResolveRights(t *testing.T) {
 			rec = editorCatRequestScope(api, scope, http.MethodPatch, path+"/reopen", "")
 			require.Equal(t, tc.want, rec.Code, rec.Body.String())
 			require.Equal(t, tc.want != http.StatusOK, resolved())
+		})
+	}
+}
+
+func TestCanResolveCommentUsesTheCommentsLanguage(t *testing.T) {
+	me, other, parent := "me", "other", "root"
+	// Translates every language, approves only French.
+	reviewer := editorCatActor{userID: me, role: "reviewer", grantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
+		{role: "translator", locales: []string{"fr-FR", "de-DE"}},
+		{role: "reviewer", locales: []string{"fr-FR"}},
+	})}
+	frenchOnly := editorCatActor{userID: me, role: "reviewer", grantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
+		{role: "reviewer", locales: []string{"fr-FR"}},
+	})}
+	for _, tc := range []struct {
+		name        string
+		actor       editorCatActor
+		commentType string
+		author      *string
+		parent      *string
+		locale      string
+		want        bool
+	}{
+		{"approver's language", reviewer, "comment", &other, nil, "fr-FR", true},
+		{"another language", reviewer, "comment", &other, nil, "de-DE", false},
+		{"own thread", reviewer, "comment", &me, nil, "de-DE", true},
+		{"one language only", frenchOnly, "comment", &other, nil, "fr-FR", true},
+		{"language not shared", frenchOnly, "comment", &me, nil, "de-DE", false},
+		{"reply", reviewer, "comment", &me, &parent, "fr-FR", false},
+		{"issue without an author", reviewer, "issue", nil, nil, "de-DE", true},
+		{"thread without an author", reviewer, "comment", nil, nil, "de-DE", false},
+		{"through a task", editorCatActor{userID: me, role: "reviewer", taskScope: &editorTaskScope{}}, "comment", &me, nil, "fr-FR", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.actor.canResolveComment(tc.commentType, tc.author, tc.parent, tc.locale))
 		})
 	}
 }

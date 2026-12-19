@@ -126,7 +126,6 @@ export function AppShellClient({
       canDeleteQueries={canDeleteQueries}
       canManageJobs={canManageJobs}
       currentUser={currentUser}
-      currentUserId={user.id}
     >
       <AppShellStoreProvider
         defaultNavigationGroups={resolvedNavigationGroups}

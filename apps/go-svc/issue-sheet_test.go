@@ -499,3 +499,37 @@ func TestIssueSheetCreateNotifications(t *testing.T) {
 		})
 	}
 }
+
+func TestIssueSheetNotificationsStartImmediateEmails(t *testing.T) {
+	for _, tc := range []struct {
+		format  string
+		enabled bool
+		emailed bool
+	}{{"immediate", true, true}, {"immediate", false, false}, {"digest", true, false}} {
+		t.Run(fmt.Sprintf("%s enabled=%t", tc.format, tc.enabled), func(t *testing.T) {
+			calls := captureJobActions(t, nil)
+			api, scope := issueSheetTestAPIRole(t, true, "translator")
+			manager := mustAssignableOrgMember(t, scope, scope.MustTeam(t, "default", "Default", "member"))
+			_, err := scope.Pool.Exec(t.Context(), `update organization_memberships set role='localization_manager' where user_id=$1`, manager)
+			require.NoError(t, err)
+			_, err = scope.Pool.Exec(t.Context(), `insert into user_notification_preferences (user_id, email_enabled, email_format) values ($1, $2, $3)`, manager, tc.enabled, tc.format)
+			require.NoError(t, err)
+
+			req := issueSheetAuthedRequest(http.MethodPost, "http://localhost"+issueSheetPath(scope, ""), `{"title":"Typo","issueType":"source_mistake"}`)
+			rec := issueSheetServe(api, scope.WorkOSUserID, req)
+			require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+
+			if !tc.emailed {
+				require.Empty(t, calls.all())
+				return
+			}
+			var id string
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id::text from issue_notifications where recipient_user_id=$1`, manager).Scan(&id))
+			require.Len(t, calls.all(), 1)
+			require.Equal(t, "notification_emails_start", calls.all()[0]["action"])
+			payload := jobActionPayload(t, calls.all()[0])
+			require.Equal(t, []any{id}, payload["notificationIds"])
+			require.Equal(t, scope.OrganizationID, payload["organizationId"])
+		})
+	}
+}

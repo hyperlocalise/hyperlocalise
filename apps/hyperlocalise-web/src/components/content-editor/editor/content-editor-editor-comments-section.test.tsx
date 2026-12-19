@@ -194,13 +194,16 @@ describe("ContentEditorEditorCommentsSection", () => {
 });
 
 describe("comment threads", () => {
-  function renderThread(comment: Partial<ContentEditorSegmentComment>) {
+  const onReopenComment = vi.fn();
+
+  function renderThread(comment: Partial<ContentEditorSegmentComment>, canAddComment = true) {
     const root = {
       id: "thread_1",
       type: "comment",
       text: "Which cart?",
       author: "Tess",
-      authorUserId: "tess",
+      locale: "fr",
+      canResolve: true,
       ...comment,
     } as ContentEditorSegmentComment;
     renderWithContentEditorProviders(
@@ -208,14 +211,14 @@ describe("comment threads", () => {
         value={{
           organizationSlug: "acme",
           projectId: "project_1",
-          onReopenComment: vi.fn(),
-          canResolve: (authorUserId) => authorUserId === "tess",
+          onReopenComment,
+          canResolve: (thread) => thread.canResolve === true,
         }}
       >
         <ContentEditorEditorCommentsSection
           segment={createCatEditorCommentsSegment({ comments: [root] })}
           isLoading={false}
-          canAddComment
+          canAddComment={canAddComment}
           supportsIssueComments={false}
           isPostingComment={false}
           isResolvingComment={false}
@@ -233,13 +236,27 @@ describe("comment threads", () => {
   });
 
   it("offers Reply but not Resolve on someone else's thread", () => {
-    renderThread({ authorUserId: "other" });
+    renderThread({ canResolve: false });
     expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
   });
 
   it("does not offer Reopen on someone else's resolved thread", () => {
-    renderThread({ authorUserId: "other", resolvedAt: "2026-01-01T00:00:00.000Z" });
+    renderThread({ canResolve: false, resolvedAt: "2026-01-01T00:00:00.000Z" });
     expect(screen.queryByRole("button", { name: "Reopen" })).not.toBeInTheDocument();
+  });
+
+  it("offers Resolve but not Reply when only the thread's language is theirs to edit", () => {
+    renderThread({}, false);
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reply" })).not.toBeInTheDocument();
+  });
+
+  it("reopens a thread in its own language", async () => {
+    renderThread({ resolvedAt: "2026-01-01T00:00:00.000Z" });
+    await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    expect(onReopenComment).toHaveBeenCalledWith(expect.any(String), "thread_1", {
+      targetLocale: "fr",
+    });
   });
 });

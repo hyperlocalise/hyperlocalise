@@ -77,6 +77,8 @@ type editorCatComment struct {
 	// Set on a resolved root comment.
 	ResolvedAt *string `json:"resolvedAt"`
 	ResolvedBy *string `json:"resolvedBy,omitempty"`
+	// Whether the person asking may resolve or reopen it.
+	CanResolve bool `json:"canResolve"`
 }
 
 func (api *editorCatAPI) getSegmentTarget(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -299,6 +301,7 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
 		comment.Text = text
 		comment.CreatedAt = &createdAt
 		comment.Locale = &locale
+		comment.CanResolve = actor.canResolveComment(commentType, authorUserID, parentID, locale)
 		if actor.taskScope != nil {
 			// Names only: a member's email address is not for someone here through a task.
 			email = nil
@@ -867,6 +870,7 @@ func (api *editorCatAPI) applyComment(r *http.Request, actor editorCatActor, pro
 	}
 	comment.AuthorUserID = &actor.userID
 	comment.ParentCommentID = parentID
+	comment.CanResolve = actor.canResolveComment(comment.Type, comment.AuthorUserID, parentID, locale)
 	comment.MentionedUserIDs = mentionedUserIDs
 	createdAt := formatGlossaryTime(created)
 	comment.CreatedAt = &createdAt
@@ -896,7 +900,7 @@ func (api *editorCatAPI) applyComment(r *http.Request, actor editorCatActor, pro
 }
 
 func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -906,14 +910,14 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues. Resolve them from the Issues section.")
 	}
-	var existingType, status string
+	var existingType, status, commentLocale string
 	var authorID *string
 	var translationKeyID string
 	err = api.pool.QueryRow(r.Context(), `
-        select type, coalesce(status,''), author_user_id, translation_key_id
+        select type, coalesce(status,''), author_user_id, translation_key_id, target_locale
         from project_translation_comments
         where id=$1 and organization_id=$2 and project_id=$3`, commentID, actor.organizationID, project.ID,
-	).Scan(&existingType, &status, &authorID, &translationKeyID)
+	).Scan(&existingType, &status, &authorID, &translationKeyID, &commentLocale)
 	if err == nil && existingType == "comment" {
 		return api.setCommentThreadResolved(r, actor, project, commentID, true)
 	}
@@ -923,7 +927,7 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, err
 	}
-	if authorID != nil && *authorID != actor.userID && !actor.canReviewApprove() {
+	if !actor.canResolveComment(existingType, authorID, nil, commentLocale) {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues. Resolve them from the Issues section.")
 	}
 	if err := api.rejectProtectedKey(r.Context(), project.ID, translationKeyID); err != nil {
@@ -947,6 +951,7 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	createdAt := formatGlossaryTime(created)
 	comment.CreatedAt = &createdAt
 	comment.Locale = &locale
+	comment.CanResolve = true
 	_ = api.pool.QueryRow(r.Context(), `
         select u.first_name, u.last_name, u.email
         from project_translation_comments c

@@ -24,6 +24,7 @@ import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-wi
 import { isErr } from "@/lib/primitives/result/results";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
+import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 import { failTranslationQaRun } from "@/lib/qa/run-project-qa-scan";
 import { notifyQaScanFailed } from "@/lib/qa/qa-scan-notifications";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
@@ -132,6 +133,13 @@ const translationImportMetadataSchema = z.object({
   translationImport: z.object({ status: z.string() }),
 });
 
+/** go-svc sends at most this many ids at a time (`notificationEmailBatch`). */
+const MAX_NOTIFICATION_EMAIL_IDS = 100;
+
+const notificationEmailsStartSchema = z.object({
+  notificationIds: z.array(z.uuid()).min(1).max(MAX_NOTIFICATION_EMAIL_IDS),
+});
+
 const sourceIngestStartSchema = z.object({
   projectId: z.string().min(1),
   sourceFileVersionId: z.uuid(),
@@ -166,6 +174,8 @@ export async function runGoSvcJobAction(
       return translationImportStart(organizationId, userId, payload, deps);
     case "source_ingest_start":
       return sourceIngestStart(organizationId, payload);
+    case "notification_emails_start":
+      return notificationEmailsStart(organizationId, payload);
     default:
       return fail(400, "unknown_job_action", "Unknown job action");
   }
@@ -333,6 +343,33 @@ async function qaScanStart(
     return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The QA scan queue is unavailable");
   }
   return ok({ started: true });
+}
+
+/**
+ * Emails people who chose immediate email about notifications go-svc saved
+ * (`apps/go-svc/issue-org-notify.go`). The digest tick leaves those people out.
+ */
+async function notificationEmailsStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const parsed = notificationEmailsStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "notifications are required");
+  }
+  const notifications = schema.issueNotifications;
+  const rows = await db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        inArray(notifications.id, parsed.data.notificationIds),
+        eq(notifications.organizationId, organizationId),
+      ),
+    )
+    .limit(MAX_NOTIFICATION_EMAIL_IDS);
+  await issueNotificationEmailService.scheduleImmediateDelivery(rows.map((row) => row.id));
+  return ok({ started: rows.length > 0 });
 }
 
 /** Records the strings a new task for people was given, for Reports. Never fails the task. */
