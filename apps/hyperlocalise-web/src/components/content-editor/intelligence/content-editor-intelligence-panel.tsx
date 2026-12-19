@@ -29,6 +29,7 @@ import {
   type ContentEditorDetailsSectionId,
 } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 import { cn } from "@/lib/primitives/cn";
+import { groupHtmlPreviewScreens } from "@/lib/visual-context/html-preview-captures";
 
 import {
   ContentEditorDetailsKeySection,
@@ -103,7 +104,11 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
   const tmMatchCount = props.isConcordanceLoading
     ? 0
     : (intelligence.translationMemoryMatches?.length ?? 0);
-  const visualScreenshotCount = intelligence.visualContext?.screenshots?.length ?? 0;
+  const visualScreenshotCount =
+    (intelligence.visualContext?.screenshots?.length ?? 0) +
+    (props.loadVisualContextPreview
+      ? groupHtmlPreviewScreens(intelligence.visualContext?.assets).length
+      : 0);
 
   const chipLabels: Record<ContentEditorDetailsSectionId, string> = {
     tm: intl.formatMessage(detailsSectionsMessages.chipTm),

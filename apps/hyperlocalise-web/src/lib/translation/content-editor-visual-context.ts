@@ -31,8 +31,42 @@ export type ContentEditorVisualContextScreenshot = {
   figmaUrl?: string | null;
 };
 
+export type ContentEditorVisualContextOccurrence = {
+  kind: "image_region" | "html_node" | "video_range";
+  region?: ContentEditorVisualContextMarker;
+  /** The bundle node that shows the string (`html_node`). */
+  nodeId?: string;
+  startMs?: number;
+  endMs?: number;
+};
+
+/**
+ * A versioned capture that shows the string: its latest ready revision and where the
+ * string appears in it. Native projects only.
+ */
+export type ContentEditorVisualContextAsset = {
+  captureId: string;
+  revisionId: string;
+  revision: number;
+  mediaType: "image" | "html" | "video";
+  source: string;
+  /** Stable screen ID; a Storybook story ID. */
+  screenId: string;
+  title: string | null;
+  locale: string;
+  viewport: { width: number; height: number };
+  variant: string;
+  imageUrl: string | null;
+  /** Shown when the asset cannot render. */
+  fallbackImageUrl: string | null;
+  durationMs: number | null;
+  occurrences: ContentEditorVisualContextOccurrence[];
+};
+
 export type ContentEditorVisualContext = {
   screenshots: ContentEditorVisualContextScreenshot[];
+  /** Set by go-svc when the string has versioned captures. */
+  assets?: ContentEditorVisualContextAsset[];
 };
 
 export function pixelRectToPercentMarkers(input: {

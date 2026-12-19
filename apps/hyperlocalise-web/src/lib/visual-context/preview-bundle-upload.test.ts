@@ -96,10 +96,11 @@ afterEach(() => {
 });
 
 describe("parsePreviewBundleManifest", () => {
-  it("keeps the fields the upload needs", () => {
+  it("keeps the fields the upload and the preview need", () => {
     expect(parsePreviewBundleManifest(manifest)).toEqual({
       source: { type: "storybook", screenId: "button--primary", title: "Button" },
       locale: "en-US",
+      direction: "ltr",
       viewport: { width: 375, height: 640 },
       nodes: [
         { id: "a", key: "cta" },

@@ -10,15 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import JSZip from "jszip";
 import type { IntlShape } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
+import { isErr, isOk } from "@/lib/primitives/result/results";
 
 import { applyPendingContentEditorLayout } from "../store/content-editor-layout-store.fixture";
 import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
-import { ContentEditorIntelligenceController } from "./content-editor-intelligence-controller";
+import {
+  CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE,
+  ContentEditorIntelligenceController,
+} from "./content-editor-intelligence-controller";
 
 const intl = {
   formatMessage: (descriptor: { defaultMessage?: string }) => descriptor.defaultMessage ?? "",
@@ -959,6 +964,93 @@ describe("ContentEditorIntelligenceController", () => {
             message: "Repository not selected.",
           }),
         ]),
+      );
+    });
+  });
+
+  describe("loadVisualContextPreview", () => {
+    async function bundleBlob() {
+      const zip = new JSZip();
+      zip.file(
+        "manifest.json",
+        JSON.stringify({
+          format: "hlpreview",
+          version: 1,
+          source: { type: "html", screenId: "card" },
+          locale: "en",
+          viewport: { width: 320, height: 240 },
+          nodes: [{ id: "n1", key: "second" }],
+        }),
+      );
+      zip.file("index.html", '<p data-hl-node="n1">Second</p>');
+      return new Blob([await zip.generateAsync({ type: "arraybuffer" })]);
+    }
+
+    it("is unavailable without a preview service", async () => {
+      const { controller } = createController();
+
+      const result = await controller.loadVisualContextPreview("rev-1");
+
+      expect(isErr(result) && result.error).toEqual({ code: "unavailable" });
+    });
+
+    it("downloads a revision once for every load and unpacks it", async () => {
+      const blob = await bundleBlob();
+      const loadVisualContextPreview = vi.fn().mockResolvedValue(blob);
+      const { controller } = createController(undefined, {
+        intl,
+        services: { loadVisualContextPreview },
+      });
+
+      const [first, second] = await Promise.all([
+        controller.loadVisualContextPreview("rev-1"),
+        controller.loadVisualContextPreview("rev-1"),
+      ]);
+      await controller.loadVisualContextPreview("rev-1");
+
+      expect(loadVisualContextPreview).toHaveBeenCalledTimes(1);
+      expect(first).toBe(second);
+      expect(isOk(first) && first.value.manifest.nodes).toEqual([{ id: "n1", key: "second" }]);
+    });
+
+    it("forgets a failed load so the next one tries again", async () => {
+      const blob = await bundleBlob();
+      const loadVisualContextPreview = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce(blob);
+      const { controller } = createController(undefined, {
+        intl,
+        services: { loadVisualContextPreview },
+      });
+
+      const failed = await controller.loadVisualContextPreview("rev-1");
+      const retried = await controller.loadVisualContextPreview("rev-1");
+
+      expect(isErr(failed) && failed.error).toEqual({ code: "load_failed" });
+      expect(isOk(retried)).toBe(true);
+      expect(loadVisualContextPreview).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps only the most recently used bundles", async () => {
+      const blob = await bundleBlob();
+      const loadVisualContextPreview = vi.fn().mockResolvedValue(blob);
+      const { controller } = createController(undefined, {
+        intl,
+        services: { loadVisualContextPreview },
+      });
+
+      for (let index = 0; index <= CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE; index += 1) {
+        await controller.loadVisualContextPreview(`rev-${index}`);
+      }
+      await controller.loadVisualContextPreview(`rev-${CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE}`);
+      expect(loadVisualContextPreview).toHaveBeenCalledTimes(
+        CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE + 1,
+      );
+      // The oldest was dropped to make room.
+      await controller.loadVisualContextPreview("rev-0");
+      expect(loadVisualContextPreview).toHaveBeenCalledTimes(
+        CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE + 2,
       );
     });
   });

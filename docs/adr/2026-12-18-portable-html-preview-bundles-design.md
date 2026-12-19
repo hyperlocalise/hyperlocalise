@@ -41,6 +41,6 @@ The digest is `sha256:` over a canonical JSON of the manifest without `capturedA
 
 ## Not in this change
 
-- The editor renderer (HL-1368) loads the sanitized bundle in a sandboxed frame. The policy meta in the page is a second line of defense, not the only one.
+- The editor renderer loads the sanitized bundle in a sandboxed frame since HL-1368. See [rendered HTML previews in the Content Editor](2026-12-20-content-editor-html-preview-design.md). The policy meta in the page is a second line of defense, not the only one.
 - The CLI capture (HL-1365) builds bundles and calls the digest check with this package.
 - Fonts are checked by signature only. The browser's font sanitizer parses them.

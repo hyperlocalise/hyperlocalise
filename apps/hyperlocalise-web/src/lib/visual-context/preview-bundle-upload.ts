@@ -48,7 +48,11 @@ const BROWSER_MANAGED_HEADERS = new Set(["content-length", "host"]);
 export type PreviewBundleManifest = {
   source: { type: string; screenId: string; title?: string; variant?: string };
   locale: string;
+  /** The captured page's writing direction. */
+  direction?: "ltr" | "rtl";
   viewport: ProjectCaptureViewport;
+  /** Path of the fallback screenshot in the archive. */
+  screenshot?: string;
   nodes: { id: string; key: string; sourcePath?: string }[];
   capturedAt?: string;
 };
@@ -115,7 +119,9 @@ export function parsePreviewBundleManifest(raw: unknown): PreviewBundleManifest 
       ...(typeof source.variant === "string" && source.variant ? { variant: source.variant } : {}),
     },
     locale: raw.locale.trim(),
+    ...(raw.direction === "ltr" || raw.direction === "rtl" ? { direction: raw.direction } : {}),
     viewport: { width: viewport.width, height: viewport.height },
+    ...(typeof raw.screenshot === "string" && raw.screenshot ? { screenshot: raw.screenshot } : {}),
     nodes,
     ...(typeof raw.capturedAt === "string" ? { capturedAt: raw.capturedAt } : {}),
   };

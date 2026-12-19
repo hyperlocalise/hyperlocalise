@@ -19,8 +19,14 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorSegmentConcordanceResult,
+  ContentEditorVisualContextPreviewError,
   ContentEditorWorkspaceServices,
 } from "@/components/content-editor/shared/dependencies";
+import { err, isErr, type Result } from "@/lib/primitives/result/results";
+import {
+  readHtmlPreviewBundle,
+  type HtmlPreviewBundle,
+} from "@/lib/visual-context/html-preview-bundle";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorViewId } from "../views/content-editor-view-registry";
@@ -48,6 +54,15 @@ export function isContentEditorIntelligenceFetchVisible(
 ) {
   return CONTENT_EDITOR_INTELLIGENCE_FETCH_VIEWS[fetch].some((view) => visibleViews.has(view));
 }
+
+/**
+ * HTML preview bundles kept in memory, most recently used last. Revisions are immutable, so a
+ * reviewer switching stories or viewports reuses them; a few cover that without holding
+ * every bundle the session has opened.
+ */
+export const CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE = 6;
+
+type PreviewBundleResult = Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>;
 
 export interface ContentEditorIntelligenceControllerPorts {
   intl: IntlShape;
@@ -85,6 +100,7 @@ export class ContentEditorIntelligenceController {
   private inFlight = new Map<string, Promise<ContentEditorSegmentConcordanceResult | undefined>>();
   private concordanceGenerationBySegmentId = new Map<string, number>();
   private visualContextLoadingSegmentId: string | null = null;
+  private previewBundles = new Map<string, Promise<PreviewBundleResult>>();
   private disposed = false;
   private visibleViewsDisposer?: IReactionDisposer;
 
@@ -117,6 +133,9 @@ export class ContentEditorIntelligenceController {
       previousServices?.lookupSegmentVisualContext !== ports.services?.lookupSegmentVisualContext
     ) {
       this.visualContextAttempts.clear();
+    }
+    if (previousServices?.loadVisualContextPreview !== ports.services?.loadVisualContextPreview) {
+      this.previewBundles.clear();
     }
   }
 
@@ -155,6 +174,7 @@ export class ContentEditorIntelligenceController {
     this.visibleViewsDisposer?.();
     this.visibleViewsDisposer = undefined;
     this.inFlight.clear();
+    this.previewBundles.clear();
   }
 
   /** Fetches, for one string, what the visible views show and nothing else. */
@@ -357,6 +377,45 @@ export class ContentEditorIntelligenceController {
           this.visualContextLoadingSegmentId = null;
         }
       });
+  }
+
+  /**
+   * Loads an HTML capture revision for the rendered preview. Concurrent and repeated loads of
+   * a revision share one download; a failed load is forgotten, so the next one tries again.
+   */
+  loadVisualContextPreview(revisionId: string): Promise<PreviewBundleResult> {
+    const cached = this.previewBundles.get(revisionId);
+    if (cached) {
+      this.previewBundles.delete(revisionId);
+      this.previewBundles.set(revisionId, cached);
+      return cached;
+    }
+    const load = this.ports.services?.loadVisualContextPreview;
+    if (!load) {
+      return Promise.resolve(err({ code: "unavailable" }));
+    }
+
+    const promise = (async (): Promise<PreviewBundleResult> => {
+      let bundle: Blob;
+      try {
+        bundle = await load(revisionId);
+      } catch {
+        return err({ code: "load_failed" });
+      }
+      return readHtmlPreviewBundle(bundle);
+    })();
+    this.previewBundles.set(revisionId, promise);
+    while (this.previewBundles.size > CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE) {
+      const oldest = this.previewBundles.keys().next().value;
+      if (oldest === undefined) break;
+      this.previewBundles.delete(oldest);
+    }
+    void promise.then((result) => {
+      if (isErr(result) && this.previewBundles.get(revisionId) === promise) {
+        this.previewBundles.delete(revisionId);
+      }
+    });
+    return promise;
   }
 
   async askQuestion(segmentId: string, options?: { forceRefresh?: boolean }): Promise<boolean> {

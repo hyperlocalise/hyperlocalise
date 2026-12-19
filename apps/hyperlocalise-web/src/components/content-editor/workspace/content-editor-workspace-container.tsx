@@ -415,6 +415,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
             onReloadConcordance={(segmentId) => {
               void controller.handleReloadConcordance(segmentId);
             }}
+            onLoadVisualContextPreview={controller.handleLoadVisualContextPreview}
           />
         </ContentEditorPanelErrorBoundary>
 

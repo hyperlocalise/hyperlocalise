@@ -142,3 +142,17 @@ export type ProjectCaptureFinalizeResponse = {
   revision: { id: string; status: "ready"; digest?: string };
   warnings?: ProjectCaptureProblem[];
 };
+
+/** A ready HTML revision, as `GET …/captures/revisions/{id}/preview` returns it. */
+export type ProjectCapturePreview = {
+  revisionId: string;
+  captureId: string;
+  revision: number;
+  digest: string;
+  /** The bundle's manifest; read it with `parsePreviewBundleManifest`. */
+  manifest: unknown;
+  /** Short-lived signed URL to the sanitized bundle. */
+  bundleUrl: string;
+};
+
+export type ProjectCapturePreviewResponse = { preview: ProjectCapturePreview };

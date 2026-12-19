@@ -959,9 +959,36 @@ export const projectFileCatVisualContextBodySchema = z.object({
   externalStringId: z.string().trim().min(1).max(128),
 });
 
+export const projectFileCatVisualContextOccurrenceSchema = z.object({
+  kind: z.enum(["image_region", "html_node", "video_range"]),
+  region: projectFileCatVisualContextMarkerSchema.optional(),
+  nodeId: z.string().optional(),
+  startMs: z.number().int().optional(),
+  endMs: z.number().int().optional(),
+});
+
+/** A versioned capture that shows the string (go-svc, native projects only). */
+export const projectFileCatVisualContextAssetSchema = z.object({
+  captureId: z.string(),
+  revisionId: z.string(),
+  revision: z.number().int(),
+  mediaType: z.enum(["image", "html", "video"]),
+  source: z.string(),
+  screenId: z.string(),
+  title: z.string().nullable(),
+  locale: z.string(),
+  viewport: z.object({ width: z.number().int(), height: z.number().int() }),
+  variant: z.string(),
+  imageUrl: z.string().nullable(),
+  fallbackImageUrl: z.string().nullable(),
+  durationMs: z.number().int().nullable(),
+  occurrences: z.array(projectFileCatVisualContextOccurrenceSchema),
+});
+
 export const projectFileCatVisualContextResponseSchema = z.object({
   visualContext: z.object({
     screenshots: z.array(projectFileCatVisualContextScreenshotSchema),
+    assets: z.array(projectFileCatVisualContextAssetSchema).optional(),
   }),
 });
 
