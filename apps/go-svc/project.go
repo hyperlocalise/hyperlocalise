@@ -162,6 +162,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
+	api.registerJobTemplateApply(mux, verifier)
 	route("GET "+project, bindActor(api, (*projectAPI).getHandler))
 	route("PATCH "+project, bindActor(api, (*projectAPI).updateHandler))
 	route("DELETE "+project, bindActor(api, (*projectAPI).deleteHandler))
@@ -292,6 +293,12 @@ func (api *projectAPI) handleWith(
 		if err != nil {
 			writeProjectError(w, r, "handle", err)
 			return
+		}
+		if withHeaders, ok := value.(projectResponseHeaders); ok {
+			for name, headerValue := range withHeaders.headers {
+				w.Header().Set(name, headerValue)
+			}
+			value = withHeaders.body
 		}
 		if status == http.StatusNoContent {
 			w.WriteHeader(status)

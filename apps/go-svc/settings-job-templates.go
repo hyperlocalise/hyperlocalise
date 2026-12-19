@@ -17,10 +17,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Job templates port src/api/routes/job-template/job-template.route.ts and
-// src/lib/projects/job-templates: saved chains of translate, post-edit and proofread steps. Every member
-// reads them and workspace managers change them. Applying a template stays on the web app, which
-// makes the jobs.
+// Job templates (src/lib/projects/job-templates in the web app): saved chains of translate,
+// post-edit and proofread steps. Every member reads them and workspace managers change them.
+// Applying a template is a job route (project-job-template-apply.go): go-svc checks the member
+// and project, and the web app makes the jobs.
 const (
 	jobTemplateReadCapability  = "workspace:read"
 	jobTemplateWriteCapability = "workspace:update"

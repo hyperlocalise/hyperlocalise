@@ -31,8 +31,9 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
-import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
   JobTemplateBody,
   JobTemplateRecord,
@@ -52,8 +53,6 @@ type DialogState =
   | { mode: "edit" | "view"; template: JobTemplateRecord; conflict?: boolean }
   | null;
 
-const jobTemplatesApi = apiClient.api.orgs[":organizationSlug"]["job-templates"];
-
 export function JobTemplatesPageContent({
   organizationSlug,
   canManage,
@@ -63,6 +62,7 @@ export function JobTemplatesPageContent({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client } = useGoSvcClient();
   const showArchivedId = useId();
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -70,14 +70,14 @@ export function JobTemplatesPageContent({
   const templatesQuery = useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug, { archived: showArchived }),
     queryFn: async () => {
-      const response = await jobTemplatesApi.$get({
-        param: { organizationSlug },
-        query: showArchived ? { includeArchived: "true" } : {},
-      });
-      if (response.status !== 200) {
-        throw await readApiResponseError(response, intl.formatMessage(messages.loadFailed));
+      try {
+        return (await client.jobTemplate.list(organizationSlug, { includeArchived: showArchived }))
+          .jobTemplates;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)), {
+          cause: error,
+        });
       }
-      return (await response.json()).jobTemplates as JobTemplateRecord[];
     },
   });
 
@@ -88,11 +88,11 @@ export function JobTemplatesPageContent({
     queryClient.invalidateQueries({ queryKey: allJobTemplatesQueryKey(organizationSlug) });
 
   async function loadTemplate(templateId: string): Promise<JobTemplateRecord | null> {
-    const response = await jobTemplatesApi[":templateId"].$get({
-      param: { organizationSlug, templateId },
-    });
-    if (response.status !== 200) return null;
-    return (await response.json()).jobTemplate as JobTemplateRecord;
+    try {
+      return (await client.jobTemplate.get(organizationSlug, templateId)).jobTemplate;
+    } catch {
+      return null;
+    }
   }
 
   const saveTemplate = useMutation({
@@ -103,18 +103,13 @@ export function JobTemplatesPageContent({
       body: JobTemplateBody;
       template?: JobTemplateRecord;
     }) => {
-      const fallback = intl.formatMessage(messages.saveFailed);
-      if (!template) {
-        const response = await jobTemplatesApi.$post({ param: { organizationSlug }, json: body });
-        if (response.status !== 201) throw await readApiResponseError(response, fallback);
-        return (await response.json()).jobTemplate as JobTemplateRecord;
-      }
-      const response = await jobTemplatesApi[":templateId"].$patch({
-        param: { organizationSlug, templateId: template.id },
-        json: { ...body, expectedRevision: template.revision },
-      });
-      if (response.status !== 200) throw await readApiResponseError(response, fallback);
-      return (await response.json()).jobTemplate as JobTemplateRecord;
+      const saved = template
+        ? await client.jobTemplate.update(organizationSlug, template.id, {
+            ...body,
+            expectedRevision: template.revision,
+          })
+        : await client.jobTemplate.create(organizationSlug, body);
+      return saved.jobTemplate;
     },
     onSuccess: () => {
       void invalidate();
@@ -122,7 +117,7 @@ export function JobTemplatesPageContent({
       toast.success(intl.formatMessage(messages.saved));
     },
     onError: async (error, { template }) => {
-      const code = error instanceof ApiResponseError ? error.code : null;
+      const code = error instanceof GoSvcClientError ? error.code : null;
       if (code === "job_template_revision_conflict" && template) {
         // Load what the other person saved, and let the editor start again from it.
         void invalidate();
@@ -135,9 +130,7 @@ export function JobTemplatesPageContent({
       toast.error(
         code === "job_template_name_taken"
           ? intl.formatMessage(messages.nameTaken)
-          : error instanceof Error
-            ? error.message
-            : intl.formatMessage(messages.saveFailed),
+          : goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)),
       );
     },
   });
@@ -150,14 +143,18 @@ export function JobTemplatesPageContent({
       template: JobTemplateRecord;
       archived: boolean;
     }) => {
-      const fallback = intl.formatMessage(
-        archived ? messages.archiveFailed : messages.restoreFailed,
-      );
-      const route = archived
-        ? jobTemplatesApi[":templateId"].archive
-        : jobTemplatesApi[":templateId"].restore;
-      const response = await route.$post({ param: { organizationSlug, templateId: template.id } });
-      if (response.status !== 200) throw await readApiResponseError(response, fallback);
+      try {
+        if (archived) {
+          await client.jobTemplate.archive(organizationSlug, template.id);
+        } else {
+          await client.jobTemplate.restore(organizationSlug, template.id);
+        }
+      } catch (error) {
+        const fallback = intl.formatMessage(
+          archived ? messages.archiveFailed : messages.restoreFailed,
+        );
+        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+      }
       return archived;
     },
     onSuccess: (archived) => {
