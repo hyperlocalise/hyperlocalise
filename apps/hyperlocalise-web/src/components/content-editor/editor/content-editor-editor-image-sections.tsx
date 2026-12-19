@@ -36,12 +36,14 @@ function isImageMode(segment: ContentEditorSegment) {
 
 export function ContentEditorEditorImageSourceSection({
   segment,
+  showKey = true,
   canEdit,
   isBusy,
   onTreatAsImage,
   onRegenerate,
 }: {
   segment: ContentEditorSegment;
+  showKey?: boolean;
   canEdit: boolean;
   isBusy?: boolean;
   onTreatAsImage?: (treatAsImage: boolean) => void;
@@ -64,7 +66,9 @@ export function ContentEditorEditorImageSourceSection({
   return (
     <section className="space-y-3">
       <div className="space-y-1">
-        <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
+        {showKey ? (
+          <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
+        ) : null}
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.sourceHeading}

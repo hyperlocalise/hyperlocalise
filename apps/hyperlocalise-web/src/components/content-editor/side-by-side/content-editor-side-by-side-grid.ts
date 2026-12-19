@@ -14,16 +14,16 @@
 /**
  * Column template shared by the side-by-side header and every row. Keep it in step with
  * SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME (Tailwind needs both written out in full). Requires an
- * `@container` ancestor: narrow editor panes stack status above source on the
- * left with the translation spanning the right. The status column width and the
+ * `@container` ancestor: narrow panes put status above both text cells so the
+ * source and translation always start on the same line. The status column width and the
  * column gap come from the density tokens (`--editor-status-w`, `--editor-cell-px`).
  */
 export const SIDE_BY_SIDE_GRID_CLASS_NAME =
-  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_target'_'source_target'] @3xl:grid-cols-[var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'status_source_target']";
+  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_status'_'source_target'] @3xl:grid-cols-[var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'status_source_target']";
 
 /** The same template with a leading tick-box column, used in Select mode; change both together. */
 export const SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME =
-  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_target'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_status_source_target']";
+  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_status'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_status_source_target']";
 
 /**
  * Compact keeps status, source and translation on one line at every width: its status
@@ -41,10 +41,10 @@ export const SIDE_BY_SIDE_COMPACT_SELECTION_GRID_CLASS_NAME =
  * (`--editor-match-w` wide). Narrow panes keep their stacked layout and leave it out.
  */
 export const SIDE_BY_SIDE_MATCH_GRID_CLASS_NAME =
-  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_target'_'source_target'] @3xl:grid-cols-[var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'status_match_source_target']";
+  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_status'_'source_target'] @3xl:grid-cols-[var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'status_match_source_target']";
 
 export const SIDE_BY_SIDE_MATCH_SELECTION_GRID_CLASS_NAME =
-  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_target'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_status_match_source_target']";
+  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_status'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_status_match_source_target']";
 
 /** The Compact templates with the match % column, on one line at every width. */
 export const SIDE_BY_SIDE_COMPACT_MATCH_GRID_CLASS_NAME =
@@ -59,10 +59,10 @@ export const SIDE_BY_SIDE_COMPACT_MATCH_SELECTION_GRID_CLASS_NAME =
  * Its width comes from the `--editor-index-w` density token. Change each with its pair above.
  */
 export const SIDE_BY_SIDE_INDEX_GRID_CLASS_NAME =
-  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_target'_'source_target'] @3xl:grid-cols-[var(--editor-index-w)_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'index_status_source_target']";
+  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_status'_'source_target'] @3xl:grid-cols-[var(--editor-index-w)_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'index_status_source_target']";
 
 export const SIDE_BY_SIDE_INDEX_SELECTION_GRID_CLASS_NAME =
-  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_target'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-index-w)_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_index_status_source_target']";
+  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_status'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-index-w)_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_index_status_source_target']";
 
 export const SIDE_BY_SIDE_COMPACT_INDEX_GRID_CLASS_NAME =
   "grid grid-cols-[var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] gap-x-(--editor-cell-px) [grid-template-areas:'status_source_target'] @3xl:grid-cols-[var(--editor-index-w)_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:[grid-template-areas:'index_status_source_target']";
@@ -71,10 +71,10 @@ export const SIDE_BY_SIDE_COMPACT_INDEX_SELECTION_GRID_CLASS_NAME =
   "grid grid-cols-[1rem_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_source_target'] @3xl:grid-cols-[1rem_var(--editor-index-w)_var(--editor-status-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:[grid-template-areas:'check_index_status_source_target']";
 
 export const SIDE_BY_SIDE_INDEX_MATCH_GRID_CLASS_NAME =
-  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_target'_'source_target'] @3xl:grid-cols-[var(--editor-index-w)_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'index_status_match_source_target']";
+  "grid grid-cols-2 grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'status_status'_'source_target'] @3xl:grid-cols-[var(--editor-index-w)_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'index_status_match_source_target']";
 
 export const SIDE_BY_SIDE_INDEX_MATCH_SELECTION_GRID_CLASS_NAME =
-  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_target'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-index-w)_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_index_status_match_source_target']";
+  "grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-(--editor-cell-px) [grid-template-areas:'check_status_status'_'check_source_target'] @3xl:grid-cols-[1rem_var(--editor-index-w)_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1 @3xl:[grid-template-areas:'check_index_status_match_source_target']";
 
 export const SIDE_BY_SIDE_COMPACT_INDEX_MATCH_GRID_CLASS_NAME =
   "grid grid-cols-[var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] gap-x-(--editor-cell-px) [grid-template-areas:'status_match_source_target'] @3xl:grid-cols-[var(--editor-index-w)_var(--editor-status-w)_var(--editor-match-w)_minmax(0,1fr)_minmax(0,1fr)] @3xl:[grid-template-areas:'index_status_match_source_target']";

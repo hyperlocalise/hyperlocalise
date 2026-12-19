@@ -35,6 +35,7 @@ import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP } from "@/components/ui/typography";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
 
@@ -61,7 +62,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   const showChromeShortcuts = workspace.showsFileViewOnly;
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:px-4 lg:px-6">
-      <div className="flex min-w-0 shrink-0 items-center gap-2">
+      <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
         {page.showFileSidebar ? (
           <ContentEditorPanelToggle
             className="hidden lg:inline-flex"
@@ -95,7 +96,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         </nav>
 
         {showFilePicker ? (
-          <div className="lg:hidden">
+          <div className="min-w-0 lg:hidden">
             <ContentEditorFileTreePicker
               files={resolveVisibleContentEditorFiles(
                 page.files,
@@ -113,7 +114,12 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             />
           </div>
         ) : page.selectedSourcePath ? (
-          <TypographyP className="max-w-44 font-mono" lineClamp={1} size="xsmall" tone="subtle">
+          <TypographyP
+            className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
+            lineClamp={1}
+            size="xsmall"
+            tone="subtle"
+          >
             {page.selectedSourcePath}
           </TypographyP>
         ) : null}
@@ -124,6 +130,8 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             selectedTargetLocale={page.targetLocale}
             onTargetLocaleChange={actions.onLocaleChange}
           />
+        ) : page.showFileSidebar && !showFilePicker ? (
+          <Skeleton className="hidden h-8 w-32 rounded-lg lg:block" />
         ) : null}
 
         {showChromeShortcuts &&
@@ -139,9 +147,10 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         ) : null}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
         {headerTrailing}
-        <ContentEditorQueueToolbarHost />
+        {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
+        <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
       </div>
     </div>
   );

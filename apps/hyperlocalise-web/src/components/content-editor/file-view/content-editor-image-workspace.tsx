@@ -391,7 +391,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   };
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-3 sm:p-6">
-      <div className="mx-auto flex max-w-[96rem] flex-col gap-4">
+      <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <div
@@ -448,11 +448,13 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             </Button>
           </div>
         </div>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid items-start gap-4 @6xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div
             className={cn(
               "relative grid min-w-0 items-start gap-4",
-              props.sourcePaneVisible && !wipe && "lg:grid-cols-2",
+              // Share the header track, including wrapped actions, only when comparing two images.
+              viewMode === "sideBySide" &&
+                "@3xl:grid-cols-2 @3xl:items-stretch @3xl:gap-y-0 @3xl:[&>section]:row-span-2 @3xl:[&>section]:grid @3xl:[&>section]:grid-rows-subgrid",
             )}
           >
             <AnimatePresence initial={false} mode="popLayout">
@@ -485,141 +487,145 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-                  <h2 className="text-sm font-medium">
-                    {showGenerationCard
-                      ? translatedLabel
-                      : wipe
-                        ? `${originalLabel} / ${translatedLabel}`
-                        : displaySource
-                          ? originalLabel
-                          : translatedLabel}
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
-                    {props.actions}
-                    {props.onRegenerate ? (
-                      <Button
-                        size="xs"
-                        variant={props.targetSrc ? "outline" : "default"}
-                        disabled={!props.canEdit || !props.sourceSrc || busy || conflict}
-                        onClick={() => setGenerateOpen(true)}
-                      >
-                        {generating || props.isBusy ? <Spinner /> : null}
-                        {intl.formatMessage(
-                          generating || props.isBusy
-                            ? messages.localising
-                            : dirty
-                              ? props.targetSrc
-                                ? messages.saveRegenerate
-                                : messages.saveLocalise
-                              : props.targetSrc
-                                ? messages.regenerate
-                                : messages.localise,
-                        )}
-                      </Button>
-                    ) : null}
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+                    <h2 className="text-sm font-medium">
+                      {showGenerationCard
+                        ? translatedLabel
+                        : wipe
+                          ? `${originalLabel} / ${translatedLabel}`
+                          : displaySource
+                            ? originalLabel
+                            : translatedLabel}
+                    </h2>
+                    <div className="flex flex-wrap gap-2">
+                      {props.actions}
+                      {props.onRegenerate ? (
+                        <Button
+                          size="xs"
+                          variant={props.targetSrc ? "outline" : "default"}
+                          disabled={!props.canEdit || !props.sourceSrc || busy || conflict}
+                          onClick={() => setGenerateOpen(true)}
+                        >
+                          {generating || props.isBusy ? <Spinner /> : null}
+                          {intl.formatMessage(
+                            generating || props.isBusy
+                              ? messages.localising
+                              : dirty
+                                ? props.targetSrc
+                                  ? messages.saveRegenerate
+                                  : messages.saveLocalise
+                                : props.targetSrc
+                                  ? messages.regenerate
+                                  : messages.localise,
+                          )}
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
+                  {canEditImage && !showGenerationCard ? (
+                    <div className="border-b px-4 py-2">
+                      <ContentEditorImageEditActions
+                        layout="toolbar"
+                        store={editStore}
+                        segmentId={EDIT_SEGMENT}
+                        locale={props.targetLocale}
+                        language={language}
+                        hasImage
+                        busy={busy || conflict}
+                        canEdit
+                        onRemoveBackground={() => requestEdit({ kind: "removeBackground" })}
+                        onApply={() => {
+                          const taken = editStore.takeDrawing();
+                          if (taken) requestEdit(taken.drawing);
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
-                {canEditImage && !showGenerationCard ? (
-                  <div className="border-b px-4 py-2">
-                    <ContentEditorImageEditActions
-                      layout="toolbar"
-                      store={editStore}
-                      segmentId={EDIT_SEGMENT}
-                      locale={props.targetLocale}
-                      language={language}
-                      hasImage
-                      busy={busy || conflict}
-                      canEdit
-                      onRemoveBackground={() => requestEdit({ kind: "removeBackground" })}
-                      onApply={() => {
-                        const taken = editStore.takeDrawing();
-                        if (taken) requestEdit(taken.drawing);
-                      }}
+                <div>
+                  {showGenerationCard ? (
+                    <div className="bg-muted/30 p-4 sm:p-6">
+                      <ImageGenerationLoadingCard
+                        width={sourceSize?.width}
+                        height={sourceSize?.height}
+                        maxHeight="70vh"
+                        revealSrc={generationReveal.revealSrc}
+                        revealAlt={intl.formatMessage(messages.targetAlt)}
+                        onRevealComplete={generationReveal.onRevealComplete}
+                      />
+                    </div>
+                  ) : props.isLoading ? (
+                    <div className="flex min-h-72 items-center justify-center">
+                      <Spinner />
+                    </div>
+                  ) : mainSrc ? (
+                    <ImageCanvas
+                      key={`${mainSrc}:${wipe}`}
+                      {...canvasProps}
+                      src={wipe && props.sourceSrc ? props.sourceSrc : mainSrc}
+                      compareSrc={wipe ? props.targetSrc : null}
+                      showRegions={showRegions && (displaySource || wipe) && !drawingTool}
+                      label={intl.formatMessage(
+                        displaySource ? messages.sourceAlt : messages.targetAlt,
+                      )}
+                      overlay={
+                        drawingTool && canEditImage ? (
+                          <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
+                        ) : null
+                      }
                     />
-                  </div>
-                ) : null}
-                {showGenerationCard ? (
-                  <div className="bg-muted/30 p-4 sm:p-6">
-                    <ImageGenerationLoadingCard
-                      width={sourceSize?.width}
-                      height={sourceSize?.height}
-                      maxHeight="70vh"
-                      revealSrc={generationReveal.revealSrc}
-                      revealAlt={intl.formatMessage(messages.targetAlt)}
-                      onRevealComplete={generationReveal.onRevealComplete}
-                    />
-                  </div>
-                ) : props.isLoading ? (
-                  <div className="flex min-h-72 items-center justify-center">
-                    <Spinner />
-                  </div>
-                ) : mainSrc ? (
-                  <ImageCanvas
-                    key={`${mainSrc}:${wipe}`}
-                    {...canvasProps}
-                    src={wipe && props.sourceSrc ? props.sourceSrc : mainSrc}
-                    compareSrc={wipe ? props.targetSrc : null}
-                    showRegions={showRegions && (displaySource || wipe) && !drawingTool}
-                    label={intl.formatMessage(
-                      displaySource ? messages.sourceAlt : messages.targetAlt,
-                    )}
-                    overlay={
-                      drawingTool && canEditImage ? (
-                        <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
-                      ) : null
-                    }
-                  />
-                ) : (
-                  <p className="p-6 text-sm text-muted-foreground">
-                    {intl.formatMessage(messages.emptyTarget)}
-                  </p>
-                )}
-                {wipe && !showGenerationCard ? (
-                  <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-                    {intl.formatMessage(messages.dividerHint)}
-                  </p>
-                ) : null}
-                {failedInstructions !== null && !showGenerationCard ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
-                    <p role="alert" className="text-sm text-destructive">
+                  ) : (
+                    <p className="p-6 text-sm text-muted-foreground">
+                      {intl.formatMessage(messages.emptyTarget)}
+                    </p>
+                  )}
+                  {wipe && !showGenerationCard ? (
+                    <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                      {intl.formatMessage(messages.dividerHint)}
+                    </p>
+                  ) : null}
+                  {failedInstructions !== null && !showGenerationCard ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
+                      <p role="alert" className="text-sm text-destructive">
+                        {intl.formatMessage(
+                          generationRefused
+                            ? aiCreditExhaustedMessages.exhausted
+                            : messages.generationError,
+                        )}
+                      </p>
+                      {generationRefused ? null : (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={!props.canEdit || busy || conflict}
+                          onClick={() => void generate(failedInstructions).catch(() => undefined)}
+                        >
+                          {intl.formatMessage(messages.retry)}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                  {editFailed && !showGenerationCard ? (
+                    <p role="alert" className="border-t p-4 text-sm text-destructive">
                       {intl.formatMessage(
-                        generationRefused
+                        editFailed.refused
                           ? aiCreditExhaustedMessages.exhausted
-                          : messages.generationError,
+                          : imageEditMessages.editError,
                       )}
                     </p>
-                    {generationRefused ? null : (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={!props.canEdit || busy || conflict}
-                        onClick={() => void generate(failedInstructions).catch(() => undefined)}
-                      >
-                        {intl.formatMessage(messages.retry)}
-                      </Button>
-                    )}
-                  </div>
-                ) : null}
-                {editFailed && !showGenerationCard ? (
-                  <p role="alert" className="border-t p-4 text-sm text-destructive">
-                    {intl.formatMessage(
-                      editFailed.refused
-                        ? aiCreditExhaustedMessages.exhausted
-                        : imageEditMessages.editError,
-                    )}
-                  </p>
-                ) : null}
-                {previewOutdated ? (
-                  <p role="status" className="border-t p-4 text-sm text-muted-foreground">
-                    {intl.formatMessage(messages.previewOutdated)}
-                  </p>
-                ) : null}
-                {!props.targetSrc && !showGenerationCard ? (
-                  <p className="border-t p-4 text-sm text-muted-foreground">
-                    {intl.formatMessage(messages.noTarget)}
-                  </p>
-                ) : null}
+                  ) : null}
+                  {previewOutdated ? (
+                    <p role="status" className="border-t p-4 text-sm text-muted-foreground">
+                      {intl.formatMessage(messages.previewOutdated)}
+                    </p>
+                  ) : null}
+                  {!props.targetSrc && !showGenerationCard ? (
+                    <p className="border-t p-4 text-sm text-muted-foreground">
+                      {intl.formatMessage(messages.noTarget)}
+                    </p>
+                  ) : null}
+                </div>
               </motion.section>
             </AnimatePresence>
           </div>

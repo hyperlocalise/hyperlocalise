@@ -210,12 +210,25 @@ function sideBySideRows(canvasElement: HTMLElement) {
 
 export const ComfortableDensity: Story = {
   args: sideBySideArgs,
+  // Keep the grid narrow enough for status to sit above the two text cells.
+  decorators: [
+    (Story) => (
+      <div className="h-full w-[1100px]">
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
 
     const rows = sideBySideRows(canvasElement);
     await expect(rows.every((row) => row.dataset.density === "comfortable")).toBe(true);
+    const focused = rows.find((row) => row.dataset.focused === "true")!;
+    const cells = Array.from(focused.children);
+    const source = cells.find((cell) => getComputedStyle(cell).gridArea === "source")!;
+    const target = cells.find((cell) => getComputedStyle(cell).gridArea === "target")!;
+    await expect(source.getBoundingClientRect().top).toBe(target.getBoundingClientRect().top);
     // Comfortable keeps the per-cell footer with the key and has no floating toolbar.
     await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="row-toolbar"]')).toBeNull();
@@ -388,6 +401,20 @@ function createPluralState() {
   };
 }
 
+async function expectPluralLinesAligned(canvasElement: HTMLElement) {
+  const sources = canvasElement.querySelectorAll<HTMLElement>("[data-plural-source-line]");
+  await expect(sources.length).toBeGreaterThan(0);
+  for (const source of sources) {
+    const target = source
+      .closest("[data-segment-row]")
+      ?.querySelector(`[data-plural-target-line="${source.dataset.pluralSourceLine}"]`);
+    await expect(target?.getBoundingClientRect().top).toBeCloseTo(
+      source.getBoundingClientRect().top,
+      0,
+    );
+  }
+}
+
 function pluralFormFields(canvasElement: HTMLElement) {
   return within(canvasElement).getAllByRole("textbox", { name: /^Translation for the .+ form$/ });
 }
@@ -396,6 +423,7 @@ export const PluralFormsComfortable: Story = {
   args: { ...sideBySideArgs, initialState: createPluralState() },
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(5));
+    await expectPluralLinesAligned(canvasElement);
     const [, , few, many] = pluralFormFields(canvasElement);
     await expect(few).toHaveAttribute("aria-invalid", "true");
     await expect(many).toHaveValue("");
@@ -417,6 +445,7 @@ export const PluralFormsCompact: Story = {
   ],
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(5));
+    await expectPluralLinesAligned(canvasElement);
   },
 };
 
@@ -459,6 +488,7 @@ export const AndroidPluralsComfortable: Story = {
   args: { ...sideBySideArgs, initialState: createAndroidPluralState() },
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(4));
+    await expectPluralLinesAligned(canvasElement);
     const [, few, many] = pluralFormFields(canvasElement);
     await expect(few).toHaveAttribute("aria-invalid", "true");
     await expect(many).toHaveAttribute("aria-invalid", "true");
@@ -480,6 +510,7 @@ export const AndroidPluralsCompact: Story = {
   ],
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(pluralFormFields(canvasElement)).toHaveLength(4));
+    await expectPluralLinesAligned(canvasElement);
   },
 };
 

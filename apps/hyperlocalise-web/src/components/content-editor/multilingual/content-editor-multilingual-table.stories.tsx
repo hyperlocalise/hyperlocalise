@@ -24,6 +24,7 @@ const sourceStrings = [
   "Tomorrow {time}",
   "Failed to update routine",
   "Weekly summary",
+  "Include incomplete tasks in the weekly team summary email",
 ];
 const translations: Record<string, string[]> = {
   fr: [
@@ -33,6 +34,7 @@ const translations: Record<string, string[]> = {
     "Demain {time}",
     "Impossible de mettre à jour la routine",
     "Résumé hebdomadaire",
+    "Inclure les tâches en cours",
   ],
   de: [
     "Nächster Lauf {detail}",
@@ -41,6 +43,7 @@ const translations: Record<string, string[]> = {
     "Morgen {time}",
     "Routine konnte nicht aktualisiert werden",
     "Wöchentliche Zusammenfassung",
+    "Offene Aufgaben in die wöchentliche Zusammenfassung aufnehmen",
   ],
   ja: [
     "次の実行 {detail}",
@@ -49,6 +52,7 @@ const translations: Record<string, string[]> = {
     "明日 {time}",
     "ルーチンを更新できませんでした",
     "週間のまとめ",
+    "未完了のタスクを含める",
   ],
   ar: [
     "التشغيل التالي {detail}",
@@ -57,6 +61,7 @@ const translations: Record<string, string[]> = {
     "غدًا {time}",
     "تعذر تحديث الروتين",
     "الملخص الأسبوعي",
+    "تضمين المهام غير المكتملة",
   ],
   vi: [
     "Lần chạy tiếp theo {detail}",
@@ -65,6 +70,7 @@ const translations: Record<string, string[]> = {
     "Ngày mai {time}",
     "Không thể cập nhật quy trình",
     "Tóm tắt hằng tuần",
+    "Bao gồm công việc chưa hoàn thành",
   ],
 };
 const meta = {

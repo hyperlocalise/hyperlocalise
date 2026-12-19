@@ -97,6 +97,12 @@ import {
 } from "./views/content-editor-workspace-layout-model";
 import { selectFileFamily, selectViewBadge } from "./views/content-editor-workspace-view-model";
 
+import {
+  ContentEditorEditorPanelSkeleton,
+  ContentEditorIntelligencePanelSkeleton,
+} from "./content-editor-workspace-skeleton";
+import { ContentEditorSideBySidePanelSkeleton } from "../side-by-side/content-editor-side-by-side-panel";
+
 /*
  * The dockable workspace. This is the only module that imports react-resizable-panels'
  * `Workspace`: if the library has to be swapped, only this file changes.
@@ -642,8 +648,10 @@ function ContentEditorPopoutWorkspace({
  */
 export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspaceHost({
   className,
+  loading = false,
 }: {
   className?: string;
+  loading?: boolean;
 }) {
   const store = useContentEditorWorkspace();
   const family = contentEditorLayoutFamilyForFileFamily(selectFileFamily(store));
@@ -655,8 +663,47 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   if (layout.family !== family || !layout.model) {
     return null;
   }
-  return <ContentEditorWorkspaceHostForFamily key={family} className={className} />;
+  return loading ? (
+    <LoadingWorkspace key={family} model={layout.model} />
+  ) : (
+    <ContentEditorWorkspaceHostForFamily key={family} className={className} />
+  );
 });
+
+function renderLoadingPanel(tab: ContentEditorLayoutTab) {
+  const view = getContentEditorView(tab.data.view);
+  if (view.id === "grid") return <ContentEditorSideBySidePanelSkeleton />;
+  return view.kind === "surface" ? (
+    <ContentEditorEditorPanelSkeleton />
+  ) : (
+    <ContentEditorIntelligencePanelSkeleton />
+  );
+}
+
+/** Use the saved splits without mounting tools or writing layout changes before data arrives. */
+function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
+  useMountedWorkspace();
+  return (
+    <div inert aria-busy="true" className="h-full min-h-0 min-w-0">
+      <Workspace<TabData, TabsetData>
+        id={WORKSPACE_ID + "-loading"}
+        className="h-full min-h-0 min-w-0 overflow-hidden"
+        defaultModel={model}
+        classNames={CLASS_NAMES}
+        tabsetMinWidth={SHARED_WORKSPACE_PROPS.tabsetMinWidth}
+        tabsetMinHeight={SHARED_WORKSPACE_PROPS.tabsetMinHeight}
+        lazyTabContent
+        renderSeparator={renderSeparator}
+        renderTab={(_tab, props) => (
+          <div {...props}>
+            <span className="size-4 rounded bg-skeleton" />
+          </div>
+        )}
+        renderTabContent={renderLoadingPanel}
+      />
+    </div>
+  );
+}
 
 /** Tells the layout which panels don't apply to the open file, so it tucks their areas. */
 function useTuckUnavailableAreas() {
@@ -670,6 +717,15 @@ function useTuckUnavailableAreas() {
   }, [layout, fileFamily, canEditSourceText]);
 }
 
+function useMountedWorkspace() {
+  const layout = useContentEditorWorkspace().layout;
+  // While the host is on screen, the files and Details toggles act on its sidebars.
+  useLayoutEffect(() => {
+    layout.setHostMounted(true);
+    return () => layout.setHostMounted(false);
+  }, [layout]);
+}
+
 function ContentEditorWorkspaceHostForFamily({ className }: { className?: string }): ReactNode {
   const intl = useIntl();
   const layout = useContentEditorWorkspace().layout;
@@ -677,11 +733,7 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
   const [defaultModel] = useState<ContentEditorLayoutModel>(() => layout.model!);
   const workspaceRef = useWorkspaceRef<TabData, TabsetData>();
   const lockGuard = useContentEditorLayoutLockGuard();
-  // While the host is on screen, the files and Details toggles act on its sidebars.
-  useLayoutEffect(() => {
-    layout.setHostMounted(true);
-    return () => layout.setHostMounted(false);
-  }, [layout]);
+  useMountedWorkspace();
   const popouts = usePopoutWindows<TabData, TabsetData>({
     workspaceRef,
     onOpen: syncPopoutRootAttributes,

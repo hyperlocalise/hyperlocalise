@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
@@ -42,11 +42,15 @@ import {
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { useOptionalCatWorkspace } from "./content-editor-workspace-context";
 
+import { ContentEditorWorkspaceSkeleton } from "./content-editor-workspace";
+import { createContentEditorLoadingWorkspaceState } from "../project-file/project-file-content-editor-mapper";
+
 type ContentEditorPageShellWorkspaceEntry = {
   state: ContentEditorWorkspaceState;
 };
 
 type ContentEditorPageShellStoryViewProps = {
+  simulateLoad?: boolean;
   files: ProjectFileRecord[];
   initialSelectedSourcePath: string;
   workspaceBySourcePath: Record<string, ContentEditorPageShellWorkspaceEntry>;
@@ -63,6 +67,7 @@ export function ContentEditorPageShellStoryView({
   targetLocales = ["vi", "fr-FR"],
   headerTrailing,
   className,
+  simulateLoad = false,
   inProject = false,
   ...workspaceProps
 }: ContentEditorPageShellStoryViewProps) {
@@ -93,16 +98,34 @@ export function ContentEditorPageShellStoryView({
     [activeEntry.state, files, selectedSourcePath, targetLocale],
   );
 
+  const [phase, setPhase] = useState(simulateLoad ? "project" : "ready");
+  useEffect(() => {
+    if (!simulateLoad) return;
+    const file = setTimeout(() => setPhase("file"), 1200);
+    const ready = setTimeout(() => setPhase("ready"), 2400);
+    return () => {
+      clearTimeout(file);
+      clearTimeout(ready);
+    };
+  }, [simulateLoad]);
+  const state =
+    phase === "ready"
+      ? workspaceState
+      : createContentEditorLoadingWorkspaceState({
+          sourcePath: selectedSourcePath,
+          sourceLocale: "en",
+          targetLocale,
+        });
   return (
     <ContentEditorPageRoot
-      initialState={workspaceState}
+      initialState={state}
       chrome={{
-        files,
+        files: phase === "project" ? [] : files,
         selectedSourcePath,
         allFiles: false,
         canUseAllFiles: false,
         targetLocale,
-        targetLocales,
+        targetLocales: phase === "project" ? [] : targetLocales,
         repositoryFullNames: [],
         selectedRepositoryFullName: null,
         activitySourcePath: selectedSourcePath,
@@ -119,51 +142,80 @@ export function ContentEditorPageShellStoryView({
       headerTrailing={headerTrailing}
       className="mx-0 my-0 h-svh sm:mx-0 lg:mx-0"
     >
-      <ContentEditorTmSearchContext.Provider value={inProject ? storyTmSearch : null}>
-        <StoryKeyDetailsEditing enabled={inProject}>
-          <StoryWorkspaceContainer
-            inProject={inProject}
-            initialState={workspaceState}
-            queueSnapshot={workspaceState}
-            fileScopeKey={`${selectedSourcePath}:${targetLocale}`}
-            className={className ?? "min-h-0 flex-1"}
-            lazySegment={
-              inProject
-                ? {
-                    organizationSlug: "story",
-                    projectId: "story",
-                    sourcePath: selectedSourcePath,
-                    targetLocale,
-                    contentEditorFile: null,
-                    // The fixtures already hold every string; nothing loads lazily.
-                    enabled: false,
-                  }
-                : undefined
-            }
-            // Every language's translations, as a project page loads them for Multilingual.
-            multilingual={
-              inProject
-                ? {
-                    organizationSlug: "story",
-                    projectId: "story",
-                    sourcePath: selectedSourcePath,
-                    sourceLocale: workspaceState.segments?.[0]?.sourceLocale ?? "en-US",
-                    targetLocales,
-                    // Reads go to the app route the story mocks.
-                    externalResourceId: "story-file",
-                    canEdit: true,
-                    onSaveTranslation: async (segment, locale, text) => {
-                      saveStoryTranslation(segment.id, locale, text);
-                    },
-                  }
-                : undefined
-            }
-            {...workspaceProps}
-          />
-        </StoryKeyDetailsEditing>
-      </ContentEditorTmSearchContext.Provider>
+      {phase === "project" ? (
+        <ContentEditorWorkspaceSkeleton />
+      ) : (
+        <ContentEditorTmSearchContext.Provider value={inProject ? storyTmSearch : null}>
+          {simulateLoad && phase === "ready" ? <StoryTargets state={state} /> : null}
+          <StoryKeyDetailsEditing enabled={inProject}>
+            <StoryWorkspaceContainer
+              inProject={inProject}
+              initialState={state}
+              queueSnapshot={state}
+              isTranslationViewLoading={phase === "file"}
+              fileScopeKey={`${selectedSourcePath}:${targetLocale}`}
+              className={className ?? "min-h-0 flex-1"}
+              lazySegment={
+                inProject
+                  ? {
+                      organizationSlug: "story",
+                      projectId: "story",
+                      sourcePath: selectedSourcePath,
+                      targetLocale,
+                      contentEditorFile: null,
+                      // The fixtures already hold every string; nothing loads lazily.
+                      enabled: false,
+                    }
+                  : undefined
+              }
+              // Every language's translations, as a project page loads them for Multilingual.
+              multilingual={
+                inProject
+                  ? {
+                      organizationSlug: "story",
+                      projectId: "story",
+                      sourcePath: selectedSourcePath,
+                      sourceLocale: workspaceState.segments?.[0]?.sourceLocale ?? "en-US",
+                      targetLocales,
+                      // Reads go to the app route the story mocks.
+                      externalResourceId: "story-file",
+                      canEdit: true,
+                      onSaveTranslation: async (segment, locale, text) => {
+                        saveStoryTranslation(segment.id, locale, text);
+                      },
+                    }
+                  : undefined
+              }
+              {...workspaceProps}
+            />
+          </StoryKeyDetailsEditing>
+        </ContentEditorTmSearchContext.Provider>
+      )}
     </ContentEditorPageRoot>
   );
+}
+
+/** The project fetches targets separately when the store starts with an empty queue. */
+function StoryTargets({ state }: { state: ContentEditorWorkspaceState }) {
+  const store = useOptionalCatWorkspace();
+  useEffect(() => {
+    if (!store) return;
+    for (const segment of state.segments ?? []) {
+      if (!store.hasHydratedTarget(segment.id)) {
+        store.applySegmentTarget(
+          segment.id,
+          segment.targetText
+            ? {
+                text: segment.targetText,
+                externalTranslationId: null,
+                isApproved: segment.status === "reviewed",
+              }
+            : null,
+        );
+      }
+    }
+  }, [state, store]);
+  return null;
 }
 
 /**

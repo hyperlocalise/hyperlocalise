@@ -275,7 +275,7 @@ export function ContentEditorQueueToolbar({
       ) : (
         <>
           {onSearchChange ? (
-            <div className="relative min-w-0 flex-1 basis-40">
+            <div className="relative min-w-0 flex-1 basis-full sm:basis-40">
               {tagSearch.active ? (
                 // Tag filters sit in the box as pills before the text, as fields do in a
                 // visual workflow's settings.
@@ -349,7 +349,7 @@ export function ContentEditorQueueToolbar({
                   }
                 >
                   <FunnelIcon className="size-3.5" />
-                  <span className="text-xs">
+                  <span className="max-[360px]:sr-only text-xs">
                     <FormattedMessage {...filterButtonMessage} values={filterButtonValues} />
                   </span>
                 </DropdownMenuTrigger>

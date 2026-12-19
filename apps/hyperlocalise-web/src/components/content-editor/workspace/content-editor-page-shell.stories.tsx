@@ -392,3 +392,51 @@ export const IntercomPushInHeader: Story = {
     await waitFor(() => expect(button).toBeEnabled());
   },
 };
+
+const longFilename = "international-checkout-payment-confirmation-messages.json";
+const longPath = "packages/storefront/locales/en-US/" + longFilename;
+export const LoadingLayout: Story = {
+  args: { ...Default.args, simulateLoad: true, onQueueSearchChange: fn() },
+  render: function LoadingLayout(args) {
+    const [worst, setWorst] = useState(false);
+    const entry = args.workspaceBySourcePath[contentEditorPageShellInitialSourcePath]!;
+    return (
+      <>
+        <button
+          className="fixed bottom-0 right-0 z-50 w-24 bg-background text-xs"
+          onClick={() => setWorst(!worst)}
+        >
+          {worst ? "Demo data" : "Worst case"}
+        </button>
+        <ContentEditorPageShellStoryView
+          key={String(worst)}
+          {...args}
+          {...(worst
+            ? {
+                initialSelectedSourcePath: longPath,
+                files: [
+                  { ...args.files[0]!, filename: longFilename, sourcePath: longPath },
+                  ...args.files,
+                ],
+                workspaceBySourcePath: {
+                  ...args.workspaceBySourcePath,
+                  [longPath]: {
+                    state: {
+                      ...entry.state,
+                      queueSegments: entry.state.queueSegments.map((segment) => ({
+                        ...segment,
+                        key:
+                          "checkout.paymentConfirmation.internationalShippingAddress.validation.postalCodeRequired." +
+                          segment.key,
+                        sourcePath: longPath,
+                      })),
+                    },
+                  },
+                },
+              }
+            : {})}
+        />
+      </>
+    );
+  },
+};

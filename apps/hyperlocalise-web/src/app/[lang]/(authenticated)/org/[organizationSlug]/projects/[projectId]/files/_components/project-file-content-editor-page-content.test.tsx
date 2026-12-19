@@ -22,7 +22,6 @@ import { createProjectFileRecord } from "./project-files.fixture";
 
 const {
   useProjectPageQueryMock,
-  useAppShellSidebarMock,
   fetchProjectFilesMock,
   repositoriesGetMock,
   ProjectFileContentEditorWorkspaceMock,
@@ -31,7 +30,6 @@ const {
 } = vi.hoisted(() => ({
   routerPushMock: vi.fn(),
   useProjectPageQueryMock: vi.fn(),
-  useAppShellSidebarMock: vi.fn(),
   fetchProjectFilesMock: vi.fn(),
   repositoriesGetMock: vi.fn(),
   ProjectFileContentEditorWorkspaceMock: vi.fn(
@@ -92,10 +90,6 @@ vi.mock("../../_components/project-page-shell", async (importOriginal) => {
     useProjectPageQuery: (...args: unknown[]) => useProjectPageQueryMock(...args),
   };
 });
-
-vi.mock("@/components/app-shell/store/use-app-shell-sidebar", () => ({
-  useAppShellSidebar: (...args: unknown[]) => useAppShellSidebarMock(...args),
-}));
 
 vi.mock("./project-files-tree-panel", () => ({
   fetchProjectFiles: (...args: unknown[]) => fetchProjectFilesMock(...args),

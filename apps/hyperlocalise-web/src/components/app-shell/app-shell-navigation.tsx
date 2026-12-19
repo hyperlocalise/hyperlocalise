@@ -223,6 +223,16 @@ function GlobalNavigation({
           />
         );
 
+        if (group.label && group.collapsible === false) {
+          return (
+            <SidebarGroup key={group.label} className={cn("p-0", groupIndex > 0 && "mt-2")}>
+              <SidebarGroupLabel className="h-7 text-xs tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
+                <span className="truncate">{group.label}</span>
+              </SidebarGroupLabel>
+              {content}
+            </SidebarGroup>
+          );
+        }
         if (!group.label) {
           return (
             <SidebarGroup key={`promoted-${groupIndex}`} className="p-0">

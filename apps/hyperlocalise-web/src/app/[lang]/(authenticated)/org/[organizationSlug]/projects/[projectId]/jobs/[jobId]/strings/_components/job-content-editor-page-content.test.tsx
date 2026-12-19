@@ -21,7 +21,6 @@ import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organ
 
 const {
   useProjectPageQueryMock,
-  useAppShellSidebarMock,
   loadJobContentEditorTargetFileMock,
   loadJobContentEditorProviderJobFilesMock,
   loadJobContentEditorJobSourceFilesMock,
@@ -32,7 +31,6 @@ const {
   ProjectFileContentEditorWorkspaceMock,
 } = vi.hoisted(() => ({
   useProjectPageQueryMock: vi.fn(),
-  useAppShellSidebarMock: vi.fn(),
   loadJobContentEditorTargetFileMock: vi.fn(),
   loadJobContentEditorProviderJobFilesMock: vi.fn(),
   loadJobContentEditorJobSourceFilesMock: vi.fn(),
@@ -75,10 +73,6 @@ vi.mock("../../../../_components/project-page-shell", async (importOriginal) => 
     useProjectPageQuery: (...args: unknown[]) => useProjectPageQueryMock(...args),
   };
 });
-
-vi.mock("@/components/app-shell/store/use-app-shell-sidebar", () => ({
-  useAppShellSidebar: (...args: unknown[]) => useAppShellSidebarMock(...args),
-}));
 
 vi.mock("./load-job-content-editor-files", () => ({
   loadJobContentEditorTargetFile: (...args: unknown[]) =>
