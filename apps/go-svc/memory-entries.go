@@ -368,12 +368,14 @@ func recordMemoryEntryUpdateEvents(ctx context.Context, tx pgx.Tx, current, upda
 		return err
 	}
 	if !hasCreation {
+		// created_at comes from the database clock and now from this server's, which can run a
+		// little behind; the creation event must still sort before the edit that records it.
 		created := synthesizeMemoryEntryCreationEvent(current)
 		attributes := map[string]any{"provenance": current.Provenance, "reviewStatus": current.ReviewStatus}
 		if current.ImportBatchID != nil {
 			attributes["importBatchId"] = *current.ImportBatchID
 		}
-		if _, err := tx.Exec(ctx, `insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at) values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::text::timestamptz)`, current.ID, current.MemoryID, created.EventType, created.ActorKind, current.CreatedByUserID, current.Version, mustMemoryEventJSON(created.ChangedFields), mustMemoryEventJSON(attributes), current.CreatedAt); err != nil {
+		if _, err := tx.Exec(ctx, `insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at) values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,least($9::text::timestamptz, $10::timestamptz - interval '1 microsecond'))`, current.ID, current.MemoryID, created.EventType, created.ActorKind, current.CreatedByUserID, current.Version, mustMemoryEventJSON(created.ChangedFields), mustMemoryEventJSON(attributes), current.CreatedAt, now); err != nil {
 			return err
 		}
 	}

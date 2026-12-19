@@ -68,8 +68,8 @@ export const projectTemplateDialogMessages = defineMessages({
   },
   memoriesHint: {
     defaultMessage:
-      "Ticked memories are attached to each new project in the order you tick them. With none, each project gets its own memory.",
-    id: "H/VlF61R2z",
+      "Ticked memories are attached to each new project in the order you tick them, with the role you pick. With none, each project gets its own memory.",
+    id: "xeGiVACS+s",
     description: "Hint for choosing translation memories in a project template",
   },
   memoriesEmpty: {

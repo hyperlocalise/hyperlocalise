@@ -50,6 +50,8 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.check_progress",
   "action.list_source_files",
   "action.list_review_work",
+  // Promotion upserts each unit, so a repeat writes the same text again.
+  "action.promote_to_master_tm",
   // A try with the same key finds its own send; any other try answers already_sent unless the
   // file's translations changed in between.
   "action.translation_as_source",

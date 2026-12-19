@@ -12,14 +12,46 @@ You need the **Admin** or **Localization manager** role.
 
 1. Open **Translation Memories** in the workspace sidebar and select **Create translation memory**.
 2. Name it. Optionally upload a TMX or CSV file to start from your existing translations.
-3. On the memory page, select **Assign to project** for each project that should use it.
+3. On the memory page, select **Assign to project** for each project that should use it, and choose its [role](#working-master-and-reference-memories) in that project.
 
 A memory is used only by the projects listed on its page. One memory can serve many projects, which is useful when products share wording.
 
+## Working, Master and Reference memories
+
+Each memory attached to a project has a role in that project:
+
+| Role | What it gets |
+| --- | --- |
+| **Working** | New translations as they're approved, and job drafts. A new project's own memory is Working. |
+| **Master** | Approved translations only, when they're promoted. Unreviewed work never reaches it. |
+| **Reference** | Nothing. The project only reads it for matches. |
+
+Every role is searched for matches, in the memory's priority order. Use a Master memory for the translations you trust across products: work lands in the project's Working memory first, and reaches the Master once a reviewer has approved it and the work is done.
+
+Set the role in either place. You need the **Admin** or **Localization manager** role.
+
+- In the project, open **Settings** → **Translation memories**. Each attached memory shows its role.
+- On the memory's page, the **Projects** list shows the memory's role in each project.
+
+Only an active memory of your workspace can be Working or Master. A [provider memory](#provider-memories) is always Reference. When a project has a Master memory but no Working memory, **Translation memories** warns you: approvals then reach a memory only when they're promoted.
+
+### Promote approved translations to a Master memory
+
+A Master memory gets approved translations in three ways:
+
+- **When a task chain finishes.** With **Promote when a task chain finishes** on, the default, marking the last task of a chain done promotes that task's approved translations, for its files and languages only. A task still waiting on another, such as a translation task before its proofread, promotes nothing. Turn the switch off to promote only by hand.
+- **By hand.** In **Settings** → **Translation memories**, a Master memory shows how many approved translations are waiting. Select **Promote now** to promote every approved translation of the project. The confirmation names the memory, says how many translations are written, and warns when other projects use the memory too, since they'll see these translations.
+- **From a workflow.** Add a **Promote to Master TM** step. See [Visual workflows](/platform/visual-workflows#promote-approved-translations-to-a-master-memory).
+
+Promotion writes each approved, non-empty translation once. An entry with the same source text and context is replaced, so promoting again writes the same text and adds no duplicates. Drafts, rejected and empty translations are never promoted. Each promotion is recorded in workspace **Settings** → **Activity** as **Translation Memory Promoted**, with what started it and how many entries were written.
+
+Project [templates](/platform/projects/templates) save each memory's role, so projects created from them start with the same Working and Master memories.
+
 ## How a memory grows
 
-- **From translation jobs.** Jobs save each new translation to the memory as a **Draft**.
+- **From translation jobs.** Jobs save each new translation to the project's Working memory as a **Draft**.
 - **From review.** Drafts are not reused until someone approves them. Approving strings in the Content Editor and approving drafts on the memory page both count.
+- **From promotion.** A Master memory gets approved translations when they're [promoted](#promote-approved-translations-to-a-master-memory).
 - **From imports.** Import CSV or TMX files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
 - **By hand.** Select **Add entry** to save a source and target pair yourself.
 

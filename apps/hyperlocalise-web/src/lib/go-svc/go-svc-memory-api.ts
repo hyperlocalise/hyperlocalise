@@ -28,7 +28,10 @@ import type {
   MemoryInterchangeAttempt,
   MemoryInterchangeAttemptResponse,
   MemoryInterchangeDownloadUrl,
+  MemoryAttachmentRole,
   MemoryProject,
+  MemoryPromoteResult,
+  ProjectMemoryAttachment,
   MemoryRecord,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
@@ -106,13 +109,30 @@ export class GoSvcMemoryProjectsApi {
   attach(
     organizationSlug: string,
     memoryId: string,
-    /** `writable` omitted keeps an existing attachment's setting; a new one is read-only. */
-    body: { projectId: string; priority?: number; writable?: boolean },
+    /**
+     * Fields omitted keep an existing attachment's setting; a new one is a read-only reference.
+     * `role` and `writable` must agree when both are sent: only a working memory is writable.
+     */
+    body: {
+      projectId: string;
+      priority?: number;
+      writable?: boolean;
+      role?: MemoryAttachmentRole;
+      autoPromote?: boolean;
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ projects: MemoryProject[] }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "projects"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** The memories attached to one project, with their roles, in search order. */
+  listForProject(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ attachments: ProjectMemoryAttachment[] }>(
+      orgPath(organizationSlug, "projects", projectId, "translation-memories"),
+      options,
     );
   }
 
@@ -326,13 +346,14 @@ export class GoSvcMemoryEntriesApi {
     memoryId: string,
     body: {
       projectId: string;
-      sourceLocale: string;
+      /** Defaults to the project's source locale. */
+      sourceLocale?: string;
       targetLocale?: string;
       sourcePath?: string;
     },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<GoSvcRecord>(
+    return this.request.json<MemoryPromoteResult>(
       orgPath(
         organizationSlug,
         "translation-memories",

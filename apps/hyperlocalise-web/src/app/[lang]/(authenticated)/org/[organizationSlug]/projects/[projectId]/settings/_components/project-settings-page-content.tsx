@@ -68,6 +68,7 @@ import {
 import { ProjectIconSetting } from "./project-icon-setting";
 import { ProjectIssueTemplatesPanel } from "./project-issue-templates-panel";
 import { ProjectCdnDistributionsPanel } from "./project-cdn-distributions-panel";
+import { ProjectTranslationMemoriesPanel } from "./project-translation-memories-panel";
 import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel";
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
@@ -538,6 +539,7 @@ export function ProjectSettingsPageContent({
     visibleNavItems.add("people");
     visibleNavItems.add("issue-templates");
     visibleNavItems.add("content-editor");
+    visibleNavItems.add("translation-memories");
   }
   const dirtyNavItems = new Set<ProjectSettingsNavItemId>();
   if (generalDirty) dirtyNavItems.add("general");
@@ -863,6 +865,14 @@ export function ProjectSettingsPageContent({
             <ProjectNativeConnectCliPanel
               organizationSlug={organizationSlug}
               projectId={projectId}
+            />
+          ) : null}
+
+          {activeNavItem === "translation-memories" ? (
+            <ProjectTranslationMemoriesPanel
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManage={canManageCatBehavior}
             />
           ) : null}
 

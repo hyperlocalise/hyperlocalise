@@ -93,7 +93,11 @@ export function ProjectTemplatesPageContent({
         teams: teams.teams
           .filter((team) => !team.isVendor)
           .map((team) => ({ id: team.id, name: team.name })),
-        memories: memories.memories.map((memory) => ({ id: memory.id, name: memory.name })),
+        memories: memories.memories.map((memory) => ({
+          id: memory.id,
+          name: memory.name,
+          canBeMaster: memory.source === "native" && memory.status === "active",
+        })),
         glossaries: glossaries.glossaries.map((glossary) => ({
           id: glossary.id,
           name: glossary.name,

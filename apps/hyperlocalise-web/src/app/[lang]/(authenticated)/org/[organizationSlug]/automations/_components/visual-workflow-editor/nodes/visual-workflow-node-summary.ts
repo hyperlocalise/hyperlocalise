@@ -379,6 +379,8 @@ export function describeVisualWorkflowNode(
       return { subtitle: config.pathPrefix.trim() || t(messages.allSourceFiles), rows: [] };
     case "action.list_review_work":
       return { subtitle: config.pathPrefix.trim() || t(messages.allFiles), rows: [] };
+    case "action.promote_to_master_tm":
+      return { subtitle: config.targetLocale.trim() || t(messages.allLanguages), rows: [] };
     case "action.translation_as_source":
       return {
         subtitle: t(config.destinationProjectId ? messages.sendToProject : messages.selectProject),

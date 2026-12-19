@@ -160,6 +160,19 @@ When there is nothing to send, the step succeeds with `sent` set to `false`, and
 
 Each finished task sends its file once. A translation changed after the send is not sent again by itself: the file shows **Changed since sent** on **Files**, and **Use translation as source…** sends it again. In the second project, a file the workflow sent reads **Sent here automatically from** the first project.
 
+## Promote approved translations to a Master memory
+
+**Promote to Master TM** writes a project's approved translations into its [Master memories](/platform/knowledge/translation-memory#working-master-and-reference-memories). Choose the project, and set **Language (optional)** to promote one language only; leave it empty for all of them. Use it to promote on your own schedule, for example after a release, with **Promote when a task chain finishes** off on the Master memory.
+
+The step outputs `promoted`, `translations` (approved translations written), `units` (entries written) and `memoryIds`. When nothing is promoted, `promoted` is `false` and `reason` says why:
+
+| `reason` | What it means |
+| --- | --- |
+| `no_master_tm` | The project has no active Master memory of your workspace. |
+| `no_approved_translations` | The project has no approved translation in that language. |
+
+Promoting again writes the same entries and adds no duplicates, so the step can be retried.
+
 ## Check translations with QA
 
 **Run QA** runs the project's QA checks and outputs `passed`, `errorCount`, `warningCount` and `findingCount`. When the project has a [quality score](/platform/help/quality#quality-score), `passed` follows the score, and `qualityScore`, `qualityThreshold` and `qualityByLocale` hold it. When the [quality estimate](/platform/help/quality#quality-estimate) check is on, `estimatedQualityScore` is the average estimate and `reviewSegmentCount` the number of segments below the estimate threshold.

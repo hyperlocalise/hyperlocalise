@@ -2945,6 +2945,7 @@ export function VisualWorkflowConfigPanel({
         config.kind === "action.run_qa" ||
         config.kind === "action.list_source_files" ||
         config.kind === "action.list_review_work" ||
+        config.kind === "action.promote_to_master_tm" ||
         config.kind === "action.find_string_context" ? (
           <ProjectIdField
             projects={resources.projects}
@@ -3469,6 +3470,17 @@ export function VisualWorkflowConfigPanel({
             {...connectedInputProps("pathPrefix")}
             onChange={(value) => onChangeConfig({ ...config, pathPrefix: value })}
             placeholder="locales/en/"
+          />
+        ) : null}
+        {config.kind === "action.promote_to_master_tm" ? (
+          <TextField
+            id="vw-promote-target-locale"
+            label={intl.formatMessage(messages.promoteTargetLocale)}
+            description={intl.formatMessage(messages.promoteTargetLocaleHint)}
+            value={config.targetLocale}
+            {...connectedInputProps("targetLocale")}
+            onChange={(value) => onChangeConfig({ ...config, targetLocale: value })}
+            placeholder="fr-FR"
           />
         ) : null}
         {config.kind === "action.list_review_work" ? (

@@ -138,6 +138,11 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "ix289x9OKd",
     description: "Card subtitle of a List source files step with no path filter",
   },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "25Zwc/KwXT",
+    description: "Card subtitle of a Promote to Master TM step that promotes every language",
+  },
   allFiles: {
     defaultMessage: "All files",
     id: "08F5U/ZCAK",

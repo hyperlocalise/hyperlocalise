@@ -49,6 +49,7 @@ export type VisualCatalogType =
   | "action.check_progress"
   | "action.run_qa"
   | "action.list_source_files"
+  | "action.promote_to_master_tm"
   | "action.list_review_work"
   | "action.translation_as_source"
   | "action.find_string_context"
@@ -582,6 +583,14 @@ export type VisualNodeConfig =
       projectId: string;
       /** Keeps only files whose path starts with this; empty lists every source file. */
       pathPrefix: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.promote_to_master_tm";
+      /** The project whose approved translations go into its Master TMs. */
+      projectId: string;
+      /** One language to promote; empty promotes every language. */
+      targetLocale: string;
       onError?: VisualNodeErrorBehavior;
     }
   | {

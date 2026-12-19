@@ -40,6 +40,7 @@ import {
   UsersThreeIcon,
   TextTIcon,
   StackIcon,
+  DatabaseIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -173,6 +174,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "localization",
     enabled: true,
     icon: FilesIcon,
+  },
+  {
+    type: "action.promote_to_master_tm",
+    category: "localization",
+    enabled: true,
+    icon: DatabaseIcon,
   },
   {
     type: "action.list_review_work",
@@ -563,6 +570,13 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
       return { kind: "action.list_source_files", projectId: "", pathPrefix: "", onError: "stop" };
     case "action.list_review_work":
       return { kind: "action.list_review_work", projectId: "", pathPrefix: "", onError: "stop" };
+    case "action.promote_to_master_tm":
+      return {
+        kind: "action.promote_to_master_tm",
+        projectId: "",
+        targetLocale: "",
+        onError: "stop",
+      };
     case "action.translation_as_source":
       return {
         kind: "action.translation_as_source",
@@ -959,6 +973,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.pathPrefix.trim() || "All source files";
     case "action.list_review_work":
       return config.pathPrefix.trim() || "All files";
+    case "action.promote_to_master_tm":
+      return config.targetLocale.trim() || "All languages";
     case "action.translation_as_source":
       return config.destinationProjectId ? "Send to project" : "Select project";
     case "action.find_string_context":
