@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ListChecksIcon, FunnelIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ListChecksIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -30,6 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -40,7 +41,6 @@ import {
   isCatQueueFilterEmpty,
   withoutShownScope,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import {
@@ -62,7 +62,51 @@ import { ContentEditorShortcutHint } from "@/components/content-editor/editor/co
 import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
+export type ContentEditorQueueFilterSelection = {
+  filter: ContentEditorQueueFilter;
+  qualifier?: string;
+  sort?: ContentEditorQueueSort;
+};
+
+/** Native projects' labels are their strings' tags, which `tag:` in the search box filters by. */
+function isQueueTagSearchEnabled(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
+/**
+ * Applies a quick filter picked from the filter menu or the view strip. Searched tags stay, as
+ * the search text does, and a key job's scope stays with them.
+ */
+function applyQueueFilterSelection(
+  selection: ContentEditorQueueFilterSelection,
+  {
+    queueAdvanced,
+    providerKind,
+    onQueueFilterChange,
+    onQueueFilterQualifierChange,
+    onQueueAdvancedChange,
+    onQueueSortChange,
+  }: {
+    queueAdvanced?: ContentEditorAdvancedQueueFilter;
+    providerKind?: string | null;
+    onQueueFilterChange: (filter: ContentEditorQueueFilter) => void;
+    onQueueFilterQualifierChange?: (qualifier: string | undefined) => void;
+    onQueueAdvancedChange?: (filter: ContentEditorAdvancedQueueFilter | undefined) => void;
+    onQueueSortChange?: (sort: ContentEditorQueueSort) => void;
+  },
+) {
+  const jobId = queueAdvanced?.jobId;
+  const kept = isQueueTagSearchEnabled(providerKind) ? includedTagsOnly(queueAdvanced) : undefined;
+  onQueueFilterChange(selection.filter);
+  onQueueFilterQualifierChange?.(selection.qualifier);
+  onQueueAdvancedChange?.(jobId ? { ...kept, jobId } : kept);
+  if (selection.sort) {
+    onQueueSortChange?.(selection.sort);
+  }
+}
+
 export function ContentEditorQueueToolbar({
+  extensionControls,
   search = "",
   onSearchChange,
   isSearching = false,
@@ -104,6 +148,8 @@ export function ContentEditorQueueToolbar({
   isImportingBilingualFile = false,
   findReplace,
 }: {
+  /** Controls other features contribute, placed before the built-in ones. */
+  extensionControls?: ReactNode;
   search?: string;
   onSearchChange?: (value: string) => void;
   isSearching?: boolean;
@@ -163,8 +209,7 @@ export function ContentEditorQueueToolbar({
   const showBulkBar = isSelecting && selectedCount > 0;
   const hasActiveFilter =
     queueFilter !== "all" || Boolean(queueFilterQualifier) || !isCatQueueFilterEmpty(queueAdvanced);
-  // Native projects' labels are their strings' tags, which `tag:` in the search box filters by.
-  const tagSearchEnabled = providerKind == null || providerKind === "native";
+  const tagSearchEnabled = isQueueTagSearchEnabled(providerKind);
   // A key job's scope and searched tags show beside the search box, so the button names the
   // quick filter unless other advanced filters are set.
   const shownAdvanced = withoutShownScope(queueAdvanced, tagSearchEnabled);
@@ -342,54 +387,33 @@ export function ContentEditorQueueToolbar({
 
           {onQueueFilterChange ? (
             <>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      data-active={hasActiveFilter || undefined}
-                      className="h-8 shrink-0 touch-manipulation gap-1.5 font-normal select-none"
-                      aria-label={intl.formatMessage(
-                        contentEditorQueuePanelMessages.filterQueueAria,
-                      )}
-                    />
-                  }
-                >
-                  <FunnelIcon className="size-3.5 shrink-0" />
-                  <span className="max-[360px]:sr-only max-w-44 truncate text-xs tabular-nums">
-                    <FormattedMessage {...filterButtonMessage} values={filterButtonValues} />
-                  </span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]">
-                  <ContentEditorQueueFilterMenu
-                    queueFilter={queueFilter}
-                    queueSort={queueSort}
-                    queueFilterQualifier={queueFilterQualifier}
-                    queueAdvanced={queueAdvanced}
-                    availableQueueFilters={availableQueueFilters}
-                    availableQueueSorts={availableQueueSorts}
-                    providerKind={providerKind}
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    onSelect={(selection) => {
-                      onQueueFilterChange(selection.filter);
-                      onQueueFilterQualifierChange?.(selection.qualifier);
-                      // Searched tags stay, as the search text does.
-                      onQueueAdvancedChange?.(
-                        keepJobScope(
-                          tagSearchEnabled ? includedTagsOnly(queueAdvanced) : undefined,
-                        ),
-                      );
-                      if (selection.sort) {
-                        onQueueSortChange?.(selection.sort);
-                      }
-                    }}
-                    onOpenAdvanced={() => setAdvancedOpen(true)}
-                  />
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ContentEditorQueueFilterMenu
+                queueFilter={queueFilter}
+                queueSort={queueSort}
+                queueFilterQualifier={queueFilterQualifier}
+                queueAdvanced={queueAdvanced}
+                availableQueueFilters={availableQueueFilters}
+                availableQueueSorts={availableQueueSorts}
+                providerKind={providerKind}
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                activeLabel={
+                  hasActiveFilter || (queueFilter === "all" && queueSort === "untranslated_first")
+                    ? intl.formatMessage(filterButtonMessage, filterButtonValues)
+                    : undefined
+                }
+                onSelect={(selection) =>
+                  applyQueueFilterSelection(selection, {
+                    queueAdvanced,
+                    providerKind,
+                    onQueueFilterChange,
+                    onQueueFilterQualifierChange,
+                    onQueueAdvancedChange,
+                    onQueueSortChange,
+                  })
+                }
+                onOpenAdvanced={() => setAdvancedOpen(true)}
+              />
               <ContentEditorAdvancedQueueFilterDialog
                 open={advancedOpen}
                 onOpenChange={setAdvancedOpen}
@@ -410,24 +434,18 @@ export function ContentEditorQueueToolbar({
         </>
       )}
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <ViewToolbarControls className="gap-1.5">
+        {extensionControls}
         {canEnterSelectionMode && !showBulkBar ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn(
-              "h-8 touch-manipulation gap-1.5 font-normal select-none",
-              isSelecting && "border-foreground bg-muted",
-            )}
+          <ViewToolbarIconButton
+            label={intl.formatMessage(contentEditorBulkBarMessages.select)}
+            active={isSelecting}
             aria-pressed={isSelecting}
+            className="touch-manipulation select-none"
             onClick={() => onSelectionModeChange?.(!isSelecting)}
           >
-            <ListChecksIcon className="size-3.5" aria-hidden />
-            <span className="text-xs">
-              <FormattedMessage {...contentEditorBulkBarMessages.select} />
-            </span>
-          </Button>
+            <ListChecksIcon weight={isSelecting ? "duotone" : "regular"} aria-hidden />
+          </ViewToolbarIconButton>
         ) : null}
         <ContentEditorViewMenu
           queueSort={queueSort}
@@ -442,7 +460,7 @@ export function ContentEditorQueueToolbar({
           isImportingBilingualFile={isImportingBilingualFile}
           findReplace={findReplace}
         />
-      </div>
+      </ViewToolbarControls>
     </div>
   );
 }

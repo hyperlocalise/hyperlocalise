@@ -77,6 +77,12 @@ function renderCatWorkspace(ui: ReactElement) {
   );
 }
 
+/** The string editor's Approve; the Visual layout's file preview, drawn first, has one of its own. */
+function editorApprove() {
+  const buttons = screen.getAllByRole("button", { name: /^Approve/i });
+  return buttons[buttons.length - 1]!;
+}
+
 describe("ContentEditorWorkspaceContainer UI", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -88,17 +94,15 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
     expect(await screen.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Strings" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Edit string" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "TM" })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Approve/i })).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(editorApprove()).toBeInTheDocument());
     expect(
       screen.getByText("Dashboard card showing how many reviews still need approval."),
     ).toBeInTheDocument();
@@ -112,9 +116,9 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       targetText: "Bản dịch từ bộ nhớ dịch",
       matchPercent: 95,
     };
-    // The focus layout with its right sidebar, where TM docks, collapsed: the TM panel
+    // The Visual layout with its right sidebar, where TM docks, collapsed: the TM panel
     // never mounts.
-    const layout = createContentEditorLayoutPreset("focus", "strings");
+    const layout = createContentEditorLayoutPreset("visual", "strings");
     const collapseRight = (node: Record<string, unknown>): Record<string, unknown> => ({
       ...node,
       ...(node.tabPlacement === "right" ? { collapsed: true } : {}),
@@ -156,7 +160,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         editing={{ onSetMaxLength }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -181,14 +185,14 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
-    // Focus edits one string; Review would show the grid with QA checks below it.
-    expect(await screen.findByRole("tab", { name: "Edit string" })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Grid" })).not.toBeInTheDocument();
+    // Visual shows the file beside the string editor; Review would open on the grid.
+    expect(await screen.findByRole("tab", { name: "File preview" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Edit string" })).toBeInTheDocument();
     expect(window.localStorage.getItem(contentEditorLayoutStorageKey("strings"))).toBe(saved);
   });
 
@@ -242,12 +246,12 @@ describe("ContentEditorWorkspaceContainer UI", () => {
           sourceLocale: "en-US",
           targetLocale: "vi",
         })}
-        layoutPreset="focus"
+        layoutPreset="visual"
         isTranslationViewLoading
       />,
     );
 
-    expect(screen.getByLabelText("Loading editor")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Loading editor").length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Loading segments")).not.toBeInTheDocument();
   });
@@ -271,7 +275,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
             sourceLocale: "en-US",
             targetLocale: "vi",
           })}
-          layoutPreset="focus"
+          layoutPreset="visual"
           isTranslationViewLoading
         />,
       );
@@ -319,7 +323,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -328,7 +332,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     const targetEditor = (await waitForTargetEditor()) as HTMLElement;
     await user.click(targetEditor);
     await user.keyboard("{Control>}a{/Control}Updated translation");
-    await user.click(screen.getByRole("button", { name: /Approve/i }));
+    await user.click(editorApprove());
 
     await waitFor(() =>
       expect(onApprove).toHaveBeenCalledWith(
@@ -346,7 +350,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -355,9 +359,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     const targetEditor = (await waitForTargetEditor()) as HTMLElement;
     await user.click(targetEditor);
     await user.keyboard("{Control>}a{/Control}Saved via shortcut");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Approve/i })).not.toBeDisabled(),
-    );
+    await waitFor(() => expect(editorApprove()).not.toBeDisabled());
     await user.keyboard("{Control>}{Enter}{/Control}");
 
     await waitFor(() =>
@@ -376,7 +378,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         editing={{ onUseAiSuggestion }}
         services={{
           validateFormat: mockValidateFormat,

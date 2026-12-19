@@ -730,7 +730,7 @@ export function HeroFrame({
   className,
   initialSelectedSegmentId,
   workspaceClassName = DEFAULT_WORKSPACE_CLASSNAME,
-  layoutPreset = "focus",
+  layoutPreset = "sidebars",
 }: HeroFrameProps) {
   const intl = useIntl();
   const shouldReduceMotion = useReducedMotion();

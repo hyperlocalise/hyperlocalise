@@ -33,7 +33,6 @@ import {
 
 export const CONTENT_EDITOR_LAYOUT_PRESET_IDS = [
   "sidebars",
-  "focus",
   "grid-context",
   "review",
   "visual",
@@ -151,18 +150,6 @@ function model(root: ContentEditorLayoutNode): ContentEditorLayoutModel {
   return { version: 1, root };
 }
 
-/** Focus: one string at a time, with your tools on the right. */
-function createFocusLayout(): ContentEditorLayoutModel {
-  const right: ContentEditorViewId[] = ["tm", "comments", "key"];
-  return model(
-    split("root", "horizontal", [
-      leftSidebar(["files", "strings"], { collapsed: true, selectedId: "strings" }),
-      center(["segment"]),
-      rightSidebar([...right, ...remainingTools(right)], { collapsed: false }),
-    ]),
-  );
-}
-
 /** Grid + context: key details & context above the grid, resources and checks stacked on the right. */
 function createGridContextLayout(family: ContentEditorLayoutFamily): ContentEditorLayoutModel {
   const checks: ContentEditorViewId[] = ["qa", "comments"];
@@ -248,8 +235,6 @@ export function createContentEditorLayoutPreset(
   switch (preset) {
     case "sidebars":
       return createDefaultContentEditorLayout(family, collapsed);
-    case "focus":
-      return createFocusLayout();
     case "grid-context":
       return createGridContextLayout(family);
     case "review":

@@ -50,6 +50,16 @@ export const viewToolbarMessages = defineMessages({
     defaultMessage: "Delete {name}",
     description: "Accessible label for removing a saved view",
   },
+  renameSavedView: {
+    id: "AFInH14Ds8",
+    defaultMessage: "Rename {name}",
+    description: "Accessible label for the inline field that renames a saved view",
+  },
+  loadingOptions: {
+    id: "XPTDa7b46M",
+    defaultMessage: "Loading…",
+    description: "Shown in a ViewToolbar filter category while its options load",
+  },
   filterAriaLabel: {
     id: "cXCcBaJaHm",
     defaultMessage: "Filter",

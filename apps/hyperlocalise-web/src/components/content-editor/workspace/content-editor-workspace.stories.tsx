@@ -44,10 +44,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The one-string editor on the Focus layout, which leaves this browser's saved layouts alone. */
+/** The default layout for strings: the grid, with the tools docked beside it. Leaves this browser's saved layouts alone. */
 export const Default: Story = {
   args: {
-    layoutPreset: "focus",
+    layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
       segmentIntelligence: {
         "seg-02": {
@@ -79,28 +79,6 @@ export const Default: Story = {
           ? "Refreshed repository context: the card lives in the dashboard review summary widget."
           : "Cached repository context: this card is rendered in the dashboard overview after a project sync.",
     },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    // Focus: one string in the editor, with the tools open on the right.
-    await expect(await canvas.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("textbox", { name: "Target translation" }),
-    ).toBeInTheDocument();
-    await expect(canvas.getByRole("tab", { name: /Translation memory|TM/ })).toBeInTheDocument();
-    await expect(
-      canvas.getAllByText("Dashboard card showing how many reviews still need approval.").length,
-    ).toBeGreaterThan(0);
-    await expect(canvas.getByRole("button", { name: "Approve" })).toBeInTheDocument();
-  },
-};
-
-/** The default layout for strings: the grid, with the tools docked beside it. */
-export const Docked: Story = {
-  args: {
-    ...Default.args,
-    layoutPreset: "sidebars",
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -191,7 +169,7 @@ export const MobileEmptyQueue: Story = {
 
 export const InteractiveReview: Story = {
   args: {
-    layoutPreset: "focus",
+    layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState(),
     services: { validateFormat: mockValidateFormat },
     review: { onApprove: fn() },
@@ -224,7 +202,7 @@ export const InteractiveReview: Story = {
 
 export const PluralIcuSegment: Story = {
   args: {
-    layoutPreset: "focus",
+    layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
       selectedSegmentId: "seg-06",
       formatChecks: [
@@ -263,7 +241,7 @@ const placeholderSegments = contentEditorSegmentsFixture.map((segment) =>
 
 export const MissingPlaceholderSegment: Story = {
   args: {
-    layoutPreset: "focus",
+    layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
       segments: placeholderSegments,
       selectedSegmentId: "seg-13",

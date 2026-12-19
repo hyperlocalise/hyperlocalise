@@ -53,11 +53,11 @@ describe("ContentEditorLayoutStore", () => {
   });
 
   it("opens every family on a fixed layout's preset", () => {
-    const layout = new ContentEditorLayoutStore(fixedContentEditorLayoutDeps("focus"));
+    const layout = new ContentEditorLayoutStore(fixedContentEditorLayoutDeps("visual"));
     expect(layout.persistent).toBe(false);
 
     layout.openFamily("strings");
-    expect(layout.model).toEqual(createContentEditorLayoutPreset("focus", "strings"));
+    expect(layout.model).toEqual(createContentEditorLayoutPreset("visual", "strings"));
   });
 
   it("keeps panels hidden that were hidden when the layout was saved", () => {
@@ -396,7 +396,7 @@ describe("ContentEditorLayoutPersistenceController", () => {
   it("neither loads nor saves a fixed layout", () => {
     vi.useFakeTimers();
     const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
-    const layout = new ContentEditorLayoutStore(fixedContentEditorLayoutDeps("focus"));
+    const layout = new ContentEditorLayoutStore(fixedContentEditorLayoutDeps("visual"));
     const controller = new ContentEditorLayoutPersistenceController(
       { layout },
       { storage, debounceMs: 0 },

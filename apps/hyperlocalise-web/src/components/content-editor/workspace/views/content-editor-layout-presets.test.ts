@@ -60,7 +60,6 @@ describe("content editor layout presets", () => {
     const visible = (preset: (typeof CONTENT_EDITOR_LAYOUT_PRESET_IDS)[number]) =>
       selectVisibleLayoutViews(createContentEditorLayoutPreset(preset, "strings"));
     expect(visible("sidebars")).toEqual(["files", "grid", "tm"]);
-    expect(visible("focus")).toEqual(["segment", "tm"]);
     expect(visible("grid-context")).toEqual(["key", "grid", "tm", "qa"]);
     expect(visible("review")).toEqual(["grid", "qa", "comments"]);
     expect(visible("visual")).toEqual(["file-preview", "segment"]);

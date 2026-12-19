@@ -17,6 +17,8 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { ViewToolbarExtensionControls } from "@/components/ui/view-toolbar-connected";
+
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -181,6 +183,7 @@ export const ContentEditorQueueToolbarConnected = observer(
 
     const toolbar = (
       <ContentEditorQueueToolbar
+        extensionControls={<ViewToolbarExtensionControls store={store.viewToolbar} />}
         search={queue.search}
         onSearchChange={onQueueSearchChange ? handleSearchChange : undefined}
         isSearching={isSearching}

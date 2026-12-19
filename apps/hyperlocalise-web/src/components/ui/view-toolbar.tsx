@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { observer } from "mobx-react-lite";
+import { useEffect, useMemo, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   ArrowsDownUpIcon,
@@ -30,9 +31,11 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { viewToolbarMessages } from "./view-toolbar.messages";
+import { ViewToolbarFilterMenuUiStore, ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -43,6 +46,10 @@ export type ViewToolbarViewItem = {
   label: string;
   kind: "system" | "saved";
   icon?: ReactNode;
+  /** Saved views only. Set false to hide rename for this view while `onRenameSavedView` is set. */
+  canRename?: boolean;
+  /** Saved views only. Set false to hide delete for this view while `onDeleteSavedView` is set. */
+  canDelete?: boolean;
 };
 
 export type ViewToolbarFilterOption = {
@@ -57,6 +64,10 @@ export type ViewToolbarFilterCategory<TField extends string = string> = {
   label: string;
   icon?: ReactNode;
   options: readonly ViewToolbarFilterOption[];
+  /** Options are still arriving; shown in place of "No matching options". */
+  loading?: boolean;
+  /** Called when the category's options are first shown, to load them lazily. */
+  onOpen?: () => void;
 };
 
 export type ViewToolbarQuickFilter = {
@@ -79,6 +90,8 @@ export type ViewToolbarLayoutOption<TLayout extends string = string> = {
   id: TLayout;
   label: string;
   icon?: ReactNode;
+  /** One-line hint shown on hover. */
+  description?: string;
 };
 
 export type ViewToolbarSelectOption<TValue extends string = string> = {
@@ -90,14 +103,98 @@ export type ViewToolbarToggleOption = {
   id: string;
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
+};
+
+/** An extra labelled select row in the display menu, beside grouping and ordering. */
+export type ViewToolbarDisplaySelect = {
+  id: string;
+  label: string;
+  options: readonly ViewToolbarSelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+};
+
+/** A one-off command listed at the foot of the display menu (reset, undo, help). */
+export type ViewToolbarDisplayAction = {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  disabled?: boolean;
+  /** Opens in a new tab instead of running `onSelect`. */
+  href?: string;
+  onSelect?: () => void;
 };
 
 export type ViewToolbarDisplayProperty<TProp extends string = string> = {
   id: TProp;
   label: string;
   visible: boolean;
+  disabled?: boolean;
 };
+
+/** Icon-only toolbar triggers: round, 32px, with 18px glyphs. */
+export const VIEW_TOOLBAR_TRIGGER_CLASS = "rounded-full [&_svg:not([class*='size-'])]:size-[18px]";
+
+function ViewToolbarTooltipBody({
+  label,
+  shortcut,
+}: {
+  label: ReactNode;
+  shortcut?: string | null;
+}) {
+  return (
+    <>
+      <span>{label}</span>
+      {shortcut ? (
+        <kbd data-slot="kbd" className="font-sans text-[11px] opacity-70">
+          {shortcut}
+        </kbd>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Icon-only button for a `ViewToolbar` control, with a tooltip naming it. Promotes to a Dew
+ * pill while `active`.
+ */
+export function ViewToolbarIconButton({
+  label,
+  shortcut,
+  active = false,
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+  label: string;
+  shortcut?: string | null;
+  active?: boolean;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant={active ? "pill" : "quiet"}
+            size="icon-sm"
+            aria-label={label}
+            data-active={active ? "" : undefined}
+            className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, className)}
+            {...props}
+          />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="bottom">
+        <ViewToolbarTooltipBody label={label} shortcut={shortcut} />
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 /* -------------------------------------------------------------------------- */
 /*                                 ViewToolbar                                */
@@ -128,6 +225,8 @@ export type ViewToolbarViewsProps = {
   onSelectView: (viewId: string) => void;
   onSaveView?: (name: string) => void;
   onDeleteSavedView?: (viewId: string) => void;
+  /** Double-clicking a saved view edits its name in place. */
+  onRenameSavedView?: (viewId: string, name: string) => void;
   savePlaceholder?: string;
   maxSavedViewNameLength?: number;
   className?: string;
@@ -138,31 +237,38 @@ export type ViewToolbarViewsProps = {
  * (`bg-primary-muted text-primary`) when active, separated by a hairline divider
  * from distinct bordered saved-view pills.
  */
-export function ViewToolbarViews({
+export const ViewToolbarViews = observer(function ViewToolbarViews({
   views,
   selectedViewId,
   onSelectView,
   onSaveView,
   onDeleteSavedView,
+  onRenameSavedView,
   savePlaceholder,
   maxSavedViewNameLength = 60,
   className,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [newViewName, setNewViewName] = useState("");
+  const ui = useMemo(() => new ViewToolbarViewsUiStore(), []);
 
-  const systemViews = views.filter((v) => v.kind === "system");
-  const savedViews = views.filter((v) => v.kind === "saved");
+  function commitRename(view: ViewToolbarViewItem) {
+    const name = ui.finishRename(view.label);
+    if (name) {
+      onRenameSavedView?.(view.id, name);
+    }
+  }
 
   function handleSaveSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const trimmed = newViewName.trim();
-    if (!trimmed || !onSaveView) return;
-    onSaveView(trimmed);
-    setNewViewName("");
-    setSaveOpen(false);
+    if (!onSaveView) return;
+    const name = ui.submitNewView();
+    if (name) {
+      onSaveView(name);
+    }
   }
+
+  const systemViews = views.filter((v) => v.kind === "system");
+  const savedViews = views.filter((v) => v.kind === "saved");
 
   return (
     <div
@@ -211,6 +317,34 @@ export function ViewToolbarViews({
         >
           {savedViews.map((view) => {
             const active = view.id === selectedViewId;
+            const canDelete = Boolean(onDeleteSavedView) && view.canDelete !== false;
+            const canRename = Boolean(onRenameSavedView) && view.canRename !== false;
+            if (ui.renamingViewId === view.id) {
+              return (
+                <input
+                  key={view.id}
+                  type="text"
+                  value={ui.renameDraft}
+                  maxLength={maxSavedViewNameLength}
+                  aria-label={intl.formatMessage(viewToolbarMessages.renameSavedView, {
+                    name: view.label,
+                  })}
+                  autoFocus
+                  onChange={(event) => ui.setRenameDraft(event.target.value)}
+                  onBlur={() => commitRename(view)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      commitRename(view);
+                    } else if (event.key === "Escape") {
+                      event.preventDefault();
+                      ui.cancelRename();
+                    }
+                  }}
+                  className="h-7 w-40 rounded-full border border-primary-border bg-card px-2.5 text-xs font-medium text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                />
+              );
+            }
             return (
               <span
                 key={view.id}
@@ -226,9 +360,20 @@ export function ViewToolbarViews({
                   aria-pressed={active}
                   title={view.label}
                   onClick={() => onSelectView(view.id)}
+                  onDoubleClick={canRename ? () => ui.startRename(view.id, view.label) : undefined}
+                  onKeyDown={
+                    canRename
+                      ? (event) => {
+                          if (event.key === "F2") {
+                            event.preventDefault();
+                            ui.startRename(view.id, view.label);
+                          }
+                        }
+                      : undefined
+                  }
                   className={cn(
                     "inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                    onDeleteSavedView ? "pe-1" : "pe-2.5",
+                    canDelete ? "pe-1" : "pe-2.5",
                   )}
                 >
                   <span className="shrink-0 text-primary">
@@ -238,7 +383,7 @@ export function ViewToolbarViews({
                   </span>
                   <span className="truncate leading-5">{view.label}</span>
                 </button>
-                {onDeleteSavedView ? (
+                {onDeleteSavedView && canDelete ? (
                   <button
                     type="button"
                     aria-label={intl.formatMessage(viewToolbarMessages.deleteSavedView, {
@@ -255,7 +400,7 @@ export function ViewToolbarViews({
           })}
 
           {onSaveView ? (
-            <Popover open={saveOpen} onOpenChange={setSaveOpen}>
+            <Popover open={ui.saveOpen} onOpenChange={(open) => ui.setSaveOpen(open)}>
               <PopoverTrigger
                 render={
                   <Button
@@ -280,16 +425,16 @@ export function ViewToolbarViews({
                 <form onSubmit={handleSaveSubmit} className="flex items-center gap-1.5">
                   <input
                     type="text"
-                    value={newViewName}
+                    value={ui.newViewName}
                     maxLength={maxSavedViewNameLength}
-                    onChange={(event) => setNewViewName(event.target.value)}
+                    onChange={(event) => ui.setNewViewName(event.target.value)}
                     placeholder={
                       savePlaceholder ?? intl.formatMessage(viewToolbarMessages.viewNamePlaceholder)
                     }
                     autoFocus
                     className="h-7 min-w-0 flex-1 rounded-lg border border-input bg-background px-2 text-xs text-foreground placeholder:text-subtle-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                   />
-                  <Button type="submit" size="xs" disabled={!newViewName.trim()}>
+                  <Button type="submit" size="xs" disabled={!ui.canSubmitNewView}>
                     {intl.formatMessage(viewToolbarMessages.save)}
                   </Button>
                 </form>
@@ -300,7 +445,7 @@ export function ViewToolbarViews({
       ) : null}
     </div>
   );
-}
+});
 
 /* -------------------------------------------------------------------------- */
 /*                            ViewToolbarControls                             */
@@ -332,6 +477,8 @@ export type ViewToolbarFilterMenuProps<TField extends string = string> = {
   onToggleValue: (field: TField, value: string) => void;
   quickFilters?: readonly ViewToolbarQuickFilter[];
   activeCount: number;
+  /** Shown in the active pill instead of the count, for menus whose filter has one name. */
+  activeLabel?: string;
   shortcutKey?: string | null;
   ariaLabel?: string;
 };
@@ -341,29 +488,28 @@ export type ViewToolbarFilterMenuProps<TField extends string = string> = {
  * Renders optional 1-click Quick Filter chips above a cascading category list.
  * Uses a side flyout on desktop (`sm:`) and falls back to inline drill-in on narrow viewports.
  */
-export function ViewToolbarFilterMenu<TField extends string = string>({
+function ViewToolbarFilterMenuImpl<TField extends string = string>({
   categories,
   selectedValues,
   onToggleValue,
   quickFilters,
   activeCount,
+  activeLabel,
   shortcutKey = "f",
   ariaLabel,
 }: ViewToolbarFilterMenuProps<TField>) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const [openedByShortcut, setOpenedByShortcut] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<TField | null>(null);
-  const [optionQuery, setOptionQuery] = useState("");
-  const [isNarrow, setIsNarrow] = useState(false);
+  const ui = useMemo(() => new ViewToolbarFilterMenuUiStore(), []);
+  const filterLabel = ariaLabel ?? intl.formatMessage(viewToolbarMessages.filterAriaLabel);
+  const { open, openedByShortcut, activeCategory, optionQuery, isNarrow } = ui;
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
-    const sync = () => setIsNarrow(mq.matches);
+    const sync = () => ui.setNarrow(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, []);
+  }, [ui]);
 
   useEffect(() => {
     if (!shortcutKey) return;
@@ -379,15 +525,15 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key.toLowerCase() === normalized) {
         event.preventDefault();
-        setOpenedByShortcut(true);
-        setOpen((prev) => !prev);
+        ui.toggleFromShortcut();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [shortcutKey]);
+  }, [shortcutKey, ui]);
 
   const activeCategoryDef = categories.find((cat) => cat.id === activeCategory);
+
   const filteredOptions = (activeCategoryDef?.options ?? []).filter((opt) =>
     opt.label.toLowerCase().includes(optionQuery.trim().toLowerCase()),
   );
@@ -401,7 +547,7 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
           <input
             type="text"
             value={optionQuery}
-            onChange={(event) => setOptionQuery(event.target.value)}
+            onChange={(event) => ui.setOptionQuery(event.target.value)}
             placeholder={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {
               field: cat.label.toLowerCase(),
             })}
@@ -444,7 +590,11 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
               </button>
             );
           })}
-          {filteredOptions.length === 0 ? (
+          {cat.loading ? (
+            <div aria-busy="true" className="px-2 py-4 text-center text-xs text-subtle-foreground">
+              {intl.formatMessage(viewToolbarMessages.loadingOptions)}
+            </div>
+          ) : filteredOptions.length === 0 ? (
             <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
               {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
             </div>
@@ -455,37 +605,41 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
   }
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) {
-          setOpenedByShortcut(false);
-          setActiveCategory(null);
-          setOptionQuery("");
-        }
-      }}
-    >
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant={activeCount > 0 ? "pill" : "quiet"}
-            size={activeCount > 0 ? "compact" : "icon-compact"}
-            aria-label={ariaLabel ?? intl.formatMessage(viewToolbarMessages.filterAriaLabel)}
-            data-active={activeCount > 0 ? "" : undefined}
-            onClick={() => setOpenedByShortcut(false)}
-            className="rounded-full"
-          />
-        }
-      >
-        <FunnelSimpleIcon weight={activeCount > 0 ? "duotone" : "regular"} aria-hidden />
-        {activeCount > 0 ? (
-          <span className="font-mono text-[11px] tabular-nums">
-            {intl.formatNumber(activeCount)}
-          </span>
-        ) : null}
-      </PopoverTrigger>
+    <Popover open={open} onOpenChange={(nextOpen) => ui.setOpen(nextOpen)}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant={activeCount > 0 ? "pill" : "quiet"}
+                  size={activeCount > 0 ? "sm" : "icon-sm"}
+                  aria-label={filterLabel}
+                  data-active={activeCount > 0 ? "" : undefined}
+                  onClick={() => ui.markOpenedByPointer()}
+                  className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, activeCount > 0 && "gap-1.5 px-2.5")}
+                />
+              }
+            />
+          }
+        >
+          <FunnelSimpleIcon weight={activeCount > 0 ? "duotone" : "regular"} aria-hidden />
+          {activeCount > 0 ? (
+            <span
+              className={cn(
+                "max-w-44 truncate text-xs",
+                activeLabel ? "font-medium" : "font-mono text-[11px] tabular-nums",
+              )}
+            >
+              {activeLabel ?? intl.formatNumber(activeCount)}
+            </span>
+          ) : null}
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          <ViewToolbarTooltipBody label={filterLabel} shortcut={shortcutKey?.toUpperCase()} />
+        </TooltipContent>
+      </Tooltip>
       <PopoverContent
         align="end"
         sideOffset={6}
@@ -510,10 +664,7 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
           <div className="flex flex-col gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setActiveCategory(null);
-                setOptionQuery("");
-              }}
+              onClick={() => ui.leaveCategory()}
               aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
               className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100"
             >
@@ -569,13 +720,13 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
                     aria-expanded={focused}
                     onMouseEnter={() => {
                       if (!isNarrow) {
-                        setActiveCategory(cat.id);
-                        setOptionQuery("");
+                        cat.onOpen?.();
                       }
+                      ui.hoverCategory(cat.id);
                     }}
                     onClick={() => {
-                      setActiveCategory(cat.id);
-                      setOptionQuery("");
+                      cat.onOpen?.();
+                      ui.focusCategory(cat.id);
                     }}
                     className={cn(
                       "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
@@ -619,6 +770,14 @@ export function ViewToolbarFilterMenu<TField extends string = string>({
   );
 }
 
+/**
+ * Progressive-disclosure filter pill + frosted glass popover. UI state lives in a MobX
+ * {@link ViewToolbarFilterMenuUiStore} per instance.
+ */
+export const ViewToolbarFilterMenu = observer(
+  ViewToolbarFilterMenuImpl,
+) as typeof ViewToolbarFilterMenuImpl;
+
 /* -------------------------------------------------------------------------- */
 /*                           ViewToolbarDisplayMenu                           */
 /* -------------------------------------------------------------------------- */
@@ -643,6 +802,14 @@ export type ViewToolbarDisplayMenuProps<
   toggles?: readonly ViewToolbarToggleOption[];
   properties?: readonly ViewToolbarDisplayProperty<TProp>[];
   onToggleProperty?: (propertyId: TProp) => void;
+  /** Heading over the property pills; "Display properties" by default. */
+  propertiesLabel?: string;
+  selects?: readonly ViewToolbarDisplaySelect[];
+  actions?: readonly ViewToolbarDisplayAction[];
+  /** Promotes the trigger to a Dew pill, for a display state that changes what is listed. */
+  active?: boolean;
+  /** Extra attributes for the trigger, such as an onboarding anchor. */
+  triggerProps?: Record<`data-${string}`, string>;
   ariaLabel?: string;
 };
 
@@ -670,29 +837,44 @@ export function ViewToolbarDisplayMenu<
   toggles,
   properties,
   onToggleProperty,
+  propertiesLabel,
+  selects,
+  actions,
+  active = false,
+  triggerProps,
   ariaLabel,
 }: ViewToolbarDisplayMenuProps<TLayout, TGroup, TOrder, TProp>) {
   const intl = useIntl();
+  const displayLabel = ariaLabel ?? intl.formatMessage(viewToolbarMessages.displayAriaLabel);
 
   return (
     <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="quiet"
-            size="icon-compact"
-            aria-label={ariaLabel ?? intl.formatMessage(viewToolbarMessages.displayAriaLabel)}
-            className="rounded-full"
-          />
-        }
-      >
-        <SlidersHorizontalIcon weight="duotone" aria-hidden />
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant={active ? "pill" : "quiet"}
+                  size="icon-sm"
+                  aria-label={displayLabel}
+                  data-active={active ? "" : undefined}
+                  className={VIEW_TOOLBAR_TRIGGER_CLASS}
+                  {...triggerProps}
+                />
+              }
+            />
+          }
+        >
+          <SlidersHorizontalIcon weight="duotone" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{displayLabel}</TooltipContent>
+      </Tooltip>
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-80 max-w-[calc(100vw-2rem)] gap-3 bg-popover/95 p-3.5 backdrop-blur-xl backdrop-saturate-150"
+        className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-3 overflow-y-auto bg-popover/95 p-3.5 backdrop-blur-xl backdrop-saturate-150"
       >
         {layouts && layouts.length > 0 && onLayoutChange ? (
           <div className="flex flex-col gap-1.5">
@@ -712,7 +894,7 @@ export function ViewToolbarDisplayMenu<
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    title={opt.label}
+                    title={opt.description ?? opt.label}
                     onClick={() => onLayoutChange(opt.id)}
                     className={cn(
                       "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-150 ease-out-quint",
@@ -790,6 +972,28 @@ export function ViewToolbarDisplayMenu<
           </div>
         ) : null}
 
+        {selects && selects.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {selects.map((select) => (
+              <div key={select.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-foreground">{select.label}</span>
+                <select
+                  aria-label={select.label}
+                  value={select.value}
+                  onChange={(event) => select.onChange(event.target.value)}
+                  className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  {select.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         {toggles && toggles.length > 0 ? (
           <div className="flex flex-col gap-2 border-t border-border pt-2.5">
             {toggles.map((toggle) => (
@@ -801,6 +1005,7 @@ export function ViewToolbarDisplayMenu<
                 <Switch
                   size="sm"
                   checked={toggle.checked}
+                  disabled={toggle.disabled}
                   onCheckedChange={toggle.onCheckedChange}
                 />
               </label>
@@ -811,7 +1016,7 @@ export function ViewToolbarDisplayMenu<
         {properties && properties.length > 0 && onToggleProperty ? (
           <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
             <div className="text-[11px] font-medium text-muted-foreground">
-              {intl.formatMessage(viewToolbarMessages.displayPropertiesLabel)}
+              {propertiesLabel ?? intl.formatMessage(viewToolbarMessages.displayPropertiesLabel)}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {properties.map((prop) => (
@@ -819,9 +1024,10 @@ export function ViewToolbarDisplayMenu<
                   key={prop.id}
                   type="button"
                   aria-pressed={prop.visible}
+                  disabled={prop.disabled}
                   onClick={() => onToggleProperty(prop.id)}
                   className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out-quint motion-safe:active:scale-[0.97]",
+                    "rounded-full border disabled:cursor-not-allowed disabled:opacity-60 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out-quint motion-safe:active:scale-[0.97]",
                     prop.visible
                       ? "border-primary-border bg-primary-muted text-primary"
                       : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
@@ -831,6 +1037,37 @@ export function ViewToolbarDisplayMenu<
                 </button>
               ))}
             </div>
+          </div>
+        ) : null}
+        {actions && actions.length > 0 ? (
+          <div className="-mx-1.5 flex flex-col gap-0.5 border-t border-border pt-1.5">
+            {actions.map((action) => {
+              const className =
+                "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs text-foreground transition-colors duration-150 ease-out-quint disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+              return action.href ? (
+                <a
+                  key={action.id}
+                  href={action.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={className}
+                >
+                  {action.icon}
+                  <span className="truncate">{action.label}</span>
+                </a>
+              ) : (
+                <button
+                  key={action.id}
+                  type="button"
+                  disabled={action.disabled}
+                  onClick={action.onSelect}
+                  className={className}
+                >
+                  {action.icon}
+                  <span className="truncate">{action.label}</span>
+                </button>
+              );
+            })}
           </div>
         ) : null}
       </PopoverContent>

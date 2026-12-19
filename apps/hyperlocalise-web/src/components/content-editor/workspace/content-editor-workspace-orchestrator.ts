@@ -18,6 +18,8 @@ import {
   type IReactionDisposer,
 } from "mobx";
 
+import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+
 import type {
   ProjectFileContentEditorComment,
   ProjectFileContentEditorTranslation,
@@ -157,6 +159,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly intelligenceState = new ContentEditorIntelligenceStore();
   readonly bulk = new ContentEditorBulkActionStore();
   readonly page = new ContentEditorPageStore();
+  /** Views and controls features add to the queue toolbar; see {@link ViewToolbarStore}. */
+  readonly viewToolbar = new ViewToolbarStore();
   /** What the page hands the workspace views; see {@link ContentEditorWorkspaceViewInputsStore}. */
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
