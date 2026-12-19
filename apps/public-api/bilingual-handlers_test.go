@@ -84,11 +84,23 @@ func TestBilingualExportRoute(t *testing.T) {
 		require.Equal(t, bilingualExportQuery{Locale: "fr", Branch: "feature-checkout"}, store.bilingualQuery)
 	})
 
+	t.Run("whole project export and docx", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		store.bilingualRows = []editor_export.Row{{Key: "home.title", SourceText: "Home", TargetText: "Accueil", SourceLocale: "en", TargetLocale: "fr", SourcePath: "en.json"}}
+		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet, "/v1/projects/project-1/bilingual-file?locale=fr&format=docx", "")
+		require.Equal(t, http.StatusOK, w.Code)
+		require.Contains(t, w.Header().Get("Content-Type"), "wordprocessingml.document")
+		require.Equal(t, "attachment; filename*=UTF-8''all-files-fr.docx", w.Header().Get("Content-Disposition"))
+		parsed, err := editor_export.ParseDOCX(w.Body.Bytes())
+		require.NoError(t, err)
+		require.Equal(t, store.bilingualRows, parsed)
+	})
+
 	t.Run("rejects invalid queries", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		for _, target := range []string{
 			"/v1/projects/project-1/bilingual-file",
-			"/v1/projects/project-1/bilingual-file?locale=fr&format=docx",
+			"/v1/projects/project-1/bilingual-file?locale=fr&format=pdf",
 			"/v1/projects/project-1/bilingual-file?locale=fr&includeHidden=yes",
 			"/v1/projects/project-1/bilingual-file?locale=fr&branch=a//b",
 		} {
@@ -131,6 +143,17 @@ func TestBilingualImportRoute(t *testing.T) {
 		require.Equal(t, "Accueil", store.bilingualImport.Rows[0].TargetText)
 	})
 
+	t.Run("imports a docx file", func(t *testing.T) {
+		docxBody, err := editor_export.SerializeDOCX([]editor_export.Row{{Key: "home.title", SourceText: "Home", TargetText: "Accueil", SourceLocale: "en", TargetLocale: "fr", SourcePath: "en.json"}})
+		require.NoError(t, err)
+		store := &fakeResourceStore{}
+		store.bilingualCounts = bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}
+		w := sendBilingualForm(t, resourcePrincipal(approveScopes...), store, map[string]string{"locale": "fr", "filePath": "en.json"}, "fixed.docx", docxBody)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Len(t, store.bilingualImport.Rows, 1)
+		require.Equal(t, "Accueil", store.bilingualImport.Rows[0].TargetText)
+	})
+
 	t.Run("imports onto a named version branch", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		store.bilingualCounts = bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}
@@ -166,7 +189,7 @@ func TestBilingualImportRoute(t *testing.T) {
 		}{
 			{map[string]string{}, "fixed.csv", csv, "invalid_body"},
 			{map[string]string{"locale": "fr"}, "", nil, "invalid_body"},
-			{map[string]string{"locale": "fr"}, "fixed.docx", csv, "unsupported_bilingual_format"},
+			{map[string]string{"locale": "fr"}, "fixed.pdf", csv, "unsupported_bilingual_format"},
 			{map[string]string{"locale": "fr", "extra": "x"}, "fixed.csv", csv, "invalid_body"},
 			{map[string]string{"locale": "fr", "branch": "a//b"}, "fixed.csv", csv, "invalid_body"},
 			{map[string]string{"locale": "fr"}, "fixed.tmx", []byte("<not-tmx"), "invalid_bilingual_file"},

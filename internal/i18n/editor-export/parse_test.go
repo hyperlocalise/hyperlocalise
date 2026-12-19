@@ -16,6 +16,10 @@ func TestFormatFromFilename(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, FormatXLIFF, xliff)
 
+	docx, err := FormatFromFilename("queue-fr.DOCX")
+	require.NoError(t, err)
+	require.Equal(t, FormatDOCX, docx)
+
 	_, err = FormatFromFilename("notes.txt")
 	require.Error(t, err)
 }
@@ -40,7 +44,7 @@ func TestParseRoundTripAllFormats(t *testing.T) {
 		},
 	}
 
-	for _, format := range []Format{FormatCSV, FormatTMX, FormatXLF, FormatXLIFF, FormatXLSX} {
+	for _, format := range []Format{FormatCSV, FormatDOCX, FormatTMX, FormatXLF, FormatXLIFF, FormatXLSX} {
 		t.Run(string(format), func(t *testing.T) {
 			serialized, err := Serialize(format, source)
 			require.NoError(t, err)
@@ -125,6 +129,6 @@ func TestParseRejectsTooManyRows(t *testing.T) {
 }
 
 func TestParseUnsupportedFormat(t *testing.T) {
-	_, err := Parse(Format("docx"), []byte("x"))
+	_, err := Parse(Format("pdf"), []byte("x"))
 	require.Error(t, err)
 }

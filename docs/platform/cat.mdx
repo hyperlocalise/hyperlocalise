@@ -122,13 +122,13 @@ If nothing matches the current filters, download fails with a message that no se
 
 ### Import a bilingual file
 
-On a native project, use **Import bilingual file…** in the queue **More actions** menu to re-import a CSV, TMX, XLF, XLIFF, or XLSX file you exported from this editor. Matching keys in the current locale are updated. Empty targets are skipped so untranslated strings stay empty.
+On a native project, use **Import bilingual file…** in the queue **More actions** menu to re-import a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file you exported from this editor. Matching keys in the current locale are updated. Empty targets are skipped so untranslated strings stay empty.
 
 Under **Approve**, pick which rows are approved. **None** (the default) sends the rows you changed to **Needs review** and approves nothing. **Changed rows** approves only rows whose text differs from the current translation; rows you did not touch keep their status and their machine or human label. **All rows** approves every row in the file. Only people who can approve see this choice; for everyone else changed rows go to review.
 
 Locked and hidden strings, and rows equal to their source text, are left as they are. Approved translations keep their text unless you tick **Replace approved translations**, which only people who can approve see. Tick **Import rows that match the source text** to import rows equal to their source.
 
-Inline tags such as links and bold text export as tags your CAT tool protects: `<ph>` in XLIFF and TMX, and the tags themselves in CSV and XLSX, with an `inline_tags` column the import reads to restore them. Keep every tag of a row: a row whose tags were removed, added or repeated is skipped, because the downloaded file would show the source text instead, and the import lists the first of those keys.
+Inline tags such as links and bold text export as tags your CAT tool protects: `<ph>` in XLIFF and TMX, and the tags themselves in CSV, DOCX, and XLSX, with an `inline_tags` column the import reads to restore them. Keep every tag of a row: a row whose tags were removed, added or repeated is skipped, because the downloaded file would show the source text instead, and the import lists the first of those keys.
 
 Use this to repair inline tags or placeholders outside the editor, then bring the corrected targets back. The import is scoped to the open file, or to every file when you are in the all-files queue, and it writes to the [version branch](/platform/projects/branches) you have open. Locale must match the current target locale. The same **5,000**-string cap applies.
 

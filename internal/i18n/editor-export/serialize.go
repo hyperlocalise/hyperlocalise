@@ -21,6 +21,16 @@ func Serialize(format Format, rows []Row) (Result, error) {
 			ContentType: "text/csv; charset=utf-8",
 			Extension:   "csv",
 		}, nil
+	case FormatDOCX:
+		body, err := SerializeDOCX(rows)
+		if err != nil {
+			return Result{}, err
+		}
+		return Result{
+			Body:        body,
+			ContentType: docxContentType,
+			Extension:   "docx",
+		}, nil
 	case FormatTMX:
 		return Result{
 			Body:        SerializeTMX(rows),
@@ -64,6 +74,8 @@ func Parse(format Format, body []byte) ([]Row, error) {
 	switch format {
 	case FormatCSV:
 		rows, err = ParseCSV(body)
+	case FormatDOCX:
+		rows, err = ParseDOCX(body)
 	case FormatTMX:
 		rows, err = ParseTMX(body)
 	case FormatXLF, FormatXLIFF:

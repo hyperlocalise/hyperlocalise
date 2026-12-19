@@ -33,6 +33,7 @@ describe("inferCatBilingualFormat", () => {
   it("maps export extensions", () => {
     expect(inferCatBilingualFormat("queue-fr.xliff")).toBe("xliff");
     expect(inferCatBilingualFormat("queue-fr.XLF")).toBe("xlf");
+    expect(inferCatBilingualFormat("queue-fr.DOCX")).toBe("docx");
     expect(inferCatBilingualFormat("notes.txt")).toBeNull();
   });
 });

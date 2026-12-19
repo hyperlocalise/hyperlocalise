@@ -62,7 +62,7 @@ func (s apiServer) projectBilingualFile(w http.ResponseWriter, r *http.Request) 
 	branch, branchOK := parseBilingualBranch(values.Get("branch"))
 	if locale == "" || len(locale) > maxLocaleLength || formatErr != nil || !member(includeHidden, "", "true", "false") ||
 		!validOptionalText(filePath, maxFilePathLength) || !branchOK {
-		writeError(w, http.StatusBadRequest, "invalid_query", "locale is required; format must be csv, tmx, xlf, xliff, or xlsx")
+		writeError(w, http.StatusBadRequest, "invalid_query", "locale is required; format must be csv, docx, tmx, xlf, xliff, or xlsx")
 		return
 	}
 	rows, err := s.store.exportBilingualRows(r.Context(), p, projectID, bilingualExportQuery{
@@ -247,7 +247,7 @@ func readBilingualForm(w http.ResponseWriter, r *http.Request) (bilingualForm, b
 		form.format, err = editor_export.FormatFromFilename(filename)
 	}
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "unsupported_bilingual_format", "Upload a CSV, TMX, XLF, XLIFF, or XLSX file, or set format")
+		writeError(w, http.StatusBadRequest, "unsupported_bilingual_format", "Upload a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file, or set format")
 		return bilingualForm{}, false
 	}
 	return form, true
