@@ -20,7 +20,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import {
   ContentEditorSegmentEditsProvider,
@@ -34,8 +33,8 @@ const segment = {
 };
 
 const edited: CatSegmentEditResponse = {
-  segments: [{ externalStringId: "new-1", key: "p#srx.0", sourceText: "One two " }],
-  removedExternalStringIds: ["key-1"],
+  segments: [{ externalStringId: "key-1", key: "p#srx.0", sourceText: "One two " }],
+  removedExternalStringIds: [],
 };
 
 function Requester({
@@ -94,37 +93,21 @@ describe("ContentEditorSegmentEditsProvider", () => {
       kind: "split",
       externalStringId: "key-1",
       offset: "One two ".length,
-      confirmDiscard: false,
     });
-    await waitFor(() => expect(onEdited).toHaveBeenCalledWith("new-1"));
+    await waitFor(() => expect(onEdited).toHaveBeenCalledWith("key-1"));
   });
 
-  it("asks before discarding work, then joins again with consent", async () => {
-    const user = userEvent.setup();
-    const onEdit = vi.fn(async (input: ContentEditorSegmentEditInput) => {
-      if (!input.confirmDiscard) {
-        throw new Error("Discards work", {
-          cause: new GoSvcClientError({
-            code: "segment_edit_discards_work",
-            message: "Discards work",
-            status: 409,
-            details: { translatedLocales: ["fr-FR", "de-DE"], commentCount: 0 },
-          }),
-        });
-      }
-      return edited;
-    });
+  it("joins with the next segment immediately and keeps focus on the surviving ID", async () => {
+    const onEdit = vi.fn(async () => ({
+      segments: [{ externalStringId: "key-1", key: "p#1#join.p#2", sourceText: "One two three" }],
+      removedExternalStringIds: ["key-2"],
+    }));
     const { onEdited } = renderProvider("join", onEdit);
 
-    expect(await screen.findByText("Discard existing work?")).toBeInTheDocument();
-    expect(screen.getByText("Languages: fr-FR, de-DE")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Discard and continue" }));
-
-    await waitFor(() => expect(onEdited).toHaveBeenCalledWith("new-1"));
-    expect(onEdit).toHaveBeenLastCalledWith({
+    await waitFor(() => expect(onEdited).toHaveBeenCalledWith("key-1"));
+    expect(onEdit).toHaveBeenCalledWith({
       kind: "join",
       externalStringId: "key-1",
-      confirmDiscard: true,
     });
   });
 });

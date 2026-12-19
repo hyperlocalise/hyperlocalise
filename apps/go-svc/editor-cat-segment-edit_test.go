@@ -155,28 +155,194 @@ func TestEditorCatJoinParagraphsThenSplitAtTheJoinPoint(t *testing.T) {
 	_ = ids
 }
 
-func TestEditorCatSegmentEditAsksBeforeDiscardingWork(t *testing.T) {
+func TestEditorCatJoinPreservesIDsTranslationsCommentsAndHistory(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "admin")
 	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "The quick brown fox", "jumps over the lazy dog.")
+	// fr: only next is translated (approved -> needs_review + source_outdated)
 	mustEditorCatTranslation(t, scope, ids[1], "fr", "saute par-dessus le chien.", "approved")
+	// de: only current is translated (draft -> stays draft + source_outdated)
 	mustEditorCatTranslation(t, scope, ids[0], "de", "Der schnelle braune Fuchs", "draft")
-	mustEditorCatComment(t, scope, ids[0], "fr", "comment", "open", "Check the fox")
+	// es: both translated and approved -> stays approved, not outdated
+	mustEditorCatTranslation(t, scope, ids[0], "es", "El zorro marrón", "approved")
+	mustEditorCatTranslation(t, scope, ids[1], "es", "salta sobre el perro.", "approved")
+	// it: both translated with mixed statuses (approved + draft -> draft)
+	mustEditorCatTranslation(t, scope, ids[0], "it", "La volpe marrone", "approved")
+	mustEditorCatTranslation(t, scope, ids[1], "it", "salta sul cane.", "draft")
+
+	mustEditorCatComment(t, scope, ids[0], "fr", "comment", "open", "Comment on first")
+	mustEditorCatComment(t, scope, ids[1], "fr", "comment", "open", "Comment on second")
 
 	status, body := postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
-	require.Equal(t, http.StatusConflict, status, body)
-	require.Equal(t, "segment_edit_discards_work", body["error"])
-	require.Equal(t, map[string]any{"translatedLocales": []any{"de", "fr"}, "commentCount": float64(1)}, body["details"])
-	require.Len(t, segmentEditKeys(t, scope, fileID), 2, "nothing changes until the caller confirms")
-
-	status, body = postSegmentEdit(api, scope, "join-next", ids[0], nil, true)
 	require.Equal(t, http.StatusOK, status, body)
-	var translations int
+	require.Equal(t, []any{ids[1]}, body["removedExternalStringIds"])
+	segments := body["segments"].([]any)
+	require.Len(t, segments, 1)
+	require.Equal(t, ids[0], segments[0].(map[string]any)["externalStringId"], "leading segment keeps its ID")
+	require.Len(t, segmentEditKeys(t, scope, fileID), 1)
+
+	type trState struct {
+		text           string
+		status         string
+		sourceOutdated bool
+		revCount       int
+	}
+	loadTr := func(keyID, locale string) trState {
+		var s trState
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select t.text, t.status::text, t.source_outdated,
+                (select count(*)::int from project_translation_revisions r where r.translation_id=t.id)
+            from project_translations t
+            where t.translation_key_id=$1 and t.target_locale=$2`, keyID, locale).Scan(&s.text, &s.status, &s.sourceOutdated, &s.revCount))
+		return s
+	}
+
+	m1 := segmentedit.JoinMarker(1)
+	fr := loadTr(ids[0], "fr")
+	require.Equal(t, m1+"saute par-dessus le chien.", fr.text)
+	require.Equal(t, "needs_review", fr.status)
+	require.True(t, fr.sourceOutdated)
+	require.Equal(t, 2, fr.revCount, "baseline + join revision")
+
+	de := loadTr(ids[0], "de")
+	require.Equal(t, "Der schnelle braune Fuchs"+m1, de.text)
+	require.Equal(t, "draft", de.status)
+	require.True(t, de.sourceOutdated)
+	require.Equal(t, 2, de.revCount)
+
+	es := loadTr(ids[0], "es")
+	require.Equal(t, "El zorro marrón"+m1+"salta sobre el perro.", es.text)
+	require.Equal(t, "approved", es.status)
+	require.False(t, es.sourceOutdated)
+	require.Equal(t, 3, es.revCount, "left baseline + right baseline + join revision")
+
+	it := loadTr(ids[0], "it")
+	require.Equal(t, "La volpe marrone"+m1+"salta sul cane.", it.text)
+	require.Equal(t, "draft", it.status)
+	require.False(t, it.sourceOutdated)
+	require.Equal(t, 3, it.revCount)
+
+	var comments []string
+	rows, err := scope.Pool.Query(t.Context(), `
+        select text from project_translation_comments
+        where translation_key_id=$1 order by text`, ids[0])
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var bodyText string
+		require.NoError(t, rows.Scan(&bodyText))
+		comments = append(comments, bodyText)
+	}
+	require.Equal(t, []string{"Comment on first", "Comment on second"}, comments)
+}
+
+func TestEditorCatSplitPreservesIDsTranslationsCommentsAndHistory(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	_, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "First sentence. Second sentence.")
+	mustEditorCatTranslation(t, scope, ids[0], "fr", "Première phrase. Deuxième phrase.", "approved")
+	mustEditorCatTranslation(t, scope, ids[0], "de", "Erster Satz. Zweiter Satz.", "draft")
+	mustEditorCatComment(t, scope, ids[0], "fr", "comment", "open", "Keep this comment")
+
+	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("First sentence. ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Empty(t, body["removedExternalStringIds"])
+	segments := body["segments"].([]any)
+	require.Len(t, segments, 2)
+	firstID := segments[0].(map[string]any)["externalStringId"].(string)
+	secondID := segments[1].(map[string]any)["externalStringId"].(string)
+	require.Equal(t, ids[0], firstID, "first split part keeps original ID")
+	require.NotEqual(t, ids[0], secondID)
+
+	var frText, frStatus string
+	var frOutdated bool
+	var frRevs int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
-        select count(*) from project_translations t
-        join project_translation_keys k on k.id=t.translation_key_id
-        where k.repository_source_file_id=$1`, fileID).Scan(&translations))
-	require.Zero(t, translations)
-	require.Equal(t, []any{ids[0], ids[1]}, body["removedExternalStringIds"])
+        select t.text, t.status::text, t.source_outdated,
+            (select count(*)::int from project_translation_revisions r where r.translation_id=t.id)
+        from project_translations t where t.translation_key_id=$1 and t.target_locale='fr'`, firstID).Scan(&frText, &frStatus, &frOutdated, &frRevs))
+	require.Equal(t, "Première phrase. Deuxième phrase.", frText)
+	require.Equal(t, "needs_review", frStatus)
+	require.True(t, frOutdated)
+	require.Equal(t, 2, frRevs, "approved baseline + split downgrade revision")
+
+	var deText, deStatus string
+	var deOutdated bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select text, status::text, source_outdated
+        from project_translations where translation_key_id=$1 and target_locale='de'`, firstID).Scan(&deText, &deStatus, &deOutdated))
+	require.Equal(t, "Erster Satz. Zweiter Satz.", deText)
+	require.Equal(t, "draft", deStatus)
+	require.True(t, deOutdated)
+
+	var secondTrCount int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*)::int from project_translations where translation_key_id=$1`, secondID).Scan(&secondTrCount))
+	require.Zero(t, secondTrCount)
+
+	var commentCount int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*)::int from project_translation_comments where translation_key_id=$1`, firstID).Scan(&commentCount))
+	require.Equal(t, 1, commentCount)
+
+	// Joining the SRX spans back concatenates translations without join markers and keeps ID.
+	mustEditorCatTranslation(t, scope, secondID, "de", " Zweiter Teil.", "draft")
+	mustEditorCatComment(t, scope, secondID, "de", "comment", "open", "Second part comment")
+	status, body = postSegmentEdit(api, scope, "join-next", firstID, nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []any{secondID}, body["removedExternalStringIds"])
+	require.Equal(t, firstID, body["segments"].([]any)[0].(map[string]any)["externalStringId"])
+
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select text from project_translations where translation_key_id=$1 and target_locale='de'`, firstID).Scan(&deText))
+	require.Equal(t, "Erster Satz. Zweiter Satz. Zweiter Teil.", deText)
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*)::int from project_translation_comments where translation_key_id=$1`, firstID).Scan(&commentCount))
+	require.Equal(t, 2, commentCount)
+}
+
+func TestEditorCatUnjoinSplitsTranslationsAtJoinMarkerAndShiftsMarkers(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	_, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "One", "Two", "Three")
+	mustEditorCatTranslation(t, scope, ids[0], "fr", "Un", "approved")
+	mustEditorCatTranslation(t, scope, ids[1], "fr", "Deux", "approved")
+	mustEditorCatTranslation(t, scope, ids[2], "fr", "Trois", "approved")
+
+	// Join 1+2, then join (1+2)+3.
+	status, body := postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+	status, body = postSegmentEdit(api, scope, "join-next", ids[0], nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+
+	// Also add a German translation missing the join markers to test fallback.
+	mustEditorCatTranslation(t, scope, ids[0], "de", "Eins Zwei Drei", "approved")
+
+	// Split right after the first marker: "One" on left, "Two¶Three" on right (with marker re-indexed to 1).
+	joinedSource := segmentedit.JoinText([]string{"One", "Two", "Three"})
+	afterFirst := segmentedit.JoinMarkerSpans(joinedSource)[0][1]
+	status, body = postSegmentEdit(api, scope, "split", ids[0], intPtr(afterFirst), false)
+	require.Equal(t, http.StatusOK, status, body)
+	segments := body["segments"].([]any)
+	require.Len(t, segments, 2)
+	leftID := segments[0].(map[string]any)["externalStringId"].(string)
+	rightID := segments[1].(map[string]any)["externalStringId"].(string)
+	require.Equal(t, ids[0], leftID)
+
+	var frLeft, frRight, frRightStatus string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text from project_translations where translation_key_id=$1 and target_locale='fr'`, leftID).Scan(&frLeft))
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, rightID).Scan(&frRight, &frRightStatus))
+	require.Equal(t, "Un", frLeft)
+	require.Equal(t, "Deux"+segmentedit.JoinMarker(1)+"Trois", frRight)
+	require.Equal(t, "approved", frRightStatus)
+
+	// Fallback locale (missing markers): kept full translation on left, marked outdated, right empty.
+	var deLeft, deStatus string
+	var deOutdated bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text, source_outdated from project_translations where translation_key_id=$1 and target_locale='de'`, leftID).Scan(&deLeft, &deStatus, &deOutdated))
+	require.Equal(t, "Eins Zwei Drei", deLeft)
+	require.Equal(t, "needs_review", deStatus)
+	require.True(t, deOutdated)
+	var deRightCount int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*)::int from project_translations where translation_key_id=$1 and target_locale='de'`, rightID).Scan(&deRightCount))
+	require.Zero(t, deRightCount)
 }
 
 func TestEditorCatSegmentEditRefusals(t *testing.T) {

@@ -155,6 +155,33 @@ func HasJoinMarker(text string) bool {
 	return strings.Contains(text, joinMarkerPrefix)
 }
 
+// ShiftJoinMarkers adds delta to every join marker's number in text (e.g. when appending an
+// already-joined segment after another). Markers that would become non-positive are left alone.
+func ShiftJoinMarkers(text string, delta int) string {
+	if delta == 0 || !HasJoinMarker(text) {
+		return text
+	}
+	matches := joinMarkerPattern.FindAllStringSubmatchIndex(text, -1)
+	if len(matches) == 0 {
+		return text
+	}
+	var b strings.Builder
+	b.Grow(len(text))
+	cursor := 0
+	for _, match := range matches {
+		b.WriteString(text[cursor:match[0]])
+		n, err := strconv.Atoi(text[match[2]:match[3]])
+		if err != nil || n+delta < 1 {
+			b.WriteString(text[match[0]:match[1]])
+		} else {
+			b.WriteString(JoinMarker(n + delta))
+		}
+		cursor = match[1]
+	}
+	b.WriteString(text[cursor:])
+	return b.String()
+}
+
 // ExpandJoinedValues replaces the value of each joined segment by one value per parser key
 // it joins. A value that lost or reordered its join markers is dropped, so its paragraphs
 // keep their source text rather than receive misplaced text. Other values pass through; a
