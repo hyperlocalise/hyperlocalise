@@ -70,6 +70,29 @@ describe("resolveHtmlPreviewTexts", () => {
     expect(source.get("cta-1")).toBe("Buy now");
     expect(source.get("hint")).toBe("Free returns");
   });
+
+  it("keeps the captured text of a string whose translation is not loaded yet", () => {
+    const notLoaded = (key: string) =>
+      key === "footer.legal" ? { sourceText: "Terms apply", targetText: null } : undefined;
+    const target = resolveHtmlPreviewTexts({
+      nodes,
+      activeNodeIds: new Set(["cta-1"]),
+      active: { sourceText: "Buy now", targetText: "Acheter" },
+      mode: "target",
+      lookup: notLoaded,
+    });
+    expect(target.has("footer")).toBe(false);
+
+    // The source is known, so the comparison still shows it.
+    const source = resolveHtmlPreviewTexts({
+      nodes,
+      activeNodeIds: new Set(["cta-1"]),
+      active: { sourceText: "Buy now", targetText: "Acheter" },
+      mode: "source",
+      lookup: notLoaded,
+    });
+    expect(source.get("footer")).toBe("Terms apply");
+  });
 });
 
 function pageWith(body: string) {

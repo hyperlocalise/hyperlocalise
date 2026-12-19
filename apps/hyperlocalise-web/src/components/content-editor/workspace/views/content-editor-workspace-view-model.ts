@@ -435,11 +435,14 @@ export function selectPreviewStringLookup(
       (candidate) => !sourcePath || candidate.sourcePath === sourcePath,
     );
     if (candidates.length !== 1) return undefined;
-    const segment = store.getSegmentView(candidates[0]!.id);
-    if (!segment) return undefined;
+    const id = candidates[0]!.id;
+    const meta = store.queue.segmentMeta.get(id);
+    if (!meta) return undefined;
+    // A queued string whose target has not been fetched has no text yet, not an empty one.
+    const target = ownLocale ? store.targetState(id) : undefined;
     const text: HtmlPreviewStringText = {
-      sourceText: segment.sourceText,
-      targetText: ownLocale ? segment.targetText : "",
+      sourceText: meta.sourceText,
+      targetText: ownLocale ? (target?.targetText ?? null) : "",
     };
     return text;
   };

@@ -12,7 +12,8 @@
  */
 import JSZip from "jszip";
 
-import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 import {
   parsePreviewBundleManifest,
   PREVIEW_BUNDLE_MAX_BYTES,
@@ -153,12 +154,8 @@ export async function readHtmlPreviewBundle(
 
   const manifestFile = files.get("manifest.json");
   if (!manifestFile || !files.has("index.html")) return err({ code: "not_a_bundle" });
-  let raw: unknown;
-  try {
-    raw = JSON.parse(new TextDecoder().decode(manifestFile.bytes));
-  } catch {
-    return err({ code: "manifest_invalid" });
-  }
-  const manifest = parsePreviewBundleManifest(raw);
+  const raw = safeJsonParse(new TextDecoder().decode(manifestFile.bytes));
+  if (isErr(raw)) return err({ code: "manifest_invalid" });
+  const manifest = parsePreviewBundleManifest(raw.value);
   return manifest ? ok({ manifest, files }) : err({ code: "manifest_invalid" });
 }

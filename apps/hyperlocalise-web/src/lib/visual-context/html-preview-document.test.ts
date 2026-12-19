@@ -190,6 +190,25 @@ describe("buildHtmlPreviewDocument", () => {
     expect(page.html).not.toContain("<!--");
   });
 
+  it("keeps a stylesheet's media query so print and width rules stay conditional", () => {
+    const { urls } = recordingUrls();
+    const page = buildHtmlPreviewDocument(
+      bundleFromFiles({
+        "manifest.json": JSON.stringify(manifest),
+        "index.html": `<!DOCTYPE html><html><head>
+<link rel="stylesheet" href="print.css" media="print" onload="x()">
+<link rel="stylesheet" href="screen.css">
+</head><body><p data-hl-node="n1">Hello</p></body></html>`,
+        "print.css": "p{display:none}",
+        "screen.css": "p{color:red}",
+      }),
+      { urls },
+    );
+    const links = Array.from(parse(page.html).querySelectorAll("link"));
+    expect(links.map((link) => link.getAttribute("media"))).toEqual(["print", null]);
+    expect(links[0]?.hasAttribute("onload")).toBe(false);
+  });
+
   it("frames the page without scripts and lets it load nothing but object URLs", () => {
     expect(HTML_PREVIEW_IFRAME_SANDBOX).toBe("allow-same-origin");
     const directives = Object.fromEntries(

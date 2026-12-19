@@ -17,8 +17,11 @@ import type { PreviewBundleManifest } from "@/lib/visual-context/preview-bundle-
 /** What the preview shows in each mapped node: the translation, or the source to compare. */
 export type HtmlPreviewTextMode = "target" | "source";
 
-/** A string's text as the editor has it: the target is the unsaved draft when there is one. */
-export type HtmlPreviewStringText = { sourceText: string; targetText: string };
+/**
+ * A string's text as the editor has it: the target is the unsaved draft when there is one,
+ * and `null` while the editor has not loaded it yet.
+ */
+export type HtmlPreviewStringText = { sourceText: string; targetText: string | null };
 
 /** Finds the text of a string the bundle shows, by key and, when the node names it, file. */
 export type HtmlPreviewStringLookup = (
@@ -26,8 +29,10 @@ export type HtmlPreviewStringLookup = (
   sourcePath?: string,
 ) => HtmlPreviewStringText | undefined;
 
-function textFor(text: HtmlPreviewStringText, mode: HtmlPreviewTextMode) {
+function textFor(text: HtmlPreviewStringText, mode: HtmlPreviewTextMode): string | null {
   if (mode === "source") return text.sourceText;
+  // Not loaded yet: the captured text is a better guess than the source.
+  if (text.targetText === null) return null;
   // A string with no translation yet shows its source, as the product would.
   return text.targetText.trim() ? text.targetText : text.sourceText;
 }
@@ -35,7 +40,8 @@ function textFor(text: HtmlPreviewStringText, mode: HtmlPreviewTextMode) {
 /**
  * The text of each node, by node ID. Nodes of the string being edited show its draft; other
  * nodes show their string's translation when the editor has it loaded. A node missing from
- * the result keeps the text it was captured with.
+ * the result, including one whose translation is not loaded yet, keeps the text it was
+ * captured with.
  */
 export function resolveHtmlPreviewTexts(input: {
   nodes: PreviewBundleManifest["nodes"];
@@ -47,11 +53,12 @@ export function resolveHtmlPreviewTexts(input: {
   const texts = new Map<string, string>();
   for (const node of input.nodes) {
     if (input.activeNodeIds.has(node.id)) {
-      texts.set(node.id, textFor(input.active, input.mode));
+      texts.set(node.id, textFor(input.active, input.mode) ?? input.active.sourceText);
       continue;
     }
-    const text = input.lookup?.(node.key, node.sourcePath);
-    if (text) texts.set(node.id, textFor(text, input.mode));
+    const lookedUp = input.lookup?.(node.key, node.sourcePath);
+    const text = lookedUp ? textFor(lookedUp, input.mode) : null;
+    if (text !== null) texts.set(node.id, text);
   }
   return texts;
 }

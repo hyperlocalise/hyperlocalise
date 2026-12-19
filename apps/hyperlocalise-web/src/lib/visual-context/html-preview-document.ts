@@ -396,12 +396,15 @@ function sanitizeTree(doc: Document, urls: SanitizeUrls) {
         element.remove();
         continue;
       }
+      // Kept so print and width-specific stylesheets stay conditional.
+      const media = element.getAttribute("media");
       // A snapshot: `attributes` is live, and removing from it while iterating skips entries.
       for (const attribute of Array.from(element.attributes)) {
         element.removeAttribute(attribute.name);
       }
       element.setAttribute("rel", "stylesheet");
       element.setAttribute("href", url);
+      if (media !== null) element.setAttribute("media", media);
       continue;
     }
     if (name === "style") {
