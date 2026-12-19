@@ -61,15 +61,15 @@ func resolveOrganizationActorAllowingVendorIf(
 	if strings.HasPrefix(claims.UserID, "invited_user_") {
 		return actor, false, publicauth.AccessDenied()
 	}
-	var membershipID, workosOrg string
+	var membershipID, workosOrg, localRole string
 	var vendor bool
-	err := db.QueryRow(ctx, `select u.id, o.id, m.workos_membership_id, o.workos_organization_id,
+	err := db.QueryRow(ctx, `select u.id, o.id, m.workos_membership_id, o.workos_organization_id, m.role::text,
             `+publicauth.VendorTeamMemberSQL+`
         from users u join organization_memberships m on m.user_id=u.id join organizations o on o.id=m.organization_id
         where u.workos_user_id=$1 and o.slug=$2 and o.lifecycle_status='active'
         and m.workos_membership_id is not null and m.workos_membership_id not in ('', 'replacing')
         and m.workos_membership_id not like 'replacing:%'`,
-		claims.UserID, slug).Scan(&actor.userID, &actor.organizationID, &membershipID, &workosOrg, &vendor)
+		claims.UserID, slug).Scan(&actor.userID, &actor.organizationID, &membershipID, &workosOrg, &localRole, &vendor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return actor, false, publicauth.AccessDenied()
 	}
@@ -81,7 +81,7 @@ func resolveOrganizationActorAllowingVendorIf(
 	if vendor && !allowVendor {
 		return actor, false, publicauth.AccessDenied()
 	}
-	actor.role, err = publicauth.VerifyLiveMembership(ctx, lookup, membershipID, claims.UserID, workosOrg)
+	actor.role, err = publicauth.VerifyLiveMembershipWithRole(ctx, lookup, membershipID, claims.UserID, workosOrg, localRole)
 	return actor, vendor, err
 }
 

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -101,6 +102,9 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
 		member.localUserID, actor.organizationID); err != nil {
 		return false, err
 	}
+	if err := releaseRemovedMemberTasks(ctx, tx, actor.userID, actor.organizationID, member.localUserID); err != nil {
+		return false, err
+	}
 	if _, err := tx.Exec(ctx, `
         delete from mcp_sessions
         where user_id=$1 and organization_id=$2`,
@@ -168,4 +172,22 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
 		})
 	}
 	return true, nil
+}
+
+// releaseRemovedMemberTasks takes the open tasks a removed person owns off them, so nobody who can
+// no longer sign in holds work. A task given to a vendor team or another audience goes back to it
+// (the web app's job change pump gives an `auto` task out again and tells a `claim` task's audience
+// it is available); any other task is left with no owner for a manager to hand out. Done, failed
+// and cancelled tasks keep their owner for the record. Keep in step with releaseRemovedMemberTasks
+// in the web app (src/api/auth/workos-sync.ts), which the WorkOS webhook runs.
+func releaseRemovedMemberTasks(ctx context.Context, tx pgx.Tx, actorUserID, organizationID, userID string) error {
+	_, err := updateJobsTracked(ctx, tx, actorUserID,
+		`owner_user_id = null, assignee_type = null, updated_at = now()`,
+		`j.organization_id = $1 and j.owner_user_id = $2::uuid
+            and j.status in ('queued', 'running', 'waiting_for_review')`,
+		organizationID, userID)
+	if err != nil {
+		return fmt.Errorf("release removed member tasks: %w", err)
+	}
+	return nil
 }

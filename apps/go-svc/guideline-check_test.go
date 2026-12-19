@@ -208,7 +208,9 @@ func TestGuidelineCheckValidationAndLimits(t *testing.T) {
 	require.Empty(t, meter.checks)
 	require.Empty(t, meter.tracks)
 
+	env.scope.SetRole(t, "admin")
 	seedReadyGuideline(t, env.asRole("admin"), env.scope.OrgPath("/guidelines/documents"), "Address readers formally with vous.")
+	env.scope.SetRole(t, "member")
 	limited := env.json(http.MethodPost, path, valid)
 	require.Equal(t, http.StatusPaymentRequired, limited.Code, limited.Body.String())
 	require.Contains(t, limited.Body.String(), "guideline_check_limit_reached")

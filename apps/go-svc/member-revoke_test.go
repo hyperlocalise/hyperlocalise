@@ -27,6 +27,7 @@ func revokeUnitDeleteSteps() []dbStep {
 		{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")},
 		{op: opExec},
 		{op: opExec},
+		{op: opQuery},
 		{op: opExec},
 		{op: opExec},
 		{op: opExec},
@@ -184,4 +185,47 @@ func TestRevokeMemberDropsPersonalProjectGrants(t *testing.T) {
         select count(*)::int from project_access_grants where organization_id=$1 and user_id=$2`,
 		scope.OrganizationID, userID).Scan(&grants))
 	require.Equal(t, 0, grants)
+}
+
+func TestRevokeMemberReleasesOpenTasks(t *testing.T) {
+	api, scope, _ := memberTestAPI(t, "admin")
+	userID, workosUserID, _ := mustActiveMember(t, scope, uniqueTestEmail("freelancer"), "translator")
+	for id, status := range map[string]string{
+		"job_open_" + scope.Slug:    "queued",
+		"job_review_" + scope.Slug:  "waiting_for_review",
+		"job_done_" + scope.Slug:    "succeeded",
+		"job_dropped_" + scope.Slug: "cancelled",
+	} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into jobs (id, organization_id, kind, status, input_payload, owner_user_id, assignee_type)
+            values ($1, $2, 'sync', $3::job_status, '{}'::jsonb, $4, 'user')`,
+			id, scope.OrganizationID, status, userID)
+		require.NoError(t, err)
+	}
+
+	rec := memberRequest(api, scope, http.MethodDelete, scope.OrgPath("/members/"+workosUserID), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+	owners := map[string]*string{}
+	rows, err := scope.Pool.Query(t.Context(), `
+        select id, owner_user_id::text from jobs where organization_id=$1`, scope.OrganizationID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var id string
+		var owner *string
+		require.NoError(t, rows.Scan(&id, &owner))
+		owners[id] = owner
+	}
+	require.NoError(t, rows.Err())
+	require.Nil(t, owners["job_open_"+scope.Slug])
+	require.Nil(t, owners["job_review_"+scope.Slug])
+	require.NotNil(t, owners["job_done_"+scope.Slug])
+	require.NotNil(t, owners["job_dropped_"+scope.Slug])
+
+	// The release is recorded, so the job change pump gives the tasks out again.
+	var changes int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*)::int from job_change_events
+        where organization_id=$1 and type='job.assignee_changed'`, scope.OrganizationID).Scan(&changes))
+	require.Equal(t, 2, changes)
 }
