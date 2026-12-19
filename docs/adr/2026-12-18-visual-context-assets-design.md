@@ -28,5 +28,5 @@ A screenshot is one image with at most one marker per string (`project_visual_co
 ## Not in this change
 
 - Bundle validation and sanitising run at finalize since HL-1364. See [portable HTML preview bundles](2026-12-18-portable-html-preview-bundles-design.md).
-- Merging a branch leaves its captures on the merged branch. Moving them to the target, and resolving identity clashes there, comes with the Screenshots library work (HL-1366).
-- The Screenshots library and Iris do not list captures yet.
+- Merging a branch leaves its captures on the merged branch. Moving them to the target, and resolving identity clashes there, is not done yet.
+- The Screenshots library lists captures since HL-1366. See [captures in the Screenshots library](2026-12-19-visual-context-library-captures-design.md). Iris does not list them yet.

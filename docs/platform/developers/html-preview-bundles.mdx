@@ -115,7 +115,7 @@ Uploading uses the visual context routes of the content editor API.
 
 Finalize validates the bundle. It also checks that the manifest's screen ID, variant, locale and viewport match the registered capture.
 
-If the bundle is invalid, finalize answers `422` with `visual_context_bundle_invalid` and lists each problem. The upload is deleted, and the screen keeps showing its previous preview. Fix the problems and upload again.
+If the bundle is invalid, finalize answers `422` with `visual_context_bundle_invalid` and lists each problem. The upload is deleted, and the screen keeps showing its previous preview. The Screenshots page shows the problems on the capture until a fixed bundle is uploaded.
 
 ```json
 {
@@ -134,6 +134,27 @@ If the bundle is invalid, finalize answers `422` with `visual_context_bundle_inv
 ```
 
 Branch on `code`. Messages can change.
+
+## Manage previews on the Screenshots page
+
+The project's **Screenshots** page lists HTML previews above the screenshots, for the selected branch. A branch lists its own previews first, then the main branch's previews it does not capture itself.
+
+Each Storybook story is one card. Pick a viewport, variant or locale to see that capture's source, capture date, mapped string count and fallback screenshot. The fallback screenshot is the one the revision names, or else the `screenshot` in the bundle.
+
+People who can edit the project can:
+
+- **Upload** one or more `.hlpreview.zip` files, such as the CLI's output. You don't need a website. A bundle updates the listed capture with the same screen, locale, viewport and variant. Otherwise it is added as a manual upload. Re-uploading one viewport leaves the other viewports and variants as they were, and uploading the same file again adds nothing.
+- **Replace** a capture with a new bundle of the same screen, locale, viewport and variant.
+- **Delete** a capture with every revision.
+- **Bind strings.** A node whose key is in several files, or on no string of the branch, is listed under **Strings**. Pick the string it shows. The next upload keeps the choice while the node shows the same key.
+
+A refused upload is listed on its card with its problems. Reviewers keep seeing the last revision that worked.
+
+The page uses these routes:
+
+- `GET …/captures?branch=&q=&source=` lists the captures with their latest ready revision and any newer refused upload.
+- `GET …/captures/revisions/{revisionId}/bindings` lists every node of an HTML revision: `bound`, `unbound` (one string has the key), `ambiguous` or `not_found`, with the strings it can be bound to.
+- `PUT …/captures/revisions/{revisionId}/bindings` with `{"nodeId": "…", "translationKeyId": "…"}` binds a node. `null` removes its binding. The string must be on the capture's branch.
 
 ## Skip unchanged screens
 

@@ -113,6 +113,25 @@ type visualContextTestCapture struct {
 	bundle []byte
 	// extraHTML goes into the page body of the built bundle.
 	extraHTML string
+	// screenshot is put in the built bundle as its fallback screenshot.png.
+	screenshot []byte
+	// source and sourceInstance default to a Storybook capture.
+	source, sourceInstance string
+}
+
+func (c visualContextTestCapture) sourceFields() (string, string, string) {
+	source, instance := c.source, c.sourceInstance
+	if source == "" {
+		source = "storybook"
+	}
+	if instance == "" {
+		instance = "https://storybook.example.test"
+	}
+	bundleType := source
+	if source == "upload" {
+		bundleType = "html"
+	}
+	return source, instance, bundleType
 }
 
 // bundleBytes is the capture's .hlpreview.zip: a page that shows content, with one
@@ -151,20 +170,27 @@ func (c visualContextTestCapture) bundleBytes(t *testing.T) []byte {
 	}
 	page.WriteString(c.extraHTML)
 	page.WriteString(`</main></body></html>`)
-	manifest, err := json.Marshal(map[string]any{
+	_, _, bundleType := c.sourceFields()
+	fields := map[string]any{
 		"format": "hlpreview", "version": 1,
-		"source":    map[string]string{"type": "storybook", "screenId": c.screenID, "title": c.title, "variant": variant},
+		"source":    map[string]string{"type": bundleType, "screenId": c.screenID, "title": c.title, "variant": variant},
 		"locale":    "en",
 		"direction": "ltr",
 		"viewport":  map[string]int{"width": width, "height": 800},
 		"nodes":     nodes,
-	})
+	}
+	files := map[string]string{
+		"index.html": page.String(),
+		"styles.css": "main { font-family: sans-serif; }",
+	}
+	if c.screenshot != nil {
+		fields["screenshot"] = "screenshot.png"
+		files["screenshot.png"] = string(c.screenshot)
+	}
+	manifest, err := json.Marshal(fields)
 	require.NoError(t, err)
-	return visualContextTestZip(t, map[string]string{
-		"manifest.json": string(manifest),
-		"index.html":    page.String(),
-		"styles.css":    "main { font-family: sans-serif; }",
-	})
+	files["manifest.json"] = string(manifest)
+	return visualContextTestZip(t, files)
 }
 
 // visualContextTestZip writes the files in path order with a fixed timestamp.
@@ -205,12 +231,13 @@ func (c visualContextTestCapture) body(t *testing.T) string {
 	if c.fallbackScreenshotID != "" {
 		fallback = fmt.Sprintf("%q", c.fallbackScreenshotID)
 	}
+	source, instance, _ := c.sourceFields()
 	return fmt.Sprintf(`{
-        "source":"storybook","sourceInstance":"https://storybook.example.test",
+        "source":%q,"sourceInstance":%q,
         "screenId":%q,"locale":"en","viewport":{"width":%d,"height":800},"variant":%q,"title":%q,
         "asset":{"mediaType":"html","contentType":"application/zip","contentSha256":%q,"byteSize":%d},
         "fallbackScreenshotId":%s,"occurrences":[%s]
-    }`, c.screenID, width, variant, title, visualContextTestSHA(string(bundle)), len(bundle), fallback, c.occurrences)
+    }`, source, instance, c.screenID, width, variant, title, visualContextTestSHA(string(bundle)), len(bundle), fallback, c.occurrences)
 }
 
 func registerVisualContextTestRevision(t *testing.T, api *editorCatAPI, scope *testenv.Scope, capture visualContextTestCapture) (int, visualContextTestRevision) {

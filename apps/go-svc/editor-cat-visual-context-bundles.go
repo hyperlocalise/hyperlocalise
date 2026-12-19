@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
@@ -24,6 +25,7 @@ import (
 const (
 	visualContextBundleMaxDigestChecks = 500
 	visualContextPreviewObjectName     = "preview.zip"
+	visualContextThumbnailObjectName   = "thumbnail"
 
 	// Problem codes for a bundle that is valid on its own but does not fit its revision.
 	visualContextBundleCaptureMismatch = "capture_mismatch"
@@ -43,10 +45,15 @@ func visualContextBundleLimits() previewbundle.Limits {
 
 // visualContextPreviewKey stores the sanitized bundle next to the upload.
 func visualContextPreviewKey(objectKey string) string {
+	return visualContextSiblingKey(objectKey, visualContextPreviewObjectName)
+}
+
+// visualContextSiblingKey names an object in the same folder as the upload.
+func visualContextSiblingKey(objectKey, name string) string {
 	if i := strings.LastIndexByte(objectKey, '/'); i >= 0 {
-		return objectKey[:i+1] + visualContextPreviewObjectName
+		return objectKey[:i+1] + name
 	}
-	return objectKey + "." + visualContextPreviewObjectName
+	return objectKey + "." + name
 }
 
 // visualContextBundleRevision is what finalize needs to check a bundle against the
@@ -79,8 +86,7 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 	result, err := previewbundle.Validate(raw, visualContextBundleLimits())
 	var invalid *previewbundle.ValidationError
 	if errors.As(err, &invalid) {
-		api.deleteVisualContextObject(r, revision.location, revision.key)
-		return visualContextBundleInvalid(invalid.Problems), http.StatusUnprocessableEntity, nil
+		return api.refuseVisualContextBundle(r, revision, invalid.Problems)
 	}
 	if err != nil {
 		return nil, 0, err
@@ -90,8 +96,7 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 		return nil, 0, err
 	}
 	if len(problems) > 0 {
-		api.deleteVisualContextObject(r, revision.location, revision.key)
-		return visualContextBundleInvalid(problems), http.StatusUnprocessableEntity, nil
+		return api.refuseVisualContextBundle(r, revision, problems)
 	}
 
 	archive, err := result.Archive()
@@ -104,6 +109,10 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 	}); err != nil {
 		return nil, 0, err
 	}
+	thumbnailKey, err := storeVisualContextBundleThumbnail(r, store, revision.key, result)
+	if err != nil {
+		return nil, 0, err
+	}
 	manifest, err := json.Marshal(result.Manifest)
 	if err != nil {
 		return nil, 0, err
@@ -111,8 +120,8 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 	tag, err := api.pool.Exec(r.Context(), `
         update project_visual_context_asset_revisions
         set status = 'ready', content_digest = $2, preview_object_key = $3, preview_manifest = $4,
-            updated_at = now()
-        where id = $1 and status = 'upload_pending'`, revision.id, result.Digest, previewKey, manifest)
+            thumbnail_object_key = $5, validation_problems = null, updated_at = now()
+        where id = $1 and status = 'upload_pending'`, revision.id, result.Digest, previewKey, manifest, thumbnailKey)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -124,6 +133,53 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 		"revision": map[string]any{"id": revision.id, "status": "ready", "digest": result.Digest},
 		"warnings": visualContextProblems(result.Warnings),
 	}, http.StatusOK, nil
+}
+
+// refuseVisualContextBundle deletes the refused upload and records why on the pending
+// revision, so the Screenshots library can show the failure next to the capture's last
+// working revision.
+func (api *editorCatAPI) refuseVisualContextBundle(r *http.Request, revision visualContextBundleRevision, problems []previewbundle.Problem) (any, int, error) {
+	api.deleteVisualContextObject(r, revision.location, revision.key)
+	recorded, err := json.Marshal(visualContextProblems(problems))
+	if err != nil {
+		return nil, 0, err
+	}
+	if _, err := api.pool.Exec(r.Context(), `
+        update project_visual_context_asset_revisions
+        set validation_problems = $2, updated_at = now()
+        where id = $1 and status = 'upload_pending'`, revision.id, recorded); err != nil {
+		return nil, 0, err
+	}
+	return visualContextBundleInvalid(problems), http.StatusUnprocessableEntity, nil
+}
+
+// visualContextThumbnailTypes maps a bundle screenshot's extension to its content type.
+var visualContextThumbnailTypes = map[string]string{
+	".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+	".gif": "image/gif", ".avif": "image/avif",
+}
+
+// storeVisualContextBundleThumbnail copies the bundle's fallback screenshot out of the
+// archive, next to the upload, so the library can show it without opening the zip. It
+// returns nil when the manifest names no screenshot.
+func storeVisualContextBundleThumbnail(r *http.Request, store objectstore.Store, objectKey string, result *previewbundle.Result) (*string, error) {
+	screenshot := result.Manifest.Screenshot
+	data, ok := result.Files[screenshot]
+	if screenshot == "" || !ok {
+		return nil, nil
+	}
+	ext := strings.ToLower(path.Ext(screenshot))
+	contentType, ok := visualContextThumbnailTypes[ext]
+	if !ok {
+		return nil, nil
+	}
+	key := visualContextSiblingKey(objectKey, visualContextThumbnailObjectName+ext)
+	if _, err := store.Put(r.Context(), objectstore.PutInput{
+		Key: key, Body: bytes.NewReader(data), Size: int64(len(data)), ContentType: contentType,
+	}); err != nil {
+		return nil, err
+	}
+	return &key, nil
 }
 
 func visualContextBundleInvalid(problems []previewbundle.Problem) map[string]any {

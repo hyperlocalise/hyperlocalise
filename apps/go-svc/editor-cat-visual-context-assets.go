@@ -419,6 +419,11 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 	case errors.Is(err, pgx.ErrNoRows):
 		created = true
 		storedLocation = location
+		if body.Asset.MediaType == visualContextMediaHTML {
+			if unresolved, err = carryOverVisualContextBindings(r, tx, capture.ID, body.Occurrences, keyIDs, unresolved); err != nil {
+				return nil, 0, err
+			}
+		}
 		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs)
 		if err != nil {
 			return nil, 0, err
@@ -537,6 +542,62 @@ func insertVisualContextRevision(
 	}
 	revision.OccurrenceCount = len(rows)
 	return revision, objectKey, nil
+}
+
+// carryOverVisualContextBindings keeps the choices people made in the Screenshots library.
+// An HTML occurrence the import could not resolve is bound to the string the capture's
+// latest ready revision binds to the same node, when that node showed the same key there.
+// It fills keyIDs and returns the occurrences still unresolved.
+func carryOverVisualContextBindings(
+	r *http.Request, tx pgx.Tx, captureID string, occurrences []editorCatVisualContextOccurrenceInput,
+	keyIDs []string, unresolved []editorCatVisualContextUnresolvedKey,
+) ([]editorCatVisualContextUnresolvedKey, error) {
+	if len(unresolved) == 0 {
+		return unresolved, nil
+	}
+	rows, err := tx.Query(r.Context(), `
+        with previous as (
+            select id, preview_manifest
+            from project_visual_context_asset_revisions
+            where capture_id = $1 and status = 'ready' and preview_manifest is not null
+            order by revision desc
+            limit 1
+        )
+        select o.node_id, n.node->>'key', o.translation_key_id::text
+        from previous p
+        cross join lateral jsonb_array_elements(p.preview_manifest->'nodes') as n(node)
+        join project_visual_context_occurrences o on o.revision_id = p.id and o.node_id = n.node->>'id'
+        order by o.position`, captureID)
+	if err != nil {
+		return nil, err
+	}
+	chosen := map[[2]string]string{}
+	for rows.Next() {
+		var nodeID, key, keyID string
+		if err := rows.Scan(&nodeID, &key, &keyID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if _, ok := chosen[[2]string{nodeID, key}]; !ok {
+			chosen[[2]string{nodeID, key}] = keyID
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	remaining := make([]editorCatVisualContextUnresolvedKey, 0, len(unresolved))
+	for _, entry := range unresolved {
+		occurrence := occurrences[entry.Index]
+		if occurrence.NodeID != nil {
+			if keyID, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]; ok {
+				keyIDs[entry.Index] = keyID
+				continue
+			}
+		}
+		remaining = append(remaining, entry)
+	}
+	return remaining, nil
 }
 
 // resolveVisualContextOccurrenceKeys loads the branch's strings with the requested keys and
@@ -694,7 +755,7 @@ func hashVisualContextObject(r *http.Request, store objectstore.Store, key strin
 }
 
 // deleteVisualContextCapture removes a capture with every revision, its occurrences and
-// stored bytes, sanitized previews included. Fallback screenshots stay in the library.
+// stored bytes, sanitized previews and thumbnails included. Fallback screenshots stay in the library.
 func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -714,17 +775,17 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	rows, err := tx.Query(r.Context(), `
         delete from project_visual_context_asset_revisions
         where capture_id = $1 and organization_id = $2 and project_id = $3
-        returning object_location, object_key, preview_object_key`, captureID, actor.organizationID, project.ID)
+        returning object_location, object_key, preview_object_key, thumbnail_object_key`, captureID, actor.organizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
 	type storedObject struct {
-		location, key string
-		previewKey    *string
+		location, key            string
+		previewKey, thumbnailKey *string
 	}
 	removed, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (storedObject, error) {
 		var object storedObject
-		err := row.Scan(&object.location, &object.key, &object.previewKey)
+		err := row.Scan(&object.location, &object.key, &object.previewKey, &object.thumbnailKey)
 		return object, err
 	})
 	if err != nil {
@@ -744,8 +805,10 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	}
 	for _, object := range removed {
 		api.deleteVisualContextObject(r, object.location, object.key)
-		if object.previewKey != nil {
-			api.deleteVisualContextObject(r, object.location, *object.previewKey)
+		for _, extra := range []*string{object.previewKey, object.thumbnailKey} {
+			if extra != nil {
+				api.deleteVisualContextObject(r, object.location, *extra)
+			}
 		}
 	}
 	return nil, http.StatusNoContent, nil
