@@ -42,6 +42,7 @@ import {
 
 import { useProjectPageQuery } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilter } from "../../files/_components/project-files-branch-filter";
+import { ProjectCapturesSection } from "./project-captures-section";
 import { ProjectScreenshotEditMode } from "./project-screenshot-edit-mode";
 import {
   matchScopeBody,
@@ -470,6 +471,16 @@ export function ProjectScreenshotsPageContent({
               projectId={projectId}
               branch={branch}
               compact
+            />
+          )
+        }
+        capturesSection={
+          isProviderProject ? null : (
+            <ProjectCapturesSection
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              branch={branch}
+              onSearchKeys={onSearchKeys}
             />
           )
         }
