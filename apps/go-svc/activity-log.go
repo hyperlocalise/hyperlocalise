@@ -18,7 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const activityLogRequestTimeout = 30 * time.Second

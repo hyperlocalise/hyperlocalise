@@ -10,7 +10,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/jackc/pgx/v5"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 // WorkOSProductionAPIURL is the WorkOS API origin outside the local emulator.

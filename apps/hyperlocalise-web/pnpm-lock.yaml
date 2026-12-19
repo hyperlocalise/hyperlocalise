@@ -308,6 +308,9 @@ importers:
       '@formkit/auto-animate':
         specifier: ^0.11.0
         version: 0.11.0
+      '@hono/vercel':
+        specifier: 1.0.1
+        version: 1.0.1(hono@4.13.27)
       '@hookform/resolvers':
         specifier: 7.0.20
         version: 7.0.20(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.6.0(typescript@7.0.2))(zod@4.6.7)
@@ -1591,6 +1594,12 @@ packages:
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
     engines: {node: '>=20'}
+    peerDependencies:
+      hono: 4.13.27
+
+  '@hono/vercel@1.0.1':
+    resolution: {integrity: sha512-2g9P7VOHB7k99t20vZd6Mv8Pvq/PwgTYI29NBgDPohUy4KNceylHW7hCSrD7Q8XrbFo0p+Na2ScymTFDCRX3Uw==}
+    engines: {node: '>=16.9.0'}
     peerDependencies:
       hono: 4.13.27
 
@@ -11184,6 +11193,10 @@ snapshots:
       yargs: 17.7.3
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
+    dependencies:
+      hono: 4.13.27
+
+  '@hono/vercel@1.0.1(hono@4.13.27)':
     dependencies:
       hono: 4.13.27
 
