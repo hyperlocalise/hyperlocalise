@@ -671,8 +671,15 @@ describe("a translator's everyday loop in the content editor", () => {
 
         await openEditorWithSegmentEditor(page, project, file.sourcePath);
         await expectSegmentEditorOn(page, ADD, 1, 5);
-        // The memory panel lists the 100% match once the editor has looked it up.
+        // Visual keeps the right sidebar tucked away on its Visual tab: open the memory panel's
+        // tab, which brings the sidebar out. It lists the 100% match once the editor has looked
+        // it up.
         await page
+          .locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-tab][data-tab-id="tm"]`)
+          .click({ timeout: UI_TIMEOUT_MS });
+        await page
+          .locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-tabset-id]`)
+          .filter({ has: page.locator('[data-tab][data-tab-id="tm"]') })
           .getByText(ADD_IN_FRENCH, { exact: true })
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

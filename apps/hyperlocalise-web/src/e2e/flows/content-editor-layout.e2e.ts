@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
 import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
@@ -1565,7 +1566,18 @@ describe("content editor layout", () => {
         await openPanelsChecklist(page);
         await expect(panelCheckbox(page, "multilingual").isDisabled()).resolves.toBe(true);
         await closeMenus(page);
-        await expectTranslationBoxUncovered(page);
+        // Its cells open a translation box on click, named by the string's key and language.
+        const cell = page
+          .locator(WORKSPACE)
+          .getByRole("button", { name: uiPattern(multilingualMessages.open) })
+          .first();
+        await cell.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        const cellLabel = (await cell.getAttribute("aria-label"))!;
+        await cell.click();
+        await expectTranslationBoxUncovered(
+          page,
+          page.locator(WORKSPACE).getByRole("textbox", { name: cellLabel, exact: true }),
+        );
       },
       TEST_TIMEOUT_MS,
     );
