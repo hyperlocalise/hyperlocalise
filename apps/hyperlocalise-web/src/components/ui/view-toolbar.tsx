@@ -1,0 +1,908 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  ArrowLeftIcon,
+  ArrowsDownUpIcon,
+  BookmarkSimpleIcon,
+  CaretRightIcon,
+  CheckIcon,
+  FunnelSimpleIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/primitives/cn";
+
+import { viewToolbarMessages } from "./view-toolbar.messages";
+
+/* -------------------------------------------------------------------------- */
+/*                                    Types                                   */
+/* -------------------------------------------------------------------------- */
+
+export type ViewToolbarViewItem = {
+  id: string;
+  label: string;
+  kind: "system" | "saved";
+  icon?: ReactNode;
+};
+
+export type ViewToolbarFilterOption = {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+  badge?: string;
+};
+
+export type ViewToolbarFilterCategory<TField extends string = string> = {
+  id: TField;
+  label: string;
+  icon?: ReactNode;
+  options: readonly ViewToolbarFilterOption[];
+};
+
+export type ViewToolbarQuickFilter = {
+  id: string;
+  label: string;
+  active: boolean;
+  tone?: "primary" | "warning";
+  icon?: ReactNode;
+  onToggle: () => void;
+};
+
+export type ViewToolbarActiveFilter<TField extends string = string> = {
+  id: string;
+  field: TField;
+  fieldLabel: string;
+  valueLabel: string;
+};
+
+export type ViewToolbarLayoutOption<TLayout extends string = string> = {
+  id: TLayout;
+  label: string;
+  icon?: ReactNode;
+};
+
+export type ViewToolbarSelectOption<TValue extends string = string> = {
+  value: TValue;
+  label: string;
+};
+
+export type ViewToolbarToggleOption = {
+  id: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+};
+
+export type ViewToolbarDisplayProperty<TProp extends string = string> = {
+  id: TProp;
+  label: string;
+  visible: boolean;
+};
+
+/* -------------------------------------------------------------------------- */
+/*                                 ViewToolbar                                */
+/* -------------------------------------------------------------------------- */
+
+export function ViewToolbar({ className, children, ...props }: React.ComponentProps<"header">) {
+  return (
+    <header
+      data-slot="view-toolbar"
+      className={cn(
+        "flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-2",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </header>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              ViewToolbarViews                              */
+/* -------------------------------------------------------------------------- */
+
+export type ViewToolbarViewsProps = {
+  views: readonly ViewToolbarViewItem[];
+  selectedViewId: string;
+  onSelectView: (viewId: string) => void;
+  onSaveView?: (name: string) => void;
+  onDeleteSavedView?: (viewId: string) => void;
+  savePlaceholder?: string;
+  maxSavedViewNameLength?: number;
+  className?: string;
+};
+
+/**
+ * Editorial Quiet view strip: borderless system views that wash with Dew tint
+ * (`bg-primary-muted text-primary`) when active, separated by a hairline divider
+ * from distinct bordered saved-view pills.
+ */
+export function ViewToolbarViews({
+  views,
+  selectedViewId,
+  onSelectView,
+  onSaveView,
+  onDeleteSavedView,
+  savePlaceholder,
+  maxSavedViewNameLength = 60,
+  className,
+}: ViewToolbarViewsProps) {
+  const intl = useIntl();
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState("");
+
+  const systemViews = views.filter((v) => v.kind === "system");
+  const savedViews = views.filter((v) => v.kind === "saved");
+
+  function handleSaveSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = newViewName.trim();
+    if (!trimmed || !onSaveView) return;
+    onSaveView(trimmed);
+    setNewViewName("");
+    setSaveOpen(false);
+  }
+
+  return (
+    <div
+      data-slot="view-toolbar-views"
+      className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
+    >
+      {systemViews.length > 0 ? (
+        <div
+          role="group"
+          aria-label={intl.formatMessage(viewToolbarMessages.builtInViews)}
+          className="flex min-w-0 flex-wrap items-center gap-0.5"
+        >
+          {systemViews.map((view) => {
+            const active = view.id === selectedViewId;
+            return (
+              <button
+                key={view.id}
+                type="button"
+                aria-pressed={active}
+                title={view.label}
+                onClick={() => onSelectView(view.id)}
+                className={cn(
+                  "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-150 ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                  active
+                    ? "bg-primary-muted text-primary"
+                    : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                )}
+              >
+                {view.icon ? <span className="shrink-0">{view.icon}</span> : null}
+                <span className="truncate leading-5">{view.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {systemViews.length > 0 && (savedViews.length > 0 || onSaveView) ? (
+        <span className="h-3.5 w-px shrink-0 bg-border" aria-hidden />
+      ) : null}
+
+      {savedViews.length > 0 || onSaveView ? (
+        <div
+          role="group"
+          aria-label={intl.formatMessage(viewToolbarMessages.savedViews)}
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
+        >
+          {savedViews.map((view) => {
+            const active = view.id === selectedViewId;
+            return (
+              <span
+                key={view.id}
+                className={cn(
+                  "group/saved inline-flex h-7 max-w-48 items-center rounded-full border text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-out-quint",
+                  active
+                    ? "border-primary-border bg-primary-muted text-primary"
+                    : "border-border bg-card text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100",
+                )}
+              >
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  title={view.label}
+                  onClick={() => onSelectView(view.id)}
+                  className={cn(
+                    "inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    onDeleteSavedView ? "pe-1" : "pe-2.5",
+                  )}
+                >
+                  <span className="shrink-0 text-primary">
+                    {view.icon ?? (
+                      <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />
+                    )}
+                  </span>
+                  <span className="truncate leading-5">{view.label}</span>
+                </button>
+                {onDeleteSavedView ? (
+                  <button
+                    type="button"
+                    aria-label={intl.formatMessage(viewToolbarMessages.deleteSavedView, {
+                      name: view.label,
+                    })}
+                    onClick={() => onDeleteSavedView(view.id)}
+                    className="me-1 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-subtle-foreground transition-colors duration-150 ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
+                  >
+                    <XIcon className="size-2.5" aria-hidden />
+                  </button>
+                ) : null}
+              </span>
+            );
+          })}
+
+          {onSaveView ? (
+            <Popover open={saveOpen} onOpenChange={setSaveOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-compact"
+                    aria-label={intl.formatMessage(viewToolbarMessages.saveCurrentView)}
+                    className="rounded-full"
+                  />
+                }
+              >
+                <PlusIcon aria-hidden />
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={6}
+                className="w-64 gap-2.5 bg-popover/95 p-3 backdrop-blur-xl backdrop-saturate-150"
+              >
+                <div className="text-xs font-semibold text-foreground">
+                  {intl.formatMessage(viewToolbarMessages.saveCustomViewTitle)}
+                </div>
+                <form onSubmit={handleSaveSubmit} className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newViewName}
+                    maxLength={maxSavedViewNameLength}
+                    onChange={(event) => setNewViewName(event.target.value)}
+                    placeholder={
+                      savePlaceholder ?? intl.formatMessage(viewToolbarMessages.viewNamePlaceholder)
+                    }
+                    autoFocus
+                    className="h-7 min-w-0 flex-1 rounded-lg border border-input bg-background px-2 text-xs text-foreground placeholder:text-subtle-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                  />
+                  <Button type="submit" size="xs" disabled={!newViewName.trim()}>
+                    {intl.formatMessage(viewToolbarMessages.save)}
+                  </Button>
+                </form>
+              </PopoverContent>
+            </Popover>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                            ViewToolbarControls                             */
+/* -------------------------------------------------------------------------- */
+
+export function ViewToolbarControls({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="view-toolbar-controls"
+      className={cn("flex shrink-0 flex-wrap items-center gap-1", className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                           ViewToolbarFilterMenu                            */
+/* -------------------------------------------------------------------------- */
+
+export type ViewToolbarFilterMenuProps<TField extends string = string> = {
+  categories: readonly ViewToolbarFilterCategory<TField>[];
+  selectedValues: Readonly<Partial<Record<TField, readonly string[]>>>;
+  onToggleValue: (field: TField, value: string) => void;
+  quickFilters?: readonly ViewToolbarQuickFilter[];
+  activeCount: number;
+  shortcutKey?: string | null;
+  ariaLabel?: string;
+};
+
+/**
+ * Progressive-disclosure filter pill + frosted glass popover.
+ * Renders optional 1-click Quick Filter chips above a cascading category list.
+ * Uses a side flyout on desktop (`sm:`) and falls back to inline drill-in on narrow viewports.
+ */
+export function ViewToolbarFilterMenu<TField extends string = string>({
+  categories,
+  selectedValues,
+  onToggleValue,
+  quickFilters,
+  activeCount,
+  shortcutKey = "f",
+  ariaLabel,
+}: ViewToolbarFilterMenuProps<TField>) {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const [openedByShortcut, setOpenedByShortcut] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<TField | null>(null);
+  const [optionQuery, setOptionQuery] = useState("");
+  const [isNarrow, setIsNarrow] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!shortcutKey) return;
+    const normalized = shortcutKey.toLowerCase();
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() === normalized) {
+        event.preventDefault();
+        setOpenedByShortcut(true);
+        setOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [shortcutKey]);
+
+  const activeCategoryDef = categories.find((cat) => cat.id === activeCategory);
+  const filteredOptions = (activeCategoryDef?.options ?? []).filter((opt) =>
+    opt.label.toLowerCase().includes(optionQuery.trim().toLowerCase()),
+  );
+
+  function renderOptionList(cat: ViewToolbarFilterCategory<TField>) {
+    const selectedForField = selectedValues[cat.id] ?? [];
+    return (
+      <>
+        <div className="flex items-center gap-1.5 border-b border-border px-2 pb-1.5 pt-1">
+          <MagnifyingGlassIcon className="size-3.5 shrink-0 text-subtle-foreground" aria-hidden />
+          <input
+            type="text"
+            value={optionQuery}
+            onChange={(event) => setOptionQuery(event.target.value)}
+            placeholder={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {
+              field: cat.label.toLowerCase(),
+            })}
+            className="min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-subtle-foreground outline-none"
+          />
+        </div>
+        <div className="mt-1 flex max-h-60 flex-col gap-0.5 overflow-y-auto">
+          {filteredOptions.map((opt) => {
+            const checked = selectedForField.includes(opt.value);
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={checked}
+                title={opt.label}
+                onClick={() => onToggleValue(cat.id, opt.value)}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                  checked && "bg-primary-muted/70 font-medium text-primary",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors duration-150",
+                    checked
+                      ? "border-primary-solid bg-primary-solid text-primary-foreground"
+                      : "border-border bg-background",
+                  )}
+                >
+                  {checked ? <CheckIcon className="size-2.5" weight="bold" aria-hidden /> : null}
+                </span>
+                {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
+                <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                {opt.badge ? (
+                  <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-primary">
+                    {opt.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+          {filteredOptions.length === 0 ? (
+            <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
+              {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
+            </div>
+          ) : null}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) {
+          setOpenedByShortcut(false);
+          setActiveCategory(null);
+          setOptionQuery("");
+        }
+      }}
+    >
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant={activeCount > 0 ? "pill" : "quiet"}
+            size={activeCount > 0 ? "compact" : "icon-compact"}
+            aria-label={ariaLabel ?? intl.formatMessage(viewToolbarMessages.filterAriaLabel)}
+            data-active={activeCount > 0 ? "" : undefined}
+            onClick={() => setOpenedByShortcut(false)}
+            className="rounded-full"
+          />
+        }
+      >
+        <FunnelSimpleIcon weight={activeCount > 0 ? "duotone" : "regular"} aria-hidden />
+        {activeCount > 0 ? (
+          <span className="font-mono text-[11px] tabular-nums">
+            {intl.formatNumber(activeCount)}
+          </span>
+        ) : null}
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        className={cn(
+          "relative w-72 max-w-[calc(100vw-2rem)] gap-2 overflow-visible bg-popover/95 p-2.5 backdrop-blur-xl backdrop-saturate-150",
+          openedByShortcut && "animate-none! duration-0!",
+        )}
+      >
+        {/* Desktop cascading flyout to the inline-start side (logical end-full mirrors cleanly in RTL) */}
+        {!isNarrow && activeCategoryDef ? (
+          <div
+            role="menu"
+            aria-label={activeCategoryDef.label}
+            className="absolute top-14 end-full me-2 z-10 w-60 origin-top-right rtl:origin-top-left rounded-2xl bg-popover/95 p-1.5 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl backdrop-saturate-150 transition-[opacity,transform] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:scale-95 motion-reduce:transition-[opacity]"
+          >
+            {renderOptionList(activeCategoryDef)}
+          </div>
+        ) : null}
+
+        {/* Narrow-screen inline drill-in fallback so flyout never clips off-screen */}
+        {isNarrow && activeCategoryDef ? (
+          <div className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory(null);
+                setOptionQuery("");
+              }}
+              aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
+              className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100"
+            >
+              <ArrowLeftIcon className="size-3.5 text-muted-foreground" aria-hidden />
+              <span>{activeCategoryDef.label}</span>
+            </button>
+            {renderOptionList(activeCategoryDef)}
+          </div>
+        ) : (
+          <>
+            {quickFilters && quickFilters.length > 0 ? (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <div className="px-1 text-[11px] font-medium text-muted-foreground">
+                    {intl.formatMessage(viewToolbarMessages.quickFilters)}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickFilters.map((qf) => (
+                      <button
+                        key={qf.id}
+                        type="button"
+                        aria-pressed={qf.active}
+                        onClick={qf.onToggle}
+                        className={cn(
+                          "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 ease-out-quint",
+                          qf.active
+                            ? qf.tone === "warning"
+                              ? "border-warning-border bg-warning-muted text-warning"
+                              : "border-primary-border bg-primary-muted text-primary"
+                            : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                        )}
+                      >
+                        {qf.icon ? <span className="shrink-0">{qf.icon}</span> : null}
+                        <span className="truncate">{qf.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="h-px bg-border" />
+              </>
+            ) : null}
+
+            <div className="flex flex-col gap-0.5" role="menu">
+              {categories.map((cat) => {
+                const count = selectedValues[cat.id]?.length ?? 0;
+                const focused = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="menuitem"
+                    aria-haspopup="menu"
+                    aria-expanded={focused}
+                    onMouseEnter={() => {
+                      if (!isNarrow) {
+                        setActiveCategory(cat.id);
+                        setOptionQuery("");
+                      }
+                    }}
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setOptionQuery("");
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                      focused && "bg-accent",
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      {cat.icon ? (
+                        <span
+                          className={cn(
+                            "shrink-0",
+                            count > 0 || focused ? "text-primary" : "text-muted-foreground",
+                          )}
+                        >
+                          {cat.icon}
+                        </span>
+                      ) : null}
+                      <span className="truncate">{cat.label}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      {count > 0 ? (
+                        <span className="rounded-full bg-primary-muted px-1.5 font-mono text-[10px] font-medium tabular-nums text-primary">
+                          {intl.formatNumber(count)}
+                        </span>
+                      ) : null}
+                      <CaretRightIcon className="size-3 text-subtle-foreground" aria-hidden />
+                    </span>
+                  </button>
+                );
+              })}
+              {categories.length === 0 ? (
+                <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
+                  {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
+                </div>
+              ) : null}
+            </div>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                           ViewToolbarDisplayMenu                           */
+/* -------------------------------------------------------------------------- */
+
+export type ViewToolbarDisplayMenuProps<
+  TLayout extends string = string,
+  TGroup extends string = string,
+  TOrder extends string = string,
+  TProp extends string = string,
+> = {
+  layouts?: readonly ViewToolbarLayoutOption<TLayout>[];
+  layout?: TLayout;
+  onLayoutChange?: (layout: TLayout) => void;
+  groupOptions?: readonly ViewToolbarSelectOption<TGroup>[];
+  groupBy?: TGroup;
+  onGroupByChange?: (group: TGroup) => void;
+  orderOptions?: readonly ViewToolbarSelectOption<TOrder>[];
+  orderBy?: TOrder;
+  onOrderByChange?: (order: TOrder) => void;
+  orderDirection?: "asc" | "desc";
+  onOrderDirectionToggle?: () => void;
+  toggles?: readonly ViewToolbarToggleOption[];
+  properties?: readonly ViewToolbarDisplayProperty<TProp>[];
+  onToggleProperty?: (propertyId: TProp) => void;
+  ariaLabel?: string;
+};
+
+/**
+ * Progressive-disclosure display options pill + frosted glass popover.
+ * Composes layout switcher, grouping, ordering, boolean switches, and wrapping Dew property pills.
+ */
+export function ViewToolbarDisplayMenu<
+  TLayout extends string = string,
+  TGroup extends string = string,
+  TOrder extends string = string,
+  TProp extends string = string,
+>({
+  layouts,
+  layout,
+  onLayoutChange,
+  groupOptions,
+  groupBy,
+  onGroupByChange,
+  orderOptions,
+  orderBy,
+  onOrderByChange,
+  orderDirection,
+  onOrderDirectionToggle,
+  toggles,
+  properties,
+  onToggleProperty,
+  ariaLabel,
+}: ViewToolbarDisplayMenuProps<TLayout, TGroup, TOrder, TProp>) {
+  const intl = useIntl();
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="quiet"
+            size="icon-compact"
+            aria-label={ariaLabel ?? intl.formatMessage(viewToolbarMessages.displayAriaLabel)}
+            className="rounded-full"
+          />
+        }
+      >
+        <SlidersHorizontalIcon weight="duotone" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        className="w-80 max-w-[calc(100vw-2rem)] gap-3 bg-popover/95 p-3.5 backdrop-blur-xl backdrop-saturate-150"
+      >
+        {layouts && layouts.length > 0 && onLayoutChange ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="text-[11px] font-medium text-muted-foreground">
+              {intl.formatMessage(viewToolbarMessages.layoutLabel)}
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={intl.formatMessage(viewToolbarMessages.layoutLabel)}
+              className="grid grid-cols-2 gap-1 rounded-xl bg-muted/80 p-1"
+            >
+              {layouts.map((opt) => {
+                const active = layout === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    title={opt.label}
+                    onClick={() => onLayoutChange(opt.id)}
+                    className={cn(
+                      "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-150 ease-out-quint",
+                      active
+                        ? "bg-card text-foreground shadow-resting"
+                        : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                    )}
+                  >
+                    {opt.icon ? (
+                      <span className={cn("shrink-0", active && "text-primary")}>{opt.icon}</span>
+                    ) : null}
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {(groupOptions && onGroupByChange) || (orderOptions && onOrderByChange) ? (
+          <div className="flex flex-col gap-2">
+            {groupOptions && onGroupByChange ? (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-foreground">
+                  {intl.formatMessage(viewToolbarMessages.groupingLabel)}
+                </span>
+                <select
+                  aria-label={intl.formatMessage(viewToolbarMessages.groupingLabel)}
+                  value={groupBy}
+                  onChange={(event) => onGroupByChange(event.target.value as TGroup)}
+                  className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  {groupOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            {orderOptions && onOrderByChange ? (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-foreground">
+                  {intl.formatMessage(viewToolbarMessages.orderingLabel)}
+                </span>
+                <div className="flex max-w-[65%] items-center gap-1">
+                  {onOrderDirectionToggle ? (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="icon-xs"
+                      aria-label={intl.formatMessage(viewToolbarMessages.flipOrderDirection)}
+                      aria-pressed={orderDirection === "desc"}
+                      onClick={onOrderDirectionToggle}
+                    >
+                      <ArrowsDownUpIcon aria-hidden />
+                    </Button>
+                  ) : null}
+                  <select
+                    aria-label={intl.formatMessage(viewToolbarMessages.orderingLabel)}
+                    value={orderBy}
+                    onChange={(event) => onOrderByChange(event.target.value as TOrder)}
+                    className="h-7 w-34 min-w-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                  >
+                    {orderOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {toggles && toggles.length > 0 ? (
+          <div className="flex flex-col gap-2 border-t border-border pt-2.5">
+            {toggles.map((toggle) => (
+              <label
+                key={toggle.id}
+                className="flex cursor-pointer items-center justify-between gap-3 text-xs"
+              >
+                <span className="min-w-0 text-muted-foreground">{toggle.label}</span>
+                <Switch
+                  size="sm"
+                  checked={toggle.checked}
+                  onCheckedChange={toggle.onCheckedChange}
+                />
+              </label>
+            ))}
+          </div>
+        ) : null}
+
+        {properties && properties.length > 0 && onToggleProperty ? (
+          <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+            <div className="text-[11px] font-medium text-muted-foreground">
+              {intl.formatMessage(viewToolbarMessages.displayPropertiesLabel)}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {properties.map((prop) => (
+                <button
+                  key={prop.id}
+                  type="button"
+                  aria-pressed={prop.visible}
+                  onClick={() => onToggleProperty(prop.id)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out-quint motion-safe:active:scale-[0.97]",
+                    prop.visible
+                      ? "border-primary-border bg-primary-muted text-primary"
+                      : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                  )}
+                >
+                  {prop.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                          ViewToolbarActiveFilters                          */
+/* -------------------------------------------------------------------------- */
+
+export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
+  filters: readonly ViewToolbarActiveFilter<TField>[];
+  onRemove: (field: TField) => void;
+  onClearAll: () => void;
+  trailing?: ReactNode;
+  className?: string;
+};
+
+/**
+ * Slim secondary filter chip bar rendered below `ViewToolbar` whenever filters are active.
+ */
+export function ViewToolbarActiveFilters<TField extends string = string>({
+  filters,
+  onRemove,
+  onClearAll,
+  trailing,
+  className,
+}: ViewToolbarActiveFiltersProps<TField>) {
+  const intl = useIntl();
+  if (filters.length === 0) return null;
+
+  return (
+    <div
+      data-slot="view-toolbar-active-filters"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-1.5",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {filters.map((filter) => (
+          <span
+            key={filter.id}
+            title={`${filter.fieldLabel}: ${filter.valueLabel}`}
+            className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary"
+          >
+            <span className="max-w-28 shrink-0 truncate leading-5 opacity-75">
+              {filter.fieldLabel}
+            </span>
+            <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
+            <button
+              type="button"
+              aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
+                field: filter.fieldLabel,
+              })}
+              onClick={() => onRemove(filter.field)}
+              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
+            >
+              <XIcon className="size-3" aria-hidden />
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          onClick={onClearAll}
+          className="ms-1 text-xs text-muted-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
+        >
+          {intl.formatMessage(viewToolbarMessages.clearFilters)}
+        </button>
+      </div>
+      {trailing ? <div className="flex shrink-0 items-center gap-1.5">{trailing}</div> : null}
+    </div>
+  );
+}
