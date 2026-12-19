@@ -18,7 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const (

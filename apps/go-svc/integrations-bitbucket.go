@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const (

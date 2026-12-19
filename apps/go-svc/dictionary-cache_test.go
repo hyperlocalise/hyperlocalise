@@ -8,7 +8,7 @@ import (
 
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 func seedResolvedRoute(t *testing.T, withWord bool) (*dictionaryAPI, string, string) {

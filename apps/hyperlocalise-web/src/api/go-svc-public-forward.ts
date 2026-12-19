@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Context } from "hono";
+import { routePath } from "hono/route";
 
 import { env } from "@/lib/env";
 import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
@@ -55,7 +56,7 @@ const FORWARDED_RESPONSE_HEADERS = [
 function forwardLogContext(c: Context, goSvcPath: string, startedAt: number) {
   return {
     method: c.req.method,
-    route: c.req.routePath,
+    route: routePath(c),
     goSvcPath,
     durationMs: Math.round(performance.now() - startedAt),
   };

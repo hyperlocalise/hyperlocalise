@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createMiddleware } from "hono/factory";
+import { matchedRoutes } from "hono/route";
 import type { EvlogVariables } from "evlog/hono";
 
 import { apiErrorResponse, forbiddenResponse, unauthorizedResponse } from "@/api/response.schema";
@@ -142,10 +143,7 @@ export function createWorkosAuthMiddleware() {
       // The routes that can handle the request: every match that is not a middleware. Hono runs
       // them in the order they were registered, so a vendor is let in only when all of them are
       // vendor routes; a closed route that also matched the path could otherwise answer first.
-      // Read from the request itself. The `hono/route` helper finds the same list through a
-      // symbol, which is a different one whenever Hono is loaded twice (as the test runner
-      // does), and then every request here would fail.
-      const handlerRoutes = c.req.matchedRoutes.filter((route) => route.method !== "ALL");
+      const handlerRoutes = matchedRoutes(c).filter((route) => route.method !== "ALL");
       const allowVendor =
         handlerRoutes.length > 0 &&
         handlerRoutes.every((route) => isVendorApiRoute(route.method, route.path));
