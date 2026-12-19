@@ -1,0 +1,407 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import {
+  CircleDashedIcon,
+  ColumnsIcon,
+  FileCodeIcon,
+  GlobeHemisphereWestIcon,
+  KanbanIcon,
+  ListBulletsIcon,
+  RobotIcon,
+  SidebarSimpleIcon,
+  SparkleIcon,
+  TagIcon,
+  TranslateIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
+
+import { Button } from "@/components/ui/button";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarDisplayMenu,
+  ViewToolbarFilterMenu,
+  ViewToolbarViews,
+  type ViewToolbarFilterCategory,
+  type ViewToolbarViewItem,
+} from "@/components/ui/view-toolbar";
+
+const meta: Meta<typeof ViewToolbar> = {
+  title: "UI/ViewToolbar",
+  component: ViewToolbar,
+  parameters: {
+    layout: "fullscreen",
+  },
+};
+
+export default meta;
+
+type Story = StoryObj<typeof ViewToolbar>;
+
+function ContentEditorStoryDemo() {
+  const [views, setViews] = useState<ViewToolbarViewItem[]>([
+    { id: "all", label: "All segments", kind: "system" },
+    { id: "untranslated", label: "Untranslated", kind: "system" },
+    { id: "needs_review", label: "Needs review", kind: "system" },
+    {
+      id: "qa_checks",
+      label: "QA checks",
+      kind: "system",
+      icon: <WarningCircleIcon className="size-3.5 text-warning" weight="duotone" aria-hidden />,
+    },
+    {
+      id: "saved-jp-plurals",
+      label: "Japanese Plurals & QA",
+      kind: "saved",
+      icon: <SparkleIcon className="size-3.5" weight="duotone" aria-hidden />,
+    },
+  ]);
+  const [selectedViewId, setSelectedViewId] = useState("all");
+  const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({});
+  const [layout, setLayout] = useState<
+    "side-by-side" | "grid-context" | "review" | "all-languages"
+  >("side-by-side");
+  const [groupBy, setGroupBy] = useState<"file" | "status" | "none">("file");
+  const [orderBy, setOrderBy] = useState<"file_order" | "untranslated_first" | "qa_first">(
+    "file_order",
+  );
+  const [orderDirection, setOrderDirection] = useState<"asc" | "desc">("asc");
+  const [glossaryHighlights, setGlossaryHighlights] = useState(true);
+  const [inlinePlurals, setInlinePlurals] = useState(true);
+  const [visibleProps, setVisibleProps] = useState<string[]>([
+    "key",
+    "status",
+    "origin",
+    "qa",
+    "tm_match",
+  ]);
+  const [railOpen, setRailOpen] = useState(true);
+
+  const categories: ViewToolbarFilterCategory<string>[] = [
+    {
+      id: "status",
+      label: "Status",
+      icon: <CircleDashedIcon className="size-3.5" aria-hidden />,
+      options: [
+        { value: "untranslated", label: "Untranslated" },
+        { value: "needs_review", label: "Needs review" },
+        { value: "reviewed", label: "Reviewed" },
+      ],
+    },
+    {
+      id: "origin",
+      label: "Translation origin",
+      icon: <TranslateIcon className="size-3.5" aria-hidden />,
+      options: [
+        { value: "human", label: "Human" },
+        {
+          value: "ai",
+          label: "AI Translator",
+          icon: <RobotIcon className="size-3.5 text-primary" weight="duotone" aria-hidden />,
+          badge: "Agent",
+        },
+        { value: "memory", label: "Translation Memory" },
+      ],
+    },
+    {
+      id: "file",
+      label: "File",
+      icon: <FileCodeIcon className="size-3.5" aria-hidden />,
+      options: [
+        { value: "checkout.json", label: "checkout.json" },
+        { value: "billing.json", label: "billing.json" },
+      ],
+    },
+    {
+      id: "tags",
+      label: "Tags",
+      icon: <TagIcon className="size-3.5" aria-hidden />,
+      options: [
+        { value: "plural", label: "plural" },
+        { value: "release-2.4", label: "release-2.4" },
+      ],
+    },
+  ];
+
+  function toggleFilter(field: string, value: string) {
+    setSelectedFilters((prev) => {
+      const current = prev[field] ?? [];
+      const next = current.includes(value)
+        ? current.filter((v) => v !== value)
+        : [...current, value];
+      const copy = { ...prev };
+      if (next.length === 0) delete copy[field];
+      else copy[field] = next;
+      return copy;
+    });
+  }
+
+  const activeCount = Object.values(selectedFilters).reduce((sum, list) => sum + list.length, 0);
+  const activeFilterChips = Object.entries(selectedFilters).map(([field, values]) => ({
+    id: field,
+    field,
+    fieldLabel: categories.find((c) => c.id === field)?.label ?? field,
+    valueLabel: values.join(", "),
+  }));
+
+  return (
+    <div className="min-h-80 bg-background">
+      <ViewToolbar>
+        <ViewToolbarViews
+          views={views}
+          selectedViewId={selectedViewId}
+          onSelectView={setSelectedViewId}
+          onSaveView={(name) => {
+            const id = `saved-${Date.now()}`;
+            setViews((prev) => [...prev, { id, label: name, kind: "saved" }]);
+            setSelectedViewId(id);
+          }}
+          onDeleteSavedView={(id) => {
+            setViews((prev) => prev.filter((v) => v.id !== id));
+            if (selectedViewId === id) setSelectedViewId("all");
+          }}
+        />
+        <ViewToolbarControls>
+          <ViewToolbarFilterMenu
+            categories={categories}
+            selectedValues={selectedFilters}
+            onToggleValue={toggleFilter}
+            activeCount={activeCount}
+            quickFilters={[
+              {
+                id: "untranslated",
+                label: "Untranslated",
+                active: (selectedFilters.status ?? []).includes("untranslated"),
+                onToggle: () => toggleFilter("status", "untranslated"),
+              },
+              {
+                id: "ai",
+                label: "AI Agent",
+                active: (selectedFilters.origin ?? []).includes("ai"),
+                icon: <SparkleIcon className="size-3 text-primary" weight="duotone" aria-hidden />,
+                onToggle: () => toggleFilter("origin", "ai"),
+              },
+            ]}
+          />
+          <ViewToolbarDisplayMenu
+            layouts={[
+              {
+                id: "side-by-side",
+                label: "Side by side",
+                icon: <ColumnsIcon className="size-3.5" weight="duotone" aria-hidden />,
+              },
+              {
+                id: "grid-context",
+                label: "Grid + context",
+                icon: <ColumnsIcon className="size-3.5" aria-hidden />,
+              },
+              {
+                id: "review",
+                label: "Review",
+                icon: <ColumnsIcon className="size-3.5" aria-hidden />,
+              },
+              {
+                id: "all-languages",
+                label: "All languages",
+                icon: <ColumnsIcon className="size-3.5" aria-hidden />,
+              },
+            ]}
+            layout={layout}
+            onLayoutChange={setLayout}
+            groupOptions={[
+              { value: "file", label: "By file" },
+              { value: "status", label: "By status" },
+              { value: "none", label: "No grouping" },
+            ]}
+            groupBy={groupBy}
+            onGroupByChange={setGroupBy}
+            orderOptions={[
+              { value: "file_order", label: "File order" },
+              { value: "untranslated_first", label: "Untranslated first" },
+              { value: "qa_first", label: "QA checks first" },
+            ]}
+            orderBy={orderBy}
+            onOrderByChange={setOrderBy}
+            orderDirection={orderDirection}
+            onOrderDirectionToggle={() => setOrderDirection((d) => (d === "asc" ? "desc" : "asc"))}
+            toggles={[
+              {
+                id: "glossary",
+                label: "Highlight glossary terms",
+                checked: glossaryHighlights,
+                onCheckedChange: setGlossaryHighlights,
+              },
+              {
+                id: "plurals",
+                label: "Inline ICU plural forms",
+                checked: inlinePlurals,
+                onCheckedChange: setInlinePlurals,
+              },
+            ]}
+            properties={[
+              { id: "key", label: "String key", visible: visibleProps.includes("key") },
+              { id: "status", label: "Status", visible: visibleProps.includes("status") },
+              { id: "origin", label: "Origin", visible: visibleProps.includes("origin") },
+              { id: "qa", label: "QA checks", visible: visibleProps.includes("qa") },
+              { id: "tm_match", label: "TM match", visible: visibleProps.includes("tm_match") },
+            ]}
+            onToggleProperty={(propId) =>
+              setVisibleProps((prev) =>
+                prev.includes(propId) ? prev.filter((p) => p !== propId) : [...prev, propId],
+              )
+            }
+          />
+          <Button
+            type="button"
+            variant="quiet"
+            size="icon-compact"
+            aria-label="Toggle TM & Glossary panel"
+            aria-pressed={railOpen}
+            onClick={() => setRailOpen((v) => !v)}
+            className="rounded-full"
+          >
+            <SidebarSimpleIcon weight={railOpen ? "duotone" : "regular"} aria-hidden />
+          </Button>
+          <span className="ms-1 hidden items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-[11px] text-muted-foreground sm:inline-flex">
+            <GlobeHemisphereWestIcon
+              className="size-3.5 text-primary"
+              weight="duotone"
+              aria-hidden
+            />
+            ja-JP
+          </span>
+        </ViewToolbarControls>
+      </ViewToolbar>
+      <ViewToolbarActiveFilters
+        filters={activeFilterChips}
+        onRemove={(field) =>
+          setSelectedFilters((prev) => {
+            const next = { ...prev };
+            delete next[field];
+            return next;
+          })
+        }
+        onClearAll={() => setSelectedFilters({})}
+      />
+    </div>
+  );
+}
+
+export const ContentEditor: Story = {
+  render: () => <ContentEditorStoryDemo />,
+};
+
+export const WorkspaceList: Story = {
+  render: () => {
+    const [selectedView, setSelectedView] = useState("all");
+    const [layout, setLayout] = useState<"list" | "board">("list");
+    return (
+      <div className="min-h-64 bg-background">
+        <ViewToolbar>
+          <ViewToolbarViews
+            views={[
+              { id: "active", label: "Active", kind: "system" },
+              { id: "backlog", label: "Backlog", kind: "system" },
+              { id: "all", label: "All jobs", kind: "system" },
+              { id: "qa-saved", label: "QA Gate Regressions", kind: "saved" },
+            ]}
+            selectedViewId={selectedView}
+            onSelectView={setSelectedView}
+          />
+          <ViewToolbarControls>
+            <ViewToolbarDisplayMenu
+              layouts={[
+                {
+                  id: "list",
+                  label: "List",
+                  icon: <ListBulletsIcon className="size-3.5" aria-hidden />,
+                },
+                {
+                  id: "board",
+                  label: "Board",
+                  icon: <KanbanIcon className="size-3.5" aria-hidden />,
+                },
+              ]}
+              layout={layout}
+              onLayoutChange={setLayout}
+            />
+          </ViewToolbarControls>
+        </ViewToolbar>
+      </div>
+    );
+  },
+};
+
+export const WorstCaseStressTest: Story = {
+  render: () => {
+    const [selectedView, setSelectedView] = useState("saved-long");
+    return (
+      <div className="min-h-64 bg-background">
+        <ViewToolbar>
+          <ViewToolbarViews
+            views={[
+              { id: "all", label: "All segments", kind: "system" },
+              { id: "vi", label: "Tiếng Việt có dấu rất dài — kiểm tra hiển thị", kind: "system" },
+              {
+                id: "saved-long",
+                label:
+                  "Q4 APAC Enterprise Localization — Japanese, Korean & Traditional Chinese QA Gate Regressions",
+                kind: "saved",
+              },
+              { id: "saved-short", label: "A", kind: "saved" },
+            ]}
+            selectedViewId={selectedView}
+            onSelectView={setSelectedView}
+            onSaveView={() => {}}
+            onDeleteSavedView={() => {}}
+          />
+          <ViewToolbarControls>
+            <ViewToolbarFilterMenu
+              categories={[
+                {
+                  id: "translator",
+                  label: "Übersetzungsursprung",
+                  options: [
+                    {
+                      value: "long",
+                      label: "bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+                      badge: "Enterprise Agent",
+                    },
+                  ],
+                },
+              ]}
+              selectedValues={{ translator: ["long"] }}
+              onToggleValue={() => {}}
+              activeCount={1284}
+            />
+          </ViewToolbarControls>
+        </ViewToolbar>
+        <ViewToolbarActiveFilters
+          filters={[
+            {
+              id: "f1",
+              field: "translator",
+              fieldLabel: "Übersetzungsursprung",
+              valueLabel: "Aleksandra Wiśniewska-Kowalczyk, Bartholomew Fitzgerald, Quynh Anh",
+            },
+          ]}
+          onRemove={() => {}}
+          onClearAll={() => {}}
+        />
+      </div>
+    );
+  },
+};
