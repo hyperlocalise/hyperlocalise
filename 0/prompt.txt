@@ -1,0 +1,1 @@
+Do this task here: “Rewrite translator-loop e2e without Focus layout”
