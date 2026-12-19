@@ -381,6 +381,7 @@ export type IssueNotificationType =
   | "comment"
   | "status_changed"
   | "assignee_changed"
+  | "source_mistake_raised"
   | "qa_errors_increased"
   | "qa_scan_failed"
   | "job_assigned"

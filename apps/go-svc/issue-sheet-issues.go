@@ -826,6 +826,19 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 		return nil, 0, err
 	}
 
+	if body.AssigneeUserID != nil {
+		if assigneeID := strings.TrimSpace(*body.AssigneeUserID); assigneeID != "" {
+			api.safeNotify(r, "assigned", func() error {
+				return api.notifyAssigned(ctx, api.pool, actor.organizationID, project.ID, issueID, actor.userID, title, assigneeID)
+			})
+		}
+	}
+	if issueType == "source_mistake" {
+		api.safeNotify(r, "source_mistake_raised", func() error {
+			return api.notifySourceMistake(ctx, api.pool, actor.organizationID, project.ID, issueID, actor.userID, title)
+		})
+	}
+
 	issue, err := api.loadIssue(ctx, actor, project, identifier)
 	if err != nil {
 		return nil, 0, err

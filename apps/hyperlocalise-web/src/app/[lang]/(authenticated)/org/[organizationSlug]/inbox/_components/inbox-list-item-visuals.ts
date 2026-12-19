@@ -187,6 +187,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconPurple,
         tone: "purple",
       };
+    case "source_mistake_raised":
+      return {
+        typeIcon: WarningIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.sourceMistakeRaisedType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     case "qa_errors_increased":
       return {
         typeIcon: WarningIcon,

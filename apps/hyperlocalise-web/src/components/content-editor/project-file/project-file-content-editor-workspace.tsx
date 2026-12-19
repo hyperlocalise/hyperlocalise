@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { ContentEditorCommentThreadsProvider } from "@/components/content-editor/editor/content-editor-comment-threads-context";
 import { toast } from "sonner";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
@@ -1320,6 +1321,8 @@ export function ProjectFileContentEditorWorkspace({
     [contentEditorFile?.canEditTranslations, intl, resolveComment],
   );
 
+  const currentUserId = useOptionalAppShellSession()?.currentUserId;
+  const canResolveOthersThreads = contentEditorFile?.canApproveTranslations !== false;
   const commentThreads = useMemo(
     () =>
       isNativeProject
@@ -1327,10 +1330,21 @@ export function ProjectFileContentEditorWorkspace({
             organizationSlug,
             projectId,
             onReopenComment: handleReopenComment,
-            canResolve: !taskScoped,
+            canResolve: (authorUserId: string | null | undefined) =>
+              !taskScoped &&
+              (canResolveOthersThreads ||
+                (Boolean(authorUserId) && authorUserId === currentUserId)),
           }
         : null,
-    [handleReopenComment, isNativeProject, organizationSlug, projectId, taskScoped],
+    [
+      canResolveOthersThreads,
+      currentUserId,
+      handleReopenComment,
+      isNativeProject,
+      organizationSlug,
+      projectId,
+      taskScoped,
+    ],
   );
 
   const handleSetStringsHidden = useCallback(
@@ -2340,7 +2354,7 @@ export function ProjectFileContentEditorWorkspace({
                                 onAddToIssueSheet: taskScoped ? undefined : handleAddToIssueSheet,
                                 onMarkMqmError: canMarkMqmErrors ? handleMarkMqmError : undefined,
                                 onResolveComment:
-                                  contentEditorFile?.provider?.kind === "crowdin"
+                                  isNativeProject || contentEditorFile?.provider?.kind === "crowdin"
                                     ? handleResolveComment
                                     : undefined,
                                 ...(canHideNativeStrings ||

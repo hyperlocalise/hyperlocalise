@@ -89,6 +89,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "assigned the issue to you";
     case "assignee_changed":
       return "changed the assignee on";
+    case "source_mistake_raised":
+      return "raised a source mistake:";
     case "status_changed":
       return "changed the status of";
     case "qa_errors_increased":

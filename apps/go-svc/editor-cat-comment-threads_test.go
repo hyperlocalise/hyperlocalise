@@ -1,8 +1,12 @@
 package main
 
 import (
+	"fmt"
+	"net/http"
 	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestNormalizeEditorCatMentionIDs(t *testing.T) {
@@ -53,5 +57,45 @@ func TestThreadRootID(t *testing.T) {
 	}
 	if got := threadRootID(nil, "root"); got != "root" {
 		t.Fatalf("root comment root = %q", got)
+	}
+}
+
+func TestCommentThreadResolveRights(t *testing.T) {
+	for _, tc := range []struct {
+		role      string
+		ownThread bool
+		want      int
+	}{
+		{"translator", true, http.StatusOK},
+		{"translator", false, http.StatusForbidden},
+		{"developer", false, http.StatusForbidden},
+		{"reviewer", false, http.StatusOK},
+		{"localization_manager", false, http.StatusOK},
+	} {
+		t.Run(fmt.Sprintf("%s own=%t", tc.role, tc.ownThread), func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, tc.role)
+			fileID := mustEditorCatSourceFile(t, scope, "a.json")
+			keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+			commentID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Which one?")
+			if !tc.ownThread {
+				_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set author_user_id=$2 where id=$1`, commentID, mustSecondUser(t, scope))
+				require.NoError(t, err)
+			}
+			resolved := func() bool {
+				var value bool
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select resolved_at is not null from project_translation_comments where id=$1`, commentID).Scan(&value))
+				return value
+			}
+			path := editorCatPathFor(scope, "/files/detail/cat/comments/"+commentID)
+			rec := editorCatRequestScope(api, scope, http.MethodPatch, path+"/resolve", "")
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			require.Equal(t, tc.want == http.StatusOK, resolved())
+
+			_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set resolved_at=now() where id=$1`, commentID)
+			require.NoError(t, err)
+			rec = editorCatRequestScope(api, scope, http.MethodPatch, path+"/reopen", "")
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			require.Equal(t, tc.want != http.StatusOK, resolved())
+		})
 	}
 }

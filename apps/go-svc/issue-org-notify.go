@@ -53,6 +53,26 @@ func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificati
 	return nil
 }
 
+// issueProjectMemberSQL matches a membership (aliased m) whose person works on the project (aliased
+// p): not a vendor, and a manager, in the owning team, or given access to the project.
+// organizationArg is the position of the organization id, such as "$1".
+func issueProjectMemberSQL(organizationArg string) string {
+	return activeOrgMembershipSQL + `
+              and not ` + publicauth.VendorTeamMemberSQLFor("m.user_id", organizationArg) + `
+              and (
+                m.role in ('admin', 'localization_manager')
+                or exists (
+                    select 1
+                    from team_memberships tm
+                    join teams t on t.id = tm.team_id
+                    where tm.user_id = m.user_id
+                      and t.organization_id = ` + organizationArg + `
+                      and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
+                )
+                or ` + projectGrantAccessSQL("p.id", "m.user_id", organizationArg) + `
+              )`
+}
+
 func userHasIssueProjectAccess(ctx context.Context, db dictionaryDB, organizationID, projectID, userID string) (bool, error) {
 	var allowed bool
 	err := db.QueryRow(ctx, `
@@ -62,20 +82,7 @@ func userHasIssueProjectAccess(ctx context.Context, db dictionaryDB, organizatio
             join projects p on p.id = $3 and p.organization_id = $1
             where m.organization_id = $1
               and m.user_id = $2
-              and `+activeOrgMembershipSQL+`
-              and not `+publicauth.VendorTeamMemberSQLFor("m.user_id", "$1")+`
-              and (
-                m.role in ('admin', 'localization_manager')
-                or exists (
-                    select 1
-                    from team_memberships tm
-                    join teams t on t.id = tm.team_id
-                    where tm.user_id = $2
-                      and t.organization_id = $1
-                      and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-                )
-                or `+projectGrantAccessSQL("p.id", "$2", "$1")+`
-              )
+              and `+issueProjectMemberSQL("$1")+`
         )`, organizationID, userID, projectID).Scan(&allowed)
 	return allowed, err
 }
@@ -200,6 +207,47 @@ func (api *issueSheetAPI) notifyAssigned(ctx context.Context, db dictionaryDB, o
 		})
 	}
 	return upsertNotifications(ctx, db, rows)
+}
+
+// notifySourceMistake tells every localization manager on the project that someone raised a
+// mistake in the source text, which only they can have corrected.
+func (api *issueSheetAPI) notifySourceMistake(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID, actorUserID, issueTitle string) error {
+	managers, err := localizationManagerUserIDs(ctx, db, organizationID)
+	if err != nil {
+		return err
+	}
+	recipients, err := resolveAccessibleRecipients(ctx, db, organizationID, projectID, actorUserID, managers)
+	if err != nil {
+		return err
+	}
+	rows := make([]notificationRow, 0, len(recipients))
+	for _, recipient := range recipients {
+		rows = append(rows, notificationRow{
+			organizationID:  organizationID,
+			projectID:       projectID,
+			issueID:         issueID,
+			recipientUserID: recipient,
+			notifType:       "source_mistake_raised",
+			actorUserID:     actorUserID,
+			payload: map[string]any{
+				"issueTitle": issueTitle,
+				"projectId":  projectID,
+			},
+			dedupeKey: "source_mistake_raised:" + issueID,
+		})
+	}
+	return upsertNotifications(ctx, db, rows)
+}
+
+func localizationManagerUserIDs(ctx context.Context, db dictionaryDB, organizationID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+        select m.user_id::text from organization_memberships m
+        where m.organization_id = $1 and m.role = 'localization_manager' and `+activeOrgMembershipSQL,
+		organizationID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (api *issueSheetAPI) notifyAssigneeChanged(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID, actorUserID, issueTitle string, previousAssignee, nextAssignee *string) error {

@@ -98,8 +98,38 @@ func (api *editorCatAPI) reopenComment(r *http.Request, actor editorCatActor, pr
 	return api.setCommentThreadResolved(r, actor, project, commentID, false)
 }
 
+// requireCommentThreadResolver lets the person who started a thread resolve and reopen it, and
+// anyone who can approve in its language. Other people, such as another translator, cannot.
+func (api *editorCatAPI) requireCommentThreadResolver(ctx context.Context, actor editorCatActor, project editorCatProject, commentID string) error {
+	var authorUserID *string
+	var locale string
+	err := api.pool.QueryRow(ctx, `
+        select author_user_id::text, target_locale
+        from project_translation_comments
+        where id=$1 and organization_id=$2 and project_id=$3 and type='comment' and parent_id is null`,
+		commentID, actor.organizationID, project.ID,
+	).Scan(&authorUserID, &locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNotCommentThreadRoot()
+	}
+	if err != nil {
+		return err
+	}
+	if (authorUserID != nil && *authorUserID == actor.userID) || actor.canApproveLocale(locale) {
+		return nil
+	}
+	return editorCatFailure(403, "forbidden", "Only the person who started this thread or a reviewer can resolve or reopen it")
+}
+
+func errNotCommentThreadRoot() error {
+	return editorCatFailure(400, "invalid_comment_thread", "Only the first comment in a thread can be resolved")
+}
+
 // setCommentThreadResolved resolves or reopens a root string comment's thread.
 func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorCatActor, project editorCatProject, commentID string, resolved bool) (any, int, error) {
+	if err := api.requireCommentThreadResolver(r.Context(), actor, project, commentID); err != nil {
+		return nil, 0, err
+	}
 	var comment editorCatComment
 	var created time.Time
 	var locale string
@@ -118,7 +148,7 @@ func (api *editorCatAPI) setCommentThreadResolved(r *http.Request, actor editorC
 		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale, &authorUserID, &resolvedAt, &mentionedRaw)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, editorCatFailure(400, "invalid_comment_thread", "Only the first comment in a thread can be resolved")
+		return nil, 0, errNotCommentThreadRoot()
 	}
 	if err != nil {
 		return nil, 0, err

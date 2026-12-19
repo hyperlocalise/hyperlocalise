@@ -46,6 +46,18 @@ describe("useAppShellSession", () => {
     });
   });
 
+  it("exposes the signed-in member's id", () => {
+    const { result } = renderHook(() => useAppShellSession(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <AppShellSessionProvider canDeleteQueries currentUser={currentUser} currentUserId="user_1">
+          {children}
+        </AppShellSessionProvider>
+      ),
+    });
+
+    expect(result.current.currentUserId).toBe("user_1");
+  });
+
   it("returns null outside the provider", () => {
     const { result } = renderHook(() => useOptionalAppShellSession());
 

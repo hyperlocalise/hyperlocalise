@@ -21,6 +21,8 @@ export type AppShellSession = {
   /** Admins and localization managers select jobs in the list to assign, cancel or delete. */
   canManageJobs?: boolean;
   currentUser: InboxCurrentUser;
+  /** The signed-in member's user id, to tell their own comments from others'. */
+  currentUserId?: string;
   /** An outside person who reaches only their own tasks; pages skip what is closed to them. */
   isVendor?: boolean;
   /**
@@ -37,6 +39,7 @@ export function AppShellSessionProvider({
   canManageJobs = false,
   children,
   currentUser,
+  currentUserId,
   isVendor = false,
   vendorUserId,
 }: AppShellSession & { children: ReactNode }) {
@@ -47,9 +50,10 @@ export function AppShellSessionProvider({
       // Present only when true, so the session is unchanged for everyone else.
       ...(canManageJobs ? { canManageJobs } : {}),
       currentUser,
+      ...(currentUserId ? { currentUserId } : {}),
       ...(isVendor ? { isVendor, vendorUserId } : {}),
     }),
-    [canDeleteQueries, canManageJobs, currentUser, isVendor, vendorUserId],
+    [canDeleteQueries, canManageJobs, currentUser, currentUserId, isVendor, vendorUserId],
   );
 
   return (

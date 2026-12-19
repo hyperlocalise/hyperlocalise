@@ -276,6 +276,7 @@ function ContentEditorCommentThreadItem({
   const [isReopening, setIsReopening] = useState(false);
   const isThreadRoot = root.type === "comment" && !root.parentId;
   const isResolved = Boolean(root.resolvedAt);
+  const canResolve = threads.canResolve(root.authorUserId);
   const resolvingThis = isResolvingComment && resolvingCommentId === root.id;
 
   async function sendReply() {
@@ -365,7 +366,7 @@ function ContentEditorCommentThreadItem({
             </Button>
           </div>
         </div>
-      ) : isThreadRoot && canAddComment && (threads.canResolve || !isResolved) ? (
+      ) : isThreadRoot && canAddComment && (canResolve || !isResolved) ? (
         <div className="flex justify-end gap-1">
           {!isResolved && onAddComment ? (
             <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
@@ -373,7 +374,7 @@ function ContentEditorCommentThreadItem({
               <FormattedMessage {...threadMessages.reply} />
             </Button>
           ) : null}
-          {!threads.canResolve ? null : isResolved ? (
+          {!canResolve ? null : isResolved ? (
             <Button
               variant="ghost"
               size="sm"
@@ -510,7 +511,9 @@ export function ContentEditorEditorCommentsSection({
                 isResolvingComment={isResolvingComment}
                 isPostingComment={isPostingComment}
                 resolvingCommentId={resolvingCommentId}
-                onResolveComment={threads.canResolve ? onResolveComment : undefined}
+                onResolveComment={
+                  threads.canResolve(thread.root.authorUserId) ? onResolveComment : undefined
+                }
               />
             ) : (
               <ContentEditorCommentThreadItem

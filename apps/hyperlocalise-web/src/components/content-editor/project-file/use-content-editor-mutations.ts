@@ -253,6 +253,10 @@ async function runNativeCat<T>(
     }
     // The editor reloads the row on this one, so it must keep its type.
     if (error instanceof ContentEditorStaleTranslationError) throw error;
+    // go-svc words an unexpected failure as "Internal server error", which says nothing useful.
+    if (error instanceof GoSvcClientError && error.code === "internal_error") {
+      throw new Error(fallback);
+    }
     throw new Error(goSvcErrorMessage(error, fallback));
   }
 }

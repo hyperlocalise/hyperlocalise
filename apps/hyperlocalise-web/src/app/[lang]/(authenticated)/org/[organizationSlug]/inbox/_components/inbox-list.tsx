@@ -197,6 +197,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.statusChangedType);
     case "assignee_changed":
       return intl.formatMessage(inboxNotificationsMessages.assigneeChangedType);
+    case "source_mistake_raised":
+      return intl.formatMessage(inboxNotificationsMessages.sourceMistakeRaisedType);
     case "qa_errors_increased":
       return intl.formatMessage(inboxNotificationsMessages.qaErrorsIncreasedType);
     case "qa_scan_failed":
@@ -453,6 +455,8 @@ function issueNotificationPreviewMessage(type: InboxIssueNotification["type"]): 
       return inboxNotificationsMessages.statusChanged;
     case "assignee_changed":
       return inboxNotificationsMessages.assigneeChanged;
+    case "source_mistake_raised":
+      return inboxNotificationsMessages.sourceMistakeRaised;
     default:
       return inboxNotificationsMessages.comment;
   }

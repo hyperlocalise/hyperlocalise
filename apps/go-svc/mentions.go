@@ -82,6 +82,14 @@ func (api *notificationsAPI) mentionSuggestionUsers(ctx context.Context, actor n
 			`(u.email ilike $%d or u.first_name ilike $%d or u.last_name ilike $%d or (u.first_name || ' ' || u.last_name) ilike $%d)`,
 			n, n, n, n))
 	}
+	// In a project, suggest only people on it: a mention notifies nobody else.
+	if query.projectID != "" {
+		args = append(args, query.projectID)
+		where = append(where, fmt.Sprintf(`exists (
+            select 1 from projects p
+            where p.id = $%d and p.organization_id = $1 and %s
+        )`, len(args), issueProjectMemberSQL("$1")))
+	}
 	args = append(args, query.limit)
 
 	rows, err := api.pool.Query(ctx, `

@@ -17,13 +17,21 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegmentCommentInput } from "@/components/content-editor/shared/types";
+import type {
+  ContentEditorSegmentComment,
+  ContentEditorSegmentCommentInput,
+} from "@/components/content-editor/shared/types";
 
+import { ContentEditorCommentThreadsProvider } from "./content-editor-comment-threads-context";
 import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
 import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
 } from "./content-editor-editor-comments-section.fixture";
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
 
 function renderCommentsSection(
   overrides: Partial<Parameters<typeof ContentEditorEditorCommentsSection>[0]> = {},
@@ -182,5 +190,56 @@ describe("ContentEditorEditorCommentsSection", () => {
       type: "issue",
       issueType: "general_question",
     });
+  });
+});
+
+describe("comment threads", () => {
+  function renderThread(comment: Partial<ContentEditorSegmentComment>) {
+    const root = {
+      id: "thread_1",
+      type: "comment",
+      text: "Which cart?",
+      author: "Tess",
+      authorUserId: "tess",
+      ...comment,
+    } as ContentEditorSegmentComment;
+    renderWithContentEditorProviders(
+      <ContentEditorCommentThreadsProvider
+        value={{
+          organizationSlug: "acme",
+          projectId: "project_1",
+          onReopenComment: vi.fn(),
+          canResolve: (authorUserId) => authorUserId === "tess",
+        }}
+      >
+        <ContentEditorEditorCommentsSection
+          segment={createCatEditorCommentsSegment({ comments: [root] })}
+          isLoading={false}
+          canAddComment
+          supportsIssueComments={false}
+          isPostingComment={false}
+          isResolvingComment={false}
+          resolvingCommentId={null}
+          onAddComment={vi.fn()}
+          onResolveComment={vi.fn()}
+        />
+      </ContentEditorCommentThreadsProvider>,
+    );
+  }
+
+  it("offers Resolve on a thread the person may resolve", () => {
+    renderThread({});
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
+  });
+
+  it("offers Reply but not Resolve on someone else's thread", () => {
+    renderThread({ authorUserId: "other" });
+    expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer Reopen on someone else's resolved thread", () => {
+    renderThread({ authorUserId: "other", resolvedAt: "2026-01-01T00:00:00.000Z" });
+    expect(screen.queryByRole("button", { name: "Reopen" })).not.toBeInTheDocument();
   });
 });
