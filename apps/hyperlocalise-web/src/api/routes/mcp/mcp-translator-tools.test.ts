@@ -724,4 +724,112 @@ describe("MCP translator tools", () => {
       .limit(1);
     expect(spanish).toEqual({ text: "Título", status: "draft" });
   });
+  it("lets a translator grant edit but not approve beyond the owning team's languages", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const reviewer = fixture.createWorkosIdentityForOrganization(
+      stored.identity.organization,
+      "reviewer",
+    );
+
+    if (!stored.project.teamId) {
+      throw new Error("expected project team");
+    }
+
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr-FR", "es-ES"], owningTeamLocales: ["fr-FR"] })
+      .where(eq(schema.projects.id, stored.project.id));
+    const reviewerAuth = await grantTeamAccess(reviewer, stored.project.teamId);
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      userId: reviewerAuth.user.localUserId,
+      role: "translator",
+      locales: ["es-ES"],
+    });
+
+    const { keys } = await seedFileKeys({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      sourcePath: "locales/granted.json",
+      entries: [{ key: "title", text: "Title" }],
+    });
+    const [translationKey] = keys;
+    if (!translationKey) {
+      throw new Error("expected translation key");
+    }
+
+    await db.insert(schema.projectTranslations).values({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      translationKeyId: translationKey.id,
+      targetLocale: "es-ES",
+      text: "Título",
+      status: "draft",
+      provenance: "manual",
+    });
+
+    async function readSpanish() {
+      const [row] = await db
+        .select({
+          text: schema.projectTranslations.text,
+          status: schema.projectTranslations.status,
+        })
+        .from(schema.projectTranslations)
+        .where(
+          and(
+            eq(schema.projectTranslations.translationKeyId, translationKey!.id),
+            eq(schema.projectTranslations.targetLocale, "es-ES"),
+          ),
+        )
+        .limit(1);
+      return row;
+    }
+
+    const headers = await authenticatedMcpHeaders(reviewer);
+    const updateSpanish = async (approve: boolean) =>
+      readToolResult<{
+        saved?: number;
+        results?: Array<{ targetLocale: string; ok: boolean; error?: string }>;
+      }>(
+        await callMcpTool(headers, "update_translations", {
+          projectId: stored.project.id,
+          updates: [
+            {
+              translationKeyId: translationKey.id,
+              targetLocale: "es-ES",
+              targetText: approve ? "Título aprobado" : "Título nuevo",
+              approve,
+            },
+          ],
+        }),
+      );
+
+    // The workspace role may approve, but the Spanish grant only lets them translate.
+    expect((await updateSpanish(true)).output).toMatchObject({
+      saved: 0,
+      results: [{ targetLocale: "es-ES", ok: false, error: "locale_forbidden" }],
+    });
+    expect(await readSpanish()).toEqual({ text: "Título", status: "draft" });
+
+    const approveStatus = await readToolResult<{ error?: string }>(
+      await callMcpTool(headers, "set_translation_status", {
+        projectId: stored.project.id,
+        translationKeyId: translationKey.id,
+        targetLocale: "es-ES",
+        status: "approved",
+      }),
+    );
+    expect(approveStatus).toMatchObject({
+      isError: true,
+      output: { error: "locale_forbidden" },
+    });
+    expect(await readSpanish()).toEqual({ text: "Título", status: "draft" });
+
+    expect((await updateSpanish(false)).output).toMatchObject({
+      saved: 1,
+      results: [{ targetLocale: "es-ES", ok: true }],
+    });
+    expect(await readSpanish()).toEqual({ text: "Título nuevo", status: "draft" });
+  });
 });
