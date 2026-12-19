@@ -112,7 +112,8 @@ jobs:
       - name: Install Hyperlocalise
         uses: ./install
         with:
-          version: 1.19.1
+          version: config
+          working-directory: apps/hyperlocalise-web
 
       - name: Dry-run sync push
         run: hl sync push --dry-run
