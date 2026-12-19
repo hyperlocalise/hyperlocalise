@@ -222,6 +222,13 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 		if err := scope.requireLanguage(projectGrantEdit, input.Locale); err != nil {
 			return err
 		}
+		statusMode := normalizedBilingualImportStatus(input.Status)
+		// Saving rows as approved is an approval, as on the strings API (HL-1433): every mode but
+		// needs_review needs the approve grant in this language, not only the edit grant.
+		canApprove := scope.requireLanguage(projectGrantApprove, input.Locale) == nil
+		if statusMode != bilingualImportStatusNeedsReview && !canApprove {
+			return errApprovalForbidden
+		}
 		branch := bilingualBranchName(input.Branch)
 		if err := rejectProtectedBranch(ctx, tx, scope, branch); err != nil {
 			return err
@@ -270,7 +277,6 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 		if err != nil {
 			return err
 		}
-		statusMode := normalizedBilingualImportStatus(input.Status)
 		approveAll := statusMode == bilingualImportStatusApproved
 		targetStatus := "approved"
 		if statusMode == bilingualImportStatusNeedsReview {
@@ -313,6 +319,10 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				// explicitly approves rows not yet approved.
 				counts.Unchanged++
 				continue
+			}
+			if existed && snapshot.status == "approved" && !canApprove {
+				// Changing an approved translation is a review decision, as on the strings API.
+				return errApprovalForbidden
 			}
 			counts.Imported++
 			importedByPath[key.path]++

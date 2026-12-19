@@ -163,16 +163,17 @@ type queryRower interface {
 
 func loadProjectScope(ctx context.Context, db queryRower, actor principal, projectID string) (projectScope, error) {
 	var scope projectScope
-	var targetLocales []byte
+	var targetLocales, grants []byte
 	var access owningTeamAccess
 	targets := []any{
 		&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview,
 		&scope.SourceTextEditable,
 	}
 	targets = append(targets, access.scanTargets()...)
+	targets = append(targets, &grants)
 	err := db.QueryRow(ctx, `SELECT p.id, p.source, p.source_locale, p.target_locales,
 			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable,
-			`+owningTeamColumns(actor)+`
+			`+owningTeamColumns(actor)+`, `+projectGrantsJSON+`
 		FROM projects p
 		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID,
@@ -190,7 +191,13 @@ func loadProjectScope(ctx context.Context, db queryRower, actor principal, proje
 		scope.TargetLocales = []string{}
 	}
 	if access.languageLimited() {
-		scope.LanguageLimit = buildProjectGrantScope(actor.Role, []projectGrantEntry{access.teamEntry()})
+		// The team's languages plus what the person's own grants add, as loadSharedProjectScope
+		// merges them (HL-1438).
+		var entries []projectGrantEntry
+		if err := json.Unmarshal(grants, &entries); err != nil {
+			return projectScope{}, fmt.Errorf("decode project grants: %w", err)
+		}
+		scope.LanguageLimit = buildProjectGrantScope(actor.Role, append(entries, access.teamEntry()))
 	}
 	return scope, nil
 }
