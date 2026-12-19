@@ -40,8 +40,8 @@ export function IssueSheetImportMenu({
 }: {
   onSelectFormat: (format: IssueSheetImportFormat) => void;
   disabled?: boolean;
-  variant?: "outline" | "ghost";
-  size?: "sm" | "default";
+  variant?: "outline" | "ghost" | "quiet";
+  size?: "compact" | "sm" | "default";
 }) {
   return (
     <DropdownMenu>

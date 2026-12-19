@@ -10,10 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { IssueListToolbar } from "../../_components/issue-list-toolbar";
+import type { IssueListUrlState } from "../../_components/issue-list-url-state";
 import { IssuesActions } from "./issues-actions";
 import {
   issuesOrganizationSlug,
@@ -21,6 +24,31 @@ import {
   organizationIssuesFixture,
 } from "./issues.fixture";
 import { IssuesPageView } from "./issues-page-view";
+
+const defaultToolbarState: IssueListUrlState = {
+  view: "all_open",
+  search: "",
+  sort: "status",
+  sortDir: "asc",
+};
+
+function renderStoryToolbar(options?: { state?: Partial<IssueListUrlState>; actions?: ReactNode }) {
+  return (
+    <IssueListToolbar
+      state={{ ...defaultToolbarState, ...options?.state }}
+      searchDraft={options?.state?.search ?? ""}
+      onSearchDraftChange={fn()}
+      onStateChange={fn()}
+      onClearFilters={fn()}
+      projects={[
+        { id: "project_website", name: "Website localization" },
+        { id: "project_mobile", name: "Mobile app" },
+      ]}
+      locales={["de-DE", "es-ES", "fr-FR"]}
+      actions={options?.actions}
+    />
+  );
+}
 
 const meta = {
   title: "App/Queries/Page",
@@ -36,7 +64,7 @@ const meta = {
     isError: false,
     isFetchingMore: false,
     hasMore: false,
-    filterBar: <div data-testid="issue-filters">Filters</div>,
+    filterBar: renderStoryToolbar(),
     onLoadMore: fn(),
     onIssueRowClick: fn(),
   },
@@ -48,6 +76,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "All open", pressed: true }),
+    ).toBeInTheDocument();
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(canvas.getByText("Website localization")).toBeInTheDocument();
     await expect(canvas.getByText("Open")).toBeInTheDocument();
@@ -127,9 +158,11 @@ export const WithActions: Story = {
     },
   },
   args: {
-    actions: (
-      <IssuesActions organizationSlug={issuesOrganizationSlug} onIssuesChanged={async () => {}} />
-    ),
+    filterBar: renderStoryToolbar({
+      actions: (
+        <IssuesActions organizationSlug={issuesOrganizationSlug} onIssuesChanged={async () => {}} />
+      ),
+    }),
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
@@ -144,6 +177,7 @@ export const WithActions: Story = {
 
 export const QaTriageView: Story = {
   args: {
+    filterBar: renderStoryToolbar({ state: { view: "qa_triage" } }),
     issues: organizationIssuesFixture.filter((issue) => issue.issueType === "qa_failure"),
     summary: {
       total: 1,
@@ -154,6 +188,9 @@ export const QaTriageView: Story = {
     },
   },
   play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "QA triage", pressed: true }),
+    ).toBeInTheDocument();
     await expect(canvas.getByText("QA failure on hero headline")).toBeInTheDocument();
   },
 };

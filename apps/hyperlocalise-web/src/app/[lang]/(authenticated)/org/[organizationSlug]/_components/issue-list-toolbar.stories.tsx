@@ -10,9 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { PlusIcon } from "@phosphor-icons/react";
 import { expect, fn, userEvent, within } from "storybook/test";
+
+import { Button } from "@/components/ui/button";
 
 import { IssueListToolbar } from "./issue-list-toolbar";
 import type { IssueListUrlState } from "./issue-list-url-state";
@@ -29,11 +32,13 @@ const projectLocales = ["fr-FR", "de-DE", "es-ES"];
 function ToolbarStory({
   initialState = defaultState,
   locales = projectLocales,
+  actions,
   onStateChange = fn(),
   onClearFilters = fn(),
 }: {
   initialState?: IssueListUrlState;
   locales?: string[];
+  actions?: ReactNode;
   onStateChange?: (patch: Partial<IssueListUrlState>) => void;
   onClearFilters?: () => void;
 }) {
@@ -64,6 +69,7 @@ function ToolbarStory({
         { id: "project_mobile", name: "Mobile app" },
       ]}
       locales={locales}
+      actions={actions}
     />
   );
 }
@@ -85,10 +91,26 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("radio", { name: "All open" })).toBeChecked();
+    await expect(
+      canvas.getByRole("button", { name: "All open", pressed: true }),
+    ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await expect(canvas.getByPlaceholderText(/Search ID, title/i)).toBeInTheDocument();
+  },
+};
+
+export const WithActions: Story = {
+  args: {
+    actions: (
+      <Button type="button" size="compact">
+        <PlusIcon data-icon="inline-start" />
+        Issue
+      </Button>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
   },
 };
 
@@ -107,10 +129,12 @@ export const LocaleFilter: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await userEvent.click(await body.findByRole("menuitem", { name: "Locale" }));
-    await userEvent.click(await body.findByRole("menuitemradio", { name: /French \(France\)/i }));
+    await userEvent.click(
+      await body.findByRole("menuitemcheckbox", { name: /French \(France\)/i }),
+    );
 
     await expect(args.onStateChange).toHaveBeenCalledWith({ locale: "fr-FR" });
-    await expect(canvas.getByText("Locale: fr-FR")).toBeInTheDocument();
+    await expect(canvas.getByTitle("Locale: fr-FR")).toBeInTheDocument();
   },
 };
 
@@ -125,11 +149,11 @@ export const ActiveChips: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Status:/i)).toBeInTheDocument();
-    await expect(canvas.getByText(/Priority:/i)).toBeInTheDocument();
-    await expect(canvas.getByText("Locale: de-DE")).toBeInTheDocument();
-    await expect(canvas.getByText(/Search:/i)).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
+    await expect(canvas.getByTitle("Status: Open")).toBeInTheDocument();
+    await expect(canvas.getByTitle("Priority: P1")).toBeInTheDocument();
+    await expect(canvas.getByTitle("Locale: de-DE")).toBeInTheDocument();
+    await expect(canvas.getByTitle("Search: checkout")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Clear" })).toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "Search" })).toHaveValue("checkout");
   },
 };

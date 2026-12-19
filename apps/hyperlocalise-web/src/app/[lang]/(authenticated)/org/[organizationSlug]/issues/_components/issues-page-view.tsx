@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { IssueGroupedList } from "../../_components/issue-grouped-list";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeaderTitle, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 export const ISSUES_PAGE_SIZE = 50;
@@ -51,7 +51,6 @@ export function IssuesPageView({
   isError,
   isFetchingMore,
   hasMore,
-  actions,
   filterBar,
   bulkActionBar,
   activeStatus,
@@ -77,7 +76,6 @@ export function IssuesPageView({
   isError: boolean;
   isFetchingMore: boolean;
   hasMore: boolean;
-  actions?: ReactNode;
   filterBar: ReactNode;
   bulkActionBar?: ReactNode;
   activeStatus?: string;
@@ -94,9 +92,11 @@ export function IssuesPageView({
 
   return (
     <WorkspacePageShell data-testid="page-issues">
-      <PageHeader title={intl.formatMessage(issuesPageViewMessages.pageTitle)} actions={actions}>
-        {filterBar}
-      </PageHeader>
+      <PageHeaderTitle visibility="shell">
+        {intl.formatMessage(issuesPageViewMessages.pageTitle)}
+      </PageHeaderTitle>
+
+      {filterBar}
 
       {canEditIssues ? bulkActionBar : null}
 

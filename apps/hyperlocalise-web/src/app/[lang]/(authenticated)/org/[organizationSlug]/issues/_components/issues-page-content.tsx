@@ -216,10 +216,10 @@ export function IssuesPageContent({
           projects={projectsQuery.data ?? []}
           locales={localeOptions}
           searchPlaceholder="Search title, description, project, or source path"
+          actions={
+            <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />
+          }
         />
-      }
-      actions={
-        <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />
       }
       onLoadMore={() => {
         void issuesQuery.fetchNextPage();
