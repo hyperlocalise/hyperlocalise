@@ -302,7 +302,12 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(screen.getByText("en-US")).toBeInTheDocument();
     expect(screen.getByText("vi")).toBeInTheDocument();
     expect(screen.queryByText("Key & context")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Loading segments")).toBeInTheDocument();
+    const grid = screen.getByLabelText("Loading segments");
+    expect(grid.closest("[data-tabset-id]")).toHaveAttribute("data-tabset-id", "center");
+    const dock = grid.closest("[data-workspace]");
+    expect(dock?.querySelector('[data-tab-id="files"]')).toBeInTheDocument();
+    expect(dock?.querySelector('[data-tab-id="tm"]')).toBeInTheDocument();
+    expect(dock?.closest("[inert]")).toBeInTheDocument();
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
     expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
   });

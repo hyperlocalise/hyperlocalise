@@ -250,7 +250,7 @@ function GroupedTranslationCell(props: Parameters<typeof TranslationCell>[0]) {
   return (
     <div
       className={cn(
-        "flex h-full w-full items-center px-2 transition-opacity",
+        "row-span-full flex h-full w-full items-center px-2 transition-opacity",
         dimmed && "opacity-35",
       )}
     >
@@ -344,13 +344,14 @@ const TranslationCell = observer(function TranslationCell({
       cancelled.current = false;
     }
   }, [active]);
-  if (pending || query.isPending) return <Skeleton className="mx-4 h-4 w-3/4" />;
+  if (pending || query.isPending)
+    return <Skeleton className="row-start-2 mx-4 h-4 w-3/4 self-center" />;
   if (query.isError && query.data === undefined) {
     return (
       <Button
         variant="ghost"
         size="sm"
-        className="mx-2"
+        className="row-start-2 mx-2 self-center justify-self-start"
         title={intl.formatMessage(messages.failed)}
         onClick={() => void query.refetch()}
       >
@@ -441,7 +442,7 @@ const TranslationCell = observer(function TranslationCell({
       disabled={!editable && !openTranslation}
       data-status={status}
       className={cn(
-        "relative flex h-full w-full items-center gap-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         !text && "text-muted-foreground",
         dimmed && "opacity-35",
       )}
@@ -468,22 +469,26 @@ const TranslationCell = observer(function TranslationCell({
         <span
           dir="auto"
           className={cn(
-            "min-w-0 flex-1 whitespace-pre-wrap break-words",
+            "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
             lines === 2 ? "line-clamp-2" : "line-clamp-1",
           )}
         >
           {formatInternalMarkupForDisplay(text)}
         </span>
       ) : (
-        <span className="min-w-0 flex-1">
+        <span className="row-start-2 min-w-0">
           <span className="inline-flex items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-xs">
             {intl.formatMessage(messages.missing)}
           </span>
         </span>
       )}
-      {draft?.saving ? <span role="status">{intl.formatMessage(messages.saving)}</span> : null}
+      {draft?.saving ? (
+        <span className="row-start-2" role="status">
+          {intl.formatMessage(messages.saving)}
+        </span>
+      ) : null}
       {draft?.error ? (
-        <span role="alert" className="text-destructive">
+        <span role="alert" className="row-start-2 text-destructive">
           {intl.formatMessage(messages.retry)}
         </span>
       ) : null}
@@ -903,6 +908,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           {rows.map((row) => {
             const segment = segments[row.index];
             const isSelected = segment.id === selectedSegmentId;
+            // The middle track takes the tallest visible text. The two equal tracks centre
+            // it, so single-line rows stay centred and wrapped translations start together.
             const lines = row.size >= TWO_LINE_MIN_HEIGHT ? 2 : 1;
             return (
               <div
@@ -910,7 +917,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 aria-rowindex={row.index + 2}
                 key={row.key}
                 className={cn(
-                  "group/row absolute left-0 border-b border-border/50 transition-colors",
+                  "group/row absolute left-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border/50 transition-colors",
                   isSelected ? "bg-accent/40" : "hover:bg-muted/30",
                 )}
                 style={{ top: row.start, height: row.size, width }}
@@ -922,7 +929,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
                   title={segment.key}
                   className={cn(
-                    "sticky left-0 z-10 isolate flex h-full items-center gap-1.5 border-r bg-background px-3 font-mono text-xs transition-shadow",
+                    "sticky left-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-r bg-background px-3 font-mono text-xs transition-shadow",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
                   )}
                   style={{ width: KEY_WIDTH }}
@@ -964,7 +971,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     aria-colindex={column.index + 2}
                     key={column.key}
                     className={cn(
-                      "absolute top-0 flex h-full items-center transition-colors",
+                      "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
                       column.index === 0 && "border-r",
                       hoveredColumn === column.key && "bg-muted/30",
                     )}
@@ -976,7 +983,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         dir="auto"
                         title={segment.sourceText}
                         className={cn(
-                          "whitespace-pre-wrap break-words px-4",
+                          "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
                           lines === 2 ? "line-clamp-2" : "line-clamp-1",
                         )}
                       >

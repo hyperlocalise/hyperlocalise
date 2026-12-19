@@ -23,7 +23,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
-import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace-skeleton";
+import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
 import { ContentEditorCustomerIoIngestButton } from "@/components/content-editor/page/content-editor-customer-io-ingest-button";
@@ -53,7 +53,6 @@ import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
-import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
@@ -274,10 +273,6 @@ function ProjectFileContentEditorPageContentInner({
     projectId,
     enabled: hasFileReference,
     preferencePath: repositoryPreferencePath ?? null,
-  });
-  useAppShellSidebar({
-    forceCollapsed: hasFileReference,
-    preferredOpen: hasFileReference ? false : null,
   });
 
   useEffect(() => {

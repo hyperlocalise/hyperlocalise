@@ -189,5 +189,11 @@ export const ToggleCollapse: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Expand Sidebar" }));
     await expect(sidebar).toHaveAttribute("data-state", "expanded");
+    for (const name of ["Workspace", "Content Intelligence"]) {
+      await expect(canvas.getByText(name)).toBeVisible();
+      await expect(canvas.queryByRole("button", { name })).toBeNull();
+    }
+    await expect(canvas.getByRole("link", { name: "Inbox" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Glossaries" })).toBeVisible();
   },
 };

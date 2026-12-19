@@ -40,6 +40,9 @@ import type { ContentEditorPluralFormsState } from "./content-editor-plural-form
  * lines to the taller one, so a form's source and translation always start side by side.
  */
 
+/** Match the padding of the source card, including the border. */
+export const FORM_FRAME_CLASS_NAME =
+  "rounded-lg border border-border bg-background px-2.5 py-1.5 text-(length:--editor-font-size)";
 export const FORM_LINE_CLASS_NAME =
   "flex min-h-[calc(var(--editor-line-height)+0.5rem)] min-w-0 items-start gap-2 py-1";
 export const FORM_KEY_CLASS_NAME =
@@ -99,13 +102,7 @@ export function ContentEditorPluralFormsCondensed({
   return (
     <div className={cn("space-y-1", className)} data-slot="plural-forms">
       {state.mode === "forms" ? (
-        <ol
-          ref={listRef}
-          className={cn(
-            framed &&
-              "rounded-lg border border-border bg-background px-2.5 py-0.5 text-(length:--editor-font-size)",
-          )}
-        >
+        <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
           {state.forms.map((form) => {
             const value = state.values[form.key] ?? "";
             const status = pluralFormStatus(state.findings[form.key] ?? []);

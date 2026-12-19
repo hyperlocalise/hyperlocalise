@@ -271,7 +271,7 @@ export function ContentEditorHtmlEditorPane({
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
+      <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <div className="ms-auto flex items-center gap-1">
@@ -291,7 +291,9 @@ export function ContentEditorHtmlEditorPane({
         <div
           className={cn(
             "mx-auto grid w-full items-stretch gap-8 px-2 pt-6 pb-10 sm:px-6",
-            splitView && !codeMode ? "max-w-[100rem] xl:grid-cols-2" : "max-w-[60rem]",
+            splitView && !codeMode
+              ? "max-w-[100rem] @4xl:grid-cols-2 @4xl:gap-y-0 @4xl:[&>section]:row-span-2 @4xl:[&>section]:grid @4xl:[&>section]:grid-rows-subgrid"
+              : "max-w-[60rem]",
           )}
         >
           {splitView && !codeMode ? (

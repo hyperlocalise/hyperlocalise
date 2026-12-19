@@ -84,6 +84,7 @@ export type NavigationItem = {
 };
 
 export type NavigationGroup = {
+  collapsible?: boolean;
   label?: string;
   items: readonly NavigationItem[];
 };
@@ -180,6 +181,7 @@ export function buildGlobalNavigationGroups(
       ],
     },
     {
+      collapsible: false,
       label: intl.formatMessage({
         defaultMessage: "Workspace",
         id: "VMLVh0fGup",
@@ -245,6 +247,7 @@ export function buildGlobalNavigationGroups(
       ],
     },
     {
+      collapsible: false,
       label: intl.formatMessage({
         defaultMessage: "Content Intelligence",
         id: "x4rENGJxzk",

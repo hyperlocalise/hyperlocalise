@@ -504,7 +504,7 @@ export function ContentEditorDocumentEditorPane({
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
+      <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <div className="ms-auto flex items-center gap-1">
@@ -570,14 +570,76 @@ export function ContentEditorDocumentEditorPane({
 
         <div
           className={cn(
-            "mx-auto grid w-full items-start gap-8 px-2 sm:px-6",
+            "mx-auto grid w-full items-start gap-x-8 px-2 sm:px-6",
             splitView && codeMode ? "pt-6" : "pt-10",
-            splitView ? "max-w-[100rem] xl:grid-cols-2" : "max-w-[60rem]",
+            splitView ? "max-w-[100rem] @4xl:grid-cols-2" : "max-w-[60rem]",
           )}
         >
+          {/* File details and warnings occupy their own row above both panes. */}
+          {showUntranslatedBanner || (target?.hasFrontmatter && fields.length > 0) ? (
+            <div className={cn(splitView && "@4xl:col-start-2")}>
+              {showUntranslatedBanner ? (
+                <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
+                  <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
+                  <p className="flex-1">
+                    {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
+                  </p>
+                </div>
+              ) : null}
+              {target?.hasFrontmatter && fields.length > 0 ? (
+                <Collapsible
+                  open={propertiesOpen}
+                  onOpenChange={setPropertiesOpen}
+                  className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6"
+                >
+                  <CollapsibleTrigger
+                    render={
+                      <Button variant="ghost" size="xs" className="-ms-2 text-muted-foreground" />
+                    }
+                  >
+                    <CaretDownIcon
+                      data-icon="inline-start"
+                      className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
+                    />
+                    {intl.formatMessage(contentEditorFileViewMessages.documentDetails)}
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <dl className="mt-2 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
+                      {fields.map((field, index) => (
+                        <div key={`${field.key}-${index}`} className="contents">
+                          <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
+                            <label htmlFor={`document-property-${index}`}>{field.key}</label>
+                          </dt>
+                          <dd>
+                            <Input
+                              id={`document-property-${index}`}
+                              value={field.value}
+                              disabled={!editable}
+                              className="h-8 border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
+                              onChange={(event) => {
+                                const value = event.currentTarget.value;
+                                setFields((current) =>
+                                  current.map((entry, entryIndex) =>
+                                    entryIndex === index ? { ...entry, value } : entry,
+                                  ),
+                                );
+                              }}
+                            />
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </CollapsibleContent>
+                </Collapsible>
+              ) : null}
+            </div>
+          ) : null}
           {splitView ? (
             <section
-              className={cn("min-w-0 rounded-xl bg-muted/30", codeMode ? "py-4" : "py-6")}
+              className={cn(
+                "mb-8 min-w-0 rounded-xl bg-muted/30 @4xl:mb-0",
+                codeMode ? "py-4" : "py-6",
+              )}
               aria-label={intl.formatMessage(contentEditorFileViewMessages.sourceHeading, {
                 locale: sourceLocale,
               })}
@@ -626,60 +688,6 @@ export function ContentEditorDocumentEditorPane({
               locale: targetLocale,
             })}
           >
-            {showUntranslatedBanner ? (
-              <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
-                <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
-                <p className="flex-1">
-                  {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
-                </p>
-              </div>
-            ) : null}
-            {target?.hasFrontmatter && fields.length > 0 ? (
-              <Collapsible
-                open={propertiesOpen}
-                onOpenChange={setPropertiesOpen}
-                className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6"
-              >
-                <CollapsibleTrigger
-                  render={
-                    <Button variant="ghost" size="xs" className="-ms-2 text-muted-foreground" />
-                  }
-                >
-                  <CaretDownIcon
-                    data-icon="inline-start"
-                    className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
-                  />
-                  {intl.formatMessage(contentEditorFileViewMessages.documentDetails)}
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <dl className="mt-2 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
-                    {fields.map((field, index) => (
-                      <div key={`${field.key}-${index}`} className="contents">
-                        <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
-                          <label htmlFor={`document-property-${index}`}>{field.key}</label>
-                        </dt>
-                        <dd>
-                          <Input
-                            id={`document-property-${index}`}
-                            value={field.value}
-                            disabled={!editable}
-                            className="h-8 border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
-                            onChange={(event) => {
-                              const value = event.currentTarget.value;
-                              setFields((current) =>
-                                current.map((entry, entryIndex) =>
-                                  entryIndex === index ? { ...entry, value } : entry,
-                                ),
-                              );
-                            }}
-                          />
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </CollapsibleContent>
-              </Collapsible>
-            ) : null}
             {codeMode ? (
               splitView ? (
                 <div className="rounded-xl bg-muted/30 px-6 py-4">
@@ -708,7 +716,18 @@ export function ContentEditorDocumentEditorPane({
                 </div>
               )
             ) : null}
-            <div hidden={codeMode} inert={codeMode || undefined}>
+            <div
+              hidden={codeMode}
+              inert={codeMode || undefined}
+              className={splitView ? "py-6" : undefined}
+            >
+              {splitView ? (
+                <p className="mb-4 ps-14 text-xs font-medium tracking-wide text-muted-foreground">
+                  {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
+                    locale: targetLocale,
+                  })}
+                </p>
+              ) : null}
               <DocumentEditor
                 key={`target-${documentKey}`}
                 value={body}

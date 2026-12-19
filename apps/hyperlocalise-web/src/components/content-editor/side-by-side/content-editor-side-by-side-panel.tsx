@@ -197,26 +197,28 @@ function SideBySideFileToolbar({
   );
 }
 
-export function ContentEditorSideBySidePanelSkeleton({
-  className,
-  sourceLocale,
-  targetLocale,
-}: {
-  className?: string;
-  sourceLocale?: string;
-  targetLocale?: string;
-}) {
-  return (
-    <div className={cn("flex h-full min-h-0 min-w-0 flex-col bg-background", className)}>
+export const ContentEditorSideBySidePanelSkeleton = observer(
+  function ContentEditorSideBySidePanelSkeleton() {
+    const { fileContext, ui } = useContentEditorWorkspace();
+    return (
       <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-        <SideBySideColumnHeader sourceLocale={sourceLocale} targetLocale={targetLocale} />
+        <div className="flex shrink-0 items-center border-b border-border px-4 py-2">
+          <div className="h-7 w-32 rounded bg-skeleton" />
+        </div>
+        <SideBySideColumnHeader
+          sourceLocale={fileContext.sourceLocale}
+          targetLocale={fileContext.targetLocale}
+          compact={ui.density === "compact"}
+          showSegmentNumbers={ui.showSegmentNumbers}
+          showTmMatch={ui.showTmMatchColumn}
+        />
         <div className="flex min-h-0 flex-1 flex-col">
           <ContentEditorQueueSkeletonList className="px-4 py-3" />
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  },
+);
 
 export const ContentEditorSideBySidePanel = observer(function ContentEditorSideBySidePanel({
   segments,

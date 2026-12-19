@@ -24,6 +24,7 @@ import type { ContentEditorSegment } from "@/components/content-editor/shared/ty
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import {
+  FORM_FRAME_CLASS_NAME,
   FORM_KEY_CLASS_NAME,
   FORM_LINE_CLASS_NAME,
   PLURAL_FORM_FIELD_ATTRIBUTE,
@@ -161,13 +162,7 @@ export function ContentEditorKeyPluralTargetForms({
 
   return (
     <div className="space-y-1" data-slot="plural-forms">
-      <ol
-        ref={listRef}
-        className={cn(
-          framed &&
-            "rounded-lg border border-border bg-background px-2.5 py-0.5 text-(length:--editor-font-size)",
-        )}
-      >
+      <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
         {forms.map((form) => {
           const category = form.pluralCategory ?? "";
           const hasError = (findings[form.id]?.length ?? 0) > 0;

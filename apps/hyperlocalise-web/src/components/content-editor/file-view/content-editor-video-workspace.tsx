@@ -278,7 +278,7 @@ export function ContentEditorVideoWorkspace(props: {
         )}
         aria-label={intl.formatMessage(source ? messages.original : messages.translated)}
       >
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <h2 className="text-sm font-medium text-balance">
             {intl.formatMessage(source ? messages.original : messages.translated)}{" "}
             <span className="text-muted-foreground">
@@ -362,8 +362,8 @@ export function ContentEditorVideoWorkspace(props: {
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-3 sm:p-6">
-      <div className="mx-auto flex max-w-[96rem] flex-col gap-5">
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
+        <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs
@@ -401,7 +401,13 @@ export function ContentEditorVideoWorkspace(props: {
                 ) : null}
               </div>
             </div>
-            <div className={cn("grid gap-3", comparison && "lg:grid-cols-2")}>
+            <div
+              className={cn(
+                "grid gap-3",
+                comparison &&
+                  "@3xl:grid-cols-2 @3xl:gap-y-0 @3xl:[&>section]:row-span-3 @3xl:[&>section]:grid @3xl:[&>section]:grid-rows-subgrid",
+              )}
+            >
               {renderVideo("source")}
               {renderVideo("target")}
             </div>
@@ -467,7 +473,7 @@ export function ContentEditorVideoWorkspace(props: {
               {intl.formatMessage(messages.listenHint)}
             </p>
           </div>
-          <aside className="flex min-w-0 flex-col border border-border/60 bg-card xl:sticky xl:top-0 xl:max-h-[calc(100dvh-14rem)]">
+          <aside className="flex min-w-0 flex-col border border-border/60 bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
             <ContentEditorVideoInspector
               draft={draft}
               onChange={setDraft}

@@ -12,16 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorEditorIssuesSection } from "@/components/content-editor/issues/content-editor-editor-issues-section";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
-import { ContentEditorSideBySidePanelSkeleton } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
+import { contentEditorWorkspaceSkeletonMessages } from "./content-editor-workspace-skeleton.messages";
 import type { ContentEditorWorkspaceViewProps } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -31,10 +31,7 @@ import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspa
 import { ContentEditorWorkspaceTmMatchShortcuts } from "./content-editor-workspace-tm-match-shortcuts";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
-import {
-  ContentEditorCompactWorkspaceSkeleton,
-  ContentEditorEditorPanelSkeleton,
-} from "./content-editor-workspace-skeleton";
+import { ContentEditorCompactWorkspaceSkeleton } from "./content-editor-workspace-skeleton";
 import type { ContentEditorCompactPanel } from "./store/content-editor-workspace-view-inputs-store";
 import {
   CONTENT_EDITOR_COMPACT_LAYOUT,
@@ -56,7 +53,7 @@ function useIsCompactWorkspace() {
   const [isCompact, setIsCompact] = useState(false);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const workspaceRef = useCallback((node: HTMLDivElement | null) => setElement(node), []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mediaQuery = window.matchMedia(COMPACT_WORKSPACE_QUERY);
     const sync = () => {
       const rootRem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -76,6 +73,28 @@ function useIsCompactWorkspace() {
   return { isCompact, workspaceRef };
 }
 
+/** Keep the same panel geometry while the project and then the file load. */
+export const ContentEditorWorkspaceSkeleton = observer(function ContentEditorWorkspaceSkeleton() {
+  const intl = useIntl();
+  const { isCompact, workspaceRef } = useIsCompactWorkspace();
+  const { ui } = useContentEditorWorkspace();
+  return (
+    <div
+      ref={workspaceRef}
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+      aria-busy="true"
+      aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingWorkspace)}
+      data-density={ui.density}
+    >
+      {isCompact ? (
+        <ContentEditorCompactWorkspaceSkeleton />
+      ) : (
+        <ContentEditorWorkspaceHost loading />
+      )}
+    </div>
+  );
+});
+
 /**
  * Lays out the workspace's views for its width: docked panels when wide, tabs when narrow.
  * The views read what they show from the workspace stores; this component only syncs the
@@ -87,12 +106,10 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
 }: ContentEditorWorkspaceViewProps) {
   const store = useContentEditorWorkspace();
   const views = store.viewInputs;
-  // Views mount in this same pass, so they need the inputs before the first render.
-  useState(() => {
-    views.sync(inputs);
+  // The loading panels already observe the store. Publish inputs before paint, outside render.
+  useLayoutEffect(() => {
     views.showCompactPanel("edit");
-    return null;
-  });
+  }, [views]);
   useLayoutEffect(() => {
     views.sync(inputs);
   });
@@ -117,44 +134,13 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     className,
   );
 
+  if (!views.isReady) {
+    return <div ref={workspaceRef} className={workspaceClassName} />;
+  }
+
   const queuePane = <ContentEditorLayoutPane views={CONTENT_EDITOR_COMPACT_LAYOUT.panes.queue} />;
 
   if (!selectedSegment) {
-    if (showTranslationViewSkeleton) {
-      if (isCompact) {
-        return (
-          <div
-            ref={workspaceRef}
-            data-density={density}
-            data-one-line={oneLine}
-            className={workspaceClassName}
-          >
-            <ContentEditorCompactWorkspaceSkeleton />
-          </div>
-        );
-      }
-
-      return (
-        <div
-          ref={workspaceRef}
-          data-density={density}
-          data-one-line={oneLine}
-          className={workspaceClassName}
-        >
-          {store.expectsGrid ? (
-            <ContentEditorSideBySidePanelSkeleton
-              className="min-h-0 flex-1"
-              sourceLocale={store.fileContext.sourceLocale}
-              targetLocale={store.fileContext.targetLocale}
-            />
-          ) : (
-            // Layouts without the grid open on the file preview or the one-string editor.
-            <ContentEditorEditorPanelSkeleton />
-          )}
-        </div>
-      );
-    }
-
     return (
       <div
         ref={workspaceRef}
@@ -162,7 +148,15 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
         data-one-line={oneLine}
         className={workspaceClassName}
       >
-        {queuePane}
+        {showTranslationViewSkeleton ? (
+          isCompact ? (
+            <ContentEditorCompactWorkspaceSkeleton />
+          ) : (
+            <ContentEditorWorkspaceHost loading />
+          )
+        ) : (
+          queuePane
+        )}
       </div>
     );
   }

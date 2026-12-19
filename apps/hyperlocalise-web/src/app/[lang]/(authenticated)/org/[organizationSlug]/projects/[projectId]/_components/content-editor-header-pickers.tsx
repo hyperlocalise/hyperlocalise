@@ -191,7 +191,7 @@ export function ContentEditorFileTreePicker({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 max-w-44 shrink-0 justify-start font-mono text-xs"
+            className="h-8 w-full max-w-44 justify-start font-mono text-xs"
             title={triggerTitle}
             aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.sourceFileAriaLabel)}
           />
@@ -306,7 +306,7 @@ export function ContentEditorLocaleSelect({
       disabled={targetLocales.length <= 1}
     >
       <ComboboxPrimitive.Trigger
-        className="flex h-8 w-auto max-w-36 shrink-0 items-center gap-1.5 rounded-lg border border-input bg-input/30 px-3 font-mono text-xs whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-input/50"
+        className="flex h-8 w-auto max-w-36 shrink-0 lg:w-32 items-center gap-1.5 rounded-lg border border-input bg-input/30 px-3 font-mono text-xs whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-input/50"
         aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)}
       >
         <LocaleOptionFlag flag={selectedOption?.flag ?? null} />

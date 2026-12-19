@@ -23,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TypographyP } from "@/components/ui/typography";
-import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 
@@ -420,7 +419,6 @@ export function JobContentEditorPageContent({
     enabled: hasFileReference,
   });
   // allFiles uses projectQuery + job file lists
-  useAppShellSidebar({ forceCollapsed: hasFileReference });
   const targetFileQuery = useQuery({
     queryKey: projectJobContentEditorTargetFileQueryKey(
       organizationSlug,

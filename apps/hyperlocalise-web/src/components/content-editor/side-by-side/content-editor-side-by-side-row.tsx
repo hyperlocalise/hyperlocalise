@@ -318,8 +318,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const isImageSegment = isImageEditorSegment(segment);
   const isVideoSegment = isVideoEditorSegment(segment);
   const isAssetSegment = isAssetEditorSegment(segment);
-  const showVideoSource = isVideoSegment || Boolean(segment.looksLikeVideoUrl);
-  const showImageSource = isImageSegment || Boolean(segment.looksLikeImageUrl);
   const sourceMessageAnalysis = useMemo(
     () =>
       isAssetSegment
@@ -463,9 +461,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   ) : (
     statusBadges
   );
-  const showMediaSourceEditor = isFocused && (showVideoSource || showImageSource);
+  const showMediaSourceEditor = isFocused && canEdit && isAssetSegment;
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
-  const isSourceCard = !showMediaSourceEditor && !isAssetSegment;
   const treatAsImageButton =
     showTreatAsImageAction && !showMediaSourceEditor ? (
       <Button
@@ -941,16 +938,18 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
 
       <div className={SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME}>
         <Rows spacing="1u">
-          {isFocused && showVideoSource ? (
+          {showMediaSourceEditor && isVideoSegment ? (
             <ContentEditorEditorVideoSourceSection
+              showKey={false}
               segment={segment}
               canEdit={canEditTarget}
               isBusy={isImageBusy}
               onTreatAsVideo={onTreatAsVideo}
               onRegenerate={onRegenerateImage}
             />
-          ) : isFocused && showImageSource ? (
+          ) : showMediaSourceEditor && isImageSegment ? (
             <ContentEditorEditorImageSourceSection
+              showKey={false}
               segment={segment}
               canEdit={canEditTarget}
               isBusy={isImageBusy}
@@ -1030,21 +1029,17 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               </div>
             </div>
           )}
-          {/* The focused media sections carry their own key and path. */}
-          {isAssetSegment && !showMediaSourceEditor ? (
-            <ContentEditorSegmentKeyMeta
-              segmentKey={segment.key}
-              sourcePath={segment.sourcePath}
-              keyClassName="text-xs font-medium text-foreground"
-              trailing={occurrenceBadge}
-            />
-          ) : null}
-          {isSourceCard ? null : (
+          {isAssetSegment ? (
             <>
+              <ContentEditorSegmentKeyMeta
+                segmentKey={segment.key}
+                sourcePath={segment.sourcePath}
+                keyClassName="text-xs font-medium text-foreground"
+                trailing={occurrenceBadge}
+              />
               {segmentTags.length > 0 ? <ContentEditorSegmentTags tags={segmentTags} /> : null}
-              {copyClearActions}
             </>
-          )}
+          ) : null}
           {treatAsImageButton || treatAsVideoButton ? (
             <Box display="flex" flexWrap="wrap" alignItems="center" gap="0.5u">
               {treatAsImageButton}
