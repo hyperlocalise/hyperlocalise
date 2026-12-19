@@ -12,7 +12,7 @@
  */
 
 /** Pinned hyperlocalise CLI release installed into every sandbox. */
-export const sandboxHyperlocaliseReleaseVersion = "1.19.1";
+export const sandboxHyperlocaliseReleaseVersion = "1.20.0";
 
 /**
  * First CLI release whose `hl entries` and `hl run` read and write `.xlsx`, `.docx`, and
