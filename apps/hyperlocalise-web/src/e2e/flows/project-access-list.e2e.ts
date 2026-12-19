@@ -722,12 +722,10 @@ describe("a project's access list", () => {
 
       // A language the project does not translate into, or no list at all, is refused.
       expect(
-        (
-          await setOwningTeamLocales(adminAuthorization, admin.organizationSlug, projectId, {
-            locales: ["es-ES"],
-          })
-        ).status,
-      ).toBe(400);
+        await setOwningTeamLocales(adminAuthorization, admin.organizationSlug, projectId, {
+          locales: ["es-ES"],
+        }),
+      ).toMatchObject({ status: 400, body: { error: "invalid_owning_team_locales" } });
       expect(
         await setOwningTeamLocales(adminAuthorization, admin.organizationSlug, projectId, {}),
       ).toMatchObject({ status: 400, body: { error: "invalid_owning_team_locales" } });

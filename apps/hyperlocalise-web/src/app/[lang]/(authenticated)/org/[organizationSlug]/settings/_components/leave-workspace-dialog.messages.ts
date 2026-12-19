@@ -80,8 +80,8 @@ export const leaveWorkspaceDialogMessages = defineMessages({
   },
   automations: {
     defaultMessage:
-      "{count, plural, one {This automation uses an account you connected and may stop working:} other {These automations use accounts you connected and may stop working:}}",
-    id: "W3dD2MKin0",
+      "{count, plural, one {This automation uses an account you connected. It will be paused until an admin reconnects it:} other {These automations use accounts you connected. They will be paused until an admin reconnects them:}}",
+    id: "GDb2/0dhtq",
     description:
       "Heading above automations that sign in to other services with the leaving person's accounts",
   },

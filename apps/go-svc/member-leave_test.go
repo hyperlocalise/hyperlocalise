@@ -68,6 +68,43 @@ func TestMemberLeaveAsMember(t *testing.T) {
 	require.Equal(t, 0, membershipCount(t, scope, scope.WorkOSUserID))
 }
 
+func TestMemberLeavePausesAutomationsThatUseTheirAccount(t *testing.T) {
+	api, scope, _ := memberTestAPI(t, "member")
+	ctx := t.Context()
+	_, err := scope.Pool.Exec(ctx, `
+        insert into workspace_automations (organization_id, name, instructions, status, tool_config)
+        values
+            ($1, 'Mine', '', 'active', jsonb_build_object('hubspot', jsonb_build_object('enabled', true, 'workosUserId', $2::text))),
+            ($1, 'Archived', '', 'archived', jsonb_build_object('gitlab', jsonb_build_object('enabled', true, 'workosUserId', $2::text))),
+            ($1, 'Someone else', '', 'active', jsonb_build_object('hubspot', jsonb_build_object('enabled', true, 'workosUserId', 'user_other')))`,
+		scope.OrganizationID, scope.WorkOSUserID)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = scope.Pool.Exec(context.Background(), `delete from workspace_automations where organization_id=$1`, scope.OrganizationID)
+	})
+
+	rec := memberRequest(api, scope, http.MethodPost, scope.OrgPath("/members/leave"), "")
+	require.Equal(t, 204, rec.Code, rec.Body.String())
+
+	statuses := map[string]string{}
+	rows, err := scope.Pool.Query(ctx, `select name, status::text from workspace_automations where organization_id=$1`, scope.OrganizationID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var name, status string
+		require.NoError(t, rows.Scan(&name, &status))
+		statuses[name] = status
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]string{"Mine": "paused", "Archived": "archived", "Someone else": "active"}, statuses)
+
+	var reason string
+	err = scope.Pool.QueryRow(ctx, `
+        select payload->>'reason' from organization_activity_events
+        where organization_id=$1 and event_type='automation_disabled'`, scope.OrganizationID).Scan(&reason)
+	require.NoError(t, err)
+	require.Equal(t, "member_removed", reason)
+}
+
 func TestMemberLeaveRefusesLastAcceptedAdmin(t *testing.T) {
 	api, scope, workos := memberTestAPI(t, "admin")
 	// An unaccepted admin invitation cannot run the workspace.

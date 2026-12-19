@@ -425,6 +425,79 @@ describe("promoteInvitedPlaceholderUser", () => {
   });
 });
 
+describe("revokeOrganizationMembershipAccess pauses automations", () => {
+  it("pauses the active automations that sign in with the departing member's account", async () => {
+    const ownerIdentity = createWorkosIdentity();
+    const departingIdentity = createWorkosIdentityForOrganization(
+      ownerIdentity.organization,
+      "translator",
+    );
+    await syncWorkosIdentity(db, ownerIdentity);
+    const departing = await syncWorkosIdentity(db, departingIdentity);
+    const organizationId = departing.organization.id;
+    const workosUserId = departingIdentity.user.workosUserId;
+
+    const seeded = await db
+      .insert(schema.workspaceAutomations)
+      .values([
+        {
+          organizationId,
+          name: "Theirs",
+          instructions: "",
+          status: "active" as const,
+          toolConfig: { hubspot: { workosUserId } },
+        },
+        {
+          organizationId,
+          name: "Archived",
+          instructions: "",
+          status: "archived" as const,
+          toolConfig: { hubspot: { workosUserId } },
+        },
+        {
+          organizationId,
+          name: "Someone else",
+          instructions: "",
+          status: "active" as const,
+          toolConfig: { hubspot: { workosUserId: "user_other" } },
+        },
+      ])
+      .returning({ id: schema.workspaceAutomations.id, name: schema.workspaceAutomations.name });
+
+    await revokeOrganizationMembershipAccess(db, {
+      workosMembershipId: departingIdentity.membership.workosMembershipId,
+      workosOrganizationId: ownerIdentity.organization.workosOrganizationId,
+      workosUserId,
+      actor: { type: "system", id: "workos_webhook" },
+    });
+
+    const rows = await db
+      .select({
+        name: schema.workspaceAutomations.name,
+        status: schema.workspaceAutomations.status,
+      })
+      .from(schema.workspaceAutomations)
+      .where(eq(schema.workspaceAutomations.organizationId, organizationId));
+    expect(Object.fromEntries(rows.map((row) => [row.name, row.status]))).toEqual({
+      Theirs: "paused",
+      Archived: "archived",
+      "Someone else": "active",
+    });
+
+    const theirs = seeded.find((row) => row.name === "Theirs")!;
+    expect(
+      enqueuedActivityEvents().filter((event) => event.eventType === "automation_disabled"),
+    ).toEqual([
+      expect.objectContaining({
+        actorKind: "system",
+        targetId: theirs.id,
+        targetKind: "automation",
+        payload: expect.objectContaining({ reason: "member_removed", status: "paused" }),
+      }),
+    ]);
+  });
+});
+
 describe("revokeOrganizationMembershipAccess", () => {
   it("is a no-op when the membership id is unknown", async () => {
     const result = await revokeOrganizationMembershipAccess(db, {

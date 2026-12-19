@@ -144,6 +144,14 @@ func TestTeamCreateDuplicateSlug(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"team_slug_already_exists"`)
 }
 
+func TestTeamCreateDuplicateNameWithOwnSlug(t *testing.T) {
+	api, scope := teamTestAPI(t, "admin")
+	scope.MustTeam(t, "platform", "Platform", "manager")
+	rec := teamRequest(api, scope, http.MethodPost, scope.OrgPath("/teams"), `{"name":"PLATFORM","slug":"platform-two"}`)
+	require.Equal(t, 409, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"team_slug_already_exists"`)
+}
+
 func TestTeamListTeams(t *testing.T) {
 	t.Run("empty organization", func(t *testing.T) {
 		api, scope := teamTestAPI(t, "admin")
@@ -239,6 +247,24 @@ func TestTeamUpdate(t *testing.T) {
 		id := scope.MustTeam(t, "platform", "Platform", "manager")
 		rec := teamRequest(api, scope, http.MethodPatch, scope.OrgPath("/teams/"+id), `{}`)
 		require.Equal(t, 400, rec.Code)
+	})
+	t.Run("refuses another team's name", func(t *testing.T) {
+		api, scope := teamTestAPI(t, "admin")
+		id := scope.MustTeam(t, "platform", "Platform", "manager")
+		scope.MustTeam(t, "design", "Design", "manager")
+		rec := teamRequest(api, scope, http.MethodPatch, scope.OrgPath("/teams/"+id), `{"name":"  design "}`)
+		require.Equal(t, 409, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"team_slug_already_exists"`)
+		var name string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from teams where id=$1`, id).Scan(&name))
+		require.Equal(t, "Platform", name)
+	})
+	t.Run("allows a change of case to its own name", func(t *testing.T) {
+		api, scope := teamTestAPI(t, "admin")
+		id := scope.MustTeam(t, "platform", "Platform", "manager")
+		rec := teamRequest(api, scope, http.MethodPatch, scope.OrgPath("/teams/"+id), `{"name":"PLATFORM"}`)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"name":"PLATFORM"`)
 	})
 	t.Run("success", func(t *testing.T) {
 		api, scope := teamTestAPI(t, "admin")

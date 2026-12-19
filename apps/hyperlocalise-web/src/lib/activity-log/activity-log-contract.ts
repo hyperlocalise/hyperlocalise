@@ -587,6 +587,9 @@ export type ActivityPayloadByEventType = {
     automationId: string;
     name: string;
     status: "archived" | "paused";
+    /** Set when the system paused it because the person whose account it signs in with left. */
+    reason?: "member_removed";
+    memberUserId?: string;
   };
   visual_workflow_created: {
     name: string;

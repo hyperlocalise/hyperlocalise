@@ -96,7 +96,9 @@ describe("LeaveWorkspaceDialog", () => {
     expect(await screen.findByText("This API key stops working:")).toBeTruthy();
     expect(screen.getByText("CI key")).toBeTruthy();
     expect(
-      screen.getByText("This automation uses an account you connected and may stop working:"),
+      screen.getByText(
+        "This automation uses an account you connected. It will be paused until an admin reconnects it:",
+      ),
     ).toBeTruthy();
     expect(screen.getByText("Weekly SEO check")).toBeTruthy();
 
