@@ -185,6 +185,61 @@ function rows(page: Page) {
   return page.locator("[data-segment-row]");
 }
 
+/** The source text of every seeded key, to find a key's row on the page. */
+const sourceByKey = new Map(
+  [...buildQuickSeed(), ...buildQuickSeed("other")].map((string) => [
+    string.key,
+    string.sourceText,
+  ]),
+);
+
+/**
+ * The text of every row the list renders, in list order. The list is virtual, so it is scrolled
+ * from top to bottom and each row is read while it is on screen.
+ */
+async function renderedRowTexts(page: Page) {
+  return page.evaluate(async () => {
+    const first = document.querySelector("[data-segment-row]");
+    let scroller = first?.parentElement ?? null;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) {
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) return [];
+    const frame = () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+    const seen = new Map<number, string>();
+    scroller.scrollTop = 0;
+    await frame();
+    for (let step = 0; step < 500; step += 1) {
+      for (const item of scroller.querySelectorAll<HTMLElement>("[data-index]")) {
+        const row = item.querySelector<HTMLElement>(":scope > [data-segment-row]");
+        if (row) seen.set(Number(item.dataset.index), row.innerText);
+      }
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) break;
+      scroller.scrollTop += Math.max(1, Math.floor(scroller.clientHeight * 0.8));
+      await frame();
+    }
+    scroller.scrollTop = 0;
+    return [...seen.entries()].sort(([a], [b]) => a - b).map(([, text]) => text);
+  });
+}
+
+/** The list renders exactly these keys' rows, in this order. */
+async function expectRendered(page: Page, expected: readonly string[]) {
+  const sources = expected.map((key) => {
+    const source = sourceByKey.get(key);
+    if (!source) throw new Error(`No seeded source text for ${key}`);
+    return source;
+  });
+  await vi.waitFor(async () => {
+    const texts = await renderedRowTexts(page);
+    expect(texts).toHaveLength(sources.length);
+    sources.forEach((source, index) => expect(texts[index], `row ${index + 1}`).toContain(source));
+  }, SAVED);
+}
+
 /** The list shows exactly these keys, in this order: the server's rows, the count, no row more. */
 async function expectShown(page: Page, response: Response, expected: string[]) {
   const queue = await readWholeQueue(page, response);
@@ -192,6 +247,7 @@ async function expectShown(page: Page, response: Response, expected: string[]) {
   expect(queue.pagination?.totalCount).toBe(expected.length);
   if (expected.length > 0) {
     await expectLoadedCount(page, expected.length);
+    await expectRendered(page, expected);
   } else {
     await vi.waitFor(async () => expect(await rows(page).count()).toBe(0), SAVED);
   }
@@ -582,9 +638,16 @@ describe("quick filters, search, sort and links in the editor", () => {
         await page
           .getByRole("button", { name: uiText(queueMessages.bulkSkip), exact: true })
           .click();
-        await page
-          .getByRole("button", { name: uiText(contentEditorBulkBarMessages.done), exact: true })
-          .click();
+        // Skip clears the ticks, which takes the bulk bar (and its Done) away: Select turns the
+        // selection mode off.
+        const select = page.getByRole("button", {
+          name: uiText(contentEditorBulkBarMessages.select),
+          exact: true,
+        });
+        await vi.waitFor(async () => {
+          expect(await select.getAttribute("aria-pressed")).toBe("true");
+        }, SAVED);
+        await select.click();
         await pickFilter(page, STATUS, uiText(queueMessages.filterSkipped));
         await vi.waitFor(async () => {
           expect(await rows(page).count()).toBe(1);
@@ -799,13 +862,25 @@ describe("quick filters, search, sort and links in the editor", () => {
           .click();
         await expectLoadedCount(page, seed.length);
 
-        // An empty tag or one with a letter outside a–z, 0–9, _ and - shows the hint.
-        for (const bad of ["tag:", "tag:é"]) {
-          await search.fill("");
-          await search.pressSequentially(bad);
-          await page.getByText(uiText(tagMessages.typeTag), { exact: true }).waitFor();
-          await search.press("Enter");
+        // An empty tag lists the project's tags; Escape closes the list without picking one.
+        await search.fill("");
+        await search.pressSequentially("tag:");
+        const suggestions = page.getByRole("listbox", { name: uiText(tagMessages.suggestions) });
+        for (const tag of ["cart", "checkout", "promo"]) {
+          await suggestions.getByRole("option", { name: tag, exact: true }).waitFor();
         }
+        await search.press("Escape");
+        await suggestions.waitFor({ state: "hidden" });
+        // A letter outside a–z, 0–9, _ and - shows the hint, and Enter takes nothing.
+        await search.fill("");
+        await search.pressSequentially("tag:é");
+        await page.getByText(uiText(tagMessages.typeTag), { exact: true }).waitFor();
+        await search.press("Enter");
+        expect(
+          await page
+            .getByRole("button", { name: uiText(tagMessages.removeTag, { tag: "é" }) })
+            .count(),
+        ).toBe(0);
         await search.fill("");
         // `tag:a b` finishes the word at the space: `a` is a tag and `b` searched as text.
         const split = waitForQueue(page, { tags: ["a"], search: "b" });

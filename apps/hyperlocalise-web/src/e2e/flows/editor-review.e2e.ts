@@ -20,6 +20,7 @@ import { contentEditorSegmentActivityListMessages } from "@/components/content-e
 import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
@@ -158,7 +159,11 @@ describe("reviewer in the editor", () => {
       const before = await readApprovals(project.projectId);
       const reviewerId = await signInAs("reviewer", REVIEWER);
       await openContentEditor(page, project, file.sourcePath);
-      await filterQueue(page, uiText(contentEditorQueuePanelMessages.filterNeedsReview));
+      await filterQueue(
+        page,
+        contentEditorQueueFilterCategoryMessages.status,
+        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+      );
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
 
       const waiting = STRINGS.filter((s) => s.status !== "approved");
@@ -285,7 +290,11 @@ describe("reviewer in the editor", () => {
 
       await signInAs("translator", TRANSLATOR);
       await openContentEditor(page, project, file.sourcePath);
-      await filterQueue(page, uiText(contentEditorQueuePanelMessages.filterWithComments));
+      await filterQueue(
+        page,
+        contentEditorQueueFilterCategoryMessages.other,
+        uiText(contentEditorQueuePanelMessages.filterWithComments),
+      );
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await editorRow(page, "Cancel order").waitFor({ state: "detached" });
       expect(await page.locator("[data-segment-row]").count()).toBe(1);

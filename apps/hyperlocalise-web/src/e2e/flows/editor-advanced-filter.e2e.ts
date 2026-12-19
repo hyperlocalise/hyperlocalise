@@ -16,13 +16,13 @@ import { sql } from "drizzle-orm";
 import type { Locator, Page, Request, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import { contentEditorTagSearchMessages } from "@/components/content-editor/queue/content-editor-tag-search.messages";
 import {
   contentEditorExportDialogMessages,
   contentEditorOverflowMenuMessages,
-  contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db } from "@/lib/database/client";
@@ -57,6 +57,9 @@ import {
   readTranslations,
   saveDraft,
   SAVED,
+  filterQueue,
+  openFileFromFilesPanel,
+  toggleQueueFilterChip,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
@@ -242,10 +245,7 @@ function filterDialog(page: Page) {
 }
 
 async function openFilterDialog(page: Page) {
-  await filterButton(page).click({ timeout: UI_TIMEOUT });
-  await page
-    .getByRole("menuitem", { name: uiText(contentEditorQueuePanelMessages.filterAdvanced) })
-    .click();
+  await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
   const dialog = filterDialog(page);
   await dialog.waitFor({ timeout: UI_TIMEOUT });
   return dialog;
@@ -446,22 +446,7 @@ async function switchLanguage(page: Page, locale: FilterLocale) {
 }
 
 /** Opens another file of the project from the editor's Files panel. */
-async function switchFile(page: Page, sourcePath: string) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-    .click({ timeout: UI_TIMEOUT });
-  const filesPanel = page.getByRole("menuitemcheckbox", {
-    name: uiText(contentEditorViewMenuMessages.filesPanel),
-  });
-  if ((await filesPanel.getAttribute("aria-checked")) === "true") {
-    await page.keyboard.press("Escape");
-  } else {
-    await filesPanel.click();
-    await page.keyboard.press("Escape");
-  }
-  const filename = sourcePath.split("/").at(-1)!;
-  await page.getByText(filename, { exact: true }).first().click({ timeout: UI_TIMEOUT });
-}
+const switchFile = openFileFromFilesPanel;
 
 /** Downloads the filtered view as CSV and returns the string keys in it. */
 async function downloadFilteredKeys(page: Page, prefix: string) {
@@ -675,10 +660,11 @@ describe("advanced filter in the editor", () => {
         search: SEARCH_WORD,
         queueFilter: "with_comments",
       });
-      await filterButton(page).click();
-      await page
-        .getByRole("menuitem", { name: uiText(contentEditorQueuePanelMessages.filterWithComments) })
-        .click();
+      await filterQueue(
+        page,
+        contentEditorQueueFilterCategoryMessages.other,
+        uiText(contentEditorQueuePanelMessages.filterWithComments),
+      );
       const commentKeys = expectedKeys(withSearch, {
         includeLabelIds: ["checkout"],
         comments: "with",

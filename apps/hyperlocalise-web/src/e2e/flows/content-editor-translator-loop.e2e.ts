@@ -14,6 +14,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
@@ -27,7 +28,6 @@ import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
   contentEditorShortcutsDialogMessages,
-  contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
@@ -71,6 +71,8 @@ import {
   skipEditorIntroduction,
   typeTranslation,
   type SeededString,
+  filterQueue,
+  openFileFromFilesPanel,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
@@ -293,24 +295,7 @@ async function readRevisions(translationId: string) {
 // ---------------------------------------------------------------------------------------------
 
 /** Opens another file of the project from the editor's Files panel. */
-async function clickFileInFilesPanel(page: Page, sourcePath: string) {
-  const filename = sourcePath.split("/").at(-1)!;
-  const fileItem = page.getByText(filename, { exact: true }).first();
-  if (!(await fileItem.isVisible())) {
-    await page
-      .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-      .click({ timeout: UI_TIMEOUT_MS });
-    const filesPanel = page.getByRole("menuitemcheckbox", {
-      name: uiText(contentEditorViewMenuMessages.filesPanel),
-    });
-    if ((await filesPanel.getAttribute("aria-checked")) !== "true") {
-      await filesPanel.click();
-    }
-    await page.keyboard.press("Escape");
-    await filesPanel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-  }
-  await fileItem.click({ timeout: UI_TIMEOUT_MS });
-}
+const clickFileInFilesPanel = openFileFromFilesPanel;
 
 /** Switches the editor's language with the picker in its header. */
 async function switchLanguage(page: Page, locale: string) {
@@ -322,21 +307,16 @@ async function switchLanguage(page: Page, locale: string) {
     .click();
 }
 
-/** Chooses one of the queue's filters from the Filter menu. */
-async function chooseQueueFilter(page: Page, filter: "all" | "untranslated") {
-  await page
-    .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.filterQueueAria) })
-    .click({ timeout: UI_TIMEOUT_MS });
-  await page
-    .getByRole("menuitem", {
-      name: uiText(
-        filter === "all"
-          ? contentEditorQueuePanelMessages.filterAll
-          : contentEditorQueuePanelMessages.filterUntranslated,
-      ),
-      exact: true,
-    })
-    .click();
+/**
+ * Turns the Untranslated filter on, or off to show every string: picking the option that is on
+ * again clears it.
+ */
+async function chooseQueueFilter(page: Page, _filter: "all" | "untranslated") {
+  await filterQueue(
+    page,
+    contentEditorQueueFilterCategoryMessages.status,
+    uiText(contentEditorQueuePanelMessages.filterUntranslated),
+  );
 }
 
 function urlParam(page: Page, name: string) {

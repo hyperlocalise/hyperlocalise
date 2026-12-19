@@ -20,6 +20,7 @@ import { expect, vi } from "vite-plus/test";
 import {
   contentEditorBulkBarMessages,
   contentEditorSegmentActionsMessages,
+  contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
@@ -582,12 +583,76 @@ export async function tickRows(page: Page, sourceTexts: readonly string[]) {
   for (const text of sourceTexts) await editorRow(page, text).getByRole("checkbox").check();
 }
 
-/** Picks this quick filter from the queue's filter menu. */
-export async function filterQueue(page: Page, name: string) {
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** A name matched by its start: menu entries add a count or a shortcut after their label. */
+function startsWith(text: string) {
+  return new RegExp(`^${escapeRegExp(text)}`);
+}
+
+/** The queue's Filter button. */
+export function queueFilterButton(page: Page) {
+  return page.getByRole("button", {
+    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+  });
+}
+
+/**
+ * Picks an option of the queue's filter menu, then closes the menu. The menu lists categories
+ * (Status, QA issues, Other…), each opening a list of options; `category` names the one that
+ * holds the option. Picking the option that is on again turns the filter off and shows every
+ * string.
+ */
+export async function filterQueue(page: Page, category: MessageDescriptor, option: string) {
+  await queueFilterButton(page).click({ timeout: EDITOR_TIMEOUT_MS });
+  await page.getByRole("menuitem", { name: startsWith(uiText(category)) }).click();
+  await page.getByRole("menuitemcheckbox", { name: option, exact: true }).click();
+  await page.keyboard.press("Escape");
+}
+
+/** Toggles a chip at the top of the filter menu, such as "All, untranslated first" or Advanced. */
+export async function toggleQueueFilterChip(page: Page, label: MessageDescriptor) {
+  await queueFilterButton(page).click({ timeout: EDITOR_TIMEOUT_MS });
+  await page.getByRole("button", { name: uiText(label), exact: true }).click();
+}
+
+/** Opens the editor's display menu (sort, grouping, row size, panels, files panel). */
+export async function openDisplayMenu(page: Page) {
   await page
-    .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.filterQueueAria) })
-    .click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+    .click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+/**
+ * Turns a switch of the display menu on or off, then closes the menu. Its label is matched by its
+ * start, because some end with a keyboard shortcut. Does nothing to a switch the menu lacks.
+ */
+export async function setDisplaySwitch(page: Page, label: MessageDescriptor, on: boolean) {
+  await openDisplayMenu(page);
+  const toggle = page.getByRole("switch", { name: startsWith(uiText(label)) });
+  if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-checked")) !== String(on)) {
+    await toggle.click();
+  }
+  await page.keyboard.press("Escape");
+}
+
+/** Chooses an option of one of the display menu's selects, such as Ordering or Grouping. */
+export async function chooseDisplayOption(page: Page, label: MessageDescriptor, value: string) {
+  await openDisplayMenu(page);
+  await page.getByRole("combobox", { name: uiText(label) }).selectOption(value);
+  await page.keyboard.press("Escape");
+}
+
+/** Opens another file of the project from the editor's Files panel, showing the panel first. */
+export async function openFileFromFilesPanel(page: Page, sourcePath: string) {
+  const filename = sourcePath.split("/").at(-1)!;
+  const fileItem = page.getByText(filename, { exact: true }).first();
+  if (!(await fileItem.isVisible())) {
+    await setDisplaySwitch(page, contentEditorViewMenuMessages.filesPanel, true);
+  }
+  await fileItem.click({ timeout: EDITOR_TIMEOUT_MS });
 }
 
 /** Each French translation's text, status and approver, by string key. */

@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import type { Page, Locator, Route } from "playwright";
 import { describe, it, expect, vi } from "vite-plus/test";
 
+import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
@@ -26,6 +27,7 @@ import {
   chooseStringAction,
   editorRow,
   filterQueue,
+  toggleQueueFilterChip,
   openContentEditor,
   openContentEditorWithAuth,
   openRow,
@@ -106,7 +108,20 @@ async function selectRows(page: Page, rows: SeededString[]) {
   await button(page.getByRole("toolbar"), "More").click();
 }
 
-const filter = filterQueue;
+/** Picks a status filter, or an option of Other (Hidden, Not hidden), from the filter menu. */
+function filter(page: Page, option: string) {
+  const other = [
+    uiText(contentEditorQueuePanelMessages.filterHidden),
+    uiText(contentEditorQueuePanelMessages.filterNotHidden),
+  ].includes(option);
+  return filterQueue(
+    page,
+    other
+      ? contentEditorQueueFilterCategoryMessages.other
+      : contentEditorQueueFilterCategoryMessages.status,
+    option,
+  );
+}
 
 async function taskDialog(page: Page, rows: SeededString[]) {
   await selectRows(page, rows);
@@ -221,7 +236,7 @@ describe("localisation manager in the editor", () => {
       await onlyCart();
       await button(page, "Remove tag filter checkout").click();
       await editorRow(page, "Pay now").waitFor();
-      await filter(page, "Advanced Filter…");
+      await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
       const dialog = page.getByRole("dialog");
       await button(dialog, "Select labels").first().click();
       await page.getByRole("checkbox", { name: "checkout" }).click();
@@ -508,10 +523,10 @@ describe("localisation manager in the editor", () => {
         pay: "Payer",
       });
       await openContentEditor(page, project, name);
-      await filter(page, "Not hidden");
+      await filter(page, uiText(contentEditorQueuePanelMessages.filterNotHidden));
       await editorRow(page, "Pay now").waitFor();
       await editorRow(page, "Your cart").waitFor({ state: "detached" });
-      await filter(page, "Hidden");
+      await filter(page, uiText(contentEditorQueuePanelMessages.filterHidden));
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await selectRows(page, strings.slice(0, 1));
       await page.getByRole("menuitem", { name: "Unhide selected" }).click();
@@ -566,7 +581,8 @@ describe("localisation manager in the editor", () => {
           url.searchParams.get("queueSort") === "untranslated_first"
         );
       });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterAllUntranslatedFirst));
+      await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAllUntranslatedFirst);
+      await page.keyboard.press("Escape");
       const sortedBody = (await (await sortedResponse).json()) as {
         contentEditorQueue: { segments: { key: string }[] };
       };
