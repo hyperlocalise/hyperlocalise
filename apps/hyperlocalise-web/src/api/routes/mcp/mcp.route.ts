@@ -532,7 +532,9 @@ const mcpListTranslationsInputSchema = z.object({
     ),
   queueSort: projectFileCatQueueSortSchema
     .optional()
-    .describe("CAT queue sort: file_order (default) or untranslated_first."),
+    .describe(
+      "CAT queue sort: file_order (default), file_order_desc, untranslated_first, key_asc, key_desc, source_length_asc, source_length_desc, updated_desc, updated_asc, created_desc, created_asc, or qa_issues_desc.",
+    ),
   limit: z
     .number()
     .int()

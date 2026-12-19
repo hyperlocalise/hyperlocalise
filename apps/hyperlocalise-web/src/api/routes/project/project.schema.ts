@@ -345,7 +345,20 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "source_changed",
 ]);
 
-export const projectFileCatQueueSortSchema = z.enum(["file_order", "untranslated_first"]);
+export const projectFileCatQueueSortSchema = z.enum([
+  "file_order",
+  "file_order_desc",
+  "untranslated_first",
+  "key_asc",
+  "key_desc",
+  "source_length_asc",
+  "source_length_desc",
+  "updated_desc",
+  "updated_asc",
+  "created_desc",
+  "created_asc",
+  "qa_issues_desc",
+]);
 
 export const projectFileCatQuerySchema = z.object({
   /** Use `"*"` to load strings across every file in scope. */

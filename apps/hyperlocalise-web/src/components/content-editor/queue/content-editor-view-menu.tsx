@@ -48,7 +48,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { onboardingAnchorProps } from "@/components/onboarding/onboarding-flow";
 import { useIsMac } from "@/hooks/use-is-mac";
-import { cn } from "@/lib/primitives/cn";
 
 import type { ContentEditorQueueSort } from "./content-editor-queue-filter";
 import { queueSortMessageByValue } from "./content-editor-queue-filter-messages";
@@ -86,7 +85,7 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
     sections.push({ id: "row-size", content: <ContentEditorRowSizeGroup /> });
   }
 
-  if (onQueueSortChange && availableQueueSorts.includes("untranslated_first")) {
+  if (onQueueSortChange && availableQueueSorts.length > 1) {
     sections.push({
       id: "sort",
       content: (
@@ -212,7 +211,8 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
             type="button"
             variant="outline"
             size="sm"
-            className={cn("h-8 gap-1.5 font-normal", hasNonDefaultSort && "border-success-border")}
+            data-active={hasNonDefaultSort || undefined}
+            className="h-8 touch-manipulation gap-1.5 font-normal select-none"
             aria-label={intl.formatMessage(messages.triggerAria)}
             // The layout tour points at the menu that arranges the panels.
             {...(docked ? onboardingAnchorProps(CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR) : {})}

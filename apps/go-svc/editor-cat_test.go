@@ -1493,6 +1493,56 @@ func TestEditorCatQueueUntranslatedFirstBindsLocale(t *testing.T) {
 	require.Len(t, body.ContentEditorQueue.Segments, 1)
 }
 
+func TestEditorCatQueueSortOptionsIntegration(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "lang/en-US.json")
+	kBeta := mustEditorCatKey(t, scope, fileID, "beta", "Medium text")
+	kAlpha := mustEditorCatKey(t, scope, fileID, "alpha", "Hi")
+	kGamma := mustEditorCatKey(t, scope, fileID, "gamma", "A much longer source string")
+
+	ctx := t.Context()
+	// Set explicit positions and timestamps so every sort mode produces a distinct order.
+	_, err := scope.Pool.Exec(ctx, `
+		update project_translation_keys set position=1, created_at=now() - interval '3 days', updated_at=now() - interval '3 days' where id=$1;
+	`, kBeta)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set position=2, created_at=now() - interval '2 days', updated_at=now() - interval '1 day' where id=$1;
+	`, kAlpha)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set position=3, created_at=now() - interval '1 day', updated_at=now() - interval '2 days' where id=$1;
+	`, kGamma)
+	require.NoError(t, err)
+
+	keysForSort := func(queueSort string) []string {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=lang%2Fen-US.json&targetLocale=de-DE&queueFilter=all&queueSort="+queueSort), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		keys := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, seg := range body.ContentEditorQueue.Segments {
+			keys = append(keys, seg.Key)
+		}
+		return keys
+	}
+
+	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("file_order"))
+	require.Equal(t, []string{"gamma", "alpha", "beta"}, keysForSort("file_order_desc"))
+	require.Equal(t, []string{"alpha", "beta", "gamma"}, keysForSort("key_asc"))
+	require.Equal(t, []string{"gamma", "beta", "alpha"}, keysForSort("key_desc"))
+	require.Equal(t, []string{"alpha", "beta", "gamma"}, keysForSort("source_length_asc"))
+	require.Equal(t, []string{"gamma", "beta", "alpha"}, keysForSort("source_length_desc"))
+	require.Equal(t, []string{"gamma", "alpha", "beta"}, keysForSort("created_desc"))
+	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("created_asc"))
+	require.Equal(t, []string{"alpha", "gamma", "beta"}, keysForSort("updated_desc"))
+	require.Equal(t, []string{"beta", "gamma", "alpha"}, keysForSort("updated_asc"))
+	require.Equal(t, []string{"beta", "alpha", "gamma"}, keysForSort("qa_issues_desc"))
+}
+
 func TestEditorCatSetTags(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "developer")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")

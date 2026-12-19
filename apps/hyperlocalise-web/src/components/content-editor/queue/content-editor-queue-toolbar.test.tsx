@@ -108,6 +108,31 @@ describe("ContentEditorQueueToolbar", () => {
     expect(screen.queryByRole("button", { name: "View options" })).not.toBeInTheDocument();
   });
 
+  it("offers native sort options by key, length, date, QA count, and reverse order", async () => {
+    const user = userEvent.setup();
+    const onQueueSortChange = vi.fn();
+
+    renderWithContentEditorProviders(
+      <ContentEditorQueueToolbar
+        queueFilter="all"
+        onQueueFilterChange={vi.fn()}
+        queueSort="file_order"
+        onQueueSortChange={onQueueSortChange}
+        providerKind="native"
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "View options" }));
+    expect(screen.getByRole("menuitemradio", { name: "Reverse file order" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Key (A–Z)" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Longest source first" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Recently updated" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Newest added" })).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitemradio", { name: "Most QA issues" }));
+
+    expect(onQueueSortChange).toHaveBeenCalledWith("qa_issues_desc");
+  });
+
   it("keeps search and filter visible until strings are selected", () => {
     renderWithContentEditorProviders(
       <ContentEditorQueueToolbar

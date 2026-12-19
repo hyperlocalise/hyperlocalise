@@ -990,7 +990,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       includeSourcePath: true,
     });
 
-    if (input.queueSort !== "untranslated_first" || !input.targetLocale) {
+    if (!input.queueSort || input.queueSort === "file_order") {
       // Files come first in path order (the offset 0 keeps that subquery apart) and each file's keys
       // are read in key order through its index, so a page stops once it has its rows instead of
       // sorting every key on the branch. The subqueries take the tables' names, so the shared

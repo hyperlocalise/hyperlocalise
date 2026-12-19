@@ -228,10 +228,60 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "O3nJ0XBCbB",
     description: "CAT queue sort option that keeps file or key order",
   },
+  sortFileOrderDesc: {
+    defaultMessage: "Reverse file order",
+    id: "D+vGmRxuAS",
+    description: "CAT queue sort option that reverses file or key order",
+  },
   sortUntranslatedFirst: {
     defaultMessage: "Untranslated first",
     id: "UWZ1G1FSvB",
     description: "CAT queue sort option that shows untranslated segments first",
+  },
+  sortKeyAsc: {
+    defaultMessage: "Key (A–Z)",
+    id: "o+QO1B+mRZ",
+    description: "CAT queue sort option that sorts segments alphabetically by key A to Z",
+  },
+  sortKeyDesc: {
+    defaultMessage: "Key (Z–A)",
+    id: "7Hk6eE87HQ",
+    description: "CAT queue sort option that sorts segments reverse-alphabetically by key Z to A",
+  },
+  sortSourceLengthAsc: {
+    defaultMessage: "Shortest source first",
+    id: "VyJLrxojwW",
+    description: "CAT queue sort option that sorts segments by shortest source text first",
+  },
+  sortSourceLengthDesc: {
+    defaultMessage: "Longest source first",
+    id: "t4TOC8ol6C",
+    description: "CAT queue sort option that sorts segments by longest source text first",
+  },
+  sortUpdatedDesc: {
+    defaultMessage: "Recently updated",
+    id: "xhbua3jYsa",
+    description: "CAT queue sort option that sorts segments by most recently updated first",
+  },
+  sortUpdatedAsc: {
+    defaultMessage: "Oldest updated",
+    id: "ZtF4h9/ZA5",
+    description: "CAT queue sort option that sorts segments by least recently updated first",
+  },
+  sortCreatedDesc: {
+    defaultMessage: "Newest added",
+    id: "juzRruFWDX",
+    description: "CAT queue sort option that sorts segments by most recently created first",
+  },
+  sortCreatedAsc: {
+    defaultMessage: "Oldest added",
+    id: "vvkHMGcoso",
+    description: "CAT queue sort option that sorts segments by earliest created first",
+  },
+  sortQaIssuesDesc: {
+    defaultMessage: "Most QA issues",
+    id: "flSad6ZP2u",
+    description: "CAT queue sort option that sorts segments by open QA issue count descending",
   },
   emptyFilterResults: {
     defaultMessage: "No segments match this filter.",

@@ -160,7 +160,9 @@ function TranslatedBySubmenuItems({
         selected={selectedQualifier === option.qualifier}
         onClick={() => onSelect(option.qualifier)}
       >
-        <span className="truncate">{option.label}</span>
+        <span className="min-w-0 truncate" title={option.label}>
+          {option.label}
+        </span>
       </FilterItem>
     ));
 
@@ -173,9 +175,11 @@ function TranslatedBySubmenuItems({
         <FormattedMessage {...contentEditorTranslatedByMessages.agent} />
       </FilterItem>
       {isLoading ? (
-        <DropdownMenuItem disabled>
-          <FormattedMessage {...contentEditorTranslatedByMessages.loading} />
-        </DropdownMenuItem>
+        <div className="min-h-24" aria-busy="true">
+          <DropdownMenuItem disabled>
+            <FormattedMessage {...contentEditorTranslatedByMessages.loading} />
+          </DropdownMenuItem>
+        </div>
       ) : null}
       {members.length > 0 ? (
         <DropdownMenuGroup>
@@ -303,7 +307,7 @@ export function ContentEditorQueueFilterMenu({
         <DropdownMenuSubTrigger className={cn(parentSelected && "bg-accent/60")}>
           <FormattedMessage {...queueFilterMessageByValue.translated_by} />
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="max-h-96 w-64 overflow-y-auto">
+        <DropdownMenuSubContent className="max-h-[min(24rem,calc(100dvh-4rem))] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain">
           <FilterItem
             selected={parentSelected && !queueFilterQualifier}
             onClick={() => selectFilter("translated_by")}

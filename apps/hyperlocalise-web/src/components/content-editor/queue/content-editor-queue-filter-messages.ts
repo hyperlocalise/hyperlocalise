@@ -42,5 +42,15 @@ export const queueFilterMessageByValue: Record<ContentEditorQueueFilter, QueuePa
 
 export const queueSortMessageByValue: Record<ContentEditorQueueSort, QueuePanelMessage> = {
   file_order: contentEditorQueuePanelMessages.sortFileOrder,
+  file_order_desc: contentEditorQueuePanelMessages.sortFileOrderDesc,
   untranslated_first: contentEditorQueuePanelMessages.sortUntranslatedFirst,
+  key_asc: contentEditorQueuePanelMessages.sortKeyAsc,
+  key_desc: contentEditorQueuePanelMessages.sortKeyDesc,
+  source_length_asc: contentEditorQueuePanelMessages.sortSourceLengthAsc,
+  source_length_desc: contentEditorQueuePanelMessages.sortSourceLengthDesc,
+  updated_desc: contentEditorQueuePanelMessages.sortUpdatedDesc,
+  updated_asc: contentEditorQueuePanelMessages.sortUpdatedAsc,
+  created_desc: contentEditorQueuePanelMessages.sortCreatedDesc,
+  created_asc: contentEditorQueuePanelMessages.sortCreatedAsc,
+  qa_issues_desc: contentEditorQueuePanelMessages.sortQaIssuesDesc,
 };
