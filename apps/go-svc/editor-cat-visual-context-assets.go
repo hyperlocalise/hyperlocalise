@@ -419,12 +419,15 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 	case errors.Is(err, pgx.ErrNoRows):
 		created = true
 		storedLocation = location
+		// chosenFor holds, for occurrences that carry a person's choice from the previous
+		// revision, the node key it was made for; the import resolved the others itself.
+		chosenFor := make([]*string, len(body.Occurrences))
 		if body.Asset.MediaType == visualContextMediaHTML {
-			if unresolved, err = carryOverVisualContextBindings(r, tx, capture.ID, body.Occurrences, keyIDs, unresolved); err != nil {
+			if unresolved, err = carryOverVisualContextBindings(r, tx, capture.ID, body.Occurrences, keyIDs, chosenFor, unresolved); err != nil {
 				return nil, 0, err
 			}
 		}
-		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs)
+		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs, chosenFor)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -487,7 +490,7 @@ func loadVisualContextRevisionByContent(r *http.Request, tx pgx.Tx, captureID, s
 
 func insertVisualContextRevision(
 	r *http.Request, tx pgx.Tx, actor editorCatActor, project editorCatProject,
-	captureID, location, objectName string, body editorCatVisualContextRevisionBody, keyIDs []string,
+	captureID, location, objectName string, body editorCatVisualContextRevisionBody, keyIDs []string, chosenFor []*string,
 ) (editorCatVisualContextRevision, string, error) {
 	revision := editorCatVisualContextRevision{
 		ID:                   uuid.NewString(),
@@ -528,13 +531,13 @@ func insertVisualContextRevision(
 		rows = append(rows, []any{
 			uuid.NewString(), actor.organizationID, project.ID, revision.ID, keyIDs[i], len(rows),
 			visualContextOccurrenceKindForMedia[body.Asset.MediaType],
-			left, top, width, height, occurrence.NodeID, occurrence.StartMs, occurrence.EndMs,
+			left, top, width, height, occurrence.NodeID, occurrence.StartMs, occurrence.EndMs, chosenFor[i],
 		})
 	}
 	if len(rows) > 0 {
 		_, err = tx.CopyFrom(r.Context(), pgx.Identifier{"project_visual_context_occurrences"}, []string{
 			"id", "organization_id", "project_id", "revision_id", "translation_key_id", "position", "kind",
-			"region_left", "region_top", "region_width", "region_height", "node_id", "start_ms", "end_ms",
+			"region_left", "region_top", "region_width", "region_height", "node_id", "start_ms", "end_ms", "chosen_for_key",
 		}, pgx.CopyFromRows(rows))
 		if err != nil {
 			return revision, "", err
@@ -547,10 +550,11 @@ func insertVisualContextRevision(
 // carryOverVisualContextBindings keeps the choices people made in the Screenshots library.
 // An HTML occurrence the import could not resolve is bound to the string the capture's
 // latest ready revision binds to the same node, when that node showed the same key there.
-// It fills keyIDs and returns the occurrences still unresolved.
+// It fills keyIDs, records in chosenFor the node key a carried choice was made for (the
+// chosen string can have another key) and returns the occurrences still unresolved.
 func carryOverVisualContextBindings(
 	r *http.Request, tx pgx.Tx, captureID string, occurrences []editorCatVisualContextOccurrenceInput,
-	keyIDs []string, unresolved []editorCatVisualContextUnresolvedKey,
+	keyIDs []string, chosenFor []*string, unresolved []editorCatVisualContextUnresolvedKey,
 ) ([]editorCatVisualContextUnresolvedKey, error) {
 	if len(unresolved) == 0 {
 		return unresolved, nil
@@ -563,7 +567,7 @@ func carryOverVisualContextBindings(
             order by revision desc
             limit 1
         )
-        select o.node_id, n.node->>'key', o.translation_key_id::text
+        select o.node_id, n.node->>'key', o.translation_key_id::text, o.chosen_for_key is not null
         from previous p
         cross join lateral jsonb_array_elements(p.preview_manifest->'nodes') as n(node)
         join project_visual_context_occurrences o on o.revision_id = p.id and o.node_id = n.node->>'id'
@@ -571,15 +575,20 @@ func carryOverVisualContextBindings(
 	if err != nil {
 		return nil, err
 	}
-	chosen := map[[2]string]string{}
+	type choice struct {
+		keyID  string
+		manual bool
+	}
+	chosen := map[[2]string]choice{}
 	for rows.Next() {
-		var nodeID, key, keyID string
-		if err := rows.Scan(&nodeID, &key, &keyID); err != nil {
+		var nodeID, key string
+		var value choice
+		if err := rows.Scan(&nodeID, &key, &value.keyID, &value.manual); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if _, ok := chosen[[2]string{nodeID, key}]; !ok {
-			chosen[[2]string{nodeID, key}] = keyID
+			chosen[[2]string{nodeID, key}] = value
 		}
 	}
 	rows.Close()
@@ -590,8 +599,12 @@ func carryOverVisualContextBindings(
 	for _, entry := range unresolved {
 		occurrence := occurrences[entry.Index]
 		if occurrence.NodeID != nil {
-			if keyID, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]; ok {
-				keyIDs[entry.Index] = keyID
+			if value, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]; ok {
+				keyIDs[entry.Index] = value.keyID
+				if value.manual {
+					key := occurrence.Key
+					chosenFor[entry.Index] = &key
+				}
 				continue
 			}
 		}

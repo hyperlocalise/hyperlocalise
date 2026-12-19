@@ -209,7 +209,8 @@ func readVisualContextObject(r *http.Request, store objectstore.Store, key strin
 }
 
 // checkVisualContextBundleFits checks the bundle shows the capture it was registered for
-// and maps every node the revision's occurrences name to the same string.
+// and maps every node the revision's occurrences name to the same string. Occurrences
+// that carry a person's choice are checked against the node key the choice was made for.
 func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision visualContextBundleRevision, manifest previewbundle.Manifest) ([]previewbundle.Problem, error) {
 	var problems []previewbundle.Problem
 	mismatch := func(field, got, want string) {
@@ -238,7 +239,7 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 		nodes[node.ID] = node
 	}
 	rows, err := api.pool.Query(r.Context(), `
-        select o.node_id, k.key
+        select o.node_id, k.key, o.chosen_for_key
         from project_visual_context_occurrences o
         join project_translation_keys k on k.id = o.translation_key_id
         where o.revision_id = $1
@@ -249,7 +250,8 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 	defer rows.Close()
 	for rows.Next() {
 		var nodeID, key string
-		if err := rows.Scan(&nodeID, &key); err != nil {
+		var chosenFor *string
+		if err := rows.Scan(&nodeID, &key, &chosenFor); err != nil {
 			return nil, err
 		}
 		node, ok := nodes[nodeID]
@@ -259,7 +261,15 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 				Code: visualContextBundleNodeUnmapped, Path: previewbundle.ManifestPath,
 				Message: fmt.Sprintf("the revision binds %q to node %q, which the manifest does not map", key, nodeID),
 			})
-		case node.Key != key:
+		// A person's choice, carried from the previous revision, can name a string with
+		// another key, such as for a node whose own key is not on the branch. The node must
+		// still show the key the choice was made for.
+		case chosenFor != nil && node.Key != *chosenFor:
+			problems = append(problems, previewbundle.Problem{
+				Code: visualContextBundleKeyMismatch, Path: previewbundle.ManifestPath,
+				Message: fmt.Sprintf("node %q shows %q in the manifest but the revision was registered for %q", nodeID, node.Key, *chosenFor),
+			})
+		case chosenFor == nil && node.Key != key:
 			problems = append(problems, previewbundle.Problem{
 				Code: visualContextBundleKeyMismatch, Path: previewbundle.ManifestPath,
 				Message: fmt.Sprintf("node %q shows %q in the manifest but the revision binds it to %q", nodeID, node.Key, key),

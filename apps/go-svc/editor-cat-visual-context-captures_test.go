@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
@@ -349,4 +350,88 @@ func TestEditorCatVisualContextCaptureListOnBranch(t *testing.T) {
 	missing := editorCatRequestScope(api, scope, http.MethodGet,
 		editorCatPathFor(scope, "/files/detail/cat/visual-context/captures?branch=nope"), "")
 	require.Equal(t, http.StatusNotFound, missing.Code)
+}
+
+func TestEditorCatVisualContextCarriedChoiceForAnotherKeyPassesFinalize(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	api.objects = visualContextObjectRegistry(t)
+	file := mustEditorCatSourceFile(t, scope, "locales/en.json")
+	bannerTitle := mustEditorCatKey(t, scope, file, "promo.banner.title", "Holiday sale")
+
+	// The bundle names a key the branch does not have; a person binds the node to the
+	// string it really shows, which has another key.
+	capture := visualContextTestCapture{screenID: "promo--default", content: "v1", occurrences: `{"key":"promo.banner","nodeId":"p"}`}
+	first := readyVisualContextTestRevision(t, api, scope, capture)
+	require.Len(t, first.Unresolved, 1)
+	code, _ := bindVisualContextTestNode(t, api, scope, first.Revision.ID, `{"nodeId":"p","translationKeyId":"`+bannerTitle+`"}`)
+	require.Equal(t, http.StatusOK, code)
+
+	// The next changed upload carries the choice and still becomes ready.
+	next := capture
+	next.content = "v2"
+	second := readyVisualContextTestRevision(t, api, scope, next)
+	require.Empty(t, second.Unresolved)
+	_, bindings := loadVisualContextTestBindings(t, api, scope, second.Revision.ID)
+	require.Equal(t, bannerTitle, bindings.node(t, "p").Binding.TranslationKeyID)
+	latest := listVisualContextTestCaptures(t, api, scope, "").Captures[0].Latest
+	require.Equal(t, second.Revision.ID, latest.ID)
+
+	// A bundle whose node no longer shows the key the choice was made for is refused.
+	changed := next
+	changed.content = "v3"
+	files := visualContextTestUnzip(t, changed.bundleBytes(t))
+	files["manifest.json"] = strings.Replace(files["manifest.json"], `"key":"promo.banner"`, `"key":"promo.footer"`, 1)
+	changed.bundle = visualContextTestZip(t, files)
+	_, third := registerVisualContextTestRevision(t, api, scope, changed)
+	finalize := finalizeVisualContextTestRevision(t, api, scope, third.Revision.ID, changed.bundle)
+	require.Equal(t, http.StatusUnprocessableEntity, finalize.Code, finalize.Body.String())
+	var invalid visualContextTestInvalid
+	require.NoError(t, json.Unmarshal(finalize.Body.Bytes(), &invalid))
+	require.Contains(t, invalid.codes(), visualContextBundleKeyMismatch)
+
+	// A binding the import supplied is still checked against the manifest.
+	mustEditorCatKey(t, scope, file, "other", "Other")
+	supplied := visualContextTestCapture{screenID: "other--default", content: "v1", occurrences: `{"key":"other","nodeId":"o"}`}
+	files = visualContextTestUnzip(t, supplied.bundleBytes(t))
+	files["manifest.json"] = strings.Replace(files["manifest.json"], `"key":"other"`, `"key":"promo.banner.title"`, 1)
+	supplied.bundle = visualContextTestZip(t, files)
+	_, mismatched := registerVisualContextTestRevision(t, api, scope, supplied)
+	finalize = finalizeVisualContextTestRevision(t, api, scope, mismatched.Revision.ID, supplied.bundle)
+	require.Equal(t, http.StatusUnprocessableEntity, finalize.Code)
+}
+
+func TestEditorCatVisualContextProtectedBranchRefusesBindingChanges(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	api.objects = visualContextObjectRegistry(t)
+	mustVisualContextBranch(t, scope, "feature")
+	file := mustEditorCatSourceFileOnBranch(t, scope, "locales/en.json", "feature")
+	keyID := mustEditorCatBranchKey(t, scope, file, "feature", "cta", "Buy now")
+	revision := readyVisualContextTestRevision(t, api, scope, visualContextTestCapture{
+		screenID: "cta--primary", content: "v1", query: "?branch=feature", occurrences: `{"key":"cta","nodeId":"a"}`,
+	})
+	_, err := scope.Pool.Exec(t.Context(),
+		`update project_branches set is_protected = true where project_id = $1 and name = 'feature'`, scope.ProjectID)
+	require.NoError(t, err)
+
+	code, _ := bindVisualContextTestNode(t, api, scope, revision.Revision.ID, `{"nodeId":"a","translationKeyId":null}`)
+	require.Equal(t, http.StatusConflict, code)
+	code, _ = bindVisualContextTestNode(t, api, scope, revision.Revision.ID, `{"nodeId":"a","translationKeyId":"`+keyID+`"}`)
+	require.Equal(t, http.StatusConflict, code)
+	_, bindings := loadVisualContextTestBindings(t, api, scope, revision.Revision.ID)
+	require.Equal(t, keyID, bindings.node(t, "a").Binding.TranslationKeyID)
+}
+
+func TestEditorCatVisualContextCaptureListByScreenID(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	api.objects = visualContextObjectRegistry(t)
+	file := mustEditorCatSourceFile(t, scope, "locales/en.json")
+	mustEditorCatKey(t, scope, file, "cta", "Buy now")
+	button := readyVisualContextTestRevision(t, api, scope, visualContextTestCapture{screenID: "button--primary", content: "v1", occurrences: `{"key":"cta","nodeId":"a"}`})
+	readyVisualContextTestRevision(t, api, scope, visualContextTestCapture{screenID: "button--primary-large", content: "v1", occurrences: `{"key":"cta","nodeId":"a"}`})
+
+	// An exact match, unlike the search.
+	require.Len(t, listVisualContextTestCaptures(t, api, scope, "?q=button--primary").Captures, 2)
+	exact := listVisualContextTestCaptures(t, api, scope, "?screenId=button--primary").Captures
+	require.Len(t, exact, 1)
+	require.Equal(t, button.Capture.ID, exact[0].ID)
 }

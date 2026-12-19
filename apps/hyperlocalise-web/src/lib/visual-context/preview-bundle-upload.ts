@@ -220,15 +220,18 @@ function bundleProblems(error: unknown): ProjectCaptureProblem[] | null {
 /**
  * Uploads one bundle to the branch. With `replace`, the bundle must show the same screen,
  * locale, viewport and variant as that capture and becomes its next revision. Otherwise it
- * updates the listed capture it matches, or adds a manual capture.
+ * updates the branch's capture it matches, or adds a manual capture.
  */
 export async function uploadPreviewBundle(input: {
   client: GoSvcClient;
   organizationSlug: string;
   projectId: string;
   file: File;
-  /** The branch's listed captures, to find the one the bundle updates. */
-  captures: ProjectCapture[];
+  /**
+   * The branch's captures of a screen, to find the one the bundle updates. Ask the server
+   * for them: the page's list can be filtered or cut short.
+   */
+  findCaptures: (screenId: string, signal?: AbortSignal) => Promise<ProjectCapture[]>;
   replace?: ProjectCapture;
   /** Version branch. Omitted is main. */
   branch?: string;
@@ -242,7 +245,11 @@ export async function uploadPreviewBundle(input: {
     return err({ code: "capture_mismatch" });
   }
   const sourceInstance =
-    input.replace?.sourceInstance ?? previewBundleSourceInstance(identity, input.captures);
+    input.replace?.sourceInstance ??
+    previewBundleSourceInstance(
+      identity,
+      await input.findCaptures(identity.screenId, input.signal),
+    );
   const registered = await input.client.cat.registerVisualContextRevision(
     input.organizationSlug,
     input.projectId,

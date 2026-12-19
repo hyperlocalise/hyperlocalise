@@ -1,5 +1,5 @@
 {
-  "id": "cd4a1c7e-e664-44e0-82fa-babe5cbec7c5",
+  "id": "573fc07c-2b22-4a8a-864e-5eaea737ee49",
   "prevId": "ae3f693d-b316-458e-b79c-5f3cfe7a74a7",
   "version": "7",
   "dialect": "postgresql",
@@ -36463,6 +36463,12 @@
         "end_ms": {
           "name": "end_ms",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chosen_for_key": {
+          "name": "chosen_for_key",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

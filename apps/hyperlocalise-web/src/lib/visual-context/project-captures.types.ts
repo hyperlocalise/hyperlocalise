@@ -73,6 +73,8 @@ export type ProjectCaptureListResponse = {
 export type ProjectCaptureListQuery = {
   branch?: string;
   q?: string;
+  /** An exact screen ID, unlike `q`. */
+  screenId?: string;
   source?: ProjectCaptureSource;
 };
 

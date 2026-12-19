@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -71,7 +72,7 @@ type editorCatVisualContextLibraryCapture struct {
 
 // listVisualContextCaptures serves the captures section of the Screenshots page.
 //
-// Query: branch, q (title or screen ID) and source. A version branch lists its own
+// Query: branch, q (title or screen ID), screenId (exact) and source. A version branch lists its own
 // captures first, then the default branch's that it does not capture itself.
 func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
@@ -106,6 +107,14 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 		}
 		pattern := arg("%" + escapeEditorCatIlike(search) + "%")
 		conditions = append(conditions, fmt.Sprintf("(coalesce(c.title, '') ilike %[1]s or c.screen_id ilike %[1]s)", pattern))
+	}
+	// screenId is an exact match, so an upload finds the capture it updates whatever the
+	// page's search shows.
+	if screenID := trimEditorCat(query.Get("screenId")); screenID != "" {
+		if len(screenID) > visualContextAssetMaxIDLen {
+			return nil, 0, editorCatFailure(400, "invalid_project_payload", "screenId is too long")
+		}
+		conditions = append(conditions, "c.screen_id = "+arg(screenID))
 	}
 	if source := trimEditorCat(query.Get("source")); source != "" {
 		if _, ok := visualContextCaptureSources[source]; !ok {
@@ -458,14 +467,20 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 	if err != nil {
 		return nil, 0, err
 	}
-	known := false
+	// A protected branch refuses binding changes, as it does for screenshots. The branch
+	// is the capture's, whatever branch the page shows.
+	if err := api.rejectProtectedBranchName(r.Context(), project.ID, revision.branchName); err != nil {
+		return nil, 0, err
+	}
+	var nodeKey *string
 	for _, node := range revision.nodes {
 		if node.ID == body.NodeID {
-			known = true
+			key := node.Key
+			nodeKey = &key
 			break
 		}
 	}
-	if !known {
+	if nodeKey == nil {
 		return nil, 0, editorCatFailure(404, "visual_context_node_not_found", "The preview has no node with this ID")
 	}
 	var keyID *string
@@ -496,12 +511,12 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 	if keyID != nil {
 		if _, err := tx.Exec(r.Context(), `
             insert into project_visual_context_occurrences (
-                organization_id, project_id, revision_id, translation_key_id, position, kind, node_id
+                organization_id, project_id, revision_id, translation_key_id, position, kind, node_id, chosen_for_key
             )
             select $1, $2, $3, $4,
                    coalesce((select max(position) from project_visual_context_occurrences where revision_id = $3), -1) + 1,
-                   'html_node', $5`,
-			actor.organizationID, project.ID, revision.id, *keyID, body.NodeID); err != nil {
+                   'html_node', $5, $6`,
+			actor.organizationID, project.ID, revision.id, *keyID, body.NodeID, *nodeKey); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -513,4 +528,20 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 		return nil, 0, err
 	}
 	return api.visualContextBindingsResponse(r, actor, project, revision)
+}
+
+// rejectProtectedBranchName refuses a change to a protected branch's visual context.
+func (api *editorCatAPI) rejectProtectedBranchName(ctx context.Context, projectID, branchName string) error {
+	var protected bool
+	if err := api.pool.QueryRow(ctx, `
+        select coalesce((
+            select is_protected from project_branches
+            where project_id = $1 and name = $2 and status = 'active'
+        ), false)`, projectID, branchName).Scan(&protected); err != nil {
+		return err
+	}
+	if protected {
+		return editorCatFailure(http.StatusConflict, "protected_branch", "This branch is protected.")
+	}
+	return nil
 }

@@ -162,12 +162,14 @@ describe("uploadPreviewBundle", () => {
     vi.stubGlobal("fetch", put);
     const { client, register } = fakeClient();
     const file = await bundleFile();
+    // The page's list can hide the capture, so the upload asks for the screen's captures.
+    const findCaptures = vi.fn(async () => [capture()]);
     const result = await uploadPreviewBundle({
       client,
       organizationSlug: "acme",
       projectId: "project_1",
       file,
-      captures: [capture()],
+      findCaptures,
       branch: "feature",
     });
     expect(isOk(result) && result.value.revisionId).toBe("revision-2");
@@ -188,6 +190,7 @@ describe("uploadPreviewBundle", () => {
       { branch: "feature" },
       expect.anything(),
     );
+    expect(findCaptures).toHaveBeenCalledWith("button--primary", undefined);
     expect(put).toHaveBeenCalledOnce();
     const headers = (put.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Headers;
     expect(headers.get("content-type")).toBe("application/zip");
@@ -201,7 +204,7 @@ describe("uploadPreviewBundle", () => {
       organizationSlug: "acme",
       projectId: "project_1",
       file: await bundleFile(),
-      captures: [],
+      findCaptures: async () => [],
       replace: capture({ viewport: { width: 1280, height: 800 } }),
     });
     expect(isErr(result) && result.error).toEqual({ code: "capture_mismatch" });
@@ -227,7 +230,7 @@ describe("uploadPreviewBundle", () => {
       organizationSlug: "acme",
       projectId: "project_1",
       file: await bundleFile(),
-      captures: [],
+      findCaptures: async () => [],
     });
     expect(isErr(result) && result.error).toEqual({ code: "bundle_invalid", problems });
   });

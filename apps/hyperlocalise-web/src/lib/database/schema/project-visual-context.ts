@@ -482,6 +482,12 @@ export const projectVisualContextOccurrences = pgTable(
     nodeId: text("node_id"),
     startMs: integer("start_ms"),
     endMs: integer("end_ms"),
+    /**
+     * Set when a person chose this string for the node in the Screenshots library (or the
+     * choice was carried to a later revision): the key the bundle manifest gave the node.
+     * The string can have another key; finalize requires the node to still show this one.
+     */
+    chosenForKey: text("chosen_for_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

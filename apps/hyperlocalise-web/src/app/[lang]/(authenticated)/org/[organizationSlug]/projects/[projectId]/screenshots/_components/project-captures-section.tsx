@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useCallback, useEffect, useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -27,7 +27,10 @@ import {
   uploadPreviewBundle,
   type PreviewBundleUploadError,
 } from "@/lib/visual-context/preview-bundle-upload";
-import type { ProjectCapture } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCapture,
+  ProjectCaptureListResponse,
+} from "@/lib/visual-context/project-captures.types";
 
 import { ProjectCaptureBindingsDialog } from "./project-capture-bindings-dialog";
 import {
@@ -88,7 +91,12 @@ export function ProjectCapturesSection({
   const listQuery = { ...branchQuery, ...(debouncedSearch ? { q: debouncedSearch } : {}) };
   const capturesQuery = useQuery({
     queryKey: [...projectCapturesQueryKey(organizationSlug, projectId), listQuery],
-    placeholderData: keepPreviousData,
+    // Keep the old list while a search loads, but never another branch's: its cards would
+    // act on captures of that branch.
+    placeholderData: (previous: ProjectCaptureListResponse | undefined, previousQuery) =>
+      (previousQuery?.queryKey[3] as { branch?: string } | undefined)?.branch === listQuery.branch
+        ? previous
+        : undefined,
     queryFn: ({ signal }) =>
       client.cat.listVisualContextCaptures(organizationSlug, projectId, listQuery, { signal }),
   });
@@ -127,8 +135,18 @@ export function ProjectCapturesSection({
       return { id: `preview-upload-${nextUploadId}`, name: file.name, status: "queued" };
     });
     setUploads((current) => [...current, ...rows]);
-    // The list of the branch at the time of the upload names the captures to update.
-    const known = captures;
+    // Ask for the branch's captures of each screen: the list on the page can be filtered
+    // or cut short, and a capture it hides would otherwise be added again as a manual one.
+    const uploadBranchQuery = branchQuery;
+    const findCaptures = async (screenId: string, signal?: AbortSignal) => {
+      const body = await client.cat.listVisualContextCaptures(
+        organizationSlug,
+        projectId,
+        { ...uploadBranchQuery, screenId },
+        { signal },
+      );
+      return body.captures;
+    };
     void mapWithConcurrency(
       rows.map((row, index) => ({ row, file: files[index]! })),
       UPLOAD_CONCURRENCY,
@@ -140,9 +158,9 @@ export function ProjectCapturesSection({
             organizationSlug,
             projectId,
             file,
-            captures: known,
+            findCaptures,
             replace,
-            ...branchQuery,
+            ...uploadBranchQuery,
           });
           if (isErr(result)) {
             updateRow({
@@ -208,6 +226,9 @@ export function ProjectCapturesSection({
   return (
     <>
       <ProjectCapturesSectionView
+        // A new branch starts the view afresh, dropping the delete and replace targets of
+        // the old one.
+        key={branch}
         captures={captures}
         truncated={capturesQuery.data?.truncated ?? false}
         canManage={canManage}
