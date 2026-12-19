@@ -124,12 +124,14 @@ function translationKeysFileConditions(input: {
   repositorySourceFileId: string;
   queueFilter?: ProjectFileContentEditorQueueFilter;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
+  /** Keep strings an upload dropped (hidden by a sync), for callers that compare whole files. */
+  includeSyncHidden?: boolean;
 }) {
   return and(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
-    queueShowsHidden(input)
+    input.includeSyncHidden || queueShowsHidden(input)
       ? undefined
       : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
     excludeMarkdownCalloutFenceKeys(),
@@ -894,6 +896,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     queueFilterQualifier?: string;
     advancedFilter?: ContentEditorAdvancedQueueFilter;
     queueSort?: ProjectFileContentEditorQueueSort;
+    includeSyncHidden?: boolean;
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
@@ -1253,6 +1256,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
         repositorySourceFileId: sourceFileId,
         limit: prefillKeysPageSize,
         offset,
+        // Entries are matched by key, so a string an upload dropped is harmless here.
+        includeSyncHidden: true,
       });
 
       if (keys.length === 0) {

@@ -150,6 +150,8 @@ async function loadFileStrings(input: {
       repositorySourceFileId: input.repositorySourceFileId,
       limit: KEYS_PAGE_SIZE,
       offset,
+      // Dropped strings stay in the map as hidden, so the read-back check knows them.
+      includeSyncHidden: true,
     });
     if (keys.length === 0) {
       break;
