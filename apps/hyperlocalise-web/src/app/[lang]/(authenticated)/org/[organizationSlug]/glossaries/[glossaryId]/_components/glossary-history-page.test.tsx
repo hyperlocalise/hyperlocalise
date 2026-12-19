@@ -19,7 +19,7 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { GlossaryHistoryPageResponse } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryHistoryPageResponse } from "@/lib/glossary/glossary-api.schema";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import {

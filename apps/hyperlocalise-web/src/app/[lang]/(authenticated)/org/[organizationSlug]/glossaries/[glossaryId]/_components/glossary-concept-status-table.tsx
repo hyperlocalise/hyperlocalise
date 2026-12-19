@@ -16,7 +16,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import type { GlossaryConceptPageResponse } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryConceptPageResponse } from "@/lib/glossary/glossary-api.schema";
 import {
   glossaryTermUsageStatus,
   glossaryTermUsageStatusValues,

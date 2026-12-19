@@ -14,7 +14,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 type devToolsCall struct {
@@ -71,7 +71,8 @@ func bitbucketAccount(state workos.ConnectedAccountState, establishedBy, reason,
 		account.EstablishedByUserID = &establishedBy
 	}
 	if reason != "" {
-		account.StateReason = &reason
+		stateReason := workos.ConnectedAccountStateReason(reason)
+		account.StateReason = &stateReason
 	}
 	if name != "" {
 		account.AccountDisplayName = &name

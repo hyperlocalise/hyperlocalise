@@ -1,9 +1,20 @@
 load("@rules_go//go:def.bzl", "go_library", "go_test")
 
-# This package is not depended on by any Bazel target built in CI
-# (//:cli, //apps/cli/cmd:cmd_test). It requires the Hunspell C library to
-# be installed and discoverable by the linker; see the package doc comment
-# in hunspell.go for local setup instructions.
+# The Hunspell bindings in hunspell.go build only with the `cgo_hunspell` Go
+# build tag. rules_go sets build tags for the whole build, not per target, so
+# the default Bazel build compiles only the pure-Go encoding helpers. To build
+# the bindings, install the Hunspell C library (see the package doc comment in
+# hunspell.go) and pass:
+#
+#   --@rules_go//go/config:tags=cgo_hunspell
+#
+# The production go-svc image builds with `go build -tags cgo_hunspell` in
+# apps/go-svc/Dockerfile.ecs, not with Bazel.
+config_setting(
+    name = "cgo_hunspell",
+    flag_values = {"@rules_go//go/config:tags": "cgo_hunspell"},
+)
+
 go_library(
     name = "hunspell",
     srcs = [
@@ -11,8 +22,10 @@ go_library(
         "hunspell.go",
     ],
     cgo = True,
-    clinkopts = ["-lhunspell"],
-    gotags = ["cgo_hunspell"],
+    clinkopts = select({
+        ":cgo_hunspell": ["-lhunspell"],
+        "//conditions:default": [],
+    }),
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell",
     visibility = ["//visibility:public"],
     deps = [
@@ -30,6 +43,5 @@ go_test(
     ],
     data = glob(["testdata/**"]),
     embed = [":hunspell"],
-    gotags = ["cgo_hunspell"],
     deps = ["@org_golang_x_text//encoding/charmap"],
 )

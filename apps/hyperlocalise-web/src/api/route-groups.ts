@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createJobTemplateRoutes } from "@/api/routes/job-template/job-template.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
 
@@ -143,8 +142,7 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes())
     .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes())
     .route("/visual-workflow-scope", createVisualWorkflowScopeRoutes())
-    .route("/language-groups", createLanguageGroupRoutes())
-    .route("/job-templates", createJobTemplateRoutes({ jobQueue: options.jobQueue }));
+    .route("/language-groups", createLanguageGroupRoutes());
 }
 
 export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {

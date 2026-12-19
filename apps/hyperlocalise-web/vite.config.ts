@@ -140,6 +140,9 @@ export default defineConfig({
             // `SyntaxError: "undefined" is not valid JSON`.
             "drizzle-orm/pg-core",
             "hono",
+            // `hono/route` reads the matched routes through a symbol from Hono's internals. Bundle
+            // it with `hono` so both share one copy of that symbol.
+            "hono/route",
             "pg",
             "react",
             "react-dom",

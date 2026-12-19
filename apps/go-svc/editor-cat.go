@@ -18,7 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const (
@@ -344,9 +344,12 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("PATCH "+cat+"/visual-context/screenshots/{screenshotId}/bindings/{bindingId}", api.updateVisualContextBinding)
 	route("POST "+cat+"/visual-context/screenshots/{screenshotId}/bindings/{bindingId}/accept", api.acceptVisualContextBinding)
 	route("DELETE "+cat+"/visual-context/screenshots/{screenshotId}", api.deleteVisualContextScreenshot)
+	route("GET "+cat+"/visual-context/captures", api.listVisualContextCaptures)
 	route("POST "+cat+"/visual-context/captures/revisions", api.registerVisualContextRevision)
 	route("POST "+cat+"/visual-context/captures/revisions/{revisionId}/finalize", api.finalizeVisualContextRevision)
 	route("GET "+cat+"/visual-context/captures/revisions/{revisionId}/preview", api.loadVisualContextPreview)
+	route("GET "+cat+"/visual-context/captures/revisions/{revisionId}/bindings", api.loadVisualContextRevisionBindings)
+	route("PUT "+cat+"/visual-context/captures/revisions/{revisionId}/bindings", api.setVisualContextNodeBinding)
 	route("POST "+cat+"/visual-context/captures/digest-check", api.checkVisualContextDigests)
 	route("DELETE "+cat+"/visual-context/captures/{captureId}", api.deleteVisualContextCapture)
 	route("POST "+cat+"/recommendation", api.recommendTranslation)

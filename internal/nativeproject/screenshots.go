@@ -8,7 +8,7 @@ import (
 )
 
 // ScreenshotObject is a visual-context object (a screenshot image, a capture revision's
-// bytes or its sanitized preview) in object storage that nothing points at any more. The caller deletes it after the transaction commits.
+// bytes, its sanitized preview or its thumbnail) in object storage that nothing points at any more. The caller deletes it after the transaction commits.
 type ScreenshotObject struct {
 	Location string
 	Key      string
@@ -212,20 +212,22 @@ func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]Screen
 		delete from project_visual_context_asset_revisions v
 		using project_visual_context_captures c
 		where v.capture_id = c.id and c.branch_id = $1
-		returning v.object_location, v.object_key, v.preview_object_key`, branchID)
+		returning v.object_location, v.object_key, v.preview_object_key, v.thumbnail_object_key`, branchID)
 	if err != nil {
 		return nil, fmt.Errorf("delete branch capture revisions: %w", err)
 	}
-	// An HTML revision also has its sanitized preview next to the upload.
+	// An HTML revision also has its sanitized preview and thumbnail next to the upload.
 	objects, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) ([]ScreenshotObject, error) {
 		var location, key string
-		var previewKey *string
-		if err := row.Scan(&location, &key, &previewKey); err != nil {
+		var previewKey, thumbnailKey *string
+		if err := row.Scan(&location, &key, &previewKey, &thumbnailKey); err != nil {
 			return nil, err
 		}
 		found := []ScreenshotObject{{Location: location, Key: key}}
-		if previewKey != nil {
-			found = append(found, ScreenshotObject{Location: location, Key: *previewKey})
+		for _, extra := range []*string{previewKey, thumbnailKey} {
+			if extra != nil {
+				found = append(found, ScreenshotObject{Location: location, Key: *extra})
+			}
 		}
 		return found, nil
 	})

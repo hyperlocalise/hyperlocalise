@@ -29,18 +29,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { readApiResponseError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   emptyAssignmentDraft,
   type JobTemplateAssignmentDraft,
   type JobTemplateAssignmentDraftError,
   type JobTemplateAssignmentMode,
 } from "@/lib/projects/job-templates/job-template-assignment-draft";
-import type {
-  JobTemplateChain,
-  JobTemplateStep,
-} from "@/lib/projects/job-templates/job-template-types";
+import type { JobTemplateStep } from "@/lib/projects/job-templates/job-template-types";
 
 import {
   atApplySteps,
@@ -96,6 +93,7 @@ export function CreateJobHumanStepsSection({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const selectId = useId();
   const mode = humanStepsMode(selectedTemplate);
   const items = [
@@ -126,19 +124,20 @@ export function CreateJobHumanStepsSection({
     ] as const,
     enabled: Boolean(selectedTemplate && previewBody),
     staleTime: 30_000,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"][
-        ":templateId"
-      ].apply.$post({
-        param: { organizationSlug, templateId: selectedTemplate!.id },
-        query: { dryRun: "true" },
-        json: previewBody!,
-      });
-      if (response.status !== 200) {
-        throw await readApiResponseError(response, intl.formatMessage(messages.previewFailed));
+    queryFn: async ({ signal }) => {
+      try {
+        const body = await goSvcClient.jobTemplate.apply(
+          organizationSlug,
+          selectedTemplate!.id,
+          previewBody!,
+          { dryRun: true, signal },
+        );
+        return body.application;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.previewFailed)), {
+          cause: error,
+        });
       }
-      const body = await response.json();
-      return body.application as { chains: JobTemplateChain[]; jobCount: number };
     },
   });
 

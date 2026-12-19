@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { createGlossaryTestFixture } from "@/api/routes/glossary/glossary.fixture";
+import { createGlossaryTestFixture } from "@/lib/glossary/glossary.fixture";
 import { db, schema } from "@/lib/database/client";
 import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
 import type { GlossaryImportDocument } from "./interchange/glossary-interchange";

@@ -25,6 +25,11 @@ import { isErr } from "@/lib/primitives/result/results";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { applyJobTemplate } from "@/lib/projects/job-templates/apply-job-template";
+import {
+  jobTemplateApplyBodySchema,
+  jobTemplateErrorStatus,
+} from "@/lib/projects/job-templates/job-template-types";
 import { failTranslationQaRun } from "@/lib/qa/run-project-qa-scan";
 import { notifyQaScanFailed } from "@/lib/qa/qa-scan-notifications";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
@@ -44,7 +49,8 @@ import { cancelNativeJob } from "./cancel-native-job";
 
 /**
  * The parts of go-svc's job routes that need this app's workflow queues or workflow code
- * (apps/go-svc/project-org-job-*.go): giving an `auto` task out and cancelling jobs. For a new or
+ * (apps/go-svc/project-org-job-*.go): giving an `auto` task out, cancelling jobs and applying a job
+ * template (apps/go-svc/project-job-template-apply.go). For a new or
  * retried translation job, an agent run, a QA scan, a task's Reports analysis, a translation file
  * import and reading a source file, go-svc writes the rows and this app only starts the workflow.
  *
@@ -67,8 +73,13 @@ const logger = createLogger("go-svc-job-actions");
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
-function fail(status: number, code: string, message: string): ActionResult {
-  return { status, body: { error: code, message } };
+function fail(
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+): ActionResult {
+  return { status, body: details ? { error: code, message, details } : { error: code, message } };
 }
 
 function ok(body: Record<string, unknown>, status = 200): ActionResult {
@@ -140,6 +151,13 @@ const notificationEmailsStartSchema = z.object({
   notificationIds: z.array(z.uuid()).min(1).max(MAX_NOTIFICATION_EMAIL_IDS),
 });
 
+const jobTemplateApplySchema = z.object({
+  templateId: z.uuid(),
+  body: z.unknown(),
+  idempotencyKey: z.string().trim().min(1).max(255).optional(),
+  dryRun: z.boolean().optional(),
+});
+
 const sourceIngestStartSchema = z.object({
   projectId: z.string().min(1),
   sourceFileVersionId: z.uuid(),
@@ -176,6 +194,8 @@ export async function runGoSvcJobAction(
       return sourceIngestStart(organizationId, payload);
     case "notification_emails_start":
       return notificationEmailsStart(organizationId, payload);
+    case "job_template_apply":
+      return jobTemplateApply(organizationId, userId, payload, deps);
     default:
       return fail(400, "unknown_job_action", "Unknown job action");
   }
@@ -568,4 +588,47 @@ async function jobsBulkCancel(
     },
   );
   return ok({ jobs });
+}
+
+/**
+ * Applies a job template for go-svc's `POST /v1/orgs/{slug}/job-templates/{templateId}/apply`.
+ * go-svc has checked that the member may create jobs and open the body's project; this checks the
+ * rest of the body and makes the jobs, starting the AI ones on the job queue.
+ */
+async function jobTemplateApply(
+  organizationId: string,
+  userId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = jobTemplateApplySchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "template is required");
+  }
+  const body = jobTemplateApplyBodySchema.safeParse(parsed.data.body);
+  if (!body.success) {
+    return fail(
+      400,
+      "invalid_job_template_payload",
+      "Job template payload is invalid.",
+      body.error.flatten(),
+    );
+  }
+  const dryRun = parsed.data.dryRun === true;
+  const result = await applyJobTemplate({
+    organizationId,
+    templateId: parsed.data.templateId,
+    body: body.data,
+    userId,
+    idempotencyKey: parsed.data.idempotencyKey,
+    jobQueue: deps.jobQueue,
+    trigger: { kind: "user", userId },
+    dryRun,
+  });
+  if (isErr(result)) {
+    const { code, message, details } = result.error;
+    return fail(jobTemplateErrorStatus(code), code, message, details);
+  }
+  const { replayed, ...application } = result.value;
+  return ok({ application, replayed }, replayed || dryRun ? 200 : 201);
 }

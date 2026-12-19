@@ -16,7 +16,7 @@ import type {
   GlossaryConceptRecord,
   GlossaryProjectRecord,
   GlossaryRecord,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import { glossaryTermUsageStatus, glossaryTermUsageStatusValues } from "@/lib/glossary/glossary";
 
 function usageStatusCounts(concepts: GlossaryConceptRecord[]) {

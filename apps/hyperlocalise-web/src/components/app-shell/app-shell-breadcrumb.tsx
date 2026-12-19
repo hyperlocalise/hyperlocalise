@@ -27,7 +27,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {

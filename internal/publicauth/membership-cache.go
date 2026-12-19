@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 	"golang.org/x/sync/singleflight"
 )
 

@@ -30,7 +30,7 @@ go_binary(
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_jackc_pgx_v5//pgxpool",
-        "@com_github_workos_workos_go_v10//:workos-go",
+        "@com_github_workos_workos_go_v11//:workos-go",
         "@org_golang_x_text//cases",
         "@org_golang_x_text//collate",
         "@org_golang_x_text//unicode/norm",
@@ -65,7 +65,7 @@ go_test(
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_jackc_pgx_v5//pgxpool",
-        "@com_github_workos_workos_go_v10//:workos-go",
+        "@com_github_workos_workos_go_v11//:workos-go",
         "@com_github_stretchr_testify//require",
     ],
 )
