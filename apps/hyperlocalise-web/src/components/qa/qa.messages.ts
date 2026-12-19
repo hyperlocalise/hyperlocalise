@@ -684,4 +684,14 @@ export const qaMessages = defineMessages({
     description: "QA action to start the first scan of a project",
     id: "mBT7UnvJ4o",
   },
+  exportCsv: {
+    defaultMessage: "CSV",
+    description: "QA export menu option to download findings as a CSV file",
+    id: "7PmOgXstXs",
+  },
+  exportXlsx: {
+    defaultMessage: "XLSX",
+    description: "QA export menu option to download findings as an Excel XLSX workbook",
+    id: "kgNviyEy95",
+  },
 });

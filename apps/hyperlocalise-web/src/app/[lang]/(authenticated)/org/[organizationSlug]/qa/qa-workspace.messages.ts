@@ -168,4 +168,19 @@ export const qaWorkspaceMessages = defineMessages({
     id: "hd2FQfv1tG",
     description: "Workspace QA link to a project that has never been scanned",
   },
+  exportFindings: {
+    defaultMessage: "Export findings",
+    id: "16dvFNr9/D",
+    description: "Workspace QA overview: downloads workspace QA findings as CSV or XLSX",
+  },
+  exportingFindings: {
+    defaultMessage: "Exporting…",
+    id: "nx6xM9pmjI",
+    description: "Workspace QA overview: the findings export file is being prepared",
+  },
+  findingsExportFailed: {
+    defaultMessage: "Couldn't export the findings. Try again.",
+    id: "2gXms8/KyM",
+    description: "Toast when the workspace QA findings export could not be prepared",
+  },
 });

@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { QaExportMenu } from "@/components/qa/qa-export-menu";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
   QA_OVERVIEW_MAX_CHART_ROWS,
@@ -24,6 +25,7 @@ import {
   qaSeverityChartConfig,
 } from "@/components/qa/qa-overview-cards";
 import { qaOverviewMessages as overviewMessages } from "@/components/qa/qa-overview.messages";
+import type { QaExportFormat } from "@/lib/qa/qa-scorecard";
 
 import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
 import type { QaWorkspaceSummary } from "./qa-workspace-summary";
@@ -34,12 +36,16 @@ export function QaWorkspaceOverview({
   onSelectLocale,
   onSelectCheck,
   onSelectProject,
+  onExport,
+  isExporting,
 }: {
   summary: QaWorkspaceSummary;
   isLoading: boolean;
   onSelectLocale: (locale: string) => void;
   onSelectCheck: (checkType: string) => void;
   onSelectProject: (projectId: string) => void;
+  onExport?: (format: QaExportFormat) => void;
+  isExporting?: boolean;
 }) {
   const intl = useIntl();
   const { stateCounts } = summary;
@@ -71,6 +77,16 @@ export function QaWorkspaceOverview({
     <QaOverviewTray
       needsAction={summary.errors > 0 || stateCounts.failed > 0}
       isLoading={isLoading}
+      actions={
+        onExport ? (
+          <QaExportMenu
+            label={intl.formatMessage(messages.exportFindings)}
+            exportingLabel={intl.formatMessage(messages.exportingFindings)}
+            isExporting={isExporting}
+            onExport={onExport}
+          />
+        ) : undefined
+      }
       hint={hasChartData ? intl.formatMessage(messages.chartHint) : undefined}
       metrics={
         <>
