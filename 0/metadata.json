@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MA75YXG107K8A48DMM28TN0T",
+  "session_id": "f1ca0226-97a1-4c09-b1a7-2c67912809b9",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-19T12:55:53.014218Z",
+  "branch": "chore/upgrade-workos-v11-hono-v5",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "MODULE.bazel",
+    "apps/go-svc/BUILD.bazel"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "03e610097db3",
+  "checkpoint_transcript_start": 781,
+  "transcript_lines_at_start": 781,
+  "compact_transcript_start": 76,
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 10318,
+    "cache_read_tokens": 2034315,
+    "output_tokens": 5883,
+    "api_call_count": 12,
+    "subagent_tokens": {
+      "input_tokens": 0,
+      "cache_creation_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 0,
+      "api_call_count": 0
+    }
+  },
+  "redaction": {
+    "replacements": 29,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 26,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 2
+  }
+}

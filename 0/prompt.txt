@@ -1,0 +1,13 @@
+<pasted_content id="15a9">
+Imported, but not created by the extension (will cause the build to fail):
+    com_github_workos_workos_go_v10
+
+Not imported, but reported as direct dependencies by the extension (may cause the build to fail):
+    com_github_aws_aws_sdk_go_v2_credentials, com_github_aws_aws_sdk_go_v2_service_s3, com_github_aws_aws_sdk_go_v2_service_sqs, com_github_aws_aws_sdk_go_v2_service_ssm, com_github_aws_aws_sdk_go_v2_service_textract, com_github_aws_smithy_go, com_github_coder_websocket, com_github_datadog_dd_trace_go_contrib_aws_aws_sdk_go_v2_v2, com_github_datadog_dd_trace_go_contrib_jackc_pgx_v5_v2, com_github_datadog_dd_trace_go_contrib_log_slog_v2, com_github_datadog_dd_trace_go_contrib_net_http_v2, com_github_datadog_dd_trace_go_contrib_valkey_io_valkey_go_v2, com_github_datadog_dd_trace_go_v2, com_github_datadog_orchestrion, com_github_golang_jwt_jwt_v5, com_github_google_uuid, com_github_turbopuffer_turbopuffer_go_v2, com_github_workos_workos_go_v11, org_golang_x_oauth2, org_golang_x_time
+
+Fix the use_repo calls by running 'bazel mod tidy'.
+(12:48:41) ERROR: module extension @@gazelle+//:extensions.bzl%go_deps does not generate repository "com_github_workos_workos_go_v10", yet it is imported as "com_github_workos_workos_go_v10" in the usage at /home/runner/_work/hyperlocalise/hyperlocalise/MODULE.bazel:13:24 (did you mean 'com_github_workos_workos_go_v11'?)
+(12:48:41) INFO: Elapsed time: 5.844s
+(12:48:41) INFO: 0 processes.
+(12:48:41) ERROR: Build did NOT complete successfully
+</pasted_content id="15a9">
