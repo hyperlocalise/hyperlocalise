@@ -1,0 +1,66 @@
+<agent-message from="af4c68639b0ae764a">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  Hono v4 -> v5 breaking changes. Sources read: https://github.com/honojs/hono/blob/main/docs/MIGRATION.md (has a "v4.13.x to v5.0.0" section) and https://github.com/honojs/hono/releases/tag/v5.0.0 (release notes, which point back to the migration guide). Both were fetched as non-preapproved pages, so quotes are kept short and most of this is paraphrased.
+  
+  COVERAGE GAP: Neither source documents changes to hono/validator (validator()), hono/testing (testClient), hono/factory (createFactory/createMiddleware), hono/body-limit, hono/secure-headers, hono/client (hc), hono/vercel handle(), HTTPException, app.route/basePath, the onError/notFound handler signatures, or c.json/c.body status-code types. Only the items listed below are documented as breaking. Absence from these sources does not prove there is no change, so those areas need checking against the hono v5 source or its own docs before the upgrade. Only the items named below are documented.
+  
+  1. Module system and runtime
+  - hono is ESM only. The CJS build is removed. Node.js 22.12+ is required. require('hono') still works on 22.12+.
+  - TypeScript: moduleResolution must be "bundler", "node16" or "nodenext". "node10" cannot resolve subpaths such as hono/cookie. Set "module": "esnext" with "bundler". Use "module": "nodenext" if output is CJS. "module": "node16" gives TS1479 for `import { Hono } from 'hono'`.
+  - Package is about half the size (install 1.32 MB -> 0.71 MB). JSDoc is dropped from the published .js files.
+  
+  2. Runtime adapters moved to separate packages (no longer in hono/*)
+  - hono/aws-lambda -> @hono/aws-lambda; hono/bun -> @hono/bun; hono/cloudflare-workers -> @hono/cloudflare-workers; hono/deno -> @hono/deno; hono/lambda-edge -> @hono/lambda-edge; hono/netlify -> @hono/netlify; hono/service-worker -> @hono/service-worker; hono/vercel -> @hono/vercel.
+  - Example: `import { serveStatic } from 'hono/bun'` becomes `import { serveStatic } from '@hono/bun'`.
+  - The @hono/* packages also work with hono v4.13.9+, so you can migrate them before upgrading.
+  - hono/cloudflare-pages is removed with no replacement. Use hono on Workers with static assets.
+  - hono/adapter (env(), getRuntimeKey()) stays in hono.
+  
+  3. Removed or renamed APIs (documented in the migration guide)
+  - hono/utils/color: getColorEnabledAsync() removed. Use getColorEnabled(c.env) (pass bindings on Cloudflare Workers). logger() needs no change.
+  - hono/utils/url: checkOptionalParameter() no longer exported (router internal).
+  - hono/utils/url: getQueryStrings() obsolete. Use the URL API.
+  - hono/utils/http-status: type UnOfficalStatusCode (typo) is obsolete. Use UnofficialStatusCode.
+  - hono/utils/buffer: timingSafeEqual() accepts strings only. The hashFunction option of basicAuth and bearerAuth is now typed (input: string) => string | null | Promise<string | null>.
+  - Hono instance: app.fire() obsolete. Use fire() from @hono/service-worker.
+  - Hono instance: app.mount() obsolete. Old: app.mount('/itty-router', ittyRouter.handle). New: app.all('/itty-router/*', mount(ittyRouter.handle)), with mount from hono/mount.
+  - HonoRequest: req.matchedRoutes and req.routePath obsolete. Use matchedRoutes() and routePath() from hono/route.
+  - Bearer auth: noAuthenticationHeaderMessage, invalidAuthenticationHeaderMessage, invalidTokenMessage obsolete. Use noAuthenticationHeader.message, invalidAuthenticationHeader.message, invalidToken.message.
+  - serveStatic: pathResolve option removed (it was unused).
+  - SSG (toSSG): SSG_DISABLED_RESPONSE obsolete. Use X_HONO_DISABLE_SSG_HEADER_KEY.
+  - SSG (toSSG): beforeRequestHook, afterResponseHook, afterGenerateHook options obsolete. Old: toSSG(app, fs, { beforeRequestHook }). New: toSSG(app, fs, { plugins: [{ beforeRequestHook }, defaultPlugin()] }). defaultPlugin() (skips non-200 responses) now applies only when plugins is omitted, so add it explicitly if needed.
+  
+  4. Changed behaviour and types
+  - c.req.query() and c.req.queries() with no key return Record<string, string | undefined> and Record<string, string[] | undefined>. Old: `const { name } = c.req.query() // string`. New: `string | undefined`.
+  - c.req.json() returns Promise<unknown>, not Promise<any>. Old: `const body = await c.req.json() // any`. New: `await c.req.json<{ name: string }>()`, or use c.req.valid() with a validator.
+  - Request body is cached as one source. c.req.json() returns the same object each call. cloneRawRequest() drops Content-Length when the bytes are rebuilt and the length changes (e.g., BOM); the runtime sets it again.
+  - c.json() throws TypeError for non-JSON-serializable values (undefined, function, symbol). Previously c.json(undefined) returned an empty body.
+  - A non-Error value thrown from a handler or middleware (string, plain object) now goes to onError (500 by default), wrapped in an Error. The original is in err.cause; a thrown string is also err.message. It no longer escapes app.fetch().
+  - Routing wildcards are identical in every router:
+    - a * at the end of a segment is a wildcard and may match nothing (/x*/y matches /x/y and /xz/y, not /x/z/y);
+    - a * in the middle of a segment (/x*y) is not a wildcard (/xay does not match);
+    - a segment that is only * matches one non-empty segment (/wild//card does not match).
+    - TrieRouter and PatternRouter did not match /x*/y to /xz/y before. In RegExpRouter, /x*/y and /x/* cannot be registered together (UnsupportedPathError), so SmartRouter falls back to TrieRouter.
+  - Optional param right after a wildcard (/files/*/:name?) is no longer supported. It used to register as /files/* and /files/*/:name.
+  - Signed cookies: setSignedCookie, getSignedCookie, serializeSigned, parseSigned now sign the cookie name with the value. Values signed for one name fail under another. v4-issued signed cookies fail verification, so users are treated as logged out and must get a new cookie. The same secret can be kept.
+  - JSX: intrinsic element attributes accept a signal from hono/jsx/signal, so the type is T | SignalLike<T>. Reading props.href needs narrowing first, e.g. typeof props.href === 'string' && props.href.startsWith('http').
+  - Logger: color detection is synchronous (see getColorEnabled above).
+  - Cloudflare Access: c.executionCtx.access is now typed.
+  
+  5. Changes from the release notes not in the migration guide
+  - Router: strict trailing-slash routing is respected. Wildcard support in the middle of a path was added (note: the migration guide says middle-of-segment * is not a wildcard).
+  - defineHandler() added (experimental) in hono/handler, with defineMiddleware() and composeHandlers(). Not a breaking change, but new.
+  - Hono CLI 1.0 and create-hono 0.20 were released alongside. Not breaking.
+  - Ant adapter @hono/ant added. Not breaking.
+  - Hono v4 gets security fixes only until end of April 2027.
+  
+  Remaining gap to verify: the validator, testClient, factory/createMiddleware, body-limit, secure-headers, hc, vercel handle(), HTTPException, onError/notFound, app.route/basePath, and c.json/c.body status types areas. Neither source documents changes there, so check the hono v5 source or its own docs before relying on "no change".
+  
+  URLs read:
+  - https://github.com/honojs/hono/blob/main/docs/MIGRATION.md
+  - https://github.com/honojs/hono/releases/tag/v5.0.0
+</agent-message>
+
+---
+
+merge main fix any conflicts and open pr

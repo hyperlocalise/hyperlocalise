@@ -1,0 +1,91 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MA7529FZWMMNE5V6CY6QMSSE",
+  "strategy": "manual-commit",
+  "branch": "chore/upgrade-workos-v11-hono-v5",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/go-svc/access_token_test.go",
+    "apps/go-svc/activity-log.go",
+    "apps/go-svc/api-key-test-helpers_test.go",
+    "apps/go-svc/auth.go",
+    "apps/go-svc/conversation_test.go",
+    "apps/go-svc/dictionary-cache_test.go",
+    "apps/go-svc/dictionary_test.go",
+    "apps/go-svc/editor-cat.go",
+    "apps/go-svc/integrations-bitbucket.go",
+    "apps/go-svc/integrations-cms_test.go",
+    "apps/go-svc/integrations-dev-tools_test.go",
+    "apps/go-svc/integrations-marketing-braze_test.go",
+    "apps/go-svc/integrations-marketing-hubspot_test.go",
+    "apps/go-svc/integrations-marketing-mailchimp_test.go",
+    "apps/go-svc/integrations-marketing_test.go",
+    "apps/go-svc/internal/testenv/testenv.go",
+    "apps/go-svc/issue-sheet.go",
+    "apps/go-svc/main.go",
+    "apps/go-svc/organization-actor_test.go",
+    "apps/go-svc/organization-membership-cache_test.go",
+    "apps/go-svc/pipes-credentials.go",
+    "apps/go-svc/pipes-google-drive_test.go",
+    "apps/go-svc/pipes-settings_test.go",
+    "apps/go-svc/pipes.go",
+    "apps/go-svc/pipes_test.go",
+    "apps/go-svc/public-api-auth_test.go",
+    "apps/go-svc/qa-report.go",
+    "apps/go-svc/team_test.go",
+    "apps/go-svc/vendor-access_test.go",
+    "apps/go-svc/workspace_access.go",
+    "apps/go-svc/workspace_access_test.go",
+    "apps/hyperlocalise-web/package.json",
+    "apps/hyperlocalise-web/pnpm-lock.yaml",
+    "apps/hyperlocalise-web/src/api/hono-vercel.ts",
+    "apps/public-api/auth_test.go",
+    "go.mod",
+    "go.sum",
+    "internal/publicauth/agent_test.go",
+    "internal/publicauth/authenticator_test.go",
+    "internal/publicauth/fixture_test.go",
+    "internal/publicauth/jwks.go",
+    "internal/publicauth/jwks_test.go",
+    "internal/publicauth/membership-cache.go",
+    "internal/publicauth/membership-cache_test.go",
+    "internal/publicauth/membership.go"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 62,
+    "cache_creation_tokens": 66813,
+    "cache_read_tokens": 3084834,
+    "output_tokens": 12423,
+    "api_call_count": 31,
+    "subagent_tokens": {
+      "input_tokens": 6,
+      "cache_creation_tokens": 36773,
+      "cache_read_tokens": 25978,
+      "output_tokens": 4440,
+      "api_call_count": 3
+    }
+  },
+  "redaction": {
+    "replacements": 10,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 8,
+      "key_context": 2,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
