@@ -268,10 +268,7 @@ import {
   listAttachedTeamGlossaries,
   listContributorTeams,
 } from "@/lib/glossary/attached-team-glossaries";
-import {
-  isGlossaryContributorRole,
-  isGlossaryManageAllowed,
-} from "@/api/routes/glossary/glossary.shared";
+import { isGlossaryContributorRole, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
 import {
   isAiActionAllowed,
   isMemoryWriteAllowed,

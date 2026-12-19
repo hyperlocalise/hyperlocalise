@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon, BookOpenTextIcon } from "@phosphor-icons/react";
 
-import type { GlossaryConceptRecord } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

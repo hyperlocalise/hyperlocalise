@@ -18,7 +18,7 @@ import type {
   GlossaryConceptTermRecord,
   UpdateGlossaryConceptBody,
   UpsertGlossaryConceptTermBody,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { GlossaryPartOfSpeech, GlossaryTermStatus } from "@/lib/glossary/glossary";
 

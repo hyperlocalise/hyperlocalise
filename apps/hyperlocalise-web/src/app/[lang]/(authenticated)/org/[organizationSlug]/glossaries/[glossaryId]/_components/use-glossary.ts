@@ -15,7 +15,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
@@ -48,16 +48,10 @@ export function useGlossary({
     },
   });
   const glossary = glossaryQuery.data?.glossary;
-  const canManage =
-    canManageGlossaries &&
-    (glossary?.source === "native" ||
-      (glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin"));
-  const canContribute =
-    Boolean(glossary) &&
-    (glossary?.source === "native" ||
-      (glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin")) &&
-    (canManage || (glossaryQuery.data?.canContribute ?? false));
   const isNative = glossary?.source === "native";
+  // TMS glossaries are read-only: the API refuses every write to them.
+  const canManage = canManageGlossaries && isNative;
+  const canContribute = isNative && (canManage || (glossaryQuery.data?.canContribute ?? false));
   const usesNativeDetail = glossaryUsesNativeDetailPage(glossaryId, glossary?.source);
   const isLiveCrowdin =
     glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin";

@@ -64,10 +64,10 @@ vi.mock("@/lib/providers/adapters/crowdin/crowdin-api", async (importOriginal) =
   };
 });
 
-import { CrowdinApiClient, CrowdinApiError } from "@/lib/providers/adapters/crowdin/crowdin-api";
+import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
-import { getTmsProviderLiveGlossary, listTmsProviderLiveGlossariesPage } from "./tms-provider-live";
+import { listTmsProviderLiveGlossariesPage } from "./tms-provider-live";
 
 const crowdinCredential = {
   id: "credential-crowdin",
@@ -267,64 +267,5 @@ describe("listTmsProviderLiveGlossariesPage", () => {
 
     expect(resolveExternalTmsSecretMaterialMock).not.toHaveBeenCalled();
     expect(resolveCrowdinUserConnectionSecretMaterialMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("getTmsProviderLiveGlossary", () => {
-  beforeEach(() => {
-    getActiveOrganizationExternalTmsProviderCredentialRowMock.mockResolvedValue(crowdinCredential);
-    resolveExternalTmsSecretMaterialMock.mockResolvedValue("crowdin-token");
-    stubCrowdinProjects([{ id: 100, name: "Website" }]);
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.clearAllMocks();
-  });
-
-  it("returns null for non-Crowdin or invalid live glossary ids", async () => {
-    await expect(getTmsProviderLiveGlossary("org-1", "phrase:glossary:1")).resolves.toBeNull();
-    await expect(getTmsProviderLiveGlossary("org-1", "crowdin:glossary:0")).resolves.toBeNull();
-    await expect(getTmsProviderLiveGlossary("org-1", "not-a-glossary-id")).resolves.toBeNull();
-    expect(resolveExternalTmsSecretMaterialMock).not.toHaveBeenCalled();
-  });
-
-  it("returns null when Crowdin reports the glossary is missing", async () => {
-    vi.spyOn(crowdinTmsProvider, "fetchLiveGlossaryMetadata").mockRejectedValue(
-      new CrowdinApiError("Glossary not found", 404, null),
-    );
-
-    await expect(
-      getTmsProviderLiveGlossary("org-glossary-missing", "crowdin:glossary:99", {
-        actorUserId: "user-1",
-      }),
-    ).resolves.toBeNull();
-  });
-
-  it("returns mapped Crowdin glossary metadata", async () => {
-    vi.spyOn(crowdinTmsProvider, "fetchLiveGlossaryMetadata").mockResolvedValue({
-      externalGlossaryId: "42",
-      name: "Product glossary",
-      description: null,
-      sourceLocale: "en",
-      targetLocale: "fr",
-      localeCoverage: ["en", "fr"],
-      termCount: 3,
-      externalUrl: null,
-      externalProjectIds: ["100"],
-      createdAt: "2026-04-01T00:00:00.000Z",
-    });
-
-    await expect(
-      getTmsProviderLiveGlossary("org-glossary-detail", "crowdin:glossary:42", {
-        actorUserId: "user-2",
-      }),
-    ).resolves.toMatchObject({
-      id: "crowdin:glossary:42",
-      name: "Product glossary",
-      externalProjectId: "100",
-      projectName: "Website",
-      createdAt: "2026-04-01T00:00:00.000Z",
-    });
   });
 });

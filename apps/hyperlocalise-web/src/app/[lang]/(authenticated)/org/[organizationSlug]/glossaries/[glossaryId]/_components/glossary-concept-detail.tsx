@@ -29,7 +29,7 @@ import { toast } from "sonner";
 import type {
   GlossaryConceptRecord,
   GlossaryTermPageResponse,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossaryExportQuerySchema } from "./glossary.schema";
+import { glossaryExportQuerySchema } from "./glossary-api.schema";
 
 describe("glossaryExportQuerySchema", () => {
   it("coerces a single locales query value into an array", () => {

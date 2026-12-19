@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GlossaryRecord } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
 import type { Glossary } from "@/lib/database/types";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";

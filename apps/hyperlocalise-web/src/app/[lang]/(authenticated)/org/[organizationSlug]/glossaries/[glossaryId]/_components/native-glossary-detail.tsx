@@ -39,7 +39,7 @@ import type {
   GlossaryConceptPageResponse,
   GlossaryProjectRecord,
   GlossaryRecord,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import {
   glossaryGenderValues,
   glossaryPartOfSpeechValues,

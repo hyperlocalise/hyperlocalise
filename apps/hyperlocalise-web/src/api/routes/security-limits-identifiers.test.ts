@@ -31,7 +31,7 @@ import { verifySlackChannelQuerySchema } from "./agent-slack/agent-slack.schema"
 import { searchRepositoriesSchema } from "./github-installation/github-installation.schema";
 import { apiKeyIdParamsSchema } from "./api-key/api-key.schema";
 import { fileParamsSchema } from "./file/file.schema";
-import { glossaryIdParamsSchema } from "./glossary/glossary.schema";
+import { glossaryIdParamsSchema } from "@/lib/glossary/glossary-api.schema";
 import { createConversationRequestSchema } from "./conversation/conversation.schema";
 
 describe("Identifier Schema length limits", () => {

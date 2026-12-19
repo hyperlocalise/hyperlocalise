@@ -116,7 +116,7 @@ import {
   loadMcpListTranslations,
   mcpListTranslationsQueueFilters,
 } from "@/api/routes/mcp/mcp-list-translations";
-import { glossaryIdParamsSchema } from "@/api/routes/glossary/glossary.schema";
+import { glossaryIdParamsSchema } from "@/lib/glossary/glossary-api.schema";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   isQueryableNativeGlossaryId,
@@ -151,7 +151,7 @@ import { createTranslationJob } from "@/lib/agent-runtime/tools/translation-tool
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feature-access";
-import { getOwnedGlossary, isGlossaryManageAllowed } from "@/api/routes/glossary/glossary.shared";
+import { getOwnedGlossary, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
 import { getGlossaryProduct } from "@/lib/glossary/glossary-provider";
 import { GlossaryValidationError } from "@/lib/glossary/glossary";
 import { toolCanAccessMemory, toolCanAccessProject } from "@/lib/tools/tool-access";

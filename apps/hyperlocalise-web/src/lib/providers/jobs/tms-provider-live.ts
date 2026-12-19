@@ -116,7 +116,6 @@ import { extractProviderFileIds } from "@/lib/providers/jobs/job-provider-source
 import {
   encodeProviderJobId,
   encodeProviderProjectId,
-  parseLiveProviderGlossaryId,
   parseProviderJobId,
   parseProviderProjectId,
   type EncodedProviderProjectId,
@@ -4334,52 +4333,6 @@ export async function listTmsProviderLiveGlossaries(
       return dedupeGlossaries(glossaries);
     }
     offset += page.limit;
-  }
-}
-
-export async function getTmsProviderLiveGlossary(
-  organizationId: string,
-  glossaryId: string,
-  options?: { actorUserId?: string | null },
-): Promise<TmsProviderLiveGlossary | null> {
-  const liveId = parseLiveProviderGlossaryId(glossaryId);
-  if (liveId?.providerKind !== "crowdin") {
-    return null;
-  }
-
-  const externalGlossaryId = Number(liveId.externalGlossaryId);
-  if (!Number.isFinite(externalGlossaryId) || externalGlossaryId <= 0) {
-    return null;
-  }
-
-  const context = await loadActiveTmsProviderContext(organizationId, {
-    actorUserId: options?.actorUserId,
-  });
-  if (context.providerKind !== "crowdin") {
-    return null;
-  }
-
-  const projects = await fetchLiveProjectsCached(context, options);
-  const projectById = new Map(projects.map((project) => [project.externalProjectId, project]));
-
-  try {
-    const glossary = await crowdinTmsProvider.fetchLiveGlossaryMetadata(
-      {
-        organizationId: context.organizationId,
-        credential: context.credential,
-        secretMaterial: context.secretMaterial,
-      },
-      externalGlossaryId,
-    );
-    return mapCrowdinLiveGlossaryPageItem({
-      glossary,
-      projectById,
-    });
-  } catch (error) {
-    if (error instanceof CrowdinApiError && error.status === 404) {
-      return null;
-    }
-    rethrowProviderFetcherError(error);
   }
 }
 
