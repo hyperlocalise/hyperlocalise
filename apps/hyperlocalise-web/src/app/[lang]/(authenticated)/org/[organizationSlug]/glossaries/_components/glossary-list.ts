@@ -12,7 +12,7 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
-import type { GlossaryRecord } from "@/api/routes/glossary/glossary.schema";
+import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";

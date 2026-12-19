@@ -20,7 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

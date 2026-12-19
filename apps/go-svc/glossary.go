@@ -108,11 +108,15 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn))
 	}
 	owned := func(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error)) func(*http.Request, glossaryActor) (any, int, error) {
-		return api.withOwnedGlossary(fn)
+		return api.withOwnedGlossary(fn, nil)
+	}
+	// ownedOrLive also serves a live Crowdin glossary id with live.
+	ownedOrLive := func(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error), live liveGlossaryFn) func(*http.Request, glossaryActor) (any, int, error) {
+		return api.withOwnedGlossary(fn, live)
 	}
 	route("GET "+g, bindActor(api, (*glossaryAPI).listGlossaries))
 	route("POST "+g, bindActor(api, (*glossaryAPI).createGlossary))
-	route("GET "+g+"/{glossaryId}", owned((*glossaryAPI).getGlossaryHandler))
+	route("GET "+g+"/{glossaryId}", ownedOrLive((*glossaryAPI).getGlossaryHandler, (*glossaryAPI).getLiveGlossaryHandler))
 	route("PATCH "+g+"/{glossaryId}", owned((*glossaryAPI).patchGlossaryHandler))
 	route("DELETE "+g+"/{glossaryId}", owned((*glossaryAPI).deleteGlossaryHandler))
 	route("GET "+g+"/{glossaryId}/projects", owned((*glossaryAPI).listGlossaryProjects))
@@ -124,7 +128,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}", owned((*glossaryAPI).getGlossaryImportReportHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/backup", owned((*glossaryAPI).getGlossaryImportBackupHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/download", owned((*glossaryAPI).getGlossaryInterchangeDownloadHandler))
-	route("GET "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).listConceptsHandler))
+	route("GET "+g+"/{glossaryId}/concepts", ownedOrLive((*glossaryAPI).listConceptsHandler, (*glossaryAPI).listLiveConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).createConceptHandler))
 	route("GET "+g+"/{glossaryId}/concepts/page", owned((*glossaryAPI).pageGlossaryConceptsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/authors", owned((*glossaryAPI).listGlossaryConceptAuthorsHandler))
@@ -133,18 +137,21 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+g+"/{glossaryId}/concepts/import/uploads", owned((*glossaryAPI).createGlossaryImportUploadHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/from-tms", owned((*glossaryAPI).importGlossaryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/glossaries", bindActor(api, (*glossaryAPI).listTMSGlossariesHandler))
-	route("GET "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).getConceptHandler))
+	route("GET "+g+"/{glossaryId}/concepts/{conceptId}", ownedOrLive((*glossaryAPI).getConceptHandler, (*glossaryAPI).getLiveConceptHandler))
 	route("PATCH "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).patchConceptHandler))
 	route("DELETE "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).deleteConceptHandler))
 	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/terms", owned((*glossaryAPI).listConceptTermsHandler))
 	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/terms", owned((*glossaryAPI).createConceptTermHandler))
-	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/terms/page", owned((*glossaryAPI).pageConceptTermsHandler))
+	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/terms/page", ownedOrLive((*glossaryAPI).pageConceptTermsHandler, (*glossaryAPI).pageLiveConceptTermsHandler))
 	route("PATCH "+g+"/{glossaryId}/concepts/{conceptId}/terms/{termId}", owned((*glossaryAPI).patchTermHandler))
 	route("DELETE "+g+"/{glossaryId}/concepts/{conceptId}/terms/{termId}", owned((*glossaryAPI).deleteTermHandler))
 }
 
-func (api *glossaryAPI) withOwnedGlossary(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error)) func(*http.Request, glossaryActor) (any, int, error) {
+func (api *glossaryAPI) withOwnedGlossary(fn func(*glossaryAPI, *http.Request, glossaryActor, glossaryRecord) (any, int, error), live liveGlossaryFn) func(*http.Request, glossaryActor) (any, int, error) {
 	return func(r *http.Request, actor glossaryActor) (any, int, error) {
+		if externalID, ok := parseLiveGlossaryID(r.PathValue("glossaryId")); ok {
+			return api.serveLiveGlossary(r, actor, externalID, live)
+		}
 		g, err := ownedGlossary(r.Context(), api.pool, actor, r.PathValue("glossaryId"))
 		if err != nil {
 			return nil, 0, err

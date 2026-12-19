@@ -23,7 +23,7 @@ import { upsertGithubRepositoryAutomationSettingsBodySchema } from "@/api/routes
 import {
   attachGlossaryProjectBodySchema,
   glossaryProjectParamsSchema,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 import {
   attachMemoryProjectBodySchema,
   memoryProjectParamsSchema,

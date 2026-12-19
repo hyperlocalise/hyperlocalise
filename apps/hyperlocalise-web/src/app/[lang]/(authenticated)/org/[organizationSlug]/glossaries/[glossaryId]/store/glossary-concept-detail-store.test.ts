@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type {
   GlossaryConceptRecord,
   GlossaryConceptTermRecord,
-} from "@/api/routes/glossary/glossary.schema";
+} from "@/lib/glossary/glossary-api.schema";
 
 import { GlossaryConceptDetailStore } from "./glossary-concept-detail-store";
 
