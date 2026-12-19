@@ -174,3 +174,41 @@ func TestPendingPromotionCountMatchesSharedUnits(t *testing.T) {
 	require.Equal(t, 1, memoryEntryCount(t, scope, memoryID))
 	require.Equal(t, 0, pending(), "both translations are in the shared unit")
 }
+
+func TestPendingPromotionCountNormalizesLikePromotion(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	projectID := scope.MustProject(t, scope.ProjectID, "Project")
+	mustProjectSourceLocale(t, scope, "en_US")
+	memoryID := scope.MustMemory(t, "", "Brand master")
+	mustAttachMemoryAs(t, scope, memoryID, false, projectmemory.MasterPromotionManual)
+	// Two files hold one unit: the sources differ only in whitespace and NFKC forms.
+	older := mustEditorCatTranslation(t, scope,
+		mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "cta", " Sign\u00a0in\tnow "), "fr", "Connexion", "approved")
+	newer := mustEditorCatTranslation(t, scope,
+		mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "b.json"), "cta", "Sign in \u3000now"), "fr", "Se connecter", "approved")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translations set updated_at = now() - interval '1 hour' where id = $1`, older)
+	require.NoError(t, err)
+	// Whitespace-only text is never promoted, so it never waits.
+	mustEditorCatTranslation(t, scope,
+		mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "c.json"), "blank", "Blank"), "fr", "\u3000\n", "approved")
+
+	pending := func() int {
+		t.Helper()
+		count, err := projectmemory.PendingPromotionCount(t.Context(), scope.Pool, scope.OrganizationID, projectID, memoryID)
+		require.NoError(t, err)
+		return count
+	}
+	require.Equal(t, 2, pending())
+
+	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+memoryID+"/entries/promote-from-project"), `{"projectId":"`+projectID+`"}`)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Equal(t, 1, memoryEntryCount(t, scope, memoryID))
+	var target string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select target_text from memory_entries where memory_id = $1`, memoryID).Scan(&target))
+	require.Equal(t, "Se connecter", target, "the most recently changed translation wins the unit")
+	require.Equal(t, 0, pending(), "the count matches the unit promotion wrote")
+
+	_, err = scope.Pool.Exec(t.Context(), `update project_translations set text = 'Se connecter maintenant', updated_at = now() where id = $1`, newer)
+	require.NoError(t, err)
+	require.Equal(t, 2, pending(), "a changed winner puts the whole unit back in the count")
+}

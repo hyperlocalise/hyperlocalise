@@ -2,6 +2,8 @@ package tmscatalog
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"strconv"
 )
 
@@ -54,6 +56,10 @@ type LiveGlossaryTerm struct {
 type LiveGlossaryReader interface {
 	GetGlossary(ctx context.Context, externalID string) (LiveGlossary, error)
 	ListGlossaryConcepts(ctx context.Context, externalID string) ([]LiveGlossaryConcept, error)
+	// GetGlossaryConcept reads one concept and its terms, as ListGlossaryConcepts
+	// would list it, without reading the rest of the glossary. A concept the
+	// TMS does not have is a 404 ProviderError.
+	GetGlossaryConcept(ctx context.Context, externalID, conceptID string) (LiveGlossaryConcept, error)
 }
 
 type crowdinGlossary struct {
@@ -154,39 +160,13 @@ func (c *crowdin) ListGlossaryConcepts(ctx context.Context, externalID string) (
 		if _, ok := termsByConcept[conceptID]; !ok {
 			conceptOrder = append(conceptOrder, conceptID)
 		}
-		termsByConcept[conceptID] = append(termsByConcept[conceptID], LiveGlossaryTerm{
-			ExternalID:   strconv.Itoa(term.ID),
-			Language:     term.LanguageID,
-			Text:         term.Text,
-			Description:  term.Description,
-			PartOfSpeech: term.PartOfSpeech,
-			Status:       term.Status,
-			Type:         term.Type,
-			Gender:       term.Gender,
-			Note:         term.Note,
-			URL:          term.URL,
-			Lemma:        term.Lemma,
-			CreatedAt:    term.CreatedAt,
-			UpdatedAt:    term.UpdatedAt,
-		})
+		termsByConcept[conceptID] = append(termsByConcept[conceptID], liveGlossaryTerm(term))
 	}
 	out := make([]LiveGlossaryConcept, 0, len(concepts))
 	listed := map[int]bool{}
 	for _, concept := range concepts {
 		listed[concept.ID] = true
-		translatable := concept.Translatable == nil || *concept.Translatable
-		out = append(out, LiveGlossaryConcept{
-			ExternalID:   strconv.Itoa(concept.ID),
-			Subject:      concept.Subject,
-			Definition:   concept.Definition,
-			Translatable: translatable,
-			Note:         concept.Note,
-			URL:          concept.URL,
-			Figure:       concept.Figure,
-			CreatedAt:    concept.CreatedAt,
-			UpdatedAt:    concept.UpdatedAt,
-			Terms:        nonNilTerms(termsByConcept[concept.ID]),
-		})
+		out = append(out, liveGlossaryConcept(concept, termsByConcept[concept.ID]))
 	}
 	for _, conceptID := range conceptOrder {
 		if listed[conceptID] {
@@ -199,6 +179,94 @@ func (c *crowdin) ListGlossaryConcepts(ctx context.Context, externalID string) (
 		})
 	}
 	return out, nil
+}
+
+// GetGlossaryConcept reads one concept and only its terms: the concept, then
+// its terms filtered by conceptId. ListGlossaryConcepts also lists terms whose
+// concept Crowdin does not have, under that concept id, and a term with no
+// concept under its own id; both are found here too.
+func (c *crowdin) GetGlossaryConcept(ctx context.Context, externalID, conceptID string) (LiveGlossaryConcept, error) {
+	id, err := crowdinIntID(externalID, "glossary id")
+	if err != nil {
+		return LiveGlossaryConcept{}, err
+	}
+	conceptNumber, err := crowdinCanonicalID(conceptID, "concept id")
+	if err != nil {
+		return LiveGlossaryConcept{}, &ProviderError{Status: http.StatusNotFound, Message: "Concept Not Found"}
+	}
+	base := "/glossaries/" + strconv.Itoa(id)
+	concept, conceptErr := crowdinGet[crowdinGlossaryConcept](ctx, c, base+"/concepts/"+strconv.Itoa(conceptNumber))
+	if conceptErr != nil && !isCrowdinNotFound(conceptErr) {
+		return LiveGlossaryConcept{}, conceptErr
+	}
+	terms, err := crowdinList[crowdinGlossaryTerm](ctx, c, base+"/terms?conceptId="+strconv.Itoa(conceptNumber))
+	if err != nil {
+		return LiveGlossaryConcept{}, err
+	}
+	converted := make([]LiveGlossaryTerm, 0, len(terms))
+	for _, term := range terms {
+		// Crowdin filters by concept; keep the check in case a filter is ignored.
+		if term.ConceptID == conceptNumber {
+			converted = append(converted, liveGlossaryTerm(term))
+		}
+	}
+	if conceptErr == nil {
+		return liveGlossaryConcept(concept, converted), nil
+	}
+	if len(converted) > 0 {
+		return LiveGlossaryConcept{ExternalID: strconv.Itoa(conceptNumber), Translatable: true, Terms: converted}, nil
+	}
+	// A term with no concept is listed as a concept of its own id.
+	term, err := crowdinGet[crowdinGlossaryTerm](ctx, c, base+"/terms/"+strconv.Itoa(conceptNumber))
+	if err != nil {
+		return LiveGlossaryConcept{}, err
+	}
+	if term.ConceptID != 0 {
+		return LiveGlossaryConcept{}, conceptErr
+	}
+	return LiveGlossaryConcept{
+		ExternalID:   strconv.Itoa(conceptNumber),
+		Translatable: true,
+		Terms:        []LiveGlossaryTerm{liveGlossaryTerm(term)},
+	}, nil
+}
+
+func isCrowdinNotFound(err error) bool {
+	var providerErr *ProviderError
+	return errors.As(err, &providerErr) && providerErr.Status == http.StatusNotFound
+}
+
+func liveGlossaryConcept(concept crowdinGlossaryConcept, terms []LiveGlossaryTerm) LiveGlossaryConcept {
+	return LiveGlossaryConcept{
+		ExternalID:   strconv.Itoa(concept.ID),
+		Subject:      concept.Subject,
+		Definition:   concept.Definition,
+		Translatable: concept.Translatable == nil || *concept.Translatable,
+		Note:         concept.Note,
+		URL:          concept.URL,
+		Figure:       concept.Figure,
+		CreatedAt:    concept.CreatedAt,
+		UpdatedAt:    concept.UpdatedAt,
+		Terms:        nonNilTerms(terms),
+	}
+}
+
+func liveGlossaryTerm(term crowdinGlossaryTerm) LiveGlossaryTerm {
+	return LiveGlossaryTerm{
+		ExternalID:   strconv.Itoa(term.ID),
+		Language:     term.LanguageID,
+		Text:         term.Text,
+		Description:  term.Description,
+		PartOfSpeech: term.PartOfSpeech,
+		Status:       term.Status,
+		Type:         term.Type,
+		Gender:       term.Gender,
+		Note:         term.Note,
+		URL:          term.URL,
+		Lemma:        term.Lemma,
+		CreatedAt:    term.CreatedAt,
+		UpdatedAt:    term.UpdatedAt,
+	}
 }
 
 func nonNilTerms(terms []LiveGlossaryTerm) []LiveGlossaryTerm {

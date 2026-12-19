@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"strconv"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -73,6 +72,8 @@ func (s PromoteScope) where(args []any) (string, []any) {
 
 // ApprovedEntries loads the project's approved, non-empty translations in scope as memory
 // entries, with the project's source locale. Units are built as TranslationEntries builds them.
+// Entries come oldest change first, so when several translations share a unit the most recently
+// changed one is last and is the one a promotion writes (dedupeEntries keeps the last).
 func ApprovedEntries(ctx context.Context, db Querier, organizationID, projectID string, scope PromoteScope) (string, []Entry, error) {
 	where, args := scope.where([]any{organizationID, projectID})
 	rows, err := db.Query(ctx, `
@@ -83,7 +84,8 @@ func ApprovedEntries(ctx context.Context, db Querier, organizationID, projectID 
 		join projects p on p.id = t.project_id and p.organization_id = t.organization_id
 		left join repository_source_files f on f.id = k.repository_source_file_id
 		where t.organization_id = $1 and t.project_id = $2 and k.project_id = $2
-			and t.status = 'approved' and btrim(t.text) <> ''`+where, args...)
+			and t.status = 'approved' and btrim(t.text) <> ''`+where+`
+		order by t.updated_at, t.id`, args...)
 	if err != nil {
 		return "", nil, err
 	}
@@ -215,74 +217,67 @@ func PromoteToMastersBestEffort(ctx context.Context, db DB, organizationID, proj
 	return result
 }
 
+// sqlSourceWhitespace is the whitespace NormalizeSourceText collapses (Go's unicode.IsSpace plus
+// U+FEFF), as a Postgres regex bracket expression. It matches the memory-entry key migration.
+const sqlSourceWhitespace = `[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]`
+
+// sqlTrimSpace is the whitespace strings.TrimSpace trims (Go's unicode.IsSpace).
+const sqlTrimSpace = `[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]`
+
 // PendingPromotionCount counts the project's approved translations that the Master TM does not
 // hold yet with the same text: never promoted, or changed since. It matches units the way
 // UpsertApproved writes them (target locale, normalized source and context key), so
 // translations that share a unit count as promoted once that unit holds the text a promotion
-// would write.
+// would write: the most recently changed one (ApprovedEntries' order).
+//
+// The count runs in Postgres, so no translation text leaves the database. The source text is
+// normalized as NormalizeSourceText does (NFKC, whitespace runs collapsed, trimmed) and the
+// context key is derived as memory_entries.context_key is.
 func PendingPromotionCount(ctx context.Context, db Querier, organizationID, projectID, memoryID string) (int, error) {
-	sourceLocale, entries, err := ApprovedEntries(ctx, db, organizationID, projectID, PromoteScope{})
-	if err != nil {
-		return 0, err
-	}
-	sourceLocale = NormalizeLocale(sourceLocale)
-	if sourceLocale == "" || len(entries) == 0 {
-		// Without a source locale a promotion writes nothing, so nothing waits for one.
-		return 0, nil
-	}
-	// The last entry for a unit is the one a promotion writes (dedupeEntries).
-	type unit struct {
-		targetLocale, normalized, contextKey string
-	}
-	winners := map[unit]string{}
-	counts := map[unit]int{}
-	order := []unit{}
-	for _, entry := range dedupeInput(entries) {
-		key := unit{entry.TargetLocale, entry.normalized(), entry.ContextKey()}
-		if _, seen := counts[key]; !seen {
-			order = append(order, key)
-		}
-		winners[key] = entry.TargetText
-		counts[key]++
-	}
-	n := len(order)
-	targetLocales := make([]string, n)
-	normalized := make([]string, n)
-	contextKeys := make([]string, n)
-	targetTexts := make([]string, n)
-	translations := make([]int32, n)
-	for i, key := range order {
-		targetLocales[i] = key.targetLocale
-		normalized[i] = key.normalized
-		contextKeys[i] = key.contextKey
-		targetTexts[i] = winners[key]
-		translations[i] = int32(counts[key])
-	}
 	rows, err := db.Query(ctx, `
-		select coalesce(sum(t.translations), 0)::int
-		from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::int[])
-			as t(target_locale, normalized, context_key, target_text, translations)
-		where not exists (
-			select 1 from memory_entries e
-			where e.memory_id = $1::uuid and e.source_locale = $2
-				and e.target_locale = t.target_locale and e.normalized_source_text = t.normalized
-				and e.context_key = t.context_key and e.target_text = t.target_text
-		)`,
-		memoryID, sourceLocale, targetLocales, normalized, contextKeys, targetTexts, translations)
+		with project as (
+			select replace(btrim(coalesce(p.source_locale, '')), '_', '-') as source_locale
+			from projects p
+			where p.id = $2 and p.organization_id = $1
+		),
+		approved as (
+			select t.target_locale, t.text as target_text, t.updated_at, t.id,
+				btrim(regexp_replace(normalize(k.source_text, NFKC), '`+sqlSourceWhitespace+`+', ' ', 'g'), ' ') as normalized,
+				case
+					when k.key = '' and coalesce(k.context, '') = '' then ''
+					else md5(k.key || chr(31) || coalesce(k.context, ''))
+				end as context_key
+			from project_translations t
+			join project_translation_keys k on k.id = t.translation_key_id and k.organization_id = t.organization_id
+			where t.organization_id = $1 and t.project_id = $2 and k.project_id = $2
+				and t.status = 'approved'
+				and t.text !~ '^`+sqlTrimSpace+`*$'
+				and k.source_text !~ '^`+sqlTrimSpace+`*$'
+				and t.target_locale !~ '^`+sqlTrimSpace+`*$'
+		),
+		units as (
+			select a.target_locale, a.normalized, a.context_key, a.target_text,
+				row_number() over unit_window as rank,
+				count(*) over (partition by a.target_locale, a.normalized, a.context_key) as translations
+			from approved a
+			window unit_window as (
+				partition by a.target_locale, a.normalized, a.context_key
+				order by a.updated_at desc, a.id desc
+			)
+		)
+		select coalesce(sum(u.translations), 0)::int
+		from units u
+		cross join project
+		where u.rank = 1 and project.source_locale <> ''
+			and not exists (
+				select 1 from memory_entries e
+				where e.memory_id = $3::uuid and e.source_locale = project.source_locale
+					and e.target_locale = u.target_locale and e.normalized_source_text = u.normalized
+					and e.context_key = u.context_key and e.target_text = u.target_text
+			)`,
+		organizationID, projectID, memoryID)
 	if err != nil {
 		return 0, err
 	}
 	return pgx.CollectExactlyOneRow(rows, pgx.RowTo[int])
-}
-
-// dedupeInput keeps the entries UpsertApproved would write, before it merges units.
-func dedupeInput(entries []Entry) []Entry {
-	out := make([]Entry, 0, len(entries))
-	for _, entry := range entries {
-		if strings.TrimSpace(entry.SourceText) == "" || strings.TrimSpace(entry.TargetText) == "" || strings.TrimSpace(entry.TargetLocale) == "" {
-			continue
-		}
-		out = append(out, entry)
-	}
-	return out
 }

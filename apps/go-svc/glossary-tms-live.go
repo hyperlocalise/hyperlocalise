@@ -175,18 +175,18 @@ func (api *glossaryAPI) listLiveConceptsHandler(r *http.Request, _ glossaryActor
 	return map[string]any{"concepts": concepts, "total": len(concepts)}, http.StatusOK, nil
 }
 
+// liveConcept reads only the concept asked for, with its terms, so opening a
+// concept or paging its terms never downloads the whole glossary.
 func (api *glossaryAPI) liveConcept(r *http.Request, live liveGlossary) (glossaryConceptRecord, error) {
 	conceptID := r.PathValue("conceptId")
-	concepts, err := api.listLiveConcepts(r.Context(), live)
+	if id, err := strconv.Atoi(conceptID); err != nil || id <= 0 || strconv.Itoa(id) != conceptID {
+		return glossaryConceptRecord{}, missingGlossary()
+	}
+	concept, err := live.reader.GetGlossaryConcept(r.Context(), live.external, conceptID)
 	if err != nil {
-		return glossaryConceptRecord{}, err
+		return glossaryConceptRecord{}, liveGlossaryFailure(live.conn, err)
 	}
-	for _, concept := range concepts {
-		if concept.ID == conceptID {
-			return concept, nil
-		}
-	}
-	return glossaryConceptRecord{}, missingGlossary()
+	return liveConceptRecord(live.record, concept), nil
 }
 
 func (api *glossaryAPI) getLiveConceptHandler(r *http.Request, _ glossaryActor, live liveGlossary) (any, int, error) {
@@ -208,7 +208,8 @@ func (api *glossaryAPI) getLiveConceptHandler(r *http.Request, _ glossaryActor, 
 	return map[string]any{"concept": concept}, http.StatusOK, nil
 }
 
-// pageLiveConceptTermsHandler pages one concept's terms in memory. It honours
+// pageLiveConceptTermsHandler pages one concept's terms in memory: Crowdin
+// returns only that concept's terms, one per language and variant. It honours
 // the locale and search filters and sorts by locale or term; the cursor is an offset.
 func (api *glossaryAPI) pageLiveConceptTermsHandler(r *http.Request, _ glossaryActor, live liveGlossary) (any, int, error) {
 	limit, _, err := glossaryPage(r, 50, 100)
