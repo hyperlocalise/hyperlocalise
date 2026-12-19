@@ -30,10 +30,11 @@ export function jobTemplatesQueryKey(organizationSlug: string | undefined) {
  * name and steps. The picker offers only those that are not archived.
  */
 export function useJobTemplateOptions(organizationSlug?: string) {
-  const { client } = useGoSvcClient();
+  const { client, loading } = useGoSvcClient();
   return useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug),
-    enabled: Boolean(organizationSlug),
+    // A call before the access token is ready fails, and the failure reads as no templates.
+    enabled: Boolean(organizationSlug) && !loading,
     staleTime: JOB_TEMPLATES_STALE_MS,
     retry: false,
     queryFn: async ({ signal }): Promise<JobTemplateRecord[]> => {
