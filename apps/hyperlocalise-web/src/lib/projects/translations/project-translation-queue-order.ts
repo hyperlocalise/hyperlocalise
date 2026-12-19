@@ -32,22 +32,21 @@ export function translationKeysQueueOrderBy(input: {
     ? [asc(schema.repositorySourceFiles.sourcePath), ...keyOrder]
     : keyOrder;
 
-  const reverseKeyOrder = [
-    sql`${schema.projectTranslationKeys.position} desc nulls first`,
-    desc(schema.projectTranslationKeys.key),
-    desc(schema.projectTranslationKeys.id),
-  ];
-  const reverseFileOrder = input.includeSourcePath
-    ? [desc(schema.repositorySourceFiles.sourcePath), ...reverseKeyOrder]
-    : reverseKeyOrder;
-
   const sort = input.queueSort ?? "file_order";
 
   switch (sort) {
     case "file_order":
       return fileOrder;
-    case "file_order_desc":
-      return reverseFileOrder;
+    case "file_order_desc": {
+      const reverseKeyOrder = [
+        sql`${schema.projectTranslationKeys.position} desc nulls first`,
+        desc(schema.projectTranslationKeys.key),
+        desc(schema.projectTranslationKeys.id),
+      ];
+      return input.includeSourcePath
+        ? [desc(schema.repositorySourceFiles.sourcePath), ...reverseKeyOrder]
+        : reverseKeyOrder;
+    }
     case "key_asc":
       return [
         sql`lower(${schema.projectTranslationKeys.key}) asc`,
