@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
@@ -23,26 +25,55 @@ func TestParseLiveGlossaryID(t *testing.T) {
 }
 
 // liveCrowdinGlossaryServer serves glossary 9 with two concepts; any other
-// glossary is a Crowdin 404.
-func liveCrowdinGlossaryServer(t *testing.T) *httptest.Server {
+// glossary is a Crowdin 404. listCalls counts reads of the whole concept or
+// term list.
+func liveCrowdinGlossaryServer(t *testing.T, listCalls *atomic.Int32) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
 	write := func(w http.ResponseWriter, body string) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(body))
 	}
+	concepts := map[string]string{
+		"1": `{"id":1,"subject":"","definition":"","translatable":true,"note":"","url":"https://acme.test","figure":"","createdAt":"2026-01-02T03:04:05+00:00","updatedAt":"2026-01-03T03:04:05+00:00"}`,
+		"2": `{"id":2,"definition":"Second"}`,
+	}
+	terms := []struct {
+		conceptID string
+		body      string
+	}{
+		{"1", `{"id":12,"conceptId":1,"languageId":"fr","text":"Acmé","status":"not recommended","gender":"Feminine","type":"made up"}`},
+		{"1", `{"id":10,"conceptId":1,"languageId":"en","text":"Acme","description":"Company","partOfSpeech":"proper noun","status":"admitted"}`},
+		{"1", `{"id":11,"conceptId":1,"languageId":"en","text":"ACME","status":"preferred","type":"acronym"}`},
+		{"2", `{"id":20,"conceptId":2,"languageId":"de","text":"Zwei"}`},
+	}
 	mux.HandleFunc("GET /glossaries/9", func(w http.ResponseWriter, _ *http.Request) {
 		write(w, `{"data":{"id":9,"name":"Brand","description":"Brand terms","languageId":"en","languageIds":["en","fr","de"],"terms":3,"projectIds":[4],"defaultProjectIds":[],"createdAt":"2026-01-02T03:04:05+00:00"}}`)
 	})
 	mux.HandleFunc("GET /glossaries/9/concepts", func(w http.ResponseWriter, _ *http.Request) {
-		write(w, `{"data":[{"data":{"id":1,"subject":"","definition":"","translatable":true,"note":"","url":"https://acme.test","figure":"","createdAt":"2026-01-02T03:04:05+00:00","updatedAt":"2026-01-03T03:04:05+00:00"}},{"data":{"id":2,"definition":"Second"}}]}`)
+		listCalls.Add(1)
+		write(w, `{"data":[{"data":`+concepts["1"]+`},{"data":`+concepts["2"]+`}]}`)
 	})
-	mux.HandleFunc("GET /glossaries/9/terms", func(w http.ResponseWriter, _ *http.Request) {
-		write(w, `{"data":[`+
-			`{"data":{"id":12,"conceptId":1,"languageId":"fr","text":"Acmé","status":"not recommended","gender":"Feminine","type":"made up"}},`+
-			`{"data":{"id":10,"conceptId":1,"languageId":"en","text":"Acme","description":"Company","partOfSpeech":"proper noun","status":"admitted"}},`+
-			`{"data":{"id":11,"conceptId":1,"languageId":"en","text":"ACME","status":"preferred","type":"acronym"}},`+
-			`{"data":{"id":20,"conceptId":2,"languageId":"de","text":"Zwei"}}]}`)
+	mux.HandleFunc("GET /glossaries/9/concepts/{conceptId}", func(w http.ResponseWriter, r *http.Request) {
+		concept, ok := concepts[r.PathValue("conceptId")]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		write(w, `{"data":`+concept+`}`)
+	})
+	mux.HandleFunc("GET /glossaries/9/terms", func(w http.ResponseWriter, r *http.Request) {
+		conceptID := r.URL.Query().Get("conceptId")
+		if conceptID == "" {
+			listCalls.Add(1)
+		}
+		items := []string{}
+		for _, term := range terms {
+			if conceptID == "" || conceptID == term.conceptID {
+				items = append(items, `{"data":`+term.body+`}`)
+			}
+		}
+		write(w, `{"data":[`+strings.Join(items, ",")+`]}`)
 	})
 	mux.HandleFunc("/", http.NotFound)
 	server := httptest.NewServer(mux)
@@ -50,20 +81,21 @@ func liveCrowdinGlossaryServer(t *testing.T) *httptest.Server {
 	return server
 }
 
-func liveCrowdinGlossaryTestAPI(t *testing.T, role string) (*glossaryAPI, *testenv.Scope) {
+func liveCrowdinGlossaryTestAPI(t *testing.T, role string) (*glossaryAPI, *testenv.Scope, *atomic.Int32) {
 	t.Helper()
-	server := liveCrowdinGlossaryServer(t)
+	listCalls := &atomic.Int32{}
+	server := liveCrowdinGlossaryServer(t, listCalls)
 	api, scope := glossaryTestAPI(t, role)
 	api.tms = &tmsImports{
 		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer token"}},
 		http:   server.Client(),
 	}
 	mustOrgTMSCredential(t, scope)
-	return api, scope
+	return api, scope, listCalls
 }
 
 func TestLiveCrowdinGlossaryReads(t *testing.T) {
-	api, scope := liveCrowdinGlossaryTestAPI(t, "translator")
+	api, scope, listCalls := liveCrowdinGlossaryTestAPI(t, "translator")
 	base := scope.OrgPath("/glossaries/crowdin:glossary:9")
 
 	rec := glossaryRequest(api, scope, http.MethodGet, base, "")
@@ -112,6 +144,7 @@ func TestLiveCrowdinGlossaryReads(t *testing.T) {
 	require.True(t, first.Terms[1].IsPrimary)
 	require.Equal(t, "Second", list.Concepts[1].Definition)
 	require.Equal(t, "Zwei", list.Concepts[1].PrimaryTerm, "falls back to any term when no source term exists")
+	listCalls.Store(0)
 
 	rec = glossaryRequest(api, scope, http.MethodGet, base+"/concepts/1?includeTerms=false", "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -146,10 +179,11 @@ func TestLiveCrowdinGlossaryReads(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &page))
 	require.Equal(t, 1, page.Total)
+	require.Zero(t, listCalls.Load(), "a concept and its terms are read without listing the glossary")
 }
 
 func TestLiveCrowdinGlossaryRefusals(t *testing.T) {
-	api, scope := liveCrowdinGlossaryTestAPI(t, "admin")
+	api, scope, _ := liveCrowdinGlossaryTestAPI(t, "admin")
 	base := scope.OrgPath("/glossaries/crowdin:glossary:9")
 
 	for _, tc := range []struct {
