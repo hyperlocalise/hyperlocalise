@@ -161,8 +161,8 @@ export const contentEditorImportDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Re-import a CSV, TMX, XLF, XLIFF, or XLSX file exported from this queue to apply tag and translation fixes for {locale}. Matching keys are updated. Empty targets are skipped.",
-    id: "KrcMVcci8Z",
+      "Re-import a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file exported from this queue to apply tag and translation fixes for {locale}. Matching keys are updated. Empty targets are skipped.",
+    id: "FVkhHLajcl",
     description:
       "Description of the Content Editor bilingual import dialog. {locale} is the current target locale",
   },

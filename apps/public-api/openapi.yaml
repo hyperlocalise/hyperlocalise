@@ -3076,7 +3076,7 @@ paths:
       summary: Export a bilingual file
       description: >-
         Requires `strings:read`. Returns the project's strings with their translations in one
-        target locale, in the same CSV, TMX, XLF, XLIFF, or XLSX layout as the Content Editor's
+        target locale, in the same CSV, DOCX, TMX, XLF, XLIFF, or XLSX layout as the Content Editor's
         bilingual export. Use `filePath` to export one file. Optional `branch` selects a native
         version branch; omit it or leave it empty to use `main`. A file holds at most 5,000 strings.
       parameters:
@@ -3087,7 +3087,7 @@ paths:
           schema: { type: string, maxLength: 64 }
         - name: format
           in: query
-          schema: { type: string, enum: [csv, tmx, xlf, xliff, xlsx], default: xliff }
+          schema: { type: string, enum: [csv, docx, tmx, xlf, xliff, xlsx], default: xliff }
         - name: filePath
           in: query
           schema: { type: string, maxLength: 2048 }
@@ -3103,6 +3103,7 @@ paths:
           description: The bilingual file, sent as an attachment.
           content:
             text/csv: { schema: { type: string } }
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document: { schema: { type: string, format: binary } }
             application/x-tmx+xml: { schema: { type: string } }
             application/x-xliff+xml: { schema: { type: string } }
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
@@ -3138,7 +3139,7 @@ paths:
                 locale: { type: string, maxLength: 64 }
                 filePath: { type: string, maxLength: 2048 }
                 branch: { type: string, maxLength: 128, description: Native version branch. Empty or omitted uses `main`. }
-                format: { type: string, enum: [csv, tmx, xlf, xliff, xlsx] }
+                format: { type: string, enum: [csv, docx, tmx, xlf, xliff, xlsx] }
       responses:
         "200":
           description: Import counts.

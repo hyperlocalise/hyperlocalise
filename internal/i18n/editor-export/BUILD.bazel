@@ -4,6 +4,7 @@ go_library(
     name = "editor-export",
     srcs = [
         "csv.go",
+        "docx.go",
         "filename.go",
         "format.go",
         "row.go",
@@ -22,6 +23,7 @@ go_test(
     name = "editor-export_test",
     srcs = [
         "csv_test.go",
+        "docx_test.go",
         "export_test_helpers_test.go",
         "filename_test.go",
         "format_test.go",

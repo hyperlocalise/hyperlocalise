@@ -894,7 +894,7 @@ export type ExtractTranslationFileRequest = {
 };
 
 export type EditorExportBody = {
-  format: "csv" | "tmx" | "xlf" | "xliff" | "xlsx";
+  format: "csv" | "docx" | "tmx" | "xlf" | "xliff" | "xlsx";
   rows: GoSvcRecord[];
   [key: string]: unknown;
 };

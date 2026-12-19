@@ -130,7 +130,7 @@ export async function importBilingualFile(
     return failure(
       400,
       "unsupported_bilingual_format",
-      "Upload a CSV, TMX, XLF, XLIFF, or XLSX file exported from the Content Editor.",
+      "Upload a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file exported from the Content Editor.",
     );
   }
 
