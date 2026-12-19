@@ -49,10 +49,6 @@ vi.mock("@/lib/api-client-instance", () => ({
               jobs: { $post: apiMocks.nativeJobsPost },
             },
           },
-          "job-templates": {
-            $get: apiMocks.jobTemplatesGet,
-            ":templateId": { apply: { $post: apiMocks.jobTemplateApplyPost } },
-          },
           "tms-provider": {
             projects: {
               ":externalProjectId": {
@@ -80,6 +76,10 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       project: {
         files: apiMocks.nativeFilesGet,
         fileProgress: apiMocks.nativeFileProgress,
+      },
+      jobTemplate: {
+        list: apiMocks.jobTemplatesGet,
+        apply: apiMocks.jobTemplateApplyPost,
       },
     },
     loading: false,
@@ -247,17 +247,17 @@ describe("CreateJobDialog", () => {
     apiMocks.nativeFilesGet.mockResolvedValue({ files: nativeFiles });
     apiMocks.nativeMembersList.mockResolvedValue({ members: nativeMembers });
     apiMocks.teamsList.mockResolvedValue({ teams: [] });
-    apiMocks.jobTemplatesGet.mockImplementation(async () =>
-      jsonResponse({ jobTemplates: [mtpeTemplate, tepTemplate] }),
-    );
+    apiMocks.jobTemplatesGet.mockResolvedValue({ jobTemplates: [mtpeTemplate, tepTemplate] });
     apiMocks.jobTemplateApplyPost.mockImplementation(
-      async (request: {
-        query: { dryRun?: string };
-        json: { sourceFileIds: string[]; targetLocales: string[]; after?: string };
-      }) => {
-        const dryRun = request.query.dryRun === "true";
-        const chains = request.json.sourceFileIds.flatMap((sourceFileId) =>
-          request.json.targetLocales.map((targetLocale) => ({
+      async (
+        _organizationSlug: string,
+        _templateId: string,
+        json: { sourceFileIds: string[]; targetLocales: string[]; after?: string },
+        options: { dryRun?: boolean } = {},
+      ) => {
+        const dryRun = options.dryRun === true;
+        const chains = json.sourceFileIds.flatMap((sourceFileId) =>
+          json.targetLocales.map((targetLocale) => ({
             chainId: `chain_${sourceFileId}_${targetLocale}`,
             sourceFileId,
             targetLocale,
@@ -267,15 +267,12 @@ describe("CreateJobDialog", () => {
                 stepId: "pr",
                 kind: "proofread",
                 status: dryRun ? "planned" : "queued",
-                after: request.json.after ?? null,
+                after: json.after ?? null,
               },
             ],
           })),
         );
-        return jsonResponse(
-          { application: { chains, jobCount: chains.length } },
-          dryRun ? 200 : 201,
-        );
+        return { application: { chains, jobCount: chains.length } };
       },
     );
     let nativeJobNumber = 0;
@@ -706,10 +703,8 @@ describe("CreateJobDialog", () => {
         "1 file × 2 languages → 2 chains, 2 jobs",
       ),
     );
-    expect(apiMocks.jobTemplateApplyPost.mock.calls[0]?.[0]).toMatchObject({
-      param: { organizationSlug: "acme", templateId: "tmpl_mtpe" },
-      query: { dryRun: "true" },
-    });
+    expect(apiMocks.jobTemplateApplyPost.mock.calls[0]?.slice(0, 2)).toEqual(["acme", "tmpl_mtpe"]);
+    expect(apiMocks.jobTemplateApplyPost.mock.calls[0]?.[3]).toMatchObject({ dryRun: true });
 
     // No title is needed: the template makes the AI job itself.
     await user.click(screen.getByRole("button", { name: "Create job" }));
@@ -717,12 +712,12 @@ describe("CreateJobDialog", () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
     const applyCall = apiMocks.jobTemplateApplyPost.mock.calls.find(
-      (call) => call[0].query.dryRun !== "true",
+      (call) => call[3]?.dryRun !== true,
     );
-    expect(applyCall?.[0]).toEqual({
-      param: { organizationSlug: "acme", templateId: "tmpl_mtpe" },
-      query: {},
-      json: {
+    expect(applyCall?.slice(0, 3)).toEqual([
+      "acme",
+      "tmpl_mtpe",
+      {
         projectId: "project_website",
         sourceFileIds: ["file_home_json"],
         sourceLocale: "en-US",
@@ -733,9 +728,9 @@ describe("CreateJobDialog", () => {
         },
         revision: 2,
       },
-    });
-    expect(applyCall?.[1]).toMatchObject({
-      headers: { "idempotency-key": expect.stringMatching(/^create-job:/) },
+    ]);
+    expect(applyCall?.[3]).toEqual({
+      idempotencyKey: expect.stringMatching(/^create-job:/),
     });
     expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created");
   });
@@ -754,9 +749,9 @@ describe("CreateJobDialog", () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1);
     const applyCall = apiMocks.jobTemplateApplyPost.mock.calls.find(
-      (call) => call[0].query.dryRun !== "true",
+      (call) => call[3]?.dryRun !== true,
     );
-    expect(applyCall?.[0].json).toEqual({
+    expect(applyCall?.[2]).toEqual({
       projectId: "project_website",
       sourceFileIds: ["file_home_json"],
       sourceLocale: "en-US",

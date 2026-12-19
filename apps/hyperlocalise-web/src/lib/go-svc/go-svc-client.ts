@@ -23,6 +23,7 @@ import { GoSvcGuidelinesApi } from "./go-svc-guidelines-api";
 import { GoSvcIssueSheetApi } from "./go-svc-issue-sheet-api";
 import { GoSvcInboxApi } from "./go-svc-inbox-api";
 import { GoSvcJobApi } from "./go-svc-job-api";
+import { GoSvcJobTemplateApi } from "./go-svc-job-template-api";
 import { GoSvcMemoryApi } from "./go-svc-memory-api";
 import { GoSvcQaReportApi } from "./go-svc-qa-report-api";
 import { GoSvcReportsApi } from "./go-svc-reports-api";
@@ -76,6 +77,7 @@ export class GoSvcClient {
   readonly issueSheet: GoSvcIssueSheetApi;
   readonly inbox: GoSvcInboxApi;
   readonly job: GoSvcJobApi;
+  readonly jobTemplate: GoSvcJobTemplateApi;
   readonly member: GoSvcMemberApi;
   readonly memory: GoSvcMemoryApi;
   readonly overview: GoSvcOverviewApi;
@@ -118,6 +120,7 @@ export class GoSvcClient {
     this.issueSheet = new GoSvcIssueSheetApi(request);
     this.inbox = new GoSvcInboxApi(request);
     this.job = new GoSvcJobApi(request);
+    this.jobTemplate = new GoSvcJobTemplateApi(request);
     this.member = new GoSvcMemberApi(request);
     this.memory = new GoSvcMemoryApi(request);
     this.overview = new GoSvcOverviewApi(request);

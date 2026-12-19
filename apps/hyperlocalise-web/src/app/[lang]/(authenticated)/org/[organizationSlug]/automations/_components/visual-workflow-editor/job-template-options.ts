@@ -12,7 +12,8 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
   JobTemplateBody,
   JobTemplateRecord,
@@ -29,19 +30,23 @@ export function jobTemplatesQueryKey(organizationSlug: string | undefined) {
  * name and steps. The picker offers only those that are not archived.
  */
 export function useJobTemplateOptions(organizationSlug?: string) {
+  const { client } = useGoSvcClient();
   return useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug),
     enabled: Boolean(organizationSlug),
     staleTime: JOB_TEMPLATES_STALE_MS,
     retry: false,
     queryFn: async ({ signal }): Promise<JobTemplateRecord[]> => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"].$get(
-        { param: { organizationSlug: organizationSlug! }, query: { includeArchived: "true" } },
-        { init: { signal } },
-      );
-      if (response.status !== 200) return [];
-      const body = await response.json();
-      return body.jobTemplates as JobTemplateRecord[];
+      try {
+        const body = await client.jobTemplate.list(organizationSlug!, {
+          includeArchived: true,
+          signal,
+        });
+        return body.jobTemplates;
+      } catch (error) {
+        if (signal.aborted) throw error;
+        return [];
+      }
     },
   });
 }
@@ -53,25 +58,18 @@ export type CreateJobTemplateResult =
 /** Saves a new job template, then refreshes the picker's list. */
 export function useCreateJobTemplate(organizationSlug?: string) {
   const queryClient = useQueryClient();
+  const { client } = useGoSvcClient();
   return async (body: JobTemplateBody): Promise<CreateJobTemplateResult> => {
     if (!organizationSlug) return { ok: false, error: "organization_missing" };
-    const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"].$post({
-      param: { organizationSlug },
-      json: body,
-    });
-    if (response.status === 201) {
-      const created = await response.json();
+    try {
+      const created = await client.jobTemplate.create(organizationSlug, body);
       await queryClient.invalidateQueries({ queryKey: jobTemplatesQueryKey(organizationSlug) });
-      return { ok: true, jobTemplate: created.jobTemplate as JobTemplateRecord };
+      return { ok: true, jobTemplate: created.jobTemplate };
+    } catch (error) {
+      if (error instanceof GoSvcClientError && error.status !== null) {
+        return { ok: false, error: error.code, message: error.message };
+      }
+      return { ok: false, error: "job_template_save_failed" };
     }
-    const failure = (await response.json().catch(() => null)) as {
-      error?: string;
-      message?: string;
-    } | null;
-    return {
-      ok: false,
-      error: failure?.error ?? "job_template_save_failed",
-      message: failure?.message,
-    };
   };
 }

@@ -68,6 +68,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import type { JobTemplateApplication } from "@/lib/go-svc/go-svc-job-template-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -188,6 +190,17 @@ async function readTaskCreateError(intl: IntlShape, response: Response, fallback
     code: failure.code,
     status: failure.status,
   });
+}
+
+/** {@link readTaskCreateError} for a failed go-svc call. */
+function goSvcTaskCreateError(intl: IntlShape, error: unknown, fallback: string) {
+  if (error instanceof GoSvcClientError && error.status !== null) {
+    return new ApiResponseError(taskCreateErrorMessage(intl, error.code, error.message), {
+      code: error.code,
+      status: error.status,
+    });
+  }
+  return new ApiResponseError(goSvcErrorMessage(error, fallback), { code: null, status: 0 });
 }
 
 function isPlanFile(file: FileOption): file is FileOption & CreateJobPlanFile {
@@ -490,18 +503,15 @@ export function CreateJobDialog({
   const jobTemplatesQuery = useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug),
     enabled: open && !isProviderProject,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"].$get({
-        param: { organizationSlug },
-        query: {},
-      });
-      if (response.status !== 200) {
-        throw await readApiResponseError(
-          response,
-          intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
+    queryFn: async ({ signal }) => {
+      try {
+        return (await goSvcClient.jobTemplate.list(organizationSlug, { signal })).jobTemplates;
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(error, intl.formatMessage(createJobDialogMessages.applyTemplateFailed)),
+          { cause: error },
         );
       }
-      return (await response.json()).jobTemplates as JobTemplateRecord[];
     },
   });
   const jobTemplates = useMemo(() => jobTemplatesQuery.data ?? [], [jobTemplatesQuery.data]);
@@ -872,16 +882,18 @@ export function CreateJobDialog({
         json: JobTemplateApplyBody,
         idempotencyKey: string,
       ) {
-        const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"][
-          ":templateId"
-        ].apply.$post(
-          { param: { organizationSlug, templateId: template.id }, query: {}, json },
-          { headers: { "idempotency-key": idempotencyKey } },
-        );
-        if (response.status !== 200 && response.status !== 201) {
-          const failure = await readTaskCreateError(
+        let application: JobTemplateApplication;
+        try {
+          ({ application } = await goSvcClient.jobTemplate.apply(
+            organizationSlug,
+            template.id,
+            json,
+            { idempotencyKey },
+          ));
+        } catch (error) {
+          const failure = goSvcTaskCreateError(
             intl,
-            response,
+            error,
             intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
           );
           if (createdIds.length > 0) {
@@ -896,7 +908,6 @@ export function CreateJobDialog({
           }
           throw failure;
         }
-        const { application } = await response.json();
         for (const chain of application.chains) {
           for (const job of chain.jobs) {
             if (!createdIds.includes(job.id)) createdIds.push(job.id);

@@ -64,6 +64,32 @@ describe("GoSvcClient", () => {
     expect(new Headers(init.headers).get("cookie")).toBeNull();
   });
 
+  it("applies a job template with its idempotency key, and previews one with dryRun", async () => {
+    const application = { template: { id: "t1", revision: 1 }, chains: [], jobCount: 0 };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ application }, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({ application }));
+    const client = clientWith(fetchMock);
+    const body = { projectId: "project_1", sourceFileIds: ["file_1"] };
+
+    await client.jobTemplate.apply("acme", "t1", body, { idempotencyKey: "key-1" });
+    await client.jobTemplate.apply("acme", "t1", body, { dryRun: true });
+
+    const [applyUrl, applyInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(applyUrl).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/job-templates/t1/apply`);
+    expect(applyInit.method).toBe("POST");
+    expect(JSON.parse(applyInit.body as string)).toEqual(body);
+    const headers = new Headers(applyInit.headers);
+    expect(headers.get("idempotency-key")).toBe("key-1");
+    expect(headers.get("authorization")).toBe("Bearer access-token");
+    const [previewUrl, previewInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(previewUrl).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/job-templates/t1/apply?dryRun=true`,
+    );
+    expect(new Headers(previewInit.headers).get("idempotency-key")).toBeNull();
+  });
+
   it("resolves a fresh access token for every request", async () => {
     const fetchMock = vi
       .fn()

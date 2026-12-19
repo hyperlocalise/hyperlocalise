@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   selectRows: vi.fn(),
   enqueueSourceFileIngestAfterUpload: vi.fn(),
   track: vi.fn(),
+  applyJobTemplate: vi.fn(),
 }));
 
 vi.mock("@/lib/database/client", async () => ({
@@ -31,11 +32,18 @@ vi.mock("@/lib/qa/qa-scan-notifications", () => ({ notifyQaScanFailed: vi.fn() }
 vi.mock("@/lib/reporting/task-analysis-start", () => ({ startTaskAnalysis: vi.fn() }));
 vi.mock("./auto-assign-task", () => ({ autoAssignTask: vi.fn(), reassignReleasedTask: vi.fn() }));
 vi.mock("./cancel-native-job", () => ({ cancelNativeJob: vi.fn() }));
+vi.mock("@/lib/projects/job-templates/apply-job-template", () => ({
+  applyJobTemplate: mocks.applyJobTemplate,
+}));
 
 import { runGoSvcJobAction, type GoSvcJobActionDeps } from "./go-svc-job-actions";
 
 const enqueueImport = vi.fn();
-const deps = { importQueue: { enqueue: enqueueImport } } as unknown as GoSvcJobActionDeps;
+const jobQueue = { enqueue: vi.fn() };
+const deps = {
+  importQueue: { enqueue: enqueueImport },
+  jobQueue,
+} as unknown as GoSvcJobActionDeps;
 const identity = { organizationId: "org_1", userId: "user_1", projectId: "project_1" };
 const versionId = "3f0f1f5e-6f0b-4a52-9a7f-0d5f3f3f9a11";
 
@@ -157,5 +165,99 @@ describe("source_ingest_start", () => {
     mocks.enqueueSourceFileIngestAfterUpload.mockRejectedValue(new Error("queue down"));
     const result = await runGoSvcJobAction("source_ingest_start", payload, deps);
     expect(result).toMatchObject({ status: 503, body: { error: "workflow_queue_unavailable" } });
+  });
+});
+
+describe("job_template_apply", () => {
+  const templateId = "8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+  const body = { projectId: "project_1", sourceFileIds: ["file_1"] };
+  const application = {
+    template: { id: templateId, revision: 2 },
+    chains: [],
+    jobCount: 0,
+  };
+
+  it("applies the template as the member, with their key, and answers 201", async () => {
+    mocks.applyJobTemplate.mockResolvedValue({
+      ok: true,
+      value: { ...application, replayed: false },
+    });
+    const result = await runGoSvcJobAction(
+      "job_template_apply",
+      { ...identity, templateId, body, idempotencyKey: "key-1" },
+      deps,
+    );
+    expect(result).toEqual({ status: 201, body: { result: { application, replayed: false } } });
+    expect(mocks.applyJobTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org_1",
+        templateId,
+        body,
+        userId: "user_1",
+        idempotencyKey: "key-1",
+        jobQueue,
+        trigger: { kind: "user", userId: "user_1" },
+        dryRun: false,
+      }),
+    );
+  });
+
+  it("answers 200 for a preview and for a replayed key", async () => {
+    mocks.applyJobTemplate.mockResolvedValue({
+      ok: true,
+      value: { ...application, replayed: false },
+    });
+    const preview = await runGoSvcJobAction(
+      "job_template_apply",
+      { ...identity, templateId, body, dryRun: true },
+      deps,
+    );
+    expect(preview.status).toBe(200);
+
+    mocks.applyJobTemplate.mockResolvedValue({
+      ok: true,
+      value: { ...application, replayed: true },
+    });
+    const replay = await runGoSvcJobAction(
+      "job_template_apply",
+      { ...identity, templateId, body, idempotencyKey: "key-1" },
+      deps,
+    );
+    expect(replay).toEqual({ status: 200, body: { result: { application, replayed: true } } });
+  });
+
+  it("refuses a body the template cannot take, before applying it", async () => {
+    const result = await runGoSvcJobAction(
+      "job_template_apply",
+      { ...identity, templateId, body: { projectId: "project_1" } },
+      deps,
+    );
+    expect(result.status).toBe(400);
+    expect(result.body).toMatchObject({ error: "invalid_job_template_payload" });
+    expect(mocks.applyJobTemplate).not.toHaveBeenCalled();
+  });
+
+  it("answers an apply error with its status and details", async () => {
+    mocks.applyJobTemplate.mockResolvedValue({
+      ok: false,
+      error: {
+        code: "job_template_revision_conflict",
+        message: "The job template changed.",
+        details: { revision: 3 },
+      },
+    });
+    const result = await runGoSvcJobAction(
+      "job_template_apply",
+      { ...identity, templateId, body },
+      deps,
+    );
+    expect(result).toEqual({
+      status: 409,
+      body: {
+        error: "job_template_revision_conflict",
+        message: "The job template changed.",
+        details: { revision: 3 },
+      },
+    });
   });
 });

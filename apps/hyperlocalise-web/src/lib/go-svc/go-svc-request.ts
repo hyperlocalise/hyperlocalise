@@ -26,6 +26,8 @@ export type GoSvcJsonRequest = Omit<GoSvcRequestOptions, "query"> & {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   query?: object;
   body?: unknown;
+  /** Extra request headers, such as `Idempotency-Key`. Authentication headers are set here. */
+  headers?: Record<string, string>;
 };
 
 export class GoSvcClientError extends Error {
@@ -66,7 +68,7 @@ export class GoSvcRequest {
   }
 
   async response(path: string, request: GoSvcJsonRequest = {}): Promise<Response> {
-    const headers = new Headers({ Accept: "application/json" });
+    const headers = new Headers({ Accept: "application/json", ...request.headers });
     if (this.getServiceToken) {
       if (!path.startsWith("/internal/"))
         throw new TypeError("Service authentication is restricted to internal go-svc routes");
