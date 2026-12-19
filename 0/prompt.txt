@@ -1,0 +1,15 @@
+<pasted_content id="b9ca">
+```
+### Issue 1
+apps/hyperlocalise-web/src/e2e/flows/content-editor-layout.e2e.ts:1563-1564
+After switching to `all-languages`, this test still calls `expectTranslationBoxUncovered()` without opening a cell. `ContentEditorMultilingualTable` starts with no active cell and shows translation buttons, so the helper times out waiting for a textbox named by `targetTranslationAria`. Even an opened cell uses a key-and-language label instead.
+
+Open a translation cell and pass its textbox to the helper before checking that nothing covers it.
+
+### Issue 2
+apps/hyperlocalise-web/src/e2e/flows/content-editor-translator-loop.e2e.ts:672-673
+Choosing `visual` leaves the right sidebar collapsed and selects `visual`, not `tm`. This test then waits for `ADD_IN_FRENCH` to become visible in the memory panel. The untranslated string's editor does not contain that text yet, so the wait times out before the shortcut or save checks run.
+
+Open the `tm` panel before waiting, or check that the match arrived without requiring the hidden panel to appear.
+```
+</pasted_content id="b9ca">
