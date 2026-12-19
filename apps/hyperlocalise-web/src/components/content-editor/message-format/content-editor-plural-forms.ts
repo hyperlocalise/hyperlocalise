@@ -183,17 +183,23 @@ export function serializePluralForms(
 
 /**
  * The saved target as one text per form. Null when it is not a plural over the same
- * argument, so the editor opens in the raw view instead of dropping text.
+ * argument, or has a form the fields don't show (an `=0` only the target has, a category
+ * the locale doesn't use), so the editor opens in the raw view instead of dropping text.
  */
 export function pluralFormValues(
   target: string,
   source: PluralSource,
+  forms: readonly PluralForm[],
 ): Record<string, string> | null {
   if (target.trim().length === 0) {
     return {};
   }
   const parsed = parsePluralMessage(target, "icu");
   if (!parsed || parsed.arg !== source.arg || parsed.pluralType !== source.pluralType) {
+    return null;
+  }
+  const shownKeys = new Set(forms.map((form) => form.key));
+  if ([...parsed.forms.keys()].some((key) => !shownKeys.has(key))) {
     return null;
   }
   return Object.fromEntries(parsed.forms.entries());

@@ -103,7 +103,7 @@ describe("serializePluralForms", () => {
       "{count, plural, =0 {Brak} one {# plik} few {# pliki} many {# plików} other {# pliku}}",
     );
     expect(() => parse(message)).not.toThrow();
-    expect(pluralFormValues(message, parsed)).toEqual(values);
+    expect(pluralFormValues(message, parsed, forms)).toEqual(values);
   });
 
   it("leaves empty forms out but keeps other", () => {
@@ -121,13 +121,37 @@ describe("serializePluralForms", () => {
 });
 
 describe("pluralFormValues", () => {
+  const forms = (locale = "pl-PL") => pluralFormsFor(source(), locale);
+
   it("is null for a target the fields can't show", () => {
-    expect(pluralFormValues("{other, plural, other {#}}", source())).toBeNull();
-    expect(pluralFormValues("Some text", source())).toBeNull();
+    expect(pluralFormValues("{other, plural, other {#}}", source(), forms())).toBeNull();
+    expect(pluralFormValues("Some text", source(), forms())).toBeNull();
   });
 
   it("is empty for an untranslated string", () => {
-    expect(pluralFormValues("", source())).toEqual({});
+    expect(pluralFormValues("", source(), forms())).toEqual({});
+  });
+
+  // HL-1437: saving the fields writes back only the forms they show, so a target with
+  // any other form opens raw rather than losing it on the first edit.
+  it("is null when the target has an exact match the source doesn't", () => {
+    const parsed = parsePluralMessage("{count, plural, one {# file} other {# files}}", "icu")!;
+    const target = "{count, plural, =0 {Aucun fichier} one {# fichier} other {# fichiers}}";
+    expect(pluralFormValues(target, parsed, pluralFormsFor(parsed, "fr-FR"))).toBeNull();
+  });
+
+  it("is null when the target has a category the locale doesn't use", () => {
+    const target = "{count, plural, one {# fichier} few {# fichiers} other {# fichiers}}";
+    expect(pluralFormValues(target, source(), forms("fr-FR"))).toBeNull();
+  });
+
+  it("reads a target whose forms are all shown", () => {
+    const target = "{count, plural, =0 {Aucun} one {# fichier} other {# fichiers}}";
+    expect(pluralFormValues(target, source(), forms("fr-FR"))).toEqual({
+      "=0": "Aucun",
+      one: "# fichier",
+      other: "# fichiers",
+    });
   });
 });
 

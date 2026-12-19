@@ -66,8 +66,8 @@ export function useContentEditorPluralForms({
   );
   const forms = useMemo(() => (source ? pluralFormsFor(source, locale) : []), [locale, source]);
   const parsedValue = useMemo(
-    () => (source ? pluralFormValues(value, source) : null),
-    [source, value],
+    () => (source ? pluralFormValues(value, source, forms) : null),
+    [forms, source, value],
   );
 
   const [values, setValues] = useState<Record<string, string>>(() => parsedValue ?? {});
