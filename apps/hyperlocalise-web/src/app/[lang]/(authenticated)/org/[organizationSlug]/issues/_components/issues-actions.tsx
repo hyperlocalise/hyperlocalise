@@ -59,8 +59,10 @@ export function IssuesActions({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-1.5">
         <IssueSheetImportMenu
+          variant="quiet"
+          size="compact"
           disabled={projectsQuery.isLoading}
           onSelectFormat={(nextFormat) => {
             setImportFormat(nextFormat);
@@ -69,6 +71,7 @@ export function IssuesActions({
         />
         <Button
           type="button"
+          size="compact"
           onClick={() => setCreateOpen(true)}
           disabled={projectsQuery.isLoading}
         >

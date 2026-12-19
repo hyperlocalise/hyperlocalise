@@ -49,11 +49,11 @@ import { issueListStateToApiQuery } from "../../../../_components/issue-list-url
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
+import { PageHeaderTitle } from "../../../../_components/workspace-resource-shared";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
-import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
-import { useProjectPageQuery } from "../../_components/project-page-shell";
+import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
 import { IssueSheetCreateIssueDialog } from "./issue-sheet-create-issue-dialog";
 import { IssueSheetImportDialog } from "./issue-sheet-import-dialog";
 import { IssueSheetImportMenu } from "./issue-sheet-import-menu";
@@ -170,30 +170,10 @@ export function IssueSheetPageContent({
 
   return (
     <ProjectPageShell>
-      <div className="space-y-6">
-        <ProjectSectionHeader
-          section={intl.formatMessage(messages.sectionTitle)}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <IssueSheetImportMenu
-                variant="ghost"
-                size="sm"
-                onSelectFormat={(nextFormat) => {
-                  setImportFormat(nextFormat);
-                  setImportDialogOpen(true);
-                }}
-              />
-              <Button variant="ghost" size="sm" onClick={() => setColumnDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.column} />
-              </Button>
-              <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.issue} />
-              </Button>
-            </div>
-          }
-        />
+      <div className="space-y-4">
+        <PageHeaderTitle visibility="shell">
+          {intl.formatMessage(messages.sectionTitle)}
+        </PageHeaderTitle>
 
         <IssueListToolbar
           state={state}
@@ -202,6 +182,26 @@ export function IssueSheetPageContent({
           onStateChange={updateState}
           onClearFilters={clearFilters}
           locales={projectQuery.data?.targetLocales ?? []}
+          actions={
+            <div className="flex items-center gap-1.5">
+              <IssueSheetImportMenu
+                variant="quiet"
+                size="compact"
+                onSelectFormat={(nextFormat) => {
+                  setImportFormat(nextFormat);
+                  setImportDialogOpen(true);
+                }}
+              />
+              <Button variant="quiet" size="compact" onClick={() => setColumnDialogOpen(true)}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.column} />
+              </Button>
+              <Button size="compact" onClick={() => setCreateDialogOpen(true)}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.issue} />
+              </Button>
+            </div>
+          }
         />
 
         {canEditIssues ? (
