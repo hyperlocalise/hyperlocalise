@@ -70,6 +70,25 @@ func isTeamUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == teamUniqueViolation
 }
 
+// teamNameTaken reports whether another team in the organization already has this name,
+// ignoring case, so two teams can always be told apart in pickers. Only the slug has a unique
+// index (teams_org_slug_key), so the name is checked here. excludeTeamID skips the team being
+// renamed; pass "" on create.
+func teamNameTaken(ctx context.Context, db teamQueryRower, organizationID, name, excludeTeamID string) (bool, error) {
+	var taken bool
+	err := db.QueryRow(ctx, `
+        select exists (
+            select 1 from teams
+            where organization_id=$1 and lower(name)=lower($2)
+              and ($3='' or id::text<>$3)
+        )`, organizationID, name, excludeTeamID).Scan(&taken)
+	return taken, err
+}
+
+type teamQueryRower interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 func (api *teamAPI) visibleTeamIDs(ctx context.Context, actor teamActor) ([]string, error) {
 	if actor.canManageTeams() {
 		rows, err := api.pool.Query(ctx, `select id from teams where organization_id=$1`, actor.organizationID)
@@ -299,6 +318,15 @@ func (api *teamAPI) createTeam(ctx context.Context, actor teamActor, r *http.Req
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// A duplicate name is refused like a duplicate slug, which it usually is: the slug comes
+	// from the name unless one is given.
+	taken, err := teamNameTaken(ctx, tx, actor.organizationID, name, "")
+	if err != nil {
+		return nil, 0, err
+	}
+	if taken {
+		return nil, 0, teamFailure(409, "team_slug_already_exists")
+	}
 	var record teamRecord
 	var created, updated time.Time
 	err = tx.QueryRow(ctx, `insert into teams (organization_id, name, slug, is_vendor) values ($1,$2,$3,$4)
@@ -422,6 +450,16 @@ func (api *teamAPI) updateTeam(ctx context.Context, actor teamActor, teamID stri
 	// The default team takes projects that name no team, which a vendor team never does.
 	if existing.IsVendor && setSlug && slug == defaultWorkspaceTeamSlug {
 		return nil, 0, teamFailure(409, "team_slug_already_exists")
+	}
+	// Refused with the same code as a duplicate name on create.
+	if setName && !strings.EqualFold(name, existing.Name) {
+		taken, err := teamNameTaken(ctx, api.pool, actor.organizationID, name, teamID)
+		if err != nil {
+			return nil, 0, err
+		}
+		if taken {
+			return nil, 0, teamFailure(409, "team_slug_already_exists")
+		}
 	}
 	var record teamRecord
 	var created, updated time.Time

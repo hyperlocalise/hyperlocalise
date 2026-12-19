@@ -31,6 +31,7 @@ func revokeUnitDeleteSteps() []dbStep {
 		{op: opExec},
 		{op: opExec},
 		{op: opExec},
+		{op: opQuery},
 	}
 }
 
@@ -107,6 +108,44 @@ func TestRevokeOrganizationMembershipAccessScripted(t *testing.T) {
 		require.True(t, deleted)
 		requireScriptDone(t, pool)
 	})
+
+	t.Run("pauses automations that use their account and logs each", func(t *testing.T) {
+		steps := revokeUnitDeleteSteps()
+		steps[len(steps)-1] = dbStep{op: opQuery, table: [][]any{{"automation_1", "Weekly sync"}}}
+		steps = append(steps,
+			dbStep{op: opQuery},
+			dbStep{op: opExec},
+		)
+		pool := &scriptPool{steps: steps}
+		deleted, err := (&memberAPI{pool: pool}).revokeOrganizationMembershipAccess(ctx, actor, member, nil)
+		require.NoError(t, err)
+		require.True(t, deleted)
+		requireScriptDone(t, pool)
+	})
+
+	t.Run("no workos user skips the automation pause", func(t *testing.T) {
+		steps := revokeUnitDeleteSteps()
+		steps = append(steps[:len(steps)-1], dbStep{op: opQuery})
+		pool := &scriptPool{steps: steps}
+		deleted, err := (&memberAPI{pool: pool}).revokeOrganizationMembershipAccess(ctx, actor, revokeUnitMember(""), nil)
+		require.NoError(t, err)
+		require.True(t, deleted)
+		requireScriptDone(t, pool)
+	})
+
+	for name, step := range map[string]dbStep{
+		"automation scan": {op: opQuery, table: [][]any{{"automation_1"}}},
+		"automation rows": {op: opQuery, rowsErr: boom},
+	} {
+		t.Run(name+" fails", func(t *testing.T) {
+			steps := revokeUnitDeleteSteps()
+			steps[len(steps)-1] = step
+			pool := &scriptPool{steps: steps}
+			_, err := (&memberAPI{pool: pool}).revokeOrganizationMembershipAccess(ctx, actor, member, nil)
+			require.Error(t, err)
+			requireScriptDone(t, pool)
+		})
+	}
 
 	for i := 3; i < len(revokeUnitDeleteSteps()); i++ {
 		t.Run("cleanup statement fails", func(t *testing.T) {

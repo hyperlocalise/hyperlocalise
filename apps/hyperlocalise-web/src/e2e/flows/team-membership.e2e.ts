@@ -513,9 +513,8 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // Only the slug is unique (teams_org_slug_key), so renaming a team to another team's name
-  // succeeds today. Unskip once go-svc refuses a duplicate name.
-  it.skip(
+  // Only the slug has a unique index (teams_org_slug_key); go-svc checks the name, ignoring case.
+  it(
     "refuses renaming a team to another team's name",
     async () => {
       const page = getE2ePage();
@@ -529,7 +528,7 @@ describe("team membership", () => {
       const response = await orgRequest(adminAuthorization, slug, "PATCH", `/teams/${team.id}`, {
         name: other.name,
       });
-      expect(response.status).toBe(409);
+      expect(response).toMatchObject({ status: 409, body: { error: "team_slug_already_exists" } });
       expect((await readTeamRow(team.id))?.name).toBe(team.name);
     },
     TEST_TIMEOUT_MS,

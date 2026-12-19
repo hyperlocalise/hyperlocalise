@@ -265,7 +265,7 @@ describe("a person leaving a workspace", () => {
   );
 
   it(
-    "loses their page, API key, MCP session, grants and teams, keeps the automations as they were, and a new invitation brings nothing back",
+    "loses their page, API key, MCP session, grants and teams, pauses the automations that use their account, and a new invitation brings nothing back",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -346,11 +346,10 @@ describe("a person leaving a workspace", () => {
         expect(await countMcpSessions(organizationId, userId)).toBe(0);
         expect(await countTeamMemberships(organizationId, userId)).toBe(0);
 
-        // Today leaving does not touch automations: the one using their account stays active and
-        // still names them, so it fails when it next signs in with that account. See HL-1414's
-        // open question on whether it should be paused or handed over instead.
+        // The automation using their account is paused, so it does not fail on its next run. It
+        // still names them until an admin reconnects the tool and resumes it (HL-1423).
         expect(await readAutomation(automationId)).toEqual({
-          status: "active",
+          status: "paused",
           toolConfig: { hubspot: { workosUserId: member.workosUserId } },
         });
 
@@ -419,7 +418,8 @@ describe("a person leaving a workspace", () => {
 
   it.todo(
     // Running an automation needs a Pipes token for the connected account, which the emulator
-    // does not hand out. Also waits on HL-1414's decision: pause, hand over or keep running.
-    "fails an automation that uses the leaver's account with a visible reason on its next run",
+    // does not hand out. Leaving pauses the automation (HL-1423); this would check that an admin
+    // who reconnects the tool and resumes it gets a working run again.
+    "runs an automation paused by a member leaving once an admin reconnects its tool and resumes it",
   );
 });

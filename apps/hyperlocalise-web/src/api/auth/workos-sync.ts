@@ -822,6 +822,7 @@ async function revokeMembershipAccessForTarget(
   const dependentDeletes = await deleteTeamMembershipsAndMcpSessions(database, target);
   if (deletedMemberships[0]) {
     await releaseRemovedMemberTasks(database, target, actor);
+    await pauseRemovedMemberAutomations(database, target, actor, activityLogEvents);
   }
   const pluginOauthRevocation = await revokePluginOauthTokensForUser(database, target);
   const apiKeyRevocation = await revokeOrganizationApiKeysForUser(
@@ -861,6 +862,63 @@ async function releaseRemovedMemberTasks(
       inArray(schema.jobs.status, ["queued", "running", "waiting_for_review"]),
     ),
   });
+}
+
+/**
+ * Pauses the active automations whose tools sign in with an account the removed person connected,
+ * so they stop instead of failing on their next run. Each tool keeps the connecting person's WorkOS
+ * user under `workosUserId` in `tool_config`. An admin reconnects the tool and resumes the
+ * automation. Keep in step with pauseRemovedMemberAutomations in apps/go-svc/member-revoke.go.
+ */
+async function pauseRemovedMemberAutomations(
+  database: DatabaseClient,
+  target: RevocationTarget,
+  actor: MembershipRevocationActor,
+  activityLogEvents?: ActivityLogEventInput[],
+): Promise<void> {
+  const [user] = await database
+    .select({ workosUserId: schema.users.workosUserId })
+    .from(schema.users)
+    .where(eq(schema.users.id, target.userId))
+    .limit(1);
+  if (!user?.workosUserId) {
+    return;
+  }
+  const automations = schema.workspaceAutomations;
+  const paused = await database
+    .update(automations)
+    .set({ status: "paused", updatedAt: new Date() })
+    .where(
+      and(
+        eq(automations.organizationId, target.organizationId),
+        eq(automations.status, "active"),
+        sql`jsonb_typeof(${automations.toolConfig}) = 'object'`,
+        sql`exists (
+          select 1 from jsonb_each(${automations.toolConfig}) tool
+          where jsonb_typeof(tool.value) = 'object' and tool.value->>'workosUserId' = ${user.workosUserId}
+        )`,
+      ),
+    )
+    .returning({ id: automations.id, name: automations.name });
+
+  for (const automation of paused) {
+    activityLogEvents?.push({
+      actorCredentialId: null,
+      actorKind: actor.type === "user" ? "user" : "system",
+      actorUserId: actor.type === "user" ? actor.id : null,
+      eventType: "automation_disabled",
+      organizationId: target.organizationId,
+      payload: {
+        automationId: automation.id,
+        name: automation.name,
+        status: "paused",
+        reason: "member_removed",
+        memberUserId: target.userId,
+      },
+      targetId: automation.id,
+      targetKind: "automation",
+    });
+  }
 }
 
 function isRootDatabaseClient(database: DatabaseClient): database is typeof db {
