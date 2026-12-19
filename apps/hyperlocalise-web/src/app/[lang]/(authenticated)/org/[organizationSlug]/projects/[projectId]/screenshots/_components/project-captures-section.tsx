@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -201,8 +201,12 @@ export function ProjectCapturesSection({
     }
   };
 
+  // Each reply holds every node of the revision. Saving one binding at a time keeps an
+  // older reply from replacing a newer one in the cache.
+  const savingBinding = useRef(false);
   const onBind = async (nodeId: string, translationKeyId: string | null) => {
-    if (!revisionId) return;
+    if (!revisionId || savingBinding.current) return;
+    savingBinding.current = true;
     setPendingNodeId(nodeId);
     try {
       const body = await client.cat.setVisualContextNodeBinding(
@@ -219,6 +223,7 @@ export function ProjectCapturesSection({
     } catch (error) {
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.bindFailed)));
     } finally {
+      savingBinding.current = false;
       setPendingNodeId(null);
     }
   };

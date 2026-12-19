@@ -388,7 +388,14 @@ func (api *editorCatAPI) visualContextRevisionBindings(r *http.Request, actor ed
 			nodes = append(nodes, entry)
 			continue
 		}
-		entry.Strings = append(entry.Strings, candidates[node.Key]...)
+		// A node that names its file can only show a string of that file, as when the
+		// import resolves it. Another file's string with the key is not offered.
+		for _, candidate := range candidates[node.Key] {
+			if node.SourcePath != "" && (candidate.SourcePath == nil || *candidate.SourcePath != node.SourcePath) {
+				continue
+			}
+			entry.Strings = append(entry.Strings, candidate)
+		}
 		switch len(entry.Strings) {
 		case 0:
 			entry.Status = visualContextNodeNotFound

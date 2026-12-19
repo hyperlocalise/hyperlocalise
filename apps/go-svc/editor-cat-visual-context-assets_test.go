@@ -151,8 +151,9 @@ func (c visualContextTestCapture) bundleBytes(t *testing.T) []byte {
 		variant = "default"
 	}
 	var occurrences []struct {
-		Key    string `json:"key"`
-		NodeID string `json:"nodeId"`
+		Key        string `json:"key"`
+		NodeID     string `json:"nodeId"`
+		SourcePath string `json:"sourcePath"`
 	}
 	require.NoError(t, json.Unmarshal([]byte("["+c.occurrences+"]"), &occurrences))
 	nodes := []map[string]string{}
@@ -165,7 +166,11 @@ func (c visualContextTestCapture) bundleBytes(t *testing.T) []byte {
 			continue
 		}
 		seen[occurrence.NodeID] = true
-		nodes = append(nodes, map[string]string{"id": occurrence.NodeID, "key": occurrence.Key})
+		node := map[string]string{"id": occurrence.NodeID, "key": occurrence.Key}
+		if occurrence.SourcePath != "" {
+			node["sourcePath"] = occurrence.SourcePath
+		}
+		nodes = append(nodes, node)
 		fmt.Fprintf(&page, `<span data-hl-node=%q>%s</span>`, occurrence.NodeID, html.EscapeString(occurrence.Key))
 	}
 	page.WriteString(c.extraHTML)

@@ -31,6 +31,7 @@ const (
 	visualContextBundleCaptureMismatch = "capture_mismatch"
 	visualContextBundleNodeUnmapped    = "occurrence_node_missing"
 	visualContextBundleKeyMismatch     = "occurrence_key_mismatch"
+	visualContextBundleFileMismatch    = "occurrence_file_mismatch"
 
 	visualContextDigestUnchanged = "unchanged"
 	visualContextDigestChanged   = "changed"
@@ -239,9 +240,10 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 		nodes[node.ID] = node
 	}
 	rows, err := api.pool.Query(r.Context(), `
-        select o.node_id, k.key, o.chosen_for_key
+        select o.node_id, k.key, f.source_path, o.chosen_for_key
         from project_visual_context_occurrences o
         join project_translation_keys k on k.id = o.translation_key_id
+        left join repository_source_files f on f.id = k.repository_source_file_id
         where o.revision_id = $1
         order by o.position`, revision.id)
 	if err != nil {
@@ -250,8 +252,8 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 	defer rows.Close()
 	for rows.Next() {
 		var nodeID, key string
-		var chosenFor *string
-		if err := rows.Scan(&nodeID, &key, &chosenFor); err != nil {
+		var sourcePath, chosenFor *string
+		if err := rows.Scan(&nodeID, &key, &sourcePath, &chosenFor); err != nil {
 			return nil, err
 		}
 		node, ok := nodes[nodeID]
@@ -273,6 +275,17 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 			problems = append(problems, previewbundle.Problem{
 				Code: visualContextBundleKeyMismatch, Path: previewbundle.ManifestPath,
 				Message: fmt.Sprintf("node %q shows %q in the manifest but the revision binds it to %q", nodeID, node.Key, key),
+			})
+		// A node that names its file must be bound to the string in that file, unless a
+		// person chose another one.
+		case chosenFor == nil && node.SourcePath != "" && (sourcePath == nil || *sourcePath != node.SourcePath):
+			bound := ""
+			if sourcePath != nil {
+				bound = *sourcePath
+			}
+			problems = append(problems, previewbundle.Problem{
+				Code: visualContextBundleFileMismatch, Path: previewbundle.ManifestPath,
+				Message: fmt.Sprintf("node %q names %q in the manifest but the revision binds it to %q in %q", nodeID, node.SourcePath, key, bound),
 			})
 		}
 	}

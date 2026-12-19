@@ -549,7 +549,10 @@ func insertVisualContextRevision(
 
 // carryOverVisualContextBindings keeps the choices people made in the Screenshots library.
 // An HTML occurrence the import could not resolve is bound to the string the capture's
-// latest ready revision binds to the same node, when that node showed the same key there.
+// latest ready revision binds to the same node, when that node showed the same key and
+// named the same file there. When the occurrence names a file, a binding the import made
+// is carried only while its string is still in that file; a person's choice is carried
+// whatever file its string is in, since they chose it for this node and file.
 // It fills keyIDs, records in chosenFor the node key a carried choice was made for (the
 // chosen string can have another key) and returns the occurrences still unresolved.
 func carryOverVisualContextBindings(
@@ -567,23 +570,30 @@ func carryOverVisualContextBindings(
             order by revision desc
             limit 1
         )
-        select o.node_id, n.node->>'key', o.translation_key_id::text, o.chosen_for_key is not null
+        select o.node_id, n.node->>'key', nullif(n.node->>'sourcePath', ''),
+               o.translation_key_id::text, o.chosen_for_key is not null, f.source_path
         from previous p
         cross join lateral jsonb_array_elements(p.preview_manifest->'nodes') as n(node)
         join project_visual_context_occurrences o on o.revision_id = p.id and o.node_id = n.node->>'id'
+        join project_translation_keys k on k.id = o.translation_key_id
+        left join repository_source_files f on f.id = k.repository_source_file_id
         order by o.position`, captureID)
 	if err != nil {
 		return nil, err
 	}
 	type choice struct {
-		keyID  string
-		manual bool
+		// nodeSourcePath is the file the previous manifest named for the node.
+		nodeSourcePath *string
+		keyID          string
+		manual         bool
+		// stringSourcePath is the file of the bound string.
+		stringSourcePath *string
 	}
 	chosen := map[[2]string]choice{}
 	for rows.Next() {
 		var nodeID, key string
 		var value choice
-		if err := rows.Scan(&nodeID, &key, &value.keyID, &value.manual); err != nil {
+		if err := rows.Scan(&nodeID, &key, &value.nodeSourcePath, &value.keyID, &value.manual, &value.stringSourcePath); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -599,7 +609,17 @@ func carryOverVisualContextBindings(
 	for _, entry := range unresolved {
 		occurrence := occurrences[entry.Index]
 		if occurrence.NodeID != nil {
-			if value, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]; ok {
+			value, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]
+			// A node that now names another file refers to another string.
+			if ok && !sameOptionalString(value.nodeSourcePath, occurrence.SourcePath) {
+				ok = false
+			}
+			// The import's binding must still be in the file the node names.
+			if ok && !value.manual && occurrence.SourcePath != nil &&
+				!sameOptionalString(value.stringSourcePath, occurrence.SourcePath) {
+				ok = false
+			}
+			if ok {
 				keyIDs[entry.Index] = value.keyID
 				if value.manual {
 					key := occurrence.Key

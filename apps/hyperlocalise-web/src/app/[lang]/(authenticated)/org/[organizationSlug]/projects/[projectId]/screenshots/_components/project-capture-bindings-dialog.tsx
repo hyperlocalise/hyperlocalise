@@ -62,7 +62,10 @@ export type ProjectCaptureBindingsDialogProps = {
   canChange: boolean;
   /** A main capture listed on a version branch. */
   inherited: boolean;
-  /** The node whose binding is being saved. */
+  /**
+   * The node whose binding is being saved. Bindings are saved one at a time, so every row
+   * waits while one is.
+   */
   pendingNodeId: string | null;
   onBind: (nodeId: string, translationKeyId: string | null) => void;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
@@ -145,6 +148,7 @@ function NodeRow({
 }: ProjectCaptureBindingsDialogProps & { node: ProjectCaptureNode }) {
   const status = STATUS[node.status];
   const isPending = pendingNodeId === node.nodeId;
+  const isSaving = pendingNodeId !== null;
   const help =
     node.status === "not_found"
       ? messages.notFoundHelp
@@ -171,7 +175,7 @@ function NodeRow({
             <Button
               size="sm"
               variant="ghost"
-              disabled={isPending}
+              disabled={isSaving}
               onClick={() => onBind(node.nodeId, null)}
             >
               {isPending ? <Spinner /> : null}
@@ -193,7 +197,7 @@ function NodeRow({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={isPending}
+                  disabled={isSaving}
                   onClick={() => onBind(node.nodeId, candidate.translationKeyId)}
                 >
                   {isPending ? <Spinner /> : null}
@@ -205,7 +209,7 @@ function NodeRow({
           {canChange && node.status === "not_found" ? (
             <StringSearch
               initial={node.key}
-              disabled={isPending}
+              disabled={isSaving}
               onSearchKeys={onSearchKeys}
               onPick={(id) => onBind(node.nodeId, id)}
             />

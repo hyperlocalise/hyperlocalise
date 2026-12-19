@@ -435,3 +435,90 @@ func TestEditorCatVisualContextCaptureListByScreenID(t *testing.T) {
 	require.Len(t, exact, 1)
 	require.Equal(t, button.Capture.ID, exact[0].ID)
 }
+
+func TestEditorCatVisualContextNodeFileLimitsCarryOverAndCandidates(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	api.objects = visualContextObjectRegistry(t)
+	web := mustEditorCatSourceFile(t, scope, "locales/web.json")
+	app := mustEditorCatSourceFile(t, scope, "locales/app.json")
+	webCta := mustEditorCatKey(t, scope, web, "cta", "Buy now")
+	appCta := mustEditorCatKey(t, scope, app, "cta", "Buy")
+	webTitle := mustEditorCatKey(t, scope, web, "title", "Welcome")
+
+	capture := visualContextTestCapture{
+		screenID: "home--default", content: "v1",
+		occurrences: `{"key":"cta","nodeId":"a","sourcePath":"locales/web.json"},` +
+			`{"key":"title","nodeId":"t","sourcePath":"locales/web.json"}`,
+	}
+	first := readyVisualContextTestRevision(t, api, scope, capture)
+	require.Empty(t, first.Unresolved)
+	_, bindings := loadVisualContextTestBindings(t, api, scope, first.Revision.ID)
+	require.Equal(t, webCta, bindings.node(t, "a").Binding.TranslationKeyID)
+	require.Equal(t, webTitle, bindings.node(t, "t").Binding.TranslationKeyID)
+
+	// The title string moves to another file, and node a now names a file that is not
+	// synced yet. Neither old binding is carried: each names a string of another file.
+	_, err := scope.Pool.Exec(t.Context(),
+		`update project_translation_keys set repository_source_file_id = $1 where id = $2`, app, webTitle)
+	require.NoError(t, err)
+	next := capture
+	next.content = "v2"
+	next.occurrences = `{"key":"cta","nodeId":"a","sourcePath":"locales/new.json"},` +
+		`{"key":"title","nodeId":"t","sourcePath":"locales/web.json"}`
+	second := readyVisualContextTestRevision(t, api, scope, next)
+	require.Len(t, second.Unresolved, 2)
+	for _, entry := range second.Unresolved {
+		require.Equal(t, visualContextKeyNotFound, entry.Reason)
+	}
+
+	// Strings of other files are not offered for a node that names its file.
+	_, bindings = loadVisualContextTestBindings(t, api, scope, second.Revision.ID)
+	require.Equal(t, visualContextNodeNotFound, bindings.node(t, "a").Status)
+	require.Empty(t, bindings.node(t, "a").Strings)
+	require.Equal(t, "locales/new.json", *bindings.node(t, "a").SourcePath)
+	require.Equal(t, visualContextNodeNotFound, bindings.node(t, "t").Status)
+	require.Empty(t, bindings.node(t, "t").Strings)
+
+	// A person can still choose another file's string. The next upload naming the same
+	// file keeps that choice and is accepted.
+	code, _ := bindVisualContextTestNode(t, api, scope, second.Revision.ID, `{"nodeId":"a","translationKeyId":"`+appCta+`"}`)
+	require.Equal(t, http.StatusOK, code)
+	third := next
+	third.content = "v3"
+	revision := readyVisualContextTestRevision(t, api, scope, third)
+	require.Len(t, revision.Unresolved, 1)
+	require.Equal(t, "title", revision.Unresolved[0].Key)
+	_, bindings = loadVisualContextTestBindings(t, api, scope, revision.Revision.ID)
+	require.Equal(t, appCta, bindings.node(t, "a").Binding.TranslationKeyID)
+
+	// A choice made while the node named one file is not carried once it names another.
+	moved := third
+	moved.content = "v4"
+	moved.occurrences = `{"key":"cta","nodeId":"a","sourcePath":"locales/other.json"},` +
+		`{"key":"title","nodeId":"t","sourcePath":"locales/web.json"}`
+	revision = readyVisualContextTestRevision(t, api, scope, moved)
+	require.Len(t, revision.Unresolved, 2)
+}
+
+func TestEditorCatVisualContextFinalizeChecksNodeFile(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	api.objects = visualContextObjectRegistry(t)
+	web := mustEditorCatSourceFile(t, scope, "locales/web.json")
+	mustEditorCatSourceFile(t, scope, "locales/app.json")
+	mustEditorCatKey(t, scope, web, "cta", "Buy now")
+
+	// The registration binds the key's only string, in web.json, but the manifest says the
+	// node shows the string of app.json.
+	capture := visualContextTestCapture{screenID: "file--default", content: "v1", occurrences: `{"key":"cta","nodeId":"a"}`}
+	files := visualContextTestUnzip(t, capture.bundleBytes(t))
+	files["manifest.json"] = strings.Replace(files["manifest.json"], `"key":"cta"}`, `"key":"cta","sourcePath":"locales/app.json"}`, 1)
+	capture.bundle = visualContextTestZip(t, files)
+	code, revision := registerVisualContextTestRevision(t, api, scope, capture)
+	require.Equal(t, http.StatusCreated, code)
+	require.Empty(t, revision.Unresolved)
+	finalize := finalizeVisualContextTestRevision(t, api, scope, revision.Revision.ID, capture.bundle)
+	require.Equal(t, http.StatusUnprocessableEntity, finalize.Code, finalize.Body.String())
+	var invalid visualContextTestInvalid
+	require.NoError(t, json.Unmarshal(finalize.Body.Bytes(), &invalid))
+	require.Contains(t, invalid.codes(), visualContextBundleFileMismatch)
+}

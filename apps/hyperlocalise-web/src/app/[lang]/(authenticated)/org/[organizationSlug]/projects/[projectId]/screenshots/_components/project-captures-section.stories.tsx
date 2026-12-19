@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { ProjectCaptureBindingsDialog } from "./project-capture-bindings-dialog";
 import {
@@ -99,5 +99,20 @@ export const Bindings: StoryObj<typeof ProjectCaptureBindingsDialog> = {
     onSearchKeys: fn(async () => [
       { id: "k9", key: "promo.banner.title", sourceText: "Holiday sale" },
     ]),
+  },
+};
+
+/** While one binding is saved, every row waits, so replies cannot arrive out of order. */
+export const SavingBinding: StoryObj<typeof ProjectCaptureBindingsDialog> = {
+  ...Bindings,
+  args: { ...Bindings.args, pendingNodeId: "save" },
+  play: async () => {
+    const dialog = within(document.body);
+    const binds = await dialog.findAllByRole("button", { name: "Bind" });
+    await expect(binds.length).toBeGreaterThan(0);
+    for (const button of binds) {
+      await expect(button).toBeDisabled();
+    }
+    await expect(dialog.getByRole("button", { name: "Remove" })).toBeDisabled();
   },
 };
