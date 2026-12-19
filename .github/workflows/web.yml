@@ -73,6 +73,11 @@ jobs:
       - name: Check hyperlocalise-web
         run: vp check
 
+      # vp check only type-checks files oxlint lints. This checks the whole
+      # tsconfig program with tsrs, after generating Next.js route types.
+      - name: Type-check hyperlocalise-web
+        run: vp run typecheck
+
   # PRs run vp test --changed against the merge base; draft PRs skip Next.js build.
   # push to prod and workflow_dispatch run the full vp test suite (and build).
   web-test-build:
