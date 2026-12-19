@@ -419,7 +419,15 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 	case errors.Is(err, pgx.ErrNoRows):
 		created = true
 		storedLocation = location
-		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs)
+		// chosenFor holds, for occurrences that carry a person's choice from the previous
+		// revision, the node key it was made for; the import resolved the others itself.
+		chosenFor := make([]*string, len(body.Occurrences))
+		if body.Asset.MediaType == visualContextMediaHTML {
+			if unresolved, err = carryOverVisualContextBindings(r, tx, capture.ID, body.Occurrences, keyIDs, chosenFor, unresolved); err != nil {
+				return nil, 0, err
+			}
+		}
+		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs, chosenFor)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -482,7 +490,7 @@ func loadVisualContextRevisionByContent(r *http.Request, tx pgx.Tx, captureID, s
 
 func insertVisualContextRevision(
 	r *http.Request, tx pgx.Tx, actor editorCatActor, project editorCatProject,
-	captureID, location, objectName string, body editorCatVisualContextRevisionBody, keyIDs []string,
+	captureID, location, objectName string, body editorCatVisualContextRevisionBody, keyIDs []string, chosenFor []*string,
 ) (editorCatVisualContextRevision, string, error) {
 	revision := editorCatVisualContextRevision{
 		ID:                   uuid.NewString(),
@@ -523,13 +531,13 @@ func insertVisualContextRevision(
 		rows = append(rows, []any{
 			uuid.NewString(), actor.organizationID, project.ID, revision.ID, keyIDs[i], len(rows),
 			visualContextOccurrenceKindForMedia[body.Asset.MediaType],
-			left, top, width, height, occurrence.NodeID, occurrence.StartMs, occurrence.EndMs,
+			left, top, width, height, occurrence.NodeID, occurrence.StartMs, occurrence.EndMs, chosenFor[i],
 		})
 	}
 	if len(rows) > 0 {
 		_, err = tx.CopyFrom(r.Context(), pgx.Identifier{"project_visual_context_occurrences"}, []string{
 			"id", "organization_id", "project_id", "revision_id", "translation_key_id", "position", "kind",
-			"region_left", "region_top", "region_width", "region_height", "node_id", "start_ms", "end_ms",
+			"region_left", "region_top", "region_width", "region_height", "node_id", "start_ms", "end_ms", "chosen_for_key",
 		}, pgx.CopyFromRows(rows))
 		if err != nil {
 			return revision, "", err
@@ -537,6 +545,92 @@ func insertVisualContextRevision(
 	}
 	revision.OccurrenceCount = len(rows)
 	return revision, objectKey, nil
+}
+
+// carryOverVisualContextBindings keeps the choices people made in the Screenshots library.
+// An HTML occurrence the import could not resolve is bound to the string the capture's
+// latest ready revision binds to the same node, when that node showed the same key and
+// named the same file there. When the occurrence names a file, a binding the import made
+// is carried only while its string is still in that file; a person's choice is carried
+// whatever file its string is in, since they chose it for this node and file.
+// It fills keyIDs, records in chosenFor the node key a carried choice was made for (the
+// chosen string can have another key) and returns the occurrences still unresolved.
+func carryOverVisualContextBindings(
+	r *http.Request, tx pgx.Tx, captureID string, occurrences []editorCatVisualContextOccurrenceInput,
+	keyIDs []string, chosenFor []*string, unresolved []editorCatVisualContextUnresolvedKey,
+) ([]editorCatVisualContextUnresolvedKey, error) {
+	if len(unresolved) == 0 {
+		return unresolved, nil
+	}
+	rows, err := tx.Query(r.Context(), `
+        with previous as (
+            select id, preview_manifest
+            from project_visual_context_asset_revisions
+            where capture_id = $1 and status = 'ready' and preview_manifest is not null
+            order by revision desc
+            limit 1
+        )
+        select o.node_id, n.node->>'key', nullif(n.node->>'sourcePath', ''),
+               o.translation_key_id::text, o.chosen_for_key is not null, f.source_path
+        from previous p
+        cross join lateral jsonb_array_elements(p.preview_manifest->'nodes') as n(node)
+        join project_visual_context_occurrences o on o.revision_id = p.id and o.node_id = n.node->>'id'
+        join project_translation_keys k on k.id = o.translation_key_id
+        left join repository_source_files f on f.id = k.repository_source_file_id
+        order by o.position`, captureID)
+	if err != nil {
+		return nil, err
+	}
+	type choice struct {
+		// nodeSourcePath is the file the previous manifest named for the node.
+		nodeSourcePath *string
+		keyID          string
+		manual         bool
+		// stringSourcePath is the file of the bound string.
+		stringSourcePath *string
+	}
+	chosen := map[[2]string]choice{}
+	for rows.Next() {
+		var nodeID, key string
+		var value choice
+		if err := rows.Scan(&nodeID, &key, &value.nodeSourcePath, &value.keyID, &value.manual, &value.stringSourcePath); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if _, ok := chosen[[2]string{nodeID, key}]; !ok {
+			chosen[[2]string{nodeID, key}] = value
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	remaining := make([]editorCatVisualContextUnresolvedKey, 0, len(unresolved))
+	for _, entry := range unresolved {
+		occurrence := occurrences[entry.Index]
+		if occurrence.NodeID != nil {
+			value, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]
+			// A node that now names another file refers to another string.
+			if ok && !sameOptionalString(value.nodeSourcePath, occurrence.SourcePath) {
+				ok = false
+			}
+			// The import's binding must still be in the file the node names.
+			if ok && !value.manual && occurrence.SourcePath != nil &&
+				!sameOptionalString(value.stringSourcePath, occurrence.SourcePath) {
+				ok = false
+			}
+			if ok {
+				keyIDs[entry.Index] = value.keyID
+				if value.manual {
+					key := occurrence.Key
+					chosenFor[entry.Index] = &key
+				}
+				continue
+			}
+		}
+		remaining = append(remaining, entry)
+	}
+	return remaining, nil
 }
 
 // resolveVisualContextOccurrenceKeys loads the branch's strings with the requested keys and
@@ -694,7 +788,7 @@ func hashVisualContextObject(r *http.Request, store objectstore.Store, key strin
 }
 
 // deleteVisualContextCapture removes a capture with every revision, its occurrences and
-// stored bytes, sanitized previews included. Fallback screenshots stay in the library.
+// stored bytes, sanitized previews and thumbnails included. Fallback screenshots stay in the library.
 func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -714,17 +808,17 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	rows, err := tx.Query(r.Context(), `
         delete from project_visual_context_asset_revisions
         where capture_id = $1 and organization_id = $2 and project_id = $3
-        returning object_location, object_key, preview_object_key`, captureID, actor.organizationID, project.ID)
+        returning object_location, object_key, preview_object_key, thumbnail_object_key`, captureID, actor.organizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
 	type storedObject struct {
-		location, key string
-		previewKey    *string
+		location, key            string
+		previewKey, thumbnailKey *string
 	}
 	removed, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (storedObject, error) {
 		var object storedObject
-		err := row.Scan(&object.location, &object.key, &object.previewKey)
+		err := row.Scan(&object.location, &object.key, &object.previewKey, &object.thumbnailKey)
 		return object, err
 	})
 	if err != nil {
@@ -744,8 +838,10 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	}
 	for _, object := range removed {
 		api.deleteVisualContextObject(r, object.location, object.key)
-		if object.previewKey != nil {
-			api.deleteVisualContextObject(r, object.location, *object.previewKey)
+		for _, extra := range []*string{object.previewKey, object.thumbnailKey} {
+			if extra != nil {
+				api.deleteVisualContextObject(r, object.location, *extra)
+			}
 		}
 	}
 	return nil, http.StatusNoContent, nil

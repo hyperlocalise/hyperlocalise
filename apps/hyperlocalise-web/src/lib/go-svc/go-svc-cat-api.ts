@@ -29,6 +29,14 @@ import type {
   ProjectScreenshotReplacementResponse,
 } from "@/lib/visual-context/project-screenshots.types";
 import type {
+  ProjectCaptureBindingsResponse,
+  ProjectCaptureFinalizeResponse,
+  ProjectCaptureListQuery,
+  ProjectCaptureListResponse,
+  ProjectCaptureRegisterBody,
+  ProjectCaptureRegisterResponse,
+} from "@/lib/visual-context/project-captures.types";
+import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
 } from "./go-svc-cat-concordance-search.types";
@@ -741,6 +749,110 @@ export class GoSvcCatApi {
     return this.request.download(
       catPath(organizationSlug, projectId, "visual-context", "screenshots", "download"),
       { method: "POST", body: { screenshotIds }, ...options },
+    );
+  }
+
+  /** Versioned captures (HTML previews and others) for the Screenshots library. */
+  listVisualContextCaptures(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectCaptureListQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureListResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "captures"),
+      { ...options, query },
+    );
+  }
+
+  /** Registers a capture revision and signs the upload of its bytes. */
+  registerVisualContextRevision(
+    organizationSlug: string,
+    projectId: string,
+    body: ProjectCaptureRegisterBody,
+    query: { branch?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureRegisterResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "captures", "revisions"),
+      { method: "POST", body, ...options, query },
+    );
+  }
+
+  /** Validates the uploaded bytes. An invalid bundle fails with `visual_context_bundle_invalid`. */
+  finalizeVisualContextRevision(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureFinalizeResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "finalize",
+      ),
+      { method: "POST", body: {}, ...options },
+    );
+  }
+
+  /** Every node of an HTML revision with the string bound to it, or its candidates. */
+  visualContextRevisionBindings(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureBindingsResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "bindings",
+      ),
+      options,
+    );
+  }
+
+  /** Binds one node to a string, or removes its binding with `translationKeyId: null`. */
+  setVisualContextNodeBinding(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { nodeId: string; translationKeyId: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureBindingsResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "bindings",
+      ),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** Removes a capture with every revision and stored bytes. */
+  deleteVisualContextCapture(
+    organizationSlug: string,
+    projectId: string,
+    captureId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<void>(
+      catPath(organizationSlug, projectId, "visual-context", "captures", captureId),
+      { method: "DELETE", ...options },
     );
   }
 

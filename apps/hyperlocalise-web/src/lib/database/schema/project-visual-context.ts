@@ -386,6 +386,16 @@ export const projectVisualContextAssetRevisions = pgTable(
     previewObjectKey: text("preview_object_key"),
     /** HTML bundles: the validated `manifest.json`. */
     previewManifest: jsonb("preview_manifest"),
+    /**
+     * HTML bundles: the bundle's own fallback screenshot, copied out of the archive so the
+     * Screenshots library can show it as a thumbnail. At `object_location`.
+     */
+    thumbnailObjectKey: text("thumbnail_object_key"),
+    /**
+     * Why the last upload of this pending revision was refused, as the `problems` list
+     * finalize returned. Cleared when the revision becomes ready.
+     */
+    validationProblems: jsonb("validation_problems"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -472,6 +482,12 @@ export const projectVisualContextOccurrences = pgTable(
     nodeId: text("node_id"),
     startMs: integer("start_ms"),
     endMs: integer("end_ms"),
+    /**
+     * Set when a person chose this string for the node in the Screenshots library (or the
+     * choice was carried to a later revision): the key the bundle manifest gave the node.
+     * The string can have another key; finalize requires the node to still show this one.
+     */
+    chosenForKey: text("chosen_for_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

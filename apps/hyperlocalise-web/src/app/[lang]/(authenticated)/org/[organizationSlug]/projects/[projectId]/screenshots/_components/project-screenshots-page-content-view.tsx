@@ -117,6 +117,8 @@ export const DEFAULT_PROJECT_SCREENSHOTS_QUERY: ProjectScreenshotsQueryState = {
 export type ProjectScreenshotsPageContentViewProps = {
   /** How many strings have a screenshot; shown above the screenshots. */
   coverageCard?: ReactNode;
+  /** HTML previews and other versioned captures, listed above the screenshots. */
+  capturesSection?: ReactNode;
   /** Picks the version branch whose screenshots are listed; shown in the page header. */
   branchPicker?: ReactNode;
   branch?: string;
@@ -202,6 +204,7 @@ function hasActiveFilters(query: ProjectScreenshotsQueryState) {
 export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageContentViewProps) {
   const {
     coverageCard,
+    capturesSection,
     branchPicker,
     branch,
     onOpenScreenshot,
@@ -332,6 +335,8 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           ) : null}
         </>
       ) : null}
+
+      {capturesSection}
 
       {showEmptyProject ? (
         <Empty className="min-h-80 border bg-muted">
