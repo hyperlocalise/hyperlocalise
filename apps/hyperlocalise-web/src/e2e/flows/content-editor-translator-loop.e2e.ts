@@ -39,6 +39,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
+import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
 import { contentEditorLayoutStorageKey } from "@/components/content-editor/workspace/views/content-editor-workspace-layout-model";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { db, schema } from "@/lib/database/client";
@@ -149,24 +150,30 @@ async function asTranslator(strings: readonly SeededString[]) {
   return { page, project, file, userId: user!.id };
 }
 
-/** The editor's centre: the grid, or in Focus the one string being translated. */
-function center(page: Page) {
-  return page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-tabset-id="center"]`);
+/** The string editor beside the grid in the Visual layout: the one string being translated. */
+function segmentEditor(page: Page) {
+  return page.locator(
+    `#${CONTENT_EDITOR_WORKSPACE_ID} [data-tabset-id="${CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID}"]`,
+  );
 }
 
 /**
- * Opens a file in the editor as a first visit and answers its layout question with Focus: one
- * string at a time in the centre, whose panel holds the keyboard shortcuts for saving, copying the
- * source, clearing and moving to the next untranslated string. The grid does not register them.
+ * Opens a file in the editor as a first visit and answers its layout question with Visual, whose
+ * string editor beside the grid shows one string at a time. Its panel holds the keyboard shortcuts
+ * for saving, copying the source, clearing and moving to the next untranslated string.
  */
-async function openEditorInFocus(page: Page, project: NativeProjectFixture, sourcePath: string) {
+async function openEditorWithSegmentEditor(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+) {
   await openContentEditorFirstVisit(page, project, sourcePath);
-  const focus = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.focus;
+  const visual = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.visual;
   await page
     .getByRole("button", {
       name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-        name: uiText(focus.name),
-        hint: uiText(focus.hint),
+        name: uiText(visual.name),
+        hint: uiText(visual.hint),
       }),
     })
     .click({ timeout: UI_TIMEOUT_MS });
@@ -179,8 +186,8 @@ async function openEditorInFocus(page: Page, project: NativeProjectFixture, sour
     .catch(() => {
       // Choosing a layout may not start the tour.
     });
-  await focusTextBox(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  // Wait for the debounced layout persistence to write the Focus preset so reloads keep Focus.
+  await segmentTextBox(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  // Wait for the debounced layout persistence to write the layout, so reloads keep it.
   await page.waitForFunction(
     (key) => Boolean(localStorage.getItem(key)),
     contentEditorLayoutStorageKey("strings"),
@@ -188,21 +195,26 @@ async function openEditorInFocus(page: Page, project: NativeProjectFixture, sour
   );
 }
 
-/** The translation box of the string open in Focus. */
-function focusTextBox(page: Page) {
-  return center(page).getByRole("textbox", {
+/** The translation box of the string open in the string editor. */
+function segmentTextBox(page: Page) {
+  return segmentEditor(page).getByRole("textbox", {
     name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
   });
 }
 
-/** Waits until Focus shows this string, at this place in the queue: `01 / 05`. */
-async function expectFocusOn(page: Page, sourceText: string, position: number, total: number) {
+/** Waits until the string editor shows this string, at this place in the queue: `01 / 05`. */
+async function expectSegmentEditorOn(
+  page: Page,
+  sourceText: string,
+  position: number,
+  total: number,
+) {
   const pad = (value: number) => String(value).padStart(2, "0");
-  await center(page)
+  await segmentEditor(page)
     .getByText(sourceText, { exact: true })
     .first()
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  await center(page)
+  await segmentEditor(page)
     .getByText(
       uiText(contentEditorEditorPanelMessages.segmentPosition, {
         position: pad(position),
@@ -213,16 +225,16 @@ async function expectFocusOn(page: Page, sourceText: string, position: number, t
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
-/** Replaces the text in Focus's box by typing it, without saving. */
-async function typeInFocus(page: Page, text: string) {
-  await focusTextBox(page).click();
+/** Replaces the text in the string editor's box by typing it, without saving. */
+async function typeInSegmentEditor(page: Page, text: string) {
+  await segmentTextBox(page).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(text);
 }
 
-/** The text in Focus's box. The empty box's placeholder is drawn with CSS, so it is not read. */
-async function focusText(page: Page) {
-  return (await focusTextBox(page).innerText()).replace(/\n$/, "");
+/** The text in the string editor's box. The empty box's placeholder is drawn with CSS, so it is not read. */
+async function segmentText(page: Page) {
+  return (await segmentTextBox(page).innerText()).replace(/\n$/, "");
 }
 
 /**
@@ -498,8 +510,8 @@ describe("a translator's everyday loop in the content editor", () => {
       "reveals shortcut hints while the hint key is held, and lists the shortcuts the editor defines",
       async () => {
         const { page, project, file } = await asAdmin(QUEUE);
-        await openEditorInFocus(page, project, file.sourcePath);
-        await typeInFocus(page, ADD_IN_FRENCH);
+        await openEditorWithSegmentEditor(page, project, file.sourcePath);
+        await typeInSegmentEditor(page, ADD_IN_FRENCH);
         const isMac = await page.evaluate(() => /Mac|iPod|iPhone|iPad/.test(navigator.platform));
 
         const hints = page.locator("[data-content-editor-shortcut-hint]");
@@ -596,8 +608,8 @@ describe("a translator's everyday loop in the content editor", () => {
       "works the queue with the keyboard: next untranslated, Untranslated filter, Mod+S",
       async () => {
         const { page, project, file } = await asTranslator(QUEUE);
-        await openEditorInFocus(page, project, file.sourcePath);
-        await expectFocusOn(page, ADD, 1, 5);
+        await openEditorWithSegmentEditor(page, project, file.sourcePath);
+        await expectSegmentEditorOn(page, ADD, 1, 5);
 
         // Mod+Shift+Down and Up step over the translated strings.
         const step = async (key: "ArrowDown" | "ArrowUp") => {
@@ -605,21 +617,21 @@ describe("a translator's everyday loop in the content editor", () => {
           await page.keyboard.press(`ControlOrMeta+Shift+${key}`);
         };
         await step("ArrowDown");
-        await expectFocusOn(page, CHECKOUT, 3, 5);
+        await expectSegmentEditorOn(page, CHECKOUT, 3, 5);
         await step("ArrowDown");
-        await expectFocusOn(page, COUPON, 5, 5);
+        await expectSegmentEditorOn(page, COUPON, 5, 5);
         await step("ArrowUp");
-        await expectFocusOn(page, CHECKOUT, 3, 5);
+        await expectSegmentEditorOn(page, CHECKOUT, 3, 5);
         await step("ArrowUp");
-        await expectFocusOn(page, ADD, 1, 5);
+        await expectSegmentEditorOn(page, ADD, 1, 5);
 
         // The Untranslated filter, as a shared link or the Filter menu puts it in the address.
         const filtered = new URL(contentEditorUrl(project, file.sourcePath));
         filtered.searchParams.set("queueFilter", "untranslated");
         await page.goto(filtered.toString(), { waitUntil: "domcontentloaded", timeout: 60_000 });
-        await expectFocusOn(page, ADD, 1, 3);
+        await expectSegmentEditorOn(page, ADD, 1, 3);
 
-        await typeInFocus(page, ADD_IN_FRENCH);
+        await typeInSegmentEditor(page, ADD_IN_FRENCH);
         await page.keyboard.press("ControlOrMeta+KeyS");
         await vi.waitFor(async () => {
           expect(await readTranslations(project.projectId)).toEqual({
@@ -629,11 +641,11 @@ describe("a translator's everyday loop in the content editor", () => {
         }, SAVED);
         // Saving keeps the string open. HL-1347 asks for focus to move on by itself; today the
         // translator moves on with Mod+Shift+Down, which steps over the string just saved.
-        await expectFocusOn(page, ADD, 1, 3);
+        await expectSegmentEditorOn(page, ADD, 1, 3);
         await step("ArrowDown");
-        await expectFocusOn(page, CHECKOUT, 2, 3);
+        await expectSegmentEditorOn(page, CHECKOUT, 2, 3);
 
-        await typeInFocus(page, CHECKOUT_IN_FRENCH);
+        await typeInSegmentEditor(page, CHECKOUT_IN_FRENCH);
         await page.keyboard.press("ControlOrMeta+KeyS");
         await vi.waitFor(async () => {
           expect(await readTranslations(project.projectId)).toEqual({
@@ -643,7 +655,7 @@ describe("a translator's everyday loop in the content editor", () => {
           });
         }, SAVED);
         await step("ArrowDown");
-        await expectFocusOn(page, COUPON, 3, 3);
+        await expectSegmentEditorOn(page, COUPON, 3, 3);
         expect(urlParam(page, "queueFilter")).toBe("untranslated");
       },
       TEST_TIMEOUT_MS,
@@ -657,8 +669,8 @@ describe("a translator's everyday loop in the content editor", () => {
         await seedMemoryEntries(memory.id, { [ADD]: ADD_IN_FRENCH });
         await attachMemory(project, memory.id);
 
-        await openEditorInFocus(page, project, file.sourcePath);
-        await expectFocusOn(page, ADD, 1, 5);
+        await openEditorWithSegmentEditor(page, project, file.sourcePath);
+        await expectSegmentEditorOn(page, ADD, 1, 5);
         // The memory panel lists the 100% match once the editor has looked it up.
         await page
           .getByText(ADD_IN_FRENCH, { exact: true })
@@ -667,9 +679,9 @@ describe("a translator's everyday loop in the content editor", () => {
 
         const { saves, stop } = recordSaves(page);
         try {
-          await focusTextBox(page).click();
+          await segmentTextBox(page).click();
           await page.keyboard.press("Alt+Digit1");
-          await vi.waitFor(async () => expect(await focusText(page)).toBe(ADD_IN_FRENCH), SAVED);
+          await vi.waitFor(async () => expect(await segmentText(page)).toBe(ADD_IN_FRENCH), SAVED);
           await page.waitForTimeout(NOTHING_SENT_MS);
           expect(saves, "using a suggestion does not save it").toEqual([]);
 
@@ -696,15 +708,15 @@ describe("a translator's everyday loop in the content editor", () => {
       "copies the source with Mod+Shift+V and clears with Mod+Shift+Backspace, saving neither",
       async () => {
         const { page, project, file } = await asTranslator(QUEUE);
-        await openEditorInFocus(page, project, file.sourcePath);
-        await expectFocusOn(page, ADD, 1, 5);
+        await openEditorWithSegmentEditor(page, project, file.sourcePath);
+        await expectSegmentEditorOn(page, ADD, 1, 5);
         const { saves, stop } = recordSaves(page);
         try {
-          await focusTextBox(page).click();
+          await segmentTextBox(page).click();
           await page.keyboard.press("ControlOrMeta+Shift+KeyV");
-          await vi.waitFor(async () => expect(await focusText(page)).toBe(ADD), SAVED);
+          await vi.waitFor(async () => expect(await segmentText(page)).toBe(ADD), SAVED);
           await page.keyboard.press("ControlOrMeta+Shift+Backspace");
-          await vi.waitFor(async () => expect(await focusText(page)).toBe(""), SAVED);
+          await vi.waitFor(async () => expect(await segmentText(page)).toBe(""), SAVED);
 
           await page.waitForTimeout(NOTHING_SENT_MS);
           expect(saves).toEqual([]);
@@ -807,9 +819,9 @@ describe("a translator's everyday loop in the content editor", () => {
       "keeps the text after a failed save, and a retry saves it once",
       async () => {
         const { page, project, file } = await asTranslator(QUEUE);
-        await openEditorInFocus(page, project, file.sourcePath);
-        await expectFocusOn(page, ADD, 1, 5);
-        await typeInFocus(page, ADD_IN_FRENCH);
+        await openEditorWithSegmentEditor(page, project, file.sourcePath);
+        await expectSegmentEditorOn(page, ADD, 1, 5);
+        await typeInSegmentEditor(page, ADD_IN_FRENCH);
 
         // The first save gets a server error; the ones after it go through.
         let failed = false;
@@ -834,14 +846,14 @@ describe("a translator's everyday loop in the content editor", () => {
           ]);
           expect(refused.status()).toBe(500);
           // The editor shows the failure on the string, not as a toast.
-          await center(page)
+          await segmentEditor(page)
             .getByText(uiText(contentEditorWorkspaceContainerMessages.saveFailedLabel))
             .first()
             .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-          expect(await focusText(page)).toBe(ADD_IN_FRENCH);
+          expect(await segmentText(page)).toBe(ADD_IN_FRENCH);
           expect(await readTranslationRows(project.projectId, "queue.add")).toEqual([]);
 
-          await focusTextBox(page).click();
+          await segmentTextBox(page).click();
           const [saved] = await Promise.all([
             page.waitForResponse((response) => isSave(response.request()), {
               timeout: UI_TIMEOUT_MS,
@@ -925,14 +937,14 @@ describe("a translator's everyday loop in the content editor", () => {
       "refuses to save a translation of spaces only",
       async () => {
         const { page, project, file } = await asTranslator(QUEUE);
-        await openEditorInFocus(page, project, file.sourcePath);
-        await expectFocusOn(page, ADD, 1, 5);
+        await openEditorWithSegmentEditor(page, project, file.sourcePath);
+        await expectSegmentEditorOn(page, ADD, 1, 5);
         const { saves, stop } = recordSaves(page);
         try {
-          await focusTextBox(page).click();
+          await segmentTextBox(page).click();
           await page.keyboard.type("   ");
           // Decided: the editor refuses blank text. Save draft stays off and Mod+S sends nothing.
-          const saveButton = center(page).getByRole("button", {
+          const saveButton = segmentEditor(page).getByRole("button", {
             name: uiText(contentEditorEditorPanelMessages.saveAsDraft),
           });
           await vi.waitFor(async () => expect(await saveButton.isDisabled()).toBe(true), SAVED);
