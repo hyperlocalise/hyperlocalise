@@ -10,7 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
@@ -815,6 +817,29 @@ func mergeSegmentEditStatus(left, right string) string {
 	return right
 }
 
+// joinSentenceTranslations joins the translations of two sentences of one paragraph. Export
+// puts the whitespace between sentences back only at a span boundary (srx.Join), and a join
+// removes that boundary, so when the source has whitespace between the two sentences and
+// neither translation has any there, the join inserts the source's whitespace. Otherwise
+// "Hello." + " World." translated as "Bonjour." + "Monde." would export as "Bonjour.Monde.".
+func joinSentenceTranslations(leftSource, rightSource, leftText, rightText string) string {
+	if leftText == "" || rightText == "" {
+		return leftText + rightText
+	}
+	gap := leftSource[len(strings.TrimRightFunc(leftSource, unicode.IsSpace)):] +
+		rightSource[:len(rightSource)-len(strings.TrimLeftFunc(rightSource, unicode.IsSpace))]
+	if gap == "" {
+		return leftText + rightText
+	}
+	if last, _ := utf8.DecodeLastRuneInString(leftText); unicode.IsSpace(last) {
+		return leftText + rightText
+	}
+	if first, _ := utf8.DecodeRuneInString(rightText); unicode.IsSpace(first) {
+		return leftText + rightText
+	}
+	return leftText + gap + rightText
+}
+
 // mergeJoinedSegmentData merges absorbed's translations, revisions, comments, and issue-sheet
 // links onto kept before absorbed is deleted.
 func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor, plan segmentEditPlan) error {
@@ -886,7 +911,7 @@ func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor
 			shiftedRight := segmentedit.ShiftJoinMarkers(right.text, plan.joinParagraphLeftCount)
 			mergedText = left.text + marker + shiftedRight
 		} else {
-			mergedText = left.text + right.text
+			mergedText = joinSentenceTranslations(plan.kept.sourceText, plan.absorbed.sourceText, left.text, right.text)
 		}
 
 		var mergedStatus string
