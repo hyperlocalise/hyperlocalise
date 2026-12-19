@@ -2576,6 +2576,9 @@
   "16Sso7esDq": {
     "defaultMessage": "Kraftigt redigeret"
   },
+  "16dvFNr9/D": {
+    "defaultMessage": "Eksportér resultaterne"
+  },
   "16glCqvt/9": {
     "defaultMessage": "Sprog i denne hukommelse"
   },
@@ -3197,6 +3200,9 @@
   "1rvztL9O9G": {
     "defaultMessage": "Flersproget blog"
   },
+  "1s6VySx4J4": {
+    "defaultMessage": "Præcis {number}"
+  },
   "1sL8xvlLkr": {
     "defaultMessage": "Stryg penslen over noget for at fjerne det"
   },
@@ -3608,6 +3614,9 @@
   "2K42AvZOhL": {
     "defaultMessage": "Dirigér filer efter indholdstype"
   },
+  "2KcYUSDoLM": {
+    "defaultMessage": "Hurtigfiltre"
+  },
   "2KuhOJ+K5Z": {
     "defaultMessage": "Jobskabelon"
   },
@@ -3868,6 +3877,9 @@
   },
   "2gIxGrBEow": {
     "defaultMessage": "Job annulleret"
+  },
+  "2gXms8/KyM": {
+    "defaultMessage": "Kunne ikke eksportere resultaterne. Prøv igen."
   },
   "2gcdeu1WJm": {
     "defaultMessage": "Et komplet TMS med forgreninger, webhooks og OTA samt selvbetjent markedsresearch og compliancekontroller."
@@ -4264,6 +4276,9 @@
   },
   "3BUeVi4UCO": {
     "defaultMessage": "Markedsfunktioner"
+  },
+  "3ByH2qmo+l": {
+    "defaultMessage": "Ubalancerede klammer"
   },
   "3CTikplBoF": {
     "defaultMessage": "Vælg en kørsel for at se status på nodeniveau."
@@ -4699,6 +4714,9 @@
   },
   "3lJ5iGmZb2": {
     "defaultMessage": "Filer, der strømmer fra repositoryet"
+  },
+  "3liJ7Hzjfi": {
+    "defaultMessage": "Ryd"
   },
   "3lnMAqI5qB": {
     "defaultMessage": "Avancerede indstillinger"
@@ -7598,6 +7616,9 @@
   "7HjGbb11tO": {
     "defaultMessage": "Hvis du arbejder i en reguleret branche, er dette det største behov, Hyperlocalise dækker."
   },
+  "7Hk6eE87HQ": {
+    "defaultMessage": "Nøgle (Z–A)"
+  },
   "7HvgfxwU6I": {
     "defaultMessage": "Enhver rolle"
   },
@@ -7679,9 +7700,6 @@
   "7OOuogoYcn": {
     "defaultMessage": "Vis mindre"
   },
-  "7OeiORHsPt": {
-    "defaultMessage": "Kassér og fortsæt"
-  },
   "7PBZ6NZm7K": {
     "defaultMessage": "Saml dit indhold og dit team i ét studie."
   },
@@ -7693,6 +7711,9 @@
   },
   "7PjRc5d2yo": {
     "defaultMessage": "En fil eller en liste over filer, som et tidligere trin angiver."
+  },
+  "7PmOgXstXs": {
+    "defaultMessage": "CSV"
   },
   "7PrhRLqKaK": {
     "defaultMessage": "Søg efter strenge via tekst eller nøgle."
@@ -7807,6 +7828,9 @@
   },
   "7YJ3F1AQei": {
     "defaultMessage": "Dette fortryder alt, hvad assistenten ændrede i den tur, inklusive alt, du selv har redigeret siden. Gentag gendanner det."
+  },
+  "7YJ4tWMQ5w": {
+    "defaultMessage": "Ingen # — nummeret vises ikke"
   },
   "7Ya+6umb0G": {
     "defaultMessage": "Søgeefterspørgsel, placeringer og AI-synlighed for op til 16 markeder pr. domæne."
@@ -8527,6 +8551,9 @@
   },
   "8QLWjgu8y/": {
     "defaultMessage": "Fra ét marked til hele verden"
+  },
+  "8QPvX5+E/8": {
+    "defaultMessage": "Formularer"
   },
   "8QfjDQMnF6": {
     "defaultMessage": "Udført af"
@@ -9920,6 +9947,9 @@
   "A3SeJNafne": {
     "defaultMessage": "Upublicerede kopier i Loops"
   },
+  "A4PPsWLq44": {
+    "defaultMessage": "Manglende flertalsform"
+  },
   "A4hE7lV4P0": {
     "defaultMessage": "Dataindtastning"
   },
@@ -10048,6 +10078,9 @@
   },
   "AF2gG24fEN": {
     "defaultMessage": "Relaterede varianter"
+  },
+  "AFInH14Ds8": {
+    "defaultMessage": "Omdøb {name}"
   },
   "AFid22/7fj": {
     "defaultMessage": "Administrer udbyder"
@@ -11360,9 +11393,6 @@
   "BuGzwjOJQ6": {
     "defaultMessage": "Aflæsning af tekst i billeder"
   },
-  "BuLiFVqPmZ": {
-    "defaultMessage": "De segmenter, som dette erstatter, har oversættelser på {localeCount, plural, one {# sprog} other {# sprog}}. De slettes sammen med deres historik, og de nye segmenter starter uden oversættelse."
-  },
   "Bucdx9Ly3x": {
     "defaultMessage": "Specifikke projekter"
   },
@@ -11560,6 +11590,9 @@
   },
   "C8c+ZXLf3c": {
     "defaultMessage": "11 af 12 strenge"
+  },
+  "C8dfcvlTSl": {
+    "defaultMessage": "Vis egenskaber"
   },
   "C8gkhCv/cQ": {
     "defaultMessage": "Personer i arbejdsområdet"
@@ -11918,6 +11951,9 @@
   "CbiqfTdoAd": {
     "defaultMessage": "Gennemført"
   },
+  "Cbiye7YeNL": {
+    "defaultMessage": "Tilbage til filterfelter"
+  },
   "CbqHZiFcRJ": {
     "defaultMessage": "Hvilke AI-modeller bruger Iris?"
   },
@@ -12251,6 +12287,9 @@
   "D+OwGS2mkH": {
     "defaultMessage": "Sprogfiler opdateret via PR"
   },
+  "D+vGmRxuAS": {
+    "defaultMessage": "Omvendt filrækkefølge"
+  },
   "D/4WiILgjn": {
     "defaultMessage": "Gem"
   },
@@ -12346,6 +12385,9 @@
   },
   "D6uFQeF0q1": {
     "defaultMessage": "Der blev ikke returneret nogen TMS-opgaver fra den live provider-API."
+  },
+  "D6xiOyx3uq": {
+    "defaultMessage": "Indbyggede visninger"
   },
   "D6zHBNwwDM": {
     "defaultMessage": "Sprog"
@@ -13430,6 +13472,9 @@
   "ETjkOXJ/Xf": {
     "defaultMessage": "Arbejdsgang"
   },
+  "EU0DL5S8Fl": {
+    "defaultMessage": "Oversættelse til formularen {form}"
+  },
   "EUFoxykwLu": {
     "defaultMessage": "Søg efter projekter"
   },
@@ -14315,6 +14360,9 @@
   "FVe674aA/n": {
     "defaultMessage": "Heidi Health"
   },
+  "FVkhHLajcl": {
+    "defaultMessage": "Genimportér en CSV-, DOCX-, TMX-, XLF-, XLIFF- eller XLSX-fil, der er eksporteret fra denne kø, for at anvende rettelser af tags og oversættelser for {locale}. Matchende nøgler opdateres. Tomme målfelter ignoreres."
+  },
   "FVpwTK3q+z": {
     "defaultMessage": "Kanal"
   },
@@ -14410,6 +14458,9 @@
   },
   "FcsO6dYpho": {
     "defaultMessage": "Kopieret!"
+  },
+  "FcwQn5lqg4": {
+    "defaultMessage": "Navngiv denne visning…"
   },
   "FdB4nFTP4P": {
     "defaultMessage": "Kø til gennemgang"
@@ -14638,9 +14689,6 @@
   },
   "FrlMkt20b4": {
     "defaultMessage": "Opdateret"
-  },
-  "FrsWFDcgdH": {
-    "defaultMessage": "De segmenter, som dette erstatter, har oversættelser på {localeCount, plural, one {# sprog} other {# sprog}} og kommentarer. De slettes sammen med deres historik, og de nye segmenter starter uden oversættelse."
   },
   "Fs+5+VkN/9": {
     "defaultMessage": "Segmenter sammen"
@@ -15137,6 +15185,9 @@
   "GXW9eoJ4Xx": {
     "defaultMessage": "Kunne ikke indlæse grene."
   },
+  "GXc1XATs5Q": {
+    "defaultMessage": "Gruppering"
+  },
   "GY4dp8qLG4": {
     "defaultMessage": "Udvid panelet"
   },
@@ -15391,6 +15442,9 @@
   },
   "GqNUBHyk8j": {
     "defaultMessage": "Ingen ikoner matcher"
+  },
+  "GqNewqggKx": {
+    "defaultMessage": "Ingen matchende valgmuligheder"
   },
   "GqfMhL6Yw/": {
     "defaultMessage": "Brugere"
@@ -16832,6 +16886,9 @@
   "Imveq8F0gR": {
     "defaultMessage": "Personer og teams"
   },
+  "ImydAca9w1": {
+    "defaultMessage": "Oversæt formularen {form}"
+  },
   "In9Z4CgwLT": {
     "defaultMessage": "{count, plural, one {# job} other {# job}} blev oprettet før fejlen. Opdater joblisten, før du prøver igen, for at undgå dubletter."
   },
@@ -16840,6 +16897,9 @@
   },
   "IncbWjPIeF": {
     "defaultMessage": "Teknisk chef"
+  },
+  "InlTqAkxhp": {
+    "defaultMessage": "Layout"
   },
   "Ino5JbBMsK": {
     "defaultMessage": "Dette er skriveassistenten på betalingsplaner. Stil den spørgsmål om en streng, kør et oversættelsesjob, eller lad en kodeagent udarbejde en ændring. Forbruget trækkes fra din månedlige AI-kredit. Tilknyt din egen OpenAI-nøgle, hvis du i stedet vil have OpenAI til at fakturere for denne model."
@@ -17050,6 +17110,9 @@
   },
   "J/R20j7EMz": {
     "defaultMessage": "Værdi"
+  },
+  "J/ZFcmaWz5": {
+    "defaultMessage": "Visning af pluralredigering"
   },
   "J0CdSdw9Ds": {
     "defaultMessage": "Synkroniserer 8 sprogversioner"
@@ -18368,9 +18431,6 @@
   "KgPZ5Uqgat": {
     "defaultMessage": "Leder"
   },
-  "KgozDAjrVV": {
-    "defaultMessage": "De segmenter, som dette erstatter, har {commentCount, plural, one {# kommentar} other {# kommentarer}}. De slettes sammen med segmenternes historik."
-  },
   "KhRVjtTnTz": {
     "defaultMessage": "Filtre ({count})"
   },
@@ -18448,9 +18508,6 @@
   },
   "Kr9t8MEYEc": {
     "defaultMessage": "Overvejer du mere end én platform?"
-  },
-  "KrcMVcci8Z": {
-    "defaultMessage": "Genimporter en CSV-, TMX-, XLF-, XLIFF- eller XLSX-fil, der er eksporteret fra denne kø, for at anvende rettelser af tags og oversættelser for {locale}. Matchende nøgler opdateres. Tomme målfelter springes over."
   },
   "Ks+Feeoung": {
     "defaultMessage": "{count} tegn"
@@ -22355,6 +22412,9 @@
   "PYB6jMwARG": {
     "defaultMessage": "#{name} (privat)"
   },
+  "PYOMv7XPpc": {
+    "defaultMessage": "{filled} af {total, plural, one {# formular} other {# formularer}}"
+  },
   "PYRZ6kqxOc": {
     "defaultMessage": "Søg i dokumenter"
   },
@@ -24821,9 +24881,6 @@
   "ShnGyATeRG": {
     "defaultMessage": "Næste fil"
   },
-  "Shp/zmBYww": {
-    "defaultMessage": "Én streng ad gangen."
-  },
   "Si4jICTmG4": {
     "defaultMessage": "Anvend altid"
   },
@@ -25213,6 +25270,9 @@
   },
   "TC3oIavSPO": {
     "defaultMessage": "Vækst bør ikke skabe ekstra arbejde."
+  },
+  "TC8Yps3AxF": {
+    "defaultMessage": "{numbers}, …"
   },
   "TCcILfm3Tb": {
     "defaultMessage": "Sådan bruger et vækstteam evidens – ikke mavefornemmelse – til at vælge sit næste marked og lancere dér."
@@ -26837,6 +26897,9 @@
   "V3RuMxqgSZ": {
     "defaultMessage": "Filtrer poster"
   },
+  "V3VGUXXYZd": {
+    "defaultMessage": "ICU"
+  },
   "V3sP8rCI51": {
     "defaultMessage": "Indsæt tekst eller upload et dokument, og få en oversættelse på få sekunder uden opsætning."
   },
@@ -27067,6 +27130,9 @@
   },
   "VL6Z/GXgU4": {
     "defaultMessage": "opdaterede et retningslinjedokument"
+  },
+  "VLP4xyMxnd": {
+    "defaultMessage": "Fjern {field}-filter"
   },
   "VLSAkxahzf": {
     "defaultMessage": "GitHub-lokaliseringsworkflow"
@@ -27517,6 +27583,9 @@
   },
   "VyFYd54o21": {
     "defaultMessage": "Iterable-forbindelsen er gemt."
+  },
+  "VyJLrxojwW": {
+    "defaultMessage": "Korteste kilde først"
   },
   "VyKWMvrc32": {
     "defaultMessage": "Se, hvordan lokalisering fungerer i pull requests."
@@ -28681,6 +28750,9 @@
   },
   "XP3FpNp3Sh": {
     "defaultMessage": "Skal rettes"
+  },
+  "XPTDa7b46M": {
+    "defaultMessage": "Indlæser..."
   },
   "XPVACICrP4": {
     "defaultMessage": "Åbn job"
@@ -30701,6 +30773,9 @@
   "Zt3vkAkQib": {
     "defaultMessage": "Opret automatiseringen"
   },
+  "ZtF4h9/ZA5": {
+    "defaultMessage": "Ældst opdateret"
+  },
   "ZtI4YcVk7b": {
     "defaultMessage": "Vilkår for cloudserviceaftalen, der regulerer brugen af Hyperlocalises websites, dokumentation og tjenester."
   },
@@ -31595,6 +31670,9 @@
   "azwKo9V4eD": {
     "defaultMessage": "Agent-TMS-kontekst"
   },
+  "b+Cv55dSc/": {
+    "defaultMessage": "Vend sorteringsretning om"
+  },
   "b+TlDGy121": {
     "defaultMessage": "Tilføj fejl · {points, plural, =0 {ingen point} one {−# point} other {−# point}}"
   },
@@ -31732,6 +31810,9 @@
   },
   "b7BYiXgwyP": {
     "defaultMessage": "Der er ikke angivet nogen integrationer til oversættelsesstyring."
+  },
+  "b7W/MXtkI1": {
+    "defaultMessage": "Bestilling"
   },
   "b7cQsDBNuy": {
     "defaultMessage": "Format"
@@ -32843,6 +32924,9 @@
   "cW7LPbKSKA": {
     "defaultMessage": "Hvilke Phrase-projekter kan vi se?"
   },
+  "cXCcBaJaHm": {
+    "defaultMessage": "Filtrer"
+  },
   "cXM/74jMXc": {
     "defaultMessage": "Sådan udtaler speakere det, f.eks. hyper-LOW-ka-lize"
   },
@@ -33154,6 +33238,9 @@
   },
   "cwALotXzel": {
     "defaultMessage": "Kan jeg bruge Hyperlocalise sammen med Lokalise i stedet for at erstatte det?"
+  },
+  "cwFAFhCI3b": {
+    "defaultMessage": "Gem"
   },
   "cwHz/23Qd9": {
     "defaultMessage": "Åbn automatiseringer"
@@ -33886,6 +33973,9 @@
   },
   "diE57pixFS": {
     "defaultMessage": "Anerkendelse"
+  },
+  "diSsizuk2p": {
+    "defaultMessage": "Status"
   },
   "dieI9i0S9r": {
     "defaultMessage": "Standard (generel prosa)"
@@ -35600,6 +35690,9 @@
   "fkx0noYqDJ": {
     "defaultMessage": "Sådan omsætter et vækstteam én markedsindsigt til resultater på tværs af en region."
   },
+  "flSad6ZP2u": {
+    "defaultMessage": "De fleste QA-problemer"
+  },
   "flTlWIFXFz": {
     "defaultMessage": "Tilføj tags"
   },
@@ -35857,6 +35950,9 @@
   },
   "g1U3NC/CnC": {
     "defaultMessage": "Forespørgsler · denne streng"
+  },
+  "g1U487fra7": {
+    "defaultMessage": "{form}: {finding}"
   },
   "g1VP8cRMBD": {
     "defaultMessage": "Adresseformat"
@@ -37520,6 +37616,9 @@
   "i29Xh/8PGM": {
     "defaultMessage": "Fuldført"
   },
+  "i2JGc/U1Fr": {
+    "defaultMessage": "Manglende {token}"
+  },
   "i2PE5QJvjK": {
     "defaultMessage": "Tilføj kulturelle og lovgivningsmæssige kontroller"
   },
@@ -38969,6 +39068,9 @@
   "jup3CLRrI1": {
     "defaultMessage": "{count, plural, one {# nøglenavn} other {# nøglenavne}}"
   },
+  "juzRruFWDX": {
+    "defaultMessage": "Senest tilføjet"
+  },
   "jvDgxYw2AM": {
     "defaultMessage": "Annuller"
   },
@@ -39662,6 +39764,9 @@
   "kgGg1AVGc6": {
     "defaultMessage": "Tilslut Search Console til dine verificerede domæner i Hyperlocalise, og se de klik, visninger, den CTR og de placeringer, som Google allerede har registreret for hvert marked."
   },
+  "kgNviyEy95": {
+    "defaultMessage": "XLSX"
+  },
   "kgTonvWs7w": {
     "defaultMessage": "Workflowbegrænsninger efter abonnement"
   },
@@ -40310,9 +40415,6 @@
   "lVVvqSGQ8E": {
     "defaultMessage": "Videolokalisering og eftersynkronisering"
   },
-  "lVc+XjDlSV": {
-    "defaultMessage": "Fokus"
-  },
   "lWD2na2Vc9": {
     "defaultMessage": "Gennemgået score {score} baseret på {count, plural, one {# gennemgået fund} other {# gennemgåede fund}}"
   },
@@ -40378,6 +40480,9 @@
   },
   "lZst8aPnNu": {
     "defaultMessage": "Administrer projekter"
+  },
+  "la6vu+9d4D": {
+    "defaultMessage": "Engelsk har ingen {form}-form, så dette er dens anden form."
   },
   "labVcE5WnM": {
     "defaultMessage": "Gemmer..."
@@ -40660,6 +40765,9 @@
   },
   "lv1AQlJPi4": {
     "defaultMessage": "Anvend skabelon"
+  },
+  "lvGbaBLLXd": {
+    "defaultMessage": "Synkronisér læbebevægelser med en dubbing eller en ny voiceover."
   },
   "lvk9CHFHpK": {
     "defaultMessage": "Hver dag"
@@ -41828,6 +41936,9 @@
   "nG1gispZFL": {
     "defaultMessage": "Kildetermen \"{sourceTerm}\" skal oversættes til \"{targetTerm}\" ifølge ordlisten."
   },
+  "nGa4Z8ZjA5": {
+    "defaultMessage": "Slet {name}"
+  },
   "nGhHgq3gXR": {
     "defaultMessage": "Lad feltet være tomt for at oversætte automatisk."
   },
@@ -41911,6 +42022,9 @@
   },
   "nNoQa8f6jF": {
     "defaultMessage": "Gemmer..."
+  },
+  "nNwGdvsVl2": {
+    "defaultMessage": "Denne tekst er ikke længere én {arg}-flertalsform, så den bliver i ICU-visningen."
   },
   "nOCS+qmeJF": {
     "defaultMessage": "Medlem"
@@ -42389,6 +42503,9 @@
   "nx0R7JXLot": {
     "defaultMessage": "Afbryder forbindelsen"
   },
+  "nx6xM9pmjI": {
+    "defaultMessage": "Eksporterer…"
+  },
   "nxH8YzSjk2": {
     "defaultMessage": "Skift startlayout"
   },
@@ -42418,6 +42535,9 @@
   },
   "o+E9E4pxoI": {
     "defaultMessage": "Arkiv"
+  },
+  "o+QO1B+mRZ": {
+    "defaultMessage": "Nøgle (A–Z)"
   },
   "o+k3qLxFPH": {
     "defaultMessage": "Jobskabelon"
@@ -42667,6 +42787,9 @@
   },
   "oK3y5p7erk": {
     "defaultMessage": "{countLabel} segmenter"
+  },
+  "oKKtZXxTuB": {
+    "defaultMessage": "Visningsindstillinger"
   },
   "oKauJvNSsW": {
     "defaultMessage": "Anmod om en demo"
@@ -43572,7 +43695,7 @@
     "defaultMessage": "Kildefil"
   },
   "pN22I6+aJc": {
-    "defaultMessage": "Gemini 4 Hydrogen"
+    "defaultMessage": "Gemini 4 Brint"
   },
   "pNA+bX2Ulk": {
     "defaultMessage": "Indholdsredigering / Gennemgangskø"
@@ -43874,6 +43997,9 @@
   "pgDkQXMb01": {
     "defaultMessage": "Udforsk"
   },
+  "pgHwnc4LRE": {
+    "defaultMessage": "Filtrer {field}…"
+  },
   "pgKfGrCl0q": {
     "defaultMessage": "{step} trin"
   },
@@ -43909,6 +44035,9 @@
   },
   "pi6YCralA1": {
     "defaultMessage": "Offentlig API"
+  },
+  "piMGvfdjRz": {
+    "defaultMessage": "Gem den aktuelle visning"
   },
   "piXpCuggpA": {
     "defaultMessage": "Importér også oversættelser for {locales}."
@@ -45019,6 +45148,9 @@
   },
   "r2OC5uaiTK": {
     "defaultMessage": "Luk"
+  },
+  "r2OOnXxmGo": {
+    "defaultMessage": "Andet"
   },
   "r2eGswphgY": {
     "defaultMessage": "Fjerner…"
@@ -46643,6 +46775,9 @@
   "t47rdGBlLL": {
     "defaultMessage": "Tekst på skærmen"
   },
+  "t4TOC8ol6C": {
+    "defaultMessage": "Længste kildetekst først"
+  },
   "t4eO7Nji1M": {
     "defaultMessage": "Rediger tid"
   },
@@ -48005,6 +48140,9 @@
   "ukB7cDBTou": {
     "defaultMessage": "Oversat og kontrolleret"
   },
+  "ukPdvdqpSK": {
+    "defaultMessage": "Gem brugerdefineret visning"
+  },
   "ukRsSm4hsW": {
     "defaultMessage": "Kunne ikke indlæse jobskabeloner."
   },
@@ -48626,6 +48764,9 @@
   "vUpaRCOaDt": {
     "defaultMessage": "dag"
   },
+  "vV8M0efDOJ": {
+    "defaultMessage": "Gemte visninger"
+  },
   "vVKPwFNVzd": {
     "defaultMessage": "Brug oversættelsen som kilde…"
   },
@@ -48971,6 +49112,9 @@
   "vvXp8b0GKm": {
     "defaultMessage": "Først til at tage den"
   },
+  "vvkHMGcoso": {
+    "defaultMessage": "Ældst tilføjet"
+  },
   "vvm6j8Vl36": {
     "defaultMessage": "Oversæt HubSpot-e-mails, blogindlæg og formularer i én samlet gennemgangsproces"
   },
@@ -49213,9 +49357,6 @@
   },
   "wBbpkSsdpW": {
     "defaultMessage": "Ret MR, der er knyttet til en sag"
-  },
-  "wBgMrwekrK": {
-    "defaultMessage": "Kassér det eksisterende arbejde?"
   },
   "wBjdN5R8Yg": {
     "defaultMessage": "Hyperlocalise er software, som jeres eget team selv driver. Iris dubber videoer med talernes egne stemmer og læbesynkronisering, tilpasser underteksternes timing, oversætter tekst på skærmen og billedannoncer og kontrollerer layoutet for hvert marked – alt sammen ud fra jeres ordliste. Jeres korrekturlæsere godkender hvert marked før eksport, enten i et komplet TMS eller oven på det, I allerede bruger."
@@ -49988,9 +50129,6 @@
   "x7Zo60FQJD": {
     "defaultMessage": "Vælg"
   },
-  "x7b44JPtai": {
-    "defaultMessage": "Sprog: {locales}"
-  },
   "x7gQneg1OY": {
     "defaultMessage": "Sådan er tekststrenge placeret i editorens gitter og paneler."
   },
@@ -50449,6 +50587,9 @@
   },
   "xhWzGp+Yis": {
     "defaultMessage": "Dit arbejdsområde indtil videre"
+  },
+  "xhbua3jYsa": {
+    "defaultMessage": "Senest opdateret"
   },
   "xheADVr5a7": {
     "defaultMessage": "fra et tidligere trin"
