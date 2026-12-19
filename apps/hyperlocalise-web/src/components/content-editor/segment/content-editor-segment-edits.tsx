@@ -20,7 +20,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -28,16 +27,6 @@ import { formatInternalMarkupForDisplay } from "@/components/content-editor/mess
 import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,11 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  catSegmentEditDiscards,
-  type CatSegmentEditDiscards,
-  type CatSegmentEditResponse,
-} from "@/lib/go-svc/go-svc-cat-segment-edit.types";
+import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorSegmentEditsMessages as messages } from "./content-editor-segment-edits.messages";
@@ -85,11 +70,6 @@ export function useContentEditorSegmentEditing() {
 }
 
 type EditedCallback = ((segmentId: string) => void) | undefined;
-type PendingDiscard = {
-  input: ContentEditorSegmentEditInput;
-  discards: CatSegmentEditDiscards;
-  onEdited: EditedCallback;
-};
 type SplitTarget = { segment: SegmentEditTarget; onEdited: EditedCallback };
 
 /** Selects the first new segment from inside the workspace, where its selection lives. */
@@ -102,8 +82,7 @@ export function useContentEditorSegmentEditSelection() {
 }
 
 /**
- * Offers split and join for the open file's segments, with the dialogs they need: where to
- * split, and whether to discard the work on the segments an edit replaces.
+ * Offers split and join for the open file's segments, with the dialog for choosing where to split.
  */
 export function ContentEditorSegmentEditsProvider({
   enabled,
@@ -123,7 +102,6 @@ export function ContentEditorSegmentEditsProvider({
 }) {
   const intl = useIntl();
   const [splitTarget, setSplitTarget] = useState<SplitTarget | null>(null);
-  const [pendingDiscard, setPendingDiscard] = useState<PendingDiscard | null>(null);
   const running = useRef(false);
 
   const run = useCallback(
@@ -135,7 +113,6 @@ export function ContentEditorSegmentEditsProvider({
       try {
         const response = await onEdit(input);
         setSplitTarget(null);
-        setPendingDiscard(null);
         toast.success(
           intl.formatMessage(input.kind === "split" ? messages.splitDone : messages.joinDone),
         );
@@ -144,12 +121,6 @@ export function ContentEditorSegmentEditsProvider({
           onEdited?.(first);
         }
       } catch (error) {
-        const discards =
-          error instanceof Error ? catSegmentEditDiscards(error.cause ?? error) : null;
-        if (discards && !input.confirmDiscard) {
-          setPendingDiscard({ input, discards, onEdited });
-          return;
-        }
         toast.error(error instanceof Error ? error.message : String(error));
       } finally {
         running.current = false;
@@ -181,10 +152,7 @@ export function ContentEditorSegmentEditsProvider({
             },
             requestJoinNext: (segment, onEdited) => {
               if (canEdit(segment)) {
-                void run(
-                  { kind: "join", externalStringId: segment.id, confirmDiscard: false },
-                  onEdited,
-                );
+                void run({ kind: "join", externalStringId: segment.id }, onEdited);
               }
             },
           }
@@ -207,23 +175,12 @@ export function ContentEditorSegmentEditsProvider({
                 kind: "split",
                 externalStringId: splitTarget.segment.id,
                 offset,
-                confirmDiscard: false,
               },
               splitTarget.onEdited,
             )
           }
         />
       ) : null}
-      <ContentEditorSegmentDiscardDialog
-        discards={pendingDiscard?.discards ?? null}
-        isPending={isPending}
-        onCancel={() => setPendingDiscard(null)}
-        onConfirm={() => {
-          if (pendingDiscard) {
-            void run({ ...pendingDiscard.input, confirmDiscard: true }, pendingDiscard.onEdited);
-          }
-        }}
-      />
     </ContentEditorSegmentEditingContext.Provider>
   );
 }
@@ -338,76 +295,5 @@ export function ContentEditorSegmentSplitDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function discardDescription(discards: CatSegmentEditDiscards | null) {
-  const translated = (discards?.translatedLocales.length ?? 0) > 0;
-  const commented = (discards?.commentCount ?? 0) > 0;
-  if (translated && commented) {
-    return messages.discardBothDescription;
-  }
-  return commented ? messages.discardCommentsDescription : messages.discardDescription;
-}
-
-/** Asks before a split or join deletes the replaced segments' translations and comments. */
-export function ContentEditorSegmentDiscardDialog({
-  discards,
-  isPending,
-  onCancel,
-  onConfirm,
-}: {
-  discards: CatSegmentEditDiscards | null;
-  isPending: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <AlertDialog
-      open={discards !== null}
-      onOpenChange={(open) => {
-        if (!open && !isPending) {
-          onCancel();
-        }
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.discardTitle} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage
-              {...discardDescription(discards)}
-              values={{
-                localeCount: discards?.translatedLocales.length ?? 0,
-                commentCount: discards?.commentCount ?? 0,
-              }}
-            />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {discards && discards.translatedLocales.length > 0 ? (
-          <p className="text-sm text-muted-foreground">
-            <FormattedMessage
-              {...messages.discardLocales}
-              values={{ locales: discards.translatedLocales.join(", ") }}
-            />
-          </p>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={isPending}>
-            {isPending ? (
-              <Spinner className="size-3.5" />
-            ) : (
-              <WarningIcon data-icon="inline-start" />
-            )}
-            <FormattedMessage {...messages.discardConfirm} />
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

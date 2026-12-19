@@ -10,14 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GoSvcClientError } from "./go-svc-request";
-
 /** A split or join of the content editor's segments (go-svc `editor-cat-segment-edit.go`). */
 export interface CatSegmentEditBody {
   sourcePath: string;
   externalStringId: string;
-  /** Deletes the replaced segments' translations, comments and history. */
-  confirmDiscard: boolean;
+  /** Optional and ignored by go-svc; kept for backwards compatibility. */
+  confirmDiscard?: boolean;
 }
 
 export interface CatSegmentSplitBody extends CatSegmentEditBody {
@@ -34,29 +32,6 @@ export interface CatEditedSegment {
 
 export interface CatSegmentEditResponse {
   segments: CatEditedSegment[];
-  /** The segments the edit replaced, which no longer exist. */
+  /** Segments absorbed and deleted by the edit (empty on split, the next segment on join). */
   removedExternalStringIds: string[];
-}
-
-/** What a split or join would delete, sent back until the caller confirms. */
-export interface CatSegmentEditDiscards {
-  translatedLocales: string[];
-  commentCount: number;
-}
-
-/**
- * What a refused split or join would have deleted, when go-svc refused it only for that
- * (`segment_edit_discards_work`). Null for any other error.
- */
-export function catSegmentEditDiscards(error: unknown): CatSegmentEditDiscards | null {
-  if (!(error instanceof GoSvcClientError) || error.code !== "segment_edit_discards_work") {
-    return null;
-  }
-  const details = error.details as Partial<CatSegmentEditDiscards> | null | undefined;
-  return {
-    translatedLocales: Array.isArray(details?.translatedLocales)
-      ? details.translatedLocales.filter((locale): locale is string => typeof locale === "string")
-      : [],
-    commentCount: typeof details?.commentCount === "number" ? details.commentCount : 0,
-  };
 }

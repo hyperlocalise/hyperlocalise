@@ -62,42 +62,6 @@ export const contentEditorSegmentEditsMessages = defineMessages({
     id: "xNKRIxpZNr",
     description: "Button that closes a split or join dialog without changing anything",
   },
-  discardTitle: {
-    defaultMessage: "Discard existing work?",
-    id: "wBgMrwekrK",
-    description: "Title of the dialog asking before a split or join deletes translations",
-  },
-  discardDescription: {
-    defaultMessage:
-      "The segments this replaces have translations in {localeCount, plural, one {# language} other {# languages}}. They are deleted, with their history, and the new segments start untranslated.",
-    id: "BuLiFVqPmZ",
-    description:
-      "Body of the dialog asking before a split or join deletes the replaced segments' translations",
-  },
-  discardCommentsDescription: {
-    defaultMessage:
-      "The segments this replaces have {commentCount, plural, one {# comment} other {# comments}}. They are deleted, with the segments' history.",
-    id: "KgozDAjrVV",
-    description:
-      "Body of the dialog asking before a split or join deletes the replaced segments' comments",
-  },
-  discardBothDescription: {
-    defaultMessage:
-      "The segments this replaces have translations in {localeCount, plural, one {# language} other {# languages}}, and comments. They are deleted, with their history, and the new segments start untranslated.",
-    id: "FrsWFDcgdH",
-    description:
-      "Body of the dialog asking before a split or join deletes the replaced segments' translations and comments",
-  },
-  discardLocales: {
-    defaultMessage: "Languages: {locales}",
-    id: "x7b44JPtai",
-    description: "List of the languages whose translations a split or join deletes",
-  },
-  discardConfirm: {
-    defaultMessage: "Discard and continue",
-    id: "7OeiORHsPt",
-    description: "Button that deletes the existing work and splits or joins the segments",
-  },
   splitDone: {
     defaultMessage: "Segment split",
     id: "VZwDTB9/+l",

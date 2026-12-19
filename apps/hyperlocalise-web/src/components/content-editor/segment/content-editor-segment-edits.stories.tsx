@@ -13,10 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import {
-  ContentEditorSegmentDiscardDialog,
-  ContentEditorSegmentSplitDialog,
-} from "./content-editor-segment-edits";
+import { ContentEditorSegmentSplitDialog } from "./content-editor-segment-edits";
 
 const RS = String.fromCharCode(0x1e);
 const US = String.fromCharCode(0x1f);
@@ -53,15 +50,4 @@ export const SplitAJoinedSegment: Story = {
   args: {
     sourceText: `Spring collection${joinPoint(1)}Arrives in stores on Monday.${joinPoint(2)}Order online for free delivery.`,
   },
-};
-
-export const DiscardWork: StoryObj<typeof ContentEditorSegmentDiscardDialog> = {
-  render: () => (
-    <ContentEditorSegmentDiscardDialog
-      discards={{ translatedLocales: ["fr-FR", "de-DE", "ja-JP"], commentCount: 2 }}
-      isPending={false}
-      onCancel={fn()}
-      onConfirm={fn()}
-    />
-  ),
 };

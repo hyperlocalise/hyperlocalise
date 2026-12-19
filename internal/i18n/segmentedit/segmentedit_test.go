@@ -96,3 +96,17 @@ func TestSplitJoinedSourceKeepsEdgeSpace(t *testing.T) {
 		t.Fatalf("JoinMarkerSpans = %v", spans)
 	}
 }
+
+func TestShiftJoinMarkers(t *testing.T) {
+	in := "a" + JoinMarker(1) + "b" + JoinMarker(2) + "c"
+	want := "a" + JoinMarker(3) + "b" + JoinMarker(4) + "c"
+	if got := ShiftJoinMarkers(in, 2); got != want {
+		t.Fatalf("ShiftJoinMarkers(%q, 2) = %q; want %q", in, got, want)
+	}
+	if got := ShiftJoinMarkers(in, 0); got != in {
+		t.Fatalf("ShiftJoinMarkers(%q, 0) = %q; want unchanged", in, got)
+	}
+	if got := ShiftJoinMarkers("plain text", 3); got != "plain text" {
+		t.Fatalf("ShiftJoinMarkers plain = %q", got)
+	}
+}

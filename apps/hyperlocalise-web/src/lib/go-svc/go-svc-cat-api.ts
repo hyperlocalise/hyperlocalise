@@ -850,9 +850,8 @@ export class GoSvcCatApi {
   }
 
   /**
-   * Splits a segment in two at a cursor offset of its source text, for every language. Refused
-   * with `segment_edit_discards_work` (see `catSegmentEditDiscards`) until `confirmDiscard` when
-   * it would delete translations or comments.
+   * Splits a segment in two at a cursor offset of its source text, for every language, preserving
+   * the leading segment's ID, translations, comments, and revision history.
    */
   splitSegment(
     organizationSlug: string,
@@ -867,7 +866,10 @@ export class GoSvcCatApi {
     );
   }
 
-  /** Joins a segment with the file's next one, for every language; refused as `splitSegment`. */
+  /**
+   * Joins a segment with the file's next one, for every language, preserving the leading segment's
+   * ID and merging translations, comments, and revision history.
+   */
   joinSegmentWithNext(
     organizationSlug: string,
     projectId: string,

@@ -186,11 +186,11 @@ describe("splitting and joining segments", () => {
   );
 
   it(
-    "keeps the join point in a translation, and asks before another join deletes it",
+    "keeps the join point in a translation, and preserves it when joined again",
     async () => {
       const { page, projectId } = await openUploadedDocument(".md", markdownDocument(PARAGRAPHS));
       await joinWithNext(page, editorRow(page, FOX));
-      const joined = await waitForSegments(projectId, [segmentJoinText([FOX, DOG]), SENTENCES]);
+      await waitForSegments(projectId, [segmentJoinText([FOX, DOG]), SENTENCES]);
 
       // The translation has a line for each paragraph, and Enter goes to the next one.
       const row = joinedRow(page);
@@ -216,31 +216,16 @@ describe("splitting and joining segments", () => {
         expect(Object.values(await readTranslations(projectId))).toEqual(saved);
       }, SAVED);
 
-      const discard = page.getByRole("alertdialog", {
-        name: uiText(contentEditorSegmentEditsMessages.discardTitle),
-      });
       await joinWithNext(page, row);
-      await discard
-        .getByText(
-          uiText(contentEditorSegmentEditsMessages.discardLocales, { locales: TARGET_LOCALE }),
-        )
-        .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-      await discard
-        .getByRole("button", {
-          name: uiText(contentEditorSegmentEditsMessages.cancel),
-          exact: true,
-        })
-        .click();
-      await discard.waitFor({ state: "hidden" });
-      expect(await readSegments(projectId)).toEqual(joined);
-      expect(Object.values(await readTranslations(projectId))).toEqual(saved);
-
-      await joinWithNext(page, row);
-      await discard
-        .getByRole("button", { name: uiText(contentEditorSegmentEditsMessages.discardConfirm) })
-        .click();
       await waitForSegments(projectId, [segmentJoinText(PARAGRAPHS)]);
-      expect(await readTranslations(projectId)).toEqual({});
+      await vi.waitFor(async () => {
+        expect(Object.values(await readTranslations(projectId))).toEqual([
+          {
+            text: segmentJoinText(["Le vif renard brun", "saute par-dessus le chien.", ""]),
+            status: "draft",
+          },
+        ]);
+      }, SAVED);
     },
     TEST_TIMEOUT_MS,
   );

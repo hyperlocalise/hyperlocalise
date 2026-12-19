@@ -9,21 +9,24 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf16"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
-// Splitting and joining segments (HL-991, docs/adr/2026-12-17-split-join-segments-design.md).
+// Splitting and joining segments (HL-991, docs/adr/2026-12-17-split-join-segments-design.md,
+// docs/adr/2026-12-19-segment-split-join-preserve-history-design.md).
 //
-// Both change the file's source segments for every locale. The segments they replace are
-// deleted with their translations, comments and revisions, so a request that would discard
-// any of that is answered with what it would discard until the caller confirms. The edit is
-// saved on the source file (`segment_edits`), and ingest applies it again on the next upload
-// of the same paragraphs (`applySegmentEdits` in the web app).
+// Both change the file's source segments for every locale. The leading segment (`current`) is
+// updated in place so its ID, translations, comments, and revision history survive; on join,
+// the next segment's translations, comments, and revisions are merged into `current` before it
+// is deleted. The edit is saved on the source file (`segment_edits`), and ingest applies it
+// again on the next upload of the same paragraphs (`applySegmentEdits` in the web app).
 
 // editorCatSegmentEditMaxPieces matches SEGMENT_EDIT_MAX_PIECES in the web app.
 const editorCatSegmentEditMaxPieces = 50
@@ -78,13 +81,25 @@ func scanSegmentEditRow(row pgx.Row) (segmentEditRow, error) {
 
 // segmentEditPlan is what one split or join does to a file's keys.
 type segmentEditPlan struct {
-	// removed are deleted, with what hangs off them.
-	removed []segmentEditRow
+	// kept is the leading segment (current), updated in place to become added[0].
+	kept segmentEditRow
+	// absorbed is the second segment on a join (next), whose translations, comments, and
+	// revisions are merged into kept before it is deleted. Nil on split.
+	absorbed *segmentEditRow
 	// renamed keep their id and translations under a new key, such as the sentences after a
 	// split one, whose span index moves up. Applied in order.
 	renamed []segmentEditRename
-	// added take the place of removed, in reading order.
+	// added are the resulting segments in reading order. added[0] updates kept in place;
+	// added[1:] (on split) are inserted as new rows.
 	added []segmentEditNewKey
+	// splitJoinMarker is > 0 when un-joining a joined segment at a ¶ marker: the 1-based
+	// paragraph boundary out of splitJoinCount total paragraphs.
+	splitJoinMarker int
+	splitJoinCount  int
+	// joinParagraphLeftCount is > 0 when joining whole paragraphs: how many paragraphs were in
+	// kept before the join, so the boundary marker is JoinMarker(leftCount) and absorbed's
+	// markers shift by leftCount.
+	joinParagraphLeftCount int
 	// edits turns the file's saved edits into the new ones.
 	edits func([]savedSegmentEdit) []savedSegmentEdit
 }
@@ -108,7 +123,8 @@ type segmentEditRequest struct {
 	// Offset is where a split goes, in UTF-16 code units of the segment's source text, as a
 	// browser cursor counts them.
 	Offset *int `json:"offset,omitempty"`
-	// ConfirmDiscard deletes the replaced segments' translations, comments and revisions.
+	// ConfirmDiscard is accepted for backwards compatibility and ignored because split and join
+	// now preserve IDs, translations, comments, and revision history.
 	ConfirmDiscard bool `json:"confirmDiscard"`
 }
 
@@ -203,36 +219,29 @@ func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, pro
 	if err != nil {
 		return nil, 0, err
 	}
-	for _, row := range plan.removed {
+	affected := []segmentEditRow{plan.kept}
+	if plan.absorbed != nil {
+		affected = append(affected, *plan.absorbed)
+	}
+	for _, row := range affected {
 		if row.sourceEdited {
 			return nil, 0, editorCatFailure(409, "segment_source_edited", "A segment whose source text was edited here can't be split or joined")
 		}
 	}
-	removedIDs := make([]string, len(plan.removed))
-	for index, row := range plan.removed {
-		removedIDs[index] = row.id
+	affectedIDs := make([]string, len(affected))
+	for index, row := range affected {
+		affectedIDs[index] = row.id
 	}
 	var locked bool
 	if err := tx.QueryRow(ctx, `
         select exists (
             select 1 from project_cat_segment_locks
             where organization_id=$1 and project_id=$2 and external_string_id = any($3::text[])
-        )`, actor.organizationID, project.ID, removedIDs).Scan(&locked); err != nil {
+        )`, actor.organizationID, project.ID, affectedIDs).Scan(&locked); err != nil {
 		return nil, 0, err
 	}
 	if locked {
 		return nil, 0, editorCatFailure(409, "segment_locked", "A segment locked in any language can't be split or joined; unlock it first")
-	}
-	discards, err := segmentEditDiscards(ctx, tx, removedIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if discards.any() && !body.ConfirmDiscard {
-		return map[string]any{
-			"error":   "segment_edit_discards_work",
-			"message": "Splitting or joining these segments deletes their translations, comments and history",
-			"details": discards,
-		}, http.StatusConflict, nil
 	}
 
 	segments, err := applySegmentEditPlan(ctx, tx, actor, project, file, plan)
@@ -246,33 +255,14 @@ func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, pro
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
+	removedIDs := []string{}
+	if plan.absorbed != nil {
+		removedIDs = []string{plan.absorbed.id}
+	}
 	return map[string]any{
 		"segments":                 segments,
 		"removedExternalStringIds": removedIDs,
 	}, http.StatusOK, nil
-}
-
-type segmentEditDiscardSummary struct {
-	TranslatedLocales []string `json:"translatedLocales"`
-	CommentCount      int      `json:"commentCount"`
-}
-
-func (s segmentEditDiscardSummary) any() bool {
-	return len(s.TranslatedLocales) > 0 || s.CommentCount > 0
-}
-
-func segmentEditDiscards(ctx context.Context, tx pgx.Tx, keyIDs []string) (segmentEditDiscardSummary, error) {
-	summary := segmentEditDiscardSummary{TranslatedLocales: []string{}}
-	err := tx.QueryRow(ctx, `
-        select
-            coalesce((
-                select array_agg(distinct t.target_locale order by t.target_locale)
-                from project_translations t
-                where t.translation_key_id = any($1::uuid[]) and t.text <> ''
-            ), '{}'),
-            (select count(*)::int from project_translation_comments c where c.translation_key_id = any($1::uuid[]))`,
-		keyIDs).Scan(&summary.TranslatedLocales, &summary.CommentCount)
-	return summary, err
 }
 
 // paragraphSpans reads the sentences a paragraph is split into, in order. ok is false when
@@ -401,8 +391,10 @@ func planSegmentSplit(ctx context.Context, tx pgx.Tx, file segmentEditFile, curr
 		left := [2][]string{keys[:marker], texts[:marker]}
 		right := [2][]string{keys[marker:], texts[marker:]}
 		return segmentEditPlan{
-			removed: []segmentEditRow{current},
-			added:   []segmentEditNewKey{joinedSegment(left[0], left[1]), joinedSegment(right[0], right[1])},
+			kept:            current,
+			added:           []segmentEditNewKey{joinedSegment(left[0], left[1]), joinedSegment(right[0], right[1])},
+			splitJoinMarker: marker,
+			splitJoinCount:  len(keys),
 			edits: func(edits []savedSegmentEdit) []savedSegmentEdit {
 				return withJoins(edits, keys, left, right)
 			},
@@ -418,7 +410,7 @@ func planSegmentSplit(ctx context.Context, tx pgx.Tx, file segmentEditFile, curr
 	if !isSpan {
 		parts := []string{head, tail}
 		return segmentEditPlan{
-			removed: []segmentEditRow{current},
+			kept: current,
 			added: []segmentEditNewKey{
 				{key: srx.SpanKey(current.key, 0), text: head},
 				{key: srx.SpanKey(current.key, 1), text: tail},
@@ -447,7 +439,7 @@ func planSegmentSplit(ctx context.Context, tx pgx.Tx, file segmentEditFile, curr
 		renamed = append(renamed, segmentEditRename{id: spans[after].id, from: spans[after].key, to: srx.SpanKey(fileKey, after+1)})
 	}
 	return segmentEditPlan{
-		removed: []segmentEditRow{current},
+		kept:    current,
 		renamed: renamed,
 		added: []segmentEditNewKey{
 			{key: srx.SpanKey(fileKey, index), text: head},
@@ -505,10 +497,12 @@ func planSegmentJoin(ctx context.Context, tx pgx.Tx, file segmentEditFile, curre
 		for after := nextIndex + 1; after < len(spans); after++ {
 			renamed = append(renamed, segmentEditRename{id: spans[after].id, from: spans[after].key, to: srx.SpanKey(currentKey, after-1)})
 		}
+		nextRow := next
 		return segmentEditPlan{
-			removed: []segmentEditRow{current, next},
-			renamed: renamed,
-			added:   added,
+			kept:     current,
+			absorbed: &nextRow,
+			renamed:  renamed,
+			added:    added,
 			edits: func(edits []savedSegmentEdit) []savedSegmentEdit {
 				return withSplit(edits, currentKey, parts)
 			},
@@ -529,9 +523,12 @@ func planSegmentJoin(ctx context.Context, tx pgx.Tx, file segmentEditFile, curre
 		if len(keys) > editorCatSegmentEditMaxPieces {
 			return segmentEditPlan{}, editorCatFailure(409, "segment_edit_too_many", "This segment joins as many paragraphs as it can")
 		}
+		nextRow := next
 		return segmentEditPlan{
-			removed: []segmentEditRow{current, next},
-			added:   []segmentEditNewKey{joinedSegment(keys, texts)},
+			kept:                   current,
+			absorbed:               &nextRow,
+			added:                  []segmentEditNewKey{joinedSegment(keys, texts)},
+			joinParagraphLeftCount: len(currentKeys),
 			edits: func(edits []savedSegmentEdit) []savedSegmentEdit {
 				return withJoins(edits, keys, [2][]string{keys, texts})
 			},
@@ -542,13 +539,32 @@ func planSegmentJoin(ctx context.Context, tx pgx.Tx, file segmentEditFile, curre
 	}
 }
 
-// applySegmentEditPlan deletes, renames and adds the plan's keys in reading order, and saves
-// the file's edits. It returns the added segments.
+// segmentEditInlineTagsJSON filters tagPool down to placeholders actually present in text.
+func segmentEditInlineTagsJSON(text string, tagPool map[string]string) ([]byte, error) {
+	tags := map[string]string{}
+	for name, tag := range tagPool {
+		if strings.Contains(text, "\x1e"+name+"\x1f") {
+			tags[name] = tag
+		}
+	}
+	if len(tags) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(tags)
+}
+
+// applySegmentEditPlan updates the leading segment in place, merges or preserves translations,
+// comments, and revisions, applies key renames and position shifts, and saves the file's edits.
+// It returns the resulting segments in reading order.
 func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, file segmentEditFile, plan segmentEditPlan) ([]map[string]any, error) {
-	first := plan.removed[0]
+	first := plan.kept
+	affected := []segmentEditRow{plan.kept}
+	if plan.absorbed != nil {
+		affected = append(affected, *plan.absorbed)
+	}
 	var firstPosition, lastPosition *int32
 	tagPool := map[string]string{}
-	for _, row := range plan.removed {
+	for _, row := range affected {
 		if row.position != nil {
 			if firstPosition == nil || *row.position < *firstPosition {
 				firstPosition = row.position
@@ -568,13 +584,6 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		tagPool[name] = tag
 	}
 
-	ids := make([]string, len(plan.removed))
-	for index, row := range plan.removed {
-		ids[index] = row.id
-	}
-	if _, err := tx.Exec(ctx, `delete from project_translation_keys where id = any($1::uuid[])`, ids); err != nil {
-		return nil, err
-	}
 	// An upload hides the keys it no longer has instead of deleting them, and they keep their
 	// key, so a split or join can need the key of one: such as the #srx.n of an old split, or
 	// a paragraph whose sentences an upload brought back together. Their strings are gone
@@ -592,12 +601,51 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		file.id, targets); err != nil {
 		return nil, err
 	}
-	for _, rename := range plan.renamed {
-		if _, err := tx.Exec(ctx, `update project_translation_keys set key=$2, updated_at=now() where id=$1 and key=$3`,
-			rename.id, rename.to, rename.from); err != nil {
+
+	if plan.absorbed != nil {
+		// Join: merge absorbed's translations, revisions, and comments into kept, then delete
+		// absorbed to free its key before updating kept and shifting spans/positions down.
+		if err := mergeJoinedSegmentData(ctx, tx, actor, plan); err != nil {
 			return nil, err
 		}
+		if _, err := tx.Exec(ctx, `delete from project_translation_keys where id=$1`, plan.absorbed.id); err != nil {
+			return nil, err
+		}
+	} else {
+		// Split: shift later SRX spans up first so no two keys collide.
+		for _, rename := range plan.renamed {
+			if _, err := tx.Exec(ctx, `update project_translation_keys set key=$2, updated_at=now() where id=$1 and key=$3`,
+				rename.id, rename.to, rename.from); err != nil {
+				return nil, err
+			}
+		}
 	}
+
+	// Update kept in place to become plan.added[0], preserving its UUID and attached data.
+	keptAdded := plan.added[0]
+	keptTagsJSON, err := segmentEditInlineTagsJSON(keptAdded.text, tagPool)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+        update project_translation_keys
+        set key=$2, source_text=$3, normalized_source_text=$4, position=$5, inline_tags=$6::jsonb, updated_at=now()
+        where id=$1`,
+		plan.kept.id, keptAdded.key, keptAdded.text, foldProjectKeySourceText(keptAdded.text), firstPosition, keptTagsJSON,
+	); err != nil {
+		return nil, err
+	}
+
+	if plan.absorbed != nil {
+		// Join: shift later SRX spans down after kept took its new key.
+		for _, rename := range plan.renamed {
+			if _, err := tx.Exec(ctx, `update project_translation_keys set key=$2, updated_at=now() where id=$1 and key=$3`,
+				rename.id, rename.to, rename.from); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	if firstPosition != nil {
 		// Later keys move by how many segments the edit added or took away.
 		delta := len(plan.added) - int(*lastPosition-*firstPosition+1)
@@ -612,24 +660,23 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 	}
 
 	segments := make([]map[string]any, 0, len(plan.added))
-	for index, added := range plan.added {
+	segments = append(segments, map[string]any{
+		"externalStringId": plan.kept.id,
+		"key":              keptAdded.key,
+		"sourceText":       keptAdded.text,
+	})
+
+	var secondKeyID string
+	for index := 1; index < len(plan.added); index++ {
+		added := plan.added[index]
 		var position *int32
 		if firstPosition != nil {
 			value := *firstPosition + int32(index)
 			position = &value
 		}
-		tags := map[string]string{}
-		for name, tag := range tagPool {
-			if strings.Contains(added.text, "\x1e"+name+"\x1f") {
-				tags[name] = tag
-			}
-		}
-		var tagsJSON []byte
-		if len(tags) > 0 {
-			var err error
-			if tagsJSON, err = json.Marshal(tags); err != nil {
-				return nil, err
-			}
+		tagsJSON, err := segmentEditInlineTagsJSON(added.text, tagPool)
+		if err != nil {
+			return nil, err
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `
@@ -645,11 +692,20 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		).Scan(&id); err != nil {
 			return nil, err
 		}
+		if index == 1 {
+			secondKeyID = id
+		}
 		segments = append(segments, map[string]any{
 			"externalStringId": id,
 			"key":              added.key,
 			"sourceText":       added.text,
 		})
+	}
+
+	if plan.absorbed == nil && secondKeyID != "" {
+		if err := preserveSplitSegmentData(ctx, tx, actor, project, plan, secondKeyID); err != nil {
+			return nil, err
+		}
 	}
 
 	edits, err := json.Marshal(plan.edits(file.edits))
@@ -660,6 +716,354 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		return nil, err
 	}
 	return segments, nil
+}
+
+type segmentEditTranslationRow struct {
+	id               string
+	targetLocale     string
+	text             string
+	status           string
+	provenance       string
+	origin           string
+	sourceJobID      *string
+	reviewedByUserID *string
+	reviewedAt       *time.Time
+	sourceOutdated   bool
+	updatedAt        time.Time
+}
+
+func loadSegmentEditTranslations(ctx context.Context, tx pgx.Tx, keyID string) (map[string]segmentEditTranslationRow, error) {
+	rows, err := tx.Query(ctx, `
+        select id, target_locale, text, status::text, provenance::text, origin::text,
+            source_job_id, reviewed_by_user_id, reviewed_at, source_outdated, updated_at
+        from project_translations
+        where translation_key_id=$1
+        order by target_locale
+        for update`, keyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]segmentEditTranslationRow{}
+	for rows.Next() {
+		var r segmentEditTranslationRow
+		if err := rows.Scan(&r.id, &r.targetLocale, &r.text, &r.status, &r.provenance, &r.origin,
+			&r.sourceJobID, &r.reviewedByUserID, &r.reviewedAt, &r.sourceOutdated, &r.updatedAt); err != nil {
+			return nil, err
+		}
+		out[r.targetLocale] = r
+	}
+	return out, rows.Err()
+}
+
+func ensureSegmentEditBaselineRevision(ctx context.Context, tx pgx.Tx, tr segmentEditTranslationRow) error {
+	if tr.text == "" {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+        insert into project_translation_revisions (
+            organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
+            provenance, origin, source_job_id, actor_kind, created_at
+        )
+        select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, $2::text,
+            $3::text::project_translation_status, $4::text::project_translation_provenance,
+            $5::text::project_translation_origin, $6::text,
+            case $4::text when 'agent' then 'agent' when 'manual' then 'user' else 'system' end,
+            $7::timestamptz
+        from project_translations t
+        where t.id=$1
+            and not exists (select 1 from project_translation_revisions r where r.translation_id=$1)`,
+		tr.id, tr.text, tr.status, tr.provenance, tr.origin, tr.sourceJobID, tr.updatedAt,
+	)
+	return err
+}
+
+func appendSegmentEditRevision(ctx context.Context, tx pgx.Tx, translationID, actorUserID, operationID string) error {
+	_, err := tx.Exec(ctx, `
+        insert into project_translation_revisions (
+            organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
+            provenance, origin, source_job_id, actor_kind, actor_user_id, operation_id, created_at
+        )
+        select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text, t.status,
+            t.provenance, t.origin, t.source_job_id, 'user', nullif($2::text, '')::uuid, $3::text, clock_timestamp()
+        from project_translations t
+        where t.id=$1`,
+		translationID, actorUserID, operationID,
+	)
+	return err
+}
+
+func segmentEditStatusRank(status string) int {
+	switch status {
+	case "draft":
+		return 0
+	case "rejected":
+		return 1
+	case "needs_review":
+		return 2
+	case "approved":
+		return 3
+	default:
+		return 0
+	}
+}
+
+func mergeSegmentEditStatus(left, right string) string {
+	if segmentEditStatusRank(left) <= segmentEditStatusRank(right) {
+		return left
+	}
+	return right
+}
+
+// mergeJoinedSegmentData merges absorbed's translations, revisions, comments, and issue-sheet
+// links onto kept before absorbed is deleted.
+func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor, plan segmentEditPlan) error {
+	keptID := plan.kept.id
+	absorbedID := plan.absorbed.id
+
+	leftByLocale, err := loadSegmentEditTranslations(ctx, tx, keptID)
+	if err != nil {
+		return err
+	}
+	rightByLocale, err := loadSegmentEditTranslations(ctx, tx, absorbedID)
+	if err != nil {
+		return err
+	}
+
+	localeSet := map[string]struct{}{}
+	for loc := range leftByLocale {
+		localeSet[loc] = struct{}{}
+	}
+	for loc := range rightByLocale {
+		localeSet[loc] = struct{}{}
+	}
+	locales := make([]string, 0, len(localeSet))
+	for loc := range localeSet {
+		locales = append(locales, loc)
+	}
+	slices.Sort(locales)
+
+	operationID := "segment-join:" + uuid.NewString()
+	for _, loc := range locales {
+		left, hasLeft := leftByLocale[loc]
+		right, hasRight := rightByLocale[loc]
+		leftNonEmpty := hasLeft && left.text != ""
+		rightNonEmpty := hasRight && right.text != ""
+
+		if !leftNonEmpty && !rightNonEmpty {
+			if hasLeft && hasRight {
+				if _, err := tx.Exec(ctx, `
+                    update project_translation_revisions
+                    set translation_id=$1, translation_key_id=$2
+                    where translation_id=$3`, left.id, keptID, right.id); err != nil {
+					return err
+				}
+			} else if hasRight {
+				if _, err := tx.Exec(ctx, `update project_translations set translation_key_id=$2, updated_at=now() where id=$1`, right.id, keptID); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(ctx, `update project_translation_revisions set translation_key_id=$2 where translation_id=$1`, right.id, keptID); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+
+		if hasLeft {
+			if err := ensureSegmentEditBaselineRevision(ctx, tx, left); err != nil {
+				return err
+			}
+		}
+		if hasRight {
+			if err := ensureSegmentEditBaselineRevision(ctx, tx, right); err != nil {
+				return err
+			}
+		}
+
+		var mergedText string
+		if plan.joinParagraphLeftCount > 0 {
+			marker := segmentedit.JoinMarker(plan.joinParagraphLeftCount)
+			shiftedRight := segmentedit.ShiftJoinMarkers(right.text, plan.joinParagraphLeftCount)
+			mergedText = left.text + marker + shiftedRight
+		} else {
+			mergedText = left.text + right.text
+		}
+
+		var mergedStatus string
+		var reviewedBy *string
+		var reviewedAt *time.Time
+		var markOutdated bool
+		if leftNonEmpty && rightNonEmpty {
+			mergedStatus = mergeSegmentEditStatus(left.status, right.status)
+			if mergedStatus == "approved" {
+				reviewedBy = left.reviewedByUserID
+				reviewedAt = left.reviewedAt
+				if reviewedBy == nil {
+					reviewedBy = right.reviewedByUserID
+					reviewedAt = right.reviewedAt
+				}
+			}
+			markOutdated = left.sourceOutdated || right.sourceOutdated
+		} else {
+			nonEmpty := left
+			if !leftNonEmpty {
+				nonEmpty = right
+			}
+			mergedStatus = nonEmpty.status
+			if mergedStatus == "approved" {
+				mergedStatus = "needs_review"
+			}
+			markOutdated = true
+		}
+
+		var targetTranslationID string
+		if hasLeft {
+			if hasRight {
+				if _, err := tx.Exec(ctx, `
+                    update project_translation_revisions
+                    set translation_id=$1, translation_key_id=$2
+                    where translation_id=$3`, left.id, keptID, right.id); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.Exec(ctx, `
+                update project_translations
+                set text=$2, status=$3::project_translation_status,
+                    reviewed_by_user_id=$4, reviewed_at=$5, source_outdated=$6, updated_at=now()
+                where id=$1`,
+				left.id, mergedText, mergedStatus, reviewedBy, reviewedAt, markOutdated,
+			); err != nil {
+				return err
+			}
+			targetTranslationID = left.id
+		} else {
+			if _, err := tx.Exec(ctx, `
+                update project_translations
+                set translation_key_id=$2, text=$3, status=$4::project_translation_status,
+                    reviewed_by_user_id=$5, reviewed_at=$6, source_outdated=$7, updated_at=now()
+                where id=$1`,
+				right.id, keptID, mergedText, mergedStatus, reviewedBy, reviewedAt, markOutdated,
+			); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `update project_translation_revisions set translation_key_id=$2 where translation_id=$1`, right.id, keptID); err != nil {
+				return err
+			}
+			targetTranslationID = right.id
+		}
+
+		// The project_translations_clear_source_outdated trigger clears source_outdated when
+		// OLD.source_outdated was already true and text changed; re-apply it when needed.
+		if markOutdated {
+			if _, err := tx.Exec(ctx, `update project_translations set source_outdated=true where id=$1 and not source_outdated`, targetTranslationID); err != nil {
+				return err
+			}
+		}
+		if err := appendSegmentEditRevision(ctx, tx, targetTranslationID, actor.userID, operationID); err != nil {
+			return err
+		}
+	}
+
+	if _, err := tx.Exec(ctx, `update project_translation_comments set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `update issue_sheet_issues set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
+		return err
+	}
+	return nil
+}
+
+// preserveSplitSegmentData updates kept's translations after a split. When un-joining at a ¶
+// marker and a translation contains valid markers, it splits the translation cleanly onto both
+// segments; otherwise it keeps the full translation on kept and marks it outdated.
+func preserveSplitSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, plan segmentEditPlan, secondKeyID string) error {
+	translations, err := loadSegmentEditTranslations(ctx, tx, plan.kept.id)
+	if err != nil {
+		return err
+	}
+	if len(translations) == 0 {
+		return nil
+	}
+	locales := make([]string, 0, len(translations))
+	for loc := range translations {
+		locales = append(locales, loc)
+	}
+	slices.Sort(locales)
+
+	operationID := "segment-split:" + uuid.NewString()
+	for _, loc := range locales {
+		tr := translations[loc]
+		if tr.text == "" {
+			continue
+		}
+		if plan.splitJoinMarker > 0 && plan.splitJoinCount >= 2 {
+			if parts, ok := segmentedit.SplitJoinedText(tr.text, plan.splitJoinCount); ok {
+				leftText := segmentedit.JoinText(parts[:plan.splitJoinMarker])
+				rightText := segmentedit.JoinText(parts[plan.splitJoinMarker:])
+				if err := ensureSegmentEditBaselineRevision(ctx, tx, tr); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(ctx, `
+                    update project_translations set text=$2, updated_at=now() where id=$1`,
+					tr.id, leftText,
+				); err != nil {
+					return err
+				}
+				if tr.sourceOutdated {
+					if _, err := tx.Exec(ctx, `update project_translations set source_outdated=true where id=$1 and not source_outdated`, tr.id); err != nil {
+						return err
+					}
+				}
+				if err := appendSegmentEditRevision(ctx, tx, tr.id, actor.userID, operationID); err != nil {
+					return err
+				}
+				if rightText != "" {
+					var secondTrID string
+					if err := tx.QueryRow(ctx, `
+                        insert into project_translations (
+                            organization_id, project_id, translation_key_id, target_locale, text,
+                            status, provenance, origin, source_job_id, reviewed_by_user_id,
+                            reviewed_at, source_outdated
+                        ) values ($1, $2, $3, $4, $5, $6::project_translation_status, $7::project_translation_provenance, $8::project_translation_origin, $9, $10, $11, $12)
+                        returning id`,
+						actor.organizationID, project.ID, secondKeyID, loc, rightText,
+						tr.status, tr.provenance, tr.origin, tr.sourceJobID, tr.reviewedByUserID,
+						tr.reviewedAt, tr.sourceOutdated,
+					).Scan(&secondTrID); err != nil {
+						return err
+					}
+					if err := appendSegmentEditRevision(ctx, tx, secondTrID, actor.userID, operationID); err != nil {
+						return err
+					}
+				}
+				continue
+			}
+		}
+
+		// Regular split (or un-join whose translation lacked valid markers): keep the full
+		// translation on kept, flag it outdated, and downgrade approved translations to review.
+		if err := ensureSegmentEditBaselineRevision(ctx, tx, tr); err != nil {
+			return err
+		}
+		if tr.status == "approved" {
+			if _, err := tx.Exec(ctx, `
+                update project_translations
+                set status='needs_review', reviewed_by_user_id=null, reviewed_at=null,
+                    source_outdated=true, updated_at=now()
+                where id=$1`, tr.id); err != nil {
+				return err
+			}
+			if err := appendSegmentEditRevision(ctx, tx, tr.id, actor.userID, operationID); err != nil {
+				return err
+			}
+		} else if !tr.sourceOutdated {
+			if _, err := tx.Exec(ctx, `
+                update project_translations set source_outdated=true, updated_at=now() where id=$1`, tr.id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // utf16OffsetToByte turns an offset in UTF-16 code units into a byte offset of text. ok is

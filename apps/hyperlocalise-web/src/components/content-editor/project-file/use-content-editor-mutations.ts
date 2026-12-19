@@ -68,8 +68,8 @@ import {
 
 /** A split of one segment at a source offset, or a join of it with the file's next segment. */
 export type ContentEditorSegmentEditInput =
-  | { kind: "split"; externalStringId: string; offset: number; confirmDiscard: boolean }
-  | { kind: "join"; externalStringId: string; confirmDiscard: boolean };
+  | { kind: "split"; externalStringId: string; offset: number }
+  | { kind: "join"; externalStringId: string };
 
 const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
 
@@ -1463,7 +1463,6 @@ export function useContentEditorMutations(input: {
       const body = {
         sourcePath,
         externalStringId: mutationInput.externalStringId,
-        confirmDiscard: mutationInput.confirmDiscard,
       };
       try {
         return mutationInput.kind === "split"
