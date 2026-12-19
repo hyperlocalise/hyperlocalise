@@ -1,0 +1,5 @@
+can you port and use https://github.com/oxc-project/tsrs?
+
+---
+
+Add tsrs check

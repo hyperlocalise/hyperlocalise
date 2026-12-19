@@ -1,0 +1,42 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MA873D7BNEK3KK6F4F26VF0H",
+  "strategy": "manual-commit",
+  "branch": "chore/web-tsrs-typecheck",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/workflows/web.yml",
+    "apps/hyperlocalise-web/package.json",
+    "apps/hyperlocalise-web/pnpm-lock.yaml"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 76911,
+    "cache_read_tokens": 2070796,
+    "output_tokens": 9311,
+    "api_call_count": 20
+  },
+  "redaction": {
+    "replacements": 123,
+    "layers": {
+      "betterleaks": 125,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 6,
+      "entropy": 8,
+      "key_context": 2,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

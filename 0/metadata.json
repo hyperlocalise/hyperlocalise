@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MA873D7BNEK3KK6F4F26VF0H",
+  "session_id": "d7380c4a-e9af-40f1-8442-7960fae2ab87",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-19T22:35:03.247837Z",
+  "branch": "chore/web-tsrs-typecheck",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/workflows/web.yml",
+    "apps/hyperlocalise-web/package.json",
+    "apps/hyperlocalise-web/pnpm-lock.yaml"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "2b96acd29052",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 76911,
+    "cache_read_tokens": 2070796,
+    "output_tokens": 9311,
+    "api_call_count": 20
+  },
+  "session_token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 76911,
+    "cache_read_tokens": 2070796,
+    "output_tokens": 9311,
+    "api_call_count": 20
+  },
+  "redaction": {
+    "replacements": 123,
+    "layers": {
+      "betterleaks": 125,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 6,
+      "entropy": 8,
+      "key_context": 2,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 1
+  }
+}
