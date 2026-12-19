@@ -197,7 +197,12 @@ export function expectedFilterKeys(
         if (excluded) return false;
       }
       if (f.stringType && string.type !== f.stringType) return false;
-      if (f.translationStatus === "untranslated" && state !== "none") return false;
+      if (
+        f.translationStatus === "untranslated" &&
+        (state !== "none" || (string.hidden && f.visibility !== "hidden"))
+      ) {
+        return false;
+      }
       if (f.translationStatus === "translated" && state === "none") return false;
       if (f.translationStatus === "partially_translated" && !partly(string, (s) => s !== "none")) {
         return false;

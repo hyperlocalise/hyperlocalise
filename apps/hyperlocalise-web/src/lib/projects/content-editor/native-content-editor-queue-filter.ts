@@ -348,6 +348,7 @@ export function nativeQueueFilterCondition(input: {
 }) {
   const fragments: SQL[] = [];
   const filter = input.queueFilter;
+  const showsHidden = filter === "hidden" || input.advancedFilter?.visibility === "hidden";
   const translationMatch = translationMatchSql(input);
 
   if (filter && filter !== "all") {
@@ -359,6 +360,9 @@ export function nativeQueueFilterCondition(input: {
           where ${translationMatch}
             and trim(${schema.projectTranslations.text}) != ''
         )`);
+        if (!showsHidden) {
+          fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
+        }
         break;
       case "reviewed":
         fragments.push(sql`exists (
@@ -440,6 +444,9 @@ export function nativeQueueFilterCondition(input: {
         select 1 from ${schema.projectTranslations}
         where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
       )`);
+      if (!showsHidden && filter !== "untranslated") {
+        fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
+      }
     }
     if (advanced.translationStatus === "partially_translated") {
       fragments.push(nativePartialStatusSql(input, false));
@@ -519,7 +526,11 @@ export function nativeQueueFilterCondition(input: {
           and ${schema.translationJobKeys.translationKeyId} = ${schema.projectTranslationKeys.id}
       )`);
       // A key job leaves out its hidden strings, as its progress does, unless they are asked for.
-      if (advanced.visibility !== "hidden" && input.queueFilter !== "hidden") {
+      if (
+        !showsHidden &&
+        filter !== "untranslated" &&
+        advanced.translationStatus !== "untranslated"
+      ) {
         fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
       }
     }

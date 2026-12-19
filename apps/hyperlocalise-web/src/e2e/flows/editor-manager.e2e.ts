@@ -17,6 +17,7 @@ import { describe, it, expect, vi } from "vite-plus/test";
 import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
+  contentEditorQueuePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
@@ -519,6 +520,76 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, name);
       await editorRow(page, "Your cart").waitFor();
       await editorRow(page, "Pay now").waitFor();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "excludes manually hidden strings from the untranslated filter and untranslated-first order",
+    async () => {
+      const rows: SeededString[] = [
+        { key: "hidden_empty", sourceText: "Hidden string" },
+        { key: "done", sourceText: "Approved string", text: "Approuve", status: "approved" },
+        { key: "draft", sourceText: "Draft string", text: "Brouillon", status: "draft" },
+        { key: "todo", sourceText: "Visible untranslated" },
+      ];
+      const { page, project, file } = await manager(rows);
+      await openContentEditor(page, project, file.sourcePath);
+      await editorRow(page, "Hidden string").waitFor();
+
+      await selectRows(page, rows.slice(0, 1));
+      await page.getByRole("menuitem", { name: "Hide selected", exact: true }).click();
+      await expectKey(project.projectId, "hidden_empty", { isHidden: true });
+
+      const untranslatedResponse = page.waitForResponse((response) => {
+        if (response.request().method() !== "GET") return false;
+        const url = new URL(response.url());
+        return (
+          url.pathname.endsWith("/files/detail/cat/queue") &&
+          url.searchParams.get("queueFilter") === "untranslated"
+        );
+      });
+      await filter(page, uiText(contentEditorQueuePanelMessages.filterUntranslated));
+      const untranslatedBody = (await (await untranslatedResponse).json()) as {
+        contentEditorQueue: { segments: { key: string }[] };
+      };
+      expect(untranslatedBody.contentEditorQueue.segments.map((s) => s.key)).toEqual(["todo"]);
+      await editorRow(page, "Visible untranslated").waitFor();
+      await editorRow(page, "Hidden string").waitFor({ state: "detached" });
+
+      const sortedResponse = page.waitForResponse((response) => {
+        if (response.request().method() !== "GET") return false;
+        const url = new URL(response.url());
+        return (
+          url.pathname.endsWith("/files/detail/cat/queue") &&
+          (url.searchParams.get("queueFilter") || "all") === "all" &&
+          url.searchParams.get("queueSort") === "untranslated_first"
+        );
+      });
+      await filter(page, uiText(contentEditorQueuePanelMessages.filterAllUntranslatedFirst));
+      const sortedBody = (await (await sortedResponse).json()) as {
+        contentEditorQueue: { segments: { key: string }[] };
+      };
+      expect(sortedBody.contentEditorQueue.segments.map((s) => s.key)).toEqual([
+        "todo",
+        "draft",
+        "done",
+        "hidden_empty",
+      ]);
+
+      await editorRow(page, "Hidden string").waitFor();
+      const renderedRows = page.locator("[data-segment-row]");
+      await vi.waitFor(async () => expect(await renderedRows.count()).toBe(4), SAVED);
+      const renderedTexts = await renderedRows.allInnerTexts();
+      const orderedSources = [
+        "Visible untranslated",
+        "Draft string",
+        "Approved string",
+        "Hidden string",
+      ];
+      for (const [index, sourceText] of orderedSources.entries()) {
+        expect(renderedTexts[index]).toContain(sourceText);
+      }
     },
     TIMEOUT,
   );

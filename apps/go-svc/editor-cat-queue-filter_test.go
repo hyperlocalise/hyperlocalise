@@ -252,6 +252,41 @@ func TestAppendEditorCatQueueFilterSQL(t *testing.T) {
 	require.Equal(t, []any{"org", "proj", "de"}, anyOriginArgs)
 	require.Contains(t, anyOriginWhere, "trim(t.text) != ''")
 	require.NotContains(t, anyOriginWhere, "t.origin::text=")
+
+	untranslatedWhere, _ := appendEditorCatQueueFilterSQL("", []any{"org", "proj"}, editorCatQueueQuery{
+		targetLocale: "fr-FR",
+		queueFilter:  "untranslated",
+	}, 1, 2)
+	require.Contains(t, untranslatedWhere, "k.is_hidden = false")
+
+	advUntranslatedWhere, _ := appendEditorCatQueueFilterSQL("", []any{"org", "proj"}, editorCatQueueQuery{
+		targetLocale:   "fr-FR",
+		advancedFilter: &editorCatAdvancedFilter{TranslationStatus: "untranslated"},
+	}, 1, 2)
+	require.Contains(t, advUntranslatedWhere, "k.is_hidden = false")
+
+	hiddenPresetUntranslated, _ := appendEditorCatQueueFilterSQL("", []any{"org", "proj"}, editorCatQueueQuery{
+		targetLocale:   "fr-FR",
+		queueFilter:    "hidden",
+		advancedFilter: &editorCatAdvancedFilter{TranslationStatus: "untranslated"},
+	}, 1, 2)
+	require.Contains(t, hiddenPresetUntranslated, "k.is_hidden = true")
+	require.NotContains(t, hiddenPresetUntranslated, "k.is_hidden = false")
+
+	hiddenAdvUntranslated, _ := appendEditorCatQueueFilterSQL("", []any{"org", "proj"}, editorCatQueueQuery{
+		targetLocale:   "fr-FR",
+		advancedFilter: &editorCatAdvancedFilter{TranslationStatus: "untranslated", Visibility: "hidden"},
+	}, 1, 2)
+	require.Contains(t, hiddenAdvUntranslated, "k.is_hidden = true")
+	require.NotContains(t, hiddenAdvUntranslated, "k.is_hidden = false")
+
+	untranslatedPresetHiddenAdv, _ := appendEditorCatQueueFilterSQL("", []any{"org", "proj"}, editorCatQueueQuery{
+		targetLocale:   "fr-FR",
+		queueFilter:    "untranslated",
+		advancedFilter: &editorCatAdvancedFilter{Visibility: "hidden"},
+	}, 1, 2)
+	require.Contains(t, untranslatedPresetHiddenAdv, "k.is_hidden = true")
+	require.NotContains(t, untranslatedPresetHiddenAdv, "k.is_hidden = false")
 }
 
 func TestEditorCatDateBoundSQL(t *testing.T) {
@@ -498,7 +533,7 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 	checkOrder("file_order", true, []string{"f.source_path, k.position, k.key, k.id"}, false)
 	checkOrder("file_order_desc", false, []string{"k.position desc nulls first, k.key desc, k.id desc"}, false)
 	checkOrder("file_order_desc", true, []string{"f.source_path desc, k.position desc nulls first, k.key desc, k.id desc"}, false)
-	checkOrder("untranslated_first", false, []string{"when not exists", "t.target_locale=$3", "k.position, k.key, k.id"}, true)
+	checkOrder("untranslated_first", false, []string{"when k.is_hidden then 3", "when not exists", "t.target_locale=$3", "k.position, k.key, k.id"}, true)
 	checkOrder("key_asc", false, []string{"lower(k.key) asc, k.key asc, k.id asc"}, false)
 	checkOrder("key_desc", false, []string{"lower(k.key) desc, k.key desc, k.id desc"}, false)
 	checkOrder("source_length_asc", false, []string{"char_length(k.source_text) asc, k.position, k.key, k.id"}, false)
