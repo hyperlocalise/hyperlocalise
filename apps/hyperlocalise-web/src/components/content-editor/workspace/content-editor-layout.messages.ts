@@ -31,16 +31,6 @@ export const contentEditorLayoutMessages = defineMessages({
     id: "EWdf5Yi0rF",
     description: "One-line description of the Sidebars content editor layout",
   },
-  presetFocus: {
-    defaultMessage: "Focus",
-    id: "lVc+XjDlSV",
-    description: "Name of the content editor layout that shows one string at a time",
-  },
-  presetFocusHint: {
-    defaultMessage: "One string at a time",
-    id: "Shp/zmBYww",
-    description: "One-line description of the Focus content editor layout",
-  },
   presetGridContext: {
     defaultMessage: "Grid + context",
     id: "m2WcecKhSy",

@@ -192,4 +192,40 @@ describe("ViewToolbar", () => {
     fireEvent.click(keyProp);
     expect(keyProp).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("renames a saved view in place and respects per-view flags", () => {
+    const onRename = vi.fn();
+    const onDelete = vi.fn();
+    renderWithIntl(
+      <ViewToolbarViews
+        views={[
+          { id: "all", label: "All", kind: "system" },
+          { id: "mine", label: "Mine", kind: "saved" },
+          { id: "shared", label: "Shared", kind: "saved", canRename: false, canDelete: false },
+        ]}
+        selectedViewId="all"
+        onSelectView={() => {}}
+        onRenameSavedView={onRename}
+        onDeleteSavedView={onDelete}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Delete Mine" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete Shared" })).toBeNull();
+
+    fireEvent.doubleClick(screen.getByRole("button", { name: "Shared" }));
+    expect(screen.queryByRole("textbox", { name: "Rename Shared" })).toBeNull();
+
+    fireEvent.doubleClick(screen.getByRole("button", { name: "Mine" }));
+    const input = screen.getByRole("textbox", { name: "Rename Mine" });
+    fireEvent.change(input, { target: { value: "  QA pass  " } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onRename).toHaveBeenCalledExactlyOnceWith("mine", "QA pass");
+    expect(screen.queryByRole("textbox", { name: "Rename Mine" })).toBeNull();
+
+    fireEvent.doubleClick(screen.getByRole("button", { name: "Mine" }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Rename Mine" }), { key: "Escape" });
+    expect(onRename).toHaveBeenCalledTimes(1);
+  });
 });

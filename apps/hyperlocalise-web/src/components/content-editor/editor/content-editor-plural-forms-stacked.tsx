@@ -32,7 +32,7 @@ import {
 import type { ContentEditorPluralFormsState } from "./content-editor-plural-forms-state";
 
 /**
- * Stacked plural editor for the Edit string panel and the Focus and Visual layouts: every
+ * Stacked plural editor for the Edit string panel and the Visual layout: every
  * form is a card, its source text above its field, so all forms stay in view.
  */
 export function ContentEditorPluralFormsStacked({

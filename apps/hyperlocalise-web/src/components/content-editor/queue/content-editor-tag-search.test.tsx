@@ -141,7 +141,8 @@ describe("tag search in the content editor search box", () => {
       "Advanced Filter",
     );
     await user.click(screen.getByRole("button", { name: "Filter queue" }));
-    await user.click(screen.getByRole("menuitem", { name: "Hidden" }));
+    await user.click(screen.getByRole("menuitem", { name: "Other" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Hidden" }));
     expect(onAdvanced).toHaveBeenLastCalledWith({
       includeLabelIds: ["checkout", "release-7"],
       includeLabelMode: "include_all",

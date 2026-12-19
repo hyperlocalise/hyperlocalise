@@ -71,14 +71,9 @@ async function openTranslatedBy(props: { queueFilterQualifier?: string } = {}) {
     />,
   );
   await user.click(screen.getByRole("button", { name: "Filter queue" }));
-  const trigger = screen.getByRole("menuitem", { name: "Translated by" });
-  await user.hover(trigger);
-  trigger.focus();
-  await user.keyboard("{ArrowRight}");
-  // Pointer clicks inside a Base UI submenu do not land in happy-dom; choose with the keyboard.
+  await user.click(screen.getByRole("menuitem", { name: "Translated by" }));
   const choose = async (item: HTMLElement) => {
-    item.focus();
-    await user.keyboard("{Enter}");
+    await user.click(item);
   };
   return { choose, onQueueFilterChange, onQueueFilterQualifierChange };
 }
@@ -106,12 +101,16 @@ describe("Translated by queue filter", () => {
   it("lists the agent, active members and the project's recent jobs", async () => {
     await openTranslatedBy();
 
-    expect(await screen.findByRole("menuitem", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Agent" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "All" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Spring launch" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Job abcdef" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Pending Invite" })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("menuitemcheckbox", { name: "Ada Lovelace" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Agent" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "All" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Spring launch" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Job abcdef" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitemcheckbox", { name: "Pending Invite" }),
+    ).not.toBeInTheDocument();
     expect(mocks.listMembers).toHaveBeenCalledWith("acme");
     expect(mocks.listProjectJobs).toHaveBeenCalledWith("acme", "project_1", { limit: 20 });
   });
@@ -119,7 +118,7 @@ describe("Translated by queue filter", () => {
   it("filters by a member", async () => {
     const { choose, onQueueFilterChange, onQueueFilterQualifierChange } = await openTranslatedBy();
 
-    await choose(await screen.findByRole("menuitem", { name: "Ada Lovelace" }));
+    await choose(await screen.findByRole("menuitemcheckbox", { name: "Ada Lovelace" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("translated_by");
     expect(onQueueFilterQualifierChange).toHaveBeenCalledWith(`user:${memberId}`);
@@ -128,7 +127,7 @@ describe("Translated by queue filter", () => {
   it("filters by the agent", async () => {
     const { choose, onQueueFilterChange, onQueueFilterQualifierChange } = await openTranslatedBy();
 
-    await choose(screen.getByRole("menuitem", { name: "Agent" }));
+    await choose(screen.getByRole("menuitemcheckbox", { name: "Agent" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("translated_by");
     expect(onQueueFilterQualifierChange).toHaveBeenCalledWith("agent");
@@ -137,7 +136,7 @@ describe("Translated by queue filter", () => {
   it("filters by a job", async () => {
     const { choose, onQueueFilterChange, onQueueFilterQualifierChange } = await openTranslatedBy();
 
-    await choose(await screen.findByRole("menuitem", { name: "Spring launch" }));
+    await choose(await screen.findByRole("menuitemcheckbox", { name: "Spring launch" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("translated_by");
     expect(onQueueFilterQualifierChange).toHaveBeenCalledWith("job:job_spring");

@@ -89,7 +89,7 @@ async function openViewMenu(user: ReturnType<typeof userEvent.setup>) {
 
 async function selectView(user: ReturnType<typeof userEvent.setup>, name: string) {
   await openViewMenu(user);
-  await user.click(await screen.findByRole("menuitemradio", { name }));
+  await user.selectOptions(await screen.findByRole("combobox", { name: "Grouping" }), name);
 }
 
 describe("grouped queue mode", () => {
@@ -100,7 +100,10 @@ describe("grouped queue mode", () => {
     expect(guard).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(STORAGE_KEY)).toBe("individual");
     expect(screen.getByText("Queue: individual")).toBeInTheDocument();
-    await user.click(screen.getByRole("menuitem", { name: "Use project default" }));
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Grouping" }),
+      "Use project default",
+    );
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(await screen.findByText("Queue: grouped")).toBeInTheDocument();
   });
@@ -117,9 +120,7 @@ describe("grouped queue mode", () => {
     const { user } = setup(false);
     expect(await screen.findByText("Queue: individual")).toBeInTheDocument();
     await openViewMenu(user);
-    expect(
-      await screen.findByRole("menuitemradio", { name: "Individual strings" }),
-    ).toHaveAttribute("aria-checked", "true");
+    expect(await screen.findByRole("combobox", { name: "Grouping" })).toHaveValue("individual");
   });
 
   it("opens a direct segment link individually without rewriting the preference", async () => {

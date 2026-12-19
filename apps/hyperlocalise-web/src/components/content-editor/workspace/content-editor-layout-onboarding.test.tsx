@@ -110,9 +110,7 @@ describe("content editor layout onboarding", () => {
     await waitFor(() => expect(workspace.guidance.active).toBeNull());
 
     await user.click(screen.getByRole("button", { name: "View options" }));
-    screen.getByRole("menuitem", { name: "Help" }).focus();
-    await user.keyboard("{ArrowRight}");
-    await user.click(await screen.findByRole("menuitem", { name: "Change starting layout" }));
+    await user.click(await screen.findByRole("button", { name: "Change starting layout" }));
     expect(
       await screen.findByRole("dialog", { name: "How do you like to work?" }),
     ).toBeInTheDocument();

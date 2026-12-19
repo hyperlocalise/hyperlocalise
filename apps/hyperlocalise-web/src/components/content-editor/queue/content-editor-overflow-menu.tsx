@@ -43,6 +43,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VIEW_TOOLBAR_TRIGGER_CLASS } from "@/components/ui/view-toolbar";
+import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -107,25 +110,31 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              className="relative size-8 shrink-0"
-              aria-label={intl.formatMessage(messages.triggerAria)}
-              title={intl.formatMessage(messages.triggerAria)}
-            />
-          }
-        >
-          {isDownloadingFilteredView || isImportingBilingualFile ? (
-            <Spinner className="size-3.5" />
-          ) : (
-            <DotsThreeIcon className="size-4" aria-hidden />
-          )}
-          <ContentEditorShortcutHint shortcut="openShortcuts" placement="below" />
-        </DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-sm"
+                    className={cn("relative shrink-0", VIEW_TOOLBAR_TRIGGER_CLASS)}
+                    aria-label={intl.formatMessage(messages.triggerAria)}
+                  />
+                }
+              />
+            }
+          >
+            {isDownloadingFilteredView || isImportingBilingualFile ? (
+              <Spinner className="size-4" />
+            ) : (
+              <DotsThreeIcon weight="bold" aria-hidden />
+            )}
+            <ContentEditorShortcutHint shortcut="openShortcuts" placement="below" />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{intl.formatMessage(messages.triggerAria)}</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent align="end" className="w-60">
           {onDownloadFilteredView || onImportBilingualFile || activityScope || findReplace ? (
             <>

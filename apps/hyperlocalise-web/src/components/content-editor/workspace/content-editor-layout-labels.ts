@@ -32,7 +32,6 @@ export const CONTENT_EDITOR_LAYOUT_PRESET_LABELS: Record<
   { name: MessageDescriptor; hint: MessageDescriptor }
 > = {
   sidebars: { name: viewModeMessages.sideBySideView, hint: messages.presetSidebarsHint },
-  focus: { name: messages.presetFocus, hint: messages.presetFocusHint },
   "grid-context": { name: messages.presetGridContext, hint: messages.presetGridContextHint },
   review: { name: messages.presetReview, hint: messages.presetReviewHint },
   visual: { name: viewModeMessages.fileView, hint: messages.presetVisualHint },

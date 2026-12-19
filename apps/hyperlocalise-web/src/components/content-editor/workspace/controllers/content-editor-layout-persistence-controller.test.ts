@@ -321,7 +321,7 @@ describe("ContentEditorLayoutPersistenceController with the account", () => {
     expect(layout.canUndo).toBe(false);
 
     // A preset someone picks afterwards is theirs, and is saved.
-    layout.applyPreset("focus");
+    layout.applyPreset("visual");
     layout.handleModelChanged(layout.pendingModel!, {
       reason: "set-model",
       isUserInteraction: false,

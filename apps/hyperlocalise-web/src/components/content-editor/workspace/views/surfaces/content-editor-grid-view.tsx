@@ -41,15 +41,21 @@ import {
 /** Source and translation side by side, one row per string; the tools dock in their own panels. */
 const ContentEditorGridView = observer(function ContentEditorGridView() {
   const store = useContentEditorWorkspace();
-  const queue = useContentEditorQueueStore();
-  const segments = useContentEditorSegmentStore();
-  const intelligence = useContentEditorIntelligenceStore();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
+  // Only the Match % column calls go-svc, which needs a signed-in session. Grids without it,
+  // such as the homepage demo, must render with no session at all.
+  return isNativeProject && store.ui.showTmMatchColumn ? (
+    <ContentEditorGridWithTmMatches />
+  ) : (
+    <ContentEditorGrid />
+  );
+});
+
+/** The grid with each string's best TM match score in its Match % column. */
+const ContentEditorGridWithTmMatches = observer(function ContentEditorGridWithTmMatches() {
+  const store = useContentEditorWorkspace();
   const { client: goSvcClient } = useGoSvcClient();
   const inputs = readViewInputs(store);
-  const focusedSegment = inputs.selectedSegment;
-  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
-  const showTmMatchColumn = isNativeProject && store.ui.showTmMatchColumn;
   const tmMatchPercentBySegmentId = useTmBestMatches({
     client: goSvcClient,
     organizationSlug: inputs.organizationSlug,
@@ -57,8 +63,24 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
     sourceLocale: store.fileContext.sourceLocale,
     targetLocale: store.fileContext.targetLocale,
     segments: inputs.queueSegments,
-    enabled: Boolean(focusedSegment) && showTmMatchColumn,
+    enabled: Boolean(inputs.selectedSegment),
   });
+  return <ContentEditorGrid tmMatchPercentBySegmentId={tmMatchPercentBySegmentId} />;
+});
+
+const ContentEditorGrid = observer(function ContentEditorGrid({
+  tmMatchPercentBySegmentId,
+}: {
+  tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+}) {
+  const store = useContentEditorWorkspace();
+  const queue = useContentEditorQueueStore();
+  const segments = useContentEditorSegmentStore();
+  const intelligence = useContentEditorIntelligenceStore();
+  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const inputs = readViewInputs(store);
+  const focusedSegment = inputs.selectedSegment;
+  const showTmMatchColumn = Boolean(tmMatchPercentBySegmentId);
   if (!focusedSegment) {
     return null;
   }
