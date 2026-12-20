@@ -66,6 +66,7 @@ describe("GitHub repository automation agents", () => {
     });
 
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
+      capability: "coding",
       organizationId: "org_1",
     });
     expect(toolLoopAgentCtor).toHaveBeenCalledWith(expect.objectContaining({ model: ownModel }));

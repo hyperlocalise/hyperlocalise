@@ -65,6 +65,7 @@ export async function runRepositoryLocalisationAgentForCommit(input: {
   ]) as ToolSet;
 
   const languageModel = await resolveHyperlocaliseAgentLanguageModel({
+    capability: "coding",
     organizationId: input.organizationId,
   });
   const agent = new ToolLoopAgent({
@@ -153,6 +154,7 @@ export async function runGithubPullRequestReviewAgent(input: {
   ]) as ToolSet;
 
   const languageModel = await resolveHyperlocaliseAgentLanguageModel({
+    capability: "coding",
     organizationId: input.organizationId,
   });
   const agent = new ToolLoopAgent({

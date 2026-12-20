@@ -11,30 +11,38 @@
  * Version 2.0 or later.
  */
 import type { LlmProvider } from "@/lib/database/types";
-import { curatedLlmProviders, isSupportedModelForProvider } from "@/lib/providers/shared/catalog";
+import { modelChoiceSchema, type ModelChoice } from "@/lib/providers/shared/model-preferences";
 
-/** A model a job is asked to translate with, from a provider the workspace has a key for. */
-export type TranslationModelChoice = { provider: LlmProvider; id: string };
-
-/** The error a job fails with when the model it names belongs to a provider with no key. */
+// Earlier workflow jobs stored only provider and id, and always used a workspace key.
+export type TranslationModelChoice = {
+  provider: LlmProvider;
+  id: string;
+  source?: ModelChoice["source"];
+};
 export const TRANSLATION_MODEL_KEY_MISSING = "translation_model_key_missing";
 
-const MODEL_PROVIDER_KEY = "modelProvider";
-const MODEL_ID_KEY = "modelId";
-
-/** The job metadata entries that carry a model choice to the translation job. */
 export function translationModelMetadata(model: TranslationModelChoice): Record<string, string> {
-  return { [MODEL_PROVIDER_KEY]: model.provider, [MODEL_ID_KEY]: model.id };
+  return {
+    modelProvider: model.provider,
+    modelId: model.id,
+    ...(model.source ? { modelSource: model.source } : {}),
+  };
 }
 
-/** The model choice a job's metadata carries, or null when the job uses the workspace default. */
 export function readTranslationModelChoice(
   metadata: Record<string, unknown> | null | undefined,
 ): TranslationModelChoice | null {
-  const provider = metadata?.[MODEL_PROVIDER_KEY];
-  const id = metadata?.[MODEL_ID_KEY];
-  if (typeof provider !== "string" || typeof id !== "string") return null;
-  const known = (curatedLlmProviders as readonly string[]).includes(provider);
-  if (!known || !isSupportedModelForProvider(provider as LlmProvider, id)) return null;
-  return { provider: provider as LlmProvider, id };
+  if (!metadata) return null;
+  const parsed = modelChoiceSchema.safeParse({
+    provider: metadata.modelProvider,
+    id: metadata.modelId,
+    source: metadata.modelSource ?? "byok",
+  });
+  if (!parsed.success) {
+    if (metadata.modelSource !== undefined) throw new Error("invalid_translation_model");
+    return null;
+  }
+  return metadata.modelSource
+    ? parsed.data
+    : { provider: parsed.data.provider, id: parsed.data.id };
 }

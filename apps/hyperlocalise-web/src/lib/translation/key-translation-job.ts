@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  readTranslationModelChoice,
+  type TranslationModelChoice,
+} from "./translation-model-choice";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -101,6 +105,7 @@ const KEY_SOURCE_LOOKUP_BATCH_SIZE = 1000;
 const KEY_TRANSLATION_CONCURRENCY = 4;
 
 const keyTranslationJobInputSchema = z.object({
+  metadata: z.record(z.string(), z.unknown()).optional(),
   sourceLocale: z.string().min(1),
   targetLocales: z.array(z.string().min(1)).min(1),
   overwriteUnapproved: z.boolean().optional(),
@@ -108,6 +113,7 @@ const keyTranslationJobInputSchema = z.object({
 });
 
 export type KeyTranslationJobPlan = {
+  model?: TranslationModelChoice;
   organizationId: string;
   sourceLocale: string;
   targetLocales: string[];
@@ -317,6 +323,7 @@ export async function planKeyTranslationJob(input: {
   }
 
   return {
+    model: readTranslationModelChoice(parsed.data.metadata) ?? undefined,
     organizationId: job.organizationId,
     sourceLocale,
     targetLocales,
@@ -777,6 +784,7 @@ export function joinStringContext(
  * A string that fails counts as failed in its languages; the others carry on.
  */
 export async function translateKeyBatch(input: {
+  model?: TranslationModelChoice;
   jobId: string;
   workflowRunId: string;
   plannedAt: string;
@@ -974,7 +982,11 @@ export async function translateKeyBatch(input: {
     ),
   });
 
-  const generator = await new OrganizationModelResolver().resolve(input.projectId);
+  const generator = await new OrganizationModelResolver().resolve(
+    input.projectId,
+    input.organizationId,
+    input.model,
+  );
   if (!generator.ok) {
     // The workspace's model can't be reached; no call was made for this batch.
     countFailed(modelItems.flatMap((item) => item.targetLocales));

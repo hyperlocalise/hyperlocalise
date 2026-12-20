@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { pretranslationOverrideSchema } from "@/lib/projects/pretranslation-policy";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { z } from "zod";
@@ -213,6 +214,7 @@ const createJobSharedFields = {
    * people.
    */
   assignToAgent: z.boolean().optional(),
+  model: modelChoiceSchema.optional(),
   title: z.string().trim().min(1).max(256).optional(),
   description: z.string().trim().max(2_048).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),

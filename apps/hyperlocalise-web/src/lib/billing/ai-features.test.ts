@@ -100,6 +100,21 @@ describe("ensureAiFeaturesAllowed", () => {
     });
   });
 
+  it.each(["managed", "byok"] as const)(
+    "checks the selected %s source independently of the workspace key",
+    async (modelSource) => {
+      organizationHasOwnModelKeyMock.mockResolvedValue(modelSource === "managed");
+      mockAutumnChecks({ aiFeatures: true, aiCredit: false });
+      const result = await ensureAiFeaturesAllowed({
+        organizationId: "org_123",
+        autumnApiKey: "am_sk_test",
+        modelSource,
+      });
+      expect(result.ok).toBe(modelSource === "byok");
+      expect(organizationHasOwnModelKeyMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("denies when the AI credit is used up", async () => {
     mockAutumnChecks({ aiFeatures: true, aiCredit: false });
 
@@ -112,7 +127,7 @@ describe("ensureAiFeaturesAllowed", () => {
       ok: false,
       error: { code: AI_CREDIT_EXHAUSTED_CODE, message: AI_CREDIT_EXHAUSTED_MESSAGE },
     });
-    expect(organizationHasOwnModelKeyMock).toHaveBeenCalledWith("org_123");
+    expect(organizationHasOwnModelKeyMock).toHaveBeenCalledWith("org_123", "ask");
   });
 
   it("skips the AI credit check when the workspace has its own model key", async () => {

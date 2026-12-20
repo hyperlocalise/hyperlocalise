@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { modelSettings } from "@/lib/providers/model-preferences";
+import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 import {
   differentReviewerColumns,
   earlierOwnerUserIds,
@@ -399,10 +401,32 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(c, localeValidation.error.code, localeValidation.error.message);
       }
 
+      if (payload.model && !forAgent)
+        return badRequestResponse(
+          c,
+          "invalid_job_model",
+          "Only agent translations can select a model.",
+        );
       if (forAgent) {
+        const { connections, preferences } = await modelSettings(
+          c.var.auth.organization.localOrganizationId,
+        );
+        const model = payload.model ?? preferences.translation;
+        if (model.source === "byok" && !connections.some((k) => k.provider === model.provider))
+          return badRequestResponse(
+            c,
+            "translation_model_key_missing",
+            "Connect the provider before creating the job.",
+          );
+        // Pin the model and billing source at submission. Keys are resolved only at execution.
+        enrichedInputPayload = {
+          ...enrichedInputPayload,
+          metadata: { ...enrichedInputPayload.metadata, ...translationModelMetadata(model) },
+        };
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          model.source,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;

@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -44,6 +45,14 @@ vi.mock("@/lib/api-client-instance", () => ({
     api: {
       orgs: {
         ":organizationSlug": {
+          "provider-credential": {
+            models: {
+              $get: async () =>
+                jsonResponse({
+                  models: { canManage: false, connections: [], preferences: initialPreferences() },
+                }),
+            },
+          },
           projects: {
             ":projectId": {
               jobs: { $post: apiMocks.nativeJobsPost },
@@ -604,6 +613,21 @@ describe("CreateJobDialog", () => {
     await user.click(screen.getByRole("button", { name: "Leave them out" }));
     expect(home).not.toBeChecked();
     expect(screen.queryByText("1 file is already in an open job.")).not.toBeInTheDocument();
+  });
+
+  it("sends an explicit model only for the agent translation", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "GPT-6 Astra" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalled());
+    expect(apiMocks.nativeJobsPost.mock.calls[0]?.[0].json).toMatchObject({
+      assignToAgent: true,
+      model: { source: "managed", provider: "openai", id: "gpt-6-astra" },
+    });
   });
 
   it("creates one key job of the untranslated strings with a proofread step after it", async () => {

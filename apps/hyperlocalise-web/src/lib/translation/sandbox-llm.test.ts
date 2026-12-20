@@ -17,6 +17,24 @@ import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 import { resolveSandboxLlmProfile, resolveSandboxTranslationEnv } from "./sandbox-llm";
 
 describe("resolveSandboxTranslationEnv", () => {
+  it("routes managed Claude through the gateway and never substitutes OpenAI", () => {
+    const model = { managed: true, provider: "anthropic", model: "claude-sonnet-4-6" } as const;
+    expect(resolveSandboxLlmProfile({ AI_GATEWAY_API_KEY: "gateway" }, model)).toEqual({
+      provider: "ai_gateway",
+      model: "anthropic/claude-sonnet-4.6",
+    });
+    expect(() => resolveSandboxLlmProfile({ OPENAI_API_KEY: "openai" }, model)).toThrow(
+      "Managed model requires AI Gateway",
+    );
+  });
+  it("honors a managed OpenAI override without a gateway", () => {
+    expect(
+      resolveSandboxLlmProfile(
+        { OPENAI_API_KEY: "openai" },
+        { managed: true, provider: "openai", model: "gpt-6-astra" },
+      ),
+    ).toEqual({ provider: "openai", model: "gpt-6-astra" });
+  });
   it("passes OpenAI when only that key is set", () => {
     expect(resolveSandboxTranslationEnv({ OPENAI_API_KEY: "sk-openai" })).toEqual({
       OPENAI_API_KEY: "sk-openai",

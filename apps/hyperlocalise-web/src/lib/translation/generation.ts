@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { TranslationModelChoice } from "./translation-model-choice";
+import { gatewayId } from "@/lib/providers/shared/model-preferences";
 import { generateText, Output, type LanguageModel, type ModelMessage } from "ai";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -403,7 +405,11 @@ function normalizeAiSdkTokenUsage(
 export { resolveProviderLanguageModel } from "@/lib/providers/language-model";
 
 export class OrganizationModelResolver {
-  async resolve(projectId: string, organizationId?: string) {
+  async resolve(
+    projectId: string,
+    organizationId?: string,
+    choice?: TranslationModelChoice | null,
+  ) {
     const [project] = await db
       .select({
         name: schema.projects.name,
@@ -429,7 +435,10 @@ export class OrganizationModelResolver {
       };
     }
 
-    const loadedCredential = await loadLatestOrganizationProviderCredential(project.organizationId);
+    const loadedCredential = await loadLatestOrganizationProviderCredential(
+      project.organizationId,
+      choice ? { choice: { ...choice, source: choice.source ?? "byok" } } : undefined,
+    );
     const projectContext = {
       name: project.name,
       translationContext: project.translationContext,
@@ -473,16 +482,23 @@ export class OrganizationModelResolver {
       };
     }
 
-    const model = getManagedTranslationLanguageModel();
+    const modelId = loadedCredential.managed
+      ? gatewayId(loadedCredential.managed)
+      : hyperlocaliseManagedGatewayModelId;
+    const model = loadedCredential.managed ? modelId : getManagedTranslationLanguageModel();
     return {
       ok: true as const,
       project: projectContext,
       organizationId: project.organizationId,
       model,
-      modelId: hyperlocaliseManagedGatewayModelId,
+      modelId,
       credentialSource: "gateway" as const,
       acceptsImages: true,
-      translateStringJob: createManagedStringTranslationGenerator(),
+      translateStringJob: createStringTranslationGenerator({
+        model,
+        modelId,
+        credentialSource: "gateway",
+      }),
     };
   }
 

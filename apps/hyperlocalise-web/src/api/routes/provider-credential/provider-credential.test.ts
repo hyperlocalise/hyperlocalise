@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
+import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import "dotenv/config";
 
 import { eq } from "drizzle-orm";
@@ -62,6 +64,58 @@ describe("providerCredentialRoutes", () => {
     await fixture.cleanup();
   });
 
+  it("keeps managed routing when connecting and rotating keys and protects assigned keys", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const route = client.api.orgs[":organizationSlug"]["provider-credential"];
+    const connect = (apiKey: string) =>
+      fixture.upsertProviderCredentialViaApi(identity, {
+        provider: "openai",
+        apiKey,
+        defaultModel: "gpt-5.5",
+      });
+    expect((await connect("sk-example-key")).status).toBe(200);
+    const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    const read = async () => (await route.models.$get({ param }, { headers })).json();
+    expect(await read()).toMatchObject({
+      models: { preferences: { translation: { source: "managed", id: "gpt-6-luna" } } },
+    });
+    const update = (source: "byok" | "managed", provider: "openai" | "anthropic", id: string) =>
+      route.models.$put(
+        { param, json: { capability: "translation", choice: { source, provider, id } } },
+        { headers },
+      );
+    expect((await update("managed", "openai", "bad")).status).toBe(400);
+    expect((await update("byok", "anthropic", "claude-sonnet-4-6")).status).toBe(404);
+    expect((await update("byok", "openai", "gpt-5.4-mini")).status).toBe(200);
+    expect((await connect("sk-rotated-test")).status).toBe(200);
+    expect(await loadSandboxByokCredential(id)).toMatchObject({
+      provider: "openai",
+      apiKey: "sk-rotated-test",
+      model: "gpt-5.4-mini",
+    });
+    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id })).toMatchObject({
+      source: "gateway",
+      modelId: "openai/gpt-6-luna",
+    });
+    expect(JSON.stringify(await read())).not.toContain("sk-rotated");
+    const remove = () => route.$delete({ param, query: { provider: "openai" } }, { headers });
+    expect((await remove()).status).toBe(400);
+    expect((await update("managed", "anthropic", "claude-sonnet-4-6")).status).toBe(200);
+    expect((await remove()).status).toBe(204);
+    expect(await loadSandboxByokCredential(id)).toMatchObject({
+      managed: true,
+      model: "claude-sonnet-4-6",
+    });
+    await expect(
+      loadSandboxByokCredential(id, { source: "byok", provider: "openai", id: "gpt-5.4-mini" }),
+    ).rejects.toThrow("translation_model_key_missing");
+  });
   it("stores an encrypted provider credential for org admins", async () => {
     vi.stubGlobal(
       "fetch",

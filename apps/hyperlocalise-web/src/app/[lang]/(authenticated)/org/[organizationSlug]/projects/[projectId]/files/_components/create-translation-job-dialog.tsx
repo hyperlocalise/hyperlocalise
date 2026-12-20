@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JobModelField } from "@/components/model-picker/model-picker";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -235,8 +237,10 @@ export function CreateTranslationJobDialog({
     projectSettingsQuery.data?.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY;
   const jobPretranslation = { ...projectPretranslation, ...pretranslationOverride };
 
+  const [model, setModel] = useState<ModelChoice | null>(null);
   useEffect(() => {
     if (open) {
+      setModel(null);
       setSelectedLocales(targetLocales);
       setIgnoreTranslationMemory(false);
       setOverridePretranslation(false);
@@ -266,6 +270,7 @@ export function CreateTranslationJobDialog({
         json: {
           type: "file",
           assignToAgent: true,
+          ...(model ? { model } : {}),
           fileInput: {
             sourceFileId: file.storedFileId,
             fileFormat,
@@ -409,6 +414,14 @@ export function CreateTranslationJobDialog({
           </FieldGroup>
         )}
 
+        {targetLocales.length > 0 && (
+          <JobModelField
+            organizationSlug={organizationSlug}
+            value={model}
+            onChange={setModel}
+            disabled={createJob.isPending}
+          />
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />

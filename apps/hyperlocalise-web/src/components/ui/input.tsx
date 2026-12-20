@@ -18,14 +18,14 @@ import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-si
 import { cn } from "@/lib/primitives/cn";
 
 const inputAppearance = cva(
-  "w-full min-w-0 rounded-lg text-base transition-colors outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 md:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+  "w-full min-w-0 rounded-lg text-base transition-colors outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 md:text-sm",
   {
     variants: {
       variant: {
         default:
-          "border border-input bg-input/30 py-1 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "border border-border bg-muted enabled:not-focus-visible:not-aria-invalid:hover:border-foreground/25 py-1 not-aria-invalid:focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
         inline:
-          "border border-transparent bg-transparent shadow-none hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "border border-transparent bg-transparent shadow-none enabled:hover:bg-muted/60 not-aria-invalid:focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
       },
     },
     defaultVariants: {
@@ -45,7 +45,8 @@ function inputVariants({ variant = "default", size }: InputStyleProps = {}) {
   return cn(
     inputAppearance({ variant }),
     sizing && sizing.height,
-    variant === "inline" ? "px-1.5" : sizing && sizing.padding,
+    variant === "inline" ? "px-1.5" : resolvedSize === "lg" ? "px-3" : sizing && sizing.padding,
+    resolvedSize === "lg" && "md:text-[15px]",
     resolvedSize === "compact" && "md:text-xs",
   );
 }

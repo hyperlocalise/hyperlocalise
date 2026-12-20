@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JobModelField } from "@/components/model-picker/model-picker";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -121,8 +123,10 @@ export function ContentEditorKeyTaskDialog({
     const { targetLocales: all, defaultLocale: current } = defaultsRef.current;
     return taskKind === "ai" && all.includes(current) ? [current] : all;
   };
+  const [model, setModel] = useState<ModelChoice | null>(null);
   useEffect(() => {
     if (open) {
+      setModel(null);
       setMode("new");
       setKind("proofread");
       setOverwriteUnapproved(false);
@@ -242,6 +246,7 @@ export function ContentEditorKeyTaskDialog({
         type: "keys",
         kind: "translation",
         assignToAgent: true,
+        ...(model ? { model } : {}),
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
         keysInput: {
           sourceLocale,
@@ -440,6 +445,14 @@ export function ContentEditorKeyTaskDialog({
               </SelectContent>
             </Select>
           </div>
+        )}
+        {isAi && (
+          <JobModelField
+            organizationSlug={organizationSlug}
+            value={model}
+            onChange={setModel}
+            disabled={pending}
+          />
         )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

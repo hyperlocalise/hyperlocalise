@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ModelCapability } from "@/lib/providers/shared/model-preferences";
 import { Autumn } from "autumn-js";
 
 import { AI_CREDIT_EXHAUSTED_CODE } from "@/lib/billing/ai-credit-refusal";
@@ -74,11 +75,11 @@ export function formatAiFeaturesRefusal(error: AiFeaturesError) {
     : AI_FEATURES_REQUIRED_MESSAGE;
 }
 
-async function readHasOwnModelKey(organizationId: string) {
+async function readHasOwnModelKey(organizationId: string, capability: ModelCapability) {
   const { organizationHasOwnModelKey } =
     await import("@/lib/providers/organization-language-model");
   try {
-    return await organizationHasOwnModelKey(organizationId);
+    return await organizationHasOwnModelKey(organizationId, capability);
   } catch (error) {
     // The database error names the query and the workspace; callers only see that the check failed.
     throw new Error("Unable to verify AI credit.", { cause: error });
@@ -86,8 +87,13 @@ async function readHasOwnModelKey(organizationId: string) {
 }
 
 /** Workspaces with their own model key pay their provider, so their AI credit is not checked. */
-async function hasAiCreditLeft(autumn: Autumn, organizationId: string) {
-  if (await readHasOwnModelKey(organizationId)) {
+async function hasAiCreditLeft(
+  autumn: Autumn,
+  organizationId: string,
+  source?: "byok" | "managed",
+  capability: ModelCapability = "ask",
+) {
+  if (source ? source === "byok" : await readHasOwnModelKey(organizationId, capability)) {
     return true;
   }
 
@@ -109,6 +115,8 @@ async function hasAiCreditLeft(autumn: Autumn, organizationId: string) {
 export async function ensureAiFeaturesAllowed(input: {
   organizationId: string;
   autumnApiKey?: string;
+  modelSource?: "byok" | "managed";
+  capability?: ModelCapability;
 }): Promise<Result<void, AiFeaturesError>> {
   if (process.env.NODE_ENV === "test" && input.autumnApiKey === undefined) {
     return ok(undefined);
@@ -135,7 +143,7 @@ export async function ensureAiFeaturesAllowed(input: {
         customerId: input.organizationId,
         featureId: autumnFeatureIds.aiFeatures,
       }),
-      hasAiCreditLeft(autumn, input.organizationId),
+      hasAiCreditLeft(autumn, input.organizationId, input.modelSource, input.capability),
     ]);
 
     // A plan without AI is reported as such even when the credit check failed.

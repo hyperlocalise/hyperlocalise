@@ -12,6 +12,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+vi.mock("./model-preferences", () => ({ storedPreferences: vi.fn(async () => null) }));
+
 const {
   selectMock,
   decryptProviderCredentialMock,

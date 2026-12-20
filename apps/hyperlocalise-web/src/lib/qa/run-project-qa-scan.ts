@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
@@ -57,6 +58,7 @@ import {
   QUALITY_ESTIMATOR_VERSION,
   qualityEstimateFindingMessage,
   type QeEstimate,
+  qualityGenerator,
   type QeGenerate,
 } from "./quality-estimation";
 import {
@@ -1144,6 +1146,13 @@ export async function estimateTranslationQaQualityPage(input: {
           translationKeyIds: [...new Set(misses.map((miss) => miss.translationKeyId))],
         })
       : new Map<string, QeVisualContext>();
+  const reviewer =
+    !input.generate && misses.length
+      ? await resolveHyperlocaliseAgentLanguageModel({
+          organizationId: input.organizationId,
+          capability: "proofreading",
+        })
+      : null;
   const pipeline = await estimateQualityClassifyThenExplain({
     sourceLocale: project.sourceLocale,
     domain,
@@ -1153,7 +1162,7 @@ export async function estimateTranslationQaQualityPage(input: {
       visual: visualByKey.get(miss.translationKeyId) ?? null,
     })),
     decide: input.decide,
-    generate: input.generate,
+    generate: reviewer ? qualityGenerator(reviewer.model) : input.generate,
   });
   const fresh = new Map<string, QeEstimate>();
   for (const miss of misses) {
@@ -1179,8 +1188,8 @@ export async function estimateTranslationQaQualityPage(input: {
     organizationId: input.organizationId,
     source: "translation_qa_quality_estimate",
     tokenUsage: pipeline.generateUsage,
-    modelId: hyperlocaliseManagedGatewayModelId,
-    credentialSource: "gateway",
+    modelId: reviewer?.modelId ?? hyperlocaliseManagedGatewayModelId,
+    credentialSource: reviewer && reviewer.source !== "gateway" ? "byok" : "gateway",
     projectId: input.projectId,
   });
   for (const [modelId, tokenUsage] of pipeline.decisionUsage) {

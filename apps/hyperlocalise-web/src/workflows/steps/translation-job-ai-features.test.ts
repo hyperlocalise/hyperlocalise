@@ -47,7 +47,10 @@ describe("ensureAiFeaturesAllowedStep", () => {
     expect(result).toEqual({ ok: true });
     expectPlainObject(result);
     expect("value" in result).toBe(false);
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1" });
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      capability: "translation",
+    });
   });
 
   it("returns a serializable POJO when AI features are denied", async () => {

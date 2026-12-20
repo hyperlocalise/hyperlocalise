@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { capabilities, modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { z } from "zod";
 
 import {
@@ -18,6 +19,10 @@ import {
   llmProviderContentEditoralog,
 } from "@/lib/providers/shared/catalog";
 
+export const preferenceSchema = z.object({
+  capability: z.enum(capabilities),
+  choice: modelChoiceSchema,
+});
 export const updateProviderCredentialBodySchema = z
   .object({
     provider: llmProviderSchema,

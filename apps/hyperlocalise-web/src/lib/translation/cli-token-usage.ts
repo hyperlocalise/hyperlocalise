@@ -111,7 +111,7 @@ export function sandboxTranslationBillingMetadata(
   if (byok) {
     return {
       modelId: toVercelAiGatewayModelId({ provider: byok.provider, model: byok.model }),
-      credentialSource: "byok",
+      credentialSource: byok.managed ? "gateway" : "byok",
     };
   }
 
@@ -129,6 +129,8 @@ export function withCliBillingMetadata(
     return null;
   }
 
+  if (usage.modelId && usage.credentialSource)
+    return { ...usage, modelId: usage.modelId, credentialSource: usage.credentialSource };
   return {
     ...usage,
     ...sandboxTranslationBillingMetadata(byok),

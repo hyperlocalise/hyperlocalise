@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isJobCreateAllowed } from "@/api/auth/capability-guards";
+import { badRequestResponse } from "@/api/response.schema";
+import { modelSettings, setModelPreference } from "@/lib/providers/model-preferences";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -27,6 +30,7 @@ import {
 } from "@/lib/providers/credentials/organization-provider-credentials";
 
 import {
+  preferenceSchema,
   deleteProviderCredentialQuerySchema,
   revealProviderCredentialBodySchema,
   updateProviderCredentialBodySchema,
@@ -71,6 +75,48 @@ const validateDeleteProviderCredentialQuery = validator("query", (value, c) => {
 export function createProviderCredentialRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
+    .get("/models", async (c) => {
+      const role = c.var.auth.membership.role;
+      const canManage = isProviderCredentialMutationAllowed(role);
+      if (!isJobCreateAllowed(role) && !canManage && !isProviderCredentialReadAllowed(role))
+        return forbiddenResponse(c);
+      const { preferences, connections } = await modelSettings(
+        c.var.auth.organization.localOrganizationId,
+      );
+      return c.json(
+        {
+          models: {
+            canManage,
+            preferences,
+            connections: connections.map(({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
+              provider,
+              ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
+            })),
+          },
+        },
+        200,
+      );
+    })
+    .put(
+      "/models",
+      validator("json", (v, c) => {
+        const parsed = preferenceSchema.safeParse(v);
+        if (!parsed.success) return invalidProviderModelResponse(c);
+        return parsed.data;
+      }),
+      async (c) => {
+        if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
+          return forbiddenResponse(c);
+        const { capability, choice } = c.req.valid("json");
+        const preferences = await setModelPreference(
+          c.var.auth.organization.localOrganizationId,
+          capability,
+          choice,
+        );
+        if (!preferences) return providerCredentialNotFoundResponse(c);
+        return c.json({ preferences }, 200);
+      },
+    )
     .get("/", async (c) => {
       if (!isProviderCredentialReadAllowed(c.var.auth.membership.role)) {
         return forbiddenResponse(c);
@@ -169,6 +215,12 @@ export function createProviderCredentialRoutes() {
 
         return c.body(null, 204);
       } catch (error) {
+        if (error instanceof Error && error.message === "provider_in_use")
+          return badRequestResponse(
+            c,
+            "provider_in_use",
+            "Change model defaults before disconnecting this provider.",
+          );
         if (error instanceof Error && error.message === "forbidden") {
           return forbiddenResponse(c);
         }

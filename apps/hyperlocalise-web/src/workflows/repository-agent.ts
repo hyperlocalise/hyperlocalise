@@ -93,6 +93,7 @@ async function runRepositoryAgentStep(input: {
   const tools = filterToolSetByNames(buildTools(toolContext), [...repositoryWorkspaceToolNames]);
   // A stored key that cannot be loaded fails the same way on every retry.
   const languageModel = await resolveHyperlocaliseAgentLanguageModel({
+    capability: "coding",
     organizationId: task.organizationId,
   }).catch((error: unknown) => {
     throw new FatalError(error instanceof Error ? error.message : String(error));

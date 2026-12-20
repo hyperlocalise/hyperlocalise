@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 
 export const sandboxOpenAiApiKeyEnv = "OPENAI_API_KEY";
@@ -27,11 +28,14 @@ export type SandboxTranslationEnvSource = {
   AI_GATEWAY_BASE_URL?: string | undefined;
 };
 
-export type SandboxByokCredential = {
-  provider: SandboxByokProvider;
-  apiKey: string;
-  model: string;
-};
+export type SandboxByokCredential =
+  | { managed: true; provider: SandboxByokProvider; model: string }
+  | {
+      managed?: false;
+      provider: SandboxByokProvider;
+      apiKey: string;
+      model: string;
+    };
 
 export type SandboxLlmProfile = {
   provider: SandboxLlmProvider;
@@ -60,7 +64,7 @@ export function resolveSandboxLlmProfile(
   source: object,
   byok?: SandboxByokCredential | null,
 ): SandboxLlmProfile {
-  if (byok) {
+  if (byok && !byok.managed) {
     return {
       provider: byok.provider,
       model: byok.model,
@@ -70,13 +74,14 @@ export function resolveSandboxLlmProfile(
   if (trimEnvValue(readEnvValue(source, "AI_GATEWAY_API_KEY"))) {
     return {
       provider: "ai_gateway",
-      model: `openai/${hyperlocaliseAgentModelId}`,
+      model: byok ? toVercelAiGatewayModelId(byok) : `openai/${hyperlocaliseAgentModelId}`,
     };
   }
 
+  if (byok && byok.provider !== "openai") throw new Error("Managed model requires AI Gateway");
   return {
     provider: "openai",
-    model: hyperlocaliseAgentModelId,
+    model: byok?.model ?? hyperlocaliseAgentModelId,
   };
 }
 
@@ -84,7 +89,7 @@ export function resolveSandboxTranslationEnv(
   source: object,
   byok?: SandboxByokCredential | null,
 ): Record<string, string> {
-  if (byok) {
+  if (byok && !byok.managed) {
     const apiKey = trimEnvValue(byok.apiKey);
     if (!apiKey) {
       throw new Error("organization provider credential is incomplete");

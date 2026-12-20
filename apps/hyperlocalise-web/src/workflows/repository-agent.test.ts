@@ -159,6 +159,7 @@ describe("repositoryAgentWorkflow", () => {
     await repositoryAgentWorkflow(baseTask as never);
 
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
+      capability: "coding",
       organizationId: "org_1",
     });
     expect(toolLoopAgentCtor).toHaveBeenCalledWith(expect.objectContaining({ model: ownModel }));

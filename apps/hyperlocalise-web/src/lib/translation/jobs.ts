@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readTranslationModelChoice } from "./translation-model-choice";
 import { and, eq, isNull, or } from "drizzle-orm";
 
 import { stringTranslationJobInputSchema } from "@/api/routes/project/job.schema";
@@ -353,7 +354,11 @@ class TranslationJobExecutor {
       return { ok: true, result };
     }
 
-    const organizationGenerator = await this.modelResolver.resolve(claimedJob.projectId);
+    const organizationGenerator = await this.modelResolver.resolve(
+      claimedJob.projectId,
+      undefined,
+      readTranslationModelChoice(parsedInput.data.metadata),
+    );
     if (!organizationGenerator.ok) {
       return {
         ok: false,
