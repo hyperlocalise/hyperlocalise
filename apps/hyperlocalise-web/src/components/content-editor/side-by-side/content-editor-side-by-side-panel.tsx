@@ -14,7 +14,7 @@
  */
 import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ComponentProps } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -264,6 +264,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onLoadMoreQueue,
   checkedSegmentIds,
   onToggleSegmentChecked,
+  onRowSelectGesture,
   showSelection = false,
   hasPreviousSegment,
   hasNextSegment,
@@ -328,6 +329,9 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onLoadMoreQueue?: () => boolean | void;
   checkedSegmentIds?: ReadonlySet<string>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+  onRowSelectGesture?: ComponentProps<
+    typeof ContentEditorSideBySideVirtualList
+  >["onRowSelectGesture"];
   showSelection?: boolean;
   hasPreviousSegment?: boolean;
   hasNextSegment?: boolean;
@@ -474,6 +478,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               checkedSegmentIds={checkedSegmentIds}
               showSelection={showSelection}
               onToggleSegmentChecked={onToggleSegmentChecked}
+              onRowSelectGesture={onRowSelectGesture}
               hasMore={hasMoreQueue}
               isLoadingMore={isFetchingPage}
               onNearEnd={onLoadMoreQueue}

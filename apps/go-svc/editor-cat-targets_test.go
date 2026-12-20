@@ -244,3 +244,42 @@ func TestEditorCatTargetsIncludeQa(t *testing.T) {
 	}
 	require.True(t, hasSpelling2, "expected spelling warning for Bonjor on second row")
 }
+
+func TestEditorCatQueueIncludesTargetsWhenAsked(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	helloID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	byeID := mustEditorCatKey(t, scope, fileID, "bye", "Bye")
+	mustEditorCatTranslation(t, scope, helloID, "fr", "Bonjour", "approved")
+
+	type queueBody struct {
+		ContentEditorQueue struct {
+			Segments []editorCatSegment   `json:"segments"`
+			Targets  []editorCatTargetRow `json:"targets"`
+		} `json:"contentEditorQueue"`
+	}
+	read := func(query string) queueBody {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet,
+			editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr"+query), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body queueBody
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body
+	}
+
+	without := read("")
+	require.Len(t, without.ContentEditorQueue.Segments, 2)
+	require.Nil(t, without.ContentEditorQueue.Targets, "older clients get the same response")
+
+	with := read("&includeTargets=true")
+	require.Len(t, with.ContentEditorQueue.Targets, 2)
+	byID := map[string]editorCatTargetRow{}
+	for _, row := range with.ContentEditorQueue.Targets {
+		require.Equal(t, "a.json", row.SourcePath)
+		byID[row.ExternalStringID] = row
+	}
+	require.Equal(t, "Bonjour", byID[helloID].Targets["fr"].Text)
+	require.Contains(t, byID[byeID].Targets, "fr")
+	require.Nil(t, byID[byeID].Targets["fr"])
+}

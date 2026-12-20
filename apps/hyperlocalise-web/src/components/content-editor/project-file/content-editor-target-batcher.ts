@@ -32,6 +32,14 @@ type Pending = {
 const MAX_SEGMENTS = 50;
 const MAX_LOCALES = 8;
 const MAX_CELLS = 200;
+/**
+ * How long a translation that came with a queue page answers a row's first read. Saves and
+ * bulk actions refetch rows already on screen; this bounds how stale an unread one can be.
+ */
+const PRIMED_TTL_MS = 60_000;
+const MAX_PRIMED = 2_000;
+const cellKey = (cell: Cell) =>
+  JSON.stringify([cell.sourcePath, cell.externalStringId, cell.targetLocale]);
 const abortError = () => new DOMException("Request aborted", "AbortError");
 
 /** Coalesce cell subscriptions into bounded rectangles. Cancel a shared read only when all its subscribers leave. */
@@ -43,6 +51,10 @@ export function createTargetBatcher(
 ) {
   let pending: Pending[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const primed = new Map<
+    string,
+    { target: ProjectFileContentEditorTranslation | null; expiresAt: number }
+  >();
   const schedule = createContentEditorRequestScheduler(2);
   const flush = () => {
     timer = undefined;
@@ -120,7 +132,7 @@ export function createTargetBatcher(
         });
     }
   };
-  return (
+  const load = (
     cell: Cell,
     signal?: AbortSignal,
     priority = false,
@@ -129,6 +141,16 @@ export function createTargetBatcher(
       if (signal?.aborted) {
         reject(abortError());
         return;
+      }
+      const key = cellKey(cell);
+      const ready = primed.get(key);
+      if (ready) {
+        // One read only: a later refetch of this row goes to the server.
+        primed.delete(key);
+        if (ready.expiresAt > Date.now()) {
+          resolve(ready.target);
+          return;
+        }
       }
       const entry: Pending = {
         cell,
@@ -147,4 +169,28 @@ export function createTargetBatcher(
       pending.push(entry);
       timer ??= setTimeout(flush, 0);
     });
+
+  /** Keeps translations that came with a queue page, so each row's first read is answered here. */
+  const prime = (rows: readonly ProjectFileCatTargetRow[]) => {
+    const expiresAt = Date.now() + PRIMED_TTL_MS;
+    for (const row of rows) {
+      for (const [targetLocale, target] of Object.entries(row.targets)) {
+        const key = cellKey({
+          sourcePath: row.sourcePath,
+          externalStringId: row.externalStringId,
+          targetLocale,
+        });
+        primed.delete(key);
+        primed.set(key, { target: target ?? null, expiresAt });
+      }
+    }
+    for (const key of primed.keys()) {
+      if (primed.size <= MAX_PRIMED) break;
+      primed.delete(key);
+    }
+  };
+
+  return Object.assign(load, { prime });
 }
+
+export type ContentEditorTargetBatcher = ReturnType<typeof createTargetBatcher>;

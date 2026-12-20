@@ -174,7 +174,9 @@ function TargetTextPlaceholder({
       >
         {sourceText || " "}
       </div>
-      <Skeleton className="absolute inset-1 rounded-md" />
+      <div className="absolute inset-1 animate-skeleton-reveal">
+        <Skeleton className="size-full rounded-md" />
+      </div>
     </div>
   );
 }
@@ -544,15 +546,17 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       segmentKey={segment.key}
       sourcePath={segment.sourcePath}
       inline
-      className="flex-1"
+      // Tags arrive with comments; they share the line and give way to the key.
+      className="min-w-1/2 flex-1"
     />
   );
   const sourceTags =
     segmentTags.length > 0 ? (
       <ContentEditorSegmentTags
         tags={segmentTags}
-        className="shrink-0 flex-nowrap"
-        badgeClassName="h-5 px-1.5 text-[0.625rem]"
+        // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
+        className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
+        badgeClassName="h-5 min-w-0 shrink px-1.5 text-[0.625rem]"
       />
     ) : null;
 
@@ -1002,6 +1006,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 </Text>
                 {occurrenceBadge}
               </div>
+              {/* Always shown, so a row is as tall before and after it is opened. */}
+              <ContentEditorSegmentKeyMeta
+                segmentKey={segment.key}
+                sourcePath={segment.sourcePath}
+                inline
+                keyClassName="text-muted-foreground"
+              />
             </>
           ) : (
             <div className="overflow-hidden rounded-lg border border-border bg-background">
@@ -1021,7 +1032,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Text>
               </div>
-              <div className={CELL_FOOTER_CLASS_NAME}>
+              <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer")}>
                 {sourceMeta}
                 {sourceTags}
                 {occurrenceBadge}
@@ -1056,8 +1067,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
         )}
       >
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
+        {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
+        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+          <div className="min-w-24 flex-1">
             {pluralForms ? (
               isFocused && canEdit ? (
                 <Rows spacing="1u">

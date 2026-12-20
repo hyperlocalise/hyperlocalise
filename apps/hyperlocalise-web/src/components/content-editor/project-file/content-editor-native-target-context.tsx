@@ -14,25 +14,27 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import { createTargetBatcher } from "./content-editor-target-batcher";
+import {
+  createTargetBatcher,
+  type ContentEditorTargetBatcher,
+} from "./content-editor-target-batcher";
 
-const NativeTargetContext = createContext<ReturnType<typeof createTargetBatcher> | null>(null);
+const NativeTargetContext = createContext<ContentEditorTargetBatcher | null>(null);
 export const useNativeTargetLoader = () => useContext(NativeTargetContext);
 
-export function NativeTargetProvider({
+/** One batcher per native project: the queue primes it and every row reads through it. */
+export function useNativeTargetBatcher({
   client,
   organizationSlug,
   projectId,
   enabled,
-  children,
 }: {
   client: GoSvcClient;
   organizationSlug: string;
   projectId: string;
   enabled: boolean;
-  children: ReactNode;
 }) {
-  const loader = useMemo(
+  return useMemo(
     () =>
       enabled
         ? createTargetBatcher(
@@ -49,5 +51,14 @@ export function NativeTargetProvider({
         : null,
     [client, organizationSlug, projectId, enabled],
   );
+}
+
+export function NativeTargetProvider({
+  loader,
+  children,
+}: {
+  loader: ContentEditorTargetBatcher | null;
+  children: ReactNode;
+}) {
   return <NativeTargetContext.Provider value={loader}>{children}</NativeTargetContext.Provider>;
 }

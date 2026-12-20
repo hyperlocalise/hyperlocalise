@@ -65,6 +65,7 @@ export function ContentEditorSegmentTags({
           <Badge
             key={`${tag}-${index}`}
             variant="outline"
+            title={tag}
             className={cn("max-w-full font-normal", segmentTagClassName(kind), badgeClassName)}
           >
             <span className="truncate">{tag}</span>

@@ -35,26 +35,31 @@ export function ContentEditorSegmentKeyMeta({
   inline?: boolean;
 }) {
   if (inline) {
+    const [keyHead, keyTail] = splitKeyForMiddleTruncation(segmentKey);
     return (
-      <div className={cn("flex min-w-0 items-center gap-1.5 font-mono text-[11px]", className)}>
+      <div className={cn("flex min-w-0 items-center font-mono text-[0.6875rem]", className)}>
+        {/* The key wins the space; the path gives it up first. Keys that share a long prefix
+            differ at the end, so the cut goes in the middle. */}
         <span
-          className={cn("max-w-[60%] shrink-0 truncate text-foreground", keyClassName)}
+          className={cn("flex min-w-0 overflow-hidden text-foreground", keyClassName)}
           title={segmentKey}
         >
-          {segmentKey}
+          {/* The head gives way first but keeps its ellipsis, so a cut key always looks cut. */}
+          <span className={cn("truncate", keyTail ? "min-w-4 shrink-[1000]" : "min-w-0")}>
+            {keyHead}
+          </span>
+          {keyTail ? <span className="min-w-0 truncate">{keyTail}</span> : null}
         </span>
         {sourcePath ? (
-          <>
-            <span className="shrink-0 text-muted-foreground/50" aria-hidden>
+          <span
+            className={cn("min-w-0 shrink-[1000] truncate text-muted-foreground", pathClassName)}
+            title={sourcePath}
+          >
+            <span className="px-1.5 text-muted-foreground/50" aria-hidden>
               ·
             </span>
-            <span
-              className={cn("min-w-0 truncate text-muted-foreground", pathClassName)}
-              title={sourcePath}
-            >
-              {sourcePath}
-            </span>
-          </>
+            {sourcePath}
+          </span>
         ) : null}
       </div>
     );
@@ -87,4 +92,31 @@ export function ContentEditorSegmentKeyMeta({
       ) : null}
     </div>
   );
+}
+
+/** Keys this short never need cutting in the middle. */
+const MIDDLE_TRUNCATION_MIN_LENGTH = 16;
+/** The tail always shows at least this many characters, so keys that differ near the end differ on screen. */
+const KEY_TAIL_TARGET_LENGTH = 10;
+/** Past this, the tail stops at a separator and keeps only its last target-length characters. */
+const KEY_TAIL_MAX_LENGTH = 20;
+const KEY_SEPARATOR = /[./:]/;
+
+/**
+ * Splits a key into a head that may truncate and a tail that always shows. The tail starts at a
+ * separator when one sits close enough, so `settings.notifications.channel_2.label` keeps
+ * `.channel_2.label`, not just the `.label` every sibling shares.
+ */
+export function splitKeyForMiddleTruncation(key: string): [string, string] {
+  if (key.length < MIDDLE_TRUNCATION_MIN_LENGTH) return [key, ""];
+  const latestStart = key.length - KEY_TAIL_TARGET_LENGTH;
+  const earliestStart = key.length - KEY_TAIL_MAX_LENGTH;
+  let cut = latestStart;
+  for (let index = latestStart; index >= Math.max(1, earliestStart); index -= 1) {
+    if (KEY_SEPARATOR.test(key[index] ?? "")) {
+      cut = index;
+      break;
+    }
+  }
+  return [key.slice(0, cut), key.slice(cut)];
 }

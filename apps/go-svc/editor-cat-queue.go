@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -117,6 +118,9 @@ type editorCatQueueFile struct {
 	IngestError               *string                    `json:"ingestError,omitempty"`
 	Segments                  []editorCatSegment         `json:"segments"`
 	Pagination                *editorCatPagination       `json:"pagination,omitempty"`
+	// Sent only when the request asks with includeTargets=true: the page's translations in the
+	// queue's locale, with QA, so the editor draws a page from one request.
+	Targets []editorCatTargetRow `json:"targets,omitempty"`
 }
 
 type editorCatDocumentView struct {
@@ -140,6 +144,8 @@ type editorCatQueueQuery struct {
 	// grouped collapses identical source strings into one representative segment.
 	grouped bool
 	branch  string
+	// includeTargets adds the page's translations to the response.
+	includeTargets bool
 }
 
 func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
@@ -223,6 +229,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		sourcePaths:          sourcePaths,
 		grouped:              trimEditorCat(values.Get("grouped")) == "true",
 		branch:               branch,
+		includeTargets:       trimEditorCat(values.Get("includeTargets")) == "true",
 	}, nil
 }
 
@@ -306,7 +313,52 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 	if queue.Pagination != nil {
 		noteRequest(r, "total", queue.Pagination.TotalCount, "has_more", queue.Pagination.HasMore)
 	}
+	if query.includeTargets {
+		queue.Targets = api.loadQueueTargets(r, actor, project, query, queue.Segments)
+	}
 	return api.withQueueContext(r, actor, project, queue)
+}
+
+// loadQueueTargets reads the page's translations in the queue's locale. It returns nil when
+// the page has none to read or the read fails: the editor then loads each row's translation
+// on its own, as it does without includeTargets.
+func (api *editorCatAPI) loadQueueTargets(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, segments []editorCatSegment) []editorCatTargetRow {
+	if len(segments) == 0 || len(segments) > editorCatTargetMaxSegments || isEditorCatBinaryWholeFile(query.sourcePath) ||
+		isEditorCatOffice(query.sourcePath) || isEditorCatPdf(query.sourcePath) {
+		return nil
+	}
+	body := editorCatTargetsBody{
+		Segments:      make([]editorCatTargetIdentity, 0, len(segments)),
+		TargetLocales: []string{query.targetLocale},
+		IncludeQa:     true,
+	}
+	seen := make(map[editorCatTargetIdentity]bool, len(segments))
+	for _, segment := range segments {
+		sourcePath := query.sourcePath
+		if segment.SourcePath != nil && *segment.SourcePath != "" {
+			sourcePath = *segment.SourcePath
+		}
+		identity := editorCatTargetIdentity{ExternalStringID: segment.ExternalStringID, SourcePath: sourcePath}
+		if seen[identity] {
+			continue
+		}
+		seen[identity] = true
+		body.Segments = append(body.Segments, identity)
+	}
+	if err := body.validate(); err != nil {
+		noteRequest(r, "inline_targets", "skipped")
+		return nil
+	}
+	targets, err := api.loadSegmentTargets(r, actor, project, body)
+	if err != nil {
+		if r.Context().Err() == nil {
+			slog.WarnContext(r.Context(), "editor cat: inline queue targets failed", "error", err)
+		}
+		noteRequest(r, "inline_targets", "failed")
+		return nil
+	}
+	noteRequest(r, "inline_targets", len(targets))
+	return targets
 }
 
 func editorCatQueueKind(sourcePath string) string {

@@ -117,4 +117,41 @@ describe("native translation batches", () => {
     await vi.runAllTimersAsync();
     expect(await read).toBe("Incomplete translation rectangle");
   });
+  it("answers a row's first read from a primed page, then goes to the server", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(async (body: ProjectFileCatTargetsInput) => response(body));
+    const load = createTargetBatcher(fetch);
+    load.prime([
+      {
+        sourcePath: "a.json",
+        externalStringId: "1",
+        targets: { fr: { text: "primed", isApproved: true, externalTranslationId: "t1" } },
+      },
+      { sourcePath: "a.json", externalStringId: "2", targets: { fr: null } },
+    ]);
+    await expect(load(cell(1))).resolves.toMatchObject({ text: "primed" });
+    await expect(load(cell(2))).resolves.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+
+    const refetch = load(cell(1));
+    await vi.runAllTimersAsync();
+    await expect(refetch).resolves.toMatchObject({ text: "fr1" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("ignores a primed translation once it is a minute old", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(async (body: ProjectFileCatTargetsInput) => response(body));
+    const load = createTargetBatcher(fetch);
+    load.prime([
+      {
+        sourcePath: "a.json",
+        externalStringId: "1",
+        targets: { fr: { text: "old", isApproved: false, externalTranslationId: "t1" } },
+      },
+    ]);
+    vi.advanceTimersByTime(60_001);
+    const read = load(cell(1));
+    await vi.runAllTimersAsync();
+    await expect(read).resolves.toMatchObject({ text: "fr1" });
+  });
 });

@@ -151,7 +151,7 @@ function ContentEditorEditorCommentsList({
 }) {
   if (isLoading) {
     return (
-      <ul className="space-y-3" aria-busy="true">
+      <ul className="animate-skeleton-reveal space-y-3" aria-busy="true">
         {Array.from({ length: 2 }, (_, index) => (
           <li
             key={`comment-skeleton-${index}`}

@@ -22,6 +22,8 @@ import {
 } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
 import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
 
+export type ContentEditorRowSelectGesture = "toggle" | "range";
+
 export class ContentEditorQueueStore {
   selectedSegmentId = "";
   filter: ContentEditorQueueFilter = "all";
@@ -33,6 +35,8 @@ export class ContentEditorQueueStore {
    */
   usesServerFilter = false;
   selectionMode = readCatQueueSelectionModePreference();
+  /** A row the right-click menu ticked outside Select mode; untick it when the menu closes. */
+  private rowMenuOnlySegmentId: string | undefined = undefined;
   checkedSegmentIds = new Set<string>();
   /** The last tick box clicked: where a Shift-click range starts. */
   checkAnchorId: string | null = null;
@@ -204,6 +208,59 @@ export class ContentEditorQueueStore {
       this.toggleChecked(id, checked);
     }
     this.checkAnchorId = segmentId;
+  }
+
+  /**
+   * A modifier-click on a row, outside its tick box. Cmd-click (Ctrl-click elsewhere) ticks or
+   * unticks the row; Shift-click ticks every row from the last one ticked, or from the open row
+   * when none is, to this one. Either turns Select mode on for this visit.
+   */
+  checkFromRowGesture(
+    segmentId: string,
+    gesture: ContentEditorRowSelectGesture,
+    rangeIds: readonly string[],
+  ) {
+    if (!this.selectionMode) {
+      this.setSelectionMode(true, { persist: false });
+    }
+    if (gesture === "toggle") {
+      this.checkFromClick(segmentId, !this.checkedSegmentIds.has(segmentId));
+      return;
+    }
+    if (!this.checkAnchorId || !rangeIds.includes(this.checkAnchorId)) {
+      this.checkAnchorId = this.selectedSegmentId || null;
+    }
+    this.checkFromClick(segmentId, true, rangeIds);
+  }
+
+  /**
+   * A right-click on a row. A row already ticked keeps the selection, so the menu acts on all
+   * of it; any other row becomes the only one ticked, as in a file browser.
+   */
+  /**
+   * Points the right-click menu's actions at a row. A row in the selection keeps it. Outside Select
+   * mode the row is ticked quietly, without the checkbox column, so the grid does not reflow under
+   * the menu; `releaseRowMenu` takes that tick back when the menu closes.
+   */
+  checkForRowMenu(segmentId: string) {
+    if (this.checkedSegmentIds.has(segmentId)) return;
+    this.checkedSegmentIds.clear();
+    this.checkFromClick(segmentId, true);
+    this.rowMenuOnlySegmentId = this.selectionMode ? undefined : segmentId;
+  }
+
+  releaseRowMenu() {
+    const segmentId = this.rowMenuOnlySegmentId;
+    this.rowMenuOnlySegmentId = undefined;
+    if (
+      segmentId &&
+      !this.selectionMode &&
+      this.checkedSegmentIds.size === 1 &&
+      this.checkedSegmentIds.has(segmentId)
+    ) {
+      this.checkedSegmentIds.clear();
+      this.checkAnchorId = null;
+    }
   }
 
   selectAll(segmentIds: string[]) {

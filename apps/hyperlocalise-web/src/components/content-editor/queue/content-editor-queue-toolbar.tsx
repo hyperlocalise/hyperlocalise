@@ -235,16 +235,23 @@ export function ContentEditorQueueToolbar({
     projectId,
   });
 
-  useHotkeys("escape", () => onSelectionModeChange?.(false), {
-    enabled: isSelecting && !isBulkActionPending,
-  });
+  useHotkeys(
+    "escape",
+    (event) => {
+      // A menu or dialog that closed on this Escape has handled it.
+      if (event.defaultPrevented) return;
+      onSelectionModeChange?.(false);
+    },
+    { enabled: isSelecting && !isBulkActionPending },
+  );
 
   const selectAllButton = onSelectAllVisible ? (
     <Button
       type="button"
       variant="ghost"
       size="sm"
-      className="h-8 text-xs"
+      // The same height as the other bulk buttons, so the bar is no taller than the toolbar it replaces.
+      className="h-7 text-xs"
       onClick={onSelectAllVisible}
       disabled={selectableVisibleCount === 0 || isBulkActionPending}
     >
@@ -530,7 +537,7 @@ function ContentEditorBulkBar({
     <div
       role="toolbar"
       aria-label={intl.formatMessage(contentEditorBulkBarMessages.barAria)}
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2 py-0.5"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2 py-px"
     >
       <span role="status" className="px-1 text-xs font-medium text-foreground tabular-nums">
         <FormattedMessage

@@ -150,6 +150,7 @@
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-suggestion-flash: suggestion-flash 1.6s ease-out;
+  --animate-skeleton-reveal: skeleton-reveal 150ms var(--ease-out-quint) 300ms both;
   --color-background: var(--background);
   --color-overlay: var(--overlay);
   --color-surface-sunken: var(--surface-sunken-bg);
@@ -759,6 +760,13 @@ html {
   }
   @media (prefers-reduced-motion: reduce) {
     transition: opacity var(--duration-enter) var(--ease-out-quint);
+  }
+}
+
+/* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
   }
 }
 

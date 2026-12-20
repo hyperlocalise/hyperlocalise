@@ -80,24 +80,27 @@ function CharacterMeterStatus({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 font-medium",
+        "inline-flex min-w-0 items-center gap-1 font-medium",
         STATE_TEXT_CLASS_NAME[state],
         className,
       )}
     >
       {createElement(STATE_ICON[state], { className: "size-3.5 shrink-0", "aria-hidden": true })}
-      {state === "over" && maxLength != null ? (
-        <FormattedMessage
-          {...contentEditorTargetEditorMessages.characterMeterOverLimit}
-          values={{ count: count - maxLength }}
-        />
-      ) : state === "near" ? (
-        <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterNearLimit} />
-      ) : state === "within" ? (
-        <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterWithinLimit} />
-      ) : (
-        <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterNoLimit} />
-      )}
+      {/* In a narrow cell the status gives way to the count, which says the same in numbers. */}
+      <span className="truncate">
+        {state === "over" && maxLength != null ? (
+          <FormattedMessage
+            {...contentEditorTargetEditorMessages.characterMeterOverLimit}
+            values={{ count: count - maxLength }}
+          />
+        ) : state === "near" ? (
+          <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterNearLimit} />
+        ) : state === "within" ? (
+          <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterWithinLimit} />
+        ) : (
+          <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterNoLimit} />
+        )}
+      </span>
     </span>
   );
 }
@@ -214,7 +217,7 @@ export function ContentEditorCharacterMeter({
         ) : null}
         <span
           className={cn(
-            "tabular-nums",
+            "shrink-0 whitespace-nowrap tabular-nums",
             state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
           )}
         >
