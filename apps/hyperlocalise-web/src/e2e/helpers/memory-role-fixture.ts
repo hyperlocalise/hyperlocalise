@@ -21,6 +21,8 @@ import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/or
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { isOk } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
 import { organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
@@ -234,13 +236,15 @@ export async function goSvcJson(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
-  let parsed: Record<string, unknown> = {};
-  try {
-    parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
-  } catch {
-    parsed = { text };
+  if (!text) {
+    return { status: response.status, body: {} };
   }
-  return { status: response.status, body: parsed };
+  // A body that is not JSON keeps its text, so a failed assertion still shows the answer.
+  const parsed = safeJsonParse(text);
+  return {
+    status: response.status,
+    body: isOk(parsed) ? (parsed.value as Record<string, unknown>) : { text },
+  };
 }
 
 /** Sets an attachment through the API, as Iris and the role select do. */

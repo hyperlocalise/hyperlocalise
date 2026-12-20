@@ -18,8 +18,8 @@ import { visualWorkflowNodeSummaryMessages as summaryMessages } from "@/app/[lan
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { organizationPath } from "../constants";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { seedSourceFile, seedTranslations } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -35,7 +35,6 @@ import {
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
-const PAGE_TIMEOUT_MS = 60_000;
 /** A test run runs inline in the app; the editor polls it. */
 const RUN_FINISHED = { timeout: 60_000, interval: 500 };
 const TERMINAL_RUN_STATUSES = ["succeeded", "failed", "cancelled", "skipped", "needs_attention"];
@@ -142,11 +141,12 @@ async function readDefinitionNode(workflowId: string, nodeId: string) {
   return nodes?.find((node) => node.id === nodeId)?.config;
 }
 
-/** Opens the workflow's editor and waits until it can be used. */
+/** Opens the workflow's editor and waits until its page and Test button are there. */
 async function openEditor(page: Page, organizationSlug: string, workflowId: string) {
-  await page.goto(
-    e2eUrl(organizationPath(organizationSlug, `/automations/visual-workflows/${workflowId}`)),
-    { waitUntil: "load", timeout: PAGE_TIMEOUT_MS },
+  await openPage(
+    page,
+    organizationPath(organizationSlug, `/automations/visual-workflows/${workflowId}`),
+    "page-visual-workflow-editor",
   );
   await testWorkflowButton(page).waitFor({ state: "visible", timeout: 30_000 });
 }

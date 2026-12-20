@@ -21,11 +21,12 @@ import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/or
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
-import { e2eUrl, organizationPath } from "../constants";
+import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
   loginAsIdentity,
+  openPage,
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
@@ -62,7 +63,6 @@ import {
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 480_000;
-const PAGE_TIMEOUT_MS = 60_000;
 /** Promotion runs after marking done answers. */
 const PROMOTED = { timeout: 30_000, interval: 500 };
 
@@ -100,17 +100,27 @@ function markDoneButton(scope: Page | Locator) {
   });
 }
 
-/** Opens a task's page, marks it done, confirms, and waits until it is saved. */
+/**
+ * Opens a task's page, marks it done, confirms, and waits until it is saved. A task with
+ * untranslated strings asks again: only a reviewer or manager can complete it anyway.
+ */
 async function markTaskDone(page: Page, project: NativeProjectFixture, taskId: string) {
-  await page.goto(
-    e2eUrl(
-      organizationPath(project.organizationSlug, `/projects/${project.projectId}/jobs/${taskId}`),
-    ),
-    { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS },
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, `/projects/${project.projectId}/jobs/${taskId}`),
+    "page-job-detail",
   );
   await markDoneButton(page).click({ timeout: 30_000 });
-  await markDoneButton(page.getByRole("alertdialog")).click();
+  const confirm = page.getByRole("alertdialog");
+  await markDoneButton(confirm).click();
+  const completeAnyway = confirm.getByRole("button", {
+    name: uiText(nativeJobDetailContentMessages.completeTaskAnyway),
+    exact: true,
+  });
   await vi.waitFor(async () => {
+    if (await completeAnyway.isVisible()) {
+      await completeAnyway.click();
+    }
     expect(await readTaskStatus(taskId)).toBe("succeeded");
   }, SAVED);
 }
@@ -146,7 +156,7 @@ describe("Master TM promotion when a task chain finishes", () => {
       const reviewer = await addPerson(owner, "reviewer");
 
       // The task's file, in French: two strings to translate and review, and three that are never
-      // promoted. A second file holds an approved string the task does not cover.
+      // promoted, one of them blank. A second file holds an approved string the task does not cover.
       const file: SeededFile = await seedSourceFile(project, filePath("checkout"), [
         { key: "pay", sourceText: "Pay now", text: "Payer", status: "needs_review" },
         { key: "total", sourceText: "Order total", text: "Total", status: "needs_review" },
@@ -158,10 +168,14 @@ describe("Master TM promotion when a task chain finishes", () => {
       await seedSourceFile(project, filePath("other"), [
         { key: "other", sourceText: "Another file", text: "Un autre fichier", status: "approved" },
       ]);
-      // German is in the task: one approved string goes, the draft does not. Spanish is not.
+      // German is in the task: one approved string goes, the others are not approved yet. Every
+      // string the translator has has text in both languages, so they can finish their step.
+      // Spanish is not in the task.
       await seedTranslations(project, "de-DE", {
         pay: { text: "Jetzt zahlen", status: "approved" },
         total: { text: "Summe", status: "draft" },
+        draft: { text: "Entwurf", status: "draft" },
+        rejected: { text: "Abgelehnt", status: "needs_review" },
       });
       await seedTranslations(project, "es-ES", { pay: { text: "Pagar", status: "approved" } });
 
@@ -181,10 +195,12 @@ describe("Master TM promotion when a task chain finishes", () => {
       // Sign both people in once, so their tasks can name them.
       await switchTo(page, reviewer);
       await switchTo(page, translator);
+      // The blank string is only in the proofread, which the reviewer completes anyway: a
+      // translator cannot finish a task with untranslated strings.
       const taskKeys = Object.values(file.keyIds);
       const translate = await seedChainTask(project, {
         ownerUserId: translator.userId,
-        keyIds: taskKeys,
+        keyIds: taskKeys.filter((keyId) => keyId !== file.keyIds.empty),
         targetLocales: TASK_LOCALES,
         step: "translate",
         status: "waiting_for_review",
