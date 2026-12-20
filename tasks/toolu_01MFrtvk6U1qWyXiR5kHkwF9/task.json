@@ -1,0 +1,18 @@
+{
+  "tool_use_id": "toolu_01MFrtvk6U1qWyXiR5kHkwF9",
+  "agent_id": "a22209d67cc3231e5",
+  "subagent_type": "general-purpose",
+  "task_description": "Find why maximize collapses sidebar",
+  "files": [
+    "apps/hyperlocalise-web/src/e2e/flows/content-editor-layout.e2e.ts"
+  ],
+  "token_usage": {
+    "input_tokens": 74,
+    "cache_creation_tokens": 130559,
+    "cache_read_tokens": 3353442,
+    "output_tokens": 16342,
+    "api_call_count": 37
+  },
+  "started_at": "2026-12-20T20:58:42.018322+11:00",
+  "completed_at": "2026-12-20T21:01:51.414746+11:00"
+}
