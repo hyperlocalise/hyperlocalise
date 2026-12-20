@@ -40,7 +40,11 @@ import {
   isSandboxFileTranslationFormat,
   sandboxEntriesLocaleOptions,
 } from "@/lib/translation/sandbox-cli-release";
-import { addCliTokenUsage, type CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import {
+  addCliTokenUsage,
+  withCliBillingMetadata,
+  type CliTokenUsage,
+} from "@/lib/translation/cli-token-usage";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
   customPlaceholderFeedback,
@@ -608,7 +612,10 @@ async function runTranslationStep(
     const report = (await readTranslatedFile(sandboxId, reportPath)).toString("utf8");
     const reportPayload = JSON.parse(report) as unknown;
     const progress = fileTranslationReportSchema.parse(reportPayload);
-    const tokenUsage = await readSandboxCliTokenUsage(sandboxId, reportPath);
+    const tokenUsage = withCliBillingMetadata(
+      await readSandboxCliTokenUsage(sandboxId, reportPath),
+      byok,
+    );
     return {
       ...result,
       progress,
@@ -873,7 +880,7 @@ async function assembleFileTranslationContextStep(input: {
   await recordJobGenerationProvenance(input.jobId, {
     model: input.generationModelId
       ? generationModelFromGatewayId(input.generationModelId, "gateway")
-      : byok
+      : byok && !byok.managed
         ? { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "byok" }
         : llmProfile.provider === "ai_gateway"
           ? generationModelFromGatewayId(llmProfile.model, "gateway")
@@ -972,7 +979,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     throw new Error("project not found");
   }
 
-  const aiFeatures = await ensureAiFeaturesAllowedStep({ organizationId });
+  const jobModel = readTranslationModelChoice(parsedInput.metadata);
+  const aiFeatures = await ensureAiFeaturesAllowedStep({
+    organizationId,
+    modelSource: jobModel ? (jobModel.source ?? "byok") : undefined,
+  });
   if (!aiFeatures.ok) {
     await failTranslationJobStep({
       jobId: claim.job.id,

@@ -38,6 +38,14 @@ import {
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 
+/** Explicit model defaults stay independent of credential updates. */
+export const organizationModelPreferences = pgTable("organization_model_preferences", {
+  organizationId: uuid("organization_id")
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  preferences: jsonb("preferences").notNull(),
+});
+
 /**
  * Stores encrypted AI provider credentials for an organization, including provider, default model, masked key suffix, validation timestamp, and audit ownership.
  */

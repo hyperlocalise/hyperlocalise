@@ -36,8 +36,12 @@ export function aiFeaturesErrorResponse(c: JsonContext, error: AiFeaturesError) 
 }
 
 /** Returns an error response when AI features are not allowed; otherwise null. */
-export async function rejectIfAiFeaturesUnavailable(c: JsonContext, organizationId: string) {
-  const result = await ensureAiFeaturesAllowed({ organizationId });
+export async function rejectIfAiFeaturesUnavailable(
+  c: JsonContext,
+  organizationId: string,
+  modelSource?: "byok" | "managed",
+) {
+  const result = await ensureAiFeaturesAllowed({ organizationId, modelSource });
   if (result.ok) {
     return null;
   }

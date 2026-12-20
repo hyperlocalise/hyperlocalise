@@ -10,6 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { storedPreferences } from "./model-preferences";
+import {
+  gatewayId,
+  defaultChoice,
+  type ModelCapability,
+  type ModelChoice,
+} from "./shared/model-preferences";
 import { and, desc, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
@@ -29,6 +36,7 @@ import {
 export type LoadedOrganizationProviderCredential =
   | {
       ok: true;
+      managed?: ModelChoice;
       credential: {
         provider: LlmProvider;
         apiKey: string;
@@ -41,8 +49,14 @@ export type LoadedOrganizationProviderCredential =
       message: string;
     };
 
-/** Whether the organization has saved its own model key, without decrypting it. */
-export async function organizationHasOwnModelKey(organizationId: string): Promise<boolean> {
+/** Whether this capability uses a workspace key, without decrypting it. */
+export async function organizationHasOwnModelKey(
+  organizationId: string,
+  capability: ModelCapability = "ask",
+): Promise<boolean> {
+  const prefs = await storedPreferences(organizationId);
+  if (prefs) return prefs[capability].source === "byok";
+  if (capability === "proofreading") return false;
   const [credential] = await db
     .select({ id: schema.organizationLlmProviderCredentials.id })
     .from(schema.organizationLlmProviderCredentials)
@@ -58,8 +72,16 @@ export async function organizationHasOwnModelKey(organizationId: string): Promis
  */
 export async function loadLatestOrganizationProviderCredential(
   organizationId: string,
-  options?: { provider?: LlmProvider },
+  options?: { provider?: LlmProvider; capability?: ModelCapability; choice?: ModelChoice },
 ): Promise<LoadedOrganizationProviderCredential> {
+  const capability = options?.capability ?? "translation";
+  const model =
+    options?.choice ??
+    (options?.provider ? undefined : (await storedPreferences(organizationId))?.[capability]);
+  if (model?.source === "managed") return { ok: true, credential: null, managed: model };
+  if (!model && !options?.provider && capability === "proofreading")
+    return { ok: true, credential: null, managed: defaultChoice };
+  const provider = model?.provider ?? options?.provider;
   const [credential] = await db
     .select({
       provider: schema.organizationLlmProviderCredentials.provider,
@@ -74,15 +96,19 @@ export async function loadLatestOrganizationProviderCredential(
     .where(
       and(
         eq(schema.organizationLlmProviderCredentials.organizationId, organizationId),
-        options?.provider
-          ? eq(schema.organizationLlmProviderCredentials.provider, options.provider)
-          : undefined,
+        provider ? eq(schema.organizationLlmProviderCredentials.provider, provider) : undefined,
       ),
     )
     .orderBy(desc(schema.organizationLlmProviderCredentials.updatedAt))
     .limit(1);
 
   if (!credential) {
+    if (model)
+      return {
+        ok: false,
+        code: "provider_credential_invalid",
+        message: "translation_model_key_missing",
+      };
     return { ok: true, credential: null };
   }
 
@@ -116,20 +142,27 @@ export async function loadLatestOrganizationProviderCredential(
     credential: {
       provider: credential.provider,
       apiKey,
-      model: credential.defaultModel,
+      model: model?.id ?? credential.defaultModel,
     },
   };
 }
 
 export async function resolveHyperlocaliseAgentLanguageModel(input?: {
   organizationId?: string;
+  capability?: ModelCapability;
 }): Promise<ResolvedAgentLanguageModel> {
   if (input?.organizationId) {
-    const loaded = await loadLatestOrganizationProviderCredential(input.organizationId);
+    const loaded = await loadLatestOrganizationProviderCredential(input.organizationId, {
+      capability: input.capability ?? "ask",
+    });
     if (!loaded.ok) {
       throw new Error(loaded.message);
     }
 
+    if (loaded.managed) {
+      const modelId = gatewayId(loaded.managed);
+      return { model: modelId, modelId, source: "gateway" };
+    }
     if (loaded.credential) {
       return {
         model: resolveProviderLanguageModel({

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import {
   Select,
@@ -35,14 +35,16 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   render: () => (
     <div className="flex gap-4 p-6">
-      <Select defaultValue="fr" open>
-        <SelectTrigger aria-label="Target locale">
+      <Select defaultValue="fr" items={{ fr: "French", de: "German", ja: "Japanese" }} open>
+        <SelectTrigger aria-label="Target locale" trailing="Locale">
           <SelectValue placeholder="Select locale" />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
             <SelectLabel>Locales</SelectLabel>
-            <SelectItem value="fr">French</SelectItem>
+            <SelectItem value="fr" trailing="FR">
+              French
+            </SelectItem>
             <SelectItem value="de">German</SelectItem>
             <SelectSeparator />
             <SelectItem value="ja">Japanese</SelectItem>
@@ -60,7 +62,9 @@ export const Overview: Story = {
       </Select>
     </div>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    const popup = within(canvasElement.ownerDocument.body);
+    await expect(await popup.findByRole("option", { name: /French/ })).toHaveTextContent("FR");
     await expect(canvas.getByText("French")).toBeInTheDocument();
   },
 };

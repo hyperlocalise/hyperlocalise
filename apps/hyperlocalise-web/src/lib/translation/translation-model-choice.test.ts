@@ -15,6 +15,21 @@ import { describe, expect, it } from "vite-plus/test";
 import { readTranslationModelChoice, translationModelMetadata } from "./translation-model-choice";
 
 describe("translation model choice", () => {
+  it.each(["managed", "byok"] as const)("preserves a pinned %s route", (source) => {
+    const choice = { source, provider: "openai", id: "gpt-6-luna" } as const;
+    expect(readTranslationModelChoice(translationModelMetadata(choice))).toEqual(choice);
+  });
+
+  it("rejects invalid pinned choices instead of changing billing source", () => {
+    expect(() =>
+      readTranslationModelChoice({
+        modelSource: "managed",
+        modelProvider: "openai",
+        modelId: "unknown",
+      }),
+    ).toThrow("invalid_translation_model");
+  });
+
   it("carries a model through job metadata", () => {
     const metadata = {
       workflowStepKey: "run-1:translate",

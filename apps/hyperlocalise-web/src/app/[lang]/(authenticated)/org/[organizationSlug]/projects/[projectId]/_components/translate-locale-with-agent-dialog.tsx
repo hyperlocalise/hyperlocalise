@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
+import { JobModelField } from "@/components/model-picker/model-picker";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
+import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -121,6 +123,10 @@ export function TranslateLocaleWithAgentDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
+  const [model, setModel] = useState<ModelChoice | null>(null);
+  useEffect(() => {
+    if (open) setModel(null);
+  }, [open, locale]);
   const localeLabel = locale ? formatLocaleDisplayName(intl, locale) : "";
 
   const filesQuery = useQuery({
@@ -157,6 +163,7 @@ export function TranslateLocaleWithAgentDialog({
             json: {
               type: "file",
               assignToAgent: true,
+              ...(model ? { model } : {}),
               fileInput: {
                 sourceFileId: file.storedFileId,
                 fileFormat: file.fileFormat,
@@ -235,6 +242,14 @@ export function TranslateLocaleWithAgentDialog({
           )}
         </p>
 
+        {files.length > 0 && (
+          <JobModelField
+            organizationSlug={organizationSlug}
+            value={model}
+            onChange={setModel}
+            disabled={createJobs.isPending}
+          />
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />

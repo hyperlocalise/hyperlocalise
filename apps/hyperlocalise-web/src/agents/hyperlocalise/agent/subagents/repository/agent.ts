@@ -59,6 +59,7 @@ export const repositorySubagent = new ToolLoopAgent({
     const languageModel =
       options.languageModel ??
       (await resolveHyperlocaliseAgentLanguageModel({
+        capability: "coding",
         organizationId: options.toolContext.organizationId,
       }));
 

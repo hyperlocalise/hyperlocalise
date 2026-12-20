@@ -69,6 +69,7 @@ async function findKeyTranslationMemoryFuzzyMatchesStep(input: {
 }
 
 async function translateKeyBatchStep(input: {
+  model?: KeyTranslationJobPlan["model"];
   jobId: string;
   workflowRunId: string;
   plannedAt: string;
@@ -278,7 +279,10 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       return fail("invalid_key_translation_job_input", "invalid stored key translation job input");
     }
 
-    const aiFeatures = await ensureAiFeaturesAllowedStep({ organizationId: plan.organizationId });
+    const aiFeatures = await ensureAiFeaturesAllowedStep({
+      organizationId: plan.organizationId,
+      modelSource: plan.model ? (plan.model.source ?? "byok") : undefined,
+    });
     if (!aiFeatures.ok) {
       return fail(aiFeatures.error.code, aiFeatures.error.message);
     }
@@ -321,6 +325,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     for (let start = 0; start < plan.items.length; start += KEY_TRANSLATION_BATCH_SIZE) {
       const items = plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE);
       const batch = await translateKeyBatchStep({
+        model: plan.model,
         jobId: job.id,
         workflowRunId: job.workflowRunId,
         plannedAt: plan.plannedAt,

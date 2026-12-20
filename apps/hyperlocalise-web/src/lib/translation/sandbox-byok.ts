@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
@@ -17,6 +18,7 @@ import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organi
 
 import type { SandboxByokCredential } from "./sandbox-llm";
 import {
+  readTranslationModelChoice,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
 } from "./translation-model-choice";
@@ -30,6 +32,10 @@ export async function loadSandboxByokCredential(
   organizationId: string,
   choice?: TranslationModelChoice | null,
 ): Promise<SandboxByokCredential | null> {
+  if (choice?.source === "managed")
+    return choice.id === hyperlocaliseAgentModelId
+      ? null
+      : { managed: true, provider: choice.provider, model: choice.id };
   const loaded = await loadLatestOrganizationProviderCredential(
     organizationId,
     choice ? { provider: choice.provider } : undefined,
@@ -37,6 +43,8 @@ export async function loadSandboxByokCredential(
   if (!loaded.ok) {
     throw new Error(loaded.message);
   }
+  if (loaded.managed && loaded.managed.id !== hyperlocaliseAgentModelId)
+    return { managed: true, provider: loaded.managed.provider, model: loaded.managed.id };
   if (!choice) {
     return loaded.credential;
   }
@@ -51,7 +59,7 @@ export async function loadSandboxByokCredentialForJob(
   jobId: string,
 ): Promise<SandboxByokCredential | null> {
   const [job] = await db
-    .select({ organizationId: schema.jobs.organizationId })
+    .select({ organizationId: schema.jobs.organizationId, inputPayload: schema.jobs.inputPayload })
     .from(schema.jobs)
     .where(eq(schema.jobs.id, jobId))
     .limit(1);
@@ -60,5 +68,9 @@ export async function loadSandboxByokCredentialForJob(
     return null;
   }
 
-  return loadSandboxByokCredential(job.organizationId);
+  const payload = job.inputPayload as { metadata?: Record<string, unknown> } | null;
+  return loadSandboxByokCredential(
+    job.organizationId,
+    readTranslationModelChoice(payload?.metadata),
+  );
 }

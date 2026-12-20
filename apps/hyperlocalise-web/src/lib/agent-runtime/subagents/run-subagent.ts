@@ -49,6 +49,7 @@ export async function runSubagent(
   const languageModel =
     options.languageModel ??
     (await resolveHyperlocaliseAgentLanguageModel({
+      capability: subagentType === "repository" ? "coding" : "ask",
       organizationId: options.toolContext.organizationId,
     }));
   const result = await subagents[subagentType].generate({

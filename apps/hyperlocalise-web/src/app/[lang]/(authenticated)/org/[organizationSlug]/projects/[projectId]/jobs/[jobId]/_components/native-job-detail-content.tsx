@@ -12,6 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { formatModelName } from "@/lib/models/format-model-name";
+import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
+import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -623,6 +628,36 @@ export function NativeJobDetailContent({
           },
         ]
       : editableProperties;
+  const metadata = (job?.inputPayload as { metadata?: Record<string, unknown> } | null)?.metadata;
+  const chosen = modelChoiceSchema.safeParse({
+    source: metadata?.modelSource,
+    provider: metadata?.modelProvider,
+    id: metadata?.modelId,
+  });
+  const modelProperties = chosen.success
+    ? [
+        {
+          id: "model",
+          label: intl.formatMessage(modelMessages.model),
+          value: (
+            <span className="inline-flex items-center gap-2">
+              <ProviderLogo provider={chosen.data.provider} />
+              {formatModelName(chosen.data.id)}
+            </span>
+          ),
+        },
+        {
+          id: "connection",
+          label: intl.formatMessage(modelMessages.connection),
+          value:
+            chosen.data.source === "managed"
+              ? intl.formatMessage(modelMessages.managed)
+              : intl.formatMessage(modelMessages.ownHeading, {
+                  provider: catalog[chosen.data.provider].label,
+                }),
+        },
+      ]
+    : [];
   const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
   const properties = job?.afterJobId
     ? [
@@ -793,7 +828,7 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={properties}
+        properties={[...properties, ...modelProperties]}
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}
         isLoading={jobQuery.isLoading || taskNoLongerOpen}

@@ -229,6 +229,7 @@ describe("project job create", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: organization.id,
+      modelSource: "managed",
     });
   });
 
@@ -878,6 +879,7 @@ describe("project job create", () => {
           type: "keys",
           kind: "translation",
           assignToAgent: true,
+          model: { source: "managed", provider: "openai", id: "gpt-6-astra" },
           title: "Checkout",
           keysInput: {
             sourceLocale: "en-US",
@@ -903,7 +905,10 @@ describe("project job create", () => {
       .select({ inputPayload: schema.jobs.inputPayload })
       .from(schema.jobs)
       .where(eq(schema.jobs.id, body.job.id));
-    expect(stored?.inputPayload).toMatchObject({ overwriteUnapproved: true });
+    expect(stored?.inputPayload).toMatchObject({
+      overwriteUnapproved: true,
+      metadata: { modelSource: "managed", modelProvider: "openai", modelId: "gpt-6-astra" },
+    });
     const reserved = await db
       .select({ operationKey: schema.usageEvents.operationKey })
       .from(schema.usageEvents)
@@ -962,6 +967,7 @@ describe("project job create", () => {
 
     expect(job?.inputPayload).toMatchObject({
       sourceFileId: sourceFile.id,
+      metadata: { modelSource: "managed", modelProvider: "openai", modelId: "gpt-6-luna" },
     });
     // A translation given to the agent is the agent's.
     expect(job?.assigneeType).toBe("agent");

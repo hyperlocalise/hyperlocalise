@@ -43,11 +43,12 @@ export async function claimTranslationJobStep(input: {
 export type AiFeaturesAllowedStepResult = { ok: true } | { ok: false; error: AiFeaturesError };
 
 export async function ensureAiFeaturesAllowedStep(input: {
+  modelSource?: "managed" | "byok";
   organizationId: string;
 }): Promise<AiFeaturesAllowedStepResult> {
   "use step";
   const { ensureAiFeaturesAllowed } = await import("@/lib/billing/ai-features");
-  const result = await ensureAiFeaturesAllowed(input);
+  const result = await ensureAiFeaturesAllowed({ ...input, capability: "translation" });
   if (!result.ok) {
     return { ok: false, error: result.error };
   }
@@ -192,11 +193,14 @@ export async function markEmailTranslationJobSucceeded(input: {
 
   const { completeAndTrackBillableUsage, formatUsageControlError } =
     await import("@/lib/billing/usage-control");
-  const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
+  const { loadSandboxByokCredentialForJob } = await import("@/lib/translation/sandbox-byok");
   const { withCliBillingMetadata } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
-  const byok = await loadSandboxByokCredential(succeededJob.organizationId);
+  const byok =
+    input.tokenUsage?.modelId && input.tokenUsage.credentialSource
+      ? null
+      : await loadSandboxByokCredentialForJob(input.jobId);
   const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
   const trackUsageResult = await completeAndTrackBillableUsage({
     organizationId: succeededJob.organizationId,
@@ -717,7 +721,7 @@ export async function completeFileTranslationJobStep(input: {
   });
   const { completeAndTrackBillableUsage, formatUsageControlError } =
     await import("@/lib/billing/usage-control");
-  const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
+  const { loadSandboxByokCredentialForJob } = await import("@/lib/translation/sandbox-byok");
   const { withCliBillingMetadata } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
@@ -730,7 +734,10 @@ export async function completeFileTranslationJobStep(input: {
     throw new Error(`translation job ${input.jobId} has no organization for usage tracking`);
   }
 
-  const byok = await loadSandboxByokCredential(jobForUsage.organizationId);
+  const byok =
+    input.tokenUsage?.modelId && input.tokenUsage.credentialSource
+      ? null
+      : await loadSandboxByokCredentialForJob(input.jobId);
   const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
   const trackUsageResult = await completeAndTrackBillableUsage({
     organizationId: jobForUsage.organizationId,

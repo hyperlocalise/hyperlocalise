@@ -46,11 +46,13 @@ function SelectTrigger({
   className,
   size = "default",
   showIcon = true,
+  trailing,
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: FieldControlSize;
   showIcon?: boolean;
+  trailing?: React.ReactNode;
 }) {
   const sizing = CONTROL_SIZES[size];
   return (
@@ -69,6 +71,7 @@ function SelectTrigger({
       {...props}
     >
       {children}
+      {trailing && <SelectDetail>{trailing}</SelectDetail>}
       {showIcon ? (
         <SelectPrimitive.Icon render={<CaretUpDownIcon className="text-muted-foreground" />} />
       ) : null}
@@ -132,7 +135,25 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
   );
 }
 
-function SelectItem({ className, children, label, ...props }: SelectPrimitive.Item.Props) {
+function SelectDetail({ children, className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="select-detail"
+      className={cn("ms-auto truncate text-xs text-muted-foreground", className)}
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}
+
+function SelectItem({
+  className,
+  children,
+  label,
+  trailing,
+  ...props
+}: SelectPrimitive.Item.Props & { trailing?: React.ReactNode }) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -146,6 +167,7 @@ function SelectItem({ className, children, label, ...props }: SelectPrimitive.It
       <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
+      {trailing && <SelectDetail>{trailing}</SelectDetail>}
       <SelectPrimitive.ItemIndicator
         render={
           <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
@@ -206,6 +228,7 @@ function SelectScrollDownButton({
 export {
   Select,
   SelectContent,
+  SelectDetail,
   SelectGroup,
   SelectItem,
   SelectLabel,

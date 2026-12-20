@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JobModelField } from "@/components/model-picker/model-picker";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import {
   createElement,
   useEffect,
@@ -391,6 +393,7 @@ export function CreateJobDialog({
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   // A translation is the agent's only when the agent is its assignee; otherwise people do it.
+  const [model, setModel] = useState<ModelChoice | null>(null);
   const [agentAssigned, setAgentAssigned] = useState(true);
   const [kind, setKind] = useState<"translation" | "proofread">("translation");
   const [dueDate, setDueDate] = useState<Date | undefined>();
@@ -417,6 +420,7 @@ export function CreateJobDialog({
     setSelectedFileIds([]);
     setSelectedAssignees([]);
     setAgentAssigned(true);
+    setModel(null);
     setKind("translation");
     setDueDate(undefined);
     setScope("all");
@@ -1007,7 +1011,9 @@ export function CreateJobDialog({
               type: "file",
               ...sharedFields,
               kind,
-              ...(kind === "translation" ? { assignToAgent: agentOnJob } : {}),
+              ...(kind === "translation"
+                ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+                : {}),
               ...owner,
               fileInput,
             });
@@ -1045,7 +1051,9 @@ export function CreateJobDialog({
           type: "keys",
           ...sharedFields,
           kind,
-          ...(kind === "translation" ? { assignToAgent: agentOnJob } : {}),
+          ...(kind === "translation"
+            ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+            : {}),
           ...owner,
           keysInput: {
             ...keysInput,
@@ -1453,6 +1461,14 @@ export function CreateJobDialog({
               ) : null}
             </div>
 
+            {agentOnJob && !applyOnly && (
+              <JobModelField
+                organizationSlug={organizationSlug}
+                value={model}
+                onChange={setModel}
+                disabled={createJob.isPending}
+              />
+            )}
             {canUseHumanSteps ? (
               <CreateJobHumanStepsSection
                 organizationSlug={organizationSlug}
