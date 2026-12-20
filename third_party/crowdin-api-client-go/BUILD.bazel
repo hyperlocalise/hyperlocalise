@@ -1,0 +1,3 @@
+# The go.mod replace points the Crowdin module here; resolve its imports to these
+# packages instead of the published module.
+# gazelle:prefix github.com/crowdin/crowdin-api-client-go

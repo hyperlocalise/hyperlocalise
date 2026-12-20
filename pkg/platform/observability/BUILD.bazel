@@ -1,8 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "observability",
     srcs = ["logger.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/pkg/platform/observability",
     visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "observability_test",
+    srcs = ["logger_test.go"],
+    embed = [":observability"],
 )

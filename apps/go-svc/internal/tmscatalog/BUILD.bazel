@@ -5,23 +5,29 @@ go_library(
     srcs = [
         "catalog.go",
         "crowdin.go",
+        "crowdin_glossary.go",
+        "crowdin_jobs.go",
         "crowdin_projects.go",
         "export.go",
+        "jobs.go",
         "lokalise_projects.go",
         "phrase.go",
         "phrase_projects.go",
         "projects.go",
         "smartling.go",
+        "smartling_jobs.go",
         "smartling_projects.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog",
-    visibility = ["//apps/go-svc:__pkg__"],
+    visibility = ["//apps/go-svc:__subpackages__"],
 )
 
 go_test(
     name = "tmscatalog_test",
     srcs = [
         "catalog_test.go",
+        "crowdin_glossary_test.go",
+        "jobs_test.go",
         "projects_test.go",
     ],
     embed = [":tmscatalog"],

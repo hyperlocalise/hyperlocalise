@@ -7,7 +7,7 @@ go_library(
         "result.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/servicelog",
         "@com_github_aws_aws_lambda_go//events",

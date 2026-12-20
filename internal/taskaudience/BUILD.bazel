@@ -1,0 +1,8 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "taskaudience",
+    srcs = ["taskaudience.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/taskaudience",
+    visibility = ["//:__subpackages__"],
+)

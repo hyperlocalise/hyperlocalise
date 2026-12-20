@@ -1,10 +1,20 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "phrase",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "adapter.go",
+        "fileconfig.go",
+        "glossary.go",
+        "http_client.go",
+        "source_download.go",
+        "source_upload.go",
+        "source_upload_wait.go",
+        "translation_memory.go",
+        "upload_cleanup.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/phrase",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/csvsafe",
         "//internal/i18n/locales",
@@ -12,5 +22,22 @@ go_library(
         "@com_github_antihax_optional//:optional",
         "@com_github_phrase_phrase_go_v4//:phrase-go",
         "@in_gopkg_yaml_v3//:yaml_v3",
+    ],
+)
+
+go_test(
+    name = "phrase_test",
+    srcs = [
+        "adapter_test.go",
+        "fileconfig_test.go",
+        "http_client_test.go",
+        "source_upload_status_test.go",
+        "upload_cleanup_test.go",
+    ],
+    embed = [":phrase"],
+    deps = [
+        "//internal/i18n/storage",
+        "@com_github_antihax_optional//:optional",
+        "@com_github_phrase_phrase_go_v4//:phrase-go",
     ],
 )

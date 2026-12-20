@@ -15,12 +15,11 @@ config_setting(
     flag_values = {"@rules_go//go/config:tags": "cgo_hunspell"},
 )
 
+# Hand-written: Gazelle cannot express the build-tag select on clinkopts.
 go_library(
+    # keep
     name = "hunspell",
-    srcs = [
-        "encoding.go",
-        "hunspell.go",
-    ],
+    srcs = ["encoding.go"],
     cgo = True,
     clinkopts = select({
         ":cgo_hunspell": ["-lhunspell"],
@@ -39,7 +38,6 @@ go_test(
     srcs = [
         "encoding_more_test.go",
         "encoding_test.go",
-        "hunspell_test.go",
     ],
     data = glob(["testdata/**"]),
     embed = [":hunspell"],

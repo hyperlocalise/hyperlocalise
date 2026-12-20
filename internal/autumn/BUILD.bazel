@@ -5,14 +5,19 @@ go_library(
     srcs = [
         "check.go",
         "client.go",
+        "customer.go",
         "track.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/autumn",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(
     name = "autumn_test",
-    srcs = ["client_test.go"],
+    srcs = [
+        "client_benchmark_test.go",
+        "client_test.go",
+        "customer_test.go",
+    ],
     embed = [":autumn"],
 )

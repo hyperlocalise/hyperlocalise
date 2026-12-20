@@ -7,7 +7,7 @@ go_library(
         "config.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey",
-    visibility = ["//apps/go-svc:__pkg__"],
+    visibility = ["//apps/go-svc:__subpackages__"],
     deps = ["@com_github_valkey_io_valkey_go//:valkey-go"],
 )
 
@@ -18,5 +18,8 @@ go_test(
         "client_test.go",
     ],
     embed = [":valkey"],
-    deps = ["@com_github_stretchr_testify//require"],
+    deps = [
+        "//apps/go-svc/internal/testenv",
+        "@com_github_stretchr_testify//require",
+    ],
 )

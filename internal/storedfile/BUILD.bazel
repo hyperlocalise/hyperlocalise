@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "storedfile",
+    srcs = [
+        "output.go",
+        "storedfile.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/storedfile",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/objectstore",
+        "//internal/objectstore/vercelblob",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "storedfile_test",
+    srcs = ["storedfile_test.go"],
+    embed = [":storedfile"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

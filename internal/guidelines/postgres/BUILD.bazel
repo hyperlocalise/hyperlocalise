@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "postgres",
+    srcs = ["source.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/guidelines",
+        "//internal/postgres",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_test(
+    name = "postgres_test",
+    srcs = [
+        "source_integration_test.go",
+        "source_test.go",
+        "source_unit_test.go",
+    ],
+    embed = [":postgres"],
+    deps = [
+        "//internal/guidelines",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

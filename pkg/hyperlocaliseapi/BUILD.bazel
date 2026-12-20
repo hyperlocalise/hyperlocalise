@@ -9,6 +9,9 @@ go_library(
 
 go_test(
     name = "hyperlocaliseapi_test",
-    srcs = ["url_test.go"],
+    srcs = [
+        "url_scout_test.go",
+        "url_test.go",
+    ],
     embed = [":hyperlocaliseapi"],
 )

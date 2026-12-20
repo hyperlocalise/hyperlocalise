@@ -12,6 +12,62 @@ go_sdk.download(version = "1.27.3")
 
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
 go_deps.from_file(go_mod = "//:go.mod")
+
+# Datadog agent modules ship their own BUILD files, which load @rules_go from a
+# workspace this repo cannot see. Discard them and let Gazelle generate new ones.
+# An override replaces the defaults below, so repeat the proto directive.
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/comp/core/tagger/origindetection",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/obfuscate",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/opentelemetry-mapping-go/otlp/attributes",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/proto",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/remoteconfig/state",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/trace",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/trace/log",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/trace/stats",
+)
+go_deps.gazelle_override(
+    build_file_generation = "clean",
+    directives = ["gazelle:proto disable"],
+    path = "github.com/DataDog/datadog-agent/pkg/trace/traceutil",
+)
+
+# Go modules ship their generated .pb.go files. Building their .proto sources
+# again pulls in protos they do not vendor, or replaces hand-written code next
+# to the generated files (DataDog/sketches-go).
+go_deps.gazelle_default_attributes(
+    directives = ["gazelle:proto disable"],
+)
 use_repo(
     go_deps,
     "cc_mvdan_gofumpt",

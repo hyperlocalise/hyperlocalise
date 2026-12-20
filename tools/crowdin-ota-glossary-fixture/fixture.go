@@ -206,7 +206,8 @@ func loadDefaultFixture() (fixture, error) {
 }
 
 func readDefaultFixture() ([]byte, error) {
-	candidates := []string{defaultFixturePath}
+	// The repo root, then this package directory (go test and Bazel run tests there).
+	candidates := []string{defaultFixturePath, filepath.Join("..", "..", defaultFixturePath)}
 	if _, sourcePath, _, ok := runtime.Caller(0); ok {
 		candidates = append(candidates, filepath.Join(filepath.Dir(sourcePath), "..", "..", defaultFixturePath))
 	}

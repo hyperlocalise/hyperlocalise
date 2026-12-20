@@ -1,8 +1,39 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "icuparser",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "ast.go",
+        "datetime_skeleton_parse.go",
+        "interpolation.go",
+        "invariant.go",
+        "number_skeleton_parse.go",
+        "number_skeleton_token.go",
+        "parse.go",
+        "placeholder_counts.go",
+        "skeleton_errors.go",
+        "skeleton_types.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/icuparser",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "icuparser_test",
+    srcs = [
+        "ast_test.go",
+        "bench_test.go",
+        "coverage_test.go",
+        "helpers_test.go",
+        "interpolation_test.go",
+        "invariant_scout_test.go",
+        "invariant_test.go",
+        "parse_invariant_plain_text_fast_path_test.go",
+        "parse_test.go",
+        "parser_test.go",
+        "placeholder_counts_test.go",
+        "plain_text_fast_path_scout_test.go",
+        "skeleton_test.go",
+    ],
+    embed = [":icuparser"],
 )

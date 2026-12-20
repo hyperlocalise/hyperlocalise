@@ -128,6 +128,8 @@ jobs:
     name: Bazel Build/Test
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    # A cold cache builds every Go target; a warm one reruns only what changed.
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -136,19 +138,27 @@ jobs:
       - name: Setup Bazelisk
         uses: bazelbuild/setup-bazelisk@b39c379c82683a5f25d34f0d062761f62693e0b2 # v3
 
+      # Gazelle generates every BUILD.bazel from the Go sources. A diff means a
+      # change added a package or import without running `make gazelle`.
+      - name: Check BUILD files are up to date
+        run: |
+          set -euo pipefail
+          bazel run --config=ci //:gazelle
+          bazel mod tidy
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::BUILD files or MODULE.bazel are out of date. Run 'make gazelle' and commit the result."
+            git status --porcelain
+            git --no-pager diff
+            exit 1
+          fi
+
       # Blacksmith injects --remote_cache when Bazel Build Caching is enabled.
       # Do not set an explicit --remote_cache here; it would take precedence.
-      - name: Bazel build
-        run: bazel build --config=ci //:cli
-
-      # Build only: go-test runs the cmd tests (under -race). This job checks
-      # that the BUILD files still compile the test target.
-      - name: Bazel build test target
-        run: bazel build --config=ci //apps/cli/cmd:cmd_test
-
-      # Generates Go from proto/ with Bazel's own protoc, independent of the committed .pb.go files.
-      - name: Bazel Harmonia protocol
-        run: bazel test --config=ci //proto/... //internal/harmonia/...
+      # Builds every Go target and runs the unit tests. Integration tests skip
+      # here (no DATABASE_URL); go-test runs them. Bazel also generates Go from
+      # proto/ with its own protoc, independent of the committed .pb.go files.
+      - name: Bazel build and test
+        run: bazel test --config=ci //...
 
   go-test:
     name: Go Test/Build

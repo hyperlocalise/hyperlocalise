@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "authz",
+    srcs = ["authz.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/authz",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "authz_test",
+    srcs = ["authz_test.go"],
+    embed = [":authz"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

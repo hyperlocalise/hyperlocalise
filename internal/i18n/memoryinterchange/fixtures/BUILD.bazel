@@ -3,7 +3,10 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "fixtures",
     srcs = ["fixtures.go"],
-    embedsrcs = glob(["testdata/**"]),
+    embedsrcs = [
+        "testdata/crowdin-two-column.csv",
+        "testdata/crowdin-with-prop.tmx",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange/fixtures",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )

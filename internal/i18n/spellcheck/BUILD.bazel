@@ -12,7 +12,7 @@ go_library(
         "words.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/i18n/segmentvalidate",
         "@org_golang_x_text//unicode/norm",
@@ -28,13 +28,19 @@ go_test(
         "markup_test.go",
         "registry_manifest_test.go",
         "registry_test.go",
+        "sandbox_image_vendored_files_test.go",
+        "spellcheck_scout_test.go",
+        "tokenizer_benchmark_test.go",
         "tokenizer_test.go",
         "words_test.go",
     ],
-    data = ["DICTIONARIES.md"],
+    data = [
+        "DICTIONARIES.md",  # keep
+        "//apps/go-svc/build:fetch-dictionaries.sh",  # keep
+        "//apps/sandbox-image:DICTIONARIES.md",  # keep
+        "//apps/sandbox-image:fetch-dictionaries.sh",  # keep
+    ],
     embed = [":spellcheck"],
     embedsrcs = ["DICTIONARIES.md"],
-    deps = [
-        "@com_github_stretchr_testify//require",
-    ],
+    deps = ["@com_github_stretchr_testify//require"],
 )

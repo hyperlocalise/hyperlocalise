@@ -1,0 +1,39 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "check",
+    srcs = [
+        "check.go",
+        "classifier.go",
+        "classify.go",
+        "explain.go",
+        "openai.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/guidelines/check",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/aisdk",
+        "//internal/guidelines",
+        "@com_github_openai_openai_go_v4//:openai-go",
+        "@com_github_openai_openai_go_v4//option",
+        "@com_github_openai_openai_go_v4//shared",
+    ],
+)
+
+go_test(
+    name = "check_test",
+    srcs = [
+        "check_cache_test.go",
+        "check_fakes_test.go",
+        "check_test.go",
+        "classifier_test.go",
+        "classify_test.go",
+        "explain_test.go",
+    ],
+    embed = [":check"],
+    deps = [
+        "//internal/aisdk",
+        "//internal/guidelines",
+        "@com_github_stretchr_testify//require",
+    ],
+)

@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "translationorigin",
+    srcs = ["translationorigin.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/translationorigin",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "translationorigin_test",
+    srcs = ["translationorigin_test.go"],
+    embed = [":translationorigin"],
+)

@@ -7,15 +7,19 @@ go_library(
         "lookup.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/ota",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@com_github_jackc_pgx_v5//:pgx",
-    ],
+    visibility = ["//:__subpackages__"],
+    deps = ["@com_github_jackc_pgx_v5//:pgx"],
 )
 
 go_test(
     name = "ota_test",
-    srcs = ["handler_test.go"],
+    srcs = [
+        "handler_test.go",
+        "lookup_test.go",
+    ],
     embed = [":ota"],
-    deps = ["@com_github_stretchr_testify//require"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_stretchr_testify//require",
+    ],
 )

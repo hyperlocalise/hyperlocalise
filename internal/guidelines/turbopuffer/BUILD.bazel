@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "turbopuffer",
+    srcs = ["index.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/guidelines/turbopuffer",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/embedding",
+        "//internal/guidelines",
+        "@com_github_turbopuffer_turbopuffer_go_v2//:turbopuffer-go",
+        "@com_github_turbopuffer_turbopuffer_go_v2//option",
+    ],
+)
+
+go_test(
+    name = "turbopuffer_test",
+    srcs = ["index_test.go"],
+    embed = [":turbopuffer"],
+    deps = [
+        "//internal/embedding",
+        "//internal/guidelines",
+        "@com_github_stretchr_testify//require",
+        "@com_github_turbopuffer_turbopuffer_go_v2//:turbopuffer-go",
+        "@com_github_turbopuffer_turbopuffer_go_v2//option",
+    ],
+)

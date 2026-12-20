@@ -2,9 +2,14 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "reportcapture",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "analysis.go",
+        "completions.go",
+        "counts.go",
+        "reportcapture.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/i18n/icuparser",
         "//internal/memorymatch",
@@ -17,7 +22,11 @@ go_library(
 
 go_test(
     name = "reportcapture_test",
-    srcs = glob(["*_test.go"]),
+    srcs = [
+        "analysis_test.go",
+        "counts_test.go",
+        "integration_test.go",
+    ],
     data = glob(["testdata/**"]),
     embed = [":reportcapture"],
     deps = [
