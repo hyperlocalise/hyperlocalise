@@ -484,6 +484,43 @@ func TestArchiveIsDeterministic(t *testing.T) {
 	require.Equal(t, first, second)
 }
 
+// The editor loads the sanitized copy and checks the same limits as the upload, so a
+// bundle whose copy grew past them is refused here instead of failing there.
+func TestSanitizedCopyMustFitTheLimits(t *testing.T) {
+	// Sanitizing adds a content security policy to the page.
+	upload := buildZip(t, minimalEntries(""))
+	reader, err := zip.NewReader(bytes.NewReader(upload), int64(len(upload)))
+	require.NoError(t, err)
+	var expanded int64
+	for _, entry := range reader.File {
+		expanded += int64(entry.UncompressedSize64)
+	}
+
+	t.Run("expanded", func(t *testing.T) {
+		limits := DefaultLimits()
+		limits.MaxExpandedBytes = expanded
+		_, err := Validate(upload, limits)
+		require.Equal(t, []string{CodeExpandedTooLarge}, problemCodes(t, err))
+		require.Contains(t, err.Error(), "sanitized")
+	})
+	t.Run("archive", func(t *testing.T) {
+		limits := DefaultLimits()
+		limits.MaxArchiveBytes = int64(len(upload))
+		_, err := Validate(upload, limits)
+		require.Equal(t, []string{CodeArchiveTooLarge}, problemCodes(t, err))
+		require.Contains(t, err.Error(), "sanitized")
+	})
+	t.Run("fits", func(t *testing.T) {
+		result, err := Validate(upload, DefaultLimits())
+		require.NoError(t, err)
+		archive, err := result.Archive()
+		require.NoError(t, err)
+		written, err := writeArchive(result.Files)
+		require.NoError(t, err)
+		require.Equal(t, written, archive)
+	})
+}
+
 func TestManifestRefusesUnknownFields(t *testing.T) {
 	manifest := strings.Replace(minimalManifest, `"locale"`, `"locael":"en","locale"`, 1)
 	_, err := Validate(buildZip(t, []testEntry{

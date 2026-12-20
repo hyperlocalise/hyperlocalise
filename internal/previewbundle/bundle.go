@@ -3,10 +3,12 @@ package previewbundle
 import (
 	"archive/zip"
 	"bytes"
+	"compress/flate"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"regexp"
 	"sort"
 	"time"
@@ -24,6 +26,9 @@ type Result struct {
 	Files map[string][]byte
 	// Warnings list content that was removed, such as external URLs and event handlers.
 	Warnings []Problem
+
+	// archive is Files zipped, as Archive returns it.
+	archive []byte
 }
 
 // Validate checks a `.hlpreview.zip` archive and returns its sanitized content. Any
@@ -101,7 +106,28 @@ func Validate(raw []byte, limits Limits) (*Result, error) {
 		return nil, fmt.Errorf("encode manifest: %w", err)
 	}
 	sanitized[ManifestPath] = append(encoded, '\n')
-	return &Result{Manifest: manifest, Digest: digest, Files: sanitized, Warnings: warnings.list()}, nil
+	result := &Result{Manifest: manifest, Digest: digest, Files: sanitized, Warnings: warnings.list()}
+	// The limits apply to the upload, but the editor loads the sanitized copy and checks
+	// the same limits. Sanitizing adds bytes and the copy may compress less well than the
+	// upload, so check the copy too: a bundle accepted here must load there.
+	var expanded int64
+	for _, data := range sanitized {
+		expanded += int64(len(data))
+	}
+	if expanded > limits.MaxExpandedBytes {
+		problems.addf(CodeExpandedTooLarge, "", "the sanitized files add up to %d bytes; the limit is %d", expanded, limits.MaxExpandedBytes)
+		return nil, invalid(problems)
+	}
+	archive, err := writeArchive(sanitized)
+	if err != nil {
+		return nil, fmt.Errorf("write archive: %w", err)
+	}
+	if int64(len(archive)) > limits.MaxArchiveBytes {
+		problems.addf(CodeArchiveTooLarge, "", "the sanitized archive is %d bytes; the limit is %d", len(archive), limits.MaxArchiveBytes)
+		return nil, invalid(problems)
+	}
+	result.archive = archive
+	return result, nil
 }
 
 func invalid(problems *problemList) error {
@@ -175,13 +201,25 @@ func IsDigest(value string) bool {
 // archive bytes.
 var zipEpoch = time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
 
-// Archive writes the sanitized files as a zip with entries in path order and fixed
-// timestamps.
+// Archive returns the sanitized files as a zip with entries in path order and fixed
+// timestamps. Validate has checked its size against the limits.
 func (r *Result) Archive() ([]byte, error) {
+	if r.archive != nil {
+		return r.archive, nil
+	}
+	return writeArchive(r.Files)
+}
+
+// writeArchive zips files at the best Deflate level, so the stored copy stays as close
+// as it can to the size of an upload compressed at a high setting.
+func writeArchive(files map[string][]byte) ([]byte, error) {
 	var out bytes.Buffer
 	writer := zip.NewWriter(&out)
-	paths := make([]string, 0, len(r.Files))
-	for name := range r.Files {
+	writer.RegisterCompressor(zip.Deflate, func(w io.Writer) (io.WriteCloser, error) {
+		return flate.NewWriter(w, flate.BestCompression)
+	})
+	paths := make([]string, 0, len(files))
+	for name := range files {
 		paths = append(paths, name)
 	}
 	sort.Strings(paths)
@@ -192,7 +230,7 @@ func (r *Result) Archive() ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if _, err := entry.Write(r.Files[name]); err != nil {
+		if _, err := entry.Write(files[name]); err != nil {
 			return nil, err
 		}
 	}
