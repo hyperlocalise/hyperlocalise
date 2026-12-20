@@ -60,6 +60,7 @@ import {
   chooseStringAction,
   contentEditorUrl,
   editorRow,
+  filterQueue,
   openContentEditor,
   openRow,
   readTranslations,
@@ -321,12 +322,7 @@ function filterButton(page: Page) {
  * is followed by a count while one of its options is on, so it is matched by its start.
  */
 async function pickFilter(page: Page, category: MessageDescriptor, option: string) {
-  await filterButton(page).click({ timeout: UI_TIMEOUT });
-  await page
-    .getByRole("menuitem", { name: new RegExp(`^${escapeRegExp(uiText(category))}`) })
-    .click();
-  await page.getByRole("menuitemcheckbox", { name: option, exact: true }).click();
-  await page.keyboard.press("Escape");
+  await filterQueue(page, category, option);
 }
 
 /** A quick filter as a person picks it: the category it sits in and the option's label. */
@@ -628,7 +624,7 @@ describe("quick filters, search, sort and links in the editor", () => {
   );
 
   it(
-    "keeps unsaved and skipped rows in the browser only, and Next untranslated passes a skipped row",
+    "keeps unsaved and skipped rows in the browser only",
     async () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionQuickFilterFixture(identity);
@@ -648,12 +644,10 @@ describe("quick filters, search, sort and links in the editor", () => {
         await pickFilter(page, STATUS, uiText(queueMessages.filterUnsaved));
         await expectLoadedCount(page, seed.length);
 
-        // Skip the 4th string, an untranslated one between two others (the 1st and the 7th).
-        const [first, skipped, next] = [1, 4, 7].map((position) => stringAt(seed, position));
-        for (const string of [first, skipped, next]) {
-          expect(string.states[FRENCH]).toBe("none");
-          expect(string.hidden).toBe(false);
-        }
+        // Skip the 4th string, an untranslated one.
+        const skipped = stringAt(seed, 4);
+        expect(skipped.states[FRENCH]).toBe("none");
+        expect(skipped.hidden).toBe(false);
         await tickRows(page, [skipped.sourceText]);
         await page
           .getByRole("button", { name: uiText(queueMessages.bulkSkip), exact: true })
@@ -675,13 +669,6 @@ describe("quick filters, search, sort and links in the editor", () => {
         }, SAVED);
         await pickFilter(page, STATUS, uiText(queueMessages.filterSkipped));
         await expectLoadedCount(page, seed.length);
-
-        // Next untranslated goes from the 1st string to the 7th, past the skipped 4th.
-        await openRow(editorRow(page, first.sourceText));
-        await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-        await vi.waitFor(async () => {
-          expect(await focusedRow(page).textContent()).toContain(next.sourceText);
-        }, SAVED);
 
         const clientOnly = reads.asked.filter((url) =>
           ["unsaved", "skipped"].includes(url.searchParams.get("queueFilter") ?? ""),

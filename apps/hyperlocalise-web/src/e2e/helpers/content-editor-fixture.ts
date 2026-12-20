@@ -606,32 +606,45 @@ export function queueFilterButton(page: Page) {
  */
 export async function filterQueue(page: Page, category: MessageDescriptor, option: string) {
   const categoryItem = page.getByRole("menuitem", { name: startsWith(uiText(category)) });
-  await openQueueFilterMenu(page, categoryItem);
-  await categoryItem.click();
-  await page.getByRole("menuitemcheckbox", { name: option, exact: true }).click();
+  const optionItem = page.getByRole("menuitemcheckbox", { name: option, exact: true });
+  await inQueueFilterMenu(page, categoryItem, async () => {
+    // A click leaves the mouse on the category, and hovering a category opens its options: a
+    // layout shift that puts the next category under the mouse would open that one instead.
+    // Click it without moving the mouse into the list, then wait for its options.
+    await categoryItem.dispatchEvent("click");
+    await vi.waitFor(
+      async () => expect(await categoryItem.getAttribute("aria-expanded")).toBe("true"),
+      { timeout: MENU_CLICK_TIMEOUT_MS, interval: 50 },
+    );
+    await optionItem.click({ timeout: MENU_CLICK_TIMEOUT_MS });
+  });
   await page.keyboard.press("Escape");
 }
 
 /** Toggles a chip at the top of the filter menu, such as "All, untranslated first" or Advanced. */
 export async function toggleQueueFilterChip(page: Page, label: MessageDescriptor) {
   const chip = page.getByRole("button", { name: uiText(label), exact: true });
-  await openQueueFilterMenu(page, chip);
-  await chip.click();
+  await inQueueFilterMenu(page, chip, () => chip.click({ timeout: MENU_CLICK_TIMEOUT_MS }));
 }
 
+const MENU_CLICK_TIMEOUT_MS = 2_000;
+
 /**
- * Opens the queue's filter menu until `item` in it shows. Focus that is still moving, such as a
- * save returning focus to its row or a menu closing, can close the menu as it opens.
+ * Opens the queue's filter menu until `item` in it shows, then runs `act` in it, again from the
+ * start if the menu closes first. Focus that is still moving, such as a save or a hide returning
+ * focus to its row, can close the menu just after it opens. `act` must only click items of the
+ * menu, so running it again does no harm when the menu closed before its click.
  */
-async function openQueueFilterMenu(page: Page, item: Locator) {
+async function inQueueFilterMenu(page: Page, item: Locator, act: () => Promise<void>) {
   await vi.waitFor(
     async () => {
       if (!(await item.isVisible())) {
         await queueFilterButton(page).click({ timeout: EDITOR_TIMEOUT_MS });
       }
-      await item.waitFor({ state: "visible", timeout: 2_000 });
+      await item.waitFor({ state: "visible", timeout: MENU_CLICK_TIMEOUT_MS });
+      await act();
     },
-    { timeout: EDITOR_TIMEOUT_MS, interval: 250 },
+    { timeout: EDITOR_TIMEOUT_MS * 2, interval: 250 },
   );
 }
 

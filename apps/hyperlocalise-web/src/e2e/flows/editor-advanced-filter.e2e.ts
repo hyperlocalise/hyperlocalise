@@ -1012,9 +1012,11 @@ describe("advanced filter in the editor", () => {
       // The editor read the unfiltered list when it opened and may show it from its cache.
       await expectLoadedCount(page, seed.length);
       await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
-      await filterButton(page)
-        .filter({ hasText: uiText(contentEditorQueuePanelMessages.filterAll) })
-        .waitFor();
+      // With no filter on, the Filter button is its icon alone, no longer marked active.
+      await vi.waitFor(
+        async () => expect(await filterButton(page).getAttribute("data-active")).toBeNull(),
+        SAVED,
+      );
 
       dialog = await openFilterDialog(page);
       const placeholder = uiText(filterMessages.selectPlaceholder);
