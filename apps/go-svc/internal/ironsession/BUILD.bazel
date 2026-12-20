@@ -4,7 +4,7 @@ go_library(
     name = "ironsession",
     srcs = ["ironsession.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/ironsession",
-    visibility = ["//apps/go-svc:__pkg__"],
+    visibility = ["//apps/go-svc:__subpackages__"],
 )
 
 go_test(

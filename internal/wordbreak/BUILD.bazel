@@ -2,16 +2,25 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "wordbreak",
-    srcs = glob(
-        ["*.go"],
-        exclude = [
-            "*_test.go",
-            "gen.go",
-        ],
-    ),
-    embedsrcs = glob(["data/*.dict"]),
+    srcs = [
+        "cjk.go",
+        "dictionary.go",
+        "engines.go",
+        "props.go",
+        "segment.go",
+        "tables.go",
+        "text.go",
+        "trie.go",
+    ],
+    embedsrcs = [
+        "data/burmesedict.dict",
+        "data/cjdict.dict",
+        "data/khmerdict.dict",
+        "data/laodict.dict",
+        "data/thaidict.dict",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/wordbreak",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "@com_github_clipperhouse_uax29_v2//words",
         "@org_golang_x_text//unicode/norm",
@@ -20,7 +29,7 @@ go_library(
 
 go_test(
     name = "wordbreak_test",
-    srcs = glob(["*_test.go"]),
+    srcs = ["segment_test.go"],
     data = glob(["testdata/**"]),
     embed = [":wordbreak"],
 )

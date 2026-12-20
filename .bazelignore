@@ -1,0 +1,11 @@
+# Node package trees can contain BUILD files and thousands of directories that
+# Bazel would otherwise scan for //...
+node_modules
+apps/hyperlocalise-web/node_modules
+apps/canva-app/node_modules
+apps/figma-plugin/node_modules
+apps/sanity-studio-plugin/node_modules
+
+# Agent worktrees are full checkouts of this repository; Gazelle and //...
+# would otherwise see every Go package twice.
+.claude

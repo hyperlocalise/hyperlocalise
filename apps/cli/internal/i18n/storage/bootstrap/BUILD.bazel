@@ -1,10 +1,11 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "bootstrap",
     srcs = ["bootstrap.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/storage/bootstrap",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = [
         "//apps/cli/internal/i18n/storageregistry",
         "//internal/i18n/storage/crowdin",
@@ -14,4 +15,11 @@ go_library(
         "//internal/i18n/storage/poeditor",
         "//internal/i18n/storage/smartling",
     ],
+)
+
+go_race_test(
+    name = "bootstrap_test",
+    srcs = ["bootstrap_test.go"],
+    embed = [":bootstrap"],
+    deps = ["//apps/cli/internal/i18n/storageregistry"],
 )

@@ -10,6 +10,7 @@ go_library(
         "doc.go",
         "dubbing.go",
         "errors.go",
+        "lipsync.go",
         "pronunciation.go",
         "stems.go",
         "transcribe.go",
@@ -19,7 +20,7 @@ go_library(
         "voices.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/elevenlabs",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(
@@ -28,6 +29,7 @@ go_test(
         "client_test.go",
         "dubbing_test.go",
         "features_test.go",
+        "lipsync_test.go",
         "stems_test.go",
         "voice_clone_test.go",
         "voice_test.go",

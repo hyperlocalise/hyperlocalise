@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "distribution",
+    srcs = ["publisher.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/distribution",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/objectstore"],
+)
+
+go_test(
+    name = "distribution_test",
+    srcs = ["publisher_test.go"],
+    embed = [":distribution"],
+    deps = [
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "@com_github_stretchr_testify//require",
+    ],
+)

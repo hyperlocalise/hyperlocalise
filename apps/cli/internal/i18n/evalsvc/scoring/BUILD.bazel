@@ -1,12 +1,28 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "scoring",
     srcs = ["evaluator.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalsvc/scoring",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = [
         "//internal/i18n/icuparser",
         "@org_golang_x_text//language",
     ],
+)
+
+go_race_test(
+    name = "scoring_test",
+    srcs = [
+        "brace_placeholder_scout_test.go",
+        "evaluator_test.go",
+        "forbidden_terms_scout_test.go",
+        "locale_validity_scout_test.go",
+        "normalize_scout_test.go",
+        "perf_test.go",
+        "token_f1_scout_test.go",
+    ],
+    embed = [":scoring"],
+    deps = ["//internal/i18n/icuparser"],
 )

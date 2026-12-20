@@ -9,10 +9,10 @@ go_library(
         "options.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/csvsafe",
-        "//internal/i18n/editor-export:editor-export",
+        "//internal/i18n/editor-export",
         "@org_golang_x_text//language",
         "@org_golang_x_text//unicode/norm",
     ],
@@ -30,5 +30,5 @@ go_test(
         "options_test.go",
     ],
     embed = [":memoryinterchange"],
-    deps = ["//internal/i18n/memoryinterchange/fixtures:fixtures"],
+    deps = ["//internal/i18n/memoryinterchange/fixtures"],
 )

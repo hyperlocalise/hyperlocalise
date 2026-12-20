@@ -1,0 +1,14 @@
+# Drizzle migrations, applied by tools/itest for Go integration tests under Bazel.
+filegroup(
+    name = "migrations",
+    srcs = glob([
+        "*.sql",
+        "meta/_journal.json",
+    ]),
+    visibility = ["//tools/itest:__pkg__"],
+)
+
+exports_files(
+    ["meta/_journal.json"],
+    visibility = ["//tools/itest:__pkg__"],
+)

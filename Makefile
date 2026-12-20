@@ -225,9 +225,14 @@ staticcheck: ## run staticcheck directly
 	go tool staticcheck ./...
 
 .PHONY: bazel-build
-bazel-build: ## build Bazel-scaffolded targets
-	bazel build //:cli
+bazel-build: ## build every Go target with Bazel
+	bazel build //...
 
 .PHONY: bazel-test
-bazel-test: ## run Bazel-scaffolded tests
-	bazel test //apps/cli/cmd:cmd_test
+bazel-test: ## run Go unit tests with Bazel (integration tests skip without DATABASE_URL)
+	bazel test //...
+
+.PHONY: gazelle
+gazelle: ## regenerate BUILD.bazel files and MODULE.bazel repos after Go package or import changes
+	bazel run //:gazelle
+	bazel mod tidy

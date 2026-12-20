@@ -1,8 +1,15 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "atomicfile",
     srcs = ["atomicfile.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile",
     visibility = ["//apps/cli:__subpackages__"],
+)
+
+go_race_test(
+    name = "atomicfile_test",
+    srcs = ["atomicfile_test.go"],
+    embed = [":atomicfile"],
 )

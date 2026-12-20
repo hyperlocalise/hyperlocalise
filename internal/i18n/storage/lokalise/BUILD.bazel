@@ -2,9 +2,19 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "lokalise",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "adapter.go",
+        "discovery.go",
+        "file_download.go",
+        "glossary.go",
+        "http_client.go",
+        "locale.go",
+        "queued_process.go",
+        "source_download.go",
+        "source_upload.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/lokalise",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/csvsafe",
         "//internal/i18n/locales",
@@ -15,7 +25,20 @@ go_library(
 
 go_test(
     name = "lokalise_test",
-    srcs = glob(["*_test.go"]),
+    srcs = [
+        "adapter_test.go",
+        "discovery_test.go",
+        "file_download_test.go",
+        "glossary_test.go",
+        "http_client_keys_test.go",
+        "http_client_test.go",
+        "live_cleanup_test.go",
+        "live_entry_sync_test.go",
+        "locale_test.go",
+        "queued_process_test.go",
+        "source_download_test.go",
+        "source_upload_test.go",
+    ],
     embed = [":lokalise"],
     deps = [
         "//internal/i18n/storage",

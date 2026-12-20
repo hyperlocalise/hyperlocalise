@@ -9,17 +9,24 @@ go_library(
         "doc.go",
         "envelope.go",
         "errors.go",
+        "keyword_parse.go",
         "labs.go",
         "serp.go",
+        "serp_parse.go",
         "types.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/dataforseo",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(
     name = "dataforseo_test",
-    srcs = ["client_test.go"],
+    srcs = [
+        "client_test.go",
+        "endpoints_test.go",
+        "keyword_parse_test.go",
+        "serp_parse_test.go",
+    ],
     embed = [":dataforseo"],
     deps = ["@com_github_stretchr_testify//require"],
 )

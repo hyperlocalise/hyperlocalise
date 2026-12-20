@@ -1,30 +1,46 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
 
-go_binary(
-    name = "activity_log_lambda",
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "activity-log-lambda_lib",
     srcs = ["main.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/activity-log-lambda",
-    visibility = ["//visibility:public"],
+    visibility = ["//visibility:private"],
     deps = [
         "//internal/activitylog",
         "//internal/secretsmanager",
         "//internal/servicelog",
         "//internal/servicelog/lambdalog",
-        "@com_github_aws_aws_sdk_go_v2//config",
-        "@com_github_aws_aws_sdk_go_v2//service/secretsmanager",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_aws_aws_lambda_go//lambda",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
         "@com_github_jackc_pgx_v5//pgxpool",
     ],
 )
 
-go_test(
-    name = "activity_log_lambda_test",
-    srcs = ["handler_test.go"],
-    embed = [":activity_log_lambda"],
+go_binary(
+    name = "activity-log-lambda",
+    embed = [":activity-log-lambda_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_integration_test(
+    name = "activity-log-lambda_test",
+    srcs = [
+        "database_connection_test.go",
+        "handler_test.go",
+        "main_test.go",
+    ],
+    embed = [":activity-log-lambda_lib"],
     deps = [
         "//internal/activitylog",
         "@com_github_aws_aws_lambda_go//events",
+        "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_stretchr_testify//require",
     ],

@@ -1,15 +1,30 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "localstore",
     srcs = ["jsonstore.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/localstore",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = [
         "//apps/cli/internal/i18n/pathresolver",
         "//apps/cli/internal/i18n/syncsvc",
         "//internal/i18n/storage",
         "//internal/pathguard",
+        "//pkg/i18nconfig",
+    ],
+)
+
+go_race_test(
+    name = "localstore_test",
+    srcs = [
+        "jsonstore_scout_test.go",
+        "jsonstore_test.go",
+    ],
+    embed = [":localstore"],
+    deps = [
+        "//apps/cli/internal/i18n/syncsvc",
+        "//internal/i18n/storage",
         "//pkg/i18nconfig",
     ],
 )

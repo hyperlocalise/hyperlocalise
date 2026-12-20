@@ -4,7 +4,7 @@ go_library(
     name = "segmentedit",
     srcs = ["segmentedit.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = ["//internal/i18n/srx"],
 )
 

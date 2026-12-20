@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "resolve-config-version_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/tools/github-action/hyperlocalise-ci/cmd/resolve-config-version",
+    visibility = ["//visibility:private"],
+    deps = ["//pkg/i18nconfig"],
+)
+
+go_binary(
+    name = "resolve-config-version",
+    embed = [":resolve-config-version_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "resolve-config-version_test",
+    srcs = ["main_test.go"],
+    embed = [":resolve-config-version_lib"],
+)

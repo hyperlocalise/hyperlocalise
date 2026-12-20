@@ -21,7 +21,7 @@ env:
 jobs:
   figma-plugin-check:
     name: Figma Plugin Check
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     defaults:
       run:
         working-directory: apps/figma-plugin
@@ -46,7 +46,7 @@ jobs:
 
   figma-plugin-test-build:
     name: Figma Plugin Test/Build
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     defaults:
       run:
         working-directory: apps/figma-plugin

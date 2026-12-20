@@ -32,7 +32,7 @@ The Harmonia sync protocol is defined once, in protobuf, and generated for Go an
 3. If you added a `.proto` file, update the Bazel rules:
 
    ```bash
-   bazel run //:gazelle -- proto
+   make gazelle
    ```
 
 4. Commit the `.proto` changes and the generated files together.

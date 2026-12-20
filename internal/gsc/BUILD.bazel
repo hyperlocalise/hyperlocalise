@@ -16,13 +16,16 @@ go_library(
         "userinfo.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/gsc",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = ["@org_golang_x_oauth2//:oauth2"],
 )
 
 go_test(
     name = "gsc_test",
-    srcs = ["client_test.go"],
+    srcs = [
+        "client_test.go",
+        "truncate_test.go",
+    ],
     embed = [":gsc"],
     deps = [
         "@com_github_stretchr_testify//require",

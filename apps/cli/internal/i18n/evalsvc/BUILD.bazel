@@ -1,14 +1,45 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "evalsvc",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "assertion_judge.go",
+        "context_sanitize.go",
+        "correlate.go",
+        "decision_judge.go",
+        "llm_judge.go",
+        "service.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalsvc",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = [
         "//apps/cli/internal/i18n/aiqa",
         "//apps/cli/internal/i18n/evalset",
         "//apps/cli/internal/i18n/evalsvc/scoring",
+        "//internal/i18n/translator",
+    ],
+)
+
+go_race_test(
+    name = "evalsvc_test",
+    srcs = [
+        "assertion_judge_test.go",
+        "context_sanitize_test.go",
+        "correlate_test.go",
+        "decision_judge_test.go",
+        "judge_parse_test.go",
+        "llm_judge_test.go",
+        "perf_test.go",
+        "service_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":evalsvc"],
+    deps = [
+        "//apps/cli/internal/i18n/aiqa",
+        "//apps/cli/internal/i18n/evalset",
+        "//apps/cli/internal/i18n/evalsvc/scoring",
+        "//internal/aisdk",
         "//internal/i18n/translator",
     ],
 )

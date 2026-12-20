@@ -4,7 +4,7 @@ go_library(
     name = "qavalidate",
     srcs = ["validate.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/qavalidate",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/glossarymatch",
         "//internal/i18n/segmentvalidate",
@@ -15,6 +15,7 @@ go_library(
 go_test(
     name = "qavalidate_test",
     srcs = [
+        "validate_benchmark_test.go",
         "validate_policy_test.go",
         "validate_test.go",
     ],

@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "customfield",
+    srcs = ["customfield.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/customfield",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/nativeproject",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "customfield_test",
+    srcs = ["customfield_test.go"],
+    embed = [":customfield"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

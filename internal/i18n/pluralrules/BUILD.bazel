@@ -7,7 +7,7 @@ go_library(
         "missing.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/pluralrules",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "@org_golang_x_text//feature/plural",
         "@org_golang_x_text//language",

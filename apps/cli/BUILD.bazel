@@ -1,11 +1,21 @@
-load("@rules_go//go:def.bzl", "go_binary")
+# CLI tests run with the race detector, as `make test-cli-race` does.
+# gazelle:map_kind go_test go_race_test //tools/bazel:go_race_test.bzl
 
-go_binary(
-    name = "cli",
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "cli_lib",
     srcs = ["main.go"],
-    visibility = ["//visibility:public"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli",
+    visibility = ["//visibility:private"],
     deps = [
         "//apps/cli/cmd",
         "//apps/cli/internal/cliotel",
     ],
+)
+
+go_binary(
+    name = "cli",
+    embed = [":cli_lib"],
+    visibility = ["//visibility:public"],
 )

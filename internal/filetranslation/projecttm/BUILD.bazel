@@ -1,10 +1,25 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "projecttm",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "activity.go",
+        "memory.go",
+        "memory_persist.go",
+        "persist.go",
+        "plan.go",
+        "policy.go",
+        "prepare.go",
+        "project.go",
+        "projecttm.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/activitylog",
         "//internal/i18n/memoryinterchange",
@@ -19,9 +34,12 @@ go_library(
     ],
 )
 
-go_test(
+go_integration_test(
     name = "projecttm_test",
-    srcs = glob(["*_test.go"]),
+    srcs = [
+        "integration_test.go",
+        "projecttm_test.go",
+    ],
     embed = [":projecttm"],
     deps = [
         "//internal/i18n/memoryinterchange",

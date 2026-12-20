@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "keymeta",
+    srcs = ["keymeta.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/keymeta",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "keymeta_test",
+    srcs = ["keymeta_test.go"],
+    embed = [":keymeta"],
+    deps = ["@com_github_stretchr_testify//require"],
+)
