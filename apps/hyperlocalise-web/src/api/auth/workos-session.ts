@@ -252,6 +252,32 @@ async function resolveActiveTeamMembership(
   };
 }
 
+async function hasActiveLocalMembershipInWorkosOrganization(
+  workosUserId: string,
+  workosOrganizationId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: schema.organizationMemberships.id })
+    .from(schema.organizationMemberships)
+    .innerJoin(schema.users, eq(schema.organizationMemberships.userId, schema.users.id))
+    .innerJoin(
+      schema.organizations,
+      eq(schema.organizationMemberships.organizationId, schema.organizations.id),
+    )
+    .where(
+      and(
+        eq(schema.users.workosUserId, workosUserId),
+        eq(schema.organizations.workosOrganizationId, workosOrganizationId),
+        eq(schema.organizations.lifecycleStatus, "active"),
+        isNotNull(schema.organizationMemberships.workosMembershipId),
+        excludeReplacingWorkosMembershipSql(schema.organizationMemberships.workosMembershipId),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(row);
+}
+
 export async function resolveApiAuthContextFromSession(
   options: ResolveApiAuthContextOptions = {},
 ): Promise<ApiAuthContext | null> {
@@ -272,6 +298,13 @@ export async function resolveApiAuthContextFromSession(
     session.user.id,
   );
 
+  // A session organization with no local membership yet (an invitation just accepted in
+  // WorkOS) must reconcile now. Once it is synced, the reconcile TTL applies: forcing it on
+  // every request costs a WorkOS call and a dozen queries per page load.
+  const sessionOrganizationNeedsSync = session.organizationId
+    ? !(await hasActiveLocalMembershipInWorkosOrganization(session.user.id, session.organizationId))
+    : false;
+
   const reconcileResult = await reconcileWorkosMembershipsForUser(db, {
     workosUserId: session.user.id,
     email: session.user.email,
@@ -283,7 +316,7 @@ export async function resolveApiAuthContextFromSession(
     workosOrganizationId: hasPendingLocalMembership
       ? undefined
       : (session.organizationId ?? undefined),
-    force: promotedPlaceholder || Boolean(session.organizationId) || hasPendingLocalMembership,
+    force: promotedPlaceholder || sessionOrganizationNeedsSync || hasPendingLocalMembership,
   });
 
   await assertWorkosMembershipReconcileAllowsAccess(db, session.user.id, reconcileResult);

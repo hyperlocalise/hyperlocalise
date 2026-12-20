@@ -11,16 +11,39 @@ import "server-only";
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 
 import { env } from "@/lib/env";
 import * as schema from "@/lib/database/schema";
 
+// One Fluid instance serves many requests at once, all sharing this pool. Fail fast when
+// it is exhausted instead of queueing forever (node-postgres waits indefinitely by
+// default), and drop idle sockets before a suspended instance can leave them stale.
+const POOL_MAX_CONNECTIONS = 10;
+const POOL_CONNECTION_TIMEOUT_MS = 5_000;
+const POOL_IDLE_TIMEOUT_MS = 5_000;
+
+function createDatabase() {
+  const pool = new Pool({
+    connectionString: env.DATABASE_URL,
+    max: POOL_MAX_CONNECTIONS,
+    connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
+    idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
+  });
+
+  // Lets Vercel close idle connections before it suspends the instance. A no-op elsewhere.
+  attachDatabasePool(pool);
+
+  return drizzle(pool, { schema });
+}
+
 const globalForDb = globalThis as unknown as {
-  db: ReturnType<typeof drizzle<typeof schema>> | undefined;
+  db: ReturnType<typeof createDatabase> | undefined;
 };
 
-const db = globalForDb.db ?? drizzle(env.DATABASE_URL, { schema });
+const db = globalForDb.db ?? createDatabase();
 
 if (process.env.NODE_ENV !== "production") {
   globalForDb.db = db;
