@@ -2,6 +2,7 @@ import { Button, Columns, Muted, Text, Textbox, VerticalSpace } from "@create-fi
 import { useEffect, useMemo } from "preact/hooks";
 
 import { FormField } from "../form-field";
+import { FIDELITY_LABELS } from "../frame-preview";
 import { localeLabel } from "../locale-label";
 import { TextButton } from "../text-button";
 import { DesignContextController, type DesignContextProps } from "./design-context-controller";
@@ -33,6 +34,28 @@ function FitIssues({
         Select layers
       </TextButton>
     </div>
+  );
+}
+
+function PreviewReports({ controller }: { controller: DesignContextController }) {
+  const reports = controller.previewReports.value;
+  if (reports.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="previewReports">
+      {reports.map((report) => (
+        <li key={report.fileName}>
+          <Text>
+            <Muted>
+              {report.frameName}: {FIDELITY_LABELS[report.fidelity]}, {report.linkedLayers} linked
+              {report.linkedLayers === 1 ? " layer" : " layers"}.
+              {report.issues ? ` ${report.issues}.` : ""}
+            </Muted>
+          </Text>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -75,6 +98,24 @@ export function DesignContextPanel(props: DesignContextPanelProps) {
           Send screenshots
         </Button>
       </Columns>
+      <VerticalSpace space="extraSmall" />
+      <Button
+        fullWidth
+        secondary
+        disabled={disabled}
+        onClick={() => void controller.exportPreviews()}
+      >
+        Export HTML previews
+      </Button>
+      <div className="fieldDescription">
+        <Text>
+          <Muted>
+            Saves each frame as a preview that reviewers can edit in place. Upload the files in
+            Screenshots.
+          </Muted>
+        </Text>
+      </div>
+      <PreviewReports controller={controller} />
       {controller.showFileLink.value ? (
         <>
           <VerticalSpace space="small" />

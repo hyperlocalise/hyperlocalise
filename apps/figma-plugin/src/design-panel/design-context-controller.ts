@@ -10,6 +10,8 @@ import {
   type FigmaDesignKey,
   type TextFitIssue,
 } from "../design-context";
+import { describePreviewIssues, type PreviewFidelity } from "../frame-preview";
+import { buildPreviewBundle, downloadFile } from "../frame-preview-bundle";
 import {
   fetchFigmaKeyTranslations,
   matchFigmaKeys,
@@ -35,6 +37,18 @@ export type DesignContextProps = {
   /** Runs work under the app's shared busy state, token refresh and error toasts. */
   run: (work: () => Promise<void>) => Promise<void>;
   showToast: (message: string, tone?: ToastTone) => void;
+  /** Saves an exported preview bundle. Tests replace it. */
+  download?: (fileName: string, bytes: Uint8Array) => void;
+};
+
+/** What one exported frame could and could not convert. */
+export type PreviewExportReport = {
+  frameName: string;
+  fileName: string;
+  fidelity: PreviewFidelity;
+  /** Unconverted fonts and effects, or null when there are none. */
+  issues: string | null;
+  linkedLayers: number;
 };
 
 /**
@@ -55,6 +69,7 @@ export class DesignContextController {
   readonly linking = signal<DesignTextNode | null>(null);
   readonly query = signal("");
   readonly results = signal<FigmaDesignKey[]>([]);
+  readonly previewReports = signal<PreviewExportReport[]>([]);
 
   readonly showFileLink = computed(
     () =>
@@ -96,6 +111,7 @@ export class DesignContextController {
     batch(() => {
       this.issues.value = [];
       this.linking.value = null;
+      this.previewReports.value = [];
     });
   }
 
@@ -167,26 +183,32 @@ export class DesignContextController {
     });
   }
 
+  /** Top-level frames with linked layers, refused while a translation preview is on the canvas. */
+  private async linkedFrames(verb: string) {
+    const { frames, unframed, previewing } = await requestFromSandbox(
+      { type: "design-frames", pageId: this.props.pageId },
+      "design-frames-read",
+    );
+    if (previewing > 0) {
+      this.previewing.value = true;
+      throw new Error(`Restore source before ${verb}, so the editor shows the source design.`);
+    }
+    if (frames.length === 0) {
+      throw new Error(
+        unframed > 0
+          ? `Linked layers must sit inside a frame to ${verb === "syncing" ? "sync" : "export"}.`
+          : "No linked layers on this page. Use Link to strings first.",
+      );
+    }
+    return { frames, unframed };
+  }
+
   sync() {
     return this.withProgress(async () => {
-      const { appUrl, auth, project, pageId, fileName, showToast } = this.props;
+      const { appUrl, auth, project, fileName, showToast } = this.props;
       this.setStep("Finding frames with linked layers…", 5);
       const fileKey = await this.resolveFileKey();
-      const { frames, unframed, previewing } = await requestFromSandbox(
-        { type: "design-frames", pageId },
-        "design-frames-read",
-      );
-      if (previewing > 0) {
-        this.previewing.value = true;
-        throw new Error("Restore source before syncing, so the editor shows the source design.");
-      }
-      if (frames.length === 0) {
-        throw new Error(
-          unframed > 0
-            ? "Linked layers must sit inside a frame to sync."
-            : "No linked layers on this page. Use Link to strings first.",
-        );
-      }
+      const { frames, unframed } = await this.linkedFrames("syncing");
       let keyCount = 0;
       let skippedKeys = 0;
       for (const [index, frame] of frames.entries()) {
@@ -218,6 +240,58 @@ export class DesignContextController {
       showToast(
         `Synced ${frames.length} ${frameWord} for ${keyCount} keys. Linguists now see them in the editor.${skipped}${stale}`,
         unframed > 0 || skippedKeys > 0 ? "warn" : "positive",
+      );
+    });
+  }
+
+  /**
+   * Saves each frame with linked layers as a portable HTML preview (`.hlpreview.zip`) in
+   * the project's source language, for the Screenshots library's upload.
+   */
+  exportPreviews() {
+    return this.withProgress(async () => {
+      const { project, showToast } = this.props;
+      const download = this.props.download ?? downloadFile;
+      this.setStep("Finding frames with linked layers…", 5);
+      const fileKey = await this.resolveFileKey();
+      const { frames, unframed } = await this.linkedFrames("exporting");
+      const reports: PreviewExportReport[] = [];
+      for (const [index, frame] of frames.entries()) {
+        this.setStep(
+          `Converting “${frame.name}” (${index + 1}/${frames.length})…`,
+          10 + Math.round((index / frames.length) * 85),
+        );
+        const exported = await requestFromSandbox(
+          { type: "design-export-preview", frameNodeId: frame.nodeId },
+          "design-preview-exported",
+        );
+        const bundle = buildPreviewBundle({
+          snapshot: exported.snapshot,
+          screenshot: exported.screenshot,
+          images: exported.images,
+          fileKey,
+          locale: project.sourceLocale,
+          capturedAt: new Date().toISOString(),
+        });
+        download(bundle.fileName, bundle.bytes);
+        reports.push({
+          frameName: frame.name,
+          fileName: bundle.fileName,
+          fidelity: bundle.preview.fidelity,
+          issues:
+            bundle.preview.issues.length > 0 ? describePreviewIssues(bundle.preview.issues) : null,
+          linkedLayers: bundle.preview.manifest.nodes.length,
+        });
+      }
+      this.previewReports.value = reports;
+      const approximate = reports.filter((report) => report.fidelity !== "high").length;
+      const frameWord = reports.length === 1 ? "preview" : "previews";
+      const skipped = unframed > 0 ? ` ${unframed} linked layers outside frames were skipped.` : "";
+      showToast(
+        `Saved ${reports.length} ${frameWord}. In ${project.name}, open Screenshots and choose Upload preview.${
+          approximate > 0 ? ` ${approximate} differ from the design; see the list below.` : ""
+        }${skipped}`,
+        approximate > 0 || unframed > 0 ? "warn" : "positive",
       );
     });
   }

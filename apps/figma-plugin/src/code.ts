@@ -56,6 +56,7 @@ import {
   textOverflows,
   writeKeyLinks,
 } from "./design-sandbox";
+import { exportFramePreview } from "./frame-preview-sandbox";
 
 figma.showUI(__html__, {
   themeColors: true,
@@ -262,6 +263,11 @@ figma.ui.onmessage = async (msg: UiToSandboxMessage) => {
 
     if (msg.type === "design-export-frame") {
       postToUi({ type: "design-frame-exported", frame: await exportDesignFrame(msg.frame) });
+      return;
+    }
+
+    if (msg.type === "design-export-preview") {
+      postToUi({ type: "design-preview-exported", ...(await exportFramePreview(msg.frameNodeId)) });
       return;
     }
 

@@ -35,6 +35,8 @@ Figma bundling uses two Vite builds:
 - **Upload metadata** (context, character limit, labels) never goes into the stored `figma.k.* → text` file. It rides in the stored file's `figmaKeyMetadata`, and source ingest applies it.
 - **Sync to editor** sends one frame per request (PNG, or JPEG when the PNG is over ~4 MB of base64) to `POST /api/integrations/figma/visual-context`. Keep requests under Vercel's 4.5 MB body limit.
 
+- **HTML previews** (`.hlpreview.zip`) are saved, not uploaded: a bundle can pass Vercel's body limit and the plugin cannot reach object storage. A linked layer's element holds one run of text, so the editor can replace it; each linked layer is its own manifest node, even when two show the same key. When the fixture output changes on purpose, run `UPDATE_FIGMA_PREVIEW_FIXTURE=1 vp test src/frame-preview.test.ts` so go-svc's validator fixture (`internal/previewbundle/testdata/fixtures/valid/figma-product-card`) matches.
+
 End-user steps: [Localize Figma](../../docs/platform/connections/figma.mdx). Plugin overview: [README.md](./README.md).
 
 ## Before Finalizing
