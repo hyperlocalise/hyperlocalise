@@ -31,8 +31,10 @@ concurrency:
 jobs:
   go-lint:
     name: Go Lint
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    # Usually 2-3 minutes. Without a limit, a hung lint ran for about an hour.
+    # Under a minute with a warm cache, so the smaller runner costs half and
+    # finishes in the same billed minute.
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Without a limit, a hung lint ran for about an hour.
     timeout-minutes: 15
 
     steps:
