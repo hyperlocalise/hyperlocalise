@@ -1,0 +1,183 @@
+---
+title: "Storybook addon"
+sidebarTitle: "Storybook addon"
+description: "Configure how Hyperlocalise captures your Storybook stories as HTML previews."
+---
+
+`@hyperlocalise/storybook` lets you configure, next to each story, how Hyperlocalise captures it as an [HTML preview bundle](/platform/developers/html-preview-bundles): which viewport widths, locales and variants to capture, and which elements show which strings.
+
+The addon does not capture anything itself. The capture runner opens each story in Storybook's isolated canvas with Playwright, reads the story's settings from the addon, then captures the page, builds the bundles and uploads the changed ones.
+
+<Note>
+HTML previews are part of a pilot. The addon needs Storybook 11.
+</Note>
+
+## Install
+
+```bash
+npm install --save-dev @hyperlocalise/storybook
+```
+
+Register it in `.storybook/main.ts`:
+
+```ts .storybook/main.ts
+import type { StorybookConfig } from "@storybook/react-vite";
+
+const config: StorybookConfig = {
+  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  addons: ["@hyperlocalise/storybook"],
+  framework: "@storybook/react-vite",
+};
+
+export default config;
+```
+
+The addon works with every Storybook renderer. It adds nothing to the Storybook UI.
+
+## Mark strings
+
+The runner finds strings in two ways. You can use both in one story.
+
+**Data attributes.** Put `data-i18n-key` on the element that shows a string. Most stories need no other configuration.
+
+```tsx
+<button data-i18n-key="checkout.pay">{t("checkout.pay")}</button>
+```
+
+**Explicit selectors.** When you cannot change the markup, bind keys to CSS selectors in the story's parameters:
+
+```ts Checkout.stories.ts
+export const Default: Story = {
+  parameters: {
+    hyperlocalise: {
+      viewports: [375, 768, 1440],
+      bindings: { "checkout.pay": "[data-testid='pay-button']" },
+    },
+  },
+};
+```
+
+A selector that matches several elements binds the key to each of them.
+
+## Settings
+
+Set `parameters.hyperlocalise` in `.storybook/preview.ts` for every story, in a component's meta for its stories, or on one story.
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `viewports` | `[1280]` | Widths in CSS pixels, or `{ width, height }`. Without a height, the runner uses the height of the rendered story. Each viewport is one capture. Up to 20, each from 1 to 10,000. |
+| `bindings` | `{}` | String key to a CSS selector, or `{ selector, sourcePath }`. Not needed for elements with `data-i18n-key`. |
+| `sourcePath` | none | The file the story's keys come from. Set it when a key is in more than one file of the project. |
+| `keyAttribute` | `data-i18n-key` | The attribute that names an element's key. |
+| `sourcePathAttribute` | `data-i18n-source-path` | The attribute that names an element's file, for one element whose key is in more than one file. |
+| `locales` | the story's locale | Locales to capture. A string such as `"fr-FR"` sets the `localeGlobal` global to it. `{ locale, globals }` sets those globals instead. Without `locales`, the runner captures once, in the locale of `<html lang>`. |
+| `localeGlobal` | `locale` | The Storybook global, usually a toolbar item, that switches the locale. |
+| `variants` | `{ default: {} }` | Named variants, each with the Storybook `globals` to set, such as `{ dark: { globals: { theme: "dark" } } }`. Each is captured as its own variant. |
+| `disable` | `false` | Skip the story. |
+
+### File disambiguation
+
+A key can be in more than one file of a project, for example `common.save` in `checkout.json` and `settings.json`. Hyperlocalise then needs to know which file the story shows. The most specific setting wins:
+
+1. `sourcePath` on a binding, or the `data-i18n-source-path` attribute on the element.
+2. `sourcePath` on the story, component or project.
+
+When no file is named and the key is in several files, the capture is still uploaded and someone binds the node on the **Screenshots** page.
+
+### Override rules
+
+Storybook merges parameters from the project, the component and the story:
+
+- `bindings` and `variants` are merged key by key. A story adds to what it inherits.
+- Set a binding or variant to `null` to remove an inherited one: `variants: { dark: null }`.
+- `viewports` and `locales` are replaced. A story that sets `viewports: [375]` captures only 375 pixels.
+- Other fields are replaced.
+
+```ts
+// Button.stories.ts
+const meta = {
+  component: Button,
+  parameters: {
+    hyperlocalise: {
+      viewports: [375, 1280],
+      variants: { dark: { globals: { theme: "dark" } } },
+    },
+  },
+} satisfies Meta<typeof Button>;
+
+// Captured at 375 and 1280, in the default and dark variants.
+export const Primary: Story = {};
+
+// Captured at 1440 only, in the default variant only.
+export const Wide: Story = {
+  parameters: { hyperlocalise: { viewports: [1440], variants: { dark: null } } },
+};
+```
+
+### Types and validation
+
+Import the types to check your parameters as you write them:
+
+```ts
+import type { HyperlocaliseParameters } from "@hyperlocalise/storybook";
+
+export const Default: Story = {
+  parameters: {
+    hyperlocalise: {
+      viewports: [375, 768, 1440],
+    } satisfies HyperlocaliseParameters,
+  },
+};
+```
+
+The addon also validates the merged settings of each story in the browser. Unknown fields, wrong types, values out of range, duplicate viewports or locales and CSS selectors the browser cannot parse are reported for that story, and the runner does not capture it.
+
+## How the runner reads settings
+
+This section is for people who build or debug a capture runner.
+
+The runner opens `iframe.html?id=<story-id>&viewMode=story` and reads `window.__HYPERLOCALISE_STORYBOOK__.state`. Locales and variants are opened with Storybook's `globals` query parameter, for example `&globals=locale:fr;theme:dark`. Every state names its story:
+
+| `status` | Meaning |
+| --- | --- |
+| `pending` | The story is loading or rendering. |
+| `ready` | The story has rendered. `settings` holds its resolved settings. |
+| `invalid` | `parameters.hyperlocalise` is invalid. `problems` lists each one with a `code`, `path` and `message`. |
+| `failed` | The story threw while loading, rendering or in its play function. `error.message` says why. |
+
+Before the addon has seen a story, `state` is `null`. When the story changes, the state goes back to `pending` for the new story. A state for any other story is never current, so a runner that waits for its own story ID cannot read stale settings. Each change is also dispatched on `window` as a `hyperlocalise:storystate` event.
+
+`ready` settings are plain JSON:
+
+```json
+{
+  "version": 1,
+  "storyId": "checkout--default",
+  "title": "Checkout",
+  "name": "Default",
+  "skip": false,
+  "viewports": [{ "width": 375, "height": null }, { "width": 1440, "height": null }],
+  "keyAttribute": "data-i18n-key",
+  "sourcePathAttribute": "data-i18n-source-path",
+  "sourcePath": null,
+  "bindings": [{ "key": "checkout.pay", "selector": "[data-testid='pay-button']", "sourcePath": null }],
+  "locales": [{ "locale": null, "globals": {} }],
+  "variants": [{ "name": "default", "globals": {} }]
+}
+```
+
+Viewports are sorted by width and bindings by key. A locale of `null` means the locale of `<html lang>`.
+
+The package exports helpers that take a Playwright `Page`:
+
+```ts
+import { storyCanvasUrl, waitForStoryState } from "@hyperlocalise/storybook";
+
+await page.goto(storyCanvasUrl("http://localhost:6006", "checkout--default", { theme: "dark" }));
+const state = await waitForStoryState(page, "checkout--default", { timeout: 30_000 });
+if (state.status === "ready" && !state.settings.skip) {
+  // capture each viewport
+}
+```
+
+`waitForStorySettings` returns the settings, and throws `HyperlocaliseStoryError` for an `invalid` or `failed` story. Both reject with Playwright's timeout error when the story never settles, for example when the addon is not registered.
