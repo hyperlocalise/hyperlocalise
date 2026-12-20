@@ -223,6 +223,49 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
     await waitFor(() => expect(queue).toHaveBeenCalled());
     expect(queue.mock.lastCall?.[2]).not.toHaveProperty("timeZone");
   });
+
+  it("reads a page for a linked string without its translations, and a shown page with them", async () => {
+    const queue = vi.fn(
+      async (_org: string, _project: string, query: { offset: number }, _options: object) => ({
+        contentEditorQueue: {
+          segments: [{ externalStringId: `s-${query.offset}` }],
+          pagination: {
+            offset: query.offset,
+            limit: 1,
+            returnedCount: 1,
+            totalCount: 10,
+            hasMore: true,
+          },
+          targets: [],
+        },
+      }),
+    );
+    const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;
+    const onQueueTargets = vi.fn();
+
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      goSvcClient,
+      onQueueTargets,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(1));
+    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 0, includeTargets: "true" });
+
+    act(() => {
+      result.current.loadNextSeekPage();
+    });
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 1 });
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("includeTargets");
+
+    act(() => {
+      result.current.loadNextPage();
+    });
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(3));
+    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 2, includeTargets: "true" });
+    expect(onQueueTargets).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("useContentEditorSegmentQuery queue rows", () => {

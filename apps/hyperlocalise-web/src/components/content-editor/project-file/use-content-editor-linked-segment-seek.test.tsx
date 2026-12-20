@@ -24,6 +24,7 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 import {
   isLinkedSegmentListFiltered,
+  LINKED_SEGMENT_SEEK_MAX_ROWS,
   nextLinkedSegmentSeekStep,
   useContentEditorLinkedSegmentSeek,
 } from "./use-content-editor-linked-segment-seek";
@@ -339,6 +340,56 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     expect(result.current.search).toBe("");
     expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key, linkSearch: "" });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("stops reading a view of the list at the row bound, then looks elsewhere", () => {
+    const rows = (prefix: string, count: number): Row[] =>
+      Array.from({ length: count }, (_, index) => ({
+        key: `${prefix}.${index}`,
+        externalStringId: `${prefix}_${index}`,
+      }));
+    const { rerender, result, loadNextPage } = renderSeek(
+      { segments: rows("a", LINKED_SEGMENT_SEEK_MAX_ROWS - 1), ready: true, hasMore: true },
+      { queueFilter: "reviewed" },
+    );
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+
+    // The bound is reached and the file has more: the seek does not read on, it clears filters.
+    rerender({ segments: rows("a", LINKED_SEGMENT_SEEK_MAX_ROWS), ready: true, hasMore: true });
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+    expect(result.current.queueFilter).toBe("all");
+
+    // The cleared list starts again from its first page, with its own bound.
+    rerender({ segments: rows("b", 10), ready: true, hasMore: true });
+    expect(loadNextPage).toHaveBeenCalledTimes(2);
+    rerender({ segments: rows("b", LINKED_SEGMENT_SEEK_MAX_ROWS), ready: true, hasMore: true });
+    expect(result.current.queueAdvanced).toEqual({ visibility: "hidden" });
+
+    rerender({ segments: rows("c", LINKED_SEGMENT_SEEK_MAX_ROWS), ready: true, hasMore: true });
+    expect(loadNextPage).toHaveBeenCalledTimes(2);
+    expect(toast.error).toHaveBeenCalledWith(
+      message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+    );
+    expect(result.current.seek).toEqual({ settled: true, foundKey: null, linkSearch: "" });
+  });
+
+  it("reports a string missing when the whole list, read again after its key search, lacks it", () => {
+    const { rerender, result } = renderSeek(
+      { segments: [], ready: true, hasMore: false },
+      { search: LINKED.key, queueFilter: "reviewed" },
+    );
+    rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    expect(result.current.search).toBe(LINKED.key);
+    rerender({ segments: [], ready: true, hasMore: false });
+    expect(result.current.search).toBe("");
+
+    // Read again, the list no longer has it: missing, and the person's filter stays.
+    rerender({ segments: [OTHER], ready: true, hasMore: false });
+    expect(toast.error).toHaveBeenCalledWith(
+      message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+    );
+    expect(result.current.queueFilter).toBe("reviewed");
+    expect(result.current.seek.settled).toBe(true);
   });
 
   it("stops when the person changes the search while the link is being opened", () => {

@@ -259,6 +259,7 @@ export function useContentEditorSegmentQuery(input: {
     async (
       pageParam: ProjectFileContentEditorQueuePageParam,
       signal?: AbortSignal,
+      options?: { withoutTargets?: boolean },
     ): Promise<ProjectFileContentEditorQueuePage> => {
       const query = {
         sourcePath: input.sourcePath,
@@ -279,7 +280,8 @@ export function useContentEditorSegmentQuery(input: {
       };
       if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
         try {
-          const onQueueTargets = input.onQueueTargets;
+          // A page read only to find a linked string skips the translations and QA read.
+          const onQueueTargets = options?.withoutTargets ? undefined : input.onQueueTargets;
           const { contentEditorQueue } = await input.goSvcClient.cat.queue(
             input.organizationSlug,
             input.projectId,
@@ -380,6 +382,8 @@ export function useContentEditorSegmentQuery(input: {
     rowsCanMove,
   ]);
 
+  // The offset of the next page when it is read to find a linked string, not to be shown.
+  const seekPageOffsetRef = useRef<number | null>(null);
   const contentEditorQuery = useInfiniteQuery<
     ProjectFileContentEditorQueuePage,
     Error,
@@ -428,9 +432,11 @@ export function useContentEditorSegmentQuery(input: {
       };
     },
     queryFn: async ({ pageParam, signal, queryKey }) => {
+      const withoutTargets = pageParam.offset > 0 && pageParam.offset === seekPageOffsetRef.current;
+      if (withoutTargets) seekPageOffsetRef.current = null;
       // Rows that left a filtered list move every later row up: start the next page earlier.
       const prepared = queueSync.prepareFetch(queryKey, pageParam);
-      const page = await fetchQueuePage(prepared.param, signal);
+      const page = await fetchQueuePage(prepared.param, signal, { withoutTargets });
       prepared.commit();
       return page;
     },
@@ -479,6 +485,19 @@ export function useContentEditorSegmentQuery(input: {
     void contentEditorQuery.fetchNextPage({ cancelRefetch: true });
     return true;
   }, [contentEditorQuery, isFetchingPage, isSearchPending]);
+
+  /**
+   * Reads the next page to find a linked string: without its translations and QA, which the
+   * rows the person then sees read for themselves.
+   */
+  const loadNextSeekPage = useCallback((): boolean => {
+    const last = contentEditorQuery.data?.pages.at(-1)?.pagination;
+    const previous = seekPageOffsetRef.current;
+    seekPageOffsetRef.current = last ? last.offset + last.returnedCount : null;
+    const started = loadNextPage();
+    if (!started) seekPageOffsetRef.current = previous;
+    return started;
+  }, [contentEditorQuery.data?.pages, loadNextPage]);
 
   const queryKey = useMemo(
     () =>
@@ -536,6 +555,7 @@ export function useContentEditorSegmentQuery(input: {
     isSearchPending,
     pagination,
     loadNextPage,
+    loadNextSeekPage,
     isFetchingPage,
     queueSync,
     queryKey,
