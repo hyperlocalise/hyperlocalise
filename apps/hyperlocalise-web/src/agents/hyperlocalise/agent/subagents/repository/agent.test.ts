@@ -37,7 +37,7 @@ type PrepareCall = (input: {
 }) => Promise<{ model: unknown }>;
 
 describe("repositorySubagent", () => {
-  it("runs on the calling workspace's model", async () => {
+  it("runs on the calling workspace's coding model", async () => {
     const ownModel = { modelId: "claude-sonnet-5" };
     resolveHyperlocaliseAgentLanguageModelMock.mockResolvedValueOnce({
       model: ownModel,
@@ -53,6 +53,7 @@ describe("repositorySubagent", () => {
     });
 
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
+      capability: "coding",
       organizationId: "org_1",
     });
     expect(call.model).toBe(ownModel);
