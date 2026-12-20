@@ -1,0 +1,9 @@
+open pr
+
+---
+
+this pr doesn't change go, but why we run go related ci
+
+---
+
+add here
