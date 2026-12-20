@@ -94,6 +94,23 @@ describe("isLinkedSegmentListFiltered", () => {
     ).toBe(true);
   });
 
+  it("does not count the link's search for its string's key", () => {
+    expect(
+      isLinkedSegmentListFiltered({
+        queueFilter: "all",
+        search: " checkout.cta ",
+        linkSearch: "checkout.cta",
+      }),
+    ).toBe(false);
+    expect(
+      isLinkedSegmentListFiltered({
+        queueFilter: "all",
+        search: "checkout",
+        linkSearch: "checkout.cta",
+      }),
+    ).toBe(true);
+  });
+
   it("does not count a key job's scope, which a link keeps", () => {
     expect(isLinkedSegmentListFiltered({ queueFilter: "all", search: "  " })).toBe(false);
     expect(
@@ -203,9 +220,10 @@ describe("useContentEditorLinkedSegmentSeek", () => {
         queueAdvanced: { jobId: "job_1", comments: "with" },
       },
     );
+    // The search goes back to the string's key, which the link opens with.
     expect(result.current).toMatchObject({
       queueFilter: "all",
-      search: "",
+      search: LINKED.key,
       queueAdvanced: { jobId: "job_1" },
     });
 
@@ -250,6 +268,20 @@ describe("useContentEditorLinkedSegmentSeek", () => {
       message(projectFileCatWorkspaceMessages.linkedStringNotFound),
     );
     expect(result.current.queueAdvanced).toBeUndefined();
+    expect(result.current.search).toBe("");
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("does not count the link's own search for its key as a filter", () => {
+    const { result } = renderSeek(
+      { segments: [OTHER], ready: true, hasMore: false },
+      { search: LINKED.key, queueAdvanced: { jobId: "job_1" } },
+    );
+    // Not filtered, so straight to hidden strings, still searching for the key.
+    expect(result.current).toMatchObject({
+      search: LINKED.key,
+      queueAdvanced: { jobId: "job_1", visibility: "hidden" },
+    });
     expect(toast.info).not.toHaveBeenCalled();
   });
 

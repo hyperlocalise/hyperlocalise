@@ -1068,7 +1068,7 @@ describe("quick filters, search, sort and links in the editor", () => {
   );
 
   it(
-    "copies a link to a string that opens on its file with the row focused",
+    "copies a link to a string that opens on its file showing only that string",
     async () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionQuickFilterFixture(identity);
@@ -1083,17 +1083,27 @@ describe("quick filters, search, sort and links in the editor", () => {
       expect(new URL(link).searchParams.get("segment")).toBe(target.key);
       expect(new URL(link).searchParams.get("sourcePath")).toBe(file.sourcePath);
 
+      // The link shows that string alone, with its key in the search box, and opens it.
       const tab = await page.context().newPage();
       try {
+        const linked = waitForQueue(tab, { sourcePath: file.sourcePath, search: target.key });
         await tab.goto(link, { waitUntil: "domcontentloaded" });
+        await expectShown(tab, await linked, [target.key]);
+        expect(await searchBox(tab).inputValue()).toBe(target.key);
         await vi.waitFor(async () => {
           expect(await focusedRow(tab).textContent()).toContain(target.sourceText);
         }, SAVED);
+
+        // Clearing the search shows the whole file again.
+        const whole = waitForQueue(tab, { sourcePath: file.sourcePath });
+        await searchBox(tab).fill("");
+        await expectShown(tab, await whole, expectedQuickKeys(seed, "all"));
       } finally {
         await tab.close();
       }
 
-      // A link to a string that was deleted opens the file on its first row, without an error.
+      // A link to a string that was deleted opens the whole file on its first row, without an
+      // error: the search for its key is cleared.
       await db
         .delete(schema.projectTranslationKeys)
         .where(eq(schema.projectTranslationKeys.id, file.keyIds[target.key]!));

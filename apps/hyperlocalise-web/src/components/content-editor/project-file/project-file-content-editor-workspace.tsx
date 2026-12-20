@@ -158,6 +158,7 @@ import {
 
 import {
   createContentEditorLoadingWorkspaceState,
+  narrowToLinkedSegment,
   projectFileCatToWorkspaceState,
   resolveCatFileIdentity,
 } from "./project-file-content-editor-mapper";
@@ -441,7 +442,8 @@ export function ProjectFileContentEditorWorkspace({
     enabled: Boolean(targetLocale) && groupingMode.ready,
     initialQueueFilter,
     initialQueueSort,
-    initialSearch,
+    // A link to a string opens with its key in the search box, so the list shows that string.
+    initialSearch: initialSegmentKey ?? initialSearch,
     initialQueueFilterQualifier,
     initialQueueAdvanced,
     pageLimit,
@@ -687,13 +689,21 @@ export function ProjectFileContentEditorWorkspace({
       : null,
   });
 
+  // While the search is the key of the string a link (or Open translation) opened, the list shows
+  // that string alone, not the other strings whose key or text contains it. Clearing or changing
+  // the search shows them again.
+  const linkedSearchKey = openedSegmentKey ?? initialSegmentKey;
+  const linkedSearchActive = Boolean(linkedSearchKey) && search.trim() === linkedSearchKey?.trim();
   const workspaceState = useMemo(() => {
     if (!contentEditorFile) {
       return null;
     }
 
-    return projectFileCatToWorkspaceState(contentEditorFile, sourceLocale, intl);
-  }, [contentEditorFile, intl, sourceLocale]);
+    const file = linkedSearchActive
+      ? narrowToLinkedSegment(contentEditorFile, linkedSearchKey)
+      : contentEditorFile;
+    return projectFileCatToWorkspaceState(file, sourceLocale, intl);
+  }, [contentEditorFile, intl, linkedSearchActive, linkedSearchKey, sourceLocale]);
   const fileMessageFormat = contentEditorFile?.messageFormat;
   // Each queue page or refetch rebuilds this array. Keep one reference while it is equal,
   // or validateFormat changes identity and QA re-runs for every loaded row.
