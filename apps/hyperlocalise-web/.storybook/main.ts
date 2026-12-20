@@ -12,6 +12,8 @@ const config: StorybookConfig = {
     "@storybook/addon-docs",
     "@storybook/addon-mcp",
     "@storybook/addon-vitest",
+    // @hyperlocalise/storybook from this repository; customers register it by package name.
+    path.resolve(storybookDir, "../../storybook-addon"),
   ],
   framework: "@storybook/nextjs-vite",
   staticDirs: ["../public"],

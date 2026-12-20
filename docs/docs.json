@@ -286,6 +286,7 @@
                       "platform/developers/custom-fields",
                       "platform/developers/strings-and-key-jobs",
                       "platform/developers/html-preview-bundles",
+                      "platform/developers/storybook-addon",
                       "platform/mcp",
                       "platform/developers/mcp-tools",
                       "platform/developers/webhooks",
