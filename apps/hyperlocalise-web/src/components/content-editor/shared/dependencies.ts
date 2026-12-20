@@ -30,6 +30,7 @@ import type {
   ContentEditorWorkspaceShell,
 } from "./types";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
@@ -265,6 +266,10 @@ export interface ContentEditorWorkspaceViewProps {
   generatingImageSegmentId?: string;
   isMaxLengthSaving?: boolean;
   queueFilter?: ContentEditorQueueFilter;
+  queueFilterQualifier?: string;
+  queueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /** Turns off the filter, search and tags; offered by an empty list. */
+  onResetQueueFilters?: () => void;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   organizationSlug?: string;
   projectId?: string;

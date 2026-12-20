@@ -185,6 +185,7 @@ import {
   useContentEditorMutations,
   type ContentEditorSegmentFileIdentity,
 } from "./use-content-editor-mutations";
+import { useContentEditorLinkedSegmentSeek } from "./use-content-editor-linked-segment-seek";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 import { useContentEditorWorkspaceQuerySync } from "./use-content-editor-workspace-query-sync";
 import { ContentEditorTaskScopeProvider } from "../shared/content-editor-task-scope-context";
@@ -468,6 +469,28 @@ export function ProjectFileContentEditorWorkspace({
     debouncedSearch,
     queueFilterQualifier,
     queueAdvanced,
+  });
+
+  // A link to a string opens it wherever it is in the file, even when its filter hides it.
+  useContentEditorLinkedSegmentSeek({
+    linkKey: openedSegmentKey ? null : initialSegmentKey,
+    scopeIdentity: `${projectId}\0${sourcePath}\0${targetLocale ?? ""}`,
+    segments: contentEditorFile?.segments,
+    ready:
+      contentEditorQuery.isSuccess &&
+      !contentEditorQuery.isPlaceholderData &&
+      !isFetchingPage &&
+      !isSearchPending,
+    hasMore: Boolean(pagination?.hasMore),
+    loadNextPage,
+    queueFilter,
+    search,
+    queueFilterQualifier,
+    queueAdvanced,
+    setQueueFilter,
+    setSearch,
+    setQueueFilterQualifier,
+    setQueueAdvanced,
   });
 
   const [isExporting, setIsExporting] = useState(false);

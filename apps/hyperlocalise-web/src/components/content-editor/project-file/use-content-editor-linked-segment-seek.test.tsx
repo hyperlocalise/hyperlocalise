@@ -1,0 +1,272 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { act, renderHook } from "@testing-library/react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+
+import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
+import {
+  isLinkedSegmentListFiltered,
+  nextLinkedSegmentSeekStep,
+  useContentEditorLinkedSegmentSeek,
+} from "./use-content-editor-linked-segment-seek";
+
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
+
+const loaded = {
+  ready: true,
+  found: false,
+  hasMore: false,
+  filtered: false,
+  clearedFilters: false,
+  triedHidden: false,
+};
+
+describe("nextLinkedSegmentSeekStep", () => {
+  it("waits while the list is loading", () => {
+    expect(nextLinkedSegmentSeekStep({ ...loaded, ready: false, found: true })).toBe("wait");
+  });
+
+  it("stops once the string is loaded", () => {
+    expect(nextLinkedSegmentSeekStep({ ...loaded, found: true, hasMore: true })).toBe("found");
+  });
+
+  it("reads the next page while the string is not loaded yet", () => {
+    expect(nextLinkedSegmentSeekStep({ ...loaded, hasMore: true, filtered: true })).toBe(
+      "load_next",
+    );
+  });
+
+  it("clears the link's filters once when the filtered list does not have the string", () => {
+    expect(nextLinkedSegmentSeekStep({ ...loaded, filtered: true })).toBe("clear_filters");
+    expect(nextLinkedSegmentSeekStep({ ...loaded, filtered: true, clearedFilters: true })).toBe(
+      "show_hidden",
+    );
+  });
+
+  it("looks among hidden strings once, then reports the string missing", () => {
+    expect(nextLinkedSegmentSeekStep(loaded)).toBe("show_hidden");
+    // The Hidden list is filtered, but the link's filters are not cleared after it.
+    expect(nextLinkedSegmentSeekStep({ ...loaded, filtered: true, triedHidden: true })).toBe(
+      "not_found",
+    );
+    expect(
+      nextLinkedSegmentSeekStep({
+        ...loaded,
+        filtered: true,
+        clearedFilters: true,
+        triedHidden: true,
+      }),
+    ).toBe("not_found");
+  });
+});
+
+describe("isLinkedSegmentListFiltered", () => {
+  it("counts a quick filter, a search, a qualifier and advanced fields", () => {
+    expect(isLinkedSegmentListFiltered({ queueFilter: "reviewed", search: "" })).toBe(true);
+    expect(isLinkedSegmentListFiltered({ queueFilter: "all", search: " cart " })).toBe(true);
+    expect(
+      isLinkedSegmentListFiltered({ queueFilter: "all", search: "", queueFilterQualifier: "mt" }),
+    ).toBe(true);
+    expect(
+      isLinkedSegmentListFiltered({
+        queueFilter: "all",
+        search: "",
+        queueAdvanced: { comments: "with" },
+      }),
+    ).toBe(true);
+  });
+
+  it("does not count a key job's scope, which a link keeps", () => {
+    expect(isLinkedSegmentListFiltered({ queueFilter: "all", search: "  " })).toBe(false);
+    expect(
+      isLinkedSegmentListFiltered({
+        queueFilter: "all",
+        search: "",
+        queueAdvanced: { jobId: "job_1" },
+      }),
+    ).toBe(false);
+  });
+});
+
+type Row = { key: string; externalStringId: string };
+type ListState = { segments: Row[]; ready: boolean; hasMore: boolean };
+type LinkFilters = {
+  queueFilter?: ContentEditorQueueFilter;
+  search?: string;
+  queueFilterQualifier?: string;
+  queueAdvanced?: ContentEditorAdvancedQueueFilter;
+};
+
+const LINKED: Row = { key: "checkout.cta", externalStringId: "str_cta" };
+const OTHER: Row = { key: "checkout.title", externalStringId: "str_title" };
+
+/**
+ * Mounts the hook with the filters in React state, as the editor holds them, and the list's pages
+ * passed in, so each test rerenders through page loads and filter changes.
+ */
+function renderSeek(initialList: ListState, link: LinkFilters = {}) {
+  const loadNextPage = vi.fn(() => true);
+  const rendered = renderHook(
+    (list: ListState) => {
+      const [queueFilter, setQueueFilter] = useState<ContentEditorQueueFilter>(
+        link.queueFilter ?? "all",
+      );
+      const [search, setSearch] = useState(link.search ?? "");
+      const [queueFilterQualifier, setQueueFilterQualifier] = useState(link.queueFilterQualifier);
+      const [queueAdvanced, setQueueAdvanced] = useState(link.queueAdvanced);
+      // As the query does: rows passed in belong to the filters current when the test passed
+      // them. After the hook changes the filters, the list is not ready until new rows arrive.
+      const filterKey = JSON.stringify([queueFilter, search, queueFilterQualifier, queueAdvanced]);
+      const rowsFor = useRef<{ list: ListState; filterKey: string } | null>(null);
+      if (rowsFor.current?.list !== list) rowsFor.current = { list, filterKey };
+      useContentEditorLinkedSegmentSeek({
+        linkKey: LINKED.key,
+        scopeIdentity: "proj_1\0locales/en.json\0fr",
+        ...list,
+        ready: list.ready && rowsFor.current.filterKey === filterKey,
+        loadNextPage,
+        queueFilter,
+        search,
+        queueFilterQualifier,
+        queueAdvanced,
+        setQueueFilter,
+        setSearch,
+        setQueueFilterQualifier,
+        setQueueAdvanced,
+      });
+      return { queueFilter, search, queueFilterQualifier, queueAdvanced, setSearch };
+    },
+    {
+      initialProps: initialList,
+      wrapper: ({ children }) => (
+        <ContentEditorTestProviders>{children}</ContentEditorTestProviders>
+      ),
+    },
+  );
+  return { ...rendered, loadNextPage };
+}
+
+const message = (descriptor: { defaultMessage?: unknown }) => descriptor.defaultMessage;
+
+describe("useContentEditorLinkedSegmentSeek", () => {
+  beforeEach(() => {
+    vi.mocked(toast.info).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
+  it("reads pages until the linked string loads, then leaves the filters alone", () => {
+    const { rerender, loadNextPage, result } = renderSeek(
+      { segments: [OTHER], ready: true, hasMore: true },
+      { queueFilter: "reviewed" },
+    );
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+
+    // The next page is loading: nothing to do yet.
+    rerender({ segments: [OTHER], ready: false, hasMore: true });
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+
+    rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    expect(result.current.queueFilter).toBe("reviewed");
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    // Done: a later page or a filter change does not start it again.
+    rerender({ segments: [OTHER], ready: true, hasMore: true });
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the link's filters once, keeping a key job's scope, and says so when found", () => {
+    const { rerender, result } = renderSeek(
+      { segments: [OTHER], ready: true, hasMore: false },
+      {
+        queueFilter: "reviewed",
+        search: "cart",
+        queueFilterQualifier: undefined,
+        queueAdvanced: { jobId: "job_1", comments: "with" },
+      },
+    );
+    expect(result.current).toMatchObject({
+      queueFilter: "all",
+      search: "",
+      queueAdvanced: { jobId: "job_1" },
+    });
+
+    // The cleared list loads; its own change of filters does not end the seek.
+    rerender({ segments: [OTHER], ready: false, hasMore: false });
+    rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    expect(toast.info).toHaveBeenCalledWith(
+      message(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
+    );
+  });
+
+  it("looks among hidden strings once the full list lacks the string, and says so when found", () => {
+    const { rerender, result } = renderSeek(
+      { segments: [OTHER], ready: true, hasMore: false },
+      { queueAdvanced: { jobId: "job_1" } },
+    );
+    // Nothing filtered: no clearing, straight to the Hidden list, within the job's scope.
+    expect(result.current.queueAdvanced).toEqual({ jobId: "job_1", visibility: "hidden" });
+
+    rerender({ segments: [], ready: false, hasMore: false });
+    rerender({ segments: [LINKED], ready: true, hasMore: false });
+    expect(toast.info).toHaveBeenCalledWith(
+      message(projectFileCatWorkspaceMessages.linkedStringHidden),
+    );
+    expect(toast.info).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes from cleared filters to hidden strings to missing, then back to the full list", () => {
+    const { rerender, result } = renderSeek(
+      { segments: [OTHER], ready: true, hasMore: false },
+      { queueFilter: "untranslated" },
+    );
+    expect(result.current.queueFilter).toBe("all");
+
+    rerender({ segments: [OTHER], ready: false, hasMore: false });
+    rerender({ segments: [OTHER], ready: true, hasMore: false });
+    expect(result.current.queueAdvanced).toEqual({ visibility: "hidden" });
+
+    rerender({ segments: [], ready: false, hasMore: false });
+    rerender({ segments: [], ready: true, hasMore: false });
+    expect(toast.error).toHaveBeenCalledWith(
+      message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+    );
+    expect(result.current.queueAdvanced).toBeUndefined();
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("stops when the person changes the search while the link is being opened", () => {
+    const { rerender, result, loadNextPage } = renderSeek(
+      { segments: [OTHER], ready: true, hasMore: true },
+      { queueFilter: "reviewed" },
+    );
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.setSearch("menu"));
+    rerender({ segments: [OTHER], ready: true, hasMore: true });
+    rerender({ segments: [OTHER], ready: true, hasMore: false });
+
+    expect(loadNextPage).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ queueFilter: "reviewed", search: "menu" });
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});

@@ -118,7 +118,8 @@ function humanizeQualifier(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function qualifierLabel(intl: IntlShape, qualifier: string) {
+/** The name of a quick filter's submenu option, such as a QA check or a translation origin. */
+export function queueFilterQualifierLabel(intl: IntlShape, qualifier: string) {
   switch (qualifier) {
     case "tm":
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.tm);
@@ -299,7 +300,7 @@ export const ContentEditorQueueFilterMenu = observer(function ContentEditorQueue
       { value: ANY_QUALIFIER, label: allLabel },
       ...qualifiers.map((qualifier) => ({
         value: qualifier,
-        label: qualifierLabel(intl, qualifier),
+        label: queueFilterQualifierLabel(intl, qualifier),
       })),
     ];
     const qualifiersFor = (filter: (typeof qualifiedFilters)[number]): readonly string[] => {

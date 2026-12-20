@@ -18,6 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 import { resolveContentEditorQueueEmptyCopy } from "./content-editor-queue-empty-copy";
+import {
+  ContentEditorQueueEmptyState,
+  isContentEditorQueueFiltered,
+} from "./content-editor-queue-empty-state";
 import { ContentEditorQueueSkeletonList } from "./content-editor-queue-skeleton-list";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import { ContentEditorQueueVirtualList } from "./content-editor-queue-virtual-list";
@@ -28,6 +32,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { SourceFileIngestState } from "@/lib/projects/files/source-file-ingest-state";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
 
@@ -46,6 +51,12 @@ export function ContentEditorQueuePanel({
   onSelectSegment,
   search = "",
   queueFilter = "all",
+  queueFilterQualifier,
+  queueAdvanced,
+  tagsShown = false,
+  onResetFilters,
+  organizationSlug,
+  projectId,
   checkedSegmentIds,
   onToggleSegmentChecked,
   showSelection = false,
@@ -64,6 +75,15 @@ export function ContentEditorQueuePanel({
   onSelectSegment: (segmentId: string) => void;
   search?: string;
   queueFilter?: ContentEditorQueueFilter;
+  queueFilterQualifier?: string;
+  queueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /** Native projects search by tag, so the empty state names their tags. */
+  tagsShown?: boolean;
+  /** Turns off the filter, search and tags, from the empty state. */
+  onResetFilters?: () => void;
+  /** Name the member or job of a "Translated by" filter in the empty state. */
+  organizationSlug?: string;
+  projectId?: string;
   checkedSegmentIds?: ReadonlySet<string>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   showSelection?: boolean;
@@ -77,8 +97,9 @@ export function ContentEditorQueuePanel({
   density?: ContentEditorDensity;
 }) {
   const loadedCount = segments.length;
-  const hasActiveFilter = queueFilter !== "all";
+  const activeFilters = { queueFilter, search, queueFilterQualifier, queueAdvanced, tagsShown };
   const hasSearch = search.trim().length > 0;
+  const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
   const emptyCopy = resolveContentEditorQueueEmptyCopy({
     hasSearch,
     hasActiveFilter,
@@ -105,10 +126,15 @@ export function ContentEditorQueuePanel({
       {isQueueLoading ? (
         <ContentEditorQueueSkeletonList rowCount={pagination?.limit ?? 8} />
       ) : segments.length === 0 ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center gap-2 px-4 pb-3 text-sm text-muted-foreground">
-          {showExtractingSpinner ? <Spinner /> : null}
-          <FormattedMessage {...emptyCopy.message} values={emptyCopy.values} />
-        </div>
+        <ContentEditorQueueEmptyState
+          className="pb-3"
+          copy={emptyCopy}
+          showSpinner={showExtractingSpinner}
+          filters={activeFilters}
+          onReset={onResetFilters}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+        />
       ) : (
         <>
           {showIngestBanner ? (

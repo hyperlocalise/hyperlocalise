@@ -408,6 +408,21 @@ const ContentEditorWorkspaceContainerObserver = observer(
             hasMoreQueue={hasMoreQueue}
             onLoadMoreQueue={onLoadMoreQueue}
             queueFilter={controller.queueFilter}
+            queueFilterQualifier={queueFilterQualifier}
+            queueAdvanced={queueAdvanced}
+            onResetQueueFilters={() => {
+              controller.handleQueueFilterChange("all");
+              onQueueFilterQualifierChange?.(undefined);
+              // A key job's scope is where the strings come from, not a filter: it stays.
+              onQueueAdvancedChange?.(
+                queueAdvanced?.jobId ? { jobId: queueAdvanced.jobId } : undefined,
+              );
+              if (onQueueSearchChange) {
+                onQueueSearchChange("");
+              } else {
+                store.queue.setSearch("");
+              }
+            }}
             buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
             organizationSlug={lazySegment?.organizationSlug}
             projectId={lazySegment?.projectId}

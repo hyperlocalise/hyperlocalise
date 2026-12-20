@@ -18,7 +18,9 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
+import { projectFileCatWorkspaceMessages as workspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorQueueFilterQualifierMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
+import { contentEditorQueueEmptyStateMessages as emptyStateMessages } from "@/components/content-editor/queue/content-editor-queue-empty-state.messages";
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorTagSearchMessages as tagMessages } from "@/components/content-editor/queue/content-editor-tag-search.messages";
 import { contentEditorTranslatedByMessages } from "@/components/content-editor/queue/content-editor-translated-by.messages";
@@ -1171,6 +1173,21 @@ describe("quick filters, search, sort and links in the editor", () => {
       await vi.waitFor(async () => {
         expect(await focusedRow(page).textContent()).toContain(untranslated.sourceText);
       }, SAVED);
+      // The editor cleared the filter that hid it, and says so.
+      await page
+        .getByText(uiText(workspaceMessages.linkedStringFilterCleared), { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT });
+      expect(new URL(page.url()).searchParams.has("queueFilter")).toBe(false);
+
+      // A link to a string the file does not have says so, and leaves every string listed.
+      await page.goto(
+        editorUrlWith(project, file.sourcePath, { segment: "quick.no-such-string" }),
+        { waitUntil: "domcontentloaded" },
+      );
+      await page
+        .getByText(uiText(workspaceMessages.linkedStringNotFound), { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT });
+      await expectLoadedCount(page, seed.length);
     },
     TIMEOUT,
   );
@@ -1269,6 +1286,55 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
-  // HL-1449: the empty state names neither the filter nor the search, and has no Reset of its own.
-  it.todo("HL-1449: names the filter in the empty state, and its Reset brings the rows back");
+  it(
+    "HL-1449: names the filter in the empty state, and its Reset brings the rows back",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath, GERMAN);
+
+      // No German translation has a QA finding, so the filter leaves no string.
+      expect(expectedQuickKeys(seed, "qa_issues", GERMAN)).toEqual([]);
+      const pick: MenuPick = { category: queueMessages.filterQaIssues, option: ALL_OPTION };
+      await expectShown(
+        page,
+        await applyQuickFilter(page, pick, { queueFilter: "qa_issues", locale: GERMAN }),
+        [],
+      );
+      // A search on top of it, which the empty state names too.
+      const searched = waitForQueue(page, {
+        queueFilter: "qa_issues",
+        locale: GERMAN,
+        search: SOURCE_WORD,
+      });
+      await searchBox(page).fill(SOURCE_WORD);
+      await expectShown(page, await searched, []);
+
+      const empty = page.getByTestId("content-editor-queue-empty");
+      const named = empty.getByRole("list", { name: uiText(emptyStateMessages.activeFiltersAria) });
+      await named
+        .getByText(
+          uiText(emptyStateMessages.activeFilter, { filter: uiText(queueMessages.filterQaIssues) }),
+          { exact: true },
+        )
+        .waitFor({ timeout: UI_TIMEOUT });
+      await named
+        .getByText(uiText(emptyStateMessages.activeSearch, { search: SOURCE_WORD }), {
+          exact: true,
+        })
+        .waitFor({ timeout: UI_TIMEOUT });
+
+      // Reset turns off the filter and the search: every string is back, and the address
+      // carries neither.
+      const reset = waitForQueue(page, { locale: GERMAN });
+      await empty.getByRole("button", { name: uiText(emptyStateMessages.reset) }).click();
+      await expectShown(page, await reset, expectedQuickKeys(seed, "all", GERMAN));
+      expect(await searchBox(page).inputValue()).toBe("");
+      const params = new URL(page.url()).searchParams;
+      expect(params.has("queueFilter")).toBe(false);
+      expect(params.has("search")).toBe(false);
+      expect(await page.getByTestId("content-editor-queue-empty").count()).toBe(0);
+    },
+    TIMEOUT,
+  );
 });

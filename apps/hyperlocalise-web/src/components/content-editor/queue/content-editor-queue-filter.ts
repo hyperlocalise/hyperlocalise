@@ -171,6 +171,11 @@ export function orderCatQueueSegmentsSkippedLast<T>(
   return [...rest, ...skipped];
 }
 
+/** Native projects' labels are their strings' tags, which `tag:` in the search box filters by. */
+export function isQueueTagSearchEnabled(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
 export function findSegmentIdByKeyOrIdInQueue(
   segments: Pick<ContentEditorSegment, "id" | "key">[],
   segmentIdOrKey: string,

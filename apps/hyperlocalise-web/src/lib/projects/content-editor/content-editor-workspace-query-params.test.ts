@@ -18,6 +18,8 @@ import {
   parseCatWorkspaceQueueFilterParam,
   parseCatWorkspaceQueueSortParam,
   parseCatWorkspaceSearchParam,
+  clampContentEditorSearch,
+  CONTENT_EDITOR_SEARCH_MAX_LENGTH,
 } from "./content-editor-workspace-query-params";
 
 describe("parseCatWorkspaceQueueFilterParam", () => {
@@ -115,5 +117,31 @@ describe("buildCatNavigationSearchParams", () => {
     expect(next.get("queueFilter")).toBe("qa_issues");
     expect(next.get("queueSort")).toBe("untranslated_first");
     expect(next.get("segment")).toBeNull();
+  });
+});
+
+describe("clampContentEditorSearch", () => {
+  it("keeps a search within the limit as it is, trimmed", () => {
+    expect(clampContentEditorSearch("  café  ")).toBe("café");
+    expect(clampContentEditorSearch(null)).toBe("");
+  });
+
+  it("shortens a long search to the limit the server accepts", () => {
+    const clamped = clampContentEditorSearch("a".repeat(500));
+    expect(clamped).toBe("a".repeat(CONTENT_EDITOR_SEARCH_MAX_LENGTH));
+  });
+
+  it("never cuts an emoji in half", () => {
+    const clamped = clampContentEditorSearch(`a${"🛒".repeat(200)}`);
+    // "a" and 127 emoji are 255 units; half of the 128th emoji would make 256.
+    expect(clamped).toBe(`a${"🛒".repeat(127)}`);
+    expect(clamped.length).toBeLessThanOrEqual(CONTENT_EDITOR_SEARCH_MAX_LENGTH);
+    expect(clamped.isWellFormed()).toBe(true);
+  });
+
+  it("shortens a search read from a link", () => {
+    expect(parseCatWorkspaceSearchParam("é".repeat(300))).toBe(
+      "é".repeat(CONTENT_EDITOR_SEARCH_MAX_LENGTH),
+    );
   });
 });
