@@ -1,9 +1,11 @@
 name: Service Env Check
 
+# Runs on prod only: on main it ran on every merge, about 36 times a day.
+# It checks env names against the live prod task definitions.
 on:
   push:
     branches:
-      - main
+      - prod
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,7 @@ env:
 jobs:
   check:
     name: Live service env check
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/prod'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     permissions:
