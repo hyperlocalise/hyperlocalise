@@ -347,6 +347,9 @@
   "+QwpaztRql": {
     "defaultMessage": "Automático"
   },
+  "+QykUze2QR": {
+    "defaultMessage": "{count, plural, one {# outro projeto usa} other {# outros projetos usam}} esta memória, então eles também verão essas traduções."
+  },
   "+R091fatkR": {
     "defaultMessage": "Posso mudar de plano depois?"
   },
@@ -649,9 +652,6 @@
   },
   "+lZdY3j6EH": {
     "defaultMessage": "A pontuação final é diferente da fonte."
-  },
-  "+lhAds3SeO": {
-    "defaultMessage": "Acesso ao projeto atualizado"
   },
   "+lpW+08+KS": {
     "defaultMessage": "Idioma e terminologia"
@@ -1142,6 +1142,9 @@
   "/OlbcrmkUX": {
     "defaultMessage": "Marque as strings que contêm argumentos ICU para que sejam validadas como ICU."
   },
+  "/PKedJ8q5j": {
+    "defaultMessage": "{count, plural, one {# string mapeada} other {# strings mapeadas}}"
+  },
   "/PPnBNyl0+": {
     "defaultMessage": "Idioma de origem"
   },
@@ -1511,6 +1514,9 @@
   "/t9gruUZ70": {
     "defaultMessage": "Alguém que não está na lista da equipe"
   },
+  "/tHTyQuOA2": {
+    "defaultMessage": "Filtro: {filter}"
+  },
   "/tK9X5CdPX": {
     "defaultMessage": "{panel} foi aberto em uma nova janela."
   },
@@ -1783,6 +1789,9 @@
   },
   "0CGUZ9JAc6": {
     "defaultMessage": "atualizou uma equipe"
+  },
+  "0CvDcz35zY": {
+    "defaultMessage": "Redefinir filtros"
   },
   "0D0RSYOy2x": {
     "defaultMessage": "{unit} em cada faixa, conforme contabilizado no total da tabela."
@@ -2239,6 +2248,9 @@
   },
   "0f1vRHyb/+": {
     "defaultMessage": "Permitir edição do texto de origem"
+  },
+  "0f6AKL7wkb": {
+    "defaultMessage": "Esta prévia não marca nenhuma string."
   },
   "0ffRz2AzJV": {
     "defaultMessage": "Salvar conexão"
@@ -3428,6 +3440,9 @@
   "25OYO97ZyC": {
     "defaultMessage": "Memória de tradução, em formato TMX"
   },
+  "25Zwc/KwXT": {
+    "defaultMessage": "Todos os idiomas"
+  },
   "25lMTlAxGm": {
     "defaultMessage": "{conflicted, plural, one {# conflito} other {# conflitos}}"
   },
@@ -3562,6 +3577,9 @@
   },
   "2Gc1+aVeLn": {
     "defaultMessage": "Nada para refazer"
+  },
+  "2GgWqj6bmM": {
+    "defaultMessage": "Filtro: {filter}, {qualifier}"
   },
   "2Gq43ufxii": {
     "defaultMessage": "Norueguês Bokmål (Noruega)"
@@ -3935,6 +3953,9 @@
   "2lzLJH46+D": {
     "defaultMessage": "GPT-6.2 Astra (Rápido)"
   },
+  "2m0RTKBPig": {
+    "defaultMessage": "Faça upload de arquivos .hlpreview.zip do Hyperlocalise CLI ou de uma captura sua. Você não precisa de um site."
+  },
   "2mChysVdWH": {
     "defaultMessage": "Este trabalho não tem idioma de destino."
   },
@@ -3989,6 +4010,9 @@
   "2p0kb15yT7": {
     "defaultMessage": "Falha ao excluir a tarefa ({status})"
   },
+  "2pChw9zrPN": {
+    "defaultMessage": "Texto"
+  },
   "2pYLMiqFxT": {
     "defaultMessage": "Lista numerada"
   },
@@ -4015,6 +4039,9 @@
   },
   "2s0wgfJqtI": {
     "defaultMessage": "Imagens localizadas"
+  },
+  "2sUUPDdrhf": {
+    "defaultMessage": "TMS conectado"
   },
   "2sXsEe65Vu": {
     "defaultMessage": "Pesquisa fatos atuais, notícias e concorrentes, com fontes."
@@ -4051,6 +4078,9 @@
   },
   "2vchm8ygZl": {
     "defaultMessage": "Escolha e entrada em novos mercados com base em evidências."
+  },
+  "2w15otl4SJ": {
+    "defaultMessage": "Excluir"
   },
   "2w737Ot4Fa": {
     "defaultMessage": "Texto"
@@ -4805,6 +4835,9 @@
   "3sdI+9Dw/K": {
     "defaultMessage": "Conecte sua conta do Gemini"
   },
+  "3swZr+WOZH": {
+    "defaultMessage": "Exibindo as primeiras {count} capturas. Pesquise para encontrar outras."
+  },
   "3tBZU7JUcu": {
     "defaultMessage": "Membro"
   },
@@ -5315,6 +5348,9 @@
   "4S4dnR8scE": {
     "defaultMessage": "{count, plural, one {Um arquivo ZIP com # arquivo foi baixado.} other {Um arquivo ZIP com # arquivos foi baixado.}}"
   },
+  "4SG+NWbwcq": {
+    "defaultMessage": "Vinculado"
+  },
   "4T/AtweOC2": {
     "defaultMessage": "Filtros"
   },
@@ -5626,6 +5662,9 @@
   },
   "4qAUz042YG": {
     "defaultMessage": "Precisamos deixar de usar o Crowdin?"
+  },
+  "4qC3W5KQLW": {
+    "defaultMessage": "{count, plural, one {Enviado. # nó precisa de uma string.} other {Enviado. # nós precisam de uma string.}}"
   },
   "4qQ8w1wkBs": {
     "defaultMessage": "Adicionar valor"
@@ -5965,6 +6004,9 @@
   },
   "5Cq13vDEuS": {
     "defaultMessage": "Sim. O Domains publica suas páginas multilíngues e faz verificações de SEO e AEO, como hreflang e metadados, para que clientes locais encontrem você nas buscas e nas respostas de IA."
+  },
+  "5DCWm0jZsH": {
+    "defaultMessage": "Este texto está dividido em trechos formatados na página, então a prévia não pode ser atualizada enquanto você digita."
   },
   "5DDAC2HaxW": {
     "defaultMessage": "Sim. A CLI pode sincronizar com plataformas TMS compatíveis, e a sincronização com a plataforma tem prioridade quando ambas estão configuradas."
@@ -6503,11 +6545,17 @@
   "5qhRiOc85b": {
     "defaultMessage": "Esclarece que esta é uma fila interna de revisão de tradução."
   },
+  "5qrjgFTzrX": {
+    "defaultMessage": "Não há nenhuma string com essa chave em {branch}. Sincronize o arquivo de origem ou pesquise a string correta."
+  },
   "5r0yAGU35E": {
     "defaultMessage": "Os idiomas são gerenciados pelo provedor de TMS conectado."
   },
   "5r5QUAR3/o": {
     "defaultMessage": "Aplique os mesmos arquivos no estúdio. Automatize as verificações nos seus fluxos de trabalho."
+  },
+  "5rh4KAtwLx": {
+    "defaultMessage": "Não foi possível carregar equipes, memórias e glossários, então os templates não podem ser editados."
   },
   "5sOj7ewPzh": {
     "defaultMessage": "Revisar"
@@ -6619,6 +6667,9 @@
   },
   "60dNMDV/gD": {
     "defaultMessage": "A Hyperlocalise identifica strings alteradas em cada PR, prepara traduções com base no contexto das diferenças e informa o status em uma verificação. Idiomas ausentes ou com problemas fazem o CI falhar, em vez de chegarem à produção."
+  },
+  "60fB3kVcpM": {
+    "defaultMessage": "Não há memórias de tradução anexadas a este projeto."
   },
   "60txxorxvB": {
     "defaultMessage": "Avise-me se ninguém assumir a tarefa após (horas)"
@@ -6881,6 +6932,9 @@
   "6N5DoenBFR": {
     "defaultMessage": "Com qual conexão do GitLab do espaço de trabalho esta sincronização será executada. O chat e as automações usam a conexão padrão."
   },
+  "6N6rU14Z/Y": {
+    "defaultMessage": "Cada elemento marcado na prévia mostra uma string. Associe as que o upload não conseguiu identificar para que os revisores vejam a tradução no lugar certo."
+  },
   "6NDLX93t5d": {
     "defaultMessage": "Sincronização de conteúdo"
   },
@@ -7003,6 +7057,9 @@
   },
   "6XnKlFy5vL": {
     "defaultMessage": "Gerenciar grupos"
+  },
+  "6Y08NDTjct": {
+    "defaultMessage": "A string vinculada não está mais neste arquivo. Ela pode ter sido excluída."
   },
   "6YFBytjpmA": {
     "defaultMessage": "Sem caixa"
@@ -7132,6 +7189,9 @@
   },
   "6jGL8gGwLP": {
     "defaultMessage": "Bom"
+  },
+  "6jMc1wfVeR": {
+    "defaultMessage": "Isso exclui {name} em {viewport} com todas as revisões. Os revisores não poderão mais vê-lo. Um novo upload ou uma execução de CI poderá adicioná-lo novamente."
   },
   "6jxWDDLTDN": {
     "defaultMessage": "Esta verificação não está avançando."
@@ -7309,6 +7369,9 @@
   },
   "6zAmu9E3FT": {
     "defaultMessage": "Não foi possível adicionar uma execução manual à fila agora."
+  },
+  "6zbB25ciMF": {
+    "defaultMessage": "Limpar"
   },
   "6zcjX66YhX": {
     "defaultMessage": "Selecione uma chave de API"
@@ -7745,6 +7808,9 @@
   "7SMbe2XYbL": {
     "defaultMessage": "A variante local aumenta o número de checkouts concluídos. A equipe a mantém no Japão."
   },
+  "7SOkqNl6P2": {
+    "defaultMessage": "{actor} apontou um erro na fonte: {issueTitle}"
+  },
   "7SltjgHpss": {
     "defaultMessage": "Todos os eventos"
   },
@@ -7990,6 +8056,9 @@
   },
   "7nMUUnudcv": {
     "defaultMessage": "Smartling"
+  },
+  "7nxCcuRSBf": {
+    "defaultMessage": "{count, plural, one {# tradução aprovada} other {# traduções aprovadas}} deste projeto serão gravadas em {memoryName}. As entradas com a mesma origem e contexto são substituídas."
   },
   "7oD6FrbZ/1": {
     "defaultMessage": "Sistema"
@@ -8561,6 +8630,9 @@
   "8QnsMQk5Mf": {
     "defaultMessage": "Hindi (Índia)"
   },
+  "8R+EPPagcF": {
+    "defaultMessage": "Tente novamente"
+  },
   "8R777UILAL": {
     "defaultMessage": "Pasta do projeto"
   },
@@ -8717,6 +8789,9 @@
   "8bubQShwFP": {
     "defaultMessage": "Mover o campo do objeto {index} para cima"
   },
+  "8bx1hHHA+x": {
+    "defaultMessage": "As memórias de trabalho recebem traduções assim que são aprovadas. Uma memória Master recebe traduções aprovadas somente quando elas são promovidas, então trabalhos não revisados nunca chegam até ela."
+  },
   "8cCnIQ+Lhz": {
     "defaultMessage": "Não foi possível atualizar o projeto"
   },
@@ -8767,6 +8842,9 @@
   },
   "8fjrrGQQ91": {
     "defaultMessage": "de {granted} incluídos"
+  },
+  "8g/SlmrDcj": {
+    "defaultMessage": "Pré-visualizações da pesquisa"
   },
   "8gI8dqfg1a": {
     "defaultMessage": "Falha ao buscar o contexto do repositório"
@@ -9821,6 +9899,9 @@
   "9xLYM1kt9j": {
     "defaultMessage": "Localize a imagem anexada para"
   },
+  "9xbZIXuOQa": {
+    "defaultMessage": "Filtros ativados"
+  },
   "9y+XnFTl5s": {
     "defaultMessage": "Da verificação mais recente concluída de cada projeto"
   },
@@ -10075,6 +10156,9 @@
   },
   "AEwGvK/0C4": {
     "defaultMessage": "Espaço de trabalho"
+  },
+  "AExY6sj9KH": {
+    "defaultMessage": "Capturado em {date}"
   },
   "AF2gG24fEN": {
     "defaultMessage": "Variantes relacionadas"
@@ -10376,6 +10460,9 @@
   "AZGIKMXV8R": {
     "defaultMessage": "{locale} {translated, number} de {total, number}"
   },
+  "AZOM8ek/26": {
+    "defaultMessage": "Carregando prévia…"
+  },
   "AZZBG11yVj": {
     "defaultMessage": "Criar rascunhos de campanhas localizadas no Mailchimp"
   },
@@ -10628,6 +10715,9 @@
   "AvgC2HJ861": {
     "defaultMessage": "Teste em um mercado. Mantenha o que funciona."
   },
+  "AwPIk754cU": {
+    "defaultMessage": "{count, plural, one {# nó precisa de uma string} other {# nós precisam de uma string}}"
+  },
   "AwjpUt/AOn": {
     "defaultMessage": "Dados de exemplo carregados"
   },
@@ -10714,6 +10804,9 @@
   },
   "B2f/NlfEAd": {
     "defaultMessage": "Una segmentos de entrada literais e tipados em uma ordem estável."
+  },
+  "B362T8au4n": {
+    "defaultMessage": "Área de visualização"
   },
   "B3BorgouDo": {
     "defaultMessage": "Exporte os números que o financeiro e os fornecedores já pedem."
@@ -11267,6 +11360,9 @@
   "BkNjvJSOTT": {
     "defaultMessage": "Remover da equipe..."
   },
+  "BkZ3FCOJvP": {
+    "defaultMessage": "Localidade"
+  },
   "BkbHzcKWkt": {
     "defaultMessage": "Progresso da tradução de {locale}"
   },
@@ -11302,6 +11398,9 @@
   },
   "BntV+FD+ax": {
     "defaultMessage": "Conexão"
+  },
+  "BoQH0IMhOs": {
+    "defaultMessage": "Não vinculado"
   },
   "BoSN5gM5EB": {
     "defaultMessage": "Integrado"
@@ -12125,6 +12224,9 @@
   "Cm0EO5gIc0": {
     "defaultMessage": "Veja como a Hyperlocalise lida com idioma, cultura e regulamentação nos mercados em que você está entrando, com ou sem seu TMS atual."
   },
+  "CmaeGtjSDL": {
+    "defaultMessage": "Receba novas traduções assim que forem aprovadas"
+  },
   "CnJaADpNtP": {
     "defaultMessage": "Revisão de PR"
   },
@@ -12599,6 +12701,9 @@
   "DNYFp3QkTY": {
     "defaultMessage": "{count, plural, =0 {Nenhum arquivo selecionado} one {# arquivo selecionado} other {# arquivos selecionados}}"
   },
+  "DNgHKlgwzR": {
+    "defaultMessage": "Usado apenas para partidas."
+  },
   "DNiUebuhkV": {
     "defaultMessage": "Ocultar chave de API"
   },
@@ -12652,6 +12757,9 @@
   },
   "DRiVk5mEAF": {
     "defaultMessage": "Espaço de trabalho"
+  },
+  "DRlgqFe9LP": {
+    "defaultMessage": "Papel da memória atualizado."
   },
   "DRxt7oXd6u": {
     "defaultMessage": "Tourfinder"
@@ -13103,6 +13211,9 @@
   "E1B85N8tbj": {
     "defaultMessage": "Atualizando…"
   },
+  "E1EnQXIoNU": {
+    "defaultMessage": "Tente novamente."
+  },
   "E1Ya6QN7ef": {
     "defaultMessage": "Os dados do projeto e da tarefa são consultados em tempo real no Crowdin quando você os abre, para que agentes e revisores sempre trabalhem com a fonte mais atualizada."
   },
@@ -13129,6 +13240,9 @@
   },
   "E4QWr+WPf1": {
     "defaultMessage": "Usado por {count, plural, one {# projeto} other {# projetos}}"
+  },
+  "E4Zqjb+s9k": {
+    "defaultMessage": "Este pacote mostra uma tela, área de visualização, variante ou localidade diferente. Substitua-o apenas por uma captura da mesma."
   },
   "E5FKq7Jvuw": {
     "defaultMessage": "Localidade de origem"
@@ -13297,6 +13411,9 @@
   },
   "EIzyJsuyBD": {
     "defaultMessage": "Não foi possível carregar a conexão com o Mailchimp no momento."
+  },
+  "EJ5+ezpXY0": {
+    "defaultMessage": "Promova agora"
   },
   "EJ9REmTRCU": {
     "defaultMessage": "É somente leitura (sem escopo api): sincroniza com pull, mas não pode enviar merge requests."
@@ -13921,6 +14038,9 @@
   },
   "F/MRja++5U": {
     "defaultMessage": "Conteúdo"
+  },
+  "F/eQxiI9BM": {
+    "defaultMessage": "alternativo\ntítulo"
   },
   "F/fB2ynvbi": {
     "defaultMessage": "Ainda não há nada desse tipo."
@@ -14969,6 +15089,9 @@
   "GDYRoIeaNO": {
     "defaultMessage": "Não foi possível criar o dicionário."
   },
+  "GDb2/0dhtq": {
+    "defaultMessage": "{count, plural, one {Esta automação usa uma conta que você conectou. Ela ficará pausada até que um administrador a reconecte:} other {Estas automações usam contas que você conectou. Elas ficarão pausadas até que um administrador as reconecte:}}"
+  },
   "GDnuTrfRZh": {
     "defaultMessage": "A importação nunca publica. O envio é uma etapa separada que você realiza após a revisão."
   },
@@ -14986,6 +15109,9 @@
   },
   "GFXhOnVbeL": {
     "defaultMessage": "Sim. Conecte o Smartling e mantenha-o como sistema oficial de registro. A Hyperlocalise complementa esse sistema com verificações culturais e regulatórias, verificações de lançamento e localização criativa."
+  },
+  "GFnpfekElh": {
+    "defaultMessage": "Substituir"
   },
   "GGSImhEeDv": {
     "defaultMessage": "Mantenha os rascunhos do Intercom que os colegas de equipe editaram após o último push. O texto aprovado que não foi alterado será ignorado."
@@ -15094,6 +15220,9 @@
   },
   "GQEEdUz3IV": {
     "defaultMessage": "Para quem é a Hyperlab?"
+  },
+  "GQpwZHiCuU": {
+    "defaultMessage": "Esta página não exibe mais esta string, então a pré-visualização não pode ser atualizada enquanto você digita."
   },
   "GR5L0fi6FA": {
     "defaultMessage": "Enviar traduções de volta para revisão"
@@ -15464,6 +15593,9 @@
   "Gs4Pgl/iTx": {
     "defaultMessage": "Opcional. Instruções adicionais de revisão de localização para este espaço de trabalho."
   },
+  "Gs9dkf9kKR": {
+    "defaultMessage": "Mestre"
+  },
   "GsAIULtxKF": {
     "defaultMessage": "Não listado."
   },
@@ -15604,9 +15736,6 @@
   },
   "H/GgYvxgmB": {
     "defaultMessage": "Configurar com o assistente"
-  },
-  "H/VlF61R2z": {
-    "defaultMessage": "As memórias marcadas são anexadas a cada novo projeto na ordem em que você as marca. Se nenhuma for marcada, cada projeto terá sua própria memória."
   },
   "H/zIVmChfF": {
     "defaultMessage": "{actor} alterou o responsável por {issueTitle}"
@@ -15916,6 +16045,9 @@
   },
   "HQhSKyUHn7": {
     "defaultMessage": "Aplique o modelo do HubSpot, anexe um projeto e marque os e-mails, as publicações do blog e os formulários que deseja importar."
+  },
+  "HQttEq8w6Y": {
+    "defaultMessage": "Não foi possível atualizar a função da memória."
   },
   "HR8aWYGkGj": {
     "defaultMessage": "Definir um orçamento"
@@ -16310,6 +16442,9 @@
   "Hwhw6CkHL9": {
     "defaultMessage": "Sincronização do fluxo de trabalho"
   },
+  "HwuU1cYJnI": {
+    "defaultMessage": "Pré-visualizações de HTML"
+  },
   "HxAfB/1E4w": {
     "defaultMessage": "Remover arquivos de conhecimento"
   },
@@ -16442,6 +16577,9 @@
   "I5EnnRppoI": {
     "defaultMessage": "Automações"
   },
+  "I5XXCuUTDP": {
+    "defaultMessage": "API"
+  },
   "I6/kYi4M/3": {
     "defaultMessage": "Carregando espaço de trabalho…"
   },
@@ -16559,6 +16697,9 @@
   "II8+Emqsn6": {
     "defaultMessage": "Vídeos do app para Mac"
   },
+  "II8B35+73C": {
+    "defaultMessage": "O último envio foi recusado."
+  },
   "IIohVs/IF0": {
     "defaultMessage": "politica-de-alegacoes-da-marca.pdf"
   },
@@ -16645,6 +16786,9 @@
   },
   "IQixzKZ9+D": {
     "defaultMessage": "Não foi possível enviar o convite."
+  },
+  "IQq00WjaqC": {
+    "defaultMessage": "Esta chave está em vários arquivos. Escolha o texto que este elemento exibe."
   },
   "IR5pE8HjYQ": {
     "defaultMessage": "Aplicativo"
@@ -17156,9 +17300,6 @@
   "J3iBgQkjdJ": {
     "defaultMessage": "Planeje seu próximo lançamento no mercado conosco"
   },
-  "J3oEORjYal": {
-    "defaultMessage": "Grava traduções aprovadas"
-  },
   "J3yZ0R6Av/": {
     "defaultMessage": "Sucesso"
   },
@@ -17600,6 +17741,9 @@
   "JbcBwrXofR": {
     "defaultMessage": "Pesquise um comando para executar..."
   },
+  "JbnA/2Z9uz": {
+    "defaultMessage": "Você pode visualizar as strings. Peça a um gerente de projeto para alterá-las."
+  },
   "JcGQchl/ia": {
     "defaultMessage": "Espaço de trabalho do Slack"
   },
@@ -17689,6 +17833,9 @@
   },
   "JkP0JDvcOf": {
     "defaultMessage": "Compare a Hyperlocalise com ferramentas de TMS, tradução automática e dublagem com IA | Hyperlocalise"
+  },
+  "JkXqCx4heR": {
+    "defaultMessage": "{count, plural, =0 {Em dia} one {# tradução aprovada aguardando} other {# traduções aprovadas aguardando}}"
   },
   "JlI/Chw0Gc": {
     "defaultMessage": "{count, plural, one {# bloco foi reduzido ou recortado para caber no layout.} other {# blocos foram reduzidos ou recortados para caber no layout.}}"
@@ -17866,6 +18013,9 @@
   },
   "JyAN3jZyUj": {
     "defaultMessage": "Preço da tarefa por etapa"
+  },
+  "JyOMxSoArv": {
+    "defaultMessage": "Nenhuma string encontrada."
   },
   "JyftxPZIjT": {
     "defaultMessage": "E-mails do fluxo de trabalho importados"
@@ -18296,6 +18446,9 @@
   "KW+cTDzjgb": {
     "defaultMessage": "Solicitações desta semana"
   },
+  "KWEoFJZcN5": {
+    "defaultMessage": "Não foi possível alterar a string. Tente novamente."
+  },
   "KX2sg1Vg+7": {
     "defaultMessage": "Não listado."
   },
@@ -18452,6 +18605,9 @@
   "Kjim0yzISM": {
     "defaultMessage": "Pesquise segmentos por chave, texto de origem ou tradução"
   },
+  "Kk+S1B3I5U": {
+    "defaultMessage": "{count, plural, one {mais # filtro} other {mais # filtros}}"
+  },
   "KkXzaHBvFD": {
     "defaultMessage": "Um valor de uma etapa anterior"
   },
@@ -18559,6 +18715,9 @@
   },
   "KxDSgHEwlN": {
     "defaultMessage": "Não foi possível iniciar a verificação de QA."
+  },
+  "KxLUKgm8Ys": {
+    "defaultMessage": "{count, plural, one {Tag} other {Tags}}: {tags}"
   },
   "KxUwuBv/S/": {
     "defaultMessage": "HubSpot"
@@ -18709,6 +18868,9 @@
   },
   "L6LERsKeNV": {
     "defaultMessage": "Localize os itens da coleção do CMS do Webflow para as localidades do Webflow."
+  },
+  "L6Q9hycRCV": {
+    "defaultMessage": "Exibindo a captura de tela feita em vez disso."
   },
   "L6p+9YrKNU": {
     "defaultMessage": "Especialistas humanos verificam cada dublagem antes da entrega. Você analisa o resultado final, em vez de cada etapa."
@@ -19244,6 +19406,9 @@
   "LgyzYOcSb/": {
     "defaultMessage": "Slack"
   },
+  "LhMK3vf4rL": {
+    "defaultMessage": "Tela"
+  },
   "LhaVWhw3K9": {
     "defaultMessage": "Mantenha a versão vencedora no Japão e, em seguida, teste-a ou implemente-a nos mercados com maior probabilidade de responder."
   },
@@ -19778,6 +19943,9 @@
   "MKBXn3R7sQ": {
     "defaultMessage": "Última execução"
   },
+  "MKLC0PhAob": {
+    "defaultMessage": "Erro na origem"
+  },
   "MKqk5CAbrB": {
     "defaultMessage": "Voltar para integrações"
   },
@@ -19975,6 +20143,9 @@
   },
   "MWTlWa6lzy": {
     "defaultMessage": "IA"
+  },
+  "MX8/28w4+N": {
+    "defaultMessage": "{count, plural, one {e mais # problema} other {e mais # problemas}}"
   },
   "MXGPxAzEmG": {
     "defaultMessage": "Em andamento"
@@ -20491,6 +20662,9 @@
   },
   "NCcxOgSdxx": {
     "defaultMessage": "Equipe criada"
+  },
+  "NCjbr+SMLY": {
+    "defaultMessage": "{count, plural, one {# entrada promovida} other {# entradas promovidas}}"
   },
   "NCjyt8kRik": {
     "defaultMessage": "Os dados do projeto e da tarefa são lidos do Crowdin quando você os abre, para que revisores e agentes trabalhem com o estado atual do TMS."
@@ -21086,6 +21260,9 @@
   "NtgimRwM7t": {
     "defaultMessage": "Estamos criando a Hyperlocalise com imenso respeito pelas pessoas que trabalham com localização. Muitas vezes, elas são invisíveis para os usuários finais, mas seu trabalho ajuda milhões de pessoas a acessar produtos, ideias e oportunidades de diferentes culturas todos os dias."
   },
+  "Ntn7gRPXKs": {
+    "defaultMessage": "Pré-visualização do upload"
+  },
   "NtrP9v6nQ4": {
     "defaultMessage": "A–Z"
   },
@@ -21100,6 +21277,9 @@
   },
   "Nuj0umLVvu": {
     "defaultMessage": "Nome do espaço de trabalho"
+  },
+  "NuwFW5/mPN": {
+    "defaultMessage": "Não foi possível excluir a prévia."
   },
   "NuylnhUe8K": {
     "defaultMessage": "Pergunte ao Hyperlocalise…"
@@ -21155,6 +21335,9 @@
   "NyPxv6K9eG": {
     "defaultMessage": "Esta solicitação de autorização do Canva não foi encontrada ou expirou. Comece novamente no Canva."
   },
+  "NycbvgC/U3": {
+    "defaultMessage": "Ações de pré-visualização"
+  },
   "Nyd9DcQwf+": {
     "defaultMessage": "Tarefa e textos"
   },
@@ -21187,6 +21370,9 @@
   },
   "O/4w7DJ8Jn": {
     "defaultMessage": "Revise o texto de acordo com os guias de estilo e as regras do mercado antes de publicar."
+  },
+  "O/8WvIfJXa": {
+    "defaultMessage": "Não foi possível carregar as pré-visualizações HTML. Tente novamente."
   },
   "O/htGSC21+": {
     "defaultMessage": "Mostrar mais"
@@ -21499,6 +21685,9 @@
   },
   "OQRAAutFV6": {
     "defaultMessage": "Aguardando aprovação"
+  },
+  "OQp0/K/Yqh": {
+    "defaultMessage": "Função"
   },
   "OROpfMaGFB": {
     "defaultMessage": "Não foi possível carregar o editor de resposta."
@@ -22367,6 +22556,9 @@
   "PV2k2eiaiP": {
     "defaultMessage": "Remover objeto de mesclagem {index}"
   },
+  "PV5gDW5QYf": {
+    "defaultMessage": "Uma string tem esta chave. Vincule-a para confirmar."
+  },
   "PVGWkq3I0n": {
     "defaultMessage": "Copiar de"
   },
@@ -22405,6 +22597,9 @@
   },
   "PXpU01XAii": {
     "defaultMessage": "Todos neste espaço de trabalho já fazem parte da equipe."
+  },
+  "PXqNC9JMyl": {
+    "defaultMessage": "Não foi possível carregar as memórias de tradução deste projeto."
   },
   "PXuChOiobc": {
     "defaultMessage": "Execução do agente adicionada à fila"
@@ -22471,6 +22666,9 @@
   },
   "Pd3edSzEYJ": {
     "defaultMessage": "Projetos"
+  },
+  "PdPvOW1hcZ": {
+    "defaultMessage": "Figma"
   },
   "Pdmj0KqU72": {
     "defaultMessage": "O assistente atualizou esta configuração."
@@ -23192,6 +23390,9 @@
   "QYOU/SSUe4": {
     "defaultMessage": "Últimos 28 dias"
   },
+  "QYsBRb+B8z": {
+    "defaultMessage": "Grave as traduções aprovadas de um projeto nas TMs principais do projeto."
+  },
   "QZCevy1gP1": {
     "defaultMessage": "Total"
   },
@@ -23543,6 +23744,9 @@
   "R+wRT9+VUQ": {
     "defaultMessage": "Não foi possível carregar as equipes."
   },
+  "R/8yOcxu9S": {
+    "defaultMessage": "Memória de tradução promovida"
+  },
   "R/9R5b/ZZ2": {
     "defaultMessage": "Procurar arquivos"
   },
@@ -23789,6 +23993,9 @@
   "RK3LMOlZP5": {
     "defaultMessage": "Descreva com suas próprias palavras, e o assistente configura tudo. Nada será salvo até você criá-la."
   },
+  "RKDATYdIaI": {
+    "defaultMessage": "Memórias de tradução"
+  },
   "RKI1ij45Ie": {
     "defaultMessage": "Ainda não há mensagens"
   },
@@ -23932,6 +24139,9 @@
   },
   "RWAFusSGVX": {
     "defaultMessage": "{created} criados · {updated} atualizados · {merged} mesclados · {skipped} ignorados · {failed} falharam"
+  },
+  "RWNhEGWCcZ": {
+    "defaultMessage": "{count, plural, one {# captura} other {# capturas}}"
   },
   "RWQo6YVyUF": {
     "defaultMessage": "Não foi possível criar o projeto. Tente novamente."
@@ -24536,6 +24746,9 @@
   "SFbs3D5J8K": {
     "defaultMessage": "Não foi possível salvar os idiomas da equipe proprietária."
   },
+  "SFhhFl1X3Z": {
+    "defaultMessage": "Não foi possível verificar quais outros projetos usam esta memória."
+  },
   "SFxOeazVYY": {
     "defaultMessage": "Ninguém que trabalhou em uma etapa anterior"
   },
@@ -24691,6 +24904,9 @@
   },
   "STfi1HqH4/": {
     "defaultMessage": "Texto na tela, traduzido"
+  },
+  "STtiV7Df3l": {
+    "defaultMessage": "Ignore estes atributos HTML"
   },
   "SU+1M/5QGg": {
     "defaultMessage": "Desativado"
@@ -25114,6 +25330,9 @@
   },
   "T+wNPndB+u": {
     "defaultMessage": "Últimos 7 dias"
+  },
+  "T/UC4cFwmH": {
+    "defaultMessage": "O arquivo é maior que 25 MB."
   },
   "T/b1nXNidJ": {
     "defaultMessage": "Editor CAT avançado para documentos e software"
@@ -25645,6 +25864,9 @@
   },
   "TcPLZlmUn0": {
     "defaultMessage": "Ainda não há planos configurados no Autumn."
+  },
+  "Tcjb2ZZ7zI": {
+    "defaultMessage": "Revisão {revision}"
   },
   "TcmlRF0VAv": {
     "defaultMessage": "Recomendado"
@@ -27140,6 +27362,9 @@
   "VLSdATui0m": {
     "defaultMessage": "Membro removido"
   },
+  "VLZsX9voJ1": {
+    "defaultMessage": "Não encontrado"
+  },
   "VLmrLDJXnd": {
     "defaultMessage": "Remover"
   },
@@ -27320,6 +27545,9 @@
   "VaRVOa2ruT": {
     "defaultMessage": "Falha ao atualizar o modo de vídeo"
   },
+  "VaUXJUh+oW": {
+    "defaultMessage": "Envio manual"
+  },
   "VaaPQXovs9": {
     "defaultMessage": "Função"
   },
@@ -27331,6 +27559,9 @@
   },
   "VbgjobTz9L": {
     "defaultMessage": "Pausar rotação da demonstração"
+  },
+  "VboIBLV20Z": {
+    "defaultMessage": "Vincular"
   },
   "VcSjqH2OCD": {
     "defaultMessage": "Nome"
@@ -27677,9 +27908,6 @@
   "W3Kw7PrCu5": {
     "defaultMessage": "Clipes rápidos e de baixo custo"
   },
-  "W3dD2MKin0": {
-    "defaultMessage": "{count, plural, one {Esta automação usa uma conta que você conectou e pode parar de funcionar:} other {Estas automações usam contas que você conectou e podem parar de funcionar:}}"
-  },
   "W3hoQH3JcO": {
     "defaultMessage": "Tarefa excluída"
   },
@@ -27880,6 +28108,9 @@
   },
   "WIHinYIhc4": {
     "defaultMessage": "De apresentações de pitch a palestras principais"
+  },
+  "WIJjng/1z5": {
+    "defaultMessage": "Excluir esta prévia?"
   },
   "WIUmuNJryi": {
     "defaultMessage": "Um resumo diário às"
@@ -28298,6 +28529,9 @@
   "Wqln3Fs89r": {
     "defaultMessage": "Buscando detalhes do plano e do uso deste espaço de trabalho."
   },
+  "WrBvkwJkEo": {
+    "defaultMessage": "O arquivo manifest.json está sem uma tela, localidade, viewport ou nós."
+  },
   "WrdM0sMy06": {
     "defaultMessage": "Não há segmentos na fila."
   },
@@ -28642,6 +28876,9 @@
   },
   "XH27tSt/JN": {
     "defaultMessage": "FRANCÊS · TRADUÇÃO"
+  },
+  "XH6Bm/qDtb": {
+    "defaultMessage": "Fechar"
   },
   "XH7dsb84Ea": {
     "defaultMessage": "Um TMS nativo de IA para localizar produtos, sites e documentação: memória de tradução, glossários, controle de qualidade e revisão no contexto, integrados a cada lançamento."
@@ -29903,6 +30140,9 @@
   "YreYFnwbaP": {
     "defaultMessage": "Duplicatas"
   },
+  "Ys2EIOfE0j": {
+    "defaultMessage": "Pesquisar: “{search}”"
+  },
   "Ys2w+nUszx": {
     "defaultMessage": "Visibilidade da equipe"
   },
@@ -30517,6 +30757,9 @@
   },
   "ZcY5QocFzx": {
     "defaultMessage": "Como uma pessoa engenheira adiciona uma funcionalidade e suas traduções na mesma sessão."
+  },
+  "ZcqRppjaVI": {
+    "defaultMessage": "Strings em {name}"
   },
   "ZcyYy+S0Zt": {
     "defaultMessage": "Nome"
@@ -31211,6 +31454,9 @@
   "aMPe6yzgje": {
     "defaultMessage": "Primeiros passos"
   },
+  "aMaBhSDtNX": {
+    "defaultMessage": "Do principal"
+  },
   "aMf9NbDyem": {
     "defaultMessage": "Ainda não há imagem."
   },
@@ -31307,6 +31553,9 @@
   "aWosi+RkPv": {
     "defaultMessage": "Os resultados de QA podem estar desatualizados até que a verificação seja executada novamente."
   },
+  "aX++zMyxoW": {
+    "defaultMessage": "Área de visualização"
+  },
   "aXHtAAiYW+": {
     "defaultMessage": "Aprovado"
   },
@@ -31339,6 +31588,9 @@
   },
   "aZJfFdGVsu": {
     "defaultMessage": "HTTP {status}"
+  },
+  "aZWb7kVWRU": {
+    "defaultMessage": "{title} · {viewport}"
   },
   "aZZCkQKUK9": {
     "defaultMessage": "#qualidade-de-localizacao"
@@ -31502,6 +31754,9 @@
   "akvIE4tkpf": {
     "defaultMessage": "Baixe o Hyperlocalise para Mac"
   },
+  "al2G89uLR9": {
+    "defaultMessage": "As prévias permitem que os revisores vejam uma tradução no layout real. Capture histórias do Storybook com a CLI ou envie um pacote manualmente."
+  },
   "alKFWoCQYb": {
     "defaultMessage": "Baixar"
   },
@@ -31519,6 +31774,9 @@
   },
   "anFNHwBPyz": {
     "defaultMessage": "2,4 MB · 12 páginas"
+  },
+  "anTK/P+bgt": {
+    "defaultMessage": "Falhou"
   },
   "anXAoJqaIO": {
     "defaultMessage": "Modo de importação"
@@ -32602,6 +32860,9 @@
   },
   "c33GKyYAi6": {
     "defaultMessage": "Conhecimento de mercado"
+  },
+  "c33v28Io+6": {
+    "defaultMessage": "Pesquisar strings por chave ou texto"
   },
   "c3ROZAXotz": {
     "defaultMessage": "Projetos de {providerName}"
@@ -34256,6 +34517,9 @@
   "e0R01UbGHE": {
     "defaultMessage": "Programe este mês"
   },
+  "e0s+W6YBBH": {
+    "defaultMessage": "Variante"
+  },
   "e0taRiVgjL": {
     "defaultMessage": "criou um glossário"
   },
@@ -34345,6 +34609,9 @@
   },
   "e5oJtRDgAg": {
     "defaultMessage": "Os principais recursos estão disponíveis em planos específicos."
+  },
+  "e5quTjwlSu": {
+    "defaultMessage": "Storybook"
   },
   "e5w8XM92TM": {
     "defaultMessage": "ocultou uma string"
@@ -34694,6 +34961,9 @@
   "eWt/E3rn/c": {
     "defaultMessage": "Excluir"
   },
+  "eX1ifrBtNj": {
+    "defaultMessage": "Referência"
+  },
   "eXGK8mxaRF": {
     "defaultMessage": "2.1 Alegações de saúde"
   },
@@ -34771,6 +35041,9 @@
   },
   "ed4/NRs4Oy": {
     "defaultMessage": "Img"
+  },
+  "edgCkoRg9e": {
+    "defaultMessage": "Prévia de {title} em {viewport}"
   },
   "edxwVzKoNS": {
     "defaultMessage": "O conteúdo é conferido com base nos arquivos de políticas mantidos pela sua equipe jurídica, uma pessoa aprova cada mercado antes da exportação, e o espaço de trabalho mantém registros de atividade e histórico de revisões."
@@ -35248,6 +35521,9 @@
   },
   "fCJqBOlPJw": {
     "defaultMessage": "Separe uma ou mais localidades de destino com vírgulas."
+  },
+  "fCROgP304v": {
+    "defaultMessage": "Pré-visualizar uploads"
   },
   "fCirHpiRXz": {
     "defaultMessage": "Enviar vídeo"
@@ -36074,6 +36350,9 @@
   "g8gnaUHXWY": {
     "defaultMessage": "Todos os projetos"
   },
+  "g8oW+oLY0h": {
+    "defaultMessage": "Um nome de atributo por linha (por exemplo, alt, title ou aria-label)."
+  },
   "g9BGh+CmB5": {
     "defaultMessage": "Título 2"
   },
@@ -36166,6 +36445,9 @@
   },
   "gF9gyFvz+B": {
     "defaultMessage": "Os textos e os materiais criativos são adaptados a cada mercado, e as verificações de marca e de tamanho já foram aprovadas."
+  },
+  "gFCI2rUKug": {
+    "defaultMessage": "Promover para {memoryName}?"
   },
   "gFGTS6Ys58": {
     "defaultMessage": "PR do GitHub aberto com arquivos de localização"
@@ -36385,6 +36667,9 @@
   },
   "gV2/zYwU9Y": {
     "defaultMessage": "Experimentação"
+  },
+  "gV947rQT7H": {
+    "defaultMessage": "Remover"
   },
   "gVszVKQGZM": {
     "defaultMessage": "Desenvolvedores"
@@ -38705,6 +38990,9 @@
   "jRn12WvzpR": {
     "defaultMessage": "Formato"
   },
+  "jRwBBxQWol": {
+    "defaultMessage": "Promover quando uma cadeia de tarefas for concluída"
+  },
   "jS9iUDjsFr": {
     "defaultMessage": "Entrar com OAuth"
   },
@@ -38779,6 +39067,9 @@
   },
   "jX3Wpfqfza": {
     "defaultMessage": "Comportamento do editor de conteúdo atualizado"
+  },
+  "jX9k+ZHDip": {
+    "defaultMessage": "Ainda não há nenhum upload em andamento."
   },
   "jXMpujpnlZ": {
     "defaultMessage": "Os fluxos de trabalho padrão estão no Core. Os fluxos de trabalho personalizados e seus próprios tradutores estão no Enterprise."
@@ -39122,6 +39413,9 @@
   "jzHn8+99pe": {
     "defaultMessage": "Ocultar {title}"
   },
+  "jzOln240tJ": {
+    "defaultMessage": "A prévia não carregou. Você ainda pode editar e aprovar este texto."
+  },
   "jzcCuqtaG/": {
     "defaultMessage": "Glossários"
   },
@@ -39232,6 +39526,9 @@
   },
   "k5atS7Ij0F": {
     "defaultMessage": "Geralmente termina em 1–3 minutos."
+  },
+  "k5cnRIxdL5": {
+    "defaultMessage": "Nenhuma memória está definida como Trabalho, então as aprovações só chegam a uma memória quando são promovidas para a Principal."
   },
   "k5etBkEqlB": {
     "defaultMessage": "Limite: {maxLength} caracteres."
@@ -40196,6 +40493,9 @@
   "lDEpmcca/9": {
     "defaultMessage": "Espaço de trabalho arquivado"
   },
+  "lDHaAUOYIV": {
+    "defaultMessage": "A string vinculada não está mais na versão mais recente do arquivo, então a lista agora mostra strings ocultas."
+  },
   "lDYWBRICCs": {
     "defaultMessage": "Em andamento"
   },
@@ -40306,6 +40606,9 @@
   },
   "lMe/pmUjEJ": {
     "defaultMessage": "04 Leve para qualquer lugar"
+  },
+  "lMhVKopD60": {
+    "defaultMessage": "Extensão do navegador"
   },
   "lMu61NG0z5": {
     "defaultMessage": "Publicado"
@@ -40760,6 +41063,9 @@
   "lty6wrMmF0": {
     "defaultMessage": "Escreva as orientações. As localidades e os projetos já estão definidos na página de upload."
   },
+  "lu2IhojLIm": {
+    "defaultMessage": "Tradução"
+  },
   "luuUuOK83f": {
     "defaultMessage": "Buscando mercados recomendados…"
   },
@@ -40837,6 +41143,9 @@
   },
   "m/EAwlpmVA": {
     "defaultMessage": "Desempenho da pesquisa por mercado para definir prioridades de localização."
+  },
+  "m/Ec3dcOmO": {
+    "defaultMessage": "Ainda não há prévias em HTML."
   },
   "m/ZGvnPBmi": {
     "defaultMessage": "A Iris adapta o texto das peças criativas, legenda vídeos e dubla narrações para cada mercado."
@@ -41179,6 +41488,9 @@
   },
   "mKyo1eMyN6": {
     "defaultMessage": "Corrija primeiro"
+  },
+  "mLMkRdosUZ": {
+    "defaultMessage": "Várias correspondências"
   },
   "mLZuHpUnUy": {
     "defaultMessage": "Formato de destino"
@@ -41767,6 +42079,9 @@
   },
   "n3fs1Skt3S": {
     "defaultMessage": "A menção a KI exige o texto da Lei de IA da UE previsto na cláusula 4.3."
+  },
+  "n3o+1lrah7": {
+    "defaultMessage": "{count, plural, one {Exibido em # lugar} other {Exibido em # lugares}}"
   },
   "n3x9N/b/Js": {
     "defaultMessage": "Pressione {shortcut} para desfazer."
@@ -42968,6 +43283,9 @@
   "oXTxX56WPY": {
     "defaultMessage": "Publique o texto de lançamento no ambiente de staging e notifique a equipe quando a revisão for aprovada."
   },
+  "oXsfI/72fp": {
+    "defaultMessage": "traduções aprovadas promovidas para uma TM mestre"
+  },
   "oY/dfpDvR7": {
     "defaultMessage": "Nenhum segmento corresponde a este filtro."
   },
@@ -43282,6 +43600,9 @@
   },
   "os5CXEuV19": {
     "defaultMessage": "Alternativa ao Phrase: uma plataforma, não uma suíte | Hyperlocalise"
+  },
+  "osCH/YffVW": {
+    "defaultMessage": "Este não é um pacote de pré-visualização. Envie um arquivo .hlpreview.zip com um manifest.json."
   },
   "osvzFDm1VM": {
     "defaultMessage": "Locales atualizados no Webflow"
@@ -44084,6 +44405,9 @@
   "pmbWIp5jA6": {
     "defaultMessage": "Ingestão adicionada à fila"
   },
+  "pmdhwjmEf5": {
+    "defaultMessage": "Enviando"
+  },
   "pmeyEQny7X": {
     "defaultMessage": "Comando de instalação para {client}"
   },
@@ -44398,9 +44722,6 @@
   },
   "q82hDvskBV": {
     "defaultMessage": "Domínios"
-  },
-  "q841cWMfjE": {
-    "defaultMessage": "Não foi possível atualizar o acesso ao projeto."
   },
   "q8XoGsQB0C": {
     "defaultMessage": "Excluir"
@@ -45056,9 +45377,6 @@
   "qxJ2LI0TCd": {
     "defaultMessage": "Anexe o glossário aos projetos que devem usá-lo e adicione termos à medida que seu produto cresce."
   },
-  "qxVyNPyGr2": {
-    "defaultMessage": "Ler e escrever"
-  },
   "qxdCTJo5wL": {
     "defaultMessage": "Solicitação de pull request"
   },
@@ -45479,9 +45797,6 @@
   "rPfBFhjUXr": {
     "defaultMessage": "Instale uma vez e cada pull request recebe o status de localização."
   },
-  "rPtTPQzPYi": {
-    "defaultMessage": "Somente leitura."
-  },
   "rQ4NeDF7KU": {
     "defaultMessage": "Continuar"
   },
@@ -45529,6 +45844,9 @@
   },
   "rV5EJEYaE4": {
     "defaultMessage": "Três solicitações chegam"
+  },
+  "rV7sXjvMuN": {
+    "defaultMessage": "Sem captura de tela"
   },
   "rVspYOvHCe": {
     "defaultMessage": "Item do Jira criado automaticamente"
@@ -45863,6 +46181,9 @@
   "rvJbNb+B4a": {
     "defaultMessage": "Sucesso parcial"
   },
+  "rvTGGfXhXq": {
+    "defaultMessage": "Enviado"
+  },
   "rvkMSkhhL7": {
     "defaultMessage": "Modelo de tarefa"
   },
@@ -45931,6 +46252,9 @@
   },
   "s+WyHO3V5f": {
     "defaultMessage": "Localidades"
+  },
+  "s+fhWwx5p1": {
+    "defaultMessage": "Enviado em {date}"
   },
   "s//TJj0Gwv": {
     "defaultMessage": "Botão de checkout do Japão"
@@ -46235,6 +46559,9 @@
   "sNPTwegSVn": {
     "defaultMessage": "Idiomas de destino"
   },
+  "sNXrISLCF6": {
+    "defaultMessage": "A string vinculada não está na lista filtrada do link, então os filtros foram removidos."
+  },
   "sNZZCOUazk": {
     "defaultMessage": "O ElevenLabs dubla a fala mantendo a voz, a emoção e o timing de cada pessoa e oferece suporte a dialetos em seu modelo mais recente. Ele trabalha na faixa de áudio: a documentação informa que a dublagem não inclui sincronização labial e que o editor do Dubbing Studio está em modo de manutenção."
   },
@@ -46325,6 +46652,12 @@
   "sVUx4aIt3x": {
     "defaultMessage": "Lembre-se das suas regras."
   },
+  "sVWvXVSmA/": {
+    "defaultMessage": "Trabalhando"
+  },
+  "sVeQTQGDSx": {
+    "defaultMessage": "Fonte"
+  },
   "sW4cmoyGZy": {
     "defaultMessage": "Você pode alterar isso a qualquer momento em Tamanho da linha ou em Configurações."
   },
@@ -46354,6 +46687,9 @@
   },
   "sYhsdplS7o": {
     "defaultMessage": "Carregando tradução…"
+  },
+  "sYwu+tIoJM": {
+    "defaultMessage": "Esta prévia pertence a main. Mude para main para alterar suas strings."
   },
   "sZ3Qm/SOaW": {
     "defaultMessage": "Lista numerada"
@@ -46877,6 +47213,9 @@
   "tCTZcsL4Cc": {
     "defaultMessage": "Uma campanha → relevante localmente em todos os lugares"
   },
+  "tCXzLAE5UP": {
+    "defaultMessage": "O pacote foi recusado. A revisão anterior continua ativa."
+  },
   "tCY+cc89GI": {
     "defaultMessage": "{count, plural, one {# arquivo ficou de fora do arquivo ZIP porque não tem traduções ou não pôde ser gravado.} other {# arquivos ficaram de fora do arquivo ZIP porque não têm traduções ou não puderam ser gravados.}}"
   },
@@ -47150,6 +47489,9 @@
   "tWlOc1XMhX": {
     "defaultMessage": "Sem descrição"
   },
+  "tX8ZErGJAy": {
+    "defaultMessage": "Idioma (opcional)"
+  },
   "tX96RL3Bkt": {
     "defaultMessage": "Salva esta tarefa e as tarefas de pós-edição e revisão associadas a ela ({count, plural, one {# etapa} other {# etapas}}) como um modelo de trabalho reutilizável."
   },
@@ -47302,6 +47644,9 @@
   },
   "tjz9+wGrCO": {
     "defaultMessage": "Rastreamento de problemas de localização do Linear | Hyperlocalise"
+  },
+  "tk56LOo/B8": {
+    "defaultMessage": "Excluir visualização"
   },
   "tkQdxeGO1o": {
     "defaultMessage": "Ainda não há localidades de pesquisa."
@@ -47744,6 +48089,9 @@
   "uHGxQOzsqu": {
     "defaultMessage": "Para vários valores, separe-os com vírgulas."
   },
+  "uHJ6YUwodE": {
+    "defaultMessage": "Páginas capturadas que os revisores usam para verificar se uma tradução cabe. Cada uma vem de uma story do Storybook ou de um pacote enviado manualmente."
+  },
   "uHS73niAWo": {
     "defaultMessage": "Função"
   },
@@ -48119,6 +48467,9 @@
   "uirqgKf7xz": {
     "defaultMessage": "© {year} Hyperlocalise"
   },
+  "uivTCczaoF": {
+    "defaultMessage": "Memórias de tradução"
+  },
   "uj0znhNWTq": {
     "defaultMessage": "Lê o Drive, o Notion e o SharePoint"
   },
@@ -48208,6 +48559,9 @@
   },
   "upV29iL/j6": {
     "defaultMessage": "Data de vencimento"
+  },
+  "upkeGd6OWl": {
+    "defaultMessage": "Falha ao enviar. Tente novamente."
   },
   "upsJCx/arg": {
     "defaultMessage": "Você quer um modelo do Google mais cuidadoso para lidar com rascunhos mais difíceis."
@@ -48347,11 +48701,17 @@
   "v//TLtlSQz": {
     "defaultMessage": "Fluxo de trabalho de automação"
   },
+  "v/aGk/k69a": {
+    "defaultMessage": "Cancelar"
+  },
   "v/lSaCxqUY": {
     "defaultMessage": "Não foi possível criar a automação."
   },
   "v/o0+J+WoG": {
     "defaultMessage": "Pagamento por faixa de acertos"
+  },
+  "v0B7vS25je": {
+    "defaultMessage": "Promover para a TM principal"
   },
   "v0Xmk6UQW5": {
     "defaultMessage": "Revisar"
@@ -48500,6 +48860,9 @@
   "vBxI8ndWXJ": {
     "defaultMessage": "Complementos do Studio e do Data"
   },
+  "vCBirm7FEU": {
+    "defaultMessage": "Os revisores ainda veem a revisão {revision}."
+  },
   "vCIzfM9TWm": {
     "defaultMessage": "Não aplicável"
   },
@@ -48577,6 +48940,9 @@
   },
   "vHkuFGKp7T": {
     "defaultMessage": "Falha ao criar a chave de API."
+  },
+  "vHs9L7mYpl": {
+    "defaultMessage": "Aguardando"
   },
   "vHvT00sXqD": {
     "defaultMessage": "Enviando…"
@@ -48892,6 +49258,9 @@
   },
   "vdfLBlid31": {
     "defaultMessage": "Use o HeyGen para criar vídeos com avatares rapidamente. Use o Hyperlocalise quando alguém precisar aprovar cada mercado."
+  },
+  "vdnSMw32no": {
+    "defaultMessage": "Por exemplo, fr-FR. Deixe em branco para promover todos os idiomas."
   },
   "ve0MhKW7TQ": {
     "defaultMessage": "Precisam de atenção"
@@ -49691,6 +50060,9 @@
   "weAVB6AXQJ": {
     "defaultMessage": "Todos os termos"
   },
+  "weEWpfAqCU": {
+    "defaultMessage": "Não foi possível promover as traduções aprovadas."
+  },
   "weWSzrQ1Qp": {
     "defaultMessage": "Gerencie termos e atribua este glossário a projetos."
   },
@@ -50432,6 +50804,9 @@
   "xVKDOCgxu7": {
     "defaultMessage": "Verificações de conformidade antes da publicação, com base nas suas políticas jurídicas e nas regulamentações de cada mercado, desde alegações relacionadas ao GDPR até divulgações sobre IA."
   },
+  "xVOVTpcrVY": {
+    "defaultMessage": "Tente novamente."
+  },
   "xVjKDBvqPx": {
     "defaultMessage": "Enviar {count, plural, one {# item} other {# itens}}"
   },
@@ -50557,6 +50932,9 @@
   },
   "xdd2UBxiby": {
     "defaultMessage": "Duplicar"
+  },
+  "xeGiVACS+s": {
+    "defaultMessage": "As memórias selecionadas são anexadas a cada novo projeto na ordem em que você as seleciona, com a função que escolher. Se nenhuma for selecionada, cada projeto terá sua própria memória."
   },
   "xeK4tg7rUa": {
     "defaultMessage": "180 dias de memória no Core"
@@ -50873,6 +51251,9 @@
   "y/f8CytnaL": {
     "defaultMessage": "Tradutor notificado"
   },
+  "y/kkh177py": {
+    "defaultMessage": "Obtém as traduções aprovadas quando uma cadeia de tarefas é concluída."
+  },
   "y0+ycqfUcj": {
     "defaultMessage": "Forneça aos agentes contexto do produto dos repositórios do GitLab para que o trabalho de tradução continue alinhado ao código."
   },
@@ -51163,6 +51544,12 @@
   },
   "yNQ5cytMyK": {
     "defaultMessage": "Esta verificação de QA encontrou {count, plural, one {# erro a mais} other {# erros a mais}} do que a verificação anterior."
+  },
+  "yOBQFdQK3C": {
+    "defaultMessage": "Pré-visualização excluída"
+  },
+  "yP7NsRI2NH": {
+    "defaultMessage": "Textos"
   },
   "yPD8+Od4dh": {
     "defaultMessage": "Enviar para o Loops"
@@ -51572,6 +51959,9 @@
   "yz71mj3Ku5": {
     "defaultMessage": "Fácil de começar"
   },
+  "yzCk9DUX60": {
+    "defaultMessage": "Captura de tela de {title}"
+  },
   "yzMoCz6Bfe": {
     "defaultMessage": "Adicionar endpoint"
   },
@@ -51838,6 +52228,9 @@
   },
   "zGlv2WTv64": {
     "defaultMessage": "Conexão com o Semrush salva."
+  },
+  "zGomXh++Jz": {
+    "defaultMessage": "Não foi possível carregar os textos desta prévia."
   },
   "zGwBrW7HVT": {
     "defaultMessage": "Excluindo..."
@@ -52273,6 +52666,9 @@
   },
   "zoDiURFcrJ": {
     "defaultMessage": "Carregando arquivos do projeto…"
+  },
+  "zoXEbj+mib": {
+    "defaultMessage": "Não foi possível atualizar a função de memória."
   },
   "zpDcqHTr7W": {
     "defaultMessage": "Tente carregar o relatório novamente."
