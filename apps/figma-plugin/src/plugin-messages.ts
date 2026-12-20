@@ -4,6 +4,7 @@ import type {
   FigmaKeyLink,
   TextFitIssue,
 } from "./design-context";
+import type { FrameSnapshot } from "./frame-preview";
 import type { FigmaPageJobBinding } from "./page-binding";
 import type { SampleValues } from "./icu-format";
 import type { PluralForms } from "./plural-forms";
@@ -113,6 +114,8 @@ export type UiToSandboxMessage =
   | { type: "design-link"; links: Array<{ nodeId: string; link: FigmaKeyLink | null }> }
   | { type: "design-frames"; pageId: string }
   | { type: "design-export-frame"; frame: Omit<DesignFrameExport, "contentType" | "imageBase64"> }
+  /** Reads a frame for a portable HTML preview bundle. */
+  | { type: "design-export-preview"; frameNodeId: string }
   | {
       type: "design-preview";
       pageId: string;
@@ -193,6 +196,12 @@ export type SandboxToUiMessage =
       previewing: number;
     }
   | { type: "design-frame-exported"; frame: DesignFrameExport }
+  | {
+      type: "design-preview-exported";
+      snapshot: FrameSnapshot;
+      screenshot: { path: string; bytes: Uint8Array };
+      images: Array<{ path: string; bytes: Uint8Array }>;
+    }
   | { type: "design-previewed"; applied: number; missing: number; issues: TextFitIssue[] }
   | { type: "design-restored"; count: number }
   | { type: "design-nodes-selected"; count: number }

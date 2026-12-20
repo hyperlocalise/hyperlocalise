@@ -685,3 +685,10 @@ body {
   border: 1px solid var(--figma-color-border);
   border-radius: 6px;
 }
+
+.previewReports {
+  margin: 6px 0 0;
+  padding: 0 0 0 16px;
+  display: grid;
+  gap: 4px;
+}

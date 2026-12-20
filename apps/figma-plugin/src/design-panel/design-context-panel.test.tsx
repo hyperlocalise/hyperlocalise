@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DesignContextPanel, type DesignContextPanelProps } from "./design-context-panel";
 import type { SandboxToUiMessage, UiToSandboxMessage } from "../plugin-messages";
+import { fixturePng, productCardSnapshot } from "../frame-preview.fixture";
+import { readStoredZip } from "../zip-archive";
 
 const keyId = "6f1c1f9e-8a7b-4c39-9d1f-3a8f2b1c0d11";
 const matchedKey = {
@@ -206,6 +208,70 @@ describe("DesignContextPanel", () => {
       figmaUrl: "https://www.figma.com/design/AbCdEf123456/Checkout-flow?node-id=1-1",
       contentType: "image/png",
     });
+  });
+
+  it("saves each frame as an HTML preview and reports its fidelity", async () => {
+    const snapshot = productCardSnapshot();
+    snapshot.issues = [
+      { code: "unsupported_effect", nodeId: "1:2", layerName: "Card", geometry: false },
+    ];
+    const sent = mockSandbox((message) => {
+      if (message.type === "design-scan") {
+        return {
+          type: "design-scanned",
+          nodes: [],
+          fileLink: null,
+          figmaFileKey: "AbCdEf123456",
+          previewing: 0,
+        };
+      }
+      if (message.type === "design-frames") {
+        return {
+          type: "design-frames-read",
+          frames: [{ nodeId: "1:1", name: "Product card", bindings: [] }],
+          unframed: 0,
+          previewing: 0,
+        };
+      }
+      if (message.type === "design-export-preview") {
+        return {
+          type: "design-preview-exported",
+          snapshot,
+          screenshot: { path: "reference.png", bytes: fixturePng() },
+          images: [{ path: "images/layer-1.png", bytes: fixturePng() }],
+        };
+      }
+      return null;
+    });
+    const download = vi.fn();
+    const { showToast } = renderPanel({ download });
+
+    await waitFor(() => {
+      expect(sent.some((message) => message.type === "design-scan")).toBe(true);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Export HTML previews" }));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        "Saved 1 preview. In App, open Screenshots and choose Upload preview. 1 differ from the design; see the list below.",
+        "warn",
+      );
+    });
+    expect(download).toHaveBeenCalledTimes(1);
+    const [fileName, bytes] = download.mock.calls[0] as [string, Uint8Array];
+    expect(fileName).toBe("Product-card.hlpreview.zip");
+    const manifest = JSON.parse(
+      new TextDecoder().decode(
+        readStoredZip(bytes).find((entry) => entry.path === "manifest.json")!.bytes,
+      ),
+    ) as { locale: string; source: { screenId: string } };
+    expect(manifest.locale).toBe("en");
+    expect(manifest.source.screenId).toBe("figma:AbCdEf123456:1:1");
+    expect(
+      screen.getByText(
+        /Product card: Approximate, 4 linked layers\. 1 layer with unsupported effects\./,
+      ),
+    ).toBeTruthy();
   });
 
   it("previews translations and reports layers that no longer fit", async () => {

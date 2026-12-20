@@ -110,7 +110,7 @@ func warningCodes(warnings []Problem) map[string]int {
 }
 
 func TestValidFixturesRenderThroughTheSameCode(t *testing.T) {
-	for _, name := range []string{"storybook-button", "hand-authored-pricing"} {
+	for _, name := range []string{"storybook-button", "hand-authored-pricing", "figma-product-card"} {
 		t.Run(name, func(t *testing.T) {
 			result, err := Validate(zipFixture(t, "valid/"+name), DefaultLimits())
 			require.NoError(t, err)
@@ -164,6 +164,32 @@ func TestHandAuthoredFixtureKeepsLocalResources(t *testing.T) {
 	require.Contains(t, page, `url("fonts/plex.woff2")`)
 	require.Contains(t, page, `url("images/pattern.png")`)
 	require.Contains(t, page, `style="font-size: 32px"`)
+	require.Empty(t, result.Warnings)
+}
+
+// The Figma plugin writes this fixture (apps/figma-plugin/src/frame-preview.test.ts):
+// a stored, uncompressed archive with repeated strings on separate nodes.
+func TestFigmaFixtureKeepsRepeatedStringsAndReferenceImage(t *testing.T) {
+	files := readFixture(t, "valid/figma-product-card")
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	entries := make([]testEntry, 0, len(names))
+	for _, name := range names {
+		entries = append(entries, testEntry{name: name, data: files[name], method: zip.Store})
+	}
+	result, err := Validate(buildZip(t, entries), DefaultLimits())
+	require.NoError(t, err)
+	require.Equal(t, "figma", result.Manifest.Source.Type)
+	require.Equal(t, "reference.png", result.Manifest.Screenshot)
+	keys := map[string]int{}
+	for _, node := range result.Manifest.Nodes {
+		keys[node.Key]++
+	}
+	require.Equal(t, 2, keys["cart.add"])
+	require.Contains(t, string(result.Files[EntryPath]), `src="images/layer-1.png"`)
 	require.Empty(t, result.Warnings)
 }
 

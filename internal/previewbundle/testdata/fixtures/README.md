@@ -13,6 +13,7 @@ Each folder is the content of one `.hlpreview.zip`. Zip a folder's contents, not
 | Folder | Shows |
 | --- | --- |
 | `valid/storybook-button` | A Storybook story capture. It keeps a stylesheet, nested images, `srcset` and a fallback screenshot. The sanitizer removes its scripts, its `onclick` handler, a link to another page, an icon link and the font stylesheet and `@import` from other hosts. |
+| `valid/figma-product-card` | A Figma frame exported by the plugin: auto layout as flexbox, typography as inline styles, a vector exported as a picture, a reference image and one string on two buttons as two nodes. The archive is stored without compression. `apps/figma-plugin/src/frame-preview.test.ts` checks that the plugin still writes these exact files; run it with `UPDATE_FIGMA_PREVIEW_FIXTURE=1` after an intended change. |
 | `valid/hand-authored-pricing` | A page written by hand, right to left, with an inline `<style>`, a local font and an inline `style` attribute. It goes through the same code as the Storybook capture. |
 
 ## Invalid

@@ -116,6 +116,11 @@ For projects whose strings already exist as keys (for example repository JSON), 
   visual context with a marker per key (`POST …/visual-context`). Re-sending a frame
   replaces its screenshot. The file link (Share → Copy link) is asked for on first send
   and saved in root plugin data because published plugins cannot read `figma.fileKey`.
+- **Export HTML previews** converts each top-level frame with linked layers into a portable
+  HTML preview bundle (`.hlpreview.zip`, see
+  [`docs/adr/2026-12-21-figma-frame-html-previews-design.md`](../../docs/adr/2026-12-21-figma-frame-html-previews-design.md))
+  and saves it for the Screenshots library's upload. `src/frame-preview-sandbox.ts` reads the
+  frame; `src/frame-preview.ts` writes the HTML and labels its fidelity.
 - **Preview** writes one locale's current translations onto linked layers
   (`POST …/keys/translations`) and flags overflow and character-limit breaks. **Restore
   source** puts the original text back.

@@ -22,7 +22,7 @@ import { loadFontsForTextNodes } from "./load-text-node-fonts";
 
 /** Figma sandbox side of design context. Runs only inside `code.ts`. */
 
-const FRAME_TYPES = new Set(["FRAME", "COMPONENT", "COMPONENT_SET", "INSTANCE", "GROUP"]);
+export const FRAME_TYPES = new Set(["FRAME", "COMPONENT", "COMPONENT_SET", "INSTANCE", "GROUP"]);
 const JPEG_FALLBACK_SCALES = [1, 0.75, 0.5, 0.35];
 
 type FrameLike = FrameNode | ComponentNode | ComponentSetNode | InstanceNode | GroupNode;
