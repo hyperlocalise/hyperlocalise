@@ -399,7 +399,7 @@ describe("resolveApiAuthContextFromSession", () => {
       db,
       expect.objectContaining({
         workosUserId: identity.user.workosUserId,
-        workosOrganizationId: identity.organization.workosOrganizationId,
+        workosOrganizationId: undefined,
         force: false,
       }),
     );

@@ -311,11 +311,15 @@ export async function resolveApiAuthContextFromSession(
     firstName: session.user.firstName ?? undefined,
     lastName: session.user.lastName ?? undefined,
     avatarUrl: session.user.profilePictureUrl ?? undefined,
-    // Pending local invites may belong to a different org than the WorkOS session
-    // pointer. Always reconcile all active WorkOS memberships before denying access.
-    workosOrganizationId: hasPendingLocalMembership
-      ? undefined
-      : (session.organizationId ?? undefined),
+    // Check only the session organization when it is not synced yet: that is the one access
+    // waits on. Otherwise reconcile every membership. A scoped check never refreshes the
+    // reconcile TTL, so scoping it here would call WorkOS on every request once the TTL
+    // expired. Pending local invites may belong to another organization, so they reconcile
+    // everything too.
+    workosOrganizationId:
+      sessionOrganizationNeedsSync && !hasPendingLocalMembership
+        ? (session.organizationId ?? undefined)
+        : undefined,
     force: promotedPlaceholder || sessionOrganizationNeedsSync || hasPendingLocalMembership,
   });
 
