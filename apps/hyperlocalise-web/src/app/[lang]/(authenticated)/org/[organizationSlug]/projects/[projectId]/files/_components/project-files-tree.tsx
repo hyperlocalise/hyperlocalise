@@ -121,6 +121,7 @@ function fileListMetadata(file: ProjectFileRecord, intl: IntlShape) {
 export function ProjectFilesTree({
   files,
   selectedSourcePath,
+  selectionRevision,
   onSelectFile,
   onActivateFile,
   fileActions,
@@ -135,6 +136,12 @@ export function ProjectFilesTree({
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
+  /**
+   * Changing it selects `selectedSourcePath` again. A caller that keeps the open file after a
+   * click on another (the person chose to stay) bumps it, so the clicked row does not stay
+   * selected and a second click on it is a selection change again.
+   */
+  selectionRevision?: number;
   onSelectFile: (sourcePath: string) => void;
   onActivateFile?: (sourcePath: string) => void;
   fileActions?: ProjectFileTreeActionsConfig;
@@ -159,6 +166,7 @@ export function ProjectFilesTree({
       <ProjectFilesTreeView
         files={files}
         selectedSourcePath={selectedSourcePath}
+        selectionRevision={selectionRevision}
         onSelectFile={onSelectFile}
         onActivateFile={onActivateFile}
         fileActions={fileActions}
@@ -178,6 +186,7 @@ export function ProjectFilesTree({
     <ProjectFilesTreeView
       files={files}
       selectedSourcePath={selectedSourcePath}
+      selectionRevision={selectionRevision}
       onSelectFile={onSelectFile}
       onActivateFile={onActivateFile}
       ariaLabel={ariaLabel}
@@ -195,6 +204,7 @@ export function ProjectFilesTree({
 function ProjectFilesTreeView({
   files,
   selectedSourcePath,
+  selectionRevision,
   onSelectFile,
   onActivateFile,
   fileActions,
@@ -209,6 +219,12 @@ function ProjectFilesTreeView({
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
+  /**
+   * Changing it selects `selectedSourcePath` again. A caller that keeps the open file after a
+   * click on another (the person chose to stay) bumps it, so the clicked row does not stay
+   * selected and a second click on it is a selection change again.
+   */
+  selectionRevision?: number;
   onSelectFile: (sourcePath: string) => void;
   onActivateFile?: (sourcePath: string) => void;
   fileActions?: ProjectFileTreeActionsConfig;
@@ -518,7 +534,7 @@ function ProjectFilesTreeView({
 
     model.getItem(selectedSourcePath)?.select();
     model.scrollToPath(selectedSourcePath, { offset: "nearest" });
-  }, [fileByPath, model, selectedSourcePath]);
+  }, [fileByPath, model, selectedSourcePath, selectionRevision]);
 
   useEffect(() => {
     const host = containerRef.current?.querySelector("file-tree-container");

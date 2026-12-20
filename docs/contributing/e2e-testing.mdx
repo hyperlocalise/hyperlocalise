@@ -139,7 +139,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 
 | Service | Stand-in | Limits |
 | --- | --- | --- |
-| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. |
+| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |

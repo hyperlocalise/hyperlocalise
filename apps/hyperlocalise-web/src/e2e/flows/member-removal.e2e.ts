@@ -117,6 +117,8 @@ describe("a removed member", () => {
         expect(await countMcpSessions(organizationId, userId)).toBe(1);
         expect(await countTeamMemberships(organizationId, userId)).toBeGreaterThan(0);
 
+        // The admin's Members page was read before the member was added: read it again.
+        await openMembersPage(page, admin);
         await removeMember(page, member.email);
         expect(await readMembership(admin.organizationSlug, member.email)).toBeUndefined();
 

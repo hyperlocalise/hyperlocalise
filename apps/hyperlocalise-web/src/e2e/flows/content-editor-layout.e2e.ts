@@ -1028,16 +1028,17 @@ describe("content editor layout", () => {
           expect(second).not.toBe(first);
         }, SETTLED);
 
-        const workspace = page.locator(WORKSPACE);
+        // The panels library draws a maximized panel in an overlay inside the workspace.
+        const maximized = page.locator(`${WORKSPACE} [data-workspace-maximized]`);
         await page.keyboard.press("ControlOrMeta+Alt+Enter");
         await vi.waitFor(async () => {
-          expect(await workspace.getAttribute("data-workspace-maximized")).not.toBeNull();
+          expect(await maximized.count()).toBe(1);
         }, SETTLED);
         await expectTranslationBoxUncovered(page);
         await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
         await page.keyboard.press("ControlOrMeta+Alt+Enter");
         await vi.waitFor(async () => {
-          expect(await workspace.getAttribute("data-workspace-maximized")).toBeNull();
+          expect(await maximized.count()).toBe(0);
         }, SETTLED);
 
         // Details: the right sidebar.

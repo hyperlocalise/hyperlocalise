@@ -24,6 +24,7 @@ import {
   openPage,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { newE2eContext } from "../fixtures/context";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
   addTermInLocale,
@@ -543,7 +544,7 @@ describe("glossary concepts and terms", () => {
         if (!browser) {
           throw new Error("The E2E page has no browser to open another session in");
         }
-        const otherContext = await browser.newContext();
+        const otherContext = await newE2eContext(browser);
         try {
           const otherPage = await otherContext.newPage();
           await loginAsIdentity(otherPage, glossary.identity);

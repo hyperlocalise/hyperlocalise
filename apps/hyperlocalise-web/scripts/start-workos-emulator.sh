@@ -53,4 +53,5 @@ exec "${BIN}" \
   --interactive \
   --seed "${SEED}" \
   --signing-key "${SIGNING_KEY}" \
-  --kid "${KID}"
+  --kid "${KID}" \
+  --requests-per-minute "${WORKOS_EMULATE_REQUESTS_PER_MINUTE:-1000000}"

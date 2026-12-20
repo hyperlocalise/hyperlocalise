@@ -15,7 +15,6 @@
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
-import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -127,46 +126,35 @@ export function ContentEditorEditorPanel({
   // overwrite every copy with this row's translation.
   const hasTranslationVariants = useHasGroupTranslationVariants(segment, segment.targetLocale);
 
-  const actionState = useMemo(() => {
+  // The selected segment is a cached view that reads the live draft through getters, so it keeps
+  // its identity while the person types. Read the values first: the React Compiler then caches on
+  // them, where a computation over `segment` itself is cached on its identity and goes stale.
+  const targetText = segment.targetText;
+  const targetAssetUrl = isAssetEditorSegment(segment) ? segment.targetAssetUrl : undefined;
+  const isSegmentLocked = Boolean(segment.isLocked);
+  const actionState = (() => {
     const isActionBlocked = isApproving || isSavingDraft || isSegmentTargetLoading || isImageBusy;
-    const hasTargetText = isAssetEditorSegment(segment)
-      ? Boolean(segment.targetAssetUrl || segment.targetText.trim())
-      : segment.targetText.trim().length > 0;
+    const hasTargetText = Boolean(targetAssetUrl) || targetText.trim().length > 0;
 
     return {
       canTriggerApprove:
         canApprove &&
         hasTargetText &&
         !isActionBlocked &&
-        !segment.isLocked &&
+        !isSegmentLocked &&
         !hasTranslationVariants,
       // Saving a draft needs edit rights, not approval: a translator saves drafts too.
       canTriggerSaveDraft:
         canEditTranslations &&
         hasTargetText &&
         !isActionBlocked &&
-        !segment.isLocked &&
+        !isSegmentLocked &&
         !hasTranslationVariants,
       canTriggerFindContext:
         canLookupContext && !isApproving && !isSavingDraft && !isLookingUpContext && !isImageBusy,
-      canEditTarget: canEditTranslations && !isEditorBusy && !isImageBusy && !segment.isLocked,
+      canEditTarget: canEditTranslations && !isEditorBusy && !isImageBusy && !isSegmentLocked,
     };
-  }, [
-    canApprove,
-    canEditTranslations,
-    canLookupContext,
-    isAiSuggestionLoading,
-    isApproving,
-    isEditorBusy,
-    isFormatChecksLoading,
-    isImageBusy,
-    isLookingUpContext,
-    isPostingComment,
-    isSavingDraft,
-    isSegmentTargetLoading,
-    hasTranslationVariants,
-    segment,
-  ]);
+  })();
 
   const sectionResetKeys = [segment.id];
   const isAssetSegment = isAssetEditorSegment(segment);

@@ -145,7 +145,7 @@ const ROLE_ACTIONS: readonly RoleAction[] = [
     name: "create a translation memory",
     allowed: MANAGERS,
     method: "POST",
-    path: "/memories",
+    path: "/translation-memories",
     body: (tag) => ({ name: `E2E memory ${tag}` }),
     made: (_organization, organizationId, tag) => hasNamedRow(organizationId, `E2E memory ${tag}`),
   },

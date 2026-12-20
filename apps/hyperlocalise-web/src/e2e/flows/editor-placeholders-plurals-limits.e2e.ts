@@ -30,6 +30,7 @@ import {
   contentEditorSideBySidePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
 import { db, schema } from "@/lib/database/client";
@@ -155,6 +156,17 @@ async function expectNoBlockingFinding(row: Locator) {
 }
 
 /** Types a translation and waits for the row to report a blocking finding for it. */
+/**
+ * Shows a plural row's whole ICU message, so a test can type one. Plural rows open on one field
+ * per form, and the choice is the row's own state: a row drawn again opens on the fields.
+ */
+async function showIcu(row: Locator) {
+  await openRow(row);
+  await row
+    .getByRole("radio", { name: uiText(contentEditorPluralFormsMessages.rawView), exact: true })
+    .click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
 async function typeFailingTranslation(page: Page, row: Locator, text: string) {
   await typeTranslation(page, row, text);
   // Save once the check of the typed text is in: a check that ends after the save replaces the
@@ -740,6 +752,7 @@ describe("placeholders used more or fewer times than in the source", () => {
       const row = editorRow(page, "has");
 
       // {name} twice in `few` only.
+      await showIcu(row);
       await typeFailingTranslation(page, row, PLURAL_POLISH_REPEATED_FEW);
       const dialog = await saveIntoOverrideDialog(page, row);
       expect(await dialog.textContent()).toContain("{name}");
@@ -747,6 +760,7 @@ describe("placeholders used more or fewer times than in the source", () => {
       expect(await readPolish()).toEqual({});
 
       // Polish has four forms where English has two; {name} once in each is correct.
+      await showIcu(row);
       await typeTranslation(page, row, PLURAL_POLISH);
       await expectNoBlockingFinding(row);
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
@@ -825,6 +839,7 @@ describe("ICU plurals in the editor", () => {
       const row = editorRow(page, "item");
 
       // Polish needs `few` and `many` where English has only `one` and `other`.
+      await showIcu(row);
       await typeFailingTranslation(
         page,
         row,
@@ -834,10 +849,12 @@ describe("ICU plurals in the editor", () => {
       expect(await readPolish()).toEqual({});
 
       // An unclosed plural.
+      await showIcu(row);
       await typeFailingTranslation(page, row, "{count, plural, one {# element}");
       await expectMustFixRefusal(page, row);
       expect(await readPolish()).toEqual({});
 
+      await showIcu(row);
       await typeTranslation(page, row, POLISH);
       await expectNoBlockingFinding(row);
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);

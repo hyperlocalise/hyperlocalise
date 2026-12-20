@@ -114,7 +114,7 @@ export async function membersRequest(
 export async function openWorkspacePicker(page: Page, person: EmulatorIdentity) {
   await page.context().clearCookies();
   const appOrigin = new URL(E2E_BASE_URL).origin;
-  await completeEmulatorLogin(page, person.email);
+  await completeEmulatorLogin(page, person.email, person.workosOrganizationId || undefined);
   await page.waitForURL(
     (url) => url.origin === appOrigin && !url.pathname.startsWith("/auth/callback"),
     { timeout: 30_000 },

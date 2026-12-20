@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { readFile } from "node:fs/promises";
 
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
@@ -24,6 +23,7 @@ import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, openPage } from "../fixtures/browser";
+import { readPlaywrightDownload } from "./project-files";
 import { IMPORT_WORK, chooseMenuItem, csvFile, waitForPathId } from "./library-fixture";
 import { uiText } from "./ui-text";
 
@@ -502,7 +502,7 @@ export async function downloadWith(page: Page, button: Locator) {
   expect(await download.failure()).toBeNull();
   return {
     filename: download.suggestedFilename(),
-    body: await readFile((await download.path())!),
+    body: await readPlaywrightDownload(download),
   };
 }
 

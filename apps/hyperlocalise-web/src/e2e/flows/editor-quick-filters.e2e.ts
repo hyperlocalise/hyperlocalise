@@ -87,6 +87,7 @@ import {
   type QuickSeedString,
   type QuickSort,
 } from "../helpers/quick-filter-fixture";
+import { errorAlerts } from "../helpers/alerts";
 import { uiText } from "../helpers/ui-text";
 
 const TIMEOUT = 240_000;
@@ -815,7 +816,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         await search.fill(text);
         expect((await response).status(), `search of ${[...text].length} characters`).toBe(200);
         await vi.waitFor(async () => expect(await rows(page).count()).toBe(0), SAVED);
-        expect(await page.getByRole("alert").count()).toBe(0);
+        expect(await errorAlerts(page).count()).toBe(0);
       }
     },
     TIMEOUT,
@@ -1062,7 +1063,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         { waitUntil: "domcontentloaded" },
       );
       await expectShown(page, await fallback, expectedQuickKeys(seed, "all"));
-      expect(await page.getByRole("alert").count()).toBe(0);
+      expect(await errorAlerts(page).count()).toBe(0);
     },
     TIMEOUT,
   );
@@ -1107,7 +1108,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       await vi.waitFor(async () => {
         expect(await focusedRow(page).textContent()).toContain(stringAt(seed, 1).sourceText);
       }, SAVED);
-      expect(await page.getByRole("alert").count()).toBe(0);
+      expect(await errorAlerts(page).count()).toBe(0);
 
       // Someone from another workspace sees none of the project's strings.
       const stranger = await provisionWorkspaceIdentity();

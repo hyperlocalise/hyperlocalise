@@ -83,6 +83,21 @@ describe("GlossaryConceptDetailStore", () => {
     expect(store.canSave).toBe(false);
   });
 
+  it("adds the source term's row once the glossary's source language loads", () => {
+    const store = createNewStore();
+    store.initializeNewConcept("");
+    expect(store.creatingTermDrafts).toHaveLength(0);
+
+    store.updateConceptDraft({ subject: "Payments" });
+    store.initializeNewConcept("en-US");
+
+    expect(store.creatingTermDrafts.map((draft) => draft.locale)).toEqual(["en-US"]);
+    expect(store.conceptDraft.subject).toBe("Payments");
+
+    store.initializeNewConcept("en-US");
+    expect(store.creatingTermDrafts).toHaveLength(1);
+  });
+
   it("asks about leaving only after a new concept field is filled", () => {
     const store = createNewStore();
     store.initializeNewConcept("en-US");

@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 
 import type { BrowserContext, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -63,6 +62,7 @@ import {
   setProjectTeam,
   waitForPathId,
 } from "../helpers/library-fixture";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -484,7 +484,7 @@ describe("glossary write permissions and protected downloads", () => {
         manager.page.waitForEvent("download", { timeout: 60_000 }),
         downloadButton.click(),
       ]);
-      const file = await readFile(await download.path());
+      const file = await readPlaywrightDownload(download);
       expect(file.toString("utf8")).toContain(world.secrets.updated);
 
       // The view-only member of the same team reads the updated concept.

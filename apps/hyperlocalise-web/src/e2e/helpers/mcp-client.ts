@@ -104,7 +104,7 @@ export async function signInMcpClient(page: Page, identity: EmulatorIdentity) {
       state,
     });
     await page.goto(authorizationUrl.toString(), { waitUntil: "domcontentloaded" });
-    await submitEmulatorLogin(page, identity.email);
+    await submitEmulatorLogin(page, identity.email, identity.workosOrganizationId || undefined);
 
     // The consent page is HTML from the API, in English only, so it has no messages to import.
     const allow = page.getByRole("button", { name: "Allow access" });

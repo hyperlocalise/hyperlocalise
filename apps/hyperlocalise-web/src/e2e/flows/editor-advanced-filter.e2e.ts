@@ -34,6 +34,7 @@ import {
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { getE2ePage, loginAsIdentity, loginWithRole, useE2eBrowser } from "../fixtures/browser";
+import { newE2eContext } from "../fixtures/context";
 import {
   buildFilterSeed,
   dayIn,
@@ -63,6 +64,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { errorAlerts } from "../helpers/alerts";
 import { uiText } from "../helpers/ui-text";
 
 const TIMEOUT = 240_000;
@@ -615,7 +617,7 @@ describe("advanced filter in the editor", () => {
       };
       expect(expectedKeys(seed, contradiction)).toEqual([]);
       await expectShown(page, await applyFilter(page, contradiction), []);
-      expect(await page.getByRole("alert").count()).toBe(0);
+      expect(await errorAlerts(page).count()).toBe(0);
       await filterButton(page).waitFor();
     },
     TIMEOUT,
@@ -697,7 +699,7 @@ describe("advanced filter in the editor", () => {
     async () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionFilterFixture(identity);
-      const context = await page.context().browser()!.newContext({
+      const context = await newE2eContext(page.context().browser()!, {
         timezoneId: "Pacific/Auckland",
       });
       try {

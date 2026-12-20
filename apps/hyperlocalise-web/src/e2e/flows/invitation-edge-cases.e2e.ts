@@ -286,16 +286,23 @@ describe("invitation edge cases", () => {
       // An address no one has used, so any user row for it would be the invitation's leftover.
       const email = `e2e-team-invite-${randomUUID().slice(0, 8)}@example.test`;
 
-      for (const teamId of [randomUUID(), "not-a-uuid", otherTeamId]) {
-        expect(
-          await membersRequest(authorization, admin.organizationSlug, "POST", "", {
-            email,
-            role: "translator",
-            teamId,
-          }),
+      const invite = (teamId: string) =>
+        membersRequest(authorization, admin.organizationSlug, "POST", "", {
+          email,
+          role: "translator",
           teamId,
-        ).toMatchObject({ status: 404, body: { error: "team_not_found" } });
+        });
+      for (const teamId of [randomUUID(), otherTeamId]) {
+        expect(await invite(teamId), teamId).toMatchObject({
+          status: 404,
+          body: { error: "team_not_found" },
+        });
       }
+      // A team ID that is not a UUID is a bad request, not a missing team.
+      expect(await invite("not-a-uuid")).toMatchObject({
+        status: 400,
+        body: { error: "invalid_member_payload" },
+      });
 
       expect(await readMembership(admin.organizationSlug, email)).toBeUndefined();
       expect(await countUsersForEmail(email)).toBe(0);

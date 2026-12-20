@@ -186,6 +186,8 @@ export class ContentEditorWorkspaceOrchestrator {
   primaryActionLabel?: string;
   fileContext: ContentEditorFileContext = DEFAULT_CONTENT_EDITOR_FILE_CONTEXT;
   unsavedNavigationPrompt: UnsavedNavigationPrompt | null = null;
+  /** Counts "Stay" answers, so the files list can select the open file again. */
+  unsavedNavigationDismissals = 0;
 
   validationSequence = 0;
   reviewSequence = 0;
@@ -994,6 +996,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   dismissUnsavedNavigationPrompt() {
     this.unsavedNavigationPrompt = null;
+    this.unsavedNavigationDismissals += 1;
   }
 
   confirmUnsavedNavigation() {

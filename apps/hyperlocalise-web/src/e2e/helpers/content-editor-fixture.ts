@@ -378,11 +378,7 @@ export async function openContentEditor(
   locale?: string,
 ) {
   await openContentEditorFirstVisit(page, project, sourcePath, branch, locale);
-  for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
-    await page
-      .getByRole("button", { name: uiText(message), exact: true })
-      .click({ timeout: EDITOR_TIMEOUT_MS });
-  }
+  await skipEditorIntroduction(page);
 }
 
 /**
@@ -445,12 +441,15 @@ export async function openTaskContentEditor(
   await skipEditorIntroduction(page);
 }
 
-/** Closes the layout question and the tour of an editor's first visit. */
+/**
+ * Closes the layout question and the tour of an editor's first visit, and waits until each is
+ * gone: a click while the tour is still closing does not open the next menu.
+ */
 export async function skipEditorIntroduction(page: Page) {
   for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
-    await page
-      .getByRole("button", { name: uiText(message), exact: true })
-      .click({ timeout: EDITOR_TIMEOUT_MS });
+    const skip = page.getByRole("button", { name: uiText(message), exact: true });
+    await skip.click({ timeout: EDITOR_TIMEOUT_MS });
+    await skip.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
   }
 }
 
@@ -606,16 +605,34 @@ export function queueFilterButton(page: Page) {
  * string.
  */
 export async function filterQueue(page: Page, category: MessageDescriptor, option: string) {
-  await queueFilterButton(page).click({ timeout: EDITOR_TIMEOUT_MS });
-  await page.getByRole("menuitem", { name: startsWith(uiText(category)) }).click();
+  const categoryItem = page.getByRole("menuitem", { name: startsWith(uiText(category)) });
+  await openQueueFilterMenu(page, categoryItem);
+  await categoryItem.click();
   await page.getByRole("menuitemcheckbox", { name: option, exact: true }).click();
   await page.keyboard.press("Escape");
 }
 
 /** Toggles a chip at the top of the filter menu, such as "All, untranslated first" or Advanced. */
 export async function toggleQueueFilterChip(page: Page, label: MessageDescriptor) {
-  await queueFilterButton(page).click({ timeout: EDITOR_TIMEOUT_MS });
-  await page.getByRole("button", { name: uiText(label), exact: true }).click();
+  const chip = page.getByRole("button", { name: uiText(label), exact: true });
+  await openQueueFilterMenu(page, chip);
+  await chip.click();
+}
+
+/**
+ * Opens the queue's filter menu until `item` in it shows. Focus that is still moving, such as a
+ * save returning focus to its row or a menu closing, can close the menu as it opens.
+ */
+async function openQueueFilterMenu(page: Page, item: Locator) {
+  await vi.waitFor(
+    async () => {
+      if (!(await item.isVisible())) {
+        await queueFilterButton(page).click({ timeout: EDITOR_TIMEOUT_MS });
+      }
+      await item.waitFor({ state: "visible", timeout: 2_000 });
+    },
+    { timeout: EDITOR_TIMEOUT_MS, interval: 250 },
+  );
 }
 
 /** Opens the editor's display menu (sort, grouping, row size, panels, files panel). */

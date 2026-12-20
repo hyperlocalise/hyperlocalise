@@ -312,7 +312,17 @@ export class GlossaryConceptDetailStore {
 
   initializeNewConcept(sourceLocale: string) {
     this.sourceLocale = sourceLocale;
-    if (this.initializedConceptId === "new") return;
+    if (this.initializedConceptId === "new") {
+      // A page opened by its address starts before the glossary has loaded, with no source
+      // language. Add the source term's row once the language is known, keeping what was typed.
+      if (sourceLocale && !this.creatingTermDrafts.some((d) => d.locale === sourceLocale)) {
+        this.creatingTermDrafts = [
+          createCreatingTermDraft(sourceLocale, `new-source-${sourceLocale}`),
+          ...this.creatingTermDrafts,
+        ];
+      }
+      return;
+    }
     this.conceptDraft = emptyConceptDraft();
     this.termDrafts = {};
     this.deletedTermIds = new Set();

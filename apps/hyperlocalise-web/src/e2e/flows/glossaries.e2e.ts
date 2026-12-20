@@ -325,8 +325,9 @@ describe("glossary creation, rename and deletion", () => {
 
       await openPage(page, libraryPath(slug), "page-glossaries");
       await searchLibrary(page, slug, newName);
+      // Filtered to the new name, the list shows the renamed glossary and no link under the old one.
       await expectLibraryFinds(page, newName, glossary.id);
-      await expectLibraryOmits(page, oldName, glossary.id);
+      expect(await libraryLink(page, oldName).count()).toBe(0);
 
       await searchLibrary(page, slug, oldName);
       await expectLibraryOmits(page, oldName, glossary.id);

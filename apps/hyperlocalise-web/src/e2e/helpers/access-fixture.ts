@@ -18,6 +18,7 @@ import type { Page } from "playwright";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl } from "../constants";
+import { newE2eContext } from "../fixtures/context";
 import { orgRequest } from "./members";
 
 /**
@@ -38,7 +39,7 @@ export async function openSecondBrowser(page: Page) {
   if (!browser) {
     throw new Error("The e2e page has no browser to open a second context in");
   }
-  const context = await browser.newContext();
+  const context = await newE2eContext(browser);
   return { page: await context.newPage(), close: () => context.close() };
 }
 
