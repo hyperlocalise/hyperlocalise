@@ -1,0 +1,61 @@
+now that we are using bazel, can you investigate on speeding up the e2e? a better helper? better framework? can we use bazel?
+
+---
+
+we haven't run e2e in ci as it will cost tons of money
+
+---
+
+i don't want you to run, it will take a long time
+
+---
+
+why playwright test is better? not vitest + playwright?
+
+---
+
+work on the better helpers approach, write a ticket on Linear about scalable and afforable CI plan
+
+---
+
+can we use bazel to determine which tests to run?
+
+---
+
+more of questions, don't implement
+
+---
+
+add note to ticket
+
+---
+
+why the next make e2e run rebuild everything? so inefficient
+
+---
+
+no we keep rebuilding, creating so many dangling images, consume too much space
+
+---
+
+can we trim the web image
+
+---
+
+we want to optimize as much as possible, anything else
+
+---
+
+do not touch build cache
+
+---
+
+give me the list of tasks
+
+---
+
+do 3-7, rest can go into tickets under E2E Project
+
+---
+
+Commit the working tree changes with a sensible message.

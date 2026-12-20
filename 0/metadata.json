@@ -1,0 +1,61 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MA99ESYXGPAHSPE0BBFR1KPB",
+  "session_id": "fd0ef693-249d-47f3-9edb-752877922339",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-20T08:35:26.968941Z",
+  "branch": "e2e/faster-helpers",
+  "checkpoints_count": 14,
+  "save_step_count": 11,
+  "files_touched": [
+    "apps/hyperlocalise-web/AGENTS.md",
+    "apps/hyperlocalise-web/Dockerfile.e2e.dockerignore",
+    "apps/hyperlocalise-web/e2e/e2e.env",
+    "apps/hyperlocalise-web/next.config.ts",
+    "apps/hyperlocalise-web/package.json",
+    "apps/hyperlocalise-web/pnpm-lock.yaml",
+    "apps/hyperlocalise-web/src/e2e/fixtures/browser.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/auth.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/session-cookie.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/workspace-flags.ts",
+    "apps/hyperlocalise-web/src/lib/env.ts",
+    "apps/hyperlocalise-web/src/lib/flags/workos-adapter.ts",
+    "docs/contributing/e2e-testing.mdx",
+    "scripts/e2e.sh"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "3d9f55401306",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 238,
+    "cache_creation_tokens": 239054,
+    "cache_read_tokens": 22245321,
+    "output_tokens": 78552,
+    "api_call_count": 117
+  },
+  "session_token_usage": {
+    "input_tokens": 238,
+    "cache_creation_tokens": 239054,
+    "cache_read_tokens": 22245321,
+    "output_tokens": 78552,
+    "api_call_count": 117
+  },
+  "redaction": {
+    "replacements": 207,
+    "layers": {
+      "betterleaks": 137,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 16,
+      "credentialed_uri": 8,
+      "entropy": 66,
+      "key_context": 15,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 14
+  }
+}
