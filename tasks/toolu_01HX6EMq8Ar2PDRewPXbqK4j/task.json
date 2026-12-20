@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01HX6EMq8Ar2PDRewPXbqK4j",
+  "agent_id": "aec2de96dbf5e514e",
+  "subagent_type": "general-purpose",
+  "task_description": "Diagnose glossary and quick-filter e2e failures",
+  "token_usage": {
+    "input_tokens": 44,
+    "cache_creation_tokens": 81098,
+    "cache_read_tokens": 1809083,
+    "output_tokens": 10923,
+    "api_call_count": 21
+  },
+  "started_at": "2026-12-20T20:09:04.956126+11:00",
+  "completed_at": "2026-12-20T20:10:50.988735+11:00"
+}

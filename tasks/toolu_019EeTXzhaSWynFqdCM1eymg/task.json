@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_019EeTXzhaSWynFqdCM1eymg",
+  "agent_id": "aaeca7458389d3fe5",
+  "subagent_type": "general-purpose",
+  "task_description": "Diagnose sign-in and members e2e failures",
+  "token_usage": {
+    "input_tokens": 206,
+    "cache_creation_tokens": 217684,
+    "cache_read_tokens": 15292453,
+    "output_tokens": 46784,
+    "api_call_count": 103
+  },
+  "started_at": "2026-12-20T20:09:03.349891+11:00",
+  "completed_at": "2026-12-20T20:17:56.009066+11:00"
+}

@@ -1,0 +1,103 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MA9CHXGPTCZ132PG6KH48W3G",
+  "session_id": "080f4cc1-f3c3-4cec-8894-6e89e2e67233",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-20T09:29:35.091585Z",
+  "branch": "fix/e2e-failures-after-cookie-sign-in",
+  "checkpoints_count": 7,
+  "save_step_count": 6,
+  "files_touched": [
+    "apps/go-svc/editor-cat-segment-edit.go",
+    "apps/go-svc/editor-cat-segment-edit_test.go",
+    "apps/hyperlocalise-web/scripts/start-workos-emulator.sh",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/store/glossary-concept-detail-store.test.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/store/glossary-concept-detail-store.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx",
+    "apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-editor-panel.test.tsx",
+    "apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-editor-panel.tsx",
+    "apps/hyperlocalise-web/src/components/content-editor/files/content-editor-files-sidebar.tsx",
+    "apps/hyperlocalise-web/src/components/content-editor/workspace/content-editor-workspace-compass.tsx",
+    "apps/hyperlocalise-web/src/components/content-editor/workspace/content-editor-workspace-orchestrator.ts",
+    "apps/hyperlocalise-web/src/components/content-editor/workspace/views/surfaces/content-editor-files-view.tsx",
+    "apps/hyperlocalise-web/src/e2e/fixtures/browser.ts",
+    "apps/hyperlocalise-web/src/e2e/fixtures/context.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/content-editor-layout.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/content-editor-translator-loop.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/editor-advanced-filter.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/editor-manager.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/editor-placeholders-plurals-limits.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/editor-quick-filters.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/glossaries.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/glossary-activity.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/glossary-concepts.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/invitation-edge-cases.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/library-access.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/member-removal.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/project-access-list.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/project-access.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/role-change-live.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/roles.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/two-workspaces.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/access-fixture.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/alerts.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/content-editor-fixture.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/glossary-access-fixture.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/glossary-interchange-fixture.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/mcp-client.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/members.ts",
+    "docker-compose.e2e.yml",
+    "docs/contributing/e2e-testing.mdx"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "a4a66fd6def6",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 378,
+    "cache_creation_tokens": 443320,
+    "cache_read_tokens": 47566344,
+    "output_tokens": 87187,
+    "api_call_count": 189,
+    "subagent_tokens": {
+      "input_tokens": 638,
+      "cache_creation_tokens": 733284,
+      "cache_read_tokens": 49008273,
+      "output_tokens": 142363,
+      "api_call_count": 316
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 378,
+    "cache_creation_tokens": 443320,
+    "cache_read_tokens": 47566344,
+    "output_tokens": 87187,
+    "api_call_count": 189,
+    "subagent_tokens": {
+      "input_tokens": 638,
+      "cache_creation_tokens": 733284,
+      "cache_read_tokens": 49008273,
+      "output_tokens": 142363,
+      "api_call_count": 316
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 89,
+    "layers": {
+      "betterleaks": 74,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 4,
+      "credentialed_uri": 19,
+      "entropy": 47,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 7
+  }
+}

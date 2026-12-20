@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Y1nuYN4x9HMhZK3v1D4ZDT",
+  "agent_id": "a40931f96bdbf1921",
+  "subagent_type": "general-purpose",
+  "task_description": "Diagnose translator-loop and editor e2e failures",
+  "token_usage": {
+    "input_tokens": 294,
+    "cache_creation_tokens": 278070,
+    "cache_read_tokens": 26807961,
+    "output_tokens": 65348,
+    "api_call_count": 146
+  },
+  "started_at": "2026-12-20T20:09:03.347839+11:00",
+  "completed_at": "2026-12-20T20:20:05.01735+11:00"
+}
