@@ -25,11 +25,14 @@ import {
   withoutShownScope,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 
 import { contentEditorQueueEmptyStateMessages as messages } from "./content-editor-queue-empty-state.messages";
 import type { ContentEditorQueueFilter } from "./content-editor-queue-filter";
 import { queueFilterQualifierLabel } from "./content-editor-queue-filter-menu";
 import { queueFilterMessageByValue } from "./content-editor-queue-filter-messages";
+import { contentEditorTranslatedByMessages } from "./content-editor-translated-by.messages";
+import { useContentEditorTranslatedByOptions } from "./use-content-editor-translated-by-options";
 
 /** The filters that narrow the list: a quick filter, a search, tags and the Filters dialog. */
 export type ContentEditorQueueActiveFilters = {
@@ -51,20 +54,48 @@ export function isContentEditorQueueFiltered(filters: ContentEditorQueueActiveFi
   );
 }
 
-/** One line per filter that is on, in the order the toolbar shows them. */
+/**
+ * Whether the filter is "Translated by" a member or a job. Its option is `user:<id>` or
+ * `job:<id>`, whose name only the member and job lists have.
+ */
+function namesTranslatedByAuthor(filters: ContentEditorQueueActiveFilters) {
+  if (filters.queueFilter !== "translated_by") return false;
+  const author = parseTranslatedByQualifier(filters.queueFilterQualifier);
+  return author?.kind === "member" || author?.kind === "job";
+}
+
+/** The name of the quick filter's option, or undefined to name the filter alone. */
+function qualifierName(
+  intl: IntlShape,
+  filters: ContentEditorQueueActiveFilters,
+  authorName: string | undefined,
+) {
+  const qualifier = filters.queueFilterQualifier;
+  if (!qualifier) return undefined;
+  if (filters.queueFilter !== "translated_by") return queueFilterQualifierLabel(intl, qualifier);
+  if (parseTranslatedByQualifier(qualifier)?.kind === "agent") {
+    return intl.formatMessage(contentEditorTranslatedByMessages.agent);
+  }
+  // Never an id: until the member or job's name is known, the filter is named alone.
+  return authorName;
+}
+
+/**
+ * One line per filter that is on, in the order the toolbar shows them. `authorName` names the
+ * member or job of a "Translated by" filter, as its menu does.
+ */
 export function describeContentEditorQueueFilters(
   intl: IntlShape,
   filters: ContentEditorQueueActiveFilters,
+  authorName?: string,
 ): string[] {
   const lines: string[] = [];
   if (filters.queueFilter !== "all") {
     const filter = intl.formatMessage(queueFilterMessageByValue[filters.queueFilter]);
+    const qualifier = qualifierName(intl, filters, authorName);
     lines.push(
-      filters.queueFilterQualifier
-        ? intl.formatMessage(messages.activeFilterWithQualifier, {
-            filter,
-            qualifier: queueFilterQualifierLabel(intl, filters.queueFilterQualifier),
-          })
+      qualifier
+        ? intl.formatMessage(messages.activeFilterWithQualifier, { filter, qualifier })
         : intl.formatMessage(messages.activeFilter, { filter }),
     );
   }
@@ -90,6 +121,47 @@ export function describeContentEditorQueueFilters(
   return lines;
 }
 
+function ActiveFilterList({ lines }: { lines: string[] }) {
+  const intl = useIntl();
+  if (lines.length === 0) return null;
+  return (
+    <ul
+      className="flex max-w-full flex-wrap justify-center gap-1.5"
+      aria-label={intl.formatMessage(messages.activeFiltersAria)}
+    >
+      {lines.map((line) => (
+        <li key={line} className="max-w-full">
+          <Badge variant="secondary" className="max-w-full truncate">
+            {line}
+          </Badge>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Loads the workspace's members and the project's jobs to name a "Translated by" filter. */
+function TranslatedByActiveFilterList({
+  filters,
+  organizationSlug,
+  projectId,
+}: {
+  filters: ContentEditorQueueActiveFilters;
+  organizationSlug?: string;
+  projectId?: string;
+}) {
+  const intl = useIntl();
+  const { members, jobs } = useContentEditorTranslatedByOptions({ organizationSlug, projectId });
+  const qualifier = filters.queueFilterQualifier ?? "";
+  // Member ids are compared without case, as go-svc reads them.
+  const authorName = [...members, ...jobs].find(
+    (option) =>
+      option.qualifier === qualifier ||
+      (qualifier.startsWith("user:") && option.qualifier.toLowerCase() === qualifier.toLowerCase()),
+  )?.label;
+  return <ActiveFilterList lines={describeContentEditorQueueFilters(intl, filters, authorName)} />;
+}
+
 /**
  * What an empty string list says: why it is empty and, when filters hide every string, which
  * ones are on, with a Reset that turns them off.
@@ -99,17 +171,21 @@ export function ContentEditorQueueEmptyState({
   showSpinner = false,
   filters,
   onReset,
+  organizationSlug,
+  projectId,
   className,
 }: {
   copy: { message: MessageDescriptor; values?: Record<string, string> };
   showSpinner?: boolean;
   filters?: ContentEditorQueueActiveFilters;
   onReset?: () => void;
+  /** Name the member or job of a "Translated by" filter. */
+  organizationSlug?: string;
+  projectId?: string;
   className?: string;
 }) {
   const intl = useIntl();
   const filtered = filters ? isContentEditorQueueFiltered(filters) : false;
-  const lines = filters && filtered ? describeContentEditorQueueFilters(intl, filters) : [];
 
   return (
     <div
@@ -123,19 +199,16 @@ export function ContentEditorQueueEmptyState({
         {showSpinner ? <Spinner /> : null}
         <FormattedMessage {...copy.message} values={copy.values} />
       </p>
-      {lines.length > 0 ? (
-        <ul
-          className="flex max-w-full flex-wrap justify-center gap-1.5"
-          aria-label={intl.formatMessage(messages.activeFiltersAria)}
-        >
-          {lines.map((line) => (
-            <li key={line} className="max-w-full">
-              <Badge variant="secondary" className="max-w-full truncate">
-                {line}
-              </Badge>
-            </li>
-          ))}
-        </ul>
+      {filters && filtered ? (
+        namesTranslatedByAuthor(filters) ? (
+          <TranslatedByActiveFilterList
+            filters={filters}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+          />
+        ) : (
+          <ActiveFilterList lines={describeContentEditorQueueFilters(intl, filters)} />
+        )
       ) : null}
       {filtered && onReset ? (
         <Button type="button" variant="outline" size="sm" onClick={onReset}>

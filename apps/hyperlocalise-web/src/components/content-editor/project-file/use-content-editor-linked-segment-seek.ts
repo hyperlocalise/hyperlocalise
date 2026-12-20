@@ -48,9 +48,10 @@ export function nextLinkedSegmentSeekStep(input: {
   if (!input.ready) return "wait";
   if (input.found) return "found";
   if (input.hasMore) return "load_next";
+  // The Hidden list is the last place to look. It counts as filtered, so this comes first.
+  if (input.triedHidden) return "not_found";
   if (input.filtered && !input.clearedFilters) return "clear_filters";
-  if (!input.triedHidden) return "show_hidden";
-  return "not_found";
+  return "show_hidden";
 }
 
 /** The part of the advanced filter that is a scope, not a filter: a key job's strings. */

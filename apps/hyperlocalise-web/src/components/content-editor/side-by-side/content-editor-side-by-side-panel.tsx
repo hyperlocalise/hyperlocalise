@@ -255,6 +255,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilterQualifier,
   queueAdvanced,
   onResetFilters,
+  organizationSlug,
+  projectId,
   isFetchingPage = false,
   isTranslationViewLoading = false,
   pagination = null,
@@ -316,6 +318,9 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
+  /** Name the member or job of a "Translated by" filter in the empty state. */
+  organizationSlug?: string;
+  projectId?: string;
   isFetchingPage?: boolean;
   isTranslationViewLoading?: boolean;
   pagination?: ContentEditorQueuePagination | null;
@@ -418,6 +423,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             showSpinner={showExtractingSpinner}
             filters={activeFilters}
             onReset={onResetFilters}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
           />
         ) : (
           <ContentEditorPanelErrorBoundary

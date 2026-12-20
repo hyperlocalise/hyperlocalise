@@ -21,6 +21,16 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 
 import { ContentEditorQueuePanel } from "./content-editor-queue-panel";
 
+const MEMBER_ID = "0b6b3a52-5f0e-4a43-9c1d-3f7f1d2a9b10";
+
+vi.mock("./use-content-editor-translated-by-options", () => ({
+  useContentEditorTranslatedByOptions: () => ({
+    members: [{ qualifier: `user:${MEMBER_ID}`, label: "Ana Lima" }],
+    jobs: [{ qualifier: "job:job_42", label: "Spring launch" }],
+    isLoading: false,
+  }),
+}));
+
 describe("ContentEditorQueuePanel pagination", () => {
   it("offers a manual load-more fallback when more queue pages exist", async () => {
     const user = userEvent.setup();
@@ -125,5 +135,41 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
     expect(screen.getByText("No segments match this filter.")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Filters on" })).toHaveTextContent("1 more filter");
     expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
+  });
+});
+
+describe("ContentEditorQueuePanel empty list filtered by author", () => {
+  function renderTranslatedBy(qualifier: string) {
+    renderWithContentEditorProviders(
+      <ContentEditorQueuePanel
+        segments={[]}
+        selectedSegmentId=""
+        onSelectSegment={vi.fn()}
+        queueFilter="translated_by"
+        queueFilterQualifier={qualifier}
+        organizationSlug="acme"
+        projectId="proj_1"
+        onResetFilters={vi.fn()}
+      />,
+    );
+    return screen.getByRole("list", { name: "Filters on" });
+  }
+
+  it("names the member or job the filter picked, as the filter menu does", () => {
+    expect(renderTranslatedBy(`user:${MEMBER_ID.toUpperCase()}`)).toHaveTextContent(
+      "Filter: Translated by, Ana Lima",
+    );
+  });
+
+  it("names a job by its title", () => {
+    expect(renderTranslatedBy("job:job_42")).toHaveTextContent(
+      "Filter: Translated by, Spring launch",
+    );
+  });
+
+  it("never shows an id: an author it cannot name leaves the filter named alone", () => {
+    const list = renderTranslatedBy("job:job_gone");
+    expect(list).toHaveTextContent("Filter: Translated by");
+    expect(list).not.toHaveTextContent("job_gone");
   });
 });

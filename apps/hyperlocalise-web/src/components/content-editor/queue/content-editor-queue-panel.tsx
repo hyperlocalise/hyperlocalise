@@ -55,6 +55,8 @@ export function ContentEditorQueuePanel({
   queueAdvanced,
   tagsShown = false,
   onResetFilters,
+  organizationSlug,
+  projectId,
   checkedSegmentIds,
   onToggleSegmentChecked,
   showSelection = false,
@@ -79,6 +81,9 @@ export function ContentEditorQueuePanel({
   tagsShown?: boolean;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
+  /** Name the member or job of a "Translated by" filter in the empty state. */
+  organizationSlug?: string;
+  projectId?: string;
   checkedSegmentIds?: ReadonlySet<string>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   showSelection?: boolean;
@@ -127,6 +132,8 @@ export function ContentEditorQueuePanel({
           showSpinner={showExtractingSpinner}
           filters={activeFilters}
           onReset={onResetFilters}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
         />
       ) : (
         <>
