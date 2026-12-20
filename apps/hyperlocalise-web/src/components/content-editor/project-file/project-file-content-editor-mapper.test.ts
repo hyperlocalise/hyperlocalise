@@ -18,6 +18,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 
 import {
+  narrowToLinkedSegment,
   projectFileCatToWorkspaceState,
   formatCheckForSegment,
   resolveCatFileIdentity,
@@ -68,6 +69,36 @@ function contentEditorFile(
     ...overrides,
   };
 }
+
+describe("narrowToLinkedSegment", () => {
+  it("keeps only the string a link names, by key or id", () => {
+    const file = contentEditorFile({
+      segments: [
+        ...contentEditorFile().segments,
+        {
+          externalStringId: "prefix-string",
+          key: "auth.signIn.title.short",
+          sourceText: "Sign in",
+          context: null,
+          type: "text",
+        },
+      ],
+    });
+
+    expect(narrowToLinkedSegment(file, "auth.signIn.title").segments.map((s) => s.key)).toEqual([
+      "auth.signIn.title",
+    ]);
+    expect(narrowToLinkedSegment(file, " issue-string ").segments.map((s) => s.key)).toEqual([
+      "dashboard.pendingReviews",
+    ]);
+  });
+
+  it("leaves the file as it is when no loaded row is the linked string", () => {
+    const file = contentEditorFile();
+    expect(narrowToLinkedSegment(file, "missing.key")).toBe(file);
+    expect(narrowToLinkedSegment(file, null)).toBe(file);
+  });
+});
 
 describe("projectFileCatToWorkspaceState", () => {
   it("omits Intercom callout fence segments from the queue", () => {

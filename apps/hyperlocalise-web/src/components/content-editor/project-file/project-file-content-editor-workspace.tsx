@@ -158,6 +158,7 @@ import {
 
 import {
   createContentEditorLoadingWorkspaceState,
+  narrowToLinkedSegment,
   projectFileCatToWorkspaceState,
   resolveCatFileIdentity,
 } from "./project-file-content-editor-mapper";
@@ -441,7 +442,8 @@ export function ProjectFileContentEditorWorkspace({
     enabled: Boolean(targetLocale) && groupingMode.ready,
     initialQueueFilter,
     initialQueueSort,
-    initialSearch,
+    // A link to a string opens with its key in the search box, so the list shows that string.
+    initialSearch: initialSegmentKey ?? initialSearch,
     initialQueueFilterQualifier,
     initialQueueAdvanced,
     pageLimit,
@@ -462,17 +464,8 @@ export function ProjectFileContentEditorWorkspace({
   );
   const taskScope = useMemo(() => ({ taskScoped }), [taskScoped]);
 
-  useContentEditorWorkspaceQuerySync({
-    queueFilter,
-    queueSort,
-    search,
-    debouncedSearch,
-    queueFilterQualifier,
-    queueAdvanced,
-  });
-
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
-  useContentEditorLinkedSegmentSeek({
+  const linkSeek = useContentEditorLinkedSegmentSeek({
     linkKey: openedSegmentKey ? null : initialSegmentKey,
     scopeIdentity: `${projectId}\0${sourcePath}\0${targetLocale ?? ""}`,
     segments: contentEditorFile?.segments,
@@ -491,6 +484,36 @@ export function ProjectFileContentEditorWorkspace({
     setSearch,
     setQueueFilterQualifier,
     setQueueAdvanced,
+  });
+
+  // While the search is the key of the string a link (or Open translation) opened, the list shows
+  // that string alone, not the other strings whose key or text contains it. Clearing or changing
+  // the search shows them again.
+  // A string found but not by its key search (a legacy HTML key) opens in the whole list.
+  const linkedSearchKey =
+    openedSegmentKey ??
+    (linkSeek.settled
+      ? linkSeek.foundKey && linkSeek.linkSearch === linkSeek.foundKey
+        ? linkSeek.foundKey
+        : null
+      : initialSegmentKey);
+  const linkedSearchActive = Boolean(linkedSearchKey) && search.trim() === linkedSearchKey?.trim();
+  const linkedOnlySegment = linkedSearchActive ? linkedSearchKey : null;
+  // Once the person leaves the link's string, the link is no longer in the address, so a reload
+  // keeps their own search instead of opening the string again.
+  const leftSegmentLink =
+    Boolean(initialSegmentKey) &&
+    (Boolean(openedSegmentKey) ||
+      (linkSeek.settled && (!linkSeek.foundKey || search.trim() !== linkSeek.linkSearch.trim())));
+
+  useContentEditorWorkspaceQuerySync({
+    queueFilter,
+    queueSort,
+    search,
+    debouncedSearch,
+    queueFilterQualifier,
+    queueAdvanced,
+    dropSegmentLink: leftSegmentLink,
   });
 
   const [isExporting, setIsExporting] = useState(false);
@@ -522,6 +545,8 @@ export function ProjectFileContentEditorWorkspace({
           resourceType,
           sourcePaths: sourcePathsFilter,
           batchNativeTargets: isNativeProject,
+          // The list shows the linked string alone: export only it, not every search match.
+          onlySegment: linkedOnlySegment,
           intl,
         });
       } catch (error) {
@@ -536,6 +561,7 @@ export function ProjectFileContentEditorWorkspace({
       externalResourceId,
       intl,
       isExporting,
+      linkedOnlySegment,
       isNativeProject,
       organizationSlug,
       projectId,
@@ -687,13 +713,29 @@ export function ProjectFileContentEditorWorkspace({
       : null,
   });
 
+  const narrowedFile = useMemo(
+    () =>
+      contentEditorFile && linkedOnlySegment
+        ? narrowToLinkedSegment(contentEditorFile, linkedOnlySegment)
+        : contentEditorFile,
+    [contentEditorFile, linkedOnlySegment],
+  );
+  const isNarrowedToLinkedSegment = Boolean(narrowedFile && narrowedFile !== contentEditorFile);
+  // The narrowed list is one row: no more pages to read, and the count is that row.
+  const queuePagination = useMemo(
+    () =>
+      isNarrowedToLinkedSegment && pagination
+        ? { ...pagination, offset: 0, returnedCount: 1, totalCount: 1, hasMore: false }
+        : pagination,
+    [isNarrowedToLinkedSegment, pagination],
+  );
   const workspaceState = useMemo(() => {
-    if (!contentEditorFile) {
+    if (!narrowedFile) {
       return null;
     }
 
-    return projectFileCatToWorkspaceState(contentEditorFile, sourceLocale, intl);
-  }, [contentEditorFile, intl, sourceLocale]);
+    return projectFileCatToWorkspaceState(narrowedFile, sourceLocale, intl);
+  }, [narrowedFile, intl, sourceLocale]);
   const fileMessageFormat = contentEditorFile?.messageFormat;
   // Each queue page or refetch rebuilds this array. Keep one reference while it is equal,
   // or validateFormat changes identity and QA re-runs for every loaded row.
@@ -2448,9 +2490,9 @@ export function ProjectFileContentEditorWorkspace({
                               isImageGenerating={isImageGenerating}
                               generatingImageSegmentId={generatingImageSegmentId}
                               isMaxLengthSaving={isSavingMaxLength}
-                              queuePagination={pagination}
+                              queuePagination={queuePagination}
                               onLoadMoreQueue={loadNextPage}
-                              hasMoreQueue={pagination?.hasMore ?? false}
+                              hasMoreQueue={queuePagination?.hasMore ?? false}
                               canLookupFreshContext={aiFeaturesAllowed && canLookupFreshContext}
                               onPageLimitChange={setPageLimit}
                               nativeIssuesEnabled={isNativeProject && !taskScoped}

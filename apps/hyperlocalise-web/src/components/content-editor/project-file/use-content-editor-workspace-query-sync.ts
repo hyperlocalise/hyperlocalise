@@ -19,11 +19,14 @@ import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { contentEditorSegmentShareParam } from "@/components/content-editor/segment/content-editor-segment-share-link";
 import { applyCatWorkspaceQueryParams } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 /**
  * Keeps queueFilter + queueSort + search in the URL so locale/file remounts restore them.
+ * Drops a string link's `segment` once the person has left that string, so a reload keeps their
+ * own search instead of opening the string again.
  */
 export function useContentEditorWorkspaceQuerySync(input: {
   queueFilter: ContentEditorQueueFilter;
@@ -32,6 +35,7 @@ export function useContentEditorWorkspaceQuerySync(input: {
   debouncedSearch: string;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
+  dropSegmentLink?: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -51,6 +55,9 @@ export function useContentEditorWorkspaceQuerySync(input: {
       queueFilterQualifier: input.queueFilterQualifier ?? null,
       queueAdvanced: input.queueAdvanced ?? null,
     });
+    if (input.dropSegmentLink) {
+      next.delete(contentEditorSegmentShareParam);
+    }
     const nextString = next.toString();
     if (nextString === searchParamsString) {
       return;
@@ -67,6 +74,7 @@ export function useContentEditorWorkspaceQuerySync(input: {
     input.queueSort,
     input.queueFilterQualifier,
     input.queueAdvanced,
+    input.dropSegmentLink,
     pathname,
     searchParamsString,
   ]);

@@ -385,6 +385,24 @@ function mapSegment(
   return mapped;
 }
 
+/**
+ * The file with only the string a link names, by key or id, as a string link shows it. When no
+ * loaded row is that string, the file is returned as it is.
+ */
+export function narrowToLinkedSegment(
+  contentEditorFile: ContentEditorFile,
+  keyOrId: string | null | undefined,
+): ContentEditorFile {
+  const wanted = keyOrId?.trim();
+  if (!wanted) {
+    return contentEditorFile;
+  }
+  const segments = contentEditorFile.segments.filter(
+    (segment) => segment.key === wanted || segment.externalStringId === wanted,
+  );
+  return segments.length > 0 ? { ...contentEditorFile, segments } : contentEditorFile;
+}
+
 export function projectFileCatToWorkspaceState(
   contentEditorFile: ContentEditorFile,
   sourceLocale: string,
