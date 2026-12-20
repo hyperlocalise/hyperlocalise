@@ -49,19 +49,39 @@ if [[ $build -eq 1 && $base == ecr && -z "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
     exit 2
 fi
 
+# Floci starts each Lambda in its own container, with the function's code in its own volume. Docker
+# Compose did not create them, so `down --volumes` leaves them: three volumes a run. Only this stack
+# runs Floci, and it is down when this runs.
+floci_label=floci_emulator=floci-aws
+
+remove_stack() {
+    "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+    local containers volumes
+    containers="$(docker ps --all --quiet --filter "label=$floci_label")"
+    if [[ -n $containers ]]; then
+        # shellcheck disable=SC2086 # one id per word
+        docker rm --force $containers >/dev/null 2>&1 || true
+    fi
+    volumes="$(docker volume ls --quiet --filter "label=$floci_label")"
+    if [[ -n $volumes ]]; then
+        # shellcheck disable=SC2086 # one name per word
+        docker volume rm $volumes >/dev/null 2>&1 || true
+    fi
+}
+
 teardown() {
     local status=$?
     if [[ $keep -eq 1 ]]; then
         echo "==> Stack left running. Remove it with: docker compose -p hyperlocalise-e2e down --volumes"
     else
         echo "==> Removing the e2e stack and its data"
-        "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+        remove_stack
     fi
     exit "$status"
 }
 
 echo "==> Removing any earlier e2e stack"
-"${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+remove_stack
 
 if [[ $build -eq 1 ]]; then
     build_go=("${compose[@]}")
@@ -86,6 +106,9 @@ if [[ $build -eq 1 ]]; then
     "${build_go[@]}" build "${parallel_images[@]}"
     echo "==> Building web"
     "${build_web[@]}" build web
+    # A build moves each image's tag to the new image and leaves the old one untagged: several GB for
+    # web. Only this project's untagged images go. The build cache stays.
+    docker image prune --force --filter "label=com.docker.compose.project=hyperlocalise-e2e" >/dev/null
 fi
 
 trap teardown EXIT

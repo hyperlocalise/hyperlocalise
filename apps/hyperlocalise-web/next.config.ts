@@ -53,8 +53,14 @@ const nextConfig: NextConfig = {
             "@vercel/sandbox": "./src/e2e/sandbox/vercel-sandbox.ts",
           },
         },
-        // Limits the memory the image build uses.
-        experimental: { cpus: 4 },
+        experimental: {
+          // Limits the memory the image build uses.
+          cpus: 4,
+          // The e2e image has no use for server source maps: about 2,500 files and 275 MB, and
+          // build time and memory to write them.
+          serverSourceMaps: false,
+          turbopackSourceMaps: false,
+        },
       }
     : {}),
   typescript: {

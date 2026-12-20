@@ -789,6 +789,9 @@ importers:
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
+      iron-session:
+        specifier: 8.0.4
+        version: 8.0.4
       mockdate:
         specifier: ^3.0.5
         version: 3.0.5

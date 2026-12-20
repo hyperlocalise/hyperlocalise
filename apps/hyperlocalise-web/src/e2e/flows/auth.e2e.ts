@@ -19,7 +19,8 @@ describe("emulator auth", () => {
 
   it("signs in through AuthKit and opens the organization dashboard", async () => {
     const page = getE2ePage();
-    await loginAsAdmin(page);
+    // The one flow that must go through the login form: every other flow sets the session cookie.
+    await loginAsAdmin(page, { via: "form" });
     await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
   });
 });
