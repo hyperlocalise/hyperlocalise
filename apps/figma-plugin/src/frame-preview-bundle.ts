@@ -1,5 +1,7 @@
 import {
   PREVIEW_BUNDLE_MAX_BYTES,
+  PREVIEW_MAX_FILES,
+  PREVIEW_MAX_NODES,
   previewBundleFileName,
   renderFramePreview,
   type FramePreview,
@@ -52,6 +54,18 @@ export function buildPreviewBundle(
   input: Parameters<typeof previewBundleFiles>[0],
 ): BuiltPreviewBundle {
   const { files, preview } = previewBundleFiles(input);
+  const name = input.snapshot.name;
+  // Refuse here what the upload would refuse, so people see why before they upload.
+  if (files.length > PREVIEW_MAX_FILES) {
+    throw new Error(
+      `Frame “${name}” needs ${files.length} files, more than the ${PREVIEW_MAX_FILES} a preview can hold. Flatten or merge vector layers, or split the frame.`,
+    );
+  }
+  if (preview.manifest.nodes.length > PREVIEW_MAX_NODES) {
+    throw new Error(
+      `Frame “${name}” has ${preview.manifest.nodes.length} linked layers, more than the ${PREVIEW_MAX_NODES} a preview can map. Split it into smaller frames.`,
+    );
+  }
   const bytes = createZip(files);
   if (bytes.byteLength > PREVIEW_BUNDLE_MAX_BYTES) {
     throw new Error(

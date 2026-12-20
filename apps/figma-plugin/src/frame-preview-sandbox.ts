@@ -13,6 +13,7 @@ import type {
   PreviewText,
   PreviewTextStyle,
 } from "./frame-preview";
+import { NO_SIZE_LIMITS, type PreviewSizeLimits } from "./frame-preview";
 
 /**
  * Figma sandbox side of preview export: reads a frame into a `FrameSnapshot` and exports
@@ -340,6 +341,18 @@ async function exportPicture(node: SceneNode, box: Rect, context: ExportContext)
   return path;
 }
 
+function readSizeLimits(node: SceneNode): PreviewSizeLimits {
+  if (!("minWidth" in node)) {
+    return NO_SIZE_LIMITS;
+  }
+  return {
+    minWidth: node.minWidth,
+    maxWidth: node.maxWidth,
+    minHeight: node.minHeight,
+    maxHeight: node.maxHeight,
+  };
+}
+
 function baseNode(node: SceneNode, box: Rect, parentLayout: boolean): PreviewNode {
   return {
     id: node.id,
@@ -359,6 +372,7 @@ function baseNode(node: SceneNode, box: Rect, parentLayout: boolean): PreviewNod
     layout: null,
     absolute: parentLayout && "layoutPositioning" in node && node.layoutPositioning === "ABSOLUTE",
     sizing: { horizontal: sizing(node, "Horizontal"), vertical: sizing(node, "Vertical") },
+    limits: readSizeLimits(node),
     grow: "layoutGrow" in node ? node.layoutGrow : 0,
     stretch: "layoutAlign" in node && node.layoutAlign === "STRETCH",
     text: null,
@@ -371,6 +385,14 @@ function isPlainEllipse(node: SceneNode) {
   if (node.type !== "ELLIPSE") return false;
   const { startingAngle, endingAngle, innerRadius } = node.arcData;
   return innerRadius === 0 && Math.abs(endingAngle - startingAngle - 2 * Math.PI) < 1e-3;
+}
+
+/**
+ * A layer drawn as its exported picture. The export already applies the layer's opacity,
+ * so the page must not apply it again.
+ */
+export function picture(preview: PreviewNode, path: string): PreviewNode {
+  return { ...preview, kind: "image", image: path, opacity: 1 };
 }
 
 async function readNode(
@@ -409,10 +431,10 @@ async function readNode(
 
   // A picture is exact, but its text cannot change; keep linked text live instead.
   if (unsupported && !linked && node.type !== "TEXT") {
-    return { ...preview, kind: "image", image: await exportPicture(node, absolute, context) };
+    return picture(preview, await exportPicture(node, absolute, context));
   }
   if (transformed && node.type === "TEXT" && !linked) {
-    return { ...preview, kind: "image", image: await exportPicture(node, absolute, context) };
+    return picture(preview, await exportPicture(node, absolute, context));
   }
   if (transformed) addIssue(context, node, "transformed_text", true);
   if (fills.unsupported && node.type !== "TEXT") addIssue(context, node, "unsupported_fill");

@@ -1,4 +1,9 @@
-import type { FrameSnapshot, PreviewNode, PreviewTextStyle } from "./frame-preview";
+import {
+  NO_SIZE_LIMITS,
+  type FrameSnapshot,
+  type PreviewNode,
+  type PreviewTextStyle,
+} from "./frame-preview";
 
 /**
  * A product card frame as the sandbox reads it: an auto-layout card with a title, a
@@ -53,6 +58,7 @@ export function previewNode(
     layout: null,
     absolute: false,
     sizing: { horizontal: "FIXED", vertical: "FIXED" },
+    limits: NO_SIZE_LIMITS,
     grow: 0,
     stretch: false,
     text: null,

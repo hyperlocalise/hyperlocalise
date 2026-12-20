@@ -15,11 +15,12 @@ How the Figma plugin exports frames as portable translation previews (HL-1370), 
 ### Conversion
 
 - The sandbox reads the frame into a snapshot (`frame-preview-sandbox.ts`); pure code in the plugin window writes the page (`frame-preview.ts`). Positions come from each layer's bounding box relative to the frame. The frame is the page and its size is the viewport.
-- Auto layout becomes flexbox: direction, wrap, padding, gap, alignment, and fixed, hug and fill sizing. Absolute children and layers outside auto layout keep their offset from their parent. Grid layout keeps positions and is reported.
+- Auto layout becomes flexbox: direction, wrap, padding, gap, alignment, and fixed, hug and fill sizing, with minimum and maximum width and height, so text wraps at the design's limit. The frame always lays out left to right, as Figma keeps layer order in any language; the page's `dir` follows the locale and each text element takes its own direction (`unicode-bidi: plaintext`). Absolute children and layers outside auto layout keep their offset from their parent. Grid layout keeps positions and is reported.
 - Text keeps its font family, weight, style, size, line height, letter spacing, color, decoration, case, alignment and resize mode, so a longer translation grows or wraps as it would in Figma. Fixed and truncated boxes keep their size.
 - Solid fills, strokes, corner radius, shadows, layer and background blurs, opacity and CSS blend modes are converted. A layer CSS cannot draw (vectors, boolean shapes, images, gradients, masks, rotated or flipped shapes, other effects) is exported as a picture when it holds no linked text. When it holds linked text it stays live and the problem is reported.
 - Each linked layer is its own node with `data-hl-node`, even when two layers show the same key, and its element holds one run of text so the editor can replace it. Linked text with several styles uses the style most of it has. Unlinked text keeps its styled runs.
-- The frame's image is always in the bundle as `screenshot`.
+- The frame's image is always in the bundle as `screenshot`. A picture carries the layer's opacity, so the page does not apply it again.
+- The plugin refuses, before saving, a bundle go-svc would refuse: over 25 MB, over 2,000 files or 5,000 nodes. The title is cut to 512 UTF-8 bytes.
 
 ### Fidelity
 

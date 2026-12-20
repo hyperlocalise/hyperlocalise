@@ -9,9 +9,11 @@ import {
   localeDirection,
   PREVIEW_NODE_ATTRIBUTE,
   renderFramePreview,
+  truncateUtf8,
   type FrameSnapshot,
   type PreviewNode,
 } from "./frame-preview";
+import { picture } from "./frame-preview-sandbox";
 import { buildPreviewBundle, previewBundleFiles } from "./frame-preview-bundle";
 import {
   FIXTURE_FILE_KEY,
@@ -242,6 +244,70 @@ describe("renderFramePreview", () => {
     expect(preview.manifest.nodes).toEqual([{ id: "n1", key: "evil" }]);
   });
 
+  it("keeps Figma's layer order on a right-to-left page", () => {
+    const preview = render(productCardSnapshot(), "ar");
+    expect(preview.manifest.direction).toBe("rtl");
+    const doc = parse(preview.html);
+    expect(doc.documentElement.getAttribute("dir")).toBe("rtl");
+    // The frame lays out left to right as in Figma; each text run takes its own direction.
+    expect((doc.body.firstElementChild as HTMLElement).style.direction).toBe("ltr");
+    const [title] = layers(doc, "Title");
+    expect(title!.getAttribute("style")).toContain("unicode-bidi: plaintext");
+
+    const snapshot = productCardSnapshot();
+    snapshot.issues = [
+      { code: "transformed_text", nodeId: "1:4", layerName: "Title", geometry: true },
+    ];
+    const reference = parse(render(snapshot, "he").html);
+    expect((reference.body.firstElementChild as HTMLElement).style.direction).toBe("ltr");
+  });
+
+  it("keeps minimum and maximum sizes, so long text wraps at the design's limit", () => {
+    const snapshot = productCardSnapshot();
+    const [card] = snapshot.root.children;
+    const actions = card!.children.find((child) => child.name === "Actions")!;
+    const button = actions.children[0]!;
+    button.sizing = { horizontal: "HUG", vertical: "HUG" };
+    button.limits = { minWidth: 96, maxWidth: 160, minHeight: null, maxHeight: 64 };
+    const label = button.children[0]!;
+    label.limits = { minWidth: null, maxWidth: 128, minHeight: null, maxHeight: null };
+    const doc = parse(render(snapshot).html);
+    const [first] = layers(doc, "Button");
+    expect(first!.style.minWidth).toBe("96px");
+    expect(first!.style.maxWidth).toBe("160px");
+    expect(first!.style.maxHeight).toBe("64px");
+    const [firstLabel, secondLabel] = layers(doc, "Label");
+    expect(firstLabel!.style.maxWidth).toBe("128px");
+    expect(firstLabel!.style.whiteSpace).toBe("pre-wrap");
+    expect(secondLabel!.style.whiteSpace).toBe("pre");
+  });
+
+  it("lets a limit override the zero minimum of a filling item", () => {
+    const snapshot = productCardSnapshot();
+    const actions = snapshot.root.children[0]!.children.find((child) => child.name === "Actions")!;
+    actions.children[0]!.limits = {
+      minWidth: 120,
+      maxWidth: null,
+      minHeight: null,
+      maxHeight: null,
+    };
+    const [first] = layers(parse(render(snapshot).html), "Button");
+    expect(first!.style.flex).toBe("1 1 0px");
+    expect(first!.style.minWidth).toBe("120px");
+  });
+
+  it("shortens the title to the server's byte limit without splitting characters", () => {
+    const snapshot = productCardSnapshot();
+    snapshot.name = "商品卡片".repeat(60);
+    const { manifest } = render(snapshot);
+    const bytes = new TextEncoder().encode(manifest.source.title).length;
+    expect(bytes).toBeLessThanOrEqual(512);
+    expect(bytes).toBeGreaterThan(509);
+    expect(manifest.source.title).toBe("商品卡片".repeat(60).slice(0, 170));
+    expect(truncateUtf8("ab😀", 5)).toBe("ab");
+    expect(truncateUtf8("short", 512)).toBe("short");
+  });
+
   it("refuses frames larger than a capture viewport", () => {
     const snapshot = productCardSnapshot();
     snapshot.height = 12_000;
@@ -259,6 +325,22 @@ describe("localeDirection", () => {
     ["pa-Arab", "rtl"],
   ])("%s is %s", (locale, direction) => {
     expect(localeDirection(locale)).toBe(direction);
+  });
+});
+
+describe("picture", () => {
+  it("drops the layer's opacity, which the exported picture already has", () => {
+    const layer = previewNode({
+      id: "3:1",
+      name: "Icon",
+      box: { x: 0, y: 0, width: 8, height: 8 },
+      opacity: 0.5,
+    });
+    expect(picture(layer, "images/layer-1.png")).toMatchObject({
+      kind: "image",
+      image: "images/layer-1.png",
+      opacity: 1,
+    });
   });
 });
 
@@ -291,6 +373,38 @@ describe("previewBundleFiles", () => {
       nodes: unknown[];
     };
     expect(manifest.nodes).toHaveLength(4);
+  });
+
+  it("refuses a frame that needs more files than an upload accepts", () => {
+    const images = Array.from({ length: 1998 }, (_, index) => ({
+      path: `images/layer-${index + 1}.png`,
+      bytes: fixturePng(),
+    }));
+    expect(() => buildPreviewBundle({ ...input(), images })).toThrow(
+      /2001 files, more than the 2000/,
+    );
+  });
+
+  it("refuses a frame with more linked layers than an upload maps", () => {
+    const snapshot = productCardSnapshot();
+    snapshot.root.children = Array.from({ length: 5001 }, (_, index) =>
+      previewNode({
+        id: `9:${index}`,
+        name: "Label",
+        kind: "text",
+        box: { x: 0, y: 0, width: 10, height: 10 },
+        text: {
+          characters: "x",
+          segments: [{ characters: "x", style: textStyle() }],
+          align: "LEFT",
+          verticalAlign: "TOP",
+          autoResize: "NONE",
+          maxLines: null,
+          link: { key: "repeated", sourcePath: null },
+        },
+      }),
+    );
+    expect(() => buildPreviewBundle({ ...input(), snapshot })).toThrow(/5001 linked layers/);
   });
 
   it("matches the bundle go-svc validates in its fixtures", () => {

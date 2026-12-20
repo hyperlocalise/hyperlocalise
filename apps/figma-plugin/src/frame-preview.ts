@@ -16,6 +16,12 @@ export const PREVIEW_MAX_VIEWPORT_SIDE = 10_000;
 export const PREVIEW_BUNDLE_MAX_BYTES = 25 * 1024 * 1024;
 /** Marks an element that shows a string; its value is a node ID from the manifest. */
 export const PREVIEW_NODE_ATTRIBUTE = "data-hl-node";
+/** go-svc limits `source.title` to 512 UTF-8 bytes. */
+export const PREVIEW_MAX_TITLE_BYTES = 512;
+/** go-svc refuses a bundle with more nodes. */
+export const PREVIEW_MAX_NODES = 5000;
+/** go-svc refuses an archive with more entries. */
+export const PREVIEW_MAX_FILES = 2000;
 export const PREVIEW_FIDELITY_META = "hyperlocalise:design-fidelity";
 
 /** RGBA, each channel 0 to 1, as Figma stores colors. */
@@ -74,6 +80,20 @@ export type PreviewAutoLayout = {
 
 export type PreviewSizing = "FIXED" | "HUG" | "FILL";
 
+export type PreviewSizeLimits = {
+  minWidth: number | null;
+  maxWidth: number | null;
+  minHeight: number | null;
+  maxHeight: number | null;
+};
+
+export const NO_SIZE_LIMITS: PreviewSizeLimits = {
+  minWidth: null,
+  maxWidth: null,
+  minHeight: null,
+  maxHeight: null,
+};
+
 export type PreviewNode = {
   /** The Figma node ID. */
   id: string;
@@ -99,6 +119,8 @@ export type PreviewNode = {
   /** Positioned absolutely inside an auto-layout parent. */
   absolute: boolean;
   sizing: { horizontal: PreviewSizing; vertical: PreviewSizing };
+  /** Figma's minimum and maximum width and height, or null where there is none. */
+  limits: PreviewSizeLimits;
   grow: number;
   /** Stretches across its auto-layout parent's counter axis. */
   stretch: boolean;
@@ -222,6 +244,23 @@ export function frameViewport(snapshot: Pick<FrameSnapshot, "width" | "height" |
     );
   }
   return { width, height };
+}
+
+/** The longest prefix of whole characters that fits in `maxBytes` of UTF-8. */
+export function truncateUtf8(value: string, maxBytes: number): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(value).length <= maxBytes) {
+    return value;
+  }
+  let bytes = 0;
+  let end = 0;
+  for (const char of value) {
+    const size = encoder.encode(char).length;
+    if (bytes + size > maxBytes) break;
+    bytes += size;
+    end += char.length;
+  }
+  return value.slice(0, end);
 }
 
 // --- CSS values --------------------------------------------------------------------------
@@ -433,11 +472,22 @@ function sizeDeclarations(node: PreviewNode, parent: PreviewNode | null): string
   if (flow && !declarations.some((declaration) => declaration.startsWith("flex:"))) {
     declarations.push("flex-shrink: 0");
   }
+  // After the sizes, so a limit wins over `min-width: 0` on a filling item.
+  const { minWidth, maxWidth, minHeight, maxHeight } = node.limits;
+  if (minWidth !== null) declarations.push(`min-width: ${px(minWidth)}`);
+  if (maxWidth !== null) declarations.push(`max-width: ${px(maxWidth)}`);
+  if (minHeight !== null) declarations.push(`min-height: ${px(minHeight)}`);
+  if (maxHeight !== null) declarations.push(`max-height: ${px(maxHeight)}`);
   return declarations;
 }
 
 function positionDeclarations(node: PreviewNode, parent: PreviewNode | null): string[] {
-  if (!parent || inFlow(node, parent)) {
+  if (!parent) {
+    // Figma lays rows out in layer order whatever the language; an RTL page must not
+    // reverse them. Text sets its own direction (`unicode-bidi: plaintext`).
+    return ["position: relative", "direction: ltr"];
+  }
+  if (inFlow(node, parent)) {
     return ["position: relative"];
   }
   return [
@@ -531,9 +581,17 @@ function layoutDeclarations(layout: PreviewAutoLayout): string[] {
   return declarations;
 }
 
-function textDeclarations(text: PreviewText, style: PreviewTextStyle | null): string[] {
+function textDeclarations(
+  text: PreviewText,
+  style: PreviewTextStyle | null,
+  maxWidth: number | null = null,
+): string[] {
+  // Auto-width text stays on one line until it reaches its maximum width, then wraps.
+  const oneLine = text.autoResize === "WIDTH_AND_HEIGHT" && maxWidth === null;
   const declarations = [
-    `white-space: ${text.autoResize === "WIDTH_AND_HEIGHT" ? "pre" : "pre-wrap"}`,
+    `white-space: ${oneLine ? "pre" : "pre-wrap"}`,
+    // Text runs in its own direction; the layout keeps Figma's layer order.
+    "unicode-bidi: plaintext",
     "overflow-wrap: break-word",
     `text-align: ${TEXT_ALIGN[text.align]}`,
   ];
@@ -602,7 +660,9 @@ function renderNode(node: PreviewNode, parent: PreviewNode | null, state: Render
     return `<img src="${escapeHtml(node.image)}" alt=""${label}${styleAttribute(declarations)}>`;
   }
   if (node.kind === "text" && node.text) {
-    declarations.push(...textDeclarations(node.text, dominantTextStyle(node.text)));
+    declarations.push(
+      ...textDeclarations(node.text, dominantTextStyle(node.text), node.limits.maxWidth),
+    );
     const { attributes, inner } = textContent(node, node.text, state);
     return `<div${attributes}${label}${styleAttribute(declarations)}>${inner}</div>`;
   }
@@ -662,6 +722,7 @@ function renderReference(snapshot: FrameSnapshot, screenshotPath: string, state:
     `width: ${px(viewport.width)}`,
     `height: ${px(viewport.height)}`,
     "overflow: hidden",
+    "direction: ltr",
   ];
   const image = `<img src="${escapeHtml(screenshotPath)}" alt="" style="position: absolute; left: 0px; top: 0px; width: 100%; height: 100%">`;
   return `<div data-figma-layer="${escapeHtml(snapshot.name)}"${styleAttribute(frame)}>${image}${overlays.join("")}</div>`;
@@ -696,6 +757,7 @@ export function renderFramePreview(input: {
             ...snapshot.root,
             box: { x: 0, y: 0, width: viewport.width, height: viewport.height },
             sizing: { horizontal: "FIXED", vertical: "FIXED" },
+            limits: NO_SIZE_LIMITS,
           },
           null,
           state,
@@ -720,7 +782,7 @@ export function renderFramePreview(input: {
     source: {
       type: "figma",
       screenId: frameScreenId(input.fileKey, snapshot.nodeId),
-      title: snapshot.name.slice(0, 512),
+      title: truncateUtf8(snapshot.name.trim(), PREVIEW_MAX_TITLE_BYTES),
       variant: "default",
     },
     locale: input.locale,
