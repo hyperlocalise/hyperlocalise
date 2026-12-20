@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "pgtest_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/tools/itest/pgtest",
+    visibility = ["//visibility:private"],
+    deps = ["@com_github_jackc_pgx_v5//:pgx"],
+)
+
+go_binary(
+    name = "pgtest",
+    embed = [":pgtest_lib"],
+    visibility = ["//visibility:public"],
+)

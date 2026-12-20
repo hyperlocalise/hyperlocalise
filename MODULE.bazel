@@ -7,6 +7,18 @@ bazel_dep(name = "rules_go", version = "0.64.1")
 bazel_dep(name = "gazelle", version = "0.54.0")
 bazel_dep(name = "protobuf", version = "33.4")
 
+# Integration tests: rules_itest starts PostgreSQL and Valkey for each test
+# target. See tools/itest/BUILD.bazel.
+bazel_dep(name = "rules_itest", version = "0.0.61", dev_dependency = True)
+bazel_dep(name = "valkey", version = "7.2.13", dev_dependency = True)
+
+postgres_binaries = use_repo_rule("//tools/itest:postgres_binaries.bzl", "postgres_binaries")
+
+postgres_binaries(
+    name = "postgres_binaries",
+    dev_dependency = True,
+)
+
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
 go_sdk.download(version = "1.27.3")
 

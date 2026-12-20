@@ -125,11 +125,11 @@ jobs:
         run: hl pack
 
   bazel-build-test:
-    name: Bazel Build/Test
+    name: Go Build/Test (Bazel)
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    # A cold cache builds every Go target; a warm one reruns only what changed.
-    timeout-minutes: 25
+    # A cold cache builds and tests everything; a warm one reruns only what changed.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -154,83 +154,12 @@ jobs:
 
       # Blacksmith injects --remote_cache when Bazel Build Caching is enabled.
       # Do not set an explicit --remote_cache here; it would take precedence.
-      # Builds every Go target and runs the unit tests. Integration tests skip
-      # here (no DATABASE_URL); go-test runs them. Bazel also generates Go from
-      # proto/ with its own protoc, independent of the committed .pb.go files.
+      # Builds every Go target and runs every Go test, once:
+      # - integration tests (go_integration_test) each get their own PostgreSQL
+      #   with the Drizzle migrations applied and their own Valkey (tools/itest);
+      # - CLI tests run with the race detector (go_race_test);
+      # - Go generated from proto/ with Bazel's own protoc, independent of the
+      #   committed .pb.go files.
+      # Cached results are reused, so a change reruns only the tests it affects.
       - name: Bazel build and test
         run: bazel test --config=ci //...
-
-  go-test:
-    name: Go Test/Build
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_DB: hyperlocalise
-          POSTGRES_USER: hyperlocalise
-          POSTGRES_PASSWORD: hyperlocalise
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U hyperlocalise -d hyperlocalise"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-      valkey:
-        image: valkey/valkey:9
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "valkey-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-    env:
-      DATABASE_URL: postgres://hyperlocalise:hyperlocalise@127.0.0.1:5432/hyperlocalise?sslmode=disable
-      VALKEY_URL: redis://127.0.0.1:6379
-      GO_SVC_INTEGRATION: "1"
-      # Compiled PDFium WebAssembly, shared by every test process that opens a PDF.
-      HYPERLOCALISE_WAZERO_CACHE_DIR: ${{ github.workspace }}/.cache/wazero
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
-        with:
-          node-version: "24.24.0"
-          working-directory: apps/hyperlocalise-web
-          cache: true
-          run-install: false
-
-      - name: Install hyperlocalise-web dependencies
-        working-directory: apps/hyperlocalise-web
-        run: vp install --frozen-lockfile
-
-      - name: Migrate hyperlocalise-web database
-        working-directory: apps/hyperlocalise-web
-        run: vp run db:migrate
-
-      - name: Bootstrap Go toolchain
-        uses: ./.github/actions/go-bootstrap
-        with:
-          go-version-file: go.mod
-
-      # wazero versions its cache entries, so a stale cache is ignored, not misused.
-      - name: Cache compiled WebAssembly
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .cache/wazero
-          key: ${{ runner.os }}-wazero-${{ hashFiles('go.sum') }}
-
-      # test-workspace skips apps/cli; test-cli-race runs it once, under -race.
-      - name: Workspace tests
-        run: make test-workspace
-
-      - name: CLI race tests
-        run: make test-cli-race
-
-      - name: Check builds
-        run: make check-build

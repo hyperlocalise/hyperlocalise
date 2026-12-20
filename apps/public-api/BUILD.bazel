@@ -1,4 +1,9 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
 
 go_library(
     name = "public-api_lib",
@@ -131,7 +136,7 @@ go_binary(
     visibility = ["//visibility:public"],
 )
 
-go_test(
+go_integration_test(
     name = "public-api_test",
     srcs = [
         "activity-log_test.go",

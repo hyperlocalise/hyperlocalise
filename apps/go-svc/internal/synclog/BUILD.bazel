@@ -1,4 +1,9 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "synclog",
@@ -7,7 +12,7 @@ go_library(
     visibility = ["//apps/go-svc:__subpackages__"],
 )
 
-go_test(
+go_integration_test(
     name = "synclog_test",
     srcs = [
         "concurrent_test.go",

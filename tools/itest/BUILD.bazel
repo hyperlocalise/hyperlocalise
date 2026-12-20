@@ -1,0 +1,72 @@
+# Services for Go integration tests. Each go_integration_test (defs.bzl) gets its
+# own PostgreSQL with the Drizzle migrations applied and its own Valkey, so test
+# targets run in parallel and Bazel can cache their results.
+load("@rules_itest//:itest.bzl", "itest_service", "itest_task")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["postgres_binaries.bzl"])
+
+itest_service(
+    name = "postgres",
+    args = [
+        "serve",
+        "--port",
+        "$${PORT}",
+        "--postgres",
+        "$(rlocationpath @postgres_binaries//:bin/postgres)",
+    ],
+    autoassign_port = True,
+    data = [
+        "@postgres_binaries//:bin/postgres",
+        "@postgres_binaries//:postgres",
+    ],
+    exe = "//tools/itest/pgtest",
+    health_check = "//tools/itest/pgtest",
+    health_check_args = [
+        "ready",
+        "--port",
+        "$${PORT}",
+    ],
+)
+
+itest_task(
+    name = "migrations",
+    args = [
+        "migrate",
+        "--port",
+        "$${@@//tools/itest:postgres}",
+        "--journal",
+        "$(rlocationpath //apps/hyperlocalise-web/drizzle:meta/_journal.json)",
+    ],
+    data = [
+        "//apps/hyperlocalise-web/drizzle:meta/_journal.json",
+        "//apps/hyperlocalise-web/drizzle:migrations",
+    ],
+    exe = "//tools/itest/pgtest",
+    deps = [":postgres"],
+)
+
+itest_service(
+    name = "valkey",
+    args = [
+        "--port",
+        "$${PORT}",
+        "--bind",
+        "127.0.0.1",
+        "--save",
+        "",
+        "--appendonly",
+        "no",
+        "--dir",
+        "$${TMPDIR}",
+    ],
+    autoassign_port = True,
+    exe = "@valkey//:valkey-server",
+    health_check = "@valkey//:valkey-cli",
+    health_check_args = [
+        "-p",
+        "$${PORT}",
+        "PING",
+    ],
+)

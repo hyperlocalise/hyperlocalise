@@ -1170,7 +1170,13 @@ PATCH returns `redirectTo` after a slug change. The Go API does not update brows
 
 ### Integration tests
 
-PostgreSQL integration tests require explicit configuration:
+Bazel starts a fresh PostgreSQL (with the Drizzle migrations applied) and Valkey for each test target, so these need no setup. Run them as a regular user; PostgreSQL refuses to start as root:
+
+```bash
+bazel test //apps/go-svc:go-svc_test --test_arg=-test.run='TestWorkspaceSettings|TestWorkspaceIdentity'
+```
+
+With `go test`, point them at your own services:
 
 ```bash
 GO_SVC_INTEGRATION=1 \

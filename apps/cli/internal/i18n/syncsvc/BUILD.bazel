@@ -1,4 +1,5 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "syncsvc",
@@ -15,7 +16,7 @@ go_library(
     ],
 )
 
-go_test(
+go_race_test(
     name = "syncsvc_test",
     srcs = [
         "invariants_test.go",
