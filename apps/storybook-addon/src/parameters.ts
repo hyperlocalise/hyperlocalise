@@ -16,10 +16,13 @@ export const DEFAULT_SOURCE_PATH_ATTRIBUTE = "data-i18n-source-path";
 export const DEFAULT_LOCALE_GLOBAL = "locale";
 export const DEFAULT_VARIANT = "default";
 
-/** The limits of an HTML preview bundle manifest (`internal/previewbundle`). */
+/** The limits of an HTML preview bundle manifest (`internal/previewbundle`), in UTF-8 bytes. */
 export const MAX_VIEWPORT_SIDE = 10_000;
-export const MAX_LOCALE_LENGTH = 35;
-export const MAX_NAME_LENGTH = 512;
+export const MAX_LOCALE_BYTES = 35;
+export const MAX_NAME_BYTES = 512;
+export const MAX_KEY_BYTES = 2_048;
+export const MAX_SOURCE_PATH_BYTES = 2_048;
+const MAX_SELECTOR_BYTES = 4_096;
 export const MAX_VIEWPORTS = 20;
 export const MAX_LOCALES = 100;
 export const MAX_VARIANTS = 20;
@@ -142,6 +145,13 @@ const KNOWN_FIELDS = new Set<string>([
   "variants",
 ]);
 
+const utf8 = new TextEncoder();
+
+/** Bundle limits count UTF-8 bytes, like Go's `len`. */
+function byteLength(value: string): number {
+  return utf8.encode(value).length;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return false;
@@ -163,14 +173,14 @@ class Checker {
     this.problems.push({ code, path, message });
   }
 
-  string(value: unknown, path: string, maxLength = MAX_NAME_LENGTH): string | undefined {
+  string(value: unknown, path: string, maxBytes = MAX_NAME_BYTES): string | undefined {
     if (typeof value !== "string") {
       this.add("invalid_type", path, `must be a string, not ${describe(value)}`);
       return undefined;
     }
     const trimmed = value.trim();
-    if (trimmed === "" || trimmed.length > maxLength) {
-      this.add("invalid_value", path, `must be 1 to ${maxLength} characters`);
+    if (trimmed === "" || byteLength(trimmed) > maxBytes) {
+      this.add("invalid_value", path, `must be 1 to ${maxBytes} bytes`);
       return undefined;
     }
     return trimmed;
@@ -292,19 +302,21 @@ function resolveBindings(
   for (const [rawKey, binding] of entries) {
     const entryPath = `${path}[${JSON.stringify(rawKey)}]`;
     const key = rawKey.trim();
-    if (key === "" || key.length > MAX_NAME_LENGTH) {
-      check.add("invalid_value", entryPath, `key must be 1 to ${MAX_NAME_LENGTH} characters`);
+    if (key === "" || byteLength(key) > MAX_KEY_BYTES) {
+      check.add("invalid_value", entryPath, `key must be 1 to ${MAX_KEY_BYTES} bytes`);
       continue;
     }
     let selector: string | undefined;
     let sourcePath: string | null = null;
     if (typeof binding === "string") {
-      selector = check.string(binding, entryPath, 4_096);
+      selector = check.string(binding, entryPath, MAX_SELECTOR_BYTES);
     } else if (isPlainObject(binding)) {
       check.unknownFields(binding, ["selector", "sourcePath"], entryPath);
-      selector = check.string(binding.selector, `${entryPath}.selector`, 4_096);
+      selector = check.string(binding.selector, `${entryPath}.selector`, MAX_SELECTOR_BYTES);
       if (binding.sourcePath !== undefined) {
-        sourcePath = check.string(binding.sourcePath, `${entryPath}.sourcePath`) ?? null;
+        sourcePath =
+          check.string(binding.sourcePath, `${entryPath}.sourcePath`, MAX_SOURCE_PATH_BYTES) ??
+          null;
       }
     } else {
       check.add(
@@ -353,11 +365,11 @@ function resolveLocales(
     const entryPath = `${path}[${index}]`;
     let resolved: ResolvedLocale | undefined;
     if (typeof entry === "string") {
-      const locale = check.string(entry, entryPath, MAX_LOCALE_LENGTH);
+      const locale = check.string(entry, entryPath, MAX_LOCALE_BYTES);
       resolved = locale === undefined ? undefined : { locale, globals: { [localeGlobal]: locale } };
     } else if (isPlainObject(entry)) {
       check.unknownFields(entry, ["locale", "globals"], entryPath);
-      const locale = check.string(entry.locale, `${entryPath}.locale`, MAX_LOCALE_LENGTH);
+      const locale = check.string(entry.locale, `${entryPath}.locale`, MAX_LOCALE_BYTES);
       const globals =
         entry.globals === undefined && locale !== undefined
           ? { [localeGlobal]: locale }
@@ -394,7 +406,7 @@ function resolveVariants(check: Checker, value: unknown, path: string): Resolved
   for (const [name, variant] of Object.entries(merged)) {
     if (variant === null) continue;
     const entryPath = `${path}.${name}`;
-    if (name.length > MAX_NAME_LENGTH || !VARIANT_NAME_PATTERN.test(name)) {
+    if (byteLength(name) > MAX_NAME_BYTES || !VARIANT_NAME_PATTERN.test(name)) {
       check.add(
         "invalid_value",
         entryPath,
@@ -478,7 +490,7 @@ export function resolveStorySettings(
   const sourcePath =
     input.sourcePath === undefined
       ? null
-      : (check.string(input.sourcePath, `${path}.sourcePath`) ?? null);
+      : (check.string(input.sourcePath, `${path}.sourcePath`, MAX_SOURCE_PATH_BYTES) ?? null);
 
   const settings: HyperlocaliseStorySettings = {
     version: SETTINGS_VERSION,

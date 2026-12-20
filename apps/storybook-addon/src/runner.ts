@@ -13,7 +13,7 @@ export interface PageLike {
     pageFunction: (arg: Arg) => unknown,
     arg: Arg,
     options?: { timeout?: number; polling?: number | "raf" },
-  ): Promise<{ jsonValue(): Promise<unknown> }>;
+  ): Promise<{ jsonValue(): Promise<unknown>; dispose(): Promise<void> }>;
 }
 
 export type SettledStoryState = Exclude<HyperlocaliseStoryState, { status: "pending" }>;
@@ -47,7 +47,11 @@ export async function waitForStoryState(
     { globalName: STATE_GLOBAL, id: storyId },
     { timeout: options.timeout ?? DEFAULT_WAIT_TIMEOUT_MS },
   );
-  return (await handle.jsonValue()) as SettledStoryState;
+  try {
+    return (await handle.jsonValue()) as SettledStoryState;
+  } finally {
+    await handle.dispose();
+  }
 }
 
 export class HyperlocaliseStoryError extends Error {

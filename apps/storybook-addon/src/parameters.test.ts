@@ -143,7 +143,7 @@ describe("resolveStorySettings", () => {
       {
         code: "invalid_value",
         path: 'hyperlocalise.bindings[""]',
-        message: "key must be 1 to 512 characters",
+        message: "key must be 1 to 2048 bytes",
       },
       {
         code: "invalid_type",
@@ -173,6 +173,30 @@ describe("resolveStorySettings", () => {
         path: 'hyperlocalise.bindings["checkout.pay"]',
         message: '"button[" is not a valid CSS selector',
       },
+    ]);
+  });
+
+  it("measures keys, source paths and locales in UTF-8 bytes, as the bundle format does", () => {
+    const key = "k".repeat(2_048);
+    const path = "p".repeat(2_048);
+    expect(
+      settings({ sourcePath: path, bindings: { [key]: { selector: "#a", sourcePath: path } } })
+        .bindings[0]?.key,
+    ).toBe(key);
+
+    // "é" is two bytes: 1,025 of them is 2,050 bytes.
+    const long = "é".repeat(1_025);
+    expect(
+      problems({
+        sourcePath: long,
+        bindings: { [long]: "#a", short: { selector: "#b", sourcePath: long } },
+        locales: ["é".repeat(18)],
+      }).map((problem) => `${problem.path}: ${problem.message}`),
+    ).toEqual([
+      "hyperlocalise.sourcePath: must be 1 to 2048 bytes",
+      `hyperlocalise.bindings[${JSON.stringify(long)}]: key must be 1 to 2048 bytes`,
+      'hyperlocalise.bindings["short"].sourcePath: must be 1 to 2048 bytes',
+      "hyperlocalise.locales[0]: must be 1 to 35 bytes",
     ]);
   });
 

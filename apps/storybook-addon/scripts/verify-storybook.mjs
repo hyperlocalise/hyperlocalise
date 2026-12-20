@@ -14,6 +14,7 @@ import { chromium } from "playwright";
 import { storyCanvasUrl, waitForStorySettings, waitForStoryState } from "../dist/index.js";
 
 const storybookUrl = process.env.STORYBOOK_URL ?? "http://localhost:6006";
+const SWITCH_TIMEOUT_MS = 30_000;
 const fixture = (name) => `visual-context-capture-fixture--${name}`;
 
 const checks = [
@@ -122,17 +123,27 @@ try {
   assert.ok(frame, "the manager shows the canvas");
   await waitForStorySettings(frame, first);
   const recording = frame.evaluate(
-    (storyId) =>
-      new Promise((resolve) => {
+    ({ storyId, timeoutMs }) =>
+      new Promise((resolve, reject) => {
         const states = [];
+        const timer = setTimeout(
+          () =>
+            reject(
+              new Error(
+                `${storyId} did not settle within ${timeoutMs} ms; saw ${JSON.stringify(states)}`,
+              ),
+            ),
+          timeoutMs,
+        );
         window.addEventListener("hyperlocalise:storystate", (event) => {
           states.push(event.detail);
           if (event.detail.storyId === storyId && event.detail.status !== "pending") {
+            clearTimeout(timer);
             resolve(states);
           }
         });
       }),
-    target,
+    { storyId: target, timeoutMs: SWITCH_TIMEOUT_MS },
   );
   await page.locator(`[data-item-id="${target}"]`).first().click();
   const seen = await recording;
