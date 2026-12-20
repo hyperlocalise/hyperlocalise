@@ -32,6 +32,8 @@ jobs:
   go-lint:
     name: Go Lint
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Usually 2-3 minutes. Without a limit, a hung lint ran for about an hour.
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -54,15 +56,22 @@ jobs:
           version: v2.16.0
           args: ./...
 
-  action-self-test:
-    name: Action Self Test
+  # One job for the short checks. Each check took well under a minute on its
+  # own, and a job is billed in whole minutes, so separate jobs cost about three
+  # times what they ran. Steps keep running after an unrelated check fails, so
+  # every check still reports.
+  smoke-tests:
+    name: Smoke Tests
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Action self test
       - name: Run Hyperlocalise action
         id: hyperlocalise
         uses: ./
@@ -73,6 +82,7 @@ jobs:
           upload-artifact: false
 
       - name: Verify action outputs
+        if: "!cancelled() && steps.hyperlocalise.outcome == 'success'"
         shell: bash
         env:
           CLI_EXIT_CODE: ${{ steps.hyperlocalise.outputs.cli-exit-code }}
@@ -94,34 +104,39 @@ jobs:
           [[ "${ERROR_COUNT}" =~ ^[0-9]+$ ]]
           [[ "${WARNING_COUNT}" =~ ^[0-9]+$ ]]
 
-  web-sync-cli-smoke-test:
-    name: Web Sync CLI Smoke Test
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    defaults:
-      run:
-        working-directory: apps/hyperlocalise-web
-    env:
-      HYPERLOCALISE_API_KEY: hl_sync_self_test
-      HYPERLOCALISE_PROJECT_ID: project_sync_self_test
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install Hyperlocalise
+      # Web sync CLI smoke test. Its own install-dir: the action above installs
+      # latest into the default directory, and this test needs the config version.
+      - name: Install Hyperlocalise for sync smoke test
+        id: install-hl
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
         uses: ./install
         with:
           version: config
           working-directory: apps/hyperlocalise-web
+          install-dir: ${{ runner.temp }}/hyperlocalise-sync-smoke-bin
 
       - name: Dry-run sync push
+        if: "!cancelled() && steps.install-hl.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        env:
+          HYPERLOCALISE_API_KEY: hl_sync_self_test
+          HYPERLOCALISE_PROJECT_ID: project_sync_self_test
         run: hl sync push --dry-run
 
       - name: Dry-run sync pull
+        if: "!cancelled() && steps.install-hl.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        env:
+          HYPERLOCALISE_API_KEY: hl_sync_self_test
+          HYPERLOCALISE_PROJECT_ID: project_sync_self_test
         run: hl sync pull --dry-run
 
       - name: Pack locale catalogs
+        if: "!cancelled() && steps.install-hl.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        env:
+          HYPERLOCALISE_API_KEY: hl_sync_self_test
+          HYPERLOCALISE_PROJECT_ID: project_sync_self_test
         run: hl pack
 
   bazel-build-test:

@@ -32,7 +32,7 @@ In apps/hyperlocalise-web, if we change these folders:
 - Run `vp test <paths>` for the test files and folders you changed or that cover your change.
 - Run `vp check --fix`
 
-Do not run the full test suites (`make test`, `go test ./...`, a bare `vp test`) or a build (`vp run build`, `next build`) locally. They are slow, and CI runs them. Run them only when the user asks.
+Do not run the full test suites (`make test`, `go test ./...`, a bare `vp test`) or a build (`vp run build`, `next build`) locally. They are slow; CI runs the tests and Vercel runs the web build. Run them only when the user asks.
 
 Do not finalize work until all commands complete successfully.
 
@@ -110,7 +110,7 @@ The local WorkOS emulator does not implement agent registration. Unit tests sign
 
 ### Web app dev server caveat
 
-The `withWorkflow` plugin in `next.config.ts` may crash `vp run dev` and `vp run build` with a `workflow-node-module-error` about `node:crypto` in `src/lib/agents/github/app.ts`. This does not affect `vp test` or `vp check`. If you only need to run tests or lint, proceed normally. CI builds pass because the workflow bundler behaves differently in that environment.
+The `withWorkflow` plugin in `next.config.ts` may crash `vp run dev` and `vp run build` with a `workflow-node-module-error` about `node:crypto` in `src/lib/agents/github/app.ts`. This does not affect `vp test` or `vp check`. If you only need to run tests or lint, proceed normally. Vercel builds pass because the workflow bundler behaves differently in that environment; CI does not build the web app.
 
 ### vp (Vite+) CLI
 
