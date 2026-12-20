@@ -453,6 +453,7 @@ export function ProjectFileContentEditorWorkspace({
     isSearchPending,
     pagination,
     loadNextPage,
+    loadNextSeekPage,
     isFetchingPage,
     queueSync,
   } = useContentEditorSegmentQuery({
@@ -499,7 +500,7 @@ export function ProjectFileContentEditorWorkspace({
       !isFetchingPage &&
       !isSearchPending,
     hasMore: Boolean(pagination?.hasMore),
-    loadNextPage,
+    loadNextPage: loadNextSeekPage,
     queueFilter,
     search,
     queueFilterQualifier,

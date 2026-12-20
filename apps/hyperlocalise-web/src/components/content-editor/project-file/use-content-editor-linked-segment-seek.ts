@@ -22,6 +22,13 @@ import {
 
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 
+/**
+ * How many rows a link reads in one view of the list (the link's search, the whole list, the
+ * cleared filters, the Hidden list) before it stops looking there. Past this, a string missing
+ * from a large file would cost hundreds of page reads, and the browser would hold every row.
+ */
+export const LINKED_SEGMENT_SEEK_MAX_ROWS = 1_000;
+
 /** What opening a link to a string does next, from what the list has loaded so far. */
 export type LinkedSegmentSeekStep =
   | "wait"
@@ -41,7 +48,7 @@ export type LinkedSegmentSeekStep =
  * pass them), then hidden strings are shown once (only the Hidden list has them). Only then is
  * the string reported missing. A string found this way is then searched by its key; when that
  * search does not find it (a legacy HTML string's shown key is not the one stored), the whole
- * list shows with the string open.
+ * list shows with the string open. Each of these reads at most LINKED_SEGMENT_SEEK_MAX_ROWS rows.
  */
 export function nextLinkedSegmentSeekStep(input: {
   ready: boolean;
@@ -142,6 +149,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
   /** The list has its current filters' rows and is not reading a page. */
   ready: boolean;
   hasMore: boolean;
+  /** Reads the next page for the seek alone: without the translations a shown page carries. */
   loadNextPage: () => boolean;
   queueFilter: ContentEditorQueueFilter;
   search: string;
@@ -216,6 +224,9 @@ export function useContentEditorLinkedSegmentSeek(input: {
 
     // A link names a string by key, or by id as the hydrator matches it.
     const row = segments?.find((item) => item.key === linkKey || item.externalStringId === linkKey);
+    // Each view of the list is read up to a bound; a filter change starts a new view from its
+    // first page. Past the bound the seek treats the view as read to its end.
+    const canReadMore = hasMore && (segments?.length ?? 0) < LINKED_SEGMENT_SEEK_MAX_ROWS;
 
     if (state.confirmingKey !== null) {
       // The string was found in the whole list; is it found by its key too?
@@ -225,7 +236,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         toastFound();
         return;
       }
-      if (hasMore) {
+      if (canReadMore) {
         loadNextPage();
         return;
       }
@@ -240,11 +251,13 @@ export function useContentEditorLinkedSegmentSeek(input: {
     const step = nextLinkedSegmentSeekStep({
       ready,
       found: Boolean(row),
-      hasMore,
+      hasMore: canReadMore,
       searchingLink: !state.droppedLinkSearch && search.trim() === linkKey.trim(),
       filtered: isLinkedSegmentListFiltered(filters),
       clearedFilters: state.clearedFilters,
-      triedHidden: state.triedHidden,
+      // The string was found in this list before its key search missed it: when reading the
+      // list again does not reach it, it is not behind another filter. Report it missing.
+      triedHidden: state.triedHidden || state.keySearchFailed,
     });
 
     switch (step) {
@@ -307,7 +320,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       case "not_found": {
         settle(null, "");
         // Leave the full list, not the empty Hidden list the last try left.
-        setQueueAdvanced(scopeOnly(queueAdvanced));
+        if (state.triedHidden) setQueueAdvanced(scopeOnly(queueAdvanced));
         toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound));
         return;
       }
