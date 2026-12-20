@@ -116,6 +116,28 @@ describe("collectCatFilteredExportRows", () => {
     fetchProjectFileContentEditorSegmentTargetMock.mockResolvedValue(null);
   });
 
+  it("exports only the linked string, not every string its key search matches", async () => {
+    fetchProjectFileContentEditorQueuePageMock.mockResolvedValueOnce(
+      queuePage({
+        segments: [
+          segment({ externalStringId: "s1", key: "checkout.cta", sourceText: "Buy" }),
+          segment({ externalStringId: "s2", key: "checkout.cta.short", sourceText: "Buy now" }),
+        ],
+        hasMore: false,
+      }),
+    );
+
+    const result = await collectCatFilteredExportRows({
+      ...baseInput,
+      search: "checkout.cta",
+      onlySegment: "checkout.cta",
+    });
+
+    expect(result).toMatchObject({ kind: "ok", rows: [{ key: "checkout.cta" }] });
+    expect(result.kind === "ok" ? result.rows : []).toHaveLength(1);
+    expect(fetchProjectFileContentEditorSegmentTargetMock).toHaveBeenCalledTimes(1);
+  });
+
   it("pages queues, advances phrase-scan cursors, and fills missing targets as empty", async () => {
     fetchProjectFileContentEditorQueuePageMock
       .mockResolvedValueOnce(

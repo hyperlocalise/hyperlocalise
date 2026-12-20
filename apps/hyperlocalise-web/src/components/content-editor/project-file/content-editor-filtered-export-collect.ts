@@ -221,6 +221,11 @@ export async function collectCatFilteredExportRows(
     sourcePaths?: string | null;
     /** Read targets through go-svc's batch endpoint. Set for native projects, as the editor does. */
     batchNativeTargets?: boolean;
+    /**
+     * Keep only this string, by key or id. The search finds every string whose key contains a
+     * linked string's key; the list shows the linked one alone, and so does the export.
+     */
+    onlySegment?: string | null;
     intl: ContentEditorFormatMessageIntl;
     goSvcClient?: GoSvcClient;
   },
@@ -236,6 +241,7 @@ export async function collectCatFilteredExportRows(
   let sortBucketOffset: number | undefined;
   let truncated = false;
   const queueSort = input.queueSort ?? "file_order";
+  const onlySegment = input.onlySegment?.trim();
 
   while (rows.length < maxCatFilteredExportSegments) {
     const remaining = maxCatFilteredExportSegments - rows.length;
@@ -288,6 +294,12 @@ export async function collectCatFilteredExportRows(
       continue;
     }
 
+    const pageSegments = onlySegment
+      ? contentEditorQueue.segments.filter(
+          (segment) => segment.key === onlySegment || segment.externalStringId === onlySegment,
+        )
+      : contentEditorQueue.segments;
+
     const targetById = await loadPageTargets({
       deps,
       organizationSlug: input.organizationSlug,
@@ -296,13 +308,13 @@ export async function collectCatFilteredExportRows(
       externalResourceId: input.externalResourceId,
       resourceType: input.resourceType,
       targetLocale: input.targetLocale,
-      segments: contentEditorQueue.segments,
+      segments: pageSegments,
       batchNativeTargets: input.batchNativeTargets ?? false,
       intl: input.intl,
       goSvcClient: input.goSvcClient,
     });
 
-    for (const segment of contentEditorQueue.segments) {
+    for (const segment of pageSegments) {
       const target = targetById.get(
         targetKey(segment.sourcePath ?? input.sourcePath, segment.externalStringId),
       );

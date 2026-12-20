@@ -1094,10 +1094,14 @@ describe("quick filters, search, sort and links in the editor", () => {
           expect(await focusedRow(tab).textContent()).toContain(target.sourceText);
         }, SAVED);
 
-        // Clearing the search shows the whole file again.
+        // Clearing the search shows the whole file again, and the address no longer opens the
+        // string on reload.
         const whole = waitForQueue(tab, { sourcePath: file.sourcePath });
         await searchBox(tab).fill("");
         await expectShown(tab, await whole, expectedQuickKeys(seed, "all"));
+        await vi.waitFor(() => {
+          expect(new URL(tab.url()).searchParams.has("segment")).toBe(false);
+        }, SAVED);
       } finally {
         await tab.close();
       }

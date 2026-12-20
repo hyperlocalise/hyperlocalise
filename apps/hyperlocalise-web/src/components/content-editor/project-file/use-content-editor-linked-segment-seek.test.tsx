@@ -35,6 +35,7 @@ const loaded = {
   found: false,
   hasMore: false,
   filtered: false,
+  searchingLink: false,
   clearedFilters: false,
   triedHidden: false,
 };
@@ -50,6 +51,15 @@ describe("nextLinkedSegmentSeekStep", () => {
 
   it("reads the next page while the string is not loaded yet", () => {
     expect(nextLinkedSegmentSeekStep({ ...loaded, hasMore: true, filtered: true })).toBe(
+      "load_next",
+    );
+  });
+
+  it("drops the link's search when it does not find the string, before clearing filters", () => {
+    expect(nextLinkedSegmentSeekStep({ ...loaded, searchingLink: true, filtered: true })).toBe(
+      "drop_key_search",
+    );
+    expect(nextLinkedSegmentSeekStep({ ...loaded, searchingLink: true, hasMore: true })).toBe(
       "load_next",
     );
   });
@@ -94,23 +104,6 @@ describe("isLinkedSegmentListFiltered", () => {
     ).toBe(true);
   });
 
-  it("does not count the link's search for its string's key", () => {
-    expect(
-      isLinkedSegmentListFiltered({
-        queueFilter: "all",
-        search: " checkout.cta ",
-        linkSearch: "checkout.cta",
-      }),
-    ).toBe(false);
-    expect(
-      isLinkedSegmentListFiltered({
-        queueFilter: "all",
-        search: "checkout",
-        linkSearch: "checkout.cta",
-      }),
-    ).toBe(true);
-  });
-
   it("does not count a key job's scope, which a link keeps", () => {
     expect(isLinkedSegmentListFiltered({ queueFilter: "all", search: "  " })).toBe(false);
     expect(
@@ -126,6 +119,8 @@ describe("isLinkedSegmentListFiltered", () => {
 type Row = { key: string; externalStringId: string };
 type ListState = { segments: Row[]; ready: boolean; hasMore: boolean };
 type LinkFilters = {
+  /** What the link names: the linked string's key unless set. */
+  linkKey?: string;
   queueFilter?: ContentEditorQueueFilter;
   search?: string;
   queueFilterQualifier?: string;
@@ -154,8 +149,8 @@ function renderSeek(initialList: ListState, link: LinkFilters = {}) {
       const filterKey = JSON.stringify([queueFilter, search, queueFilterQualifier, queueAdvanced]);
       const rowsFor = useRef<{ list: ListState; filterKey: string } | null>(null);
       if (rowsFor.current?.list !== list) rowsFor.current = { list, filterKey };
-      useContentEditorLinkedSegmentSeek({
-        linkKey: LINKED.key,
+      const seek = useContentEditorLinkedSegmentSeek({
+        linkKey: link.linkKey ?? LINKED.key,
         scopeIdentity: "proj_1\0locales/en.json\0fr",
         ...list,
         ready: list.ready && rowsFor.current.filterKey === filterKey,
@@ -169,7 +164,7 @@ function renderSeek(initialList: ListState, link: LinkFilters = {}) {
         setQueueFilterQualifier,
         setQueueAdvanced,
       });
-      return { queueFilter, search, queueFilterQualifier, queueAdvanced, setSearch };
+      return { queueFilter, search, queueFilterQualifier, queueAdvanced, setSearch, seek };
     },
     {
       initialProps: initialList,
@@ -220,16 +215,18 @@ describe("useContentEditorLinkedSegmentSeek", () => {
         queueAdvanced: { jobId: "job_1", comments: "with" },
       },
     );
-    // The search goes back to the string's key, which the link opens with.
     expect(result.current).toMatchObject({
       queueFilter: "all",
-      search: LINKED.key,
+      search: "",
       queueAdvanced: { jobId: "job_1" },
     });
 
     // The cleared list loads; its own change of filters does not end the seek.
     rerender({ segments: [OTHER], ready: false, hasMore: false });
     rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    // Found: the search becomes its key, so the list shows it alone.
+    expect(result.current.search).toBe(LINKED.key);
+    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key });
     expect(toast.info).toHaveBeenCalledWith(
       message(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
     );
@@ -268,21 +265,35 @@ describe("useContentEditorLinkedSegmentSeek", () => {
       message(projectFileCatWorkspaceMessages.linkedStringNotFound),
     );
     expect(result.current.queueAdvanced).toBeUndefined();
-    expect(result.current.search).toBe("");
+    expect(result.current.seek).toEqual({ settled: true, foundKey: null });
     expect(toast.info).not.toHaveBeenCalled();
   });
 
-  it("does not count the link's own search for its key as a filter", () => {
-    const { result } = renderSeek(
-      { segments: [OTHER], ready: true, hasMore: false },
-      { search: LINKED.key, queueAdvanced: { jobId: "job_1" } },
+  it("finds a string by its key search at once, and keeps that search", () => {
+    const { result, loadNextPage } = renderSeek(
+      { segments: [LINKED], ready: true, hasMore: false },
+      { search: LINKED.key },
     );
-    // Not filtered, so straight to hidden strings, still searching for the key.
-    expect(result.current).toMatchObject({
-      search: LINKED.key,
-      queueAdvanced: { jobId: "job_1", visibility: "hidden" },
-    });
+    expect(loadNextPage).not.toHaveBeenCalled();
+    expect(result.current.search).toBe(LINKED.key);
+    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key });
+  });
+
+  it("drops the search for a link that names an id, finds the string, then searches its key", () => {
+    const { rerender, result } = renderSeek(
+      { segments: [], ready: true, hasMore: false },
+      { linkKey: LINKED.externalStringId, search: LINKED.externalStringId },
+    );
+    // The search does not match ids: the whole list is read instead.
+    expect(result.current.search).toBe("");
+    expect(result.current.seek).toEqual({ settled: false, foundKey: null });
+
+    rerender({ segments: [], ready: false, hasMore: false });
+    rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    expect(result.current.search).toBe(LINKED.key);
+    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key });
     expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("stops when the person changes the search while the link is being opened", () => {

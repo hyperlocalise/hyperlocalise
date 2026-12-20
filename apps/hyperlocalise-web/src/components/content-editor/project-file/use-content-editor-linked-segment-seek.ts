@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -27,21 +27,26 @@ export type LinkedSegmentSeekStep =
   | "wait"
   | "found"
   | "load_next"
+  | "drop_key_search"
   | "clear_filters"
   | "show_hidden"
   | "not_found";
 
 /**
- * A link names a string by key and opens with that key in the search box, so the list shows
- * that string alone. The editor reads the list a page at a time, so the string is
- * found by reading pages until it shows up. When the whole list has been read without it, the
- * link's filters are cleared once (the string may no longer pass them), then hidden strings are
- * shown once (only the Hidden list has them). Only then is the string reported missing.
+ * A link names a string by key or by id, and opens with that value in the search box: a key
+ * finds its string at once. The editor reads the list a page at a time, so the string is found
+ * by reading pages until it shows up. When the search does not find it (the link names an id,
+ * which the search does not match, or the link's filters hide it), the search is dropped once
+ * and the whole list is read. Then the link's filters are cleared once (the string may no longer
+ * pass them), then hidden strings are shown once (only the Hidden list has them). Only then is
+ * the string reported missing.
  */
 export function nextLinkedSegmentSeekStep(input: {
   ready: boolean;
   found: boolean;
   hasMore: boolean;
+  /** The search is still the link's value. */
+  searchingLink: boolean;
   filtered: boolean;
   clearedFilters: boolean;
   triedHidden: boolean;
@@ -49,6 +54,7 @@ export function nextLinkedSegmentSeekStep(input: {
   if (!input.ready) return "wait";
   if (input.found) return "found";
   if (input.hasMore) return "load_next";
+  if (input.searchingLink) return "drop_key_search";
   // The Hidden list is the last place to look. It counts as filtered, so this comes first.
   if (input.triedHidden) return "not_found";
   if (input.filtered && !input.clearedFilters) return "clear_filters";
@@ -62,21 +68,16 @@ function scopeOnly(
   return advanced?.jobId ? { jobId: advanced.jobId } : undefined;
 }
 
-/**
- * Whether a search, a quick filter or an advanced filter (beyond a job's scope) narrows the list.
- * The link's own search for its string's key does not count.
- */
+/** Whether a search, a quick filter or an advanced filter (beyond a job's scope) narrows the list. */
 export function isLinkedSegmentListFiltered(input: {
   queueFilter: ContentEditorQueueFilter;
   search: string;
-  linkSearch?: string | null;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
 }) {
-  const search = input.search.trim();
   return (
     input.queueFilter !== "all" ||
-    (search.length > 0 && search !== input.linkSearch?.trim()) ||
+    input.search.trim().length > 0 ||
     Boolean(input.queueFilterQualifier) ||
     serializeAdvancedQueueFilter(input.queueAdvanced) !==
       serializeAdvancedQueueFilter(scopeOnly(input.queueAdvanced))
@@ -100,17 +101,28 @@ function filterSignature(input: {
 type SeekState = {
   identity: string;
   done: boolean;
+  droppedLinkSearch: boolean;
   clearedFilters: boolean;
   triedHidden: boolean;
   /** The filters the seek expects; another value means the person changed them, which ends it. */
   signature: string | null;
 };
 
+/** Where opening a link stands: still looking, or done with the key of the string it opened. */
+export type LinkedSegmentSeekResult = {
+  /** True once the string was found, reported missing, or the person changed the filters. */
+  settled: boolean;
+  /** The key of the string the link opened; null until found, and when it was not. */
+  foundKey: string | null;
+};
+
+const IDLE_RESULT: LinkedSegmentSeekResult = { settled: true, foundKey: null };
+
 /**
  * Opens the string a link names wherever it is: reads later pages until it is loaded (the
- * hydrator then selects it and the list scrolls to it), clears the link's filters when they hide
- * it, and says so when it is gone. The search keeps the string's key, so the list shows that
- * string alone; when it is gone the whole file shows.
+ * hydrator then selects it and the list scrolls to it), drops the search and clears the link's
+ * filters when they hide it, and says so when it is gone. Once found, the search is the string's
+ * key, so the list shows that string alone; when it is gone the whole file shows.
  */
 export function useContentEditorLinkedSegmentSeek(input: {
   /** The key or id from the link's `segment` parameter; null when no link is being opened. */
@@ -131,7 +143,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
   setSearch: Dispatch<SetStateAction<string>>;
   setQueueFilterQualifier: Dispatch<SetStateAction<string | undefined>>;
   setQueueAdvanced: Dispatch<SetStateAction<ContentEditorAdvancedQueueFilter | undefined>>;
-}) {
+}): LinkedSegmentSeekResult {
   const intl = useIntl();
   const identity = `${input.scopeIdentity}\0${input.linkKey ?? ""}`;
   const stateRef = useRef<SeekState | null>(null);
@@ -139,11 +151,16 @@ export function useContentEditorLinkedSegmentSeek(input: {
     stateRef.current = {
       identity,
       done: !input.linkKey,
+      droppedLinkSearch: false,
       clearedFilters: false,
       triedHidden: false,
       signature: null,
     };
   }
+  const [result, setResult] = useState<{ identity: string; value: LinkedSegmentSeekResult }>({
+    identity: "",
+    value: IDLE_RESULT,
+  });
 
   const {
     linkKey,
@@ -165,24 +182,29 @@ export function useContentEditorLinkedSegmentSeek(input: {
     const state = stateRef.current;
     if (!state || state.done || !linkKey) return;
 
+    const settle = (foundKey: string | null) => {
+      state.done = true;
+      setResult({ identity, value: { settled: true, foundKey } });
+    };
+
     const filters = { queueFilter, search, queueFilterQualifier, queueAdvanced };
     const signature = filterSignature(filters);
     if (state.signature === null) {
       state.signature = signature;
     } else if (state.signature !== signature) {
       // The person picked another filter or typed a search while the link was being opened.
-      state.done = true;
+      settle(null);
       return;
     }
 
+    // A link names a string by key, or by id as the hydrator matches it.
+    const row = segments?.find((item) => item.key === linkKey || item.externalStringId === linkKey);
     const step = nextLinkedSegmentSeekStep({
       ready,
-      // A link names a string by key, or by id as the hydrator matches it.
-      found: Boolean(
-        segments?.some((row) => row.key === linkKey || row.externalStringId === linkKey),
-      ),
+      found: Boolean(row),
       hasMore,
-      filtered: isLinkedSegmentListFiltered({ ...filters, linkSearch: linkKey }),
+      searchingLink: !state.droppedLinkSearch && search.trim() === linkKey.trim(),
+      filtered: isLinkedSegmentListFiltered(filters),
       clearedFilters: state.clearedFilters,
       triedHidden: state.triedHidden,
     });
@@ -190,28 +212,39 @@ export function useContentEditorLinkedSegmentSeek(input: {
     switch (step) {
       case "wait":
         return;
-      case "found":
-        state.done = true;
+      case "found": {
+        if (!row) return;
+        settle(row.key);
+        // Found by id or in the whole list: search for its key, so the list shows it alone.
+        if (search.trim() !== row.key) {
+          setSearch(row.key);
+        }
         if (state.triedHidden) {
           toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden));
         } else if (state.clearedFilters) {
           toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared));
         }
         return;
+      }
       case "load_next":
         loadNextPage();
+        return;
+      case "drop_key_search":
+        state.droppedLinkSearch = true;
+        state.signature = filterSignature({ ...filters, search: "" });
+        setSearch("");
         return;
       case "clear_filters": {
         state.clearedFilters = true;
         const scope = scopeOnly(queueAdvanced);
         state.signature = filterSignature({
           queueFilter: "all",
-          search: linkKey,
+          search: "",
           queueFilterQualifier: undefined,
           queueAdvanced: scope,
         });
         setQueueFilter("all");
-        setSearch(linkKey);
+        setSearch("");
         setQueueFilterQualifier(undefined);
         setQueueAdvanced(scope);
         return;
@@ -224,20 +257,19 @@ export function useContentEditorLinkedSegmentSeek(input: {
         };
         state.signature = filterSignature({
           queueFilter: "all",
-          search: linkKey,
+          search: "",
           queueFilterQualifier: undefined,
           queueAdvanced: hidden,
         });
         setQueueFilter("all");
-        setSearch(linkKey);
+        setSearch("");
         setQueueFilterQualifier(undefined);
         setQueueAdvanced(hidden);
         return;
       }
       case "not_found": {
-        state.done = true;
+        settle(null);
         // Leave the full list, not the empty Hidden list the last try left.
-        setSearch("");
         setQueueAdvanced(scopeOnly(queueAdvanced));
         toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound));
         return;
@@ -260,4 +292,8 @@ export function useContentEditorLinkedSegmentSeek(input: {
     setSearch,
     identity,
   ]);
+
+  if (!linkKey) return IDLE_RESULT;
+  if (result.identity === identity) return result.value;
+  return { settled: false, foundKey: null };
 }

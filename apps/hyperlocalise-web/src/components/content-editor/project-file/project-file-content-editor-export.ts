@@ -50,6 +50,8 @@ export async function downloadProjectFileContentEditorExport(input: {
   sourcePaths?: string | null;
   /** Native projects read targets in batches, as the editor does. */
   batchNativeTargets?: boolean;
+  /** Export only this string, by key or id: the list shows a linked string alone. */
+  onlySegment?: string | null;
   intl: ContentEditorFormatMessageIntl;
 }) {
   const collected = await collectCatFilteredExportRows({
@@ -67,6 +69,7 @@ export async function downloadProjectFileContentEditorExport(input: {
     resourceType: input.resourceType,
     sourcePaths: input.sourcePaths,
     batchNativeTargets: input.batchNativeTargets,
+    onlySegment: input.onlySegment,
     intl: input.intl,
     goSvcClient: input.goSvcClient,
   });
