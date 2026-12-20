@@ -37,6 +37,32 @@ export const contentEditorWorkspaceQueueFilterParam = "queueFilter";
 export const contentEditorWorkspaceQueueSortParam = "queueSort";
 export const contentEditorWorkspaceSearchParam = "search";
 
+/**
+ * The longest search the editor sends, in UTF-16 units as an input's `maxLength` counts them.
+ * go-svc and the Hono schema accept 256 characters; a character is one or two units, so a search
+ * within this many units is always within their limit.
+ */
+export const CONTENT_EDITOR_SEARCH_MAX_LENGTH = 256;
+
+/**
+ * Trims a search and shortens it to {@link CONTENT_EDITOR_SEARCH_MAX_LENGTH} units, without
+ * splitting an emoji or another character written as two units. A search from a link or a paste
+ * that is longer than the box allows is then read instead of failing.
+ */
+export function clampContentEditorSearch(value: string | undefined | null): string {
+  const trimmed = value?.trim() ?? "";
+  if (trimmed.length <= CONTENT_EDITOR_SEARCH_MAX_LENGTH) {
+    return trimmed;
+  }
+  let end = CONTENT_EDITOR_SEARCH_MAX_LENGTH;
+  const last = trimmed.charCodeAt(end - 1);
+  // A high surrogate at the cut would leave half a character.
+  if (last >= 0xd800 && last <= 0xdbff) {
+    end -= 1;
+  }
+  return trimmed.slice(0, end).trim();
+}
+
 export function parseCatWorkspaceQueueFilterParam(
   value: string | undefined | null,
 ): ProjectFileContentEditorQueueFilter | undefined {
@@ -60,7 +86,7 @@ export function parseCatWorkspaceQueueSortParam(
 }
 
 export function parseCatWorkspaceSearchParam(value: string | undefined | null): string {
-  return value?.trim() ? value.trim() : "";
+  return clampContentEditorSearch(value);
 }
 
 export function parseCatWorkspaceQueueFilterQualifierParam(value: string | undefined | null) {
@@ -100,7 +126,7 @@ export function applyCatWorkspaceQueryParams(
   }
 
   if (input.search !== undefined) {
-    const trimmed = input.search?.trim() ?? "";
+    const trimmed = clampContentEditorSearch(input.search);
     if (!trimmed) {
       next.delete(contentEditorWorkspaceSearchParam);
     } else {

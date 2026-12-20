@@ -67,3 +67,63 @@ describe("ContentEditorQueuePanel chrome", () => {
     expect(screen.queryByRole("button", { name: "Queue actions" })).not.toBeInTheDocument();
   });
 });
+
+describe("ContentEditorQueuePanel empty filtered list", () => {
+  it("names the filter, search and tags that are on, and Reset turns them off", async () => {
+    const user = userEvent.setup();
+    const onResetFilters = vi.fn();
+
+    renderWithContentEditorProviders(
+      <ContentEditorQueuePanel
+        segments={[]}
+        selectedSegmentId=""
+        onSelectSegment={vi.fn()}
+        queueFilter="qa_issues"
+        queueFilterQualifier="placeholder_mismatch"
+        search="checkout"
+        queueAdvanced={{ includeLabelIds: ["homepage", "promo"], jobId: "job_1" }}
+        tagsShown
+        onResetFilters={onResetFilters}
+      />,
+    );
+
+    const filters = screen.getByRole("list", { name: "Filters on" });
+    expect(filters).toHaveTextContent("Filter: QA issues");
+    expect(filters).toHaveTextContent("Search: “checkout”");
+    expect(filters).toHaveTextContent("Tags: homepage and promo");
+
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(onResetFilters).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no Reset when no filter is on, as for an empty file", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorQueuePanel
+        segments={[]}
+        selectedSegmentId=""
+        onSelectSegment={vi.fn()}
+        queueAdvanced={{ jobId: "job_1" }}
+        onResetFilters={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Filters on" })).not.toBeInTheDocument();
+  });
+
+  it("says the filter hides every string when only the Filters dialog is set", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorQueuePanel
+        segments={[]}
+        selectedSegmentId=""
+        onSelectSegment={vi.fn()}
+        queueAdvanced={{ comments: "with" }}
+        onResetFilters={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("No segments match this filter.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Filters on" })).toHaveTextContent("1 more filter");
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
+  });
+});

@@ -153,7 +153,9 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 	}
 	// NFC so a query typed with combining accents matches the same letters stored precomposed.
 	search := norm.NFC.String(trimEditorCat(values.Get("search")))
-	if len(search) > editorCatMaxSearchLen {
+	// Count characters, as the editor's search box does: 256 accented, CJK or emoji characters
+	// are far more than 256 bytes.
+	if utf8.RuneCountInString(search) > editorCatMaxSearchLen {
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
 	queueFilter := trimEditorCat(values.Get("queueFilter"))

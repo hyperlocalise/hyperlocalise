@@ -24,8 +24,16 @@ import { cn } from "@/lib/primitives/cn";
 
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import { resolveContentEditorQueueEmptyCopy } from "@/components/content-editor/queue/content-editor-queue-empty-copy";
+import {
+  ContentEditorQueueEmptyState,
+  isContentEditorQueueFiltered,
+} from "@/components/content-editor/queue/content-editor-queue-empty-state";
 import { ContentEditorQueueSkeletonList } from "@/components/content-editor/queue/content-editor-queue-skeleton-list";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import {
+  isQueueTagSearchEnabled,
+  type ContentEditorQueueFilter,
+} from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ContentEditorQueuePagination } from "@/components/content-editor/queue/content-editor-queue-panel";
 import {
   contentEditorQueuePanelMessages,
@@ -244,6 +252,9 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   formatCheckLoadingSegmentIds,
   search = "",
   queueFilter = "all",
+  queueFilterQualifier,
+  queueAdvanced,
+  onResetFilters,
   isFetchingPage = false,
   isTranslationViewLoading = false,
   pagination = null,
@@ -301,6 +312,10 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   formatCheckLoadingSegmentIds?: ReadonlySet<string>;
   search?: string;
   queueFilter?: ContentEditorQueueFilter;
+  queueFilterQualifier?: string;
+  queueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /** Turns off the filter, search and tags, from the empty state. */
+  onResetFilters?: () => void;
   isFetchingPage?: boolean;
   isTranslationViewLoading?: boolean;
   pagination?: ContentEditorQueuePagination | null;
@@ -342,9 +357,16 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   );
 
   const loadedCount = segments.length;
-  const hasActiveFilter = queueFilter !== "all";
-  const hasSearch = search.trim().length > 0;
   const fileContext = store.fileContext;
+  const activeFilters = {
+    queueFilter,
+    search,
+    queueFilterQualifier,
+    queueAdvanced,
+    tagsShown: isQueueTagSearchEnabled(fileContext.providerKind),
+  };
+  const hasSearch = search.trim().length > 0;
+  const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
   const emptyCopy = resolveContentEditorQueueEmptyCopy({
     hasSearch,
     hasActiveFilter,
@@ -390,10 +412,13 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         {isTranslationViewLoading && segments.length === 0 ? (
           <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
         ) : segments.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
-            {showExtractingSpinner ? <Spinner /> : null}
-            <FormattedMessage {...emptyCopy.message} values={emptyCopy.values} />
-          </div>
+          <ContentEditorQueueEmptyState
+            className="py-8"
+            copy={emptyCopy}
+            showSpinner={showExtractingSpinner}
+            filters={activeFilters}
+            onReset={onResetFilters}
+          />
         ) : (
           <ContentEditorPanelErrorBoundary
             scope="editor"

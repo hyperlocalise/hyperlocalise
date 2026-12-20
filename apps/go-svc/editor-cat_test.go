@@ -486,6 +486,16 @@ func TestParseEditorCatQueueQuery(t *testing.T) {
 		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "search": {strings.Repeat("x", editorCatMaxSearchLen+1)},
 	})
 	require.Error(t, err)
+	// The limit counts characters, not bytes: 256 emoji are 1024 bytes and still accepted.
+	longEmoji, err := parseEditorCatQueueQuery(map[string][]string{
+		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "search": {strings.Repeat("🛒", editorCatMaxSearchLen)},
+	})
+	require.NoError(t, err)
+	require.Equal(t, strings.Repeat("🛒", editorCatMaxSearchLen), longEmoji.search)
+	_, err = parseEditorCatQueueQuery(map[string][]string{
+		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "search": {strings.Repeat("é", editorCatMaxSearchLen+1)},
+	})
+	require.Error(t, err)
 	tooLongBranch, err := parseEditorCatQueueQuery(map[string][]string{
 		"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "branch": {strings.Repeat("x", 129)},
 	})

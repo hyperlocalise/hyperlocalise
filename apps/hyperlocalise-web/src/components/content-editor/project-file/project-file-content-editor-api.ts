@@ -26,6 +26,7 @@ import {
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { advancedQueueTimeZoneParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { clampContentEditorSearch } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
@@ -183,6 +184,8 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
   goSvcClient?: GoSvcClient;
   projectSource?: ContentEditorProjectSource | null;
 }) {
+  // A search longer than the server accepts would fail the read; send the part it takes.
+  const search = clampContentEditorSearch(input.search);
   if (
     input.goSvcClient &&
     canUseGoSvcCat({
@@ -199,7 +202,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
           sourcePath: input.sourcePath,
           targetLocale: input.targetLocale,
           ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
-          ...(input.search ? { search: input.search } : {}),
+          ...(search ? { search } : {}),
           ...(input.queueFilter !== "all" ? { queueFilter: input.queueFilter } : {}),
           ...(input.queueSort !== "file_order" ? { queueSort: input.queueSort } : {}),
           ...(input.queueFilterQualifier
@@ -239,7 +242,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
         targetLocale: input.targetLocale,
         offset: input.offset,
         limit: input.limit,
-        ...(input.search ? { search: input.search } : {}),
+        ...(search ? { search } : {}),
         ...(input.queueFilter !== "all" ? { queueFilter: input.queueFilter } : {}),
         ...(input.queueSort !== "file_order" ? { queueSort: input.queueSort } : {}),
         ...(input.queueFilterQualifier ? { queueFilterQualifier: input.queueFilterQualifier } : {}),

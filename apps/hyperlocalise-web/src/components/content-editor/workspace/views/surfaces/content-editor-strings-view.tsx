@@ -14,6 +14,7 @@
  */
 import { observer } from "mobx-react-lite";
 
+import { isQueueTagSearchEnabled } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { ContentEditorQueuePanel } from "@/components/content-editor/queue/content-editor-queue-panel";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
@@ -53,6 +54,10 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         }}
         search={queueSearch}
         queueFilter={queueFilter}
+        queueFilterQualifier={inputs.queueFilterQualifier}
+        queueAdvanced={inputs.queueAdvanced}
+        tagsShown={isQueueTagSearchEnabled(store.fileContext.providerKind)}
+        onResetFilters={inputs.onResetQueueFilters}
         checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
         showSelection={queue.selectionMode}

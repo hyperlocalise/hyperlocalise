@@ -89,6 +89,25 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     id: "FN9IFyAQ4Q",
     description: "Error when the user tries to resolve an issue without write permission",
   },
+  linkedStringFilterCleared: {
+    defaultMessage:
+      "The linked string is not in the link's filtered list, so the filters were cleared.",
+    id: "sNXrISLCF6",
+    description:
+      "Notice after opening a link to a string that the link's filter or search no longer shows, so the editor cleared them to show it",
+  },
+  linkedStringHidden: {
+    defaultMessage:
+      "The linked string is no longer in the file's latest version, so the list now shows hidden strings.",
+    id: "lDHaAUOYIV",
+    description:
+      "Notice after opening a link to a string a newer version of the file left out: such strings are hidden, so the editor switched the list to hidden strings to show it",
+  },
+  linkedStringNotFound: {
+    defaultMessage: "The linked string is no longer in this file. It may have been deleted.",
+    id: "6Y08NDTjct",
+    description: "Error after opening a link to a string that is not in the file any more",
+  },
   segmentNotFound: {
     defaultMessage: "Segment not found.",
     id: "5wR0b8PqT0",

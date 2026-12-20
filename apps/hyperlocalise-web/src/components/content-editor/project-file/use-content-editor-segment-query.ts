@@ -33,6 +33,7 @@ import {
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
 import {
+  clampContentEditorSearch,
   parseCatWorkspaceQueueAdvancedParam,
   parseCatWorkspaceQueueFilterParam,
   parseCatWorkspaceQueueFilterQualifierParam,
@@ -259,7 +260,8 @@ export function useContentEditorSegmentQuery(input: {
       const query = {
         sourcePath: input.sourcePath,
         targetLocale: input.targetLocale,
-        search: debouncedSearch,
+        // A search longer than the server accepts would fail the read; send the part it takes.
+        search: clampContentEditorSearch(debouncedSearch),
         queueFilter: serverQueueFilter,
         queueSort,
         ...(queueFilterQualifier ? { queueFilterQualifier } : {}),

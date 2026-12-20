@@ -35,6 +35,7 @@ import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/co
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { CONTENT_EDITOR_SEARCH_MAX_LENGTH } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import {
   countAdvancedQueueFilterFields,
   includedTagsOnly,
@@ -46,6 +47,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import {
   contentEditorQueueFilterValues,
   contentEditorQueueSortValues,
+  isQueueTagSearchEnabled,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "./content-editor-queue-filter";
@@ -67,11 +69,6 @@ export type ContentEditorQueueFilterSelection = {
   qualifier?: string;
   sort?: ContentEditorQueueSort;
 };
-
-/** Native projects' labels are their strings' tags, which `tag:` in the search box filters by. */
-function isQueueTagSearchEnabled(providerKind: string | null | undefined) {
-  return providerKind == null || providerKind === "native";
-}
 
 /**
  * Applies a quick filter picked from the filter menu or the view strip. Searched tags stay, as
@@ -337,6 +334,7 @@ export function ContentEditorQueueToolbar({
                     onChange={(event) => tagSearch.onInputChange(event.target.value)}
                     onKeyDown={tagSearch.onInputKeyDown}
                     {...tagSearch.inputProps}
+                    maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
                     inputMode="search"
                     enterKeyHint="search"
                     autoCapitalize="none"
@@ -357,7 +355,7 @@ export function ContentEditorQueueToolbar({
                   <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={search}
-                    maxLength={256}
+                    maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
                     inputMode="search"
                     enterKeyHint="search"
                     autoCapitalize="none"
