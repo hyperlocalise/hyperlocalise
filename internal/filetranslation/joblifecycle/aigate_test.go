@@ -105,3 +105,31 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 		})
 	}
 }
+
+// A follow-up job runs on the queued pipeline, which always uses Hyperlocalise's AI Gateway, so its
+// credit is checked even when the workspace has since moved translation to its own key.
+func TestCreateFileTranslationJobChecksCreditWithOwnKeyPreference(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool)
+	_, err := pool.Exec(ctx, `insert into organization_llm_provider_credentials (organization_id, provider, default_model,
+            masked_api_key_suffix, encryption_algorithm, ciphertext, iv, auth_tag, last_validated_at)
+        values ($1, 'openai', 'gpt-5', '1234', 'aes-256-gcm', 'c', 'i', 't', now())`, f.orgID)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `insert into organization_model_preferences (organization_id, preferences)
+        values ($1, '{"translation":{"source":"byok","provider":"openai","id":"gpt-5"}}'::jsonb)`, f.orgID)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `delete from organization_llm_provider_credentials where organization_id = $1`, f.orgID)
+		_, _ = pool.Exec(context.Background(), `delete from organization_model_preferences where organization_id = $1`, f.orgID)
+	})
+
+	store := &Store{Pool: pool, Autumn: creditAutumn(t)}
+	_, err = store.CreateFileTranslationJob(ctx, CreateFileJobInput{
+		OrganizationID: f.orgID, ProjectID: f.projectID, CreatedByUserID: f.userID, SourceFileID: f.fileID,
+		SourceLocale: "en-US", TargetLocales: []string{"fr-FR"}, FileFormat: "json",
+	})
+	var refused *CreateJobError
+	require.True(t, errors.As(err, &refused), "got %v", err)
+	require.Equal(t, CodeAICreditExhausted, refused.Code)
+}
