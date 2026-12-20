@@ -23,6 +23,7 @@ import {
   NativeTargetProvider,
   useNativeTargetBatcher,
 } from "./content-editor-native-target-context";
+import { parseProjectFileCatSegmentTargetQueryKey } from "./use-content-editor-segment-target";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -312,6 +313,19 @@ export function ProjectFileContentEditorWorkspace({
     projectId,
     enabled: Boolean(catGoSvcClient),
   });
+  // A save writes a row's target query, and imports and bulk actions invalidate them. Either way
+  // the server now holds something newer than the queue page that primed the batcher.
+  useEffect(() => {
+    if (!nativeTargetBatcher) return;
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== "updated") return;
+      if (!parseProjectFileCatSegmentTargetQueryKey(event.query.queryKey)) return;
+      const { action } = event;
+      if (action.type === "invalidate" || (action.type === "success" && action.manual)) {
+        nativeTargetBatcher.forgetPrimed();
+      }
+    });
+  }, [nativeTargetBatcher, queryClient]);
   const qaPolicyQuery = useQuery({
     queryKey: ["project-qa-reports", organizationSlug, projectId],
     queryFn: () =>

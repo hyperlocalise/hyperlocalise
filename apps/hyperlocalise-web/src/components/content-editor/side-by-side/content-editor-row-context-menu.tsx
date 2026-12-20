@@ -84,6 +84,8 @@ export function useContentEditorRowMenuSelection() {
 /** Edits of the one string the menu was opened on. */
 export type ContentEditorRowMenuStringActions = {
   findSegment: (segmentId: string) => ContentEditorSegment | undefined;
+  /** Every form of a plural row that keeps one string per form; undefined for other rows. */
+  pluralFormsOf?: (segmentId: string) => readonly ContentEditorSegment[] | undefined;
   focus: (segmentId: string) => void;
   approve?: (segmentId: string) => void;
   targetChange?: (segmentId: string, value: string) => void;
@@ -225,11 +227,13 @@ const RowMenuItems = observer(function RowMenuItems({
       ? [segment]
       : []
     : [...checked].flatMap((id) => row.findSegment(id) ?? []);
+  // Approve covers every form of a plural row, as the row's own Approve button does.
+  const approvable = (single && row.pluralFormsOf?.(segmentId)) || selected;
   const anyHidden = selected.some((item) => item.isHidden);
   const anyVisible = selected.some((item) => !item.isHidden);
   const anyLocked = selected.some((item) => item.isLocked);
   const anyUnlocked = selected.some((item) => !item.isLocked);
-  const anyToApprove = selected.some((item) => item.status !== "reviewed" && !item.isLocked);
+  const anyToApprove = approvable.some((item) => item.status !== "reviewed" && !item.isLocked);
   const label = (descriptor: (typeof messages)[keyof typeof messages]) =>
     intl.formatMessage(descriptor, { count });
 

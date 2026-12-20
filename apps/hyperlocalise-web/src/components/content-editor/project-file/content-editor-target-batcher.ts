@@ -132,10 +132,15 @@ export function createTargetBatcher(
         });
     }
   };
+  /**
+   * `firstRead` says the row has no cached translation yet. Only then may a primed value answer:
+   * a refetch follows a save or an invalidation, and the primed value may be older than either.
+   */
   const load = (
     cell: Cell,
     signal?: AbortSignal,
     priority = false,
+    firstRead = false,
   ): Promise<ProjectFileContentEditorTranslation | null> =>
     new Promise((resolve, reject) => {
       if (signal?.aborted) {
@@ -147,7 +152,7 @@ export function createTargetBatcher(
       if (ready) {
         // One read only: a later refetch of this row goes to the server.
         primed.delete(key);
-        if (ready.expiresAt > Date.now()) {
+        if (firstRead && ready.expiresAt > Date.now()) {
           resolve(ready.target);
           return;
         }
@@ -190,7 +195,10 @@ export function createTargetBatcher(
     }
   };
 
-  return Object.assign(load, { prime });
+  /** Drops every primed value. Called when saved translations change what the server holds. */
+  const forgetPrimed = () => primed.clear();
+
+  return Object.assign(load, { prime, forgetPrimed });
 }
 
 export type ContentEditorTargetBatcher = ReturnType<typeof createTargetBatcher>;

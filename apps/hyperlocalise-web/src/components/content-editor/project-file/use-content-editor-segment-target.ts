@@ -257,9 +257,22 @@ function contentEditorSegmentTargetQueryOptions(input: {
     // and replace invalidate these keys, which refetches them.
     staleTime: Infinity,
     gcTime: CAT_TARGET_GC_TIME,
-    queryFn: ({ signal }: { signal: AbortSignal }) =>
+    queryFn: ({
+      signal,
+      client,
+      queryKey,
+    }: {
+      signal: AbortSignal;
+      client: QueryClient;
+      queryKey: QueryKey;
+    }) =>
       input.nativeLoader
-        ? input.nativeLoader(input, signal, input.priority)
+        ? input.nativeLoader(
+            input,
+            signal,
+            input.priority,
+            client.getQueryData(queryKey) === undefined,
+          )
         : scheduleTargetRequest(
             () =>
               fetchProjectFileContentEditorSegmentTarget({

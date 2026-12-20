@@ -143,6 +143,13 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 /** Media in a row you are not editing: one height while loading, empty or loaded. */
 const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
+/**
+ * Marks a button that only opens the row. Shift- and Cmd-clicks on it select the row instead,
+ * as they do anywhere else on the row that is not a control.
+ */
+export const CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE = "data-row-preview";
+const ROW_PREVIEW_PROPS = { [CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE]: "" };
+
 const CELL_FOOTER_CLASS_NAME =
   "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
 /**
@@ -961,7 +968,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               onRegenerate={onRegenerateImage}
             />
           ) : isVideoSegment ? (
-            <button type="button" className="w-full text-left" onClick={onFocus}>
+            <button
+              type="button"
+              className="w-full text-left"
+              onClick={onFocus}
+              {...ROW_PREVIEW_PROPS}
+            >
               <ContentEditorVideoPreview
                 src={
                   segment.contentKind === "video_file"
@@ -974,7 +986,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             </button>
           ) : isImageSegment ? (
-            <button type="button" className="w-full text-left" onClick={onFocus}>
+            <button
+              type="button"
+              className="w-full text-left"
+              onClick={onFocus}
+              {...ROW_PREVIEW_PROPS}
+            >
               <ContentEditorImagePreview
                 src={
                   segment.contentKind === "image_file"
@@ -1251,7 +1268,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 </ContentEditorGroupVariantsGate>
               )
             ) : (
-              <button type="button" className="w-full bg-transparent text-left" onClick={onFocus}>
+              <button
+                type="button"
+                className="w-full bg-transparent text-left"
+                onClick={onFocus}
+                {...ROW_PREVIEW_PROPS}
+              >
                 {isVideoSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
                     <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />

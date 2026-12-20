@@ -57,7 +57,10 @@ import {
   useContentEditorRowMenuSelection,
   type ContentEditorRowMenuStringActions,
 } from "./content-editor-row-context-menu";
-import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
+import {
+  CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE,
+  ContentEditorSideBySideRow,
+} from "./content-editor-side-by-side-row";
 import { partitionSideBySideVirtualItems } from "./content-editor-side-by-side-visible-range";
 import {
   groupSideBySidePluralForms,
@@ -66,8 +69,7 @@ import {
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
-const ROW_GESTURE_IGNORE_SELECTOR =
-  'input, textarea, select, button, a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"]';
+const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"]`;
 
 /** Cmd-click (Ctrl-click off Apple) ticks a row; Shift-click ticks a range. */
 function rowSelectGesture(
@@ -486,8 +488,17 @@ export function ContentEditorSideBySideVirtualList({
       }
       return undefined;
     },
+    pluralFormsOf: (segmentId) =>
+      latestRowMenuInputs.current.items.find((item) => item.segment.id === segmentId)?.pluralForms,
     focus: (segmentId) => rowActions.focus(segmentId),
-    approve: (segmentId) => rowActions.approve(segmentId),
+    // The same path as the row's own Approve button: every pending form, or the empty one first.
+    approve: (segmentId) => {
+      const forms = latestRowMenuInputs.current.items.find(
+        (item) => item.segment.id === segmentId,
+      )?.pluralForms;
+      if (forms) approvePluralForms(forms, rowActions);
+      else rowActions.approve(segmentId);
+    },
     targetChange: (segmentId, value) => {
       if (latestRowMenuInputs.current.canEdit) rowActions.targetChange(segmentId, value);
     },
@@ -642,17 +653,20 @@ export function ContentEditorSideBySideVirtualList({
               onMouseDown={
                 onRowSelectGesture
                   ? (event) => {
-                      // Shift-click would otherwise select the page's text up to this row.
-                      if (rowSelectGesture(event, isApple) === "range") event.preventDefault();
+                      // Shift-click would otherwise select the page's text up to this row, and
+                      // either gesture would focus a preview button, which opens the row.
+                      if (rowSelectGesture(event, isApple)) event.preventDefault();
                     }
                   : undefined
               }
-              onClick={
+              // Capture, so a handled gesture never reaches a preview button that opens the row.
+              onClickCapture={
                 onRowSelectGesture
                   ? (event) => {
                       const gesture = rowSelectGesture(event, isApple);
                       if (!gesture) return;
                       event.preventDefault();
+                      event.stopPropagation();
                       onRowSelectGesture(segment.id, gesture);
                     }
                   : undefined
