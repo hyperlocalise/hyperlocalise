@@ -196,7 +196,10 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     expect(loadNextPage).toHaveBeenCalledTimes(1);
 
     rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
-    expect(result.current.queueFilter).toBe("reviewed");
+    // Found: searched by its key within the same filter, which finds it.
+    expect(result.current).toMatchObject({ queueFilter: "reviewed", search: LINKED.key });
+    rerender({ segments: [LINKED], ready: true, hasMore: false });
+    expect(result.current.seek.settled).toBe(true);
     expect(toast.info).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
 
@@ -226,7 +229,13 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
     // Found: the search becomes its key, so the list shows it alone.
     expect(result.current.search).toBe(LINKED.key);
-    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key });
+    expect(result.current.seek.settled).toBe(false);
+    rerender({ segments: [LINKED], ready: true, hasMore: false });
+    expect(result.current.seek).toEqual({
+      settled: true,
+      foundKey: LINKED.key,
+      linkSearch: LINKED.key,
+    });
     expect(toast.info).toHaveBeenCalledWith(
       message(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
     );
@@ -242,6 +251,12 @@ describe("useContentEditorLinkedSegmentSeek", () => {
 
     rerender({ segments: [], ready: false, hasMore: false });
     rerender({ segments: [LINKED], ready: true, hasMore: false });
+    // Its key search, still among hidden strings, finds it.
+    rerender({ segments: [LINKED], ready: true, hasMore: false });
+    expect(result.current).toMatchObject({
+      search: LINKED.key,
+      queueAdvanced: { jobId: "job_1", visibility: "hidden" },
+    });
     expect(toast.info).toHaveBeenCalledWith(
       message(projectFileCatWorkspaceMessages.linkedStringHidden),
     );
@@ -265,7 +280,7 @@ describe("useContentEditorLinkedSegmentSeek", () => {
       message(projectFileCatWorkspaceMessages.linkedStringNotFound),
     );
     expect(result.current.queueAdvanced).toBeUndefined();
-    expect(result.current.seek).toEqual({ settled: true, foundKey: null });
+    expect(result.current.seek).toEqual({ settled: true, foundKey: null, linkSearch: "" });
     expect(toast.info).not.toHaveBeenCalled();
   });
 
@@ -276,7 +291,11 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     );
     expect(loadNextPage).not.toHaveBeenCalled();
     expect(result.current.search).toBe(LINKED.key);
-    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key });
+    expect(result.current.seek).toEqual({
+      settled: true,
+      foundKey: LINKED.key,
+      linkSearch: LINKED.key,
+    });
   });
 
   it("drops the search for a link that names an id, finds the string, then searches its key", () => {
@@ -286,13 +305,39 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     );
     // The search does not match ids: the whole list is read instead.
     expect(result.current.search).toBe("");
-    expect(result.current.seek).toEqual({ settled: false, foundKey: null });
+    expect(result.current.seek).toEqual({ settled: false, foundKey: null, linkSearch: "" });
 
     rerender({ segments: [], ready: false, hasMore: false });
     rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
     expect(result.current.search).toBe(LINKED.key);
-    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key });
+    rerender({ segments: [LINKED], ready: true, hasMore: false });
+    expect(result.current.seek).toEqual({
+      settled: true,
+      foundKey: LINKED.key,
+      linkSearch: LINKED.key,
+    });
     expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("opens a string its key search does not find in the whole list, as legacy HTML keys are", () => {
+    const { rerender, result } = renderSeek(
+      { segments: [], ready: true, hasMore: false },
+      { search: LINKED.key },
+    );
+    // The key search finds nothing: the whole list is read, and has it.
+    expect(result.current.search).toBe("");
+    rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    expect(result.current.search).toBe(LINKED.key);
+
+    // Its shown key is not the stored one, so its search is empty: back to the whole list.
+    rerender({ segments: [], ready: true, hasMore: false });
+    expect(result.current.search).toBe("");
+    expect(result.current.seek.settled).toBe(false);
+
+    rerender({ segments: [OTHER, LINKED], ready: true, hasMore: false });
+    expect(result.current.search).toBe("");
+    expect(result.current.seek).toEqual({ settled: true, foundKey: LINKED.key, linkSearch: "" });
     expect(toast.error).not.toHaveBeenCalled();
   });
 

@@ -489,7 +489,14 @@ export function ProjectFileContentEditorWorkspace({
   // While the search is the key of the string a link (or Open translation) opened, the list shows
   // that string alone, not the other strings whose key or text contains it. Clearing or changing
   // the search shows them again.
-  const linkedSearchKey = openedSegmentKey ?? linkSeek.foundKey ?? initialSegmentKey;
+  // A string found but not by its key search (a legacy HTML key) opens in the whole list.
+  const linkedSearchKey =
+    openedSegmentKey ??
+    (linkSeek.settled
+      ? linkSeek.foundKey && linkSeek.linkSearch === linkSeek.foundKey
+        ? linkSeek.foundKey
+        : null
+      : initialSegmentKey);
   const linkedSearchActive = Boolean(linkedSearchKey) && search.trim() === linkedSearchKey?.trim();
   const linkedOnlySegment = linkedSearchActive ? linkedSearchKey : null;
   // Once the person leaves the link's string, the link is no longer in the address, so a reload
@@ -497,7 +504,7 @@ export function ProjectFileContentEditorWorkspace({
   const leftSegmentLink =
     Boolean(initialSegmentKey) &&
     (Boolean(openedSegmentKey) ||
-      (linkSeek.settled && (!linkSeek.foundKey || search.trim() !== linkSeek.foundKey)));
+      (linkSeek.settled && (!linkSeek.foundKey || search.trim() !== linkSeek.linkSearch.trim())));
 
   useContentEditorWorkspaceQuerySync({
     queueFilter,

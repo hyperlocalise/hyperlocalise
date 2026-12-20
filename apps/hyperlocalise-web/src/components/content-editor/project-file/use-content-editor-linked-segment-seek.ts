@@ -39,7 +39,9 @@ export type LinkedSegmentSeekStep =
  * which the search does not match, or the link's filters hide it), the search is dropped once
  * and the whole list is read. Then the link's filters are cleared once (the string may no longer
  * pass them), then hidden strings are shown once (only the Hidden list has them). Only then is
- * the string reported missing.
+ * the string reported missing. A string found this way is then searched by its key; when that
+ * search does not find it (a legacy HTML string's shown key is not the one stored), the whole
+ * list shows with the string open.
  */
 export function nextLinkedSegmentSeekStep(input: {
   ready: boolean;
@@ -102,6 +104,10 @@ type SeekState = {
   identity: string;
   done: boolean;
   droppedLinkSearch: boolean;
+  /** The key a string found in the whole list is being searched by, to show it alone. */
+  confirmingKey: string | null;
+  /** Its key search did not find it: it opens in the whole list. */
+  keySearchFailed: boolean;
   clearedFilters: boolean;
   triedHidden: boolean;
   /** The filters the seek expects; another value means the person changed them, which ends it. */
@@ -114,9 +120,11 @@ export type LinkedSegmentSeekResult = {
   settled: boolean;
   /** The key of the string the link opened; null until found, and when it was not. */
   foundKey: string | null;
+  /** The search the link left: the found key, or empty when the string shows in the whole list. */
+  linkSearch: string;
 };
 
-const IDLE_RESULT: LinkedSegmentSeekResult = { settled: true, foundKey: null };
+const IDLE_RESULT: LinkedSegmentSeekResult = { settled: true, foundKey: null, linkSearch: "" };
 
 /**
  * Opens the string a link names wherever it is: reads later pages until it is loaded (the
@@ -152,6 +160,8 @@ export function useContentEditorLinkedSegmentSeek(input: {
       identity,
       done: !input.linkKey,
       droppedLinkSearch: false,
+      confirmingKey: null,
+      keySearchFailed: false,
       clearedFilters: false,
       triedHidden: false,
       signature: null,
@@ -182,9 +192,16 @@ export function useContentEditorLinkedSegmentSeek(input: {
     const state = stateRef.current;
     if (!state || state.done || !linkKey) return;
 
-    const settle = (foundKey: string | null) => {
+    const settle = (foundKey: string | null, linkSearch: string) => {
       state.done = true;
-      setResult({ identity, value: { settled: true, foundKey } });
+      setResult({ identity, value: { settled: true, foundKey, linkSearch } });
+    };
+    const toastFound = () => {
+      if (state.triedHidden) {
+        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden));
+      } else if (state.clearedFilters) {
+        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared));
+      }
     };
 
     const filters = { queueFilter, search, queueFilterQualifier, queueAdvanced };
@@ -193,12 +210,33 @@ export function useContentEditorLinkedSegmentSeek(input: {
       state.signature = signature;
     } else if (state.signature !== signature) {
       // The person picked another filter or typed a search while the link was being opened.
-      settle(null);
+      settle(null, "");
       return;
     }
 
     // A link names a string by key, or by id as the hydrator matches it.
     const row = segments?.find((item) => item.key === linkKey || item.externalStringId === linkKey);
+
+    if (state.confirmingKey !== null) {
+      // The string was found in the whole list; is it found by its key too?
+      if (!ready) return;
+      if (row) {
+        settle(state.confirmingKey, state.confirmingKey);
+        toastFound();
+        return;
+      }
+      if (hasMore) {
+        loadNextPage();
+        return;
+      }
+      // Its shown key is not one the search finds: read the whole list again and open it there.
+      state.confirmingKey = null;
+      state.keySearchFailed = true;
+      state.signature = filterSignature({ ...filters, search: "" });
+      setSearch("");
+      return;
+    }
+
     const step = nextLinkedSegmentSeekStep({
       ready,
       found: Boolean(row),
@@ -214,16 +252,15 @@ export function useContentEditorLinkedSegmentSeek(input: {
         return;
       case "found": {
         if (!row) return;
-        settle(row.key);
+        if (search.trim() === row.key || state.keySearchFailed) {
+          settle(row.key, search.trim());
+          toastFound();
+          return;
+        }
         // Found by id or in the whole list: search for its key, so the list shows it alone.
-        if (search.trim() !== row.key) {
-          setSearch(row.key);
-        }
-        if (state.triedHidden) {
-          toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden));
-        } else if (state.clearedFilters) {
-          toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared));
-        }
+        state.confirmingKey = row.key;
+        state.signature = filterSignature({ ...filters, search: row.key });
+        setSearch(row.key);
         return;
       }
       case "load_next":
@@ -268,7 +305,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         return;
       }
       case "not_found": {
-        settle(null);
+        settle(null, "");
         // Leave the full list, not the empty Hidden list the last try left.
         setQueueAdvanced(scopeOnly(queueAdvanced));
         toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound));
@@ -295,5 +332,5 @@ export function useContentEditorLinkedSegmentSeek(input: {
 
   if (!linkKey) return IDLE_RESULT;
   if (result.identity === identity) return result.value;
-  return { settled: false, foundKey: null };
+  return { settled: false, foundKey: null, linkSearch: "" };
 }
