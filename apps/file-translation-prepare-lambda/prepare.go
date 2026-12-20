@@ -219,7 +219,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 	}
 	organizationID := project.OrganizationID
 
-	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID); err != nil {
+	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, joblifecycle.ModelSourceFromMetadata(input.Metadata)); err != nil {
 		var gate *joblifecycle.AIFeaturesError
 		if errors.As(err, &gate) && gate.Code == joblifecycle.CodeAIFeaturesCheckFailed {
 			// The check itself failed: try again, and fail as the web app does on the last try.

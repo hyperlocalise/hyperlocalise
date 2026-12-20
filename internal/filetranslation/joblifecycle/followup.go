@@ -264,7 +264,7 @@ func (s *Store) CreateFileTranslationJob(ctx context.Context, input CreateFileJo
 	if err != nil {
 		return CreatedFileJob{}, fmt.Errorf("load project: %w", err)
 	}
-	if err := CheckAIFeatures(ctx, s.Pool, s.Autumn, input.OrganizationID); err != nil {
+	if err := CheckAIFeatures(ctx, s.Pool, s.Autumn, input.OrganizationID, ModelSourceFromMetadata(input.Metadata)); err != nil {
 		var refused *AIFeaturesError
 		if errors.As(err, &refused) {
 			return CreatedFileJob{}, &CreateJobError{Code: refused.Code, Message: refused.Message}
