@@ -528,7 +528,15 @@ function ProjectFilesTreeView({
   }, [model, progressLookup, fileSends, fileReceipts]);
 
   useEffect(() => {
-    if (!selectedSourcePath || !fileByPath.has(selectedSourcePath)) {
+    // No single file is open (All files): clear the rows, or a row clicked before the caller kept
+    // the current view stays selected, and clicking it again reports nothing.
+    if (!selectedSourcePath) {
+      for (const path of model.getSelectedPaths()) {
+        model.getItem(path)?.deselect();
+      }
+      return;
+    }
+    if (!fileByPath.has(selectedSourcePath)) {
       return;
     }
 
