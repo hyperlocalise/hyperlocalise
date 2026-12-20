@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
@@ -58,7 +58,9 @@ export const ContentEditorViewMenu = observer(function ContentEditorViewMenu({
   const isMac = useIsMac();
   const store = useOptionalCatWorkspace();
   const grouping = useContentEditorGrouping();
-  const localToolbar = useMemo(() => new ViewToolbarStore(), []);
+  // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
+  // what render reads from it, so this MobX store's changes would never show.
+  const [localToolbar] = useState(() => new ViewToolbarStore());
   const toolbar = store?.viewToolbar ?? localToolbar;
   // The docked workspace arranges its panels from here too: one display menu, no Layout menu.
   const docked = Boolean(store?.layout.hostMounted);

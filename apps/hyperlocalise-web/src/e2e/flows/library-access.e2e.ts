@@ -501,9 +501,10 @@ describe("glossary write permissions and protected downloads", () => {
         .getByTestId("page-glossary")
         .getByText(uiText(tableMessages.viewOnlyTitle), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
+      // The description shares a line with the bold title, so match it as part of that line.
       await reader.page
         .getByTestId("page-glossary")
-        .getByText(uiText(tableMessages.viewOnlyDescription), { exact: true })
+        .getByText(uiText(tableMessages.viewOnlyDescription))
         .waitFor({ state: "visible" });
     },
     TEST_TIMEOUT_MS,

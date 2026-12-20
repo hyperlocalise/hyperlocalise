@@ -253,6 +253,16 @@ function displayMenu(page: Page) {
 
 /** Opens the display menu: layouts, row size, display switches, panels and layout actions. */
 async function openViewMenu(page: Page) {
+  // Switching between two panel tabs several times offers to show them side by side. The offer
+  // sits over the menu's lower items, so decline it.
+  const notNow = toast(page, /./).getByRole("button", {
+    name: uiText(contentEditorLayoutOnboardingMessages.nudgeDecline),
+    exact: true,
+  });
+  if (await notNow.isVisible()) {
+    await notNow.click();
+    await notNow.waitFor({ state: "hidden", timeout: SETTLED.timeout });
+  }
   if ((await displayMenu(page).count()) === 0) {
     await viewMenuTrigger(page).click({ timeout: EDITOR_TIMEOUT_MS });
   }

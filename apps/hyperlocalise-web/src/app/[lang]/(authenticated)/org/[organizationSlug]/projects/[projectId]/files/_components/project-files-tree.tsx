@@ -532,6 +532,13 @@ function ProjectFilesTreeView({
       return;
     }
 
+    // `select()` adds to the selection. Clear the other rows first, or a row clicked before the
+    // caller kept the open file stays selected and is reported first again.
+    for (const path of model.getSelectedPaths()) {
+      if (path !== selectedSourcePath) {
+        model.getItem(path)?.deselect();
+      }
+    }
     model.getItem(selectedSourcePath)?.select();
     model.scrollToPath(selectedSourcePath, { offset: "nearest" });
   }, [fileByPath, model, selectedSourcePath, selectionRevision]);

@@ -24,7 +24,7 @@ import {
 } from "@phosphor-icons/react";
 import { makeAutoObservable, observableRef } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -279,9 +279,11 @@ export const ContentEditorQueueFilterMenu = observer(function ContentEditorQueue
 }) {
   const intl = useIntl();
   const workspace = useOptionalCatWorkspace();
-  const localToolbar = useMemo(() => new ViewToolbarStore(), []);
+  // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
+  // what render reads from it, so this MobX store's changes would never show.
+  const [localToolbar] = useState(() => new ViewToolbarStore());
   const toolbar = workspace?.viewToolbar ?? localToolbar;
-  const translatedBy = useMemo(() => new TranslatedByOptionsState(), []);
+  const [translatedBy] = useState(() => new TranslatedByOptionsState());
 
   const extension = useMemo<ViewToolbarExtension>(() => {
     const available = new Set(availableQueueFilters);
