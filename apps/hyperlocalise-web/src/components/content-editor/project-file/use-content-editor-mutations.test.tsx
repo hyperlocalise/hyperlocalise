@@ -261,6 +261,8 @@ describe("useContentEditorMutations", () => {
     );
     expect(onTranslationSaved).toHaveBeenCalledWith("segment-1", "Bonjour", true);
     expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+    // A cached Approved list nothing shows would miss the row: it is dropped, to read it again.
+    expect(queueSyncFake.sync.dropInactiveLists).toHaveBeenCalledTimes(1);
     expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
     expect(queueSyncFake.sync.refreshAfterUnknownChanges).not.toHaveBeenCalled();
     // A row outside a grouped list has no summary to settle.

@@ -540,6 +540,10 @@ export function useContentEditorMutations(input: {
       // records that the row changed, which a filtered list needs to page correctly.
       await syncSegmentTargetAfterSave(segmentTargetInput, translation);
       queueSync.noteRowsChanged([variables.externalStringId]);
+      // A cached list nothing shows can't take the row in or out: one the save makes it match,
+      // such as Approved after an approval, would miss it for 30 seconds. Drop them, as a grouped
+      // save's confirm does, so going back to one reads it again.
+      queueSync.dropInactiveLists();
     },
   });
 
