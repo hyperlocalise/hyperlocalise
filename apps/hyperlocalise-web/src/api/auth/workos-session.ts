@@ -252,6 +252,32 @@ async function resolveActiveTeamMembership(
   };
 }
 
+async function hasActiveLocalMembershipInWorkosOrganization(
+  workosUserId: string,
+  workosOrganizationId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: schema.organizationMemberships.id })
+    .from(schema.organizationMemberships)
+    .innerJoin(schema.users, eq(schema.organizationMemberships.userId, schema.users.id))
+    .innerJoin(
+      schema.organizations,
+      eq(schema.organizationMemberships.organizationId, schema.organizations.id),
+    )
+    .where(
+      and(
+        eq(schema.users.workosUserId, workosUserId),
+        eq(schema.organizations.workosOrganizationId, workosOrganizationId),
+        eq(schema.organizations.lifecycleStatus, "active"),
+        isNotNull(schema.organizationMemberships.workosMembershipId),
+        excludeReplacingWorkosMembershipSql(schema.organizationMemberships.workosMembershipId),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(row);
+}
+
 export async function resolveApiAuthContextFromSession(
   options: ResolveApiAuthContextOptions = {},
 ): Promise<ApiAuthContext | null> {
@@ -272,18 +298,29 @@ export async function resolveApiAuthContextFromSession(
     session.user.id,
   );
 
+  // A session organization with no local membership yet (an invitation just accepted in
+  // WorkOS) must reconcile now. Once it is synced, the reconcile TTL applies: forcing it on
+  // every request costs a WorkOS call and a dozen queries per page load.
+  const sessionOrganizationNeedsSync = session.organizationId
+    ? !(await hasActiveLocalMembershipInWorkosOrganization(session.user.id, session.organizationId))
+    : false;
+
   const reconcileResult = await reconcileWorkosMembershipsForUser(db, {
     workosUserId: session.user.id,
     email: session.user.email,
     firstName: session.user.firstName ?? undefined,
     lastName: session.user.lastName ?? undefined,
     avatarUrl: session.user.profilePictureUrl ?? undefined,
-    // Pending local invites may belong to a different org than the WorkOS session
-    // pointer. Always reconcile all active WorkOS memberships before denying access.
-    workosOrganizationId: hasPendingLocalMembership
-      ? undefined
-      : (session.organizationId ?? undefined),
-    force: promotedPlaceholder || Boolean(session.organizationId) || hasPendingLocalMembership,
+    // Check only the session organization when it is not synced yet: that is the one access
+    // waits on. Otherwise reconcile every membership. A scoped check never refreshes the
+    // reconcile TTL, so scoping it here would call WorkOS on every request once the TTL
+    // expired. Pending local invites may belong to another organization, so they reconcile
+    // everything too.
+    workosOrganizationId:
+      sessionOrganizationNeedsSync && !hasPendingLocalMembership
+        ? (session.organizationId ?? undefined)
+        : undefined,
+    force: promotedPlaceholder || sessionOrganizationNeedsSync || hasPendingLocalMembership,
   });
 
   await assertWorkosMembershipReconcileAllowsAccess(db, session.user.id, reconcileResult);

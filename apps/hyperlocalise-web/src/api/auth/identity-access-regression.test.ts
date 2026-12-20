@@ -144,6 +144,34 @@ describe("enterprise identity access regression", () => {
       expect(response.status).toBe(200);
     });
 
+    it("calls WorkOS once across consecutive requests once the TTL has expired", async () => {
+      const identity = createWorkosIdentity();
+      await syncWorkosIdentity(db, identity);
+      await db
+        .update(schema.users)
+        .set({ workosMembershipsReconciledAt: null })
+        .where(eq(schema.users.workosUserId, identity.user.workosUserId));
+      mockWorkosActiveMembership(identity);
+      mockWorkosSessionForIdentity(identity);
+
+      const { resolveApiAuthContextFromSession } = await import("./workos-session");
+      const first = await resolveApiAuthContextFromSession();
+      const second = await resolveApiAuthContextFromSession();
+
+      expect(first?.activeOrganization.slug).toBe(identity.organization.slug);
+      expect(second?.activeOrganization.slug).toBe(identity.organization.slug);
+      expect(listMembershipsMock).toHaveBeenCalledTimes(1);
+      expect(listMembershipsMock).toHaveBeenCalledWith(
+        expect.not.objectContaining({ organizationId: expect.anything() }),
+      );
+
+      const [user] = await db
+        .select({ reconciledAt: schema.users.workosMembershipsReconciledAt })
+        .from(schema.users)
+        .where(eq(schema.users.workosUserId, identity.user.workosUserId));
+      expect(user?.reconciledAt).toBeInstanceOf(Date);
+    });
+
     it("denies access for pending invites without WorkOS membership confirmation", async () => {
       const ownerIdentity = createWorkosIdentity();
       await syncWorkosIdentity(db, ownerIdentity);
