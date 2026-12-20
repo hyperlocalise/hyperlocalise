@@ -14,7 +14,8 @@ import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import {
   initialPreferences,
-  preferencesSchema,
+  readPreferences,
+  validChoiceOr,
   type ModelChoice,
   type ModelCapability,
   type ModelPreferences,
@@ -29,7 +30,7 @@ export async function storedPreferences(organizationId: string, client: Tx | typ
     .from(settings)
     .where(eq(settings.organizationId, organizationId))
     .limit(1);
-  return row ? preferencesSchema.parse(row.preferences) : null;
+  return row ? readPreferences(row.preferences) : null;
 }
 
 export async function modelSettings(organizationId: string, client: Tx | typeof db = db) {
@@ -48,7 +49,9 @@ export async function modelSettings(organizationId: string, client: Tx | typeof 
   const preferences =
     (await storedPreferences(organizationId, client)) ??
     initialPreferences(
-      latest ? { source: "byok", provider: latest.provider, id: latest.defaultModel } : undefined,
+      latest
+        ? validChoiceOr({ source: "byok", provider: latest.provider, id: latest.defaultModel })
+        : undefined,
     );
   return { connections, preferences };
 }

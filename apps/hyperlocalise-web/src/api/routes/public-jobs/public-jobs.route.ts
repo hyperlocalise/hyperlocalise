@@ -36,6 +36,7 @@ import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { targetLocaleLimitMessage } from "@/api/routes/project/job.schema";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import { withoutCallerTranslationModel } from "@/lib/translation/translation-model-choice";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import {
@@ -466,7 +467,8 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             }
           }
 
-          const baseInputPayload =
+          // Callers cannot pin a model through metadata: the workspace preference decides it.
+          const baseInputPayload = withoutCallerTranslationModel(
             payload.type === "string"
               ? payload.stringInput
               : payload.type === "file"
@@ -480,7 +482,8 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                     targetLocales: payload.keysInput.targetLocales.map((locale) =>
                       projectLocaleSpelling(project.targetLocales, locale),
                     ),
-                  });
+                  }),
+          );
           // A key job, or a file job with a step, is a task for people: no AI call, no usage, and
           // never started.
           const isKeyJob = payload.type === "keys";
@@ -515,7 +518,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
           const aiFeaturesDenied = isPersonTask
             ? null
-            : await rejectIfAiFeaturesUnavailable(c, organizationId);
+            : await rejectIfAiFeaturesUnavailable(c, organizationId, undefined, "translation");
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
           }

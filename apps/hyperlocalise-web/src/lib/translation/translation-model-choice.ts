@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { LlmProvider } from "@/lib/database/types";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { modelChoiceSchema, type ModelChoice } from "@/lib/providers/shared/model-preferences";
 
 // Earlier workflow jobs stored only provider and id, and always used a workspace key.
@@ -29,20 +30,76 @@ export function translationModelMetadata(model: TranslationModelChoice): Record<
   };
 }
 
-export function readTranslationModelChoice(
+/** Metadata keys a job's pinned model is stored under. Only Hyperlocalise sets them. */
+export const TRANSLATION_MODEL_METADATA_KEYS = ["modelSource", "modelProvider", "modelId"] as const;
+export const INVALID_TRANSLATION_MODEL = "invalid_translation_model";
+export const INVALID_TRANSLATION_MODEL_MESSAGE =
+  "The job's model is no longer available. Choose another model.";
+
+/**
+ * Removes the pinned-model keys from metadata a caller supplied. Jobs pin their model only from
+ * the workspace preferences or an explicit model choice, never from free-form metadata.
+ */
+export function withoutTranslationModelMetadata<T extends Record<string, string> | undefined>(
+  metadata: T,
+): T {
+  if (!metadata || !TRANSLATION_MODEL_METADATA_KEYS.some((key) => key in metadata)) return metadata;
+  const rest: Record<string, string> = { ...metadata };
+  for (const key of TRANSLATION_MODEL_METADATA_KEYS) delete rest[key];
+  return rest as T;
+}
+
+/** A job input with the pinned-model keys removed from its caller-supplied metadata. */
+export function withoutCallerTranslationModel<T extends { metadata?: Record<string, string> }>(
+  input: T,
+): T {
+  const metadata = withoutTranslationModelMetadata(input.metadata);
+  return metadata === input.metadata ? input : { ...input, metadata };
+}
+
+/**
+ * The job's pinned model, null when it has none, or an error when it pins a source with a model
+ * that no longer validates (removed from the catalogue or the managed list).
+ */
+export function parseTranslationModelChoice(
   metadata: Record<string, unknown> | null | undefined,
-): TranslationModelChoice | null {
-  if (!metadata) return null;
+): Result<TranslationModelChoice | null, { code: typeof INVALID_TRANSLATION_MODEL }> {
+  if (!metadata) return ok(null);
   const parsed = modelChoiceSchema.safeParse({
     provider: metadata.modelProvider,
     id: metadata.modelId,
     source: metadata.modelSource ?? "byok",
   });
   if (!parsed.success) {
-    if (metadata.modelSource !== undefined) throw new Error("invalid_translation_model");
-    return null;
+    if (metadata.modelSource !== undefined) return err({ code: INVALID_TRANSLATION_MODEL });
+    return ok(null);
   }
-  return metadata.modelSource
-    ? parsed.data
-    : { provider: parsed.data.provider, id: parsed.data.id };
+  return ok(
+    metadata.modelSource ? parsed.data : { provider: parsed.data.provider, id: parsed.data.id },
+  );
+}
+
+export class InvalidTranslationModelError extends Error {
+  readonly code = INVALID_TRANSLATION_MODEL;
+
+  constructor() {
+    super(INVALID_TRANSLATION_MODEL);
+    this.name = "InvalidTranslationModelError";
+  }
+}
+
+/** Like `parseTranslationModelChoice`, but throws `InvalidTranslationModelError`. */
+export function readTranslationModelChoice(
+  metadata: Record<string, unknown> | null | undefined,
+): TranslationModelChoice | null {
+  const parsed = parseTranslationModelChoice(metadata);
+  if (!parsed.ok) throw new InvalidTranslationModelError();
+  return parsed.value;
+}
+
+/** Who pays for a pinned model: earlier pins without a source always used a workspace key. */
+export function translationModelSource(
+  model: TranslationModelChoice | null,
+): ModelChoice["source"] | undefined {
+  return model ? (model.source ?? "byok") : undefined;
 }

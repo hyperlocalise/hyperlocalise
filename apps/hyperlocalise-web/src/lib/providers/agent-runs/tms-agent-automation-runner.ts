@@ -55,7 +55,10 @@ export async function runTmsAgentAutomationForSyncedJob(
 
   const translationQueue = input.queues?.providerAgentTranslationQueue;
   if (settings.autoDraftTranslations.enabled && translationQueue && automationLocales.length > 0) {
-    const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+    const aiFeatures = await ensureAiFeaturesAllowed({
+      organizationId: input.organizationId,
+      capability: "translation",
+    });
     if (!aiFeatures.ok) {
       return { triggered };
     }

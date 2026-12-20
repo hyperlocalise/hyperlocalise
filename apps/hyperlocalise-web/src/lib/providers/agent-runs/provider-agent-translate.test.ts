@@ -614,6 +614,7 @@ describe("executeProviderAgentTranslation", () => {
     });
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: project.organizationId,
+      capability: "translation",
     });
     expect(translateStringJob).not.toHaveBeenCalled();
 

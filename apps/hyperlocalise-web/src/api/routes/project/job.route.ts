@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import { modelSettings } from "@/lib/providers/model-preferences";
-import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
+import {
+  translationModelMetadata,
+  withoutCallerTranslationModel,
+} from "@/lib/translation/translation-model-choice";
 import {
   differentReviewerColumns,
   earlierOwnerUserIds,
@@ -316,7 +319,8 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return projectNotFoundResponse(c);
       }
 
-      const inputPayload =
+      // A model is pinned only from `payload.model` or the workspace preference, below.
+      const inputPayload = withoutCallerTranslationModel(
         payload.type === "string"
           ? payload.stringInput
           : payload.type === "file"
@@ -326,7 +330,8 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
                   payload.kind === "translation" && payload.assignToAgent !== true
                     ? "translate"
                     : undefined,
-              });
+              }),
+      );
       const title = payload.title?.trim();
       const description = payload.description?.trim();
       // A key job is a task for people unless AI translation is asked for.

@@ -20,7 +20,7 @@ import {
   enqueueJobFailedActivity,
   taskAssignmentSummary,
 } from "@/lib/activity-log/job-automation-events";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { ensureTranslationAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import {
   formatUsageControlError,
   reserveUsageEvent,
@@ -156,7 +156,10 @@ export async function createKeyJob(
   if (isErr(localeValidation)) return err(localeValidation.error);
 
   if (!isPersonTask) {
-    const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+    const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+      organizationId: input.organizationId,
+      metadata: input.keysInput.metadata,
+    });
     if (!aiFeatures.ok) return err(aiFeatures.error);
   }
 

@@ -53,6 +53,7 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   return {
     ...actual,
     ensureAiFeaturesAllowed: ensureAiFeaturesAllowedMock,
+    ensureTranslationAiFeaturesAllowed: ensureAiFeaturesAllowedMock,
   };
 });
 
@@ -590,7 +591,10 @@ describe("enqueueFileTranslationJob", () => {
       code: AI_FEATURES_REQUIRED_CODE,
       message: AI_FEATURES_REQUIRED_MESSAGE,
     });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1" });
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      metadata: undefined,
+    });
     expect(getStoredFileForJobScopeMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
   });
@@ -603,7 +607,19 @@ describe("enqueueExistingFileTranslationJob", () => {
     jobQueueEnqueueMock.mockResolvedValue(undefined);
   });
 
-  it("rejects enqueue when AI features are not allowed", async () => {
+  it("rejects enqueue when AI features are not allowed for the job's pinned model", async () => {
+    const metadata = { modelSource: "byok", modelProvider: "openai", modelId: "gpt-6-luna" };
+    selectLimitMock.mockResolvedValue([
+      {
+        id: "job_queued",
+        projectId: "project_1",
+        kind: "translation",
+        status: "queued",
+        type: "file",
+        externalProviderKind: null,
+        inputPayload: { metadata },
+      },
+    ]);
     ensureAiFeaturesAllowedMock.mockResolvedValue(
       err({
         code: AI_FEATURES_REQUIRED_CODE,
@@ -622,8 +638,8 @@ describe("enqueueExistingFileTranslationJob", () => {
       code: AI_FEATURES_REQUIRED_CODE,
       message: AI_FEATURES_REQUIRED_MESSAGE,
     });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1" });
-    expect(selectLimitMock).not.toHaveBeenCalled();
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1", metadata });
+    expect(updateSetMock).not.toHaveBeenCalled();
     expect(jobQueueEnqueueMock).not.toHaveBeenCalled();
   });
 

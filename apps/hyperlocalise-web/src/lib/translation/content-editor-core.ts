@@ -615,7 +615,11 @@ export async function generateContentEditorAiRecommendation(
     deferBilling?: (task: () => Promise<unknown>) => void;
   },
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  // The suggestion uses the workspace's translation model, so its source decides the credit check.
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    capability: "translation",
+  });
   if (!aiFeatures.ok) {
     return err(aiFeatures.error);
   }

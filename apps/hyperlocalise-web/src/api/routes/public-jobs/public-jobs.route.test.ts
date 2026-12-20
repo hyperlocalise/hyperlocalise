@@ -135,6 +135,8 @@ describe("publicJobRoutes", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: project.organizationId,
+      modelSource: undefined,
+      capability: "translation",
     });
   });
   it("rejects job creation with 402 when the AI credit is used up", async () => {
@@ -525,6 +527,38 @@ describe("publicJobRoutes job fields and idempotency", () => {
     expect(job?.inputPayload).toMatchObject({
       metadata: { title: "Spring campaign", description: "Landing page" },
     });
+  });
+
+  it("drops a model a client tries to pin through metadata", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+
+    const response = await client.api.v1.jobs.$post(
+      {
+        json: {
+          type: "string",
+          projectId: project.id,
+          stringInput: {
+            sourceText: "Hello world",
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            metadata: {
+              tone: "formal",
+              modelSource: "managed",
+              modelProvider: "openai",
+              modelId: "not-a-model",
+            },
+          },
+        },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const job = await jobRow(body.job.id);
+    expect(job?.inputPayload).toMatchObject({ metadata: { tone: "formal" } });
+    expect(job?.inputPayload).not.toHaveProperty("metadata.modelSource");
+    expect(job?.inputPayload).not.toHaveProperty("metadata.modelId");
   });
 
   it("stores title, due date and owner on a file job", async () => {

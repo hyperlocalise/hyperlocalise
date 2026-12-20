@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
-import { llmProviderSchema, isSupportedModelForProvider } from "./catalog";
+import { defaultModelByProvider, llmProviderSchema, isSupportedModelForProvider } from "./catalog";
 import { toVercelAiGatewayModelId } from "./vercel-ai-gateway-model-id";
 
 export const capabilities = ["translation", "ask", "coding", "proofreading"] as const;
@@ -38,11 +38,49 @@ export const modelChoiceSchema = z
   );
 export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 export const defaultChoice: ModelChoice = { ...managedModels[0], source: "managed" };
-export const preferencesSchema = z.record(z.enum(capabilities), modelChoiceSchema);
 export type ModelPreferences = Record<ModelCapability, ModelChoice>;
 export function initialPreferences(model: ModelChoice = defaultChoice): ModelPreferences {
   return { translation: model, ask: model, coding: model, proofreading: defaultChoice };
 }
+/**
+ * A workspace's own-key choice of that provider's default model, or the managed default when the
+ * provider is not in the catalogue.
+ */
+function providerDefaultChoice(provider: unknown): ModelChoice {
+  const parsedProvider = llmProviderSchema.safeParse(provider);
+  if (!parsedProvider.success) return defaultChoice;
+  const choice = modelChoiceSchema.safeParse({
+    source: "byok",
+    provider: parsedProvider.data,
+    id: defaultModelByProvider[parsedProvider.data],
+  });
+  return choice.success ? choice.data : defaultChoice;
+}
+
+/**
+ * A stored choice that still validates, or a fallback for one whose model left the catalogue or
+ * the managed list. Own-key choices keep their key, so who pays does not change.
+ */
+export function validChoiceOr(stored: unknown, fallback: ModelChoice = defaultChoice): ModelChoice {
+  const parsed = modelChoiceSchema.safeParse(stored);
+  if (parsed.success) return parsed.data;
+  if (stored && typeof stored === "object" && (stored as { source?: unknown }).source === "byok") {
+    return providerDefaultChoice((stored as { provider?: unknown }).provider);
+  }
+  return fallback;
+}
+
+/** Stored preferences, each capability checked on its own so one stale model breaks nothing else. */
+export function readPreferences(stored: unknown): ModelPreferences {
+  const record =
+    stored && typeof stored === "object" && !Array.isArray(stored)
+      ? (stored as Record<string, unknown>)
+      : {};
+  return Object.fromEntries(
+    capabilities.map((capability) => [capability, validChoiceOr(record[capability])]),
+  ) as ModelPreferences;
+}
+
 export function choiceKey(m: ModelChoice) {
   return [m.source, m.provider, m.id].join(":");
 }
