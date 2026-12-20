@@ -32,10 +32,36 @@ func (e *AIFeaturesError) ErrorCode() string { return e.Code }
 
 func (e *AIFeaturesError) Unwrap() error { return e.Cause }
 
-// CheckAIFeatures ports ensureAiFeaturesAllowed: Autumn ai_features must be on the plan, and the
-// workspace must have AI credit left unless it has its own model key. It fails closed: no Autumn
-// key refuses. It returns nil or an *AIFeaturesError.
-func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organizationID string) error {
+// Model sources a translation job can pin in its metadata, as model-preferences.ts names them.
+const (
+	ModelSourceBYOK    = "byok"
+	ModelSourceManaged = "managed"
+)
+
+// ModelSourceFromMetadata ports readTranslationModelChoice: the model source a job pinned in its
+// input metadata, or "" when it pinned no model and runs on the workspace preference. Jobs made
+// before modelSource existed stored only modelProvider and modelId, and always used a workspace
+// key. Any other modelSource value is treated as managed, so the credit check is not skipped.
+func ModelSourceFromMetadata(metadata map[string]string) string {
+	if source, ok := metadata["modelSource"]; ok {
+		if source == ModelSourceBYOK {
+			return ModelSourceBYOK
+		}
+		return ModelSourceManaged
+	}
+	if metadata["modelProvider"] != "" && metadata["modelId"] != "" {
+		return ModelSourceBYOK
+	}
+	return ""
+}
+
+// CheckAIFeatures ports ensureAiFeaturesAllowed for translation: Autumn ai_features must be on the
+// plan, and the workspace must have AI credit left unless the translation runs on its own model
+// key. modelSource is the job's pinned source (see ModelSourceFromMetadata); when it is empty the
+// workspace's translation preference decides, and a workspace with no saved preferences uses its
+// own key when it has one, as organizationHasOwnModelKey does. It fails closed: no Autumn key
+// refuses. It returns nil or an *AIFeaturesError.
+func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organizationID, modelSource string) error {
 	notIncluded := &AIFeaturesError{Code: CodeAIFeaturesRequired, Message: MessageAIFeaturesRequired}
 	if !client.HasSecretKey() {
 		return notIncluded
@@ -47,9 +73,8 @@ func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organiza
 	if !features.Allowed {
 		return notIncluded
 	}
-	var ownModelKey bool
-	if err := db.QueryRow(ctx, `select exists (
-        select 1 from organization_llm_provider_credentials where organization_id = $1)`, organizationID).Scan(&ownModelKey); err != nil {
+	ownModelKey, err := usesOwnModelKey(ctx, db, organizationID, modelSource)
+	if err != nil {
 		return &AIFeaturesError{Code: CodeAIFeaturesCheckFailed, Message: "Unable to verify AI credit.", Cause: err}
 	}
 	if ownModelKey {
@@ -64,4 +89,20 @@ func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organiza
 		return &AIFeaturesError{Code: CodeAICreditExhausted, Message: MessageAICreditExhausted}
 	}
 	return nil
+}
+
+// usesOwnModelKey reports whether a translation runs on the workspace's own model key, so the
+// workspace pays its provider. A connected key alone is not enough: a workspace can keep
+// translation on the managed model after connecting one.
+func usesOwnModelKey(ctx context.Context, db DB, organizationID, modelSource string) (bool, error) {
+	if modelSource != "" {
+		return modelSource == ModelSourceBYOK, nil
+	}
+	var ownModelKey bool
+	err := db.QueryRow(ctx, `select coalesce(
+        (select coalesce(preferences -> 'translation' ->> 'source' = 'byok', false)
+            from organization_model_preferences where organization_id = $1),
+        exists (select 1 from organization_llm_provider_credentials where organization_id = $1))`,
+		organizationID).Scan(&ownModelKey)
+	return ownModelKey, err
 }

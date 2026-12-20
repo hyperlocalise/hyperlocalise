@@ -34,6 +34,7 @@ go_library(
 go_integration_test(
     name = "joblifecycle_test",
     srcs = [
+        "aigate_test.go",
         "lifecycle_integration_test.go",
         "lifecycle_test.go",
     ],

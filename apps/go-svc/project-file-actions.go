@@ -108,7 +108,7 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
 		return nil, 0, err
 	}
 	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch}

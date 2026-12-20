@@ -132,7 +132,7 @@ func (api *projectAPI) orgJobCreateAgentRunHandler(r *http.Request, actor projec
 			"This provider action is not available for the connected TMS")
 	}
 	if body.Action == "translate_with_agent" {
-		if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
+		if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
 			return nil, 0, err
 		}
 	}

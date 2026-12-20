@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"github.com/jackc/pgx/v5"
@@ -84,6 +85,9 @@ type actionJob struct {
 	OpenFileTask  bool
 	DetailsType   *string
 	TargetLocales []string
+	// ModelSource is the model source the job pinned in its input metadata, or "" for the
+	// workspace preference (joblifecycle.ModelSourceFromMetadata).
+	ModelSource string
 }
 
 func (j actionJob) ownedBy(userID string) bool {
@@ -143,17 +147,21 @@ func jobPayloadLocales(raw []byte) []string {
 func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, error) {
 	var job actionJob
 	var locales []byte
+	var modelSource, modelProvider, modelID *string
 	err := tx.QueryRow(ctx, `
         select j.id, j.project_id, j.kind::text, j.status::text, j.owner_user_id::text, j.assignee_type::text,
             j.created_by_user_id::text,
             exists (select 1 from external_job_details x where x.job_id = j.id),
             `+taskStepSQL+`, coalesce(`+fileTaskSQL(false)+`, false),
             (select d.type::text from translation_job_details d where d.job_id = j.id),
-            coalesce(j.input_payload->'targetLocales', '[]'::jsonb)
+            coalesce(j.input_payload->'targetLocales', '[]'::jsonb),
+            j.input_payload->'metadata'->>'modelSource', j.input_payload->'metadata'->>'modelProvider',
+            j.input_payload->'metadata'->>'modelId'
         from jobs j
         where `+scope.where+`
         for update of j`, scope.args...).Scan(&job.ID, &job.ProjectID, &job.Kind, &job.Status, &job.OwnerUserID,
-		&job.AssigneeType, &job.CreatedBy, &job.External, &job.TaskStep, &job.OpenFileTask, &job.DetailsType, &locales)
+		&job.AssigneeType, &job.CreatedBy, &job.External, &job.TaskStep, &job.OpenFileTask, &job.DetailsType, &locales,
+		&modelSource, &modelProvider, &modelID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return actionJob{}, projectJobNotFound()
 	}
@@ -161,7 +169,21 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
 		return actionJob{}, fmt.Errorf("lock job: %w", err)
 	}
 	job.TargetLocales = jobPayloadLocales(locales)
+	job.ModelSource = joblifecycle.ModelSourceFromMetadata(modelMetadata(map[string]*string{
+		"modelSource": modelSource, "modelProvider": modelProvider, "modelId": modelID,
+	}))
 	return job, nil
+}
+
+// modelMetadata keeps the metadata fields a job set.
+func modelMetadata(fields map[string]*string) map[string]string {
+	metadata := map[string]string{}
+	for key, value := range fields {
+		if value != nil {
+			metadata[key] = *value
+		}
+	}
+	return metadata
 }
 
 // holdJobActionToGrants refuses an action that someone who reaches the project only through access
@@ -618,7 +640,7 @@ func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope j
 	if err != nil {
 		return err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.ModelSource); err != nil {
 		return err
 	}
 	// The plan check above calls the billing provider, so it runs between two short
