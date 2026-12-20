@@ -55,7 +55,10 @@ import {
 import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action-store";
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
-import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
+import {
+  ContentEditorQueueStore,
+  type ContentEditorRowSelectGesture,
+} from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
 import {
@@ -931,6 +934,22 @@ export class ContentEditorWorkspaceOrchestrator {
 
   checkSegmentFromClick(segmentId: string, checked: boolean, rangeIds?: readonly string[]) {
     this.queue.checkFromClick(segmentId, checked, rangeIds);
+  }
+
+  checkSegmentFromRowGesture(
+    segmentId: string,
+    gesture: ContentEditorRowSelectGesture,
+    rangeIds: readonly string[],
+  ) {
+    this.queue.checkFromRowGesture(segmentId, gesture, rangeIds);
+  }
+
+  checkSegmentForRowMenu(segmentId: string) {
+    this.queue.checkForRowMenu(segmentId);
+  }
+
+  releaseRowMenu() {
+    this.queue.releaseRowMenu();
   }
 
   selectAllVisible(segmentIds: string[]) {

@@ -23,6 +23,7 @@ import { reaction } from "mobx";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useIntl } from "react-intl";
 
+import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
 import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
 import type { ProjectFileContentEditorResponse } from "@/api/routes/project/project.schema";
 
@@ -152,6 +153,8 @@ export function useContentEditorSegmentQuery(input: {
   grouped?: boolean;
   branch?: string | null;
   goSvcClient?: GoSvcClient;
+  /** Receives the translations a go-svc page carries; asking for them needs this set. */
+  onQueueTargets?: (targets: readonly ProjectFileCatTargetRow[]) => void;
   projectSource?: ContentEditorProjectSource | null;
 }) {
   const intl = useIntl();
@@ -276,13 +279,17 @@ export function useContentEditorSegmentQuery(input: {
       };
       if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
         try {
-          const { contentEditorQueue: page } = await input.goSvcClient.cat.queue(
+          const onQueueTargets = input.onQueueTargets;
+          const { contentEditorQueue } = await input.goSvcClient.cat.queue(
             input.organizationSlug,
             input.projectId,
-            query,
+            onQueueTargets ? { ...query, includeTargets: "true" as const } : query,
             { signal },
           );
           signal?.throwIfAborted();
+          // The page cache keeps the rows only; their translations live in each row's query.
+          const { targets, ...page } = contentEditorQueue;
+          if (targets && onQueueTargets) onQueueTargets(targets);
           return page;
         } catch (error) {
           if (!isCatDeferredToApp(error)) throw error;
@@ -317,6 +324,7 @@ export function useContentEditorSegmentQuery(input: {
       debouncedSearch,
       input.branch,
       input.goSvcClient,
+      input.onQueueTargets,
       input.grouped,
       input.organizationSlug,
       input.projectId,

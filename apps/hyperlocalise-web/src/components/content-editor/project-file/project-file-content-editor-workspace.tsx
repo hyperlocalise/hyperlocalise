@@ -19,7 +19,11 @@ import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/cont
 import { invalidateContentEditorIntercomPushQueries } from "@/components/content-editor/page/content-editor-intercom-push-queries";
 import { invalidateContentEditorSanityPushQueries } from "@/components/content-editor/page/content-editor-sanity-push-queries";
 
-import { NativeTargetProvider } from "./content-editor-native-target-context";
+import {
+  NativeTargetProvider,
+  useNativeTargetBatcher,
+} from "./content-editor-native-target-context";
+import { parseProjectFileCatSegmentTargetQueryKey } from "./use-content-editor-segment-target";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -303,6 +307,25 @@ export function ProjectFileContentEditorWorkspace({
   })
     ? goSvcClient
     : undefined;
+  const nativeTargetBatcher = useNativeTargetBatcher({
+    client: goSvcClient,
+    organizationSlug,
+    projectId,
+    enabled: Boolean(catGoSvcClient),
+  });
+  // A save writes a row's target query, and imports and bulk actions invalidate them. Either way
+  // the server now holds something newer than the queue page that primed the batcher.
+  useEffect(() => {
+    if (!nativeTargetBatcher) return;
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== "updated") return;
+      if (!parseProjectFileCatSegmentTargetQueryKey(event.query.queryKey)) return;
+      const { action } = event;
+      if (action.type === "invalidate" || (action.type === "success" && action.manual)) {
+        nativeTargetBatcher.forgetPrimed();
+      }
+    });
+  }, [nativeTargetBatcher, queryClient]);
   const qaPolicyQuery = useQuery({
     queryKey: ["project-qa-reports", organizationSlug, projectId],
     queryFn: () =>
@@ -448,6 +471,7 @@ export function ProjectFileContentEditorWorkspace({
     initialQueueAdvanced,
     pageLimit,
     goSvcClient: catGoSvcClient,
+    onQueueTargets: nativeTargetBatcher?.prime,
     projectSource,
     sourcePaths: sourcePathsFilter,
     grouped: isGrouped,
@@ -2222,12 +2246,7 @@ export function ProjectFileContentEditorWorkspace({
   return (
     <ContentEditorTaskScopeProvider value={taskScope}>
       <ContentEditorCommentThreadsProvider value={commentThreads}>
-        <NativeTargetProvider
-          client={goSvcClient}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          enabled={isNativeProject}
-        >
+        <NativeTargetProvider loader={isNativeProject ? nativeTargetBatcher : null}>
           <SpellcheckDictionaryProvider value={spellcheckDictionary}>
             <div
               className={cn(

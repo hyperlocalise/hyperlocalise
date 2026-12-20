@@ -394,6 +394,8 @@ export const projectFileCatQuerySchema = z.object({
   grouped: z.enum(["true"]).optional(),
   /** Native version branch. Defaults to `main` in go-svc. */
   branch: z.string().trim().min(1).max(128).optional(),
+  /** go-svc only: the page also carries its translations, with QA, in `targets`. */
+  includeTargets: z.enum(["true"]).optional(),
 });
 
 export const projectFileCatLabelSchema = z.object({
@@ -1368,6 +1370,8 @@ export const projectFileCatResponseSchema = z.object({
 export const projectFileCatQueueFileSchema =
   projectFileCatResponseSchema.shape.contentEditorFile.extend({
     segments: z.array(projectFileCatSegmentSchema),
+    /** Sent when the request asked with `includeTargets`. */
+    targets: z.array(projectFileCatTargetRowSchema).optional(),
   });
 
 export const projectFileCatQueueResponseSchema = z.object({

@@ -969,7 +969,8 @@ export function ContentEditorTargetEditor({
       .run();
   }
 
-  const showCharacterCount = !inline && (maxLength !== undefined || characterCount > 0);
+  // Shown at zero too: a line that appears on the first keystroke would push the row down.
+  const showCharacterCount = !inline;
   const characterCountLabel = showCharacterCount ? (
     <ContentEditorCharacterMeter
       count={characterCount}

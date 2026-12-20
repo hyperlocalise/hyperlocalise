@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ContentEditorRowMenuProvider,
+  type ContentEditorRowMenuSelectionActions,
+} from "@/components/content-editor/side-by-side/content-editor-row-context-menu";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -231,6 +235,90 @@ const ContentEditorWorkspaceContainerObserver = observer(
     // Until the store is reset for this file, its selected segment is the previous file's.
     const isFileScopeSynced = !fileScopeKey || store.fileScopeKey === fileScopeKey;
 
+    const bulkActions = {
+      onBulkApprove:
+        store.fileContext.canApproveTranslations !== false
+          ? () => {
+              if (isQueueBulkBlocked) {
+                return;
+              }
+              void controller.handleBulkApprove();
+            }
+          : undefined,
+      onBulkSkip: () => {
+        if (isQueueBulkBlocked) {
+          return;
+        }
+        void controller.handleBulkSkip();
+      },
+      onBulkHide: review?.onBulkHide
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            void controller.handleBulkHide();
+          }
+        : undefined,
+      onBulkUnhide: review?.onBulkUnhide
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            void controller.handleBulkUnhide();
+          }
+        : undefined,
+      onBulkLock:
+        review?.onBulkLock || review?.onSetLocked
+          ? () => {
+              if (isQueueBulkBlocked) {
+                return;
+              }
+              void controller.handleBulkLock();
+            }
+          : undefined,
+      onBulkUnlock:
+        review?.onBulkUnlock || review?.onSetLocked
+          ? () => {
+              if (isQueueBulkBlocked) {
+                return;
+              }
+              void controller.handleBulkUnlock();
+            }
+          : undefined,
+      onBulkCreateTask: review?.onCreateKeyTask
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onCreateKeyTask?.([...store.queue.checkedSegmentIds], () =>
+              store.clearChecked(),
+            );
+          }
+        : undefined,
+      onBulkEditTags: review?.onEditKeyTags
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onEditKeyTags?.([...store.queue.checkedSegmentIds], () => store.clearChecked());
+          }
+        : undefined,
+    };
+
+    const rowMenuSelection: ContentEditorRowMenuSelectionActions = {
+      getCheckedSegmentIds: () => store.queue.checkedSegmentIds,
+      checkForRowMenu: (segmentId) => store.checkSegmentForRowMenu(segmentId),
+      releaseRowMenu: () => store.releaseRowMenu(),
+      clearChecked: () => store.clearChecked(),
+      approve: bulkActions.onBulkApprove,
+      hide: bulkActions.onBulkHide,
+      unhide: bulkActions.onBulkUnhide,
+      lock: bulkActions.onBulkLock,
+      unlock: bulkActions.onBulkUnlock,
+      editLabels: bulkActions.onBulkEditTags,
+      createTask: bulkActions.onBulkCreateTask,
+    };
+
     return (
       <>
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
@@ -288,86 +376,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
               }
               store.selectAllVisible(controller.queueSegments.map((segment) => segment.id));
             }}
-            onBulkApprove={
-              store.fileContext.canApproveTranslations !== false
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkApprove();
-                  }
-                : undefined
-            }
-            onBulkSkip={() => {
-              if (isQueueBulkBlocked) {
-                return;
-              }
-              void controller.handleBulkSkip();
-            }}
-            onBulkHide={
-              review?.onBulkHide
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkHide();
-                  }
-                : undefined
-            }
-            onBulkUnhide={
-              review?.onBulkUnhide
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkUnhide();
-                  }
-                : undefined
-            }
-            onBulkLock={
-              review?.onBulkLock || review?.onSetLocked
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkLock();
-                  }
-                : undefined
-            }
-            onBulkUnlock={
-              review?.onBulkUnlock || review?.onSetLocked
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    void controller.handleBulkUnlock();
-                  }
-                : undefined
-            }
-            onBulkCreateTask={
-              review?.onCreateKeyTask
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    review.onCreateKeyTask?.([...store.queue.checkedSegmentIds], () =>
-                      store.clearChecked(),
-                    );
-                  }
-                : undefined
-            }
-            onBulkEditTags={
-              review?.onEditKeyTags
-                ? () => {
-                    if (isQueueBulkBlocked) {
-                      return;
-                    }
-                    review.onEditKeyTags?.([...store.queue.checkedSegmentIds], () =>
-                      store.clearChecked(),
-                    );
-                  }
-                : undefined
-            }
+            {...bulkActions}
             onDownloadFilteredView={onDownloadFilteredView}
             isDownloadingFilteredView={isDownloadingFilteredView}
             onImportBilingualFile={onImportBilingualFile}
@@ -386,52 +395,54 @@ const ContentEditorWorkspaceContainerObserver = observer(
             queuePagination?.offset,
           ]}
         >
-          <ContentEditorWorkspaceView
-            multilingual={multilingual}
-            shell={controller.shell}
-            queueSegments={controller.queueSegments}
-            selectedSegment={controller.selectedSegment}
-            dependencies={controller.dependencies}
-            canLookupContext={controller.canLookupContext}
-            showVisualContext={controller.canLoadVisualContext}
-            canUseAiRecommendation={controller.canUseAiRecommendation}
-            className={className}
-            queueSearch={queueSearch}
-            isQueueFetchingPage={isQueueFetchingPage}
-            isQueueListLoading={resolvedQueueListLoading}
-            isQueueDataPending={isQueueBulkBlocked}
-            isImageBusy={isImageBusy}
-            isImageGenerating={isImageGenerating}
-            generatingImageSegmentId={generatingImageSegmentId}
-            isMaxLengthSaving={isMaxLengthSaving}
-            queuePagination={queuePagination}
-            hasMoreQueue={hasMoreQueue}
-            onLoadMoreQueue={onLoadMoreQueue}
-            queueFilter={controller.queueFilter}
-            queueFilterQualifier={queueFilterQualifier}
-            queueAdvanced={queueAdvanced}
-            onResetQueueFilters={() => {
-              controller.handleQueueFilterChange("all");
-              onQueueFilterQualifierChange?.(undefined);
-              // A key job's scope is where the strings come from, not a filter: it stays.
-              onQueueAdvancedChange?.(
-                queueAdvanced?.jobId ? { jobId: queueAdvanced.jobId } : undefined,
-              );
-              if (onQueueSearchChange) {
-                onQueueSearchChange("");
-              } else {
-                store.queue.setSearch("");
-              }
-            }}
-            buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
-            organizationSlug={lazySegment?.organizationSlug}
-            projectId={lazySegment?.projectId}
-            nativeIssuesEnabled={nativeIssuesEnabled}
-            onReloadConcordance={(segmentId) => {
-              void controller.handleReloadConcordance(segmentId);
-            }}
-            onLoadVisualContextPreview={controller.handleLoadVisualContextPreview}
-          />
+          <ContentEditorRowMenuProvider value={rowMenuSelection}>
+            <ContentEditorWorkspaceView
+              multilingual={multilingual}
+              shell={controller.shell}
+              queueSegments={controller.queueSegments}
+              selectedSegment={controller.selectedSegment}
+              dependencies={controller.dependencies}
+              canLookupContext={controller.canLookupContext}
+              showVisualContext={controller.canLoadVisualContext}
+              canUseAiRecommendation={controller.canUseAiRecommendation}
+              className={className}
+              queueSearch={queueSearch}
+              isQueueFetchingPage={isQueueFetchingPage}
+              isQueueListLoading={resolvedQueueListLoading}
+              isQueueDataPending={isQueueBulkBlocked}
+              isImageBusy={isImageBusy}
+              isImageGenerating={isImageGenerating}
+              generatingImageSegmentId={generatingImageSegmentId}
+              isMaxLengthSaving={isMaxLengthSaving}
+              queuePagination={queuePagination}
+              hasMoreQueue={hasMoreQueue}
+              onLoadMoreQueue={onLoadMoreQueue}
+              queueFilter={controller.queueFilter}
+              queueFilterQualifier={queueFilterQualifier}
+              queueAdvanced={queueAdvanced}
+              onResetQueueFilters={() => {
+                controller.handleQueueFilterChange("all");
+                onQueueFilterQualifierChange?.(undefined);
+                // A key job's scope is where the strings come from, not a filter: it stays.
+                onQueueAdvancedChange?.(
+                  queueAdvanced?.jobId ? { jobId: queueAdvanced.jobId } : undefined,
+                );
+                if (onQueueSearchChange) {
+                  onQueueSearchChange("");
+                } else {
+                  store.queue.setSearch("");
+                }
+              }}
+              buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
+              organizationSlug={lazySegment?.organizationSlug}
+              projectId={lazySegment?.projectId}
+              nativeIssuesEnabled={nativeIssuesEnabled}
+              onReloadConcordance={(segmentId) => {
+                void controller.handleReloadConcordance(segmentId);
+              }}
+              onLoadVisualContextPreview={controller.handleLoadVisualContextPreview}
+            />
+          </ContentEditorRowMenuProvider>
         </ContentEditorPanelErrorBoundary>
 
         <AlertDialog

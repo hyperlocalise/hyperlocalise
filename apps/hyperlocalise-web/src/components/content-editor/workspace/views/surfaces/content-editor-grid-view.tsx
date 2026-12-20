@@ -34,6 +34,7 @@ import {
   selectEditorNavigation,
   selectSegmentFormatChecks,
   selectSegmentIntelligence,
+  selectRowSelectGesture,
   selectToggleSegmentChecked,
   selectWorkspacePermissions,
 } from "../content-editor-workspace-view-model";
@@ -145,6 +146,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         onLoadMoreQueue={inputs.onLoadMoreQueue}
         checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+        onRowSelectGesture={selectRowSelectGesture(store)}
         showSelection={queue.selectionMode}
         hasPreviousSegment={hasPreviousSegment}
         hasNextSegment={hasNextSegment}

@@ -27,6 +27,7 @@ import {
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
+import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
 import type {
@@ -166,6 +167,19 @@ export function selectToggleSegmentChecked(store: Workspace): ContentEditorSegme
       segmentId,
       checked,
       extendRange ? queueSegments.map((segment) => segment.id) : undefined,
+    );
+}
+
+/** Cmd/Ctrl-click and Shift-click on a row, over the queue in the order every layout lists it. */
+export function selectRowSelectGesture(
+  store: Workspace,
+): (segmentId: string, gesture: ContentEditorRowSelectGesture) => void {
+  const { queueSegments } = readViewInputs(store);
+  return (segmentId, gesture) =>
+    store.checkSegmentFromRowGesture(
+      segmentId,
+      gesture,
+      queueSegments.map((segment) => segment.id),
     );
 }
 

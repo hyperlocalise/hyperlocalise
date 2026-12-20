@@ -24,7 +24,7 @@ import { ContentEditorFormatChecks } from "./content-editor-format-checks";
 
 function FormatChecksSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl bg-muted">
+    <div className="animate-skeleton-reveal overflow-hidden rounded-2xl bg-muted">
       <div className="divide-y divide-border">
         {[0, 1, 2].map((item) => (
           <div key={item} className="flex items-start gap-3 px-3 py-3">

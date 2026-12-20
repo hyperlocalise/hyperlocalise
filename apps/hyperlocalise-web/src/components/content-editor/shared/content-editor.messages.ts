@@ -668,8 +668,8 @@ export const contentEditorTargetEditorMessages = defineMessages({
     description: "Character meter status when the CAT segment has no character limit",
   },
   characterCountOnly: {
-    defaultMessage: "{count} characters",
-    id: "Ks+Feeoung",
+    defaultMessage: "{count, plural, one {# character} other {# characters}}",
+    id: "ugnDWUHM3a",
     description: "Live character count for the CAT target translation when no max length is set",
   },
   characterCountAria: {
@@ -678,8 +678,8 @@ export const contentEditorTargetEditorMessages = defineMessages({
     description: "Accessible label for the CAT target translation character counter",
   },
   characterCountOnlyAria: {
-    defaultMessage: "{count} characters used",
-    id: "8eFLCTVPnq",
+    defaultMessage: "{count, plural, one {# character used} other {# characters used}}",
+    id: "m+/kpHLIY7",
     description: "Accessible label for the CAT target character counter without a max length",
   },
   icuBlockSummary: {

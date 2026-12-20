@@ -477,7 +477,7 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "5");
   });
 
-  it("hides an empty character count and keeps Generate AI next to Query", () => {
+  it("keeps the character count line on an empty translation and Generate AI next to Query", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
     const segment = {
       ...state.segments!.find((item) => item.id === "seg-02")!,
@@ -494,7 +494,8 @@ describe("ContentEditorSideBySideRow", () => {
       onAddToIssueSheet: vi.fn(),
     });
 
-    expect(screen.queryByText(/0 characters/i)).not.toBeInTheDocument();
+    // The line stays at zero, so the first keystroke does not push the row down.
+    expect(screen.getByText(/0 characters/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Generate AI suggestion/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "String actions" })).toBeInTheDocument();
   });

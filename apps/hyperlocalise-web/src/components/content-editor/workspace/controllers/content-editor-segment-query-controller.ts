@@ -51,6 +51,9 @@ type SegmentCommentsQueryOptions = QueryObserverOptions<
 >;
 
 /** Views that don't read the selected string's own target and comments. */
+/** Waits for the selection to settle before reading the neighbours' comments. */
+const NEIGHBOUR_COMMENTS_PREFETCH_DELAY_MS = 250;
+
 const MULTILINGUAL_ONLY_VIEWS: ReadonlySet<ContentEditorViewId> = new Set([
   "multilingual",
   "files",
@@ -138,6 +141,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
   private selectedComments: QueryObserver<SegmentComments, Error> | undefined;
   private neighbourTargets: QueriesObserver | undefined;
   private unsubscribers: Array<() => void> = [];
+  private commentsPrefetchTimer: ReturnType<typeof setTimeout> | undefined;
   private disposePlanReaction: IReactionDisposer | undefined;
   /** Set while options change: observers notify synchronously, and one apply follows. */
   private isSyncing = false;
@@ -171,6 +175,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
   }
 
   dispose() {
+    clearTimeout(this.commentsPrefetchTimer);
     this.disposePlanReaction?.();
     this.disposePlanReaction = undefined;
     this.teardownObservers();
@@ -277,6 +282,24 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
     }
 
     this.applyResults();
+    this.prefetchNeighbourComments(plan);
+  }
+
+  /**
+   * Reads the comments of the strings either side of the selection once it settles, so
+   * moving to the next string shows its comments without a loading state.
+   */
+  private prefetchNeighbourComments(plan: SyncPlan) {
+    clearTimeout(this.commentsPrefetchTimer);
+    const selectedId = plan.selectedSegmentId;
+    if (!plan.enabled || !selectedId) return;
+    const { ports } = plan;
+    this.commentsPrefetchTimer = setTimeout(() => {
+      for (const segmentId of ports.adjacentSegmentIds(selectedId)) {
+        if (segmentId === selectedId) continue;
+        void ports.queryClient.prefetchQuery(ports.commentsQuery(segmentId, { enabled: true }));
+      }
+    }, NEIGHBOUR_COMMENTS_PREFETCH_DELAY_MS);
   }
 
   /** Observers notify outside MobX when a fetch starts or settles. */
