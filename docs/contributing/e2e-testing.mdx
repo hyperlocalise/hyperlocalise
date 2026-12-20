@@ -22,11 +22,11 @@ make e2e E2E_ARGS="--no-build src/e2e/flows/public-api.e2e.ts"
 ./scripts/e2e.sh --keep
 ```
 
-`--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
+`--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. The script also cleans up what `docker compose down` misses: the containers and code volumes Floci creates for the Lambda functions, and the untagged images a rebuild leaves behind. It does not touch Docker's build cache. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
 
 ### Keep builds fast
 
-A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it.
+A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it. Neither are `test-results` and log files, so a test run does not cause the next build either.
 
 Two Docker settings decide whether that works:
 
@@ -133,6 +133,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | `E2E_WORKERS` | `4` | Number of parallel workers for isolated flows. Set `1` to run everything serially. |
 | `E2E_RETRY` | `0` | Number of retries per failed test. |
 | `E2E_TRACE` | `1` | Records a Playwright trace per test and saves `trace.zip`, `failure.png` and `diagnostics.txt` under `apps/hyperlocalise-web/test-results/e2e/` on failure. Set `0` to turn tracing off. |
+| `E2E_LOGIN` | `cookie` | How `loginAsAdmin`, `loginWithRole` and `loginAsIdentity` sign in. `cookie` signs in with the emulator's API and puts the AuthKit session cookie in the browser, which skips the login form. `form` fills in the emulator's login page instead, as a person does. `auth.e2e.ts` always uses the form. |
 
 ## Emulated services
 
@@ -175,7 +176,7 @@ A file job runs in the sandbox unless its workspace has the `workspace-file-tran
 curl -X POST -H "Authorization: Bearer sk_test_default" http://localhost:4100/feature-flags/workspace-file-translation-pipeline/targets/<workos organization id>
 ```
 
-The web app notices within about 35 seconds.
+The web app downloads flags every 5 seconds here (`WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS` in `e2e/e2e.env`), so it notices within about 7 seconds. `enableWorkspaceFlag` waits that long for you.
 
 Here the pipeline differs from production in two ways:
 

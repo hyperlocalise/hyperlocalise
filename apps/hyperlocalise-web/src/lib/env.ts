@@ -102,6 +102,13 @@ export const env = createEnv({
     WORKOS_API_PORT: z.coerce.number().int().positive().optional(),
 
     /**
+     * How often the WorkOS feature-flag client downloads flags, in milliseconds. Unset keeps the
+     * SDK's 30 seconds; the SDK will not poll more often than every 5 seconds. The e2e stack sets
+     * it low so a test that turns a flag on waits seconds, not half a minute.
+     */
+    WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS: z.coerce.number().int().positive().optional(),
+
+    /**
      * AuthKit domain for agent registration (host only, no scheme).
      * Used to reverse-proxy `/auth.md` and to verify agent access-token JWTs.
      * Example: `hyperlocalise.authkit.app`
@@ -402,6 +409,7 @@ export const env = createEnv({
     WORKOS_API_HOSTNAME: process.env.WORKOS_API_HOSTNAME,
     WORKOS_API_HTTPS: process.env.WORKOS_API_HTTPS as "true" | "false" | undefined,
     WORKOS_API_PORT: process.env.WORKOS_API_PORT,
+    WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS: process.env.WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS,
     WORKOS_AUTHKIT_DOMAIN:
       process.env.WORKOS_AUTHKIT_DOMAIN ?? (isTestEnv ? "authkit.test" : undefined),
     FLAGS_SECRET:

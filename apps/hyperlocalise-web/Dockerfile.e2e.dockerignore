@@ -10,6 +10,11 @@ artifacts
 coverage
 storybook-static
 *.tsbuildinfo
+# What a test run or a local tool writes here. An e2e run fills test-results with traces, so without
+# this every run changed the build context and made the next build run next build again.
+test-results
+playwright-report
+*.log
 # Never copy local credentials into the image.
 .env*
 # Files the built app never imports. Leaving them out means editing a test or a story reuses the

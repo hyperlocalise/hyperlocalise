@@ -20,6 +20,17 @@ on:
       - apps/hyperlocalise-wp/**
       - .github/workflows/wordpress-plugin.yml
       - .github/workflows/wordpress-plugin-release.yml
+      # No job here reads the docs.
+      - docs/**
+      # The local e2e stack. These jobs build and test the Go code from its sources, not from
+      # these files.
+      - scripts/e2e.sh
+      - scripts/e2e-base-images.sh
+      - docker-compose.e2e.yml
+      - docker-compose.e2e-base.yml
+      - docker/*-e2e/**
+      - docker/e2e-base/**
+      - .github/workflows/e2e-base-images.yml
 
 permissions:
   contents: read

@@ -29,6 +29,7 @@ import {
   type EmulatorIdentity,
   type PersonName,
 } from "../helpers/emulator-identity";
+import { setSessionCookie } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 import {
   createTestDiagnosticsSession,
@@ -207,13 +208,17 @@ export async function loginForOnboarding(page: Page) {
   return identity;
 }
 
-export async function loginAsAdmin(page: Page) {
-  return loginWithRole(page, "admin");
+export async function loginAsAdmin(page: Page, options: { via?: LoginMethod } = {}) {
+  return loginWithRole(page, "admin", options);
 }
 
-export async function loginWithRole(page: Page, role: OrganizationMembershipRole) {
+export async function loginWithRole(
+  page: Page,
+  role: OrganizationMembershipRole,
+  options: { via?: LoginMethod } = {},
+) {
   const identity = await provisionWorkspaceIdentity(role);
-  return loginAsIdentity(page, identity);
+  return loginAsIdentity(page, identity, options);
 }
 
 /** Provisions a user with its own workspace without signing in; cleaned up with the suite. */
@@ -249,18 +254,41 @@ export async function provisionWorkspaceMember(
   return member;
 }
 
-/** Signs in as an already provisioned identity and opens its workspace dashboard. */
-export async function loginAsIdentity(page: Page, identity: EmulatorIdentity) {
-  await completeEmulatorLogin(page, identity.email);
+/**
+ * How `loginAsIdentity` signs in. `cookie` puts an AuthKit session from the emulator's password
+ * grant in the browser, which skips the login form and its redirects. `form` drives the
+ * emulator's login page, as a person does. `E2E_LOGIN=form` makes every flow use the form.
+ */
+export type LoginMethod = "cookie" | "form";
 
+function defaultLoginMethod(): LoginMethod {
+  return process.env.E2E_LOGIN === "form" ? "form" : "cookie";
+}
+
+/** Signs in as an already provisioned identity and opens its workspace dashboard. */
+export async function loginAsIdentity(
+  page: Page,
+  identity: EmulatorIdentity,
+  options: { via?: LoginMethod } = {},
+) {
   const dashboardPath = organizationDashboardPath(identity.organizationSlug);
-  await page.waitForURL(
-    (url) =>
-      url.pathname.includes(`/org/${identity.organizationSlug}/`) ||
-      url.pathname.endsWith("/dashboard") ||
-      url.pathname.includes("/dashboard"),
-    { timeout: 30_000 },
-  );
+  const via = options.via ?? defaultLoginMethod();
+
+  if (via === "cookie") {
+    await setSessionCookie(page.context(), identity);
+    await page.goto(new URL(dashboardPath, E2E_BASE_URL).toString(), {
+      waitUntil: "domcontentloaded",
+    });
+  } else {
+    await completeEmulatorLogin(page, identity.email);
+    await page.waitForURL(
+      (url) =>
+        url.pathname.includes(`/org/${identity.organizationSlug}/`) ||
+        url.pathname.endsWith("/dashboard") ||
+        url.pathname.includes("/dashboard"),
+      { timeout: 30_000 },
+    );
+  }
 
   if (!page.url().includes(`/org/${identity.organizationSlug}/`)) {
     await page.goto(new URL(dashboardPath, E2E_BASE_URL).toString(), {

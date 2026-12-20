@@ -105,7 +105,7 @@ See [`docs/adr/2026-09-22-web-go-svc-api-client-design.md`](../../docs/adr/2026-
 
 ## Browser E2E (local only, workos-emulate)
 
-Browser flows live under [`src/e2e/`](src/e2e/) and talk to a local [WorkOS emulator](https://github.com/workos/emulate). They exercise the real AuthKit authorize → callback → sealed session → membership reconcile path. They are **not** part of `vp test` and are **not** wired into CI yet.
+Browser flows live under [`src/e2e/`](src/e2e/) and talk to a local [WorkOS emulator](https://github.com/workos/emulate). `auth.e2e.ts` exercises the real AuthKit authorize → callback → sealed session path through the emulator's login page. Other flows sign in faster: `loginAsIdentity` gets real emulator tokens with the password grant and sets the sealed `wos-session` cookie itself ([`src/e2e/helpers/session-cookie.ts`](src/e2e/helpers/session-cookie.ts)); `E2E_LOGIN=form` makes them use the login page too. Membership reconcile still runs on the first signed-in request. They are **not** part of `vp test` and are **not** wired into CI yet.
 
 See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md).
 
