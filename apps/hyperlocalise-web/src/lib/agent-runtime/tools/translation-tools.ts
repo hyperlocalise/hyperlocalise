@@ -30,6 +30,7 @@ import {
   inferSupportedFileTranslationFileFormat,
   supportedFileTranslationFileFormats,
 } from "@/lib/translation/file-formats";
+import { withoutTranslationModelMetadata } from "@/lib/translation/translation-model-choice";
 import { createReviewJobEventQueue, createTranslationJobEventQueue } from "@/lib/workflow/queues";
 import {
   formatUsageControlError,
@@ -543,7 +544,7 @@ async function prepareTranslationJobInput(
           sourceText: input.sourceText,
           sourceLocale: input.sourceLocale,
           targetLocales: input.targetLocales,
-          metadata: input.metadata,
+          metadata: withoutTranslationModelMetadata(input.metadata),
           context: input.context,
           maxLength: input.maxLength,
         }
@@ -552,7 +553,7 @@ async function prepareTranslationJobInput(
           fileFormat: input.fileFormat,
           sourceLocale: input.sourceLocale,
           targetLocales: input.targetLocales,
-          metadata: input.metadata,
+          metadata: withoutTranslationModelMetadata(input.metadata),
         };
 
   return ok(sourceFileId ? { sourceFileId, inputPayload } : { inputPayload });

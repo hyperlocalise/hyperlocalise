@@ -118,7 +118,10 @@ import {
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
 import {
+  INVALID_TRANSLATION_MODEL_MESSAGE,
+  parseTranslationModelChoice,
   readTranslationModelChoice,
+  translationModelSource,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
 } from "@/lib/translation/translation-model-choice";
@@ -979,10 +982,21 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     throw new Error("project not found");
   }
 
-  const jobModel = readTranslationModelChoice(parsedInput.metadata);
+  // A pinned model that no longer validates fails the job here, before any step reads it.
+  const jobModel = parseTranslationModelChoice(parsedInput.metadata);
+  if (!jobModel.ok) {
+    await failTranslationJobStep({
+      jobId: claim.job.id,
+      projectId: claim.job.projectId,
+      workflowRunId: claim.job.workflowRunId,
+      code: jobModel.error.code,
+      message: INVALID_TRANSLATION_MODEL_MESSAGE,
+    });
+    return { status: "failed" as const, reason: jobModel.error.code };
+  }
   const aiFeatures = await ensureAiFeaturesAllowedStep({
     organizationId,
-    modelSource: jobModel ? (jobModel.source ?? "byok") : undefined,
+    modelSource: translationModelSource(jobModel.value),
   });
   if (!aiFeatures.ok) {
     await failTranslationJobStep({

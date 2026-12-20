@@ -2137,6 +2137,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          undefined,
+          "translation",
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;

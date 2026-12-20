@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ModelCapability } from "@/lib/providers/shared/model-preferences";
 import {
   AI_CREDIT_EXHAUSTED_CODE,
   AI_FEATURES_CHECK_FAILED_CODE,
@@ -40,8 +41,9 @@ export async function rejectIfAiFeaturesUnavailable(
   c: JsonContext,
   organizationId: string,
   modelSource?: "byok" | "managed",
+  capability?: ModelCapability,
 ) {
-  const result = await ensureAiFeaturesAllowed({ organizationId, modelSource });
+  const result = await ensureAiFeaturesAllowed({ organizationId, modelSource, capability });
   if (result.ok) {
     return null;
   }

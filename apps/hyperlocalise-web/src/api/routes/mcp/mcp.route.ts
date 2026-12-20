@@ -2188,6 +2188,7 @@ async function createMcpServerForRequest(
 
       const aiFeatures = await ensureAiFeaturesAllowed({
         organizationId: apiAuth.organization.localOrganizationId,
+        capability: "translation",
       });
 
       if (isErr(aiFeatures)) {

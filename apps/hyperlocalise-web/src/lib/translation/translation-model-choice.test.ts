@@ -12,7 +12,14 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { readTranslationModelChoice, translationModelMetadata } from "./translation-model-choice";
+import {
+  parseTranslationModelChoice,
+  readTranslationModelChoice,
+  translationModelMetadata,
+  translationModelSource,
+  withoutCallerTranslationModel,
+  withoutTranslationModelMetadata,
+} from "./translation-model-choice";
 
 describe("translation model choice", () => {
   it.each(["managed", "byok"] as const)("preserves a pinned %s route", (source) => {
@@ -47,5 +54,43 @@ describe("translation model choice", () => {
     expect(readTranslationModelChoice({ workflowStepKey: "x" })).toBeNull();
     expect(readTranslationModelChoice({ modelProvider: "anthropic", modelId: "nope" })).toBeNull();
     expect(readTranslationModelChoice({ modelProvider: "acme", modelId: "x" })).toBeNull();
+  });
+
+  it("reports a pinned model that no longer validates without throwing", () => {
+    const parsed = parseTranslationModelChoice({
+      modelSource: "byok",
+      modelProvider: "openai",
+      modelId: "retired",
+    });
+    expect(parsed.ok).toBe(false);
+  });
+
+  it("names who pays for a pinned model", () => {
+    expect(translationModelSource(null)).toBeUndefined();
+    expect(translationModelSource({ provider: "openai", id: "gpt-6-luna" })).toBe("byok");
+    expect(
+      translationModelSource({ source: "managed", provider: "openai", id: "gpt-6-luna" }),
+    ).toBe("managed");
+  });
+
+  it("removes pinned-model keys from caller metadata and keeps the rest", () => {
+    expect(
+      withoutTranslationModelMetadata({
+        title: "Launch",
+        modelSource: "managed",
+        modelProvider: "openai",
+        modelId: "unknown",
+      }),
+    ).toEqual({ title: "Launch" });
+    const untouched = { title: "Launch" };
+    expect(withoutTranslationModelMetadata(untouched)).toBe(untouched);
+    expect(withoutTranslationModelMetadata(undefined)).toBeUndefined();
+
+    const input = { sourceLocale: "en-US", metadata: { modelId: "x" } };
+    expect(withoutCallerTranslationModel(input)).toEqual({ sourceLocale: "en-US", metadata: {} });
+    const plain: { sourceLocale: string; metadata?: Record<string, string> } = {
+      sourceLocale: "en-US",
+    };
+    expect(withoutCallerTranslationModel(plain)).toBe(plain);
   });
 });

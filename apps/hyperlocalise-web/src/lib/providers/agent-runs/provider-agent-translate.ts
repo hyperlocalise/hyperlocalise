@@ -98,7 +98,10 @@ function formatProviderAgentCreditGateError(error: ProviderAgentCreditGateError)
 async function ensureProviderAgentTranslationAllowed(input: {
   organizationId: string;
 }): Promise<{ ok: true } | { ok: false; error: ProviderAgentCreditGateError }> {
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    capability: "translation",
+  });
   if (!aiFeatures.ok) {
     return { ok: false, error: aiFeatures.error };
   }

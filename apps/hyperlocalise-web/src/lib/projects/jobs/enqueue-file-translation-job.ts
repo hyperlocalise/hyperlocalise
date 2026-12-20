@@ -20,7 +20,7 @@ import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
 } from "@/lib/activity-log/job-automation-events";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { ensureTranslationAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import {
@@ -359,7 +359,10 @@ export async function createFileTranslationJob(
     return { ok: false, code: "project_not_found", message: "Project not found." };
   }
 
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    metadata: input.metadata,
+  });
   if (!aiFeatures.ok) {
     return {
       ok: false,
@@ -573,24 +576,24 @@ export async function createFileTranslationJob(
 
 class WorkflowTranslationJobIdempotencyRaceError extends Error {}
 
+function storedJobMetadata(inputPayload: unknown): Record<string, unknown> | null {
+  if (!inputPayload || typeof inputPayload !== "object") return null;
+  const { metadata } = inputPayload as { metadata?: unknown };
+  return metadata && typeof metadata === "object" && !Array.isArray(metadata)
+    ? (metadata as Record<string, unknown>)
+    : null;
+}
+
 export async function enqueueExistingFileTranslationJob(
   input: EnqueueExistingFileTranslationJobInput,
 ): Promise<EnqueueExistingFileTranslationJobResult> {
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
-  if (!aiFeatures.ok) {
-    return {
-      ok: false,
-      code: aiFeatures.error.code,
-      message: aiFeatures.error.message,
-    };
-  }
-
   const [job] = await db
     .select({
       id: schema.jobs.id,
       projectId: schema.jobs.projectId,
       kind: schema.jobs.kind,
       status: schema.jobs.status,
+      inputPayload: schema.jobs.inputPayload,
       type: schema.translationJobDetails.type,
       externalProviderKind: schema.externalJobDetails.providerKind,
     })
@@ -635,6 +638,18 @@ export async function enqueueExistingFileTranslationJob(
       ok: false,
       code: "job_not_enqueueable",
       message: `Job status "${job.status}" cannot be assigned to the translation agent.`,
+    };
+  }
+
+  const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    metadata: storedJobMetadata(job.inputPayload),
+  });
+  if (!aiFeatures.ok) {
+    return {
+      ok: false,
+      code: aiFeatures.error.code,
+      message: aiFeatures.error.message,
     };
   }
 

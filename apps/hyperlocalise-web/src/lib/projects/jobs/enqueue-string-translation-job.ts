@@ -18,7 +18,7 @@ import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
 } from "@/lib/activity-log/job-automation-events";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { ensureTranslationAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import {
   formatUsageControlError,
   reserveUsageEvent,
@@ -137,7 +137,10 @@ export async function enqueueStringTranslationJob(
     return { ok: false, code: "project_not_found", message: "Project not found." };
   }
 
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureTranslationAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    metadata: input.metadata,
+  });
   if (!aiFeatures.ok) {
     return { ok: false, code: aiFeatures.error.code, message: aiFeatures.error.message };
   }

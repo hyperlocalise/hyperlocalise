@@ -18,6 +18,7 @@ vi.mock("workflow", () => ({
 
 const mocks = vi.hoisted(() => ({
   claimTranslationJobStep: vi.fn(),
+  ensureAiFeaturesAllowedStep: vi.fn(),
   failTranslationJobStep: vi.fn(),
   planKeyTranslationJob: vi.fn(),
   translateKeyBatch: vi.fn(),
@@ -28,7 +29,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("./steps/translation-job", () => ({
   claimTranslationJobStep: mocks.claimTranslationJobStep,
-  ensureAiFeaturesAllowedStep: vi.fn(async () => ({ ok: true })),
+  ensureAiFeaturesAllowedStep: mocks.ensureAiFeaturesAllowedStep,
   failTranslationJobStep: mocks.failTranslationJobStep,
   recordJobEventsStep: vi.fn(),
 }));
@@ -41,6 +42,12 @@ vi.mock("@/lib/translation/key-translation-job", () => ({
   completeKeyTranslationJob: mocks.completeKeyTranslationJob,
   chargeFailedKeyTranslationRun: mocks.chargeFailedKeyTranslationRun,
 }));
+
+import {
+  INVALID_TRANSLATION_MODEL,
+  INVALID_TRANSLATION_MODEL_MESSAGE,
+  InvalidTranslationModelError,
+} from "@/lib/translation/translation-model-choice";
 
 import { keyTranslationJobWorkflow } from "./key-translation-job";
 
@@ -120,6 +127,7 @@ describe("keyTranslationJobWorkflow", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.ensureAiFeaturesAllowedStep.mockResolvedValue({ ok: true });
     mocks.claimTranslationJobStep.mockResolvedValue({
       kind: "claimed",
       job: {
@@ -287,5 +295,35 @@ describe("keyTranslationJobWorkflow", () => {
     );
     expect(mocks.chargeFailedKeyTranslationRun).toHaveBeenCalledOnce();
     expect(mocks.completeKeyTranslationJob).not.toHaveBeenCalled();
+  });
+
+  it("fails a job whose pinned model no longer validates, without retrying or translating", async () => {
+    mocks.planKeyTranslationJob.mockRejectedValue(new InvalidTranslationModelError());
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.planKeyTranslationJob).toHaveBeenCalledOnce();
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledOnce();
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jobId: "job_1",
+        code: INVALID_TRANSLATION_MODEL,
+        message: INVALID_TRANSLATION_MODEL_MESSAGE,
+      }),
+    );
+    expect(mocks.ensureAiFeaturesAllowedStep).not.toHaveBeenCalled();
+    expect(mocks.translateKeyBatch).not.toHaveBeenCalled();
+    expect(mocks.completeKeyTranslationJob).not.toHaveBeenCalled();
+    expect(mocks.chargeFailedKeyTranslationRun).not.toHaveBeenCalled();
+  });
+
+  it("lets other planning errors fail the job as an execution failure", async () => {
+    mocks.planKeyTranslationJob.mockRejectedValue(new Error("database unavailable"));
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "translation_execution_failed" }),
+    );
   });
 });

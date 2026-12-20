@@ -16,6 +16,12 @@ import { Autumn } from "autumn-js";
 import { AI_CREDIT_EXHAUSTED_CODE } from "@/lib/billing/ai-credit-refusal";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import {
+  INVALID_TRANSLATION_MODEL,
+  INVALID_TRANSLATION_MODEL_MESSAGE,
+  parseTranslationModelChoice,
+  translationModelSource,
+} from "@/lib/translation/translation-model-choice";
 
 export const AI_FEATURES_REQUIRED_CODE = "ai_features_required";
 export const AI_FEATURES_CHECK_FAILED_CODE = "ai_features_check_failed";
@@ -174,4 +180,29 @@ export async function ensureAiFeaturesAllowed(input: {
       message: formatAiFeaturesCheckError(error),
     });
   }
+}
+
+export type TranslationJobAiFeaturesError =
+  | AiFeaturesError
+  | { code: typeof INVALID_TRANSLATION_MODEL; message: string };
+
+/**
+ * The gate for a translation job: the model pinned in its metadata, or else the workspace's
+ * translation preference, decides whether its AI credit is checked.
+ */
+export async function ensureTranslationAiFeaturesAllowed(input: {
+  organizationId: string;
+  metadata?: Record<string, unknown> | null;
+  autumnApiKey?: string;
+}): Promise<Result<void, TranslationJobAiFeaturesError>> {
+  const model = parseTranslationModelChoice(input.metadata);
+  if (!model.ok) {
+    return err({ code: INVALID_TRANSLATION_MODEL, message: INVALID_TRANSLATION_MODEL_MESSAGE });
+  }
+  return ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    autumnApiKey: input.autumnApiKey,
+    modelSource: translationModelSource(model.value),
+    capability: "translation",
+  });
 }

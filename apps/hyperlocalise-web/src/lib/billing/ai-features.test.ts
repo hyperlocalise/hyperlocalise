@@ -41,6 +41,7 @@ import {
   AI_FEATURES_REQUIRED_CODE,
   AI_FEATURES_REQUIRED_MESSAGE,
   ensureAiFeaturesAllowed,
+  ensureTranslationAiFeaturesAllowed,
   formatAiFeaturesRefusal,
 } from "./ai-features";
 
@@ -240,6 +241,53 @@ describe("ensureAiFeaturesAllowed", () => {
     });
 
     expect(result).toMatchObject({ ok: false, error: { code: AI_FEATURES_REQUIRED_CODE } });
+  });
+});
+
+describe("ensureTranslationAiFeaturesAllowed", () => {
+  afterEach(() => {
+    autumnCheckMock.mockReset();
+    organizationHasOwnModelKeyMock.mockReset();
+  });
+
+  it("checks the credit by the workspace's translation preference, not its ask one", async () => {
+    organizationHasOwnModelKeyMock.mockImplementation(
+      async (_organizationId: string, capability: string) => capability === "ask",
+    );
+    mockAutumnChecks({ aiFeatures: true, aiCredit: false });
+
+    const result = await ensureTranslationAiFeaturesAllowed({
+      organizationId: "org_123",
+      autumnApiKey: "am_sk_test",
+    });
+
+    expect(organizationHasOwnModelKeyMock).toHaveBeenCalledWith("org_123", "translation");
+    expect(result).toMatchObject({ ok: false, error: { code: AI_CREDIT_EXHAUSTED_CODE } });
+  });
+
+  it("follows the job's pinned model over the workspace preference", async () => {
+    organizationHasOwnModelKeyMock.mockResolvedValue(false);
+    mockAutumnChecks({ aiFeatures: true, aiCredit: false });
+
+    const result = await ensureTranslationAiFeaturesAllowed({
+      organizationId: "org_123",
+      autumnApiKey: "am_sk_test",
+      metadata: { modelSource: "byok", modelProvider: "openai", modelId: "gpt-6-luna" },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(organizationHasOwnModelKeyMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a pinned model that no longer validates", async () => {
+    const result = await ensureTranslationAiFeaturesAllowed({
+      organizationId: "org_123",
+      autumnApiKey: "am_sk_test",
+      metadata: { modelSource: "managed", modelProvider: "openai", modelId: "retired" },
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_translation_model" } });
+    expect(autumnCheckMock).not.toHaveBeenCalled();
   });
 });
 

@@ -20,6 +20,10 @@ import type {
 } from "@/lib/translation/key-translation-job";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import {
+  INVALID_TRANSLATION_MODEL_MESSAGE,
+  translationModelSource,
+} from "@/lib/translation/translation-model-choice";
+import {
   KEY_TRANSLATION_BATCH_SIZE,
   mergeKeyTranslationBatchResults,
   type KeyTranslationBatchResult,
@@ -37,8 +41,17 @@ import {
 
 async function planKeyTranslationJobStep(input: { jobId: string; projectId: string }) {
   "use step";
-  const { planKeyTranslationJob } = await import("@/lib/translation/key-translation-job");
-  return planKeyTranslationJob(input);
+  const [{ planKeyTranslationJob }, { InvalidTranslationModelError }] = await Promise.all([
+    import("@/lib/translation/key-translation-job"),
+    import("@/lib/translation/translation-model-choice"),
+  ]);
+  try {
+    return await planKeyTranslationJob(input);
+  } catch (error) {
+    // A pinned model that no longer validates will not on a retry either: fail the job.
+    if (error instanceof InvalidTranslationModelError) return { code: error.code };
+    throw error;
+  }
 }
 
 async function captureKeyTranslationAnalysisStep(input: {
@@ -274,14 +287,18 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
   };
 
   try {
-    plan = await planKeyTranslationJobStep({ jobId: job.id, projectId: job.projectId });
+    const planned = await planKeyTranslationJobStep({ jobId: job.id, projectId: job.projectId });
+    if (planned && "code" in planned) {
+      return fail(planned.code, INVALID_TRANSLATION_MODEL_MESSAGE);
+    }
+    plan = planned;
     if (!plan) {
       return fail("invalid_key_translation_job_input", "invalid stored key translation job input");
     }
 
     const aiFeatures = await ensureAiFeaturesAllowedStep({
       organizationId: plan.organizationId,
-      modelSource: plan.model ? (plan.model.source ?? "byok") : undefined,
+      modelSource: translationModelSource(plan.model ?? null),
     });
     if (!aiFeatures.ok) {
       return fail(aiFeatures.error.code, aiFeatures.error.message);
