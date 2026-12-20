@@ -245,6 +245,44 @@ describe("ProjectFilesTree sent mark", () => {
     expect(row()?.innerHTML).toContain("Sent to Requests (English) on");
   });
 
+  it("reports a file clicked again after the caller kept All files", async () => {
+    const file = createProjectFileRecord({
+      sourcePath: "marketing/pricing.json",
+      storedFileId: "file_pricing",
+      provider: null,
+    });
+    const onSelectFile = vi.fn();
+    const tree = (selectionRevision: number) => (
+      <IntlProvider locale="en" messages={{}}>
+        <div style={{ width: 640, height: 480 }}>
+          <ProjectFilesTree
+            files={[file]}
+            selectedSourcePath=""
+            selectionRevision={selectionRevision}
+            onSelectFile={onSelectFile}
+          />
+        </div>
+      </IntlProvider>
+    );
+    const row = () =>
+      container
+        .querySelector("file-tree-container")
+        ?.shadowRoot?.querySelector('[data-item-path="marketing/pricing.json"]') as
+        | HTMLElement
+        | null
+        | undefined;
+
+    const { container, rerender } = render(tree(0));
+    await waitFor(() => expect(row()).toBeTruthy());
+    await userEvent.click(row()!);
+    expect(onSelectFile).toHaveBeenCalledTimes(1);
+
+    // The caller asks to stay (the leave dialog's Stay) and keeps All files.
+    rerender(tree(1));
+    await userEvent.click(row()!);
+    expect(onSelectFile).toHaveBeenCalledTimes(2);
+  });
+
   it("marks a file sent here from another project", async () => {
     const file = createProjectFileRecord({
       sourcePath: "requests/report.docx",

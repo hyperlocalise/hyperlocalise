@@ -288,6 +288,11 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     for (const segmentId of segmentIds) {
       this.movedRows.add(segmentId);
     }
+    // The open list keeps these rows in place while it shows, but its cache no longer matches
+    // its filter: mark it stale without reading it, so going back to it later reads it again.
+    void this.queryClient
+      .invalidateQueries({ queryKey: this.ports.queryKey, exact: true, refetchType: "none" })
+      .catch(() => undefined);
   }
 
   /**

@@ -400,6 +400,19 @@ describe("ContentEditorQueueSync paging after rows leave the list", () => {
     expect([...filtered.sync.movedRowIds]).toEqual(["s-1", "s-4"]);
   });
 
+  it("marks a filtered list stale once a row changes, without reading it again", () => {
+    const fixed = setup({ rowsCanMove: false });
+    fixed.sync.noteRowsChanged(["s-1"]);
+    expect(fixed.queryClient.getQueryState(openKey)?.isInvalidated).toBe(false);
+
+    const filtered = setup({ rowsCanMove: true });
+    filtered.sync.noteRowsChanged(["s-1"]);
+    // Shown as it is, but read again when the list is opened later.
+    expect(filtered.queryClient.getQueryState(openKey)?.isInvalidated).toBe(true);
+    expect(filtered.fetchPage).not.toHaveBeenCalled();
+    expect(filtered.read()).toBe(filtered.data);
+  });
+
   it("starts the next page earlier by the loaded rows that may have left", () => {
     const { sync } = setup({ rowsCanMove: true });
     sync.noteRowsChanged(["s-1", "s-4", "not-loaded"]);

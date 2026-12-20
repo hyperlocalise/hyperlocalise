@@ -420,8 +420,27 @@ function ContentEditorWorkspaceEmptyTabset() {
 const renderTabContent = (tab: ContentEditorLayoutTab) => (
   <ContentEditorWorkspaceTabContent tab={tab} />
 );
+/**
+ * The panels library activates a focused tab on Enter or Space whatever the modifiers, and
+ * activating the selected tab of an open sidebar collapses it. A chord such as Ctrl/Cmd+Alt+Enter
+ * (maximize the centre) is a shortcut, so it doesn't reach the tab.
+ */
+function withoutChordActivation(props: TabRenderProps): TabRenderProps {
+  return {
+    ...props,
+    onKeyDown: (event) => {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        (event.ctrlKey || event.metaKey || event.altKey)
+      ) {
+        return;
+      }
+      props.onKeyDown?.(event);
+    },
+  };
+}
 const renderTab = (tab: ContentEditorLayoutTab, props: TabRenderProps) => (
-  <ContentEditorWorkspaceTab tab={tab} tabProps={props} />
+  <ContentEditorWorkspaceTab tab={tab} tabProps={withoutChordActivation(props)} />
 );
 const renderDragPreview = (tab: ContentEditorLayoutTab) => (
   <ContentEditorWorkspaceTabLabel tab={tab} />

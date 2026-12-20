@@ -664,7 +664,9 @@ describe("glossary activity", () => {
 
         const history = recordHistoryPages(page, glossary.id);
         try {
-          await page.getByRole("button", { name: uiText(historyMessages.retry) }).click();
+          await page
+            .getByRole("button", { name: uiText(historyMessages.retry), exact: true })
+            .click();
           await waitForEventCount(page, eventCount);
           expectSameIds(await history.unfilteredIds(), stored);
         } finally {

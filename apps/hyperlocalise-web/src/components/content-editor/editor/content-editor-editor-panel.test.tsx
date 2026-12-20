@@ -116,6 +116,25 @@ describe("ContentEditorEditorPanel UI", () => {
     expect(onSaveDraft).not.toHaveBeenCalled();
   });
 
+  it("offers Save draft once text is typed into a segment that keeps its identity", () => {
+    const segment = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-02",
+    }).segments!.find((item) => item.id === "seg-02")!;
+    // The workspace passes a cached view whose targetText reads the live draft.
+    const view = { ...segment, targetText: "" };
+    const { props, rerender } = renderEditorPanel({
+      canApprove: false,
+      onSaveDraft: vi.fn(),
+      segment: view,
+    });
+    expect(screen.getByRole("button", { name: /Save draft/i })).toBeDisabled();
+
+    view.targetText = "Bonjour";
+    rerender(<ContentEditorEditorPanel {...props} />);
+
+    expect(screen.getByRole("button", { name: /Save draft/i })).toBeEnabled();
+  });
+
   it("surfaces comment post errors in the comments section", () => {
     renderEditorPanel({
       canAddComment: true,

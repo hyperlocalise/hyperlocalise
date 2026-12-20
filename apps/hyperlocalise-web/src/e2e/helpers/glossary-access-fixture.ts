@@ -15,7 +15,9 @@ import type { BrowserContext, Page, Request, Route } from "playwright";
 
 import { db, schema } from "@/lib/database/client";
 
+import { E2E_BASE_URL } from "../constants";
 import { getE2ePage, loginAsIdentity } from "../fixtures/browser";
+import { newE2eContext } from "../fixtures/context";
 import type { EmulatorIdentity } from "./emulator-identity";
 
 /** The go-svc address and bearer token a signed-in page calls go-svc with. */
@@ -34,9 +36,14 @@ export async function captureGoSvcAuth(
   path: RegExp,
   open: () => Promise<unknown>,
 ): Promise<GoSvcAuth> {
+  // The app's own pages can end in the same path, such as /glossaries/{id}: only go-svc counts.
+  const appOrigin = new URL(E2E_BASE_URL).origin;
   const [request] = await Promise.all([
     page.waitForRequest(
-      (r: Request) => r.method() === "GET" && path.test(new URL(r.url()).pathname),
+      (r: Request) => {
+        const url = new URL(r.url());
+        return r.method() === "GET" && url.origin !== appOrigin && path.test(url.pathname);
+      },
       { timeout: 60_000 },
     ),
     open(),
@@ -298,7 +305,7 @@ export async function signInSeparately(identity: EmulatorIdentity): Promise<{
   if (!browser) {
     throw new Error("The E2E page has no browser");
   }
-  const context = await browser.newContext();
+  const context = await newE2eContext(browser);
   const page = await context.newPage();
   await loginAsIdentity(page, identity);
   return { context, page };

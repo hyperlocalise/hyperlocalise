@@ -120,6 +120,28 @@ func TestEditorCatSplitSegmentThenJoinItBack(t *testing.T) {
 		segmentEditSaved(t, scope, fileID))
 }
 
+// Imported segments keep the text they were imported with. A split or join must carry it along,
+// or the kept segment reads as edited here and the next split or join is refused.
+func TestEditorCatSplitThenJoinAnImportedSegment(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "First sentence. Second sentence.", "Last")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set imported_source_text=source_text where repository_source_file_id=$1`, fileID)
+	require.NoError(t, err)
+
+	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("First sentence. ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+	status, body = postSegmentEdit(api, scope, "join-next", segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.0"), nil, false)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Equal(t, []segmentEditTestKey{
+		{"word/document.xml#1", "First sentence. Second sentence.", 1},
+		{"word/document.xml#2", "Last", 2},
+	}, segmentEditKeys(t, scope, fileID))
+
+	// The joined paragraph splits again.
+	status, body = postSegmentEdit(api, scope, "split", segmentEditKeyID(t, scope, fileID, "word/document.xml#1"), intPtr(len("First sentence. ")), false)
+	require.Equal(t, http.StatusOK, status, body)
+}
+
 func TestEditorCatJoinParagraphsThenSplitAtTheJoinPoint(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "The quick brown fox", "jumps over", "the lazy dog.")

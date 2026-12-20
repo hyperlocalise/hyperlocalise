@@ -38,6 +38,7 @@ import {
   openContentEditorWithAuth,
   provisionEditorFixture,
   readTranslations,
+  seedTaskForFile,
   type SeededFile,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -161,7 +162,8 @@ describe("project access", () => {
         200,
       );
 
-      // French saves.
+      // French saves. A translator changes only strings an open task of theirs covers.
+      await seedTaskForFile(project, userId, file, ["fr-FR"]);
       const french = await saveTranslation(editor, file, "fr-FR", "Bienvenue à la maison");
       expect(french.status, JSON.stringify(french.body)).toBeLessThan(300);
       await vi.waitFor(async () => {

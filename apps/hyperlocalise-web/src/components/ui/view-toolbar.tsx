@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   ArrowsDownUpIcon,
@@ -249,7 +249,9 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   className,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
-  const ui = useMemo(() => new ViewToolbarViewsUiStore(), []);
+  // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
+  // what render reads from it, so this MobX store's changes would never show.
+  const [ui] = useState(() => new ViewToolbarViewsUiStore());
 
   function commitRename(view: ViewToolbarViewItem) {
     const name = ui.finishRename(view.label);
@@ -499,7 +501,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
   ariaLabel,
 }: ViewToolbarFilterMenuProps<TField>) {
   const intl = useIntl();
-  const ui = useMemo(() => new ViewToolbarFilterMenuUiStore(), []);
+  const [ui] = useState(() => new ViewToolbarFilterMenuUiStore());
   const filterLabel = ariaLabel ?? intl.formatMessage(viewToolbarMessages.filterAriaLabel);
   const { open, openedByShortcut, activeCategory, optionQuery, isNarrow } = ui;
 

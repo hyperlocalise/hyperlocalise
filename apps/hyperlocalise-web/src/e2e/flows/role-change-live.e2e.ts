@@ -197,6 +197,8 @@ describe("a role change", () => {
           expect(before).not.toContain(permission);
         }
 
+        // The admin's Members page was read before the member was added: read it again.
+        await openMembersPage(page, admin);
         await changeMemberRole(page, translator.email, "localization_manager");
         expect(await readMembership(admin.organizationSlug, translator.email)).toMatchObject({
           role: "localization_manager",
@@ -264,6 +266,8 @@ describe("a role change", () => {
           expect.arrayContaining([...SCOPE_ONLY_PERMISSIONS, ROLE_DERIVED_PERMISSION]),
         );
 
+        // The admin's Members page was read before the member was added: read it again.
+        await openMembersPage(page, admin);
         await changeMemberRole(page, manager.email, "translator");
         expect(await readMembership(admin.organizationSlug, manager.email)).toMatchObject({
           role: "translator",

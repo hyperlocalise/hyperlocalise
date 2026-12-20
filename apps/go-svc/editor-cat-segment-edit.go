@@ -631,7 +631,12 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 	}
 	if _, err := tx.Exec(ctx, `
         update project_translation_keys
-        set key=$2, source_text=$3, normalized_source_text=$4, position=$5, inline_tags=$6::jsonb, updated_at=now()
+        set key=$2, source_text=$3, normalized_source_text=$4, position=$5, inline_tags=$6::jsonb,
+            -- The kept row takes the new text as its imported text too, or it would read as a
+            -- source edited here and refuse the next split or join. A row that was edited never
+            -- reaches this: the edit is refused first.
+            imported_source_text=case when imported_source_text is null then null else $3 end,
+            updated_at=now()
         where id=$1`,
 		plan.kept.id, keptAdded.key, keptAdded.text, foldProjectKeySourceText(keptAdded.text), firstPosition, keptTagsJSON,
 	); err != nil {

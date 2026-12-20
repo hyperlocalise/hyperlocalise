@@ -46,6 +46,7 @@ import {
   openContentEditorWithAuth,
   provisionEditorFixture,
   readTranslations,
+  seedTaskForFile,
   type SeededFile,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -553,6 +554,9 @@ describe("a project's access list", () => {
         const editor = await openContentEditorWithAuth(translatorPage, project, file.sourcePath);
         await editorRow(translatorPage, SOURCE_TEXT).waitFor({ state: "visible", timeout: 30_000 });
 
+        // A translator changes only strings an open task of theirs covers, in its languages.
+        const { userId: translatorUserId } = await localIds(teamTranslator);
+        await seedTaskForFile(project, translatorUserId, file, ["fr-FR"]);
         const french = await saveTranslation(editor, file, "fr-FR", "Bienvenue à la maison");
         expect(french.status, JSON.stringify(french.body)).toBeLessThan(300);
         await vi.waitFor(async () => {
@@ -572,6 +576,7 @@ describe("a project's access list", () => {
         await ownLanguages
           .getByText(uiText(projectPeoplePanelMessages.allLanguages))
           .waitFor({ state: "visible", timeout: 30_000 });
+        await seedTaskForFile(project, translatorUserId, file, ["de-DE"]);
         const german = await saveTranslation(editor, file, "de-DE", "Willkommen zu Hause");
         expect(german.status, JSON.stringify(german.body)).toBeLessThan(300);
         await vi.waitFor(async () => {

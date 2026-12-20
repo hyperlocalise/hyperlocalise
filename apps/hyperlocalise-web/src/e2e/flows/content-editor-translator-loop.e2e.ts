@@ -533,6 +533,10 @@ describe("a translator's everyday loop in the content editor", () => {
         }
         await hints.first().waitFor({ state: "hidden", timeout: 5_000 });
 
+        // Visual opens on the file preview, which shows no queue toolbar and so no ⋯ menu.
+        await page
+          .locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-tab][data-tab-id="grid"]`)
+          .click({ timeout: UI_TIMEOUT_MS });
         await page
           .getByRole("button", { name: uiText(contentEditorOverflowMenuMessages.triggerAria) })
           .click();

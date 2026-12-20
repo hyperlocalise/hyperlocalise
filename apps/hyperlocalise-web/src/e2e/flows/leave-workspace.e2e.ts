@@ -24,6 +24,7 @@ import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-worksp
 
 import { e2eUrl } from "../constants";
 import {
+  completeEmulatorLogin,
   getE2ePage,
   loginAsAdmin,
   provisionWorkspaceIdentity,
@@ -333,11 +334,19 @@ describe("a person leaving a workspace", () => {
         await dialog
           .getByRole("button", { name: uiText(leaveWorkspaceDialogMessages.leave) })
           .click();
-        // They land in their own workspace.
+        // Leaving signs them out. The app asks WorkOS to return to `/dashboard`, a relative
+        // address the emulator refuses, so the browser stops on its logout page. Sign in again
+        // there: with one workspace left, they land in their own.
+        const ownWorkspace = (url: URL) =>
+          url.pathname.includes(`/org/${person.organizationSlug}/`);
         await memberPage.waitForURL(
-          (url) => url.pathname.includes(`/org/${person.organizationSlug}/`),
+          (url) => ownWorkspace(url) || url.pathname === "/user_management/sessions/logout",
           { timeout: 60_000 },
         );
+        if (!ownWorkspace(new URL(memberPage.url()))) {
+          await completeEmulatorLogin(memberPage, person.email);
+        }
+        await memberPage.waitForURL(ownWorkspace, { timeout: 60_000 });
 
         // What they held is gone from the database, not only hidden.
         expect(await readMembership(admin.organizationSlug, member.email)).toBeUndefined();

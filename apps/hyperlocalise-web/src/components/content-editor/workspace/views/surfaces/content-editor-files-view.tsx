@@ -47,6 +47,7 @@ const ContentEditorFilesView = observer(function ContentEditorFilesView() {
           page.allFiles ? null : page.selectedSourcePath,
         )}
         selectedSourcePath={page.selectedSourcePath}
+        selectionRevision={workspace.unsavedNavigationDismissals}
         collapsedFoldersScope={
           page.organizationSlug && page.projectId
             ? `${page.organizationSlug}:${page.projectId}`

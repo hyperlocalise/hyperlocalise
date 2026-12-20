@@ -183,11 +183,14 @@ describe("localisation manager in the editor", () => {
         await save();
         const refusal = await response;
         expect(refusal.status()).toBe(409);
-        expect(await refusal.json()).toMatchObject({ error: "cat_segment_locked" });
+        const refused = (await refusal.json()) as { error: string; message: string };
+        expect(refused).toMatchObject({ error: "cat_segment_locked" });
+        // The toast shows go-svc's message, in English only. The row's save-failure notice can
+        // hold the same text while hidden, so look in the toasts only.
         await other
-          .getByText(/Segment is locked/i)
-          .first()
-          .waitFor();
+          .locator("[data-sonner-toast]")
+          .filter({ hasText: refused.message })
+          .waitFor({ state: "visible" });
         const input = editing.getByRole("textbox", {
           name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
         });

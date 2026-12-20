@@ -226,7 +226,8 @@ export function readContentEditorCompass(
   // An edge lined by a rail (a tab strip) adds the panel to the rail instead, so it gets
   // no edge target: the rail's own caption says so.
   const edges =
-    workspace.hasAttribute("data-workspace-maximized") || tabsetCount < 2
+    // The panels library marks the overlay that holds a maximized panel, not the workspace.
+    workspace.querySelector("[data-workspace-maximized]") !== null || tabsetCount < 2
       ? []
       : edgeBoxes(relativeBox(layout.getBoundingClientRect(), origin)).filter(({ box }) => {
           const under = doc.elementFromPoint(

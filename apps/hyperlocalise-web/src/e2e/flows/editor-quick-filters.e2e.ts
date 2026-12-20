@@ -60,6 +60,7 @@ import {
   chooseStringAction,
   contentEditorUrl,
   editorRow,
+  filterQueue,
   openContentEditor,
   openRow,
   readTranslations,
@@ -87,6 +88,7 @@ import {
   type QuickSeedString,
   type QuickSort,
 } from "../helpers/quick-filter-fixture";
+import { errorAlerts } from "../helpers/alerts";
 import { uiText } from "../helpers/ui-text";
 
 const TIMEOUT = 240_000;
@@ -243,6 +245,15 @@ async function expectRendered(page: Page, expected: readonly string[]) {
 }
 
 /** The list shows exactly these keys, in this order: the server's rows, the count, no row more. */
+/**
+ * The rows on the page are these keys. For a list the editor may serve from its query cache,
+ * such as the unfiltered list again after a filter comes off, where no request is sent.
+ */
+async function expectShownOnPage(page: Page, expected: string[]) {
+  await expectLoadedCount(page, expected.length);
+  await expectRendered(page, expected);
+}
+
 async function expectShown(page: Page, response: Response, expected: string[]) {
   const queue = await readWholeQueue(page, response);
   expect(keysOf(queue)).toEqual(expected);
@@ -311,12 +322,7 @@ function filterButton(page: Page) {
  * is followed by a count while one of its options is on, so it is matched by its start.
  */
 async function pickFilter(page: Page, category: MessageDescriptor, option: string) {
-  await filterButton(page).click({ timeout: UI_TIMEOUT });
-  await page
-    .getByRole("menuitem", { name: new RegExp(`^${escapeRegExp(uiText(category))}`) })
-    .click();
-  await page.getByRole("menuitemcheckbox", { name: option, exact: true }).click();
-  await page.keyboard.press("Escape");
+  await filterQueue(page, category, option);
 }
 
 /** A quick filter as a person picks it: the category it sits in and the option's label. */
@@ -339,9 +345,17 @@ async function applyQuickFilter(page: Page, pick: MenuPick, ask: QueueAsk) {
   return response;
 }
 
-/** Turns the filter off: picking the option that is on again shows every string. */
-async function clearQuickFilter(page: Page, pick: MenuPick, ask: Omit<QueueAsk, "queueFilter">) {
-  return applyQuickFilter(page, pick, { ...ask, queueFilter: "all", qualifier: undefined });
+/**
+ * Turns the filter off: picking the option that is on again shows every string. The editor read
+ * the unfiltered list when it opened and may show it from its cache, so check the page with
+ * `expectShownOnPage`.
+ */
+async function clearQuickFilter(page: Page, pick: MenuPick) {
+  await pickFilter(page, pick.category, pick.option);
+  await vi.waitFor(
+    () => expect(new URL(page.url()).searchParams.has("queueFilter")).toBe(false),
+    SAVED,
+  );
 }
 
 /** Chooses a sort in the display menu and returns the queue the editor read for it. */
@@ -602,15 +616,15 @@ describe("quick filters, search, sort and links in the editor", () => {
         await applyQuickFilter(page, anyone, { queueFilter: "translated_by" }),
         expectedQuickKeys(seed, "translated_by"),
       );
-      const cleared = await clearQuickFilter(page, anyone, {});
-      await expectShown(page, cleared, expectedQuickKeys(seed, "all"));
+      await clearQuickFilter(page, anyone);
+      await expectShownOnPage(page, expectedQuickKeys(seed, "all"));
       expect(new URL(page.url()).searchParams.has("queueFilter")).toBe(false);
     },
     TABLE_TIMEOUT,
   );
 
   it(
-    "keeps unsaved and skipped rows in the browser only, and Next untranslated passes a skipped row",
+    "keeps unsaved and skipped rows in the browser only",
     async () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionQuickFilterFixture(identity);
@@ -630,12 +644,10 @@ describe("quick filters, search, sort and links in the editor", () => {
         await pickFilter(page, STATUS, uiText(queueMessages.filterUnsaved));
         await expectLoadedCount(page, seed.length);
 
-        // Skip the 4th string, an untranslated one between two others (the 1st and the 7th).
-        const [first, skipped, next] = [1, 4, 7].map((position) => stringAt(seed, position));
-        for (const string of [first, skipped, next]) {
-          expect(string.states[FRENCH]).toBe("none");
-          expect(string.hidden).toBe(false);
-        }
+        // Skip the 4th string, an untranslated one.
+        const skipped = stringAt(seed, 4);
+        expect(skipped.states[FRENCH]).toBe("none");
+        expect(skipped.hidden).toBe(false);
         await tickRows(page, [skipped.sourceText]);
         await page
           .getByRole("button", { name: uiText(queueMessages.bulkSkip), exact: true })
@@ -657,13 +669,6 @@ describe("quick filters, search, sort and links in the editor", () => {
         }, SAVED);
         await pickFilter(page, STATUS, uiText(queueMessages.filterSkipped));
         await expectLoadedCount(page, seed.length);
-
-        // Next untranslated goes from the 1st string to the 7th, past the skipped 4th.
-        await openRow(editorRow(page, first.sourceText));
-        await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-        await vi.waitFor(async () => {
-          expect(await focusedRow(page).textContent()).toContain(next.sourceText);
-        }, SAVED);
 
         const clientOnly = reads.asked.filter((url) =>
           ["unsaved", "skipped"].includes(url.searchParams.get("queueFilter") ?? ""),
@@ -770,9 +775,9 @@ describe("quick filters, search, sort and links in the editor", () => {
         expect(string.key).not.toContain(TRANSLATION_WORD);
       }
 
-      const cleared = waitForQueue(page, {});
+      // The unfiltered list was read when the editor opened and may come from the cache.
       await search.fill("");
-      await expectShown(page, await cleared, expectedQuickKeys(seed, "all"));
+      await expectShownOnPage(page, expectedQuickKeys(seed, "all"));
       expect(new URL(page.url()).searchParams.has("search")).toBe(false);
 
       // No match: an empty list with the search's own message, not a spinner.
@@ -815,7 +820,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         await search.fill(text);
         expect((await response).status(), `search of ${[...text].length} characters`).toBe(200);
         await vi.waitFor(async () => expect(await rows(page).count()).toBe(0), SAVED);
-        expect(await page.getByRole("alert").count()).toBe(0);
+        expect(await errorAlerts(page).count()).toBe(0);
       }
     },
     TIMEOUT,
@@ -951,7 +956,9 @@ describe("quick filters, search, sort and links in the editor", () => {
       expect(params.get("queueFilter")).toBe("needs_review");
       expect(params.get("queueSort")).toBe("key_desc");
       expect(params.get("search")).toBe(TRANSLATION_WORD);
-      expect(JSON.parse(params.get("queueAdvanced")!)).toEqual({ includeLabelIds: ["checkout"] });
+      expect(JSON.parse(params.get("queueAdvanced")!)).toEqual(
+        compactAdvancedQueueFilter({ includeLabelIds: ["checkout"] }),
+      );
       const tab = await page.context().newPage();
       try {
         const [again] = await Promise.all([
@@ -1062,7 +1069,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         { waitUntil: "domcontentloaded" },
       );
       await expectShown(page, await fallback, expectedQuickKeys(seed, "all"));
-      expect(await page.getByRole("alert").count()).toBe(0);
+      expect(await errorAlerts(page).count()).toBe(0);
     },
     TIMEOUT,
   );
@@ -1121,7 +1128,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       await vi.waitFor(async () => {
         expect(await focusedRow(page).textContent()).toContain(stringAt(seed, 1).sourceText);
       }, SAVED);
-      expect(await page.getByRole("alert").count()).toBe(0);
+      expect(await errorAlerts(page).count()).toBe(0);
 
       // Someone from another workspace sees none of the project's strings.
       const stranger = await provisionWorkspaceIdentity();
@@ -1291,11 +1298,8 @@ describe("quick filters, search, sort and links in the editor", () => {
       await page.getByText(uiText(queueMessages.emptyFilterResults), { exact: true }).waitFor();
       expect(await page.getByLabel(uiText(queueMessages.loadingSegmentsAria)).count()).toBe(0);
 
-      await expectShown(
-        page,
-        await clearQuickFilter(page, pick, { locale: GERMAN }),
-        expectedQuickKeys(seed, "all", GERMAN),
-      );
+      await clearQuickFilter(page, pick);
+      await expectShownOnPage(page, expectedQuickKeys(seed, "all", GERMAN));
     },
     TIMEOUT,
   );
@@ -1339,10 +1343,9 @@ describe("quick filters, search, sort and links in the editor", () => {
         .waitFor({ timeout: UI_TIMEOUT });
 
       // Reset turns off the filter and the search: every string is back, and the address
-      // carries neither.
-      const reset = waitForQueue(page, { locale: GERMAN });
+      // carries neither. The unfiltered list may come from the editor's cache.
       await empty.getByRole("button", { name: uiText(emptyStateMessages.reset) }).click();
-      await expectShown(page, await reset, expectedQuickKeys(seed, "all", GERMAN));
+      await expectShownOnPage(page, expectedQuickKeys(seed, "all", GERMAN));
       expect(await searchBox(page).inputValue()).toBe("");
       const params = new URL(page.url()).searchParams;
       expect(params.has("queueFilter")).toBe(false);

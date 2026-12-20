@@ -47,6 +47,7 @@ import { contentEditorFilesSidebarMessages } from "./content-editor-files-sideba
 export function ContentEditorFilesSidebar({
   files,
   selectedSourcePath,
+  selectionRevision,
   onSelectFile,
   fileActions,
   allFilesSelected = false,
@@ -66,6 +67,8 @@ export function ContentEditorFilesSidebar({
   collapsedFoldersScope?: string;
   fileProgress?: readonly ProjectFileProgressRecord[];
   selectedSourcePath: string | null;
+  /** Changing it selects `selectedSourcePath` in the list again; see `ProjectFilesTree`. */
+  selectionRevision?: number;
   onSelectFile: (sourcePath: string) => void;
   /** Each file's "..." menu. Omit to show none. */
   fileActions?: ProjectFileTreeActionsConfig;
@@ -200,6 +203,7 @@ export function ContentEditorFilesSidebar({
           <ProjectFilesTree
             files={files}
             selectedSourcePath={allFilesSelected ? "" : (selectedSourcePath ?? "")}
+            selectionRevision={selectionRevision}
             onSelectFile={handleSelectFile}
             onActivateFile={handleSelectFile}
             fileActions={fileActions}

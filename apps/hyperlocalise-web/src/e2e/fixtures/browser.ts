@@ -36,6 +36,7 @@ import {
   isTracingEnabled,
   type TestDiagnosticsSession,
 } from "./diagnostics";
+import { newE2eContext } from "./context";
 
 export { captureOnboardingWorkspace };
 
@@ -75,20 +76,38 @@ function getSharedBrowserWsEndpoint(): string | undefined {
   }
 }
 
-export async function completeEmulatorLogin(page: Page, email: string) {
+/**
+ * Signs in through the app's sign-in page and the emulator's login form. `organizationId` is the
+ * WorkOS organization to sign in to, for a person in more than one.
+ */
+export async function completeEmulatorLogin(page: Page, email: string, organizationId?: string) {
   await page.goto(new URL(SIGN_IN_PATH, E2E_BASE_URL).toString(), {
     waitUntil: "domcontentloaded",
   });
 
-  await submitEmulatorLogin(page, email);
+  await submitEmulatorLogin(page, email, organizationId);
 }
 
-/** Signs in on workos-emulate's interactive login page, where AuthKit sends the browser. */
-export async function submitEmulatorLogin(page: Page, email: string) {
+/**
+ * Signs in on workos-emulate's interactive login page, where AuthKit sends the browser. Like
+ * hosted AuthKit, the emulator then asks a person in more than one organization which one to sign
+ * in to: `organizationId` answers it.
+ */
+export async function submitEmulatorLogin(page: Page, email: string, organizationId?: string) {
   await page.locator('input[name="email"]').waitFor({ state: "visible", timeout: 30_000 });
   await page.locator('input[name="email"]').fill(email);
   // Not the account picker's buttons, which also submit the form but carry a name.
   await page.locator('button[type="submit"]:not([name])').click();
+  // The click waits for the navigation it starts: the page is now the picker, or past it.
+  await page.waitForLoadState("domcontentloaded");
+  const organizations = page.locator('button[name="organization_id"]');
+  if (!(await organizations.first().isVisible())) {
+    return;
+  }
+  if (!organizationId) {
+    throw new Error(`${email} is in more than one organization: say which one to sign in to`);
+  }
+  await organizations.and(page.locator(`[value="${organizationId}"]`)).click();
 }
 
 export function useE2eBrowser() {
@@ -97,7 +116,7 @@ export function useE2eBrowser() {
     const browser = wsEndpoint
       ? await chromium.connect(wsEndpoint)
       : await chromium.launch({ headless: true });
-    const browserContext = await browser.newContext();
+    const browserContext = await newE2eContext(browser);
     let tracingActive = false;
     if (isTracingEnabled()) {
       await browserContext.tracing.start({ screenshots: true, snapshots: true });
@@ -276,11 +295,11 @@ export async function loginAsIdentity(
 
   if (via === "cookie") {
     await setSessionCookie(page.context(), identity);
-    await page.goto(new URL(dashboardPath, E2E_BASE_URL).toString(), {
-      waitUntil: "domcontentloaded",
-    });
+    // "load", not "domcontentloaded": the scripts must have run before a test clicks, or a menu
+    // trigger has no handler yet. The login form's redirects used to give the page that time.
+    await page.goto(new URL(dashboardPath, E2E_BASE_URL).toString(), { waitUntil: "load" });
   } else {
-    await completeEmulatorLogin(page, identity.email);
+    await completeEmulatorLogin(page, identity.email, identity.workosOrganizationId || undefined);
     await page.waitForURL(
       (url) =>
         url.pathname.includes(`/org/${identity.organizationSlug}/`) ||
