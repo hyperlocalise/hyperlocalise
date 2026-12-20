@@ -422,6 +422,8 @@ export function selectDetailsPanelProps(
   };
 }
 
+const previewStringLookups = new WeakMap<Workspace, Map<string, HtmlPreviewStringLookup>>();
+
 /**
  * Finds the loaded string a rendered preview node shows, by key and, when the node names
  * one, file. A key in several loaded files without a file named matches none: the preview
@@ -433,33 +435,39 @@ export function selectPreviewStringLookup(
   store: Workspace,
   targetLocale: string,
 ): HtmlPreviewStringLookup {
-  let byKey: Map<string, { id: string; sourcePath: string }[]> | null = null;
-  const fileSourcePath = store.fileContext.sourcePath;
-  const ownLocale = targetLocale === store.fileContext.targetLocale;
-  return (key, sourcePath) => {
-    if (!byKey) {
-      byKey = new Map();
-      for (const meta of store.queue.segments) {
-        const entries = byKey.get(meta.key) ?? [];
-        entries.push({ id: meta.id, sourcePath: meta.sourcePath ?? fileSourcePath });
-        byKey.set(meta.key, entries);
-      }
+  // One lookup per workspace and locale, so the details panel gets the same function on
+  // every render. It reads everything at call time.
+  let byLocale = previewStringLookups.get(store);
+  if (!byLocale) {
+    byLocale = new Map();
+    previewStringLookups.set(store, byLocale);
+  }
+  const cached = byLocale.get(targetLocale);
+  if (cached) return cached;
+  const lookup: HtmlPreviewStringLookup = (key, sourcePath) => {
+    // The index is a computed on the queue: it is rebuilt when rows change, not on each
+    // keystroke, and an observer reading it does not track every row.
+    const fileSourcePath = store.fileContext.sourcePath;
+    let match: string | undefined;
+    for (const candidate of store.queue.segmentsByKey.get(key) ?? []) {
+      if (sourcePath && (candidate.sourcePath ?? fileSourcePath) !== sourcePath) continue;
+      if (match !== undefined) return undefined;
+      match = candidate.id;
     }
-    const candidates = (byKey.get(key) ?? []).filter(
-      (candidate) => !sourcePath || candidate.sourcePath === sourcePath,
-    );
-    if (candidates.length !== 1) return undefined;
-    const id = candidates[0]!.id;
-    const meta = store.queue.segmentMeta.get(id);
+    if (match === undefined) return undefined;
+    const meta = store.queue.segmentMeta.get(match);
     if (!meta) return undefined;
+    const ownLocale = targetLocale === store.fileContext.targetLocale;
     // A queued string whose target has not been fetched has no text yet, not an empty one.
-    const target = ownLocale ? store.targetState(id) : undefined;
+    const target = ownLocale ? store.targetState(match) : undefined;
     const text: HtmlPreviewStringText = {
       sourceText: meta.sourceText,
       targetText: ownLocale ? (target?.targetText ?? null) : "",
     };
     return text;
   };
+  byLocale.set(targetLocale, lookup);
+  return lookup;
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

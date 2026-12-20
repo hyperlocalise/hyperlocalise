@@ -14,13 +14,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
+import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
+import { ContentEditorQueueStore } from "../store/content-editor-queue-store";
 import { selectPreviewStringLookup } from "./content-editor-workspace-view-model";
 
 const segments = [
-  { id: "seg-cta", key: "checkout.cta", sourceText: "Buy now" },
-  { id: "seg-hint", key: "checkout.hint", sourceText: "Free returns" },
-  { id: "seg-legal", key: "footer.legal", sourceText: "Terms apply" },
-];
+  { id: "seg-cta", key: "checkout.cta", sourceText: "Buy now", index: 0 },
+  { id: "seg-hint", key: "checkout.hint", sourceText: "Free returns", index: 1 },
+  { id: "seg-legal", key: "footer.legal", sourceText: "Terms apply", index: 2 },
+  { id: "seg-dup-a", key: "shared.ok", sourceText: "OK", index: 3, sourcePath: "a.json" },
+  { id: "seg-dup-b", key: "shared.ok", sourceText: "Okay", index: 4, sourcePath: "b.json" },
+] as unknown as ContentEditorQueueSegment[];
 
 /** Only what the lookup reads; `seg-hint` is queued but its target is not fetched yet. */
 function fakeWorkspace() {
@@ -28,9 +32,11 @@ function fakeWorkspace() {
     ["seg-cta", { targetText: "Acheter" }],
     ["seg-legal", { targetText: "" }],
   ]);
+  const queue = new ContentEditorQueueStore();
+  queue.replace(segments);
   return {
     fileContext: { sourcePath: "locales/en.json", targetLocale: "fr" },
-    queue: { segments, segmentMeta: new Map(segments.map((meta) => [meta.id, meta])) },
+    queue,
     targetState: (id: string) => targets.get(id),
   } as unknown as ContentEditorWorkspaceOrchestrator;
 }
@@ -43,6 +49,22 @@ describe("selectPreviewStringLookup", () => {
     expect(lookup("checkout.hint")).toEqual({ sourceText: "Free returns", targetText: null });
     expect(lookup("missing.key")).toBeUndefined();
     expect(lookup("checkout.cta", "locales/other.json")).toBeUndefined();
+  });
+
+  it("matches a key in several files only when the node names the file", () => {
+    const lookup = selectPreviewStringLookup(fakeWorkspace(), "fr");
+    expect(lookup("shared.ok")).toBeUndefined();
+    expect(lookup("shared.ok", "b.json")).toEqual({ sourceText: "Okay", targetText: null });
+  });
+
+  it("returns the same lookup for a workspace and locale", () => {
+    const workspace = fakeWorkspace();
+    expect(selectPreviewStringLookup(workspace, "fr")).toBe(
+      selectPreviewStringLookup(workspace, "fr"),
+    );
+    expect(selectPreviewStringLookup(workspace, "de")).not.toBe(
+      selectPreviewStringLookup(workspace, "fr"),
+    );
   });
 
   it("gives another locale no target, so the preview shows the source", () => {

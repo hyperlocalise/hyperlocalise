@@ -12,9 +12,12 @@
  */
 // @vitest-environment happy-dom
 
+import { autorun } from "mobx";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { readCatQueueSelectionModePreference } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
+
+import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
 
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 
@@ -88,5 +91,32 @@ describe("right-click", () => {
     queue.checkFromRowGesture("e", "toggle", IDS);
     queue.releaseRowMenu();
     expect([...queue.checkedSegmentIds].sort()).toEqual(["c", "e"]);
+  });
+});
+
+function queueRow(row: { id: string; key: string; index: number }) {
+  return { sourceText: row.key, ...row } as unknown as ContentEditorQueueSegment;
+}
+
+describe("segmentsByKey", () => {
+  it("groups rows by key in file order and is rebuilt only when rows change", () => {
+    const store = new ContentEditorQueueStore();
+    store.replace([
+      queueRow({ id: "b", key: "shared", index: 1 }),
+      queueRow({ id: "a", key: "shared", index: 0 }),
+      queueRow({ id: "c", key: "solo", index: 2 }),
+    ]);
+    const builds: ReadonlyMap<string, unknown>[] = [];
+    const dispose = autorun(() => {
+      builds.push(store.segmentsByKey);
+    });
+
+    expect(store.segmentsByKey.get("shared")?.map((segment) => segment.id)).toEqual(["a", "b"]);
+    store.select("c");
+    expect(builds).toHaveLength(1);
+    store.upsert(queueRow({ id: "d", key: "solo", index: 3 }));
+    expect(builds).toHaveLength(2);
+    expect(store.segmentsByKey.get("solo")?.map((segment) => segment.id)).toEqual(["c", "d"]);
+    dispose();
   });
 });

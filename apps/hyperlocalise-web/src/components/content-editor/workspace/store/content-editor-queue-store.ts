@@ -126,6 +126,20 @@ export class ContentEditorQueueStore {
     return segments;
   }
 
+  /**
+   * Rows by string key, in file order. Rebuilt only when {@link segments} changes, not
+   * when a target is edited, so per-keystroke readers such as the HTML preview stay cheap.
+   */
+  get segmentsByKey(): ReadonlyMap<string, readonly ContentEditorQueueSegment[]> {
+    const byKey = new Map<string, ContentEditorQueueSegment[]>();
+    for (const segment of this.segments) {
+      const entries = byKey.get(segment.key);
+      if (entries) entries.push(segment);
+      else byKey.set(segment.key, [segment]);
+    }
+    return byKey;
+  }
+
   replace(segments: ContentEditorQueueSegment[]) {
     this.segmentMeta = new Map(segments.map((segment) => [segment.id, segment]));
     this.invalidateOrder();
