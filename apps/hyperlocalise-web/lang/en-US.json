@@ -1163,6 +1163,10 @@
     "defaultMessage": "{displayName} saved. Connect your Crowdin token to continue.",
     "description": "Toast after saving Crowdin PAT settings when user token is still required"
   },
+  "/0XfAmwGDX": {
+    "defaultMessage": "{count, plural, one {Make string visible} other {Make # strings visible}}",
+    "description": "Right-click menu item that makes one or several hidden source strings visible"
+  },
   "/0aHJPSP9g": {
     "defaultMessage": "Actions for {projectName}",
     "description": "Accessible label for the project card actions menu"
@@ -1955,6 +1959,10 @@
     "defaultMessage": "A language group",
     "description": "Choice of languages for a workflow step: a named set of languages kept for the workspace"
   },
+  "/pDSTeBwbN": {
+    "defaultMessage": "Choose a provider",
+    "description": "AI engine and job model selection · chooseProvider"
+  },
   "/pluRPE2+f": {
     "defaultMessage": "on",
     "description": "Prose before the weekday selector of a weekly schedule"
@@ -2018,6 +2026,10 @@
   "/t9gruUZ70": {
     "defaultMessage": "Someone not in the team's list",
     "description": "Owner shown to a vendor team manager when the task's owner has left the team or can no longer be handed tasks"
+  },
+  "/tHTyQuOA2": {
+    "defaultMessage": "Filter: {filter}",
+    "description": "In the editor's empty string list, names the quick filter that is on, such as Reviewed"
   },
   "/tK9X5CdPX": {
     "defaultMessage": "{panel} opened in a new window",
@@ -2382,6 +2394,10 @@
   "0CGUZ9JAc6": {
     "defaultMessage": "updated a team",
     "description": "Activity log action for team updated"
+  },
+  "0CvDcz35zY": {
+    "defaultMessage": "Reset filters",
+    "description": "Button in the editor's empty string list that turns off the filter, search and tags and shows every string"
   },
   "0D0RSYOy2x": {
     "defaultMessage": "{unit} in each band, as the table's total counts them.",
@@ -3159,6 +3175,10 @@
     "defaultMessage": "New",
     "description": "Match band: no useful translation memory match"
   },
+  "0qjlc64U+J": {
+    "defaultMessage": "Your key",
+    "description": "AI engine and job model selection · yourKey"
+  },
   "0qwXUyzqIi": {
     "defaultMessage": "Not listed.",
     "description": "Compare table Papercup cell for on-screen text in video"
@@ -3182,6 +3202,10 @@
   "0roQJLdsUq": {
     "defaultMessage": "Import the pages your GTM team already writes: dos and don'ts, proof points, and the tone that works in each market.",
     "description": "Body for the Notion source panel"
+  },
+  "0rrFhNtY0Y": {
+    "defaultMessage": "Chat and workspace questions.",
+    "description": "AI engine and job model selection · askHint"
   },
   "0s/+CJN89P": {
     "defaultMessage": "Field translations written back",
@@ -3378,6 +3402,10 @@
   "10TyBR58OA": {
     "defaultMessage": "Leave out",
     "description": "Label of the pick assignee input listing people who are never picked"
+  },
+  "10dJeFjlhS": {
+    "defaultMessage": "Enter your {provider} API key",
+    "description": "AI engine and job model selection · placeholder"
   },
   "118lC+/u/6": {
     "defaultMessage": "Member added to team",
@@ -3610,6 +3638,10 @@
   "1H3clNZiEb": {
     "defaultMessage": "{count} matching",
     "description": "Badge showing filtered matching issue count on the Issue Sheet page"
+  },
+  "1HCijfHZs1": {
+    "defaultMessage": "Ask",
+    "description": "AI engine and job model selection · ask"
   },
   "1Hzp15bVmL": {
     "defaultMessage": "Guidelines that travel with the work.",
@@ -4763,6 +4795,10 @@
     "defaultMessage": "Nothing to redo",
     "description": "Tooltip of the visual editor's redo button when there is no step to put back"
   },
+  "2GgWqj6bmM": {
+    "defaultMessage": "Filter: {filter}, {qualifier}",
+    "description": "In the editor's empty string list, names the quick filter that is on and its option, such as QA issues, Placeholders"
+  },
   "2Gq43ufxii": {
     "defaultMessage": "Norwegian Bokmål (Norway)",
     "description": "Display name for BCP-47 locale nb-NO"
@@ -5334,6 +5370,10 @@
   "2p0kb15yT7": {
     "defaultMessage": "Failed to delete job ({status})",
     "description": "Error when deleting a Crowdin task fails with a status code"
+  },
+  "2pChw9zrPN": {
+    "defaultMessage": "Text",
+    "description": "Label of the buttons in the Content Editor Visual Context preview that switch the page between the translation and the source text"
   },
   "2pYLMiqFxT": {
     "defaultMessage": "Numbered list",
@@ -6299,6 +6339,10 @@
     "defaultMessage": "To wait for people to finish, put this step in a Wait step's condition, for example isApproved.",
     "description": "Help text on the check progress step"
   },
+  "3kNXLuRP7y": {
+    "defaultMessage": "Connect a provider",
+    "description": "AI engine and job model selection · connectProvider"
+  },
   "3kmGzc1eFE": {
     "defaultMessage": "Default template",
     "description": "Label for the default template select"
@@ -6690,6 +6734,10 @@
   "43q2zG1yY0": {
     "defaultMessage": "Could not change who does this task",
     "description": "Error when changing who a task is for fails"
+  },
+  "43vouSJ4/x": {
+    "defaultMessage": "Used by {tasks}. Change those defaults before disconnecting.",
+    "description": "AI engine and job model selection · blocked"
   },
   "44BRBm86tt": {
     "defaultMessage": "Nutzen Sie unsere innovative Plattform",
@@ -7991,6 +8039,10 @@
     "defaultMessage": "Yes. Domains publishes your multilingual pages and runs SEO and AEO checks, such as hreflang and metadata, so local customers find you in search and AI answers.",
     "description": "Homepage FAQ answer 8"
   },
+  "5DCWm0jZsH": {
+    "defaultMessage": "This string is split across formatted text on the page, so the preview can't update as you type.",
+    "description": "Shown in the Content Editor Visual Context section when the string's element on the captured page holds several runs of formatted text the preview cannot rewrite"
+  },
   "5DDAC2HaxW": {
     "defaultMessage": "Yes. The CLI can sync with supported TMS platforms, and Platform sync takes precedence when both are configured.",
     "description": "localisation-cli-and-api use case FAQ answer 7"
@@ -8174,6 +8226,10 @@
   "5LcEkHs40U": {
     "defaultMessage": "Failed to approve video",
     "description": "Fallback error when approving a video translation fails"
+  },
+  "5MCJCIAuFh": {
+    "defaultMessage": "This job uses your {provider} key. The translation default stays {model}.",
+    "description": "AI engine and job model selection · ownOverride"
   },
   "5My8WoUYP+": {
     "defaultMessage": "Hidden",
@@ -9391,6 +9447,10 @@
     "defaultMessage": "Manage groups",
     "description": "Button that opens the dialog to create, rename, change and delete language groups"
   },
+  "6Y08NDTjct": {
+    "defaultMessage": "The linked string is no longer in this file. It may have been deleted.",
+    "description": "Error after opening a link to a string that is not in the file any more"
+  },
   "6YFBytjpmA": {
     "defaultMessage": "No box",
     "description": "Badge on a tagged string that has no box on the image"
@@ -10583,6 +10643,10 @@
     "defaultMessage": "{panel} ({count, number})",
     "description": "Accessible name of a content editor panel tab with a count of what it holds for the current string, e.g. QA checks (2)"
   },
+  "7d98YJS86Q": {
+    "defaultMessage": "Not connected",
+    "description": "AI engine and job model selection · notConnected"
+  },
   "7deskdD33V": {
     "defaultMessage": "One member",
     "description": "Value of the Person filter chip on Reports, set from the Members page"
@@ -10694,6 +10758,10 @@
   "7lj/bHhabs": {
     "defaultMessage": "Concordance search",
     "description": "CAT format check label when glossary and TM lookup fails"
+  },
+  "7mFpnsZL7D": {
+    "defaultMessage": "{count, plural, one {Approve} other {Approve # strings}}",
+    "description": "Right-click menu item that approves the translation of one or several strings"
   },
   "7mHM45p5Gr": {
     "defaultMessage": "Run prompt",
@@ -11743,10 +11811,6 @@
     "defaultMessage": "Rules send each job to the right AI model, vendor, or in-house reviewer by content type, market, and risk.",
     "description": "localisation-operations use case page: guide › steps › #2 › body"
   },
-  "8eFLCTVPnq": {
-    "defaultMessage": "{count} characters used",
-    "description": "Accessible label for the CAT target character counter without a max length"
-  },
   "8f+Z7j++lV": {
     "defaultMessage": "Source",
     "description": "Tag next to the source locale in the multilingual table header"
@@ -12479,6 +12543,10 @@
     "defaultMessage": "Guidelines film playing in the announcement card",
     "description": "Accessible label for the autoplaying Guidelines film in the update announcer"
   },
+  "9K0GPXNq96": {
+    "defaultMessage": "You do not have permission to manage AI providers in this workspace.",
+    "description": "AI engine and job model selection · noAccess"
+  },
   "9K6sjd+OUZ": {
     "defaultMessage": "Checkout headline",
     "description": "market-experimentation use case page: guide › steps › #1 › visual › items › #2 › meta"
@@ -12514,6 +12582,10 @@
   "9LtFG+rOJD": {
     "defaultMessage": "Choose which imported stories to update. Approved translations are written as field-level translations. Stories are not published.",
     "description": "Description of the Storyblok story picker dialog"
+  },
+  "9M4be9lRB5": {
+    "defaultMessage": "Close",
+    "description": "AI engine and job model selection · close"
   },
   "9M6xjAhsYc": {
     "defaultMessage": "Look through every model, or clear the search.",
@@ -12658,6 +12730,10 @@
   "9Tey3vfO9H": {
     "defaultMessage": "The connection is working. Token ending in {suffix}.",
     "description": "Shown when the saved GitLab server connection passes a live check"
+  },
+  "9Tgd7YFWBx": {
+    "defaultMessage": "{count, plural, one {String actions} other {Actions for # strings}}",
+    "description": "Accessible name of the menu that opens when you right-click a string row in the content editor; count is how many strings it acts on"
   },
   "9TkCgl6j8C": {
     "defaultMessage": "Save",
@@ -13175,6 +13251,10 @@
     "defaultMessage": "Localize the attached image to",
     "description": "Prefilled prompt stem when choosing the localize-image chip; trailing space lets the user add a target language"
   },
+  "9xbZIXuOQa": {
+    "defaultMessage": "Filters on",
+    "description": "Accessible name of the list of filters on, in the editor's empty string list"
+  },
   "9y+XnFTl5s": {
     "defaultMessage": "From each project’s latest completed scan",
     "description": "Workspace QA metric detail explaining where translation counts come from"
@@ -13222,6 +13302,10 @@
   "9zg4WqioX3": {
     "defaultMessage": "Open issues",
     "description": "Domains mock UI issues section title"
+  },
+  "9zhj3pvtdt": {
+    "defaultMessage": "Using the translation default. Choose another model for this job only.",
+    "description": "AI engine and job model selection · inherited"
   },
   "9zuKb4zuEh": {
     "defaultMessage": "Words the spellchecker and project dictionary don't know.",
@@ -13475,6 +13559,10 @@
     "defaultMessage": "Match lips to the new language",
     "description": "Card summary for the Sync Lipsync 2 model on the pricing page"
   },
+  "AC/yqcGUZz": {
+    "defaultMessage": "Couldn’t disconnect this provider. Check your model defaults and try again.",
+    "description": "AI engine and job model selection · deleteFailed"
+  },
   "ACTAy3p5p3": {
     "defaultMessage": "Fixed",
     "description": "QA review: resolved"
@@ -13606,6 +13694,10 @@
   "AJII/bEV+O": {
     "defaultMessage": "Failed to add to Queries",
     "description": "Fallback error when creating a Queries row from CAT fails"
+  },
+  "AJLc3wOpVK": {
+    "defaultMessage": "Model for this job",
+    "description": "AI engine and job model selection · job"
   },
   "AJN5fd5AW+": {
     "defaultMessage": "Time logged",
@@ -13815,6 +13907,10 @@
     "defaultMessage": "Service-level agreement",
     "description": "Enterprise plan feature: SLA"
   },
+  "AUyHTkL4GY": {
+    "defaultMessage": "Connect {provider}",
+    "description": "AI engine and job model selection · connectTitle"
+  },
   "AV0Q3fVUY+": {
     "defaultMessage": "a Translate task cannot be a template step.",
     "description": "Reason a chain cannot be a job template"
@@ -13918,6 +14014,10 @@
   "AZGIKMXV8R": {
     "defaultMessage": "{locale} {translated, number} of {total, number}",
     "description": "One locale's translated string count in a String Catalog, such as fr-FR 120 of 150"
+  },
+  "AZOM8ek/26": {
+    "defaultMessage": "Loading preview…",
+    "description": "Shown while the Content Editor loads a captured page to preview the translation in"
   },
   "AZZBG11yVj": {
     "defaultMessage": "Draft locale campaigns in Mailchimp",
@@ -14095,6 +14195,10 @@
     "defaultMessage": "Apply",
     "description": "Runs the markup or comment edit on the image"
   },
+  "Am23/r3cMB": {
+    "defaultMessage": "Validate and connect",
+    "description": "AI engine and job model selection · validate"
+  },
   "AmCydzLSkw": {
     "defaultMessage": "Approve",
     "description": "Shortcut hint label for the approve action in the editor shortcut hint bar"
@@ -14182,6 +14286,10 @@
   "AsR0toC3mS": {
     "defaultMessage": "Pull request 482",
     "description": "github-release-localisation use case page: guide › steps › #2 › visual › subtitle"
+  },
+  "Asa7VbnLYc": {
+    "defaultMessage": "Disconnect {provider}?",
+    "description": "AI engine and job model selection · removeTitle"
   },
   "Asg4d5KLX5": {
     "defaultMessage": "Sent to {project} on {date}.",
@@ -14706,6 +14814,10 @@
   "BJVuvQezV6": {
     "defaultMessage": "Unable to assign project",
     "description": "Fallback error when assigning a project to a translation memory fails"
+  },
+  "BJWa6yp7s5": {
+    "defaultMessage": "Retry",
+    "description": "AI engine and job model selection · retry"
   },
   "BJl05OKfV3": {
     "defaultMessage": "Files and jobs API",
@@ -16011,6 +16123,10 @@
     "defaultMessage": "No guideline for this project yet.",
     "description": "Empty state for the guideline tab in the editor guideline sheet"
   },
+  "CZuhyJk2oa": {
+    "defaultMessage": "{provider} bills you directly for models using this key. Connecting it keeps your current defaults.",
+    "description": "AI engine and job model selection · keyInfo"
+  },
   "CZxzXB0LJr": {
     "defaultMessage": "%",
     "description": "Percent sign after the rolling upload progress digits"
@@ -16675,6 +16791,10 @@
     "defaultMessage": "Your provider connection is active, but no projects were returned from the live API.",
     "description": "Description when the TMS projects list is empty"
   },
+  "DBR+0QMFIL": {
+    "defaultMessage": "Use translation default",
+    "description": "AI engine and job model selection · inherit"
+  },
   "DBp1QKDYgw": {
     "defaultMessage": "A scheduled job runs hl sync pull and opens a pull request with the updated locale files.",
     "description": "localisation-cli-and-api use case page: scenario › events › #3 › body"
@@ -17046,6 +17166,10 @@
   "DXZGjGAKdK": {
     "defaultMessage": "Everyone",
     "description": "Audience selector option for no audience"
+  },
+  "DXeFioAgWw": {
+    "defaultMessage": "Couldn’t load models. Try again.",
+    "description": "AI engine and job model selection · loadFailed"
   },
   "DXeIUKV+HK": {
     "defaultMessage": "Pull keyword gap data for target markets.",
@@ -17447,6 +17571,10 @@
     "defaultMessage": "{count, plural, one {# entry} other {# entries}}",
     "description": "How many entries the translation memory holds, in the page header"
   },
+  "Dv/+0btHzg": {
+    "defaultMessage": "Couldn’t validate this key. Check the key and its model access, then try again.",
+    "description": "AI engine and job model selection · keyError"
+  },
   "DvvgU2P+3/": {
     "defaultMessage": "Build text from literals and named typed inputs.",
     "description": "Catalog description for the text template node"
@@ -17582,6 +17710,10 @@
   "E1B85N8tbj": {
     "defaultMessage": "Refreshing…",
     "description": "Button label while refreshing live provider job details"
+  },
+  "E1EnQXIoNU": {
+    "defaultMessage": "Try again",
+    "description": "Button that loads a captured page preview again after it failed in the Content Editor"
   },
   "E1Ya6QN7ef": {
     "defaultMessage": "Project and job data is read live from Crowdin when you open it, so agents and reviewers always work from the latest source of truth.",
@@ -18807,6 +18939,10 @@
     "defaultMessage": "Upload a PDF, Word, Markdown or text file, or write the rules yourself.",
     "description": "Description of the first point in the empty guidelines explainer"
   },
+  "F71nj5K1OB": {
+    "defaultMessage": "Your {provider} key",
+    "description": "AI engine and job model selection · ownHeading"
+  },
   "F79rt1uW41": {
     "defaultMessage": "Launch alignment",
     "description": "Intercom capability title"
@@ -19663,6 +19799,10 @@
     "defaultMessage": "No findings in the latest completed scans.",
     "description": "Workspace QA chart empty state"
   },
+  "FoNNjU1LLc": {
+    "defaultMessage": "Done",
+    "description": "AI engine and job model selection · done"
+  },
   "FoVUGLslHs": {
     "defaultMessage": "ja-JP pending",
     "description": "video-localisation use case page: guide › steps › #4 › visual › items › #3 › meta"
@@ -20259,6 +20399,10 @@
     "defaultMessage": "Who is Hyperlab for?",
     "description": "Hyperlab FAQ question about audience"
   },
+  "GQpwZHiCuU": {
+    "defaultMessage": "This page no longer shows this string, so the preview can't update as you type.",
+    "description": "Shown in the Content Editor Visual Context section when the captured page lacks the element mapped to the string being edited"
+  },
   "GR5L0fi6FA": {
     "defaultMessage": "Send translations back to review",
     "description": "Option that sends approved translations back to review when the source changes"
@@ -20474,6 +20618,10 @@
   "GctUQc8Q5V": {
     "defaultMessage": "{count, plural, one {# job updated} other {# jobs updated}}",
     "description": "Toast after a bulk assign or due date change"
+  },
+  "GdJx201KAP": {
+    "defaultMessage": "Choose model",
+    "description": "AI engine and job model selection · choose"
   },
   "GdufIv1RQV": {
     "defaultMessage": "Contentful",
@@ -21467,6 +21615,10 @@
     "defaultMessage": "Translate",
     "description": "A job template step that is a translate task for a person"
   },
+  "HXDlcFikiq": {
+    "defaultMessage": "Show API key",
+    "description": "AI engine and job model selection · showKey"
+  },
   "HY0e5ZitoC": {
     "defaultMessage": "Cancel",
     "description": "Closes the Add to dictionary popover"
@@ -21474,6 +21626,10 @@
   "HYHV9OorEn": {
     "defaultMessage": "Send localized transactional email through Resend.",
     "description": "Resend integration description on the integrations page"
+  },
+  "HYQSWqh0Qt": {
+    "defaultMessage": "Managed",
+    "description": "AI engine and job model selection · managed"
   },
   "HYdf10Ge1q": {
     "defaultMessage": "Send localized transactional emails from the same workspace where copy is reviewed.",
@@ -23887,6 +24043,10 @@
     "defaultMessage": "Based on public product information, reviewed {date}. {competitor} is a trademark of its owner.",
     "description": "Note at the end of an alternative page. {date} is the review date"
   },
+  "JtTAO1nqfU": {
+    "defaultMessage": "Manage",
+    "description": "AI engine and job model selection · manage"
+  },
   "Jtv0kZNXI2": {
     "defaultMessage": "Workspace updated",
     "description": "Success toast after workspace settings are saved"
@@ -24054,6 +24214,10 @@
   "K0Maj++lc6": {
     "defaultMessage": "No API keys yet",
     "description": "Empty state title when the workspace has no API keys"
+  },
+  "K0aIGD2Ocd": {
+    "defaultMessage": "{count, plural, one {Lock string} other {Lock # strings}}",
+    "description": "Right-click menu item that locks one or several strings against edits"
   },
   "K0b5lD+tXn": {
     "defaultMessage": "Glossaries and guidelines",
@@ -24767,6 +24931,10 @@
     "defaultMessage": "Search segments by key, source text, or translation",
     "description": "Accessible label for CAT queue search input"
   },
+  "Kk+S1B3I5U": {
+    "defaultMessage": "{count, plural, one {# more filter} other {# more filters}}",
+    "description": "In the editor's empty string list, counts the other filters set in the Filters dialog"
+  },
   "KkXzaHBvFD": {
     "defaultMessage": "A value from an earlier step",
     "description": "Choice of files or languages for a workflow step: read them from a value another step gives"
@@ -24843,10 +25011,6 @@
     "defaultMessage": "Weighing up more than one platform?",
     "description": "Heading for links to other alternative pages"
   },
-  "Ks+Feeoung": {
-    "defaultMessage": "{count} characters",
-    "description": "Live character count for the CAT target translation when no max length is set"
-  },
   "KsWSfbuaLd": {
     "defaultMessage": "Connect to browse Lokalise projects, tasks, glossaries, and translation memories with user OAuth.",
     "description": "Lokalise TMS integration description on the integrations page"
@@ -24910,6 +25074,10 @@
   "KxDSgHEwlN": {
     "defaultMessage": "Could not start the QA scan.",
     "description": "Project QA run error"
+  },
+  "KxLUKgm8Ys": {
+    "defaultMessage": "{count, plural, one {Tag} other {Tags}}: {tags}",
+    "description": "In the editor's empty string list, lists the tags the list is filtered by"
   },
   "KxUwuBv/S/": {
     "defaultMessage": "HubSpot",
@@ -25110,6 +25278,10 @@
   "L6LERsKeNV": {
     "defaultMessage": "Localise Webflow CMS collection items into Webflow locales.",
     "description": "Webflow integration description on the integrations page"
+  },
+  "L6Q9hycRCV": {
+    "defaultMessage": "Showing the captured screenshot instead.",
+    "description": "Follows a note in the Content Editor Visual Context section that the live preview cannot be shown, when the capture's screenshot is shown in its place"
   },
   "L6p+9YrKNU": {
     "defaultMessage": "Human experts check each dub before it's delivered. You review the finished result rather than each step.",
@@ -25330,6 +25502,10 @@
   "LGsstatwcF": {
     "defaultMessage": "Pro · 12k strings remaining",
     "description": "Footer plan summary in marketing app shell mock"
+  },
+  "LGxftbfqop": {
+    "defaultMessage": "{provider} connected",
+    "description": "AI engine and job model selection · connectedTitle"
   },
   "LH5KuNV+zy": {
     "defaultMessage": "Files",
@@ -25823,6 +25999,10 @@
     "defaultMessage": "Slack",
     "description": "Automation product visual integration source name"
   },
+  "LhMK3vf4rL": {
+    "defaultMessage": "Screen",
+    "description": "Label of the picker in the Content Editor Visual Context section that switches between the screens (such as Storybook stories) that show the string"
+  },
   "LhaVWhw3K9": {
     "defaultMessage": "Keep the winning version in Japan, then test or roll it out in the markets most likely to respond.",
     "description": "market-experimentation use case page: guide › steps › #4 › body"
@@ -26062,6 +26242,10 @@
   "LvI5qsNKSD": {
     "defaultMessage": "No entries were imported. Check the failure reason and diagnostics below, then correct the source file and start a new import.",
     "description": "Next steps after a translation memory import fails"
+  },
+  "LvKgRG97mS": {
+    "defaultMessage": "API key",
+    "description": "AI engine and job model selection · apiKey"
   },
   "LvdKgn2PqS": {
     "defaultMessage": "Click here to get started with our solution today",
@@ -28534,6 +28718,10 @@
   "O6GJIz1NSl": {
     "defaultMessage": "Locale: {locale}. Change locale",
     "description": "Accessible label of the dictionary locale picker button"
+  },
+  "O6GRF+QJha": {
+    "defaultMessage": "Use your {provider} API key",
+    "description": "AI engine and job model selection · keyHint"
   },
   "O6LhF+oetb": {
     "defaultMessage": "Routing rules",
@@ -34523,6 +34711,10 @@
     "defaultMessage": "Paste your Crowdin token",
     "description": "Placeholder for the Crowdin personal access token input"
   },
+  "TiuGC2PCvj": {
+    "defaultMessage": "No models found",
+    "description": "AI engine and job model selection · empty"
+  },
   "TjFXSXtMQ3": {
     "defaultMessage": "Timing preserved",
     "description": "Status line in the video format mock"
@@ -34722,6 +34914,10 @@
   "TtcvnbdV7R": {
     "defaultMessage": "No Hyperlocalise work items found for your account.",
     "description": "Empty state for native jobs in personal workspace scope"
+  },
+  "TtdThwPuOZ": {
+    "defaultMessage": "Included models",
+    "description": "AI engine and job model selection · included"
   },
   "Tu9QR4WY68": {
     "defaultMessage": "Subject lines included",
@@ -36378,6 +36574,10 @@
   "VIdL/n+uK8": {
     "defaultMessage": "Concept {id}",
     "description": "Concept identifier in the editor header"
+  },
+  "VIvFrF9Lfj": {
+    "defaultMessage": "Translation",
+    "description": "AI engine and job model selection · translation"
   },
   "VJ/iC5tIUs": {
     "defaultMessage": "Native branches, signed webhooks and a web OTA SDK.",
@@ -38571,6 +38771,10 @@
     "defaultMessage": "Audit criteria",
     "description": "Heading for the criteria list on a localisation audit result"
   },
+  "XN4eadcqdt": {
+    "defaultMessage": "Managed models use workspace credits. Connect a key to pay a provider directly.",
+    "description": "AI engine and job model selection · providersHint"
+  },
   "XN8jBQXyWF": {
     "defaultMessage": "Show {count} more",
     "description": "Button that reveals more rows in a long My Jobs section"
@@ -39079,6 +39283,10 @@
     "defaultMessage": "Deliver to your CMS, email platform, and design files in one step.",
     "description": "marketing-localisation use case page: capabilities › items › #6 › body"
   },
+  "XqyHqNStnC": {
+    "defaultMessage": "Model selection is unavailable. This job will use the translation default.",
+    "description": "AI engine and job model selection · unavailable"
+  },
   "Xr6vM4uiCp": {
     "defaultMessage": "{count, plural, one {{locale} isn't a target locale of this project, so only the source is uploaded. Add it in project settings to import translations.} other {{locale} aren't target locales of this project, so only the source is uploaded. Add them in project settings to import translations.}}",
     "description": "Shown on a bilingual file whose target locales the project does not translate into. {locale} lists the locales from the file, {count} how many"
@@ -39458,6 +39666,10 @@
   "YAttWLd8q+": {
     "defaultMessage": "Apply the Loops template, attach a project, and import on a schedule. Push approved locales when you are ready.",
     "description": "Loops setup step description"
+  },
+  "YAvxgqf+6u": {
+    "defaultMessage": "Repository changes and coding automations.",
+    "description": "AI engine and job model selection · codingHint"
   },
   "YAyLRsv6r6": {
     "defaultMessage": "General",
@@ -40130,6 +40342,10 @@
   "YreYFnwbaP": {
     "defaultMessage": "Duplicates",
     "description": "Relationship kind: another issue is a duplicate of this one"
+  },
+  "Ys2EIOfE0j": {
+    "defaultMessage": "Search: “{search}”",
+    "description": "In the editor's empty string list, quotes the search that is on"
   },
   "Ys2w+nUszx": {
     "defaultMessage": "Team visibility",
@@ -41863,6 +42079,10 @@
     "defaultMessage": "Return an optional value",
     "description": "Select Path optional missing value option"
   },
+  "aL9eFS4Wk2": {
+    "defaultMessage": "Choose a default model for each task. You can change it for individual jobs.",
+    "description": "AI engine and job model selection · intro"
+  },
   "aLPGvNH2mO": {
     "defaultMessage": "Pending",
     "description": "Pending glossary interchange status"
@@ -42011,6 +42231,10 @@
     "defaultMessage": "QA results may be out of date until the scan runs again.",
     "description": "Attention card detail when the latest QA scan failed"
   },
+  "aX++zMyxoW": {
+    "defaultMessage": "Viewport",
+    "description": "Label of the buttons in the Content Editor Visual Context section that switch between the screen sizes a page was captured at"
+  },
   "aXHtAAiYW+": {
     "defaultMessage": "Approved",
     "description": "View that shows approved translation memory entries"
@@ -42054,6 +42278,10 @@
   "aZJfFdGVsu": {
     "defaultMessage": "HTTP {status}",
     "description": "Badge for a sampled page that did not load successfully on a localisation audit result"
+  },
+  "aZWb7kVWRU": {
+    "defaultMessage": "{title} · {viewport}",
+    "description": "Caption above the rendered page preview in the Content Editor: the screen's name (such as a Storybook story) and the screen size it was captured at, such as 1280×720"
   },
   "aZZCkQKUK9": {
     "defaultMessage": "#loc-quality",
@@ -43122,6 +43350,10 @@
   "bUBd4XGtBI": {
     "defaultMessage": "AI features",
     "description": "Pricing matrix row label for AI features"
+  },
+  "bUV+Nnz1nV": {
+    "defaultMessage": "This key is no longer connected. Choose another model.",
+    "description": "AI engine and job model selection · missing"
   },
   "bUh5gPU+mn": {
     "defaultMessage": "Wait mode",
@@ -45707,6 +45939,10 @@
     "defaultMessage": "Read as base64",
     "description": "Card subtitle of a Read file step"
   },
+  "dqLim2j3Z2": {
+    "defaultMessage": "Search models…",
+    "description": "AI engine and job model selection · search"
+  },
   "dqVmSI7Y+k": {
     "defaultMessage": "Choose the locale to view or manage its words.",
     "description": "Help text for the locale input when the user can edit dictionary words"
@@ -46203,6 +46439,10 @@
     "defaultMessage": "deleted a query",
     "description": "Action for deleting a Query"
   },
+  "eD0ziDV2h8": {
+    "defaultMessage": "{count, plural, one {Unlock string} other {Unlock # strings}}",
+    "description": "Right-click menu item that unlocks one or several strings so they can be edited"
+  },
   "eD3AAReX3i": {
     "defaultMessage": "Glossary",
     "description": "Details search filter option: show glossary terms only"
@@ -46655,6 +46895,10 @@
     "defaultMessage": "Img",
     "description": "Visible abbreviation on the image toolbar button"
   },
+  "edgCkoRg9e": {
+    "defaultMessage": "Preview of {title} at {viewport}",
+    "description": "Accessible title of the frame that shows a captured page with the draft translation in the Content Editor"
+  },
   "edxwVzKoNS": {
     "defaultMessage": "Copy is checked against the policy files your legal team keeps, a person approves each market before export, and the workspace keeps activity logs and revision history.",
     "description": "Compare page discussion of how Hyperlocalise handles regulation, on video pages"
@@ -46754,6 +46998,10 @@
   "ej+FsoZqXe": {
     "defaultMessage": "Failed to load provider translation memories ({status})",
     "description": "Error when live provider translation memories fail to load"
+  },
+  "ejvMTCGYY7": {
+    "defaultMessage": "Cancel",
+    "description": "AI engine and job model selection · cancel"
   },
   "ejzfGTXY46": {
     "defaultMessage": "Automation Enabled",
@@ -47242,6 +47490,10 @@
   "f7G04QgkqV": {
     "defaultMessage": "GPT-5.6 Sol",
     "description": "Label for the OpenAI GPT-5.6 Sol automation model"
+  },
+  "f8FCmT5iX4": {
+    "defaultMessage": "Providers & API keys",
+    "description": "AI engine and job model selection · providers"
   },
   "f8G+byGKq6": {
     "defaultMessage": "Contains",
@@ -47775,6 +48027,10 @@
     "defaultMessage": "Give reviewers the source, target, product context, glossary guidance, AI notes, comments, and quality checks in one translation workspace.",
     "description": "Meta description for the next-gen CAT tool product page"
   },
+  "fdf6860g1t": {
+    "defaultMessage": "Create task…",
+    "description": "Right-click menu item that opens the dialog to create a task for the selected strings"
+  },
   "fdlqyBB73q": {
     "defaultMessage": "Sort",
     "description": "Label in front of the dictionary word sort menu"
@@ -48263,6 +48519,10 @@
     "defaultMessage": "Remove the source locale from target locales.",
     "description": "Validation error when the source locale is also selected as a target"
   },
+  "g2w6pvtwdi": {
+    "defaultMessage": "Hide API key",
+    "description": "AI engine and job model selection · hideKey"
+  },
   "g30eXQrWJQ": {
     "defaultMessage": "Imported entries",
     "description": "Label for choosing the review status translation memory import gives new entries"
@@ -48742,6 +49002,10 @@
   "gRhpTXTEqG": {
     "defaultMessage": "Replace file",
     "description": "Button that picks a different file to import"
+  },
+  "gSAuScLwel": {
+    "defaultMessage": "AI engine",
+    "description": "AI engine and job model selection · title"
   },
   "gSGjmPxLZ8": {
     "defaultMessage": "{planName}: {priceLabel}",
@@ -49870,6 +50134,10 @@
   "hTvi2pxcky": {
     "defaultMessage": "{count, plural, one {# assignee} other {# assignees}}",
     "description": "Chip label for a multi-assignee selection"
+  },
+  "hU0TI+yS2U": {
+    "defaultMessage": "Verified {date}",
+    "description": "AI engine and job model selection · verified"
   },
   "hU16et2xGh": {
     "defaultMessage": "Translated",
@@ -51231,6 +51499,10 @@
     "defaultMessage": "Collapse {name}",
     "description": "Accessible label for collapsing a Drive folder in the tree"
   },
+  "iklQOdhalO": {
+    "defaultMessage": "Model preferences",
+    "description": "AI engine and job model selection · preferences"
+  },
   "ikmhSoOprn": {
     "defaultMessage": "Compact",
     "description": "Caption under the 'after' picture on the Compact rows card"
@@ -51355,6 +51627,10 @@
     "defaultMessage": "Insert a field from an earlier step",
     "description": "Tooltip of the button that puts a field of an earlier workflow step into a setting's text"
   },
+  "it3zqfwk1E": {
+    "defaultMessage": "Jobs and automations using this key will fail until you reconnect it.",
+    "description": "AI engine and job model selection · removeInfo"
+  },
   "it5/fNQT1d": {
     "defaultMessage": "Use locale",
     "description": "Button that applies a custom BCP-47 locale"
@@ -51454,6 +51730,10 @@
   "iz+EA2j9GK": {
     "defaultMessage": "Copy key",
     "description": "Button to copy a newly created client key"
+  },
+  "iz316RcnXu": {
+    "defaultMessage": "Disconnect",
+    "description": "AI engine and job model selection · remove"
   },
   "izLEWYdYz4": {
     "defaultMessage": "{count, plural, one {# job was already finished and is still selected} other {# jobs were already finished and are still selected}}",
@@ -52479,6 +52759,10 @@
     "defaultMessage": "Hide {title}",
     "description": "Button that collapses a guideline document in the editor sheet"
   },
+  "jzOln240tJ": {
+    "defaultMessage": "The preview didn't load. You can still edit and approve this string.",
+    "description": "Shown in the Content Editor Visual Context section when a captured page could not be downloaded or opened"
+  },
   "jzcCuqtaG/": {
     "defaultMessage": "Glossaries",
     "description": "Activity log event type group for glossaries"
@@ -52578,6 +52862,10 @@
   "k2+UIyKvLw": {
     "defaultMessage": "Least busy",
     "description": "Pick assignee strategy: the person with the fewest open tasks"
+  },
+  "k3H5OVAozi": {
+    "defaultMessage": "Couldn’t save this model. Check the connection and try again.",
+    "description": "AI engine and job model selection · saveFailed"
   },
   "k3TrZpmKkB": {
     "defaultMessage": "Jobs created and tracked in this workspace.",
@@ -53547,6 +53835,10 @@
     "defaultMessage": "Play preview",
     "description": "Accessible label for playing a voice preview"
   },
+  "kv5WNt6Efo": {
+    "defaultMessage": "Proofreading",
+    "description": "AI engine and job model selection · proofreading"
+  },
   "kvA8//3BBl": {
     "defaultMessage": "Files",
     "description": "Section title for the project files page"
@@ -53915,6 +54207,10 @@
     "defaultMessage": "Workspace archived",
     "description": "Access denied page title when the workspace is archived"
   },
+  "lDHaAUOYIV": {
+    "defaultMessage": "The linked string is no longer in the file's latest version, so the list now shows hidden strings.",
+    "description": "Notice after opening a link to a string a newer version of the file left out: such strings are hidden, so the editor switched the list to hidden strings to show it"
+  },
   "lDYWBRICCs": {
     "defaultMessage": "In progress",
     "description": "Project QA scan picker result for a queued or running scan"
@@ -54123,6 +54419,10 @@
     "defaultMessage": "Failed",
     "description": "Status badge for a failed guideline document"
   },
+  "lP6TpBI/L0": {
+    "defaultMessage": "Connected",
+    "description": "AI engine and job model selection · connected"
+  },
   "lPNvi3t9/d": {
     "defaultMessage": "Stop workflow",
     "description": "Stop workflow on node error"
@@ -54298,6 +54598,10 @@
   "lZst8aPnNu": {
     "defaultMessage": "Manage projects",
     "description": "Menu item that opens the projects using a translation memory"
+  },
+  "lZugV7Hy+A": {
+    "defaultMessage": "Coding",
+    "description": "AI engine and job model selection · coding"
   },
   "la6vu+9d4D": {
     "defaultMessage": "English has no {form} form, so this is its other form",
@@ -54671,6 +54975,14 @@
     "defaultMessage": "Write the guidance. Locales and projects are already set on the upload page.",
     "description": "Description for the new typed guideline dialog"
   },
+  "lu2IhojLIm": {
+    "defaultMessage": "Translation",
+    "description": "Button in the Content Editor Visual Context preview that shows the translation, including unsaved edits, in the page"
+  },
+  "luOa78ATGw": {
+    "defaultMessage": "Text to speech, transcription, image and video generation",
+    "description": "AI engine and job model selection · includedHint"
+  },
   "luuUuOK83f": {
     "defaultMessage": "Finding recommended markets…",
     "description": "Markets loading status"
@@ -54751,6 +55063,10 @@
     "defaultMessage": "Dubbing, transcreation and quality scoring each need a separate app.",
     "description": "Crowdin alternative page: before list item 2"
   },
+  "m+/kpHLIY7": {
+    "defaultMessage": "{count, plural, one {# character used} other {# characters used}}",
+    "description": "Accessible label for the CAT target character counter without a max length"
+  },
   "m+3SVatJRr": {
     "defaultMessage": "Mailchimp",
     "description": "Tool badge when an automation uses Mailchimp"
@@ -54798,6 +55114,10 @@
   "m0gQ9lgLTM": {
     "defaultMessage": "Chat model",
     "description": "Disabled AI node slot label for a chat model"
+  },
+  "m19JRklCrU": {
+    "defaultMessage": "This job uses workspace credits. The translation default stays {model}.",
+    "description": "AI engine and job model selection · override"
   },
   "m19bKnw7GV": {
     "defaultMessage": "GitLab connection",
@@ -56022,6 +56342,10 @@
   "n3fs1Skt3S": {
     "defaultMessage": "Mentioning KI requires the EU AI Act wording in clause 4.3.",
     "description": "Third compliance flag body"
+  },
+  "n3o+1lrah7": {
+    "defaultMessage": "{count, plural, one {Shown in # place} other {Shown in # places}}",
+    "description": "Note under the rendered page preview in the Content Editor: how many places on the page show the string being edited, which are highlighted"
   },
   "n3x9N/b/Js": {
     "defaultMessage": "Press {shortcut} to undo",
@@ -59295,6 +59619,10 @@
     "defaultMessage": "Hide not applicable",
     "description": "Control to collapse not-applicable localisation audit criteria"
   },
+  "pwQ6lf9z/S": {
+    "defaultMessage": "Hide models",
+    "description": "AI engine and job model selection · hide"
+  },
   "pwTiPpomVO": {
     "defaultMessage": "Upload guideline",
     "description": "App shell breadcrumb title for the guideline upload page"
@@ -59690,6 +60018,10 @@
   "qFg/3ouUfI": {
     "defaultMessage": "Tuesday",
     "description": "marketing-localisation use case page: scenario › events › #2 › time"
+  },
+  "qFqs2Q9BNT": {
+    "defaultMessage": "Explain issues found during AI quality checks.",
+    "description": "AI engine and job model selection · proofreadingHint"
   },
   "qFs45YHlb0": {
     "defaultMessage": "Target locales",
@@ -60647,6 +60979,10 @@
     "defaultMessage": "Every project has a completed scan",
     "description": "Workspace QA metric detail when all projects are scanned"
   },
+  "r8XhDEDe+i": {
+    "defaultMessage": "{count, plural, one {Hide string} other {Hide # strings}}",
+    "description": "Right-click menu item that hides one or several source strings from translators"
+  },
   "r8kGyHmuDX": {
     "defaultMessage": "Connect Canva",
     "description": "Canva setup step title"
@@ -61043,6 +61379,10 @@
     "defaultMessage": "No screenshot",
     "description": "Shown instead of a thumbnail when the capture has no fallback screenshot"
   },
+  "rVd96ktzJM": {
+    "defaultMessage": "Manage {provider}",
+    "description": "AI engine and job model selection · manageTitle"
+  },
   "rVspYOvHCe": {
     "defaultMessage": "Jira issue auto-created",
     "description": "Jira workflow step label"
@@ -61358,6 +61698,10 @@
   "rmRbS0GoNu": {
     "defaultMessage": "Couldn't check for sample data",
     "description": "Error when reading whether sample data is loaded fails"
+  },
+  "rmUm2mfhew": {
+    "defaultMessage": "Labels…",
+    "description": "Right-click menu item that opens the dialog to edit the labels of the selected strings"
   },
   "rn73xYsyFw": {
     "defaultMessage": "The document changed. Select the passage again before applying a suggestion.",
@@ -61991,6 +62335,10 @@
     "defaultMessage": "Target locales",
     "description": "Job property row label for target locales"
   },
+  "sNXrISLCF6": {
+    "defaultMessage": "The linked string is not in the link's filtered list, so the filters were cleared.",
+    "description": "Notice after opening a link to a string that the link's filter or search no longer shows, so the editor cleared them to show it"
+  },
   "sNZZCOUazk": {
     "defaultMessage": "ElevenLabs dubs speech while keeping each speaker's voice, emotion and timing, and supports dialects on its newer model. It works on the audio track: its docs say dubbing doesn't include lip sync, and the Dubbing Studio editor is in maintenance mode.",
     "description": "Compare page discussion of how ElevenLabs handles language"
@@ -62114,6 +62462,10 @@
   "sVWvXVSmA/": {
     "defaultMessage": "Working",
     "description": "Translation memory role: receives translations as they are approved"
+  },
+  "sVeQTQGDSx": {
+    "defaultMessage": "Source",
+    "description": "Button in the Content Editor Visual Context preview that shows the source text in the page, to compare with the translation"
   },
   "sW4cmoyGZy": {
     "defaultMessage": "You can change this any time from Row size or in Settings.",
@@ -62690,6 +63042,10 @@
   "t2Wtf62nXs": {
     "defaultMessage": "Continue to project",
     "description": "Continue button label"
+  },
+  "t2sfIOY2Zy": {
+    "defaultMessage": "Select your key in the model picker to use it. Your workspace defaults are unchanged.",
+    "description": "AI engine and job model selection · success"
   },
   "t3CMFBUcJv": {
     "defaultMessage": "Glossary updated in Lokalise",
@@ -64151,6 +64507,10 @@
     "defaultMessage": "Try again",
     "description": "Button to retry loading translation memory entries"
   },
+  "uObydUn6/E": {
+    "defaultMessage": "Clear selection",
+    "description": "Right-click menu item that unticks every selected string"
+  },
   "uOsoHzdrB/": {
     "defaultMessage": "Weighted average of {count, plural, one {# measured check} other {# measured checks}}",
     "description": "Score breakdown row for the weighted average before coverage on a localisation audit result page"
@@ -64483,6 +64843,10 @@
     "defaultMessage": "Version branches",
     "description": "Phrase alternative page: comparison row 2 label"
   },
+  "ugnDWUHM3a": {
+    "defaultMessage": "{count, plural, one {# character} other {# characters}}",
+    "description": "Live character count for the CAT target translation when no max length is set"
+  },
   "ugzPaJDv5S": {
     "defaultMessage": "Yes. Hyperlocalise can inspect GitLab.com projects, scan string changes, and keep locale files tied to the branch you merge.",
     "description": "GitLab integration FAQ answer about merge requests"
@@ -64686,6 +65050,10 @@
   "urmzJ2pvbz": {
     "defaultMessage": "#support-content",
     "description": "help-center-localisation use case page: hero › visual › floating › title"
+  },
+  "usSTnl+/9q": {
+    "defaultMessage": "Validating…",
+    "description": "AI engine and job model selection · validating"
   },
   "usZU30knmw": {
     "defaultMessage": "Cadence",
@@ -65867,6 +66235,10 @@
     "defaultMessage": "Overview",
     "description": "App shell breadcrumb title for domain overview research"
   },
+  "vuseDcIbZV": {
+    "defaultMessage": "Connection",
+    "description": "AI engine and job model selection · connection"
+  },
   "vv8/iiR38E": {
     "defaultMessage": "Target locales",
     "description": "Label for the project target locales picker"
@@ -66699,6 +67071,10 @@
     "defaultMessage": "Loading plan usage",
     "description": "Accessible label for the plan usage summary skeleton"
   },
+  "whBaV3U/o8": {
+    "defaultMessage": "Model updated",
+    "description": "AI engine and job model selection · saved"
+  },
   "whMSAtiplz": {
     "defaultMessage": "Comments",
     "description": "Group heading for Word comments"
@@ -66822,6 +67198,10 @@
   "wobLh+Wm0f": {
     "defaultMessage": "Part of speech",
     "description": "Label for the part of speech filter"
+  },
+  "wooVH4HJn3": {
+    "defaultMessage": "Managed · Workspace credits",
+    "description": "AI engine and job model selection · managedHeading"
   },
   "wovJr7KfWJ": {
     "defaultMessage": "Turn saved keywords into briefs for translation and new local content.",
@@ -67631,6 +68011,10 @@
     "defaultMessage": "Messages from this step within {minutes, plural, one {# minute} other {# minutes}} of the first go out as one, each on its own line.",
     "description": "Help under the minutes box of the One message for runs close together option"
   },
+  "xUUeklfrB9": {
+    "defaultMessage": "Model",
+    "description": "AI engine and job model selection · model"
+  },
   "xUdbOFsZxg": {
     "defaultMessage": "Book an audit review",
     "description": "CTA to book a localisation audit review with the Hyperlocalise team"
@@ -68098,6 +68482,10 @@
   "xunumski1w": {
     "defaultMessage": "Project",
     "description": "Switch option: split the volume chart by project"
+  },
+  "xurAbR8jI0": {
+    "defaultMessage": "Replace key",
+    "description": "AI engine and job model selection · replace"
   },
   "xv78aoTwI/": {
     "defaultMessage": "Search concepts",
@@ -69183,6 +69571,10 @@
     "defaultMessage": "Simple to start",
     "description": "Compare page title of a Rask strength"
   },
+  "yzCk9DUX60": {
+    "defaultMessage": "Captured screenshot of {title}",
+    "description": "Alt text of the screenshot shown in the Content Editor when a captured page cannot be previewed live"
+  },
   "yzMoCz6Bfe": {
     "defaultMessage": "Add endpoint",
     "description": "Submit button in the dialog that adds a webhook endpoint"
@@ -69863,6 +70255,10 @@
     "defaultMessage": "Campaign creative localised",
     "description": "Lokalise alternative page: timeline event 3 title"
   },
+  "zaUczcYljb": {
+    "defaultMessage": "Connect",
+    "description": "AI engine and job model selection · connect"
+  },
   "zaVQwg8luK": {
     "defaultMessage": "Select a glossary file",
     "description": "Prompt inside the glossary file upload area"
@@ -70019,6 +70415,10 @@
     "defaultMessage": "Terms of service",
     "description": "Open Graph heading for the terms of service page"
   },
+  "zjAvsoeLQR": {
+    "defaultMessage": "Use a key with access to {model} for validation.",
+    "description": "AI engine and job model selection · validationHint"
+  },
   "zjC42pHmLh": {
     "defaultMessage": "Remove {locale}",
     "description": "Accessible name of the button removing a language from a Pick assignee rule"
@@ -70030,6 +70430,10 @@
   "zjUi7Y6uS4": {
     "defaultMessage": "When someone asks ChatGPT or another AI search tool, they should still find you. Domains checks the structured answers that make that possible.",
     "description": "Body for the Domains AEO solution panel"
+  },
+  "zjWkVtouca": {
+    "defaultMessage": "File and batch translations, including automations.",
+    "description": "AI engine and job model selection · translationHint"
   },
   "zjcSNb/Qh9": {
     "defaultMessage": "Not listed.",
@@ -70138,6 +70542,10 @@
   "zpXEO84HvX": {
     "defaultMessage": "A run uses the automation as it was last saved. Save your changes to run with them, or discard them and run the saved automation.",
     "description": "Body of the dialog shown when a run is started while the automation has unsaved changes"
+  },
+  "zpomKOj4VZ": {
+    "defaultMessage": "View models",
+    "description": "AI engine and job model selection · view"
   },
   "zqDK72D1PI": {
     "defaultMessage": "Source file",
