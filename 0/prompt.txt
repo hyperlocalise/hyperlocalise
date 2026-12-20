@@ -1,0 +1,573 @@
+× lists the leading space as a whitespace finding after a QA scan, under its own filter 6691ms
+
+<pasted_content id="334f">
+❯ advanced filter in the editor (11)
+     × shows exactly the right strings for each field alone 14370ms
+     × combines fields, matches the API and downloads exactly the filtered strings 11400ms
+     × intersects the advanced filter with the search, tags and a quick filter 11999ms
+     × counts the days of a date range in the person's time zone 12406ms
+     × reads partial statuses across languages and the others in the open one 14149ms
+     × keeps the filter after a reload and on another file, and counts its fields 12291ms
+     × keeps a saved row in place until the list is read again 12101ms
+     × cancels, resets and refuses a range that ends before it starts 14384ms
+     ✓ keeps the valid fields of a hand-edited link and ignores the rest 2320ms
+     ✓ stops at the label limit and survives a label that no string has any more 6545ms
+     × pages through a big result with the right count 12622ms
+</pasted_content id="334f">
+
+---
+
+<pasted_content id="334f">
+quick filters, search, sort and links in the editor (14)
+     × shows exactly the expected strings for each quick filter 36854ms
+     × keeps unsaved and skipped rows in the browser only, and Next untranslated passes a skipped row 22247ms
+     ✓ orders the list by each sort 5413ms
+     × searches source text, translation and key from /, and clearing restores the list 33507ms
+     ✓ HL-1447: searches special and long input literally, without an error 4899ms
+     ✓ filters by tag chips, searches a tag that no string has yet, and refuses bad tag syntax 3288ms
+     × intersects a quick filter, a tag, a search and a sort, and the URL carries all of them 3081ms
+     ✓ keeps a saved row in place under Untranslated until the list is read again 2721ms
+     ✓ keeps the filter when switching language and file, and falls back from bad URL values 3013ms
+     ✓ copies a link to a string that opens on its file with the row focused 18868ms
+     ✓ HL-1448: opens a link on a string far down the file, or hidden by the link's filter 3505ms
+     ✓ downloads exactly the filtered strings, names the filter, and Select all loaded takes only them 2267ms
+     × shows an empty list for a filter with no strings, and picking the filter again brings them back 33350ms
+     × HL-1449: names the filter in the empty state, and its Reset brings the rows back 33600ms
+</pasted_content id="334f">
+
+---
+
+<task-notification>
+<task-id>bln0zoru5</task-id>
+<tool-use-id>toolu_01CYvpfqDDBuko7Xs398H8JV</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-minhcung-work-hyperlocalise/080f4cc1-f3c3-4cec-8894-6e89e2e67233/tasks/bln0zoru5.output</output-file>
+<status>completed</status>
+<summary>Background command "vp run test:e2e src/e2e/flows/editor-advanced-filter.e2e.ts &gt; /private/tmp/claude-501/s/154801980773/scratchpad/af.log 2&gt;&amp;1; grep -E "✓|×|Tests " /private/tmp/claude-501/s/154801980773/scratchpad/af.log" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<pasted_content id="334f">
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > shows exactly the right strings for each field alone
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    19 × waiting for element to be visible, enabled and stable
+       - element is not enabled
+     - retrying click action
+       - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:556:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > combines fields, matches the API and downloads exactly the filtered strings
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is not enabled
+  - retrying click action
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:587:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > intersects the advanced filter with the search, tags and a quick filter
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:634:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > counts the days of a date range in the person's time zone
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:729:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > reads partial statuses across languages and the others in the open one
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is not enabled
+  - retrying click action
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  17 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:809:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > keeps the filter after a reload and on another file, and counts its fields
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:884:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > keeps a saved row in place until the list is read again
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:927:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > cancels, resets and refuses a range that ends before it starts
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:1001:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-advanced-filter.e2e.ts > advanced filter in the editor > pages through a big result with the right count
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog', { name: 'Advanced Filter', exact: true }).getByRole('button', { name: 'Reset', exact: true })
+    - locator resolved to <button disabled tabindex="0" type="button" data-disabled="" data-slot="button" class="group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3…>…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  2 × retrying click action
+      - waiting 100ms
+      - waiting for element to be visible, enabled and stable
+      - element is not enabled
+  18 × retrying click action
+       - waiting 500ms
+       - waiting for element to be visible, enabled and stable
+       - element is not enabled
+  - retrying click action
+    - waiting 500ms
+
+ ❯ applyFilter src/e2e/flows/editor-advanced-filter.e2e.ts:397:57
+    395| ) {
+    396|   // Reset is off while no filter is set, so only an applied filter needs it.
+    397|   if (advancedInUrl(page) !== undefined) {
+       |                                                         ^
+    398|     const resetDialog = await openFilterDialog(page);
+    399|     await dialogButton(resetDialog, filterMessages.reset).click();
+ ❯ src/e2e/flows/editor-advanced-filter.e2e.ts:1200:39
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-manager.e2e.ts > localisation manager in the editor > excludes a hidden string from progress and keeps the source for its draft in approved downloads
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('menuitem', { name: /^Other/ })
+    - locator resolved to <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+  - element was detached from the DOM, retrying
+
+ ❯ filterQueue src/e2e/helpers/content-editor-fixture.ts:610:22
+    608|   const categoryItem = page.getByRole("menuitem", { name: startsWith(uiText(category)) });
+    609|   await openQueueFilterMenu(page, categoryItem);
+    610|   await categoryItem.click();
+       |                      ^
+    611|   await page.getByRole("menuitemcheckbox", { name: option, exact: true }).click();
+    612|   await page.keyboard.press("Escape");
+ ❯ src/e2e/flows/editor-manager.e2e.ts:532:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-manager.e2e.ts > localisation manager in the editor > excludes manually hidden strings from the untranslated filter and untranslated-first order
+TimeoutError: locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'All, untranslated first', exact: true })
+    - locator resolved to <button type="button" aria-pressed="false" class="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 ease-out-quint border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not stable
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not stable
+  - retrying click action
+    - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+  - element was detached from the DOM, retrying
+
+ ❯ toggleQueueFilterChip src/e2e/helpers/content-editor-fixture.ts:619:14
+    617|   const chip = page.getByRole("button", { name: uiText(label), exact: true });
+    618|   await openQueueFilterMenu(page, chip);
+    619|   await chip.click();
+       |              ^
+    620| }
+    621|
+ ❯ src/e2e/flows/editor-manager.e2e.ts:587:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-placeholders-plurals-limits.e2e.ts > whitespace and ending punctuation > lists the leading space as a whitespace finding after a QA scan, under its own filter
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/e2e/flows/editor-placeholders-plurals-limits.e2e.ts:646:64
+    644|       await filterQaIssues(page, qaMessages.whitespace_mismatch);
+    645|       await back.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+    646|       expect(await page.locator("[data-segment-row]").count()).toBe(1);
+       |                                                                ^
+    647|     },
+    648|     TEST_TIMEOUT_MS,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-quick-filters.e2e.ts > quick filters, search, sort and links in the editor > shows exactly the expected strings for each quick filter
+TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event "response"
+ ❯ waitForQueue src/e2e/flows/editor-quick-filters.e2e.ts:140:15
+    138|
+    139| function waitForQueue(page: Page, ask: QueueAsk) {
+    140|   return page.waitForResponse(
+       |               ^
+    141|     (response) => response.request().method() === "GET" && queueRequestMatches(response.url(), ask),
+    142|     { timeout: UI_TIMEOUT },
+ ❯ applyQuickFilter src/e2e/flows/editor-quick-filters.e2e.ts:337:5
+ ❯ src/e2e/flows/editor-quick-filters.e2e.ts:571:32
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-quick-filters.e2e.ts > quick filters, search, sort and links in the editor > keeps unsaved and skipped rows in the browser only, and Next untranslated passes a skipped row
+AssertionError: expected '1Add to basket1' to contain 'Open (beta) menu'
+
+Expected: "Open (beta) menu"
+Received: "1Add to basket1"
+
+ ❯ src/e2e/flows/editor-quick-filters.e2e.ts:666:56
+    665|         // Skip clears the ticks, which takes the bulk bar (and its Done) away: Select turns the
+    666|         // selection mode off.
+    667|         const select = page.getByRole("button", {
+       |               ^
+    668|           name: uiText(contentEditorBulkBarMessages.select),
+    669|           exact: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-quick-filters.e2e.ts > quick filters, search, sort and links in the editor > searches source text, translation and key from /, and clearing restores the list
+TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event "response"
+ ❯ waitForQueue src/e2e/flows/editor-quick-filters.e2e.ts:140:15
+    138|
+    139| function waitForQueue(page: Page, ask: QueueAsk) {
+    140|   return page.waitForResponse(
+       |               ^
+    141|     (response) => response.request().method() === "GET" && queueRequestMatches(response.url(), ask),
+    142|     { timeout: UI_TIMEOUT },
+ ❯ src/e2e/flows/editor-quick-filters.e2e.ts:774:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-quick-filters.e2e.ts > quick filters, search, sort and links in the editor > intersects a quick filter, a tag, a search and a sort, and the URL carries all of them
+AssertionError: expected { …(2) } to deeply equal { includeLabelIds: [ 'checkout' ] }
+
+- Expected
++ Received
+
+  {
+    "includeLabelIds": [
+      "checkout",
+    ],
++   "includeLabelMode": "include_all",
+  }
+
+ ❯ src/e2e/flows/editor-quick-filters.e2e.ts:955:56
+    953|       await searched;
+    954|       const response = await applySort(page, "key_desc", {
+    955|         queueFilter: "needs_review",
+       |                                                        ^
+    956|         tags: ["checkout"],
+    957|         search: TRANSLATION_WORD,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-quick-filters.e2e.ts > quick filters, search, sort and links in the editor > shows an empty list for a filter with no strings, and picking the filter again brings them back
+TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event "response"
+ ❯ waitForQueue src/e2e/flows/editor-quick-filters.e2e.ts:140:15
+    138|
+    139| function waitForQueue(page: Page, ask: QueueAsk) {
+    140|   return page.waitForResponse(
+       |               ^
+    141|     (response) => response.request().method() === "GET" && queueRequestMatches(response.url(), ask),
+    142|     { timeout: UI_TIMEOUT },
+ ❯ applyQuickFilter src/e2e/flows/editor-quick-filters.e2e.ts:337:5
+ ❯ clearQuickFilter src/e2e/flows/editor-quick-filters.e2e.ts:345:10
+ ❯ src/e2e/flows/editor-quick-filters.e2e.ts:1283:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/18]⎯
+
+ FAIL   e2e-parallel  src/e2e/flows/editor-quick-filters.e2e.ts > quick filters, search, sort and links in the editor > HL-1449: names the filter in the empty state, and its Reset brings the rows back
+TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event "response"
+ ❯ waitForQueue src/e2e/flows/editor-quick-filters.e2e.ts:140:15
+    138|
+    139| function waitForQueue(page: Page, ask: QueueAsk) {
+    140|   return page.waitForResponse(
+       |               ^
+    141|     (response) => response.request().method() === "GET" && queueRequestMatches(response.url(), ask),
+    142|     { timeout: UI_TIMEOUT },
+ ❯ src/e2e/flows/editor-quick-filters.e2e.ts:1330:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/18]⎯
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+TimeoutError: page.waitForResponse: Timeout 10000ms exceeded while waiting for event "response"
+ ❯ src/e2e/flows/editor-manager.e2e.ts:578:35
+    576|       await editorRow(page, "Hidden string").waitFor({ state: "detached" });
+    577|
+    578|       const sortedResponse = page.waitForResponse((response) => {
+       |                                   ^
+    579|         if (response.request().method() !== "GET") return false;
+    580|         const url = new URL(response.url());
+ ❯ node_modules/.pnpm/vitest@5.1.2_@opentelemetry+api@1.9.1_@types+node@24.19.5_@vitest+browser-playwright@5._6ad22c418b713ece4b3694cae5bc59b8/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { log: [] }
+This error originated in "src/e2e/flows/editor-manager.e2e.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "excludes manually hidden strings from the untranslated filter and untranslated-first order". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+</pasted_content id="334f">
+
+---
+
+can you just run thoese tests with make e2e
+
+---
+
+<pasted_content id="334f">
+This is a comment left during a code review.
+Path: apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx
+Line: 537
+
+Comment:
+**Same file click stays broken**
+
+When someone edits a string in “All files,” clicks a file, and chooses “Stay,” clicking that file again still does nothing. `ContentEditorFilesSidebar` passes `""` as `selectedSourcePath` in this mode, so this effect returns without changing the tree selection, even when `selectionRevision` increases. Clear the tree selection when there is no single selected file so the next click can open the leave dialog again.
+
+---
+
+For each issue above, determine whether it is valid and should be fixed. If so, fix it directly.
+</pasted_content id="334f">
