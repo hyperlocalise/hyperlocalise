@@ -161,7 +161,7 @@ export function JobDetailView({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+    <main data-testid="page-job-detail" className="mx-auto flex w-full max-w-7xl flex-col gap-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           {renderBackLink?.({

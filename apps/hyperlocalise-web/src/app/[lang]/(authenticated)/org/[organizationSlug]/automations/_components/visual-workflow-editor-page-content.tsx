@@ -245,7 +245,10 @@ export function VisualWorkflowEditorPageContent({
   };
 
   return (
-    <div className="-mx-4 -my-4 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8">
+    <div
+      data-testid="page-visual-workflow-editor"
+      className="-mx-4 -my-4 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8"
+    >
       <VisualWorkflowEditor
         initialName={editorState.name}
         initialNodes={editorState.nodes}
