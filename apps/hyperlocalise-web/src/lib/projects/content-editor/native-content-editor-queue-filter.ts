@@ -303,20 +303,31 @@ function nativeDateBoundSql(
   return sql.join(parts, sql` and `);
 }
 
+/**
+ * JSON and other key-value files keep a plural inside one ICU message, and their ingestion
+ * stores every entry as type "string". So a string is also a plural, or an ICU message, when its
+ * source text has such an argument: "{count, plural, ...}" or "{gender, select, ...}". A simple
+ * "{name}" placeholder does not make a string ICU. go-svc's `editorCatStringTypeSQL` uses the
+ * same patterns.
+ */
+const ICU_PLURAL_SOURCE_PATTERN = String.raw`\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal)\s*,`;
+const ICU_MESSAGE_SOURCE_PATTERN = String.raw`\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal|select|number|date|time)\s*[,}]`;
+
 function nativeStringTypeSql(stringType: ContentEditorAdvancedQueueFilter["stringType"]) {
+  const sourceText = schema.projectTranslationKeys.sourceText;
   if (stringType === "plain") {
     // Native JSON/JSONC ingestion stores ordinary entries as type "string".
     return sql`(
       ${schema.projectTranslationKeys.type} is null
       or ${schema.projectTranslationKeys.type} = ''
       or ${schema.projectTranslationKeys.type} in ('text', 'plain', 'string')
-    )`;
+    ) and not ${sourceText} ~* ${ICU_MESSAGE_SOURCE_PATTERN}`;
   }
   if (stringType === "plural") {
-    return sql`${schema.projectTranslationKeys.type} = 'plural'`;
+    return sql`(${schema.projectTranslationKeys.type} = 'plural' or ${sourceText} ~* ${ICU_PLURAL_SOURCE_PATTERN})`;
   }
   if (stringType === "icu") {
-    return sql`${schema.projectTranslationKeys.type} = 'icu'`;
+    return sql`(${schema.projectTranslationKeys.type} = 'icu' or ${sourceText} ~* ${ICU_MESSAGE_SOURCE_PATTERN})`;
   }
   if (stringType === "asset") {
     return sql`${schema.projectTranslationKeys.type} in ('asset', 'image', 'video')`;

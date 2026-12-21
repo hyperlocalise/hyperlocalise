@@ -57,6 +57,21 @@ describe("nativeQueueFilterCondition", () => {
     expect(sqlText).toContain("'string'");
   });
 
+  it("matches ICU plurals and messages that ingestion stored as plain strings", () => {
+    const plural = filterSql({ ...scope, advancedFilter: { stringType: "plural" } });
+    expect(plural).toContain("= 'plural' or");
+    expect(plural).toContain("~*");
+    expect(plural).toContain("(plural|selectordinal)");
+
+    const icu = filterSql({ ...scope, advancedFilter: { stringType: "icu" } });
+    expect(icu).toContain("= 'icu' or");
+    expect(icu).toContain("(plural|selectordinal|select|number|date|time)");
+
+    const plain = filterSql({ ...scope, advancedFilter: { stringType: "plain" } });
+    expect(plain).toContain("and not");
+    expect(plain).toContain("(plural|selectordinal|select|number|date|time)");
+  });
+
   it("returns no condition for all or unknown preset filters", () => {
     expect(nativeQueueFilterCondition({ ...scope, queueFilter: "all" })).toBeUndefined();
     expect(nativeQueueFilterCondition(scope)).toBeUndefined();

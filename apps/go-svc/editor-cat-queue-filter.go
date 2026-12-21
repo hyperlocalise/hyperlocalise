@@ -467,15 +467,25 @@ func editorCatDateBoundSQL(column, from, to, timeZone string, args *[]any) strin
 	return ` and ` + strings.Join(parts, " and ")
 }
 
+// JSON and other key-value files keep a plural inside one ICU message, and their ingestion
+// stores every entry as type "string". So a string is also a plural, or an ICU message, when
+// its source text has such an argument: "{count, plural, ...}" or "{gender, select, ...}".
+// A simple "{name}" placeholder does not make a string ICU. The text of the native
+// TypeScript filter (native-content-editor-queue-filter.ts) is the same.
+const (
+	editorCatICUPluralSourceSQL  = `k.source_text ~* '\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal)\s*,'`
+	editorCatICUMessageSourceSQL = `k.source_text ~* '\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal|select|number|date|time)\s*[,}]'`
+)
+
 func editorCatStringTypeSQL(stringType string) string {
 	switch stringType {
 	case "plain":
 		// Native JSON/JSONC ingestion stores ordinary entries as type "string".
-		return ` and (k.type is null or k.type = '' or k.type in ('text', 'plain', 'string'))`
+		return ` and (k.type is null or k.type = '' or k.type in ('text', 'plain', 'string')) and not ` + editorCatICUMessageSourceSQL
 	case "plural":
-		return ` and k.type = 'plural'`
+		return ` and (k.type = 'plural' or ` + editorCatICUPluralSourceSQL + `)`
 	case "icu":
-		return ` and k.type = 'icu'`
+		return ` and (k.type = 'icu' or ` + editorCatICUMessageSourceSQL + `)`
 	case "asset":
 		return ` and k.type in ('asset', 'image', 'video')`
 	default:
