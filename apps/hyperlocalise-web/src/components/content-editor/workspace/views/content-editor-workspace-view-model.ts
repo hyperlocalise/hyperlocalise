@@ -75,7 +75,15 @@ export function selectEditorNavigation(store: Workspace) {
       : selectedSegmentIndex >= 0
         ? selectedSegmentIndex + 1
         : 1);
-  const totalSegments = hasMoreQueue ? null : (queuePagination?.totalCount ?? queueSegments.length);
+  // The server counts every string its filter matches, loaded or not. A filter only this
+  // browser applies (Skipped, Unsaved) is counted from the loaded rows, once they all are.
+  const serverCountsQueue = store.queue.filter === "all" || store.queue.usesServerFilter;
+  const totalSegments =
+    queuePagination && serverCountsQueue
+      ? queuePagination.totalCount
+      : hasMoreQueue
+        ? null
+        : queueSegments.length;
   const hasPreviousSegment = segmentPosition > 1;
   const hasNextSegment =
     Boolean(hasMoreQueue) ||

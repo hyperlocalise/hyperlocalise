@@ -24,7 +24,7 @@ import {
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { uiText } from "../helpers/ui-text";
 
-const TEST_TIMEOUT_MS = 180_000;
+const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
 /** HL-1355's budget for opening a large file on the Docker stack. */
 const OPEN_BUDGET_MS = 10_000;
@@ -34,6 +34,10 @@ const PAGE_SIZE = 50;
 const QUEUE_PATH = "/files/detail/cat/queue";
 /** How long scrolling may take to show the next page. */
 const NEXT_PAGE_MS = 30_000;
+/** The one untranslated string, near the end of the file. */
+const NEAR_END = 4_990;
+/** How long Mod+Shift+Down may take to read the pages up to {@link NEAR_END}. */
+const NEXT_UNTRANSLATED_MS = 120_000;
 
 /** Whether this is the editor asking for a page of strings after the first. */
 function isLaterPage(request: Request) {
@@ -47,21 +51,24 @@ function isLaterPage(request: Request) {
 
 /** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
 async function scrollGridToBottom(page: Page) {
-  await page.locator("[data-segment-row]").first().evaluate((row) => {
-    let element: HTMLElement | null = row.parentElement;
-    while (element) {
-      const { overflowY } = getComputedStyle(element);
-      if (
-        (overflowY === "auto" || overflowY === "scroll") &&
-        element.scrollHeight > element.clientHeight
-      ) {
-        element.scrollTop = element.scrollHeight;
-        return;
+  await page
+    .locator("[data-segment-row]")
+    .first()
+    .evaluate((row) => {
+      let element: HTMLElement | null = row.parentElement;
+      while (element) {
+        const { overflowY } = getComputedStyle(element);
+        if (
+          (overflowY === "auto" || overflowY === "scroll") &&
+          element.scrollHeight > element.clientHeight
+        ) {
+          element.scrollTop = element.scrollHeight;
+          return;
+        }
+        element = element.parentElement;
       }
-      element = element.parentElement;
-    }
-    throw new Error("The grid of strings has no scrolling container");
-  });
+      throw new Error("The grid of strings has no scrolling container");
+    });
 }
 
 /**
@@ -92,13 +99,13 @@ describe("the content editor on a large file", () => {
   useE2eBrowser();
 
   it(
-    "opens 5,000 strings in budget with the right counter, and loads the next page on scroll",
+    "opens 5,000 strings in budget, loads pages on scroll, and reaches a string near the end with Mod+Shift+Down",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
       const identity = await loginAsAdmin(page);
       const project = await provisionNativeProjectFixture(identity, "Large file E2E");
-      const file = await seedLargeSourceFile(project, STRING_COUNT);
+      const file = await seedLargeSourceFile(project, STRING_COUNT, [NEAR_END]);
 
       // The first visit asks for a layout; time a reload, which opens the editor as people do.
       await openContentEditor(page, project, file.sourcePath);
@@ -126,6 +133,15 @@ describe("the content editor on a large file", () => {
       });
       // Scrolling does not move the open string: the counter still counts every string.
       await counter(page, 1, STRING_COUNT).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // Mod+Shift+Down, pressed outside the translation box, reads on until the one
+      // untranslated string and opens it.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
+      await counter(page, NEAR_END, STRING_COUNT).waitFor({
+        state: "visible",
+        timeout: NEXT_UNTRANSLATED_MS,
+      });
     },
     TEST_TIMEOUT_MS,
   );

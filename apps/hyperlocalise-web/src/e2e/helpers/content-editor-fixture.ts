@@ -764,14 +764,16 @@ export function recordSaves(page: Page) {
   return { saves, stop: () => page.off("request", onRequest) };
 }
 
-/**
- * Saves an open row's typed text as a draft from its menu, and returns the server's answer. The
- * default layout's rows have no Mod+S.
- */
+/** Presses Mod+S in an open row's translation box, which saves its text as a draft. */
+export async function pressSave(row: Locator) {
+  await rowTextBox(row).press("ControlOrMeta+s");
+}
+
+/** Saves an open row's typed text as a draft with Mod+S, and returns the server's answer. */
 export async function saveRowDraft(page: Page, row: Locator, timeout = EDITOR_TIMEOUT_MS) {
   const [response] = await Promise.all([
     page.waitForResponse((answer) => isSave(answer.request()), { timeout }),
-    chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction),
+    pressSave(row),
   ]);
   return response;
 }
@@ -855,7 +857,10 @@ export async function seedLargeSourceFile(
   const skip = new Set(untranslated);
   const BATCH = 500;
   for (let start = 1; start <= count; start += BATCH) {
-    const positions = Array.from({ length: Math.min(BATCH, count - start + 1) }, (_, i) => start + i);
+    const positions = Array.from(
+      { length: Math.min(BATCH, count - start + 1) },
+      (_, i) => start + i,
+    );
     const keys = await db
       .insert(schema.projectTranslationKeys)
       .values(

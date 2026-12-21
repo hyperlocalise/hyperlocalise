@@ -176,6 +176,24 @@ export function lockedSegmentId(translationKeyId: string, targetLocale: string) 
   return `${translationKeyId.toLowerCase()}\u0000${targetLocale}`;
 }
 
+/**
+ * When a translation job started, for {@link changedSinceJobStarted}: its row's `created_at`.
+ * Null when the job row is gone.
+ */
+export async function loadJobStartedAt(
+  database: DatabaseClient,
+  input: { organizationId: string; jobId: string },
+): Promise<Date | null> {
+  const [job] = await database
+    .select({ createdAt: schema.jobs.createdAt })
+    .from(schema.jobs)
+    .where(
+      and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
+    )
+    .limit(1);
+  return job?.createdAt ?? null;
+}
+
 export async function writeProjectTranslations<T>(
   database: DatabaseClient,
   scope: ProjectTranslationWriteInput,

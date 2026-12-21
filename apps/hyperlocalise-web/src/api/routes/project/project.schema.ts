@@ -1276,6 +1276,8 @@ export const projectFileCatSegmentSchema = z.object({
   occurrenceCount: z.number().int().positive().optional(),
   /** Grouped rows: least complete status among the occurrences in the queue locale. */
   groupStatus: z.enum(["pending", "needs_review", "reviewed"]).optional(),
+  /** The string's translation in the queue language when the page was read (go-svc). */
+  targetStatus: z.enum(["untranslated", "translated", "approved"]).optional(),
   /** Grouped rows: locales whose occurrences do not share one translation. */
   divergentLocales: z.array(z.string()).optional(),
   /** Individual queues: strings in scope that repeat this one's source, including it. */

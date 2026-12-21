@@ -17,25 +17,24 @@ import type { BrowserContext, Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
-  contentEditorEditorPanelMessages,
   contentEditorSegmentStatusMessages,
   contentEditorSourceChangedMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { persistFileJobTranslations } from "@/lib/projects/translations/project-translation-service";
 import { persistKeyJobTranslations } from "@/lib/translation/key-translation-job";
 
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import {
   approveTranslation,
-  chooseStringAction,
   editorRow,
   isSave,
   isSaveUrl,
   openContentEditor,
   openSecondEditor,
+  pressSave,
   saveRowDraft,
   provisionEditorFixture,
   provisionFileTranslator,
@@ -60,8 +59,6 @@ const UI_TIMEOUT_MS = 30_000;
 const NOTHING_SENT_MS = 2_000;
 /** How long the slow-network case holds each save back. */
 const SLOW_SAVE_MS = 5_000;
-/** How long the second Save draft click waits for the action, while the first is on its way. */
-const SECOND_CLICK_MS = 1_000;
 const FRENCH = "fr-FR";
 
 const STRINGS: SeededString[] = [
@@ -69,11 +66,7 @@ const STRINGS: SeededString[] = [
   { key: "cart.open", sourceText: "Open the basket", text: "Ouvrir le panier" },
   { key: "cart.empty", sourceText: "The basket is empty" },
 ];
-const [TITLE, OPEN, EMPTY] = STRINGS.map((string) => string.sourceText) as [
-  string,
-  string,
-  string,
-];
+const [TITLE, OPEN, EMPTY] = STRINGS.map((string) => string.sourceText) as [string, string, string];
 
 /**
  * A workspace owner with a project holding `STRINGS`, and a translator with a task on all of
@@ -349,9 +342,7 @@ describe("two people, or a person and a job, editing the same file", () => {
 
     /*
      * A key translation job keeps a translation someone changed after the job was planned. The
-     * job's write is called directly, as its workflow step does, so the order is certain. File
-     * jobs (`projecttm.PersistProjectTranslations`) protect only approved and locked strings and
-     * are not covered here.
+     * job's write is called directly, as its workflow step does, so the order is certain.
      */
     it(
       "keeps the translator's save when a key translation job planned before it writes the string",
@@ -411,6 +402,59 @@ describe("two people, or a person and a job, editing the same file", () => {
     );
 
     /*
+     * A file translation job keeps a translation someone changed after the job started. Its
+     * write is called directly, as the sandbox workflow's step does; the Go pipeline
+     * (`projecttm.PersistProjectTranslations`) follows the same rule and has its own tests.
+     */
+    it(
+      "keeps the translator's save when a file translation job started before it writes the string",
+      async () => {
+        const { page, project, file } = await aTranslator();
+        const { organizationId, projectId } = project;
+        const jobId = `job_${randomUUID()}`;
+        await insertJobs(db, {
+          values: {
+            id: jobId,
+            organizationId,
+            projectId,
+            ownerUserId: project.userId,
+            assigneeType: "agent",
+            kind: "translation",
+            status: "running",
+            inputPayload: { sourceLocale: "en-US", targetLocales: [FRENCH] },
+          },
+        });
+
+        await typeTranslation(page, editorRow(page, EMPTY), "Le panier est vide");
+        expect((await saveRowDraft(page, editorRow(page, EMPTY))).status()).toBe(200);
+        await vi.waitFor(async () => {
+          expect((await readTranslations(projectId))["cart.empty"]).toEqual({
+            text: "Le panier est vide",
+            status: "draft",
+          });
+        }, SAVED);
+
+        const written = await persistFileJobTranslations({
+          organizationId,
+          projectId,
+          jobId,
+          sourcePath: file.sourcePath,
+          sourceLocale: "en-US",
+          targetLocale: FRENCH,
+          sourceEntries: { "cart.empty": EMPTY },
+          targetEntries: { "cart.empty": "Panier vide (machine)" },
+        });
+        expect(written).toEqual({ matchedKeyCount: 1 });
+        expect((await readTranslations(projectId))["cart.empty"]).toEqual({
+          text: "Le panier est vide",
+          status: "draft",
+        });
+        expect(await readRevisions(file.keyIds["cart.empty"]!)).toHaveLength(1);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    /*
      * The editor's token is held in memory, so clearing cookies alone does not end it: the save
      * route answers 401 as go-svc does for an expired session. There is no sign-in prompt today;
      * the editor reports the save as failed and keeps the text.
@@ -449,7 +493,7 @@ describe("two people, or a person and a job, editing the same file", () => {
     );
 
     it(
-      "sends one save and records one revision when Save draft is chosen twice on a slow network",
+      "sends one save and records one revision when Mod+S is pressed twice on a slow network",
       async () => {
         const { page, project, file } = await aTranslator();
         const row = editorRow(page, EMPTY);
@@ -468,21 +512,9 @@ describe("two people, or a person and a job, editing the same file", () => {
               timeout: SLOW_SAVE_MS + UI_TIMEOUT_MS,
             }),
             (async () => {
-              await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
-              // Save again while the first save is on its way. The menu greys the action out
-              // meanwhile; a click must not wait for it to come back, so give up after a second.
-              await row
-                .getByRole("button", {
-                  name: uiText(contentEditorSegmentActionsMessages.triggerAria),
-                })
-                .click();
-              await page
-                .getByRole("menuitem", {
-                  name: uiText(contentEditorEditorPanelMessages.draftAction),
-                })
-                .click({ timeout: SECOND_CLICK_MS })
-                .catch(() => undefined);
-              await page.keyboard.press("Escape");
+              // Press Mod+S again while the first save is on its way.
+              await pressSave(row);
+              await pressSave(row);
             })(),
           ]);
           expect(saved.status()).toBe(200);

@@ -223,3 +223,19 @@ func TestChunk(t *testing.T) {
 	require.Equal(t, [][]int{{1, 2}, {3}}, chunk([]int{1, 2, 3}, 2))
 	require.Empty(t, chunk([]int{}, 2))
 }
+
+func TestChangedSinceJobStarted(t *testing.T) {
+	startedAt := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	after, before := startedAt.Add(time.Hour), startedAt.Add(-time.Hour)
+	job, other := "job-1", "job-2"
+	row := func(updatedAt time.Time, provenance string, sourceJobID *string) translationSnapshot {
+		return translationSnapshot{updatedAt: updatedAt, provenance: provenance, sourceJobID: sourceJobID}
+	}
+
+	require.True(t, changedSinceJobStarted(row(after, "manual", nil), job, startedAt), "a person's later save")
+	require.True(t, changedSinceJobStarted(row(after, "manual", &job), job, startedAt), "a person's edit on the job's text")
+	require.True(t, changedSinceJobStarted(row(after, "translation_job", &other), job, startedAt), "another job's later text")
+	require.False(t, changedSinceJobStarted(row(after, "translation_job", &job), job, startedAt), "the job's own text")
+	require.False(t, changedSinceJobStarted(row(before, "manual", nil), job, startedAt), "text from before the job")
+	require.False(t, changedSinceJobStarted(row(after, "manual", nil), job, time.Time{}), "no job row")
+}

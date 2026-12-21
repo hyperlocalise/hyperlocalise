@@ -82,6 +82,7 @@ vi.mock("@/lib/sync/sync-changes", async (importOriginal) => ({
 }));
 
 vi.mock("./project-translation-revisions", () => ({
+  loadJobStartedAt: vi.fn(async () => null),
   projectTranslationRevisionColumns: {},
   recordProjectTranslationRevisions: vi.fn(async () => new Map()),
   writeProjectTranslations: vi.fn(
