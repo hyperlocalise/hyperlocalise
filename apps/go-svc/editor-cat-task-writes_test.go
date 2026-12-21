@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -90,4 +91,55 @@ func TestEditorCatManagersEditOutsideTasks(t *testing.T) {
 	file := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, file, "hello", "Hello")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
+}
+
+func TestEditorCatQueueMarksStringsOutsideTheTranslatorsTasks(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	inTask := mustEditorCatKey(t, scope, file, "in.task", "Cart")
+	outside := mustEditorCatKey(t, scope, file, "outside", "Checkout")
+	task := mustProjectJob(t, scope, projectJobSeed{
+		kind: "proofread", status: "waiting_for_review", jobType: "keys",
+		inputPayload: `{"targetLocales":["fr-FR"]}`, ownerUserID: &scope.UserID,
+	})
+	_, err := scope.Pool.Exec(t.Context(), `insert into translation_job_keys (job_id, translation_key_id) values ($1, $2)`, task, inTask)
+	require.NoError(t, err)
+	outsideTask := func(locale string) map[string]bool {
+		rec := editorCatRequestScope(api, scope, http.MethodGet,
+			editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale="+locale), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue struct {
+				Segments []struct {
+					ExternalStringID string `json:"externalStringId"`
+					OutsideTask      *bool  `json:"outsideTask"`
+				} `json:"segments"`
+			} `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		got := map[string]bool{}
+		for _, segment := range body.ContentEditorQueue.Segments {
+			got[segment.ExternalStringID] = segment.OutsideTask != nil && *segment.OutsideTask
+		}
+		return got
+	}
+
+	require.Equal(t, map[string]bool{inTask: false, outside: true}, outsideTask("fr-FR"))
+	// The task is in French only: in German every string is outside it.
+	require.Equal(t, map[string]bool{inTask: true, outside: true}, outsideTask("de-DE"))
+
+	// Once the task is done, its strings are outside too.
+	_, err = scope.Pool.Exec(t.Context(), `update jobs set status = 'succeeded' where id = $1`, task)
+	require.NoError(t, err)
+	require.Equal(t, map[string]bool{inTask: true, outside: true}, outsideTask("fr-FR"))
+}
+
+func TestEditorCatQueueMarksNothingOutsideTasksForManagers(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	mustEditorCatKey(t, scope, file, "hello", "Hello")
+	rec := editorCatRequestScope(api, scope, http.MethodGet,
+		editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr-FR"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NotContains(t, rec.Body.String(), "outsideTask")
 }

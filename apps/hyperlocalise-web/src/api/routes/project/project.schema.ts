@@ -1251,6 +1251,8 @@ export const projectFileCatSegmentSchema = z.object({
   isHidden: z.boolean().optional(),
   /** Explicit CAT lock. Not derived from approved or hidden. */
   isLocked: z.boolean().optional(),
+  /** Translators only: no open task of theirs covers this string in the queue's language. */
+  outsideTask: z.boolean().optional(),
   contentKind: projectFileCatContentKindSchema.optional(),
   sourceAssetUrl: z.string().nullable().optional(),
   targetAssetUrl: z.string().nullable().optional(),

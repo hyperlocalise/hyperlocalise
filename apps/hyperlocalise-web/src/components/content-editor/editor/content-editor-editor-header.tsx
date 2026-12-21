@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -82,6 +83,7 @@ export function ContentEditorEditorHeader({
         ) : null}
         {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+        {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
         {isTargetDirty ? (
           <Badge
             variant="outline"

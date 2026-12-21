@@ -106,6 +106,11 @@ export interface ContentEditorQueueSegment {
   /** Explicit CAT lock. Editors can set and show this independently of approved/hidden. */
   isLocked?: boolean;
   /**
+   * Translators only: no open task of theirs covers this string in this language, so they can
+   * read it but not change it.
+   */
+  outsideTask?: boolean;
+  /**
    * Native targets: the source text changed after the translation was written or approved, so
    * it needs re-confirming before approved-only exports ship it.
    */
@@ -186,6 +191,11 @@ export interface ContentEditorSegment {
   isHidden?: boolean;
   /** Explicit CAT lock. Editors can set and show this independently of approved/hidden. */
   isLocked?: boolean;
+  /**
+   * Translators only: no open task of theirs covers this string in this language, so they can
+   * read it but not change it.
+   */
+  outsideTask?: boolean;
   /** Native targets: the source changed after this translation, so it needs re-confirming. */
   sourceOutdated?: boolean;
   tags?: string[];

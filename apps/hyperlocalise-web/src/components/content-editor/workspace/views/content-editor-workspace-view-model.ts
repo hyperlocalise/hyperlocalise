@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
@@ -376,7 +377,8 @@ export function selectDetailsPanelProps(
       store.queue.selectedSegmentId,
     ),
     showVisualContext: inputs.showVisualContext ?? false,
-    canUploadVisualContext: permissions.canUploadVisualContext && !segment.isLocked,
+    canUploadVisualContext:
+      permissions.canUploadVisualContext && !isContentEditorSegmentReadOnly(segment),
     isUploadingVisualContext: store.viewInputs.uploadingVisualContextSegmentIds.has(segment.id),
     onUploadVisualContext: uploadVisualContext
       ? (file: File) => uploadVisualContext(segment.id, file)
@@ -384,7 +386,7 @@ export function selectDetailsPanelProps(
     showMaxLengthEditor: permissions.isNativeProject,
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
     canEditTranslations: permissions.canEdit,
-    isTranslationLocked: Boolean(segment.isLocked),
+    isTranslationLocked: isContentEditorSegmentReadOnly(segment),
     canLookupFreshContext: canLookupContext,
     canTriggerFindContext:
       canLookupContext &&

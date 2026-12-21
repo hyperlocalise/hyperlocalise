@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef } from "react";
@@ -176,6 +177,7 @@ export function ContentEditorQueueVirtualList({
                         trailing={
                           segment.isHidden ||
                           segment.isLocked ||
+                          segment.outsideTask ||
                           contentEditorRepeatCount(segment) > 0 ? (
                             <span className="flex shrink-0 items-center gap-1">
                               {contentEditorRepeatCount(segment) > 0 ? (
@@ -192,6 +194,8 @@ export function ContentEditorQueueVirtualList({
                               ) : null}
                               {segment.isLocked ? (
                                 <ContentEditorLockedStringBadge className="h-5 px-1.5 text-[0.625rem]" />
+                              ) : segment.outsideTask ? (
+                                <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-[0.625rem]" />
                               ) : null}
                             </span>
                           ) : null

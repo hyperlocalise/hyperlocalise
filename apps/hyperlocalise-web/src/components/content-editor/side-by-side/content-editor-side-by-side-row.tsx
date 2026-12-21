@@ -81,6 +81,8 @@ import {
 } from "@/components/content-editor/editor/content-editor-key-plural-forms";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   getSegmentStatusMessage,
@@ -102,6 +104,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorHiddenStringMessages,
   contentEditorLockedStringMessages,
+  contentEditorOutsideTaskMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorSourceChangedMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
@@ -356,20 +359,17 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     ? hasAssetTarget(segment)
     : segment.targetText.trim().length > 0;
   const isActionBlocked = isApproving || isSavingDraft || isTargetLoading || isImageBusy;
+  const isReadOnly = isContentEditorSegmentReadOnly(segment);
   // Show Approve whenever the focused row has a target to approve — including clean
   // "Needs review" drafts (AI/job-written) that the reviewer has not edited yet.
-  const canTriggerReview = canEdit && hasApprovingTarget && !isActionBlocked && !segment.isLocked;
+  const canTriggerReview = canEdit && hasApprovingTarget && !isActionBlocked && !isReadOnly;
   const canTriggerApprove = Boolean(onApprove) && canTriggerReview;
   // Someone on a post-edit task edits without approving: they get Save draft on its own.
   const showReviewActions =
-    isFocused &&
-    canEdit &&
-    !segment.isLocked &&
-    Boolean(onApprove || onSaveDraft) &&
-    hasApprovingTarget;
+    isFocused && canEdit && !isReadOnly && Boolean(onApprove || onSaveDraft) && hasApprovingTarget;
   const showIssueSheetAction =
     isFocused && canEdit && !isAssetSegment && Boolean(onAddToIssueSheet);
-  const canEditTarget = canEdit && !isImageBusy && !segment.isLocked;
+  const canEditTarget = canEdit && !isImageBusy && !isReadOnly;
   const showCopyClearActions = canEditTarget && !isAssetSegment;
   const showTreatAsImageAction = Boolean(
     canEditTarget &&
@@ -426,8 +426,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       Boolean(openActivity) ||
       Boolean(segmentEditing?.canEdit(segment)));
   const showLockToggle = isFocused && canEdit && Boolean(onToggleLocked);
-  const isLockedTextTarget = Boolean(segment.isLocked) && !isAssetSegment;
-  const showToolbarLockToggle = showLockToggle && !isLockedTextTarget;
+  const isLockedTextTarget = isReadOnly && !isAssetSegment;
+  // A locked text row keeps its toggle in the banner under it; every other row in the toolbar.
+  const showToolbarLockToggle = showLockToggle && !(segment.isLocked && !isAssetSegment);
   const showActionBar = showReviewActions || showStringMenu || showToolbarLockToggle;
   const copySourceLabel = intl.formatMessage(contentEditorEditorPanelMessages.copySource);
   const clearTargetLabel = intl.formatMessage(contentEditorEditorPanelMessages.clearTarget);
@@ -441,6 +442,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {hasTranslationVariants ? <ContentEditorDifferentTranslationsBadge /> : null}
       {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+      {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
     </Box>
   );
@@ -459,6 +461,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             hasTranslationVariants ? groupMessages.differentTranslations : null,
             segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
             segment.isLocked ? contentEditorLockedStringMessages.locked : null,
+            segment.outsideTask && !segment.isLocked
+              ? contentEditorOutsideTaskMessages.badge
+              : null,
             segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
           ]
             .filter((message) => message !== null)
@@ -866,10 +871,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       <div className="flex flex-wrap items-center gap-1.5">
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...contentEditorLockedStringMessages.lockedBanner} />
+          <FormattedMessage
+            {...(segment.isLocked
+              ? contentEditorLockedStringMessages.lockedBanner
+              : contentEditorOutsideTaskMessages.banner)}
+          />
         </Text>
         <div className="ms-auto flex items-center gap-0.5">
-          {showLockToggle && onToggleLocked ? (
+          {segment.isLocked && showLockToggle && onToggleLocked ? (
             <ContentEditorSegmentLockToggle
               isLocked
               showLabel

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   ChatTextIcon,
   CheckIcon,
@@ -233,14 +234,18 @@ const RowMenuItems = observer(function RowMenuItems({
   const anyVisible = selected.some((item) => !item.isHidden);
   const anyLocked = selected.some((item) => item.isLocked);
   const anyUnlocked = selected.some((item) => !item.isLocked);
-  const anyToApprove = approvable.some((item) => item.status !== "reviewed" && !item.isLocked);
+  const anyToApprove = approvable.some(
+    (item) => item.status !== "reviewed" && !isContentEditorSegmentReadOnly(item),
+  );
   const label = (descriptor: (typeof messages)[keyof typeof messages]) =>
     intl.formatMessage(descriptor, { count });
 
   const approve = single && row.approve ? () => row.approve?.(segmentId) : selection.approve;
   const shareUrl = single ? row.shareUrlFor(segmentId) : null;
   const canEditText =
-    single && segment && row.targetChange && !segment.isLocked ? row.targetChange : undefined;
+    single && segment && row.targetChange && !isContentEditorSegmentReadOnly(segment)
+      ? row.targetChange
+      : undefined;
 
   const copyLink = async (url: string) => {
     try {

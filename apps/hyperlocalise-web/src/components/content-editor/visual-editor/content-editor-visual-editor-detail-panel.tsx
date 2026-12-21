@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -111,7 +113,9 @@ export function ContentEditorVisualEditorDetailPanel({
     segment.contextLabel?.trim() ||
     intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading);
   const canApprove =
-    canEditTranslations && !segment.isLocked && segment.targetText.trim().length > 0;
+    canEditTranslations &&
+    !isContentEditorSegmentReadOnly(segment) &&
+    segment.targetText.trim().length > 0;
 
   return (
     <aside
@@ -126,6 +130,7 @@ export function ContentEditorVisualEditorDetailPanel({
             ) : null}
             {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
             {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+            {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
             {isTargetDirty ? (
               <Badge
                 variant="outline"
@@ -185,7 +190,7 @@ export function ContentEditorVisualEditorDetailPanel({
 
           <ContentEditorEditorTargetSection
             segment={segment}
-            canEditTarget={canEditTranslations && !segment.isLocked}
+            canEditTarget={canEditTranslations && !isContentEditorSegmentReadOnly(segment)}
             onTargetChange={onTargetChange}
             onCopySource={onCopySource}
             onClearTarget={onClearTarget}
@@ -206,7 +211,7 @@ export function ContentEditorVisualEditorDetailPanel({
             showAgentContext={false}
             showVisualContext={false}
             canEditTranslations={canEditTranslations}
-            isTranslationLocked={Boolean(segment.isLocked)}
+            isTranslationLocked={isContentEditorSegmentReadOnly(segment)}
             canLookupFreshContext={false}
             onUseTmMatch={onUseTmMatch}
             onInsertCharacter={
@@ -223,7 +228,7 @@ export function ContentEditorVisualEditorDetailPanel({
             sourceLocale={segment.sourceLocale}
             targetLocale={segment.targetLocale}
             canEditTranslations={canEditTranslations}
-            isTranslationLocked={Boolean(segment.isLocked)}
+            isTranslationLocked={isContentEditorSegmentReadOnly(segment)}
           />
         </div>
 
