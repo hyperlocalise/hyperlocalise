@@ -14,6 +14,7 @@ import type { createApiClient } from "@/lib/api-client";
 import { readApiResponseError } from "@/lib/api-error";
 import type {
   GoSvcConversationApi,
+  GoSvcConversationDetail,
   GoSvcConversationMessage,
 } from "@/lib/go-svc/go-svc-conversation-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -43,6 +44,8 @@ export type SendConversationMessageInput = {
 
 export type InboxApi = {
   listConversations(organizationSlug: string, limit?: number): Promise<Conversation[]>;
+  /** One conversation by id, or null when it does not exist or the reader cannot open it. */
+  getConversation(organizationSlug: string, conversationId: string): Promise<Conversation | null>;
   listMessages(organizationSlug: string, conversationId: string): Promise<ConversationMessage[]>;
   listLinkedJobs(organizationSlug: string, conversationId: string): Promise<LinkedJob[]>;
   listChatRepositories(organizationSlug: string): Promise<InboxChatRepository[]>;
@@ -65,7 +68,7 @@ type ApiClient = ReturnType<typeof createApiClient>;
 
 export type InboxConversationReads = Pick<
   GoSvcConversationApi,
-  "list" | "listMessages" | "listJobs"
+  "list" | "get" | "listMessages" | "listJobs"
 >;
 
 const FILE_ONLY_CONVERSATION_TEXT = "Please translate the attached source file.";
@@ -99,6 +102,31 @@ function toConversationMessage(message: GoSvcConversationMessage): ConversationM
   };
 }
 
+function toConversation(
+  detail: GoSvcConversationDetail,
+  messages: GoSvcConversationMessage[],
+): Conversation {
+  const firstUserMessage = messages.find((message) => message.senderType === "user");
+  const lastMessage = messages.at(-1);
+  return {
+    id: detail.id,
+    title: detail.title,
+    source: detail.source,
+    status: detail.status,
+    projectId: detail.projectId,
+    lastMessageAt: detail.lastMessageAt,
+    createdAt: detail.createdAt,
+    participantEmail: firstUserMessage?.senderEmail ?? null,
+    lastMessage: lastMessage
+      ? {
+          text: lastMessage.text,
+          senderType: lastMessage.senderType,
+          createdAt: lastMessage.createdAt,
+        }
+      : null,
+  };
+}
+
 function conversationReadError(error: unknown, fallback: string): Error {
   if (error instanceof GoSvcClientError) {
     return new Error(goSvcErrorMessage(error, fallback), { cause: error });
@@ -123,6 +151,22 @@ export function createInboxApi(
         return body.conversations;
       } catch (error) {
         throw conversationReadError(error, "Failed to load conversations");
+      }
+    },
+
+    async getConversation(organizationSlug, conversationId) {
+      if (!conversationReads) {
+        throw new Error("Failed to load conversation");
+      }
+      try {
+        const body = await conversationReads.get(organizationSlug, conversationId);
+        return toConversation(body.conversation, body.messages);
+      } catch (error) {
+        // go-svc answers 404 both for a missing chat and for someone else's private chat.
+        if (error instanceof GoSvcClientError && error.status === 404) {
+          return null;
+        }
+        throw conversationReadError(error, "Failed to load conversation");
       }
     },
 

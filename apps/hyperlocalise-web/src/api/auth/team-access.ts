@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
@@ -278,31 +278,46 @@ export async function buildAccessibleInteractionsWhere(auth: ApiAuthContext): Pr
   }
 
   const accessibleProjectIds = await getAccessibleProjectIds(auth);
-  // Personal chat_ui threads stay visible to their author when unscoped or when
-  // attached to a live provider project id (`ext:…`). Those ids are not in the
-  // local projects table, so team-scoped `inArray` alone would hide them.
-  const ownedWorkspaceChatFilter = and(
+  // A chat_ui thread is private to the person who started it: project access does not
+  // open someone else's chat. The owner is the sender of the first user message, as
+  // go-svc shows it (`conversation-reads.go`), so a manager's reply does not make them
+  // an owner once they lose the manager role.
+  const chatOwnerEmail = db
+    .select({ senderEmail: schema.interactionMessages.senderEmail })
+    .from(schema.interactionMessages)
+    .where(
+      and(
+        eq(schema.interactionMessages.interactionId, schema.interactions.id),
+        eq(schema.interactionMessages.senderType, "user"),
+      ),
+    )
+    .orderBy(schema.interactionMessages.createdAt, schema.interactionMessages.id)
+    .limit(1);
+  // Unscoped chats and chats on a live provider project id (`ext:…`) stay visible to
+  // their owner. Those ids are not in the local projects table, so `inArray` alone
+  // would hide them.
+  const unscopedChatProject = or(
+    isNull(schema.interactions.projectId),
+    sql`${schema.interactions.projectId} like 'ext:%'`,
+  );
+  const ownedChatFilter = and(
     eq(schema.interactions.source, "chat_ui"),
-    or(isNull(schema.interactions.projectId), sql`${schema.interactions.projectId} like 'ext:%'`),
-    exists(
-      db
-        .select({ id: schema.interactionMessages.id })
-        .from(schema.interactionMessages)
-        .where(
-          and(
-            eq(schema.interactionMessages.interactionId, schema.interactions.id),
-            eq(schema.interactionMessages.senderType, "user"),
-            eq(schema.interactionMessages.senderEmail, auth.user.email),
-          ),
-        )
-        .limit(1),
-    ),
+    sql`(${chatOwnerEmail}) = ${auth.user.email}`,
+    accessibleProjectIds.length > 0
+      ? or(unscopedChatProject, inArray(schema.interactions.projectId, accessibleProjectIds))
+      : unscopedChatProject,
   )!;
 
   const projectFilter =
     accessibleProjectIds.length > 0
-      ? or(inArray(schema.interactions.projectId, accessibleProjectIds), ownedWorkspaceChatFilter)
-      : ownedWorkspaceChatFilter;
+      ? or(
+          and(
+            ne(schema.interactions.source, "chat_ui"),
+            inArray(schema.interactions.projectId, accessibleProjectIds),
+          ),
+          ownedChatFilter,
+        )
+      : ownedChatFilter;
 
   return and(organizationScope, projectFilter)!;
 }

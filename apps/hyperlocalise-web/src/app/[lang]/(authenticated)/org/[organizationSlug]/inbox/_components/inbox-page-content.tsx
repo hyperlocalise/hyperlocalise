@@ -56,6 +56,10 @@ function conversationsQueryKey(organizationSlug: string) {
   return ["conversations", organizationSlug] as const;
 }
 
+function conversationDetailQueryKey(organizationSlug: string, conversationId: string) {
+  return ["conversation", organizationSlug, conversationId] as const;
+}
+
 function messagesQueryKey(conversationId: string) {
   return ["conversation-messages", conversationId] as const;
 }
@@ -212,10 +216,24 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   const composerDraft =
     selection?.kind === "new" ? store.composeDraft : (selectedReplyDraft?.text ?? "");
 
-  const selectedConversation = useMemo(
+  const selectedConversationFromList = useMemo(
     () => conversations.find((conversation) => conversation.id === selectedConversationId),
     [conversations, selectedConversationId],
   );
+  // A linked chat may be older than the loaded list, or not readable at all: ask for it by id.
+  const selectedConversationQuery = useQuery({
+    queryKey: conversationDetailQueryKey(organizationSlug, selectedConversationId),
+    queryFn: () => injectedInboxApi.getConversation(organizationSlug, selectedConversationId),
+    enabled:
+      selection?.kind === "conversation" &&
+      !!selectedConversationId &&
+      conversationsQuery.isSuccess &&
+      !selectedConversationFromList,
+  });
+  const selectedConversation =
+    selectedConversationFromList ?? selectedConversationQuery.data ?? undefined;
+  const selectedConversationNotFound =
+    !selectedConversationFromList && selectedConversationQuery.data === null;
   const selectedNotificationFromList = useMemo(
     () => notifications.find((notification) => notification.id === selectedNotificationId),
     [notifications, selectedNotificationId],
@@ -234,13 +252,19 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   const messagesQuery = useQuery({
     queryKey: messagesQueryKey(selectedConversationId),
     queryFn: () => injectedInboxApi.listMessages(organizationSlug, selectedConversationId),
-    enabled: selection?.kind === "conversation" && !!selectedConversationId,
+    enabled:
+      selection?.kind === "conversation" &&
+      !!selectedConversationId &&
+      !selectedConversationNotFound,
   });
 
   const jobsQuery = useQuery({
     queryKey: jobsQueryKey(selectedConversationId),
     queryFn: () => injectedInboxApi.listLinkedJobs(organizationSlug, selectedConversationId),
-    enabled: selection?.kind === "conversation" && !!selectedConversationId,
+    enabled:
+      selection?.kind === "conversation" &&
+      !!selectedConversationId &&
+      !selectedConversationNotFound,
   });
 
   const streamSnapshot =
@@ -492,7 +516,13 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       jobs={jobs}
       jobsIsLoading={jobsQuery.isLoading}
       messages={messages}
-      messagesIsLoading={messagesQuery.isLoading}
+      messagesIsLoading={messagesQuery.isLoading || selectedConversationQuery.isLoading}
+      selectedConversationNotFound={selectedConversationNotFound}
+      onRetrySelectedConversation={
+        !selectedConversationFromList && selectedConversationQuery.isError
+          ? () => void selectedConversationQuery.refetch()
+          : undefined
+      }
       itemHref={itemHref}
       notifications={notifications}
       notificationsIsError={notificationsQuery.isError}
