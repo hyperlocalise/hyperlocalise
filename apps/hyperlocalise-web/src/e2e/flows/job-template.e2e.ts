@@ -11,39 +11,43 @@
  * Version 2.0 or later.
  */
 import { and, eq } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { Locator, Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
-import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { jobComesAfterFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-comes-after-field.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
 import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
-import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
 import { db, schema } from "@/lib/database/client";
-import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  loginAsIdentity,
-  openDialog,
-  openPage,
-  provisionWorkspaceMember,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
-import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import {
+  addTeammate,
+  applyTemplate,
+  assignStep,
+  chooseOption,
+  createTemplate,
+  openCreateJobDialog,
+  openJobTemplatesPage,
+  readChain,
+  readChains,
+  readJobs,
+  readTemplate,
+  saveTemplateDialog,
+  submitCreateJob,
+  switchTo,
+  templateCard,
+  templatePicker,
+} from "../helpers/job-template-fixture";
+import { openMembersPage, orgRequest, removeMember } from "../helpers/members";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -54,145 +58,7 @@ const SAVED = { timeout: 15_000, interval: 250 };
 /** The import and the AI translation each wait for background work, and three people sign in. */
 const TEST_TIMEOUT_MS = 480_000;
 
-const SOURCE_FILE_NAME = "checkout.json";
-const SOURCE_FILE = `{ "pay": "Pay now" }\n`;
 const TEMPLATE_NAME = "Hand-over E2E";
-
-type Teammate = { identity: EmulatorIdentity; userId: string; displayName: string };
-
-/** A new member of the project's team, who has not signed in yet. */
-async function addTeammate(
-  owner: EmulatorIdentity,
-  organizationId: string,
-  role: OrganizationMembershipRole,
-  name: PersonName,
-): Promise<Teammate> {
-  const identity = await provisionWorkspaceMember(owner, role, name);
-  const [user] = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(eq(schema.users.workosUserId, identity.workosUserId));
-  await ensureDefaultWorkspaceTeamMembership({ organizationId, userId: user!.id });
-  return { identity, userId: user!.id, displayName: `${name.firstName} ${name.lastName}` };
-}
-
-async function switchTo(page: Page, teammate: Teammate) {
-  await page.context().clearCookies();
-  await loginAsIdentity(page, teammate.identity);
-}
-
-/** Opens a select and picks an option, which shows outside the dialog. */
-async function chooseOption(page: Page, trigger: Locator, name: string) {
-  await trigger.click();
-  const option = page.getByRole("option", { name, exact: true });
-  await option.click();
-  await option.waitFor({ state: "hidden" });
-}
-
-/** Makes a template on the settings page: AI translation, a post-edit, then a proofread. */
-async function createTemplate(
-  page: Page,
-  organizationSlug: string,
-  people: { postEditor: Teammate; proofreader: Teammate },
-) {
-  await page.goto(e2eUrl(organizationPath(organizationSlug, "/settings/job-templates")), {
-    waitUntil: "domcontentloaded",
-    timeout: PAGE_TIMEOUT_MS,
-  });
-  // A new template starts as MTPE, which has these steps.
-  const dialog = await openDialog(
-    page,
-    page.getByRole("button", {
-      name: uiText(jobTemplatesPageContentMessages.addButton),
-      exact: true,
-    }),
-    uiText(jobTemplateDialogMessages.createTitle),
-  );
-  await dialog
-    .getByRole("textbox", { name: uiText(jobTemplateDialogMessages.nameLabel), exact: true })
-    .fill(TEMPLATE_NAME);
-
-  for (const [index, person] of [people.postEditor, people.proofreader].entries()) {
-    const step = dialog.getByRole("listitem", {
-      name: uiText(jobTemplateDialogMessages.stepHeading, { index: index + 1 }),
-      exact: true,
-    });
-    await chooseOption(
-      page,
-      step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true }),
-      uiText(jobTemplateAssignmentFieldsMessages.modeDirect),
-    );
-    await chooseOption(
-      page,
-      step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.personLabel), { exact: true }),
-      person.displayName,
-    );
-  }
-
-  await dialog
-    .getByRole("button", { name: uiText(jobTemplateDialogMessages.save), exact: true })
-    .click();
-  await dialog.waitFor({ state: "hidden", timeout: 30_000 });
-}
-
-/** Creates the job for the uploaded file with the template's steps, on the project's Jobs page. */
-async function applyTemplate(page: Page, project: NativeProjectFixture) {
-  await openPage(
-    page,
-    organizationPath(project.organizationSlug, `/projects/${project.projectId}/jobs`),
-    "page-project-jobs",
-  );
-  // The menu does not open before the page hydrates.
-  await waitForSettledPage(page);
-  await page
-    .getByRole("button", { name: uiText(jobsPageContentMessages.createJob), exact: true })
-    .click();
-  await page
-    .getByRole("menuitem", { name: uiText(jobsPageContentMessages.createJobFromFiles) })
-    .click();
-
-  const dialog = page.getByRole("dialog", { name: uiText(createJobDialogMessages.title) });
-  await dialog
-    .getByRole("checkbox", { name: SOURCE_FILE_NAME, exact: true })
-    .check({ timeout: 30_000 });
-  await chooseOption(
-    page,
-    dialog.getByLabel(uiText(createJobHumanStepsSectionMessages.templateLabel), { exact: true }),
-    TEMPLATE_NAME,
-  );
-  await dialog
-    .getByRole("button", { name: uiText(createJobDialogMessages.submit), exact: true })
-    .click();
-  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
-}
-
-async function readJobs(projectId: string) {
-  return db
-    .select({
-      id: schema.jobs.id,
-      status: schema.jobs.status,
-      assigneeType: schema.jobs.assigneeType,
-      ownerUserId: schema.jobs.ownerUserId,
-      afterJobId: schema.jobs.afterJobId,
-    })
-    .from(schema.jobs)
-    .where(eq(schema.jobs.projectId, projectId));
-}
-
-/** The project's jobs in the order they come after each other. */
-async function readChain(projectId: string) {
-  const jobs = await readJobs(projectId);
-  const chain: typeof jobs = [];
-  let next = jobs.find((job) => job.afterJobId === null);
-  while (next) {
-    const current = next;
-    chain.push(current);
-    next = jobs.find((job) => job.afterJobId === current.id);
-  }
-  // A job outside the chain would be missing from it.
-  expect(chain).toHaveLength(jobs.length);
-  return chain;
-}
 
 async function readStatuses(projectId: string) {
   return (await readChain(projectId)).map(({ status }) => status);
@@ -251,6 +117,87 @@ async function markDone(page: Page) {
   await markDoneButton(page.getByRole("alertdialog")).click();
 }
 
+type SourceFile = { name: string; content: string; key: string };
+
+const FIRST_FILE: SourceFile = {
+  name: "checkout.json",
+  content: `{ "pay": "Pay now" }\n`,
+  key: "pay",
+};
+const SECOND_FILE: SourceFile = {
+  name: "shipping.json",
+  content: `{ "ship": "Ship today" }\n`,
+  key: "ship",
+};
+
+/** Uploads the files and waits until their strings are in the project. */
+async function uploadSources(page: Page, project: NativeProjectFixture, files: SourceFile[]) {
+  for (const file of files) {
+    await uploadFileInBrowser(page, project, {
+      name: file.name,
+      mimeType: "application/json",
+      content: file.content,
+    });
+  }
+  await vi.waitFor(async () => {
+    const keys = await db
+      .select({ key: schema.projectTranslationKeys.key })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.projectId));
+    expect(keys.map(({ key }) => key).sort()).toEqual(files.map(({ key }) => key).sort());
+  }, BACKGROUND_WORK);
+}
+
+/** What a job is and who has it: the parts an edit or archive of its template must not change. */
+function ownership(jobs: Awaited<ReturnType<typeof readJobs>>) {
+  return jobs.map(({ id, kind, assigneeType, ownerUserId, afterJobId }) => ({
+    id,
+    kind,
+    assigneeType,
+    ownerUserId,
+    afterJobId,
+  }));
+}
+
+/** The next answer go-svc gives to applying the template, or to previewing it with `dryRun`. */
+function nextApplyResponse(page: Page, templateId: string, dryRun: boolean): Promise<Response> {
+  return page.waitForResponse(
+    (response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === "POST" &&
+        url.pathname.endsWith(`/job-templates/${templateId}/apply`) &&
+        (url.searchParams.get("dryRun") === "true") === dryRun
+      );
+    },
+    { timeout: PAGE_TIMEOUT_MS },
+  );
+}
+
+/**
+ * Opens Settings → Job templates and returns the `Authorization` header it sent to go-svc, so a
+ * test can send the requests the page does not offer, as this person.
+ */
+async function openJobTemplatesPageWithAuthorization(page: Page, organizationSlug: string) {
+  const listPath = `/v1/orgs/${organizationSlug}/job-templates`;
+  const [request] = await Promise.all([
+    page.waitForRequest(
+      (candidate) => candidate.method() === "GET" && new URL(candidate.url()).pathname === listPath,
+      { timeout: PAGE_TIMEOUT_MS },
+    ),
+    openJobTemplatesPage(page, organizationSlug),
+  ]);
+  const { authorization } = await request.allHeaders();
+  if (!authorization) {
+    throw new Error("The Job templates page sent no Authorization header to go-svc");
+  }
+  return { authorization, templatesPage: page.getByTestId("page-job-templates") };
+}
+
+function templatesPageButton(scope: Locator, message: Parameters<typeof uiText>[0]) {
+  return scope.getByRole("button", { name: uiText(message), exact: true });
+}
+
 describe("job templates", () => {
   useE2eBrowser();
 
@@ -270,21 +217,13 @@ describe("job templates", () => {
         lastName: "Owner",
       });
 
-      await uploadFileInBrowser(page, project, {
-        name: SOURCE_FILE_NAME,
-        mimeType: "application/json",
-        content: SOURCE_FILE,
-      });
-      await vi.waitFor(async () => {
-        const keys = await db
-          .select({ key: schema.projectTranslationKeys.key })
-          .from(schema.projectTranslationKeys)
-          .where(eq(schema.projectTranslationKeys.projectId, projectId));
-        expect(keys).toEqual([{ key: "pay" }]);
-      }, BACKGROUND_WORK);
+      await uploadSources(page, project, [FIRST_FILE]);
 
-      await createTemplate(page, organizationSlug, { postEditor, proofreader });
-      await applyTemplate(page, project);
+      await createTemplate(page, organizationSlug, TEMPLATE_NAME, [postEditor, proofreader]);
+      await applyTemplate(page, project, {
+        templateName: TEMPLATE_NAME,
+        fileNames: [FIRST_FILE.name],
+      });
 
       const chain = await readChain(projectId);
       expect(chain).toHaveLength(3);
@@ -343,6 +282,237 @@ describe("job templates", () => {
       // Nothing comes after the last step, so nobody else is told to start.
       await runCron("job-change-events");
       expect(await readOpenedNotices(projectId)).toEqual(allOpened);
+    },
+    TEST_TIMEOUT_MS,
+  );
+  it(
+    "use an edited template's steps for the next job, and leave jobs already made alone",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Job template edit E2E");
+      const { organizationId, organizationSlug, projectId } = project;
+      const postEditor = await addTeammate(admin, organizationId, "translator", {
+        firstName: "First",
+        lastName: "Post-editor",
+      });
+      const proofreader = await addTeammate(admin, organizationId, "reviewer", {
+        firstName: "First",
+        lastName: "Proofreader",
+      });
+      const newPostEditor = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Second",
+        lastName: "Post-editor",
+      });
+      await uploadSources(page, project, [FIRST_FILE, SECOND_FILE]);
+
+      await createTemplate(page, organizationSlug, TEMPLATE_NAME, [postEditor, proofreader]);
+      const created = await readTemplate(organizationId);
+      expect(created).toMatchObject({ revision: 1, head: "ai_translate", archivedAt: null });
+      expect(created.steps.map(({ step }) => step)).toEqual(["post_edit", "proofread"]);
+
+      await applyTemplate(page, project, {
+        templateName: TEMPLATE_NAME,
+        fileNames: [FIRST_FILE.name],
+      });
+      const [firstChain] = await readChains(projectId);
+      expect(
+        firstChain!.map(({ assigneeType, ownerUserId }) => [assigneeType, ownerUserId]),
+      ).toEqual([
+        ["agent", null],
+        ["user", postEditor.userId],
+        ["user", proofreader.userId],
+      ]);
+      const firstJobs = ownership(await readJobs(projectId));
+
+      // The edit gives the post-edit to someone else and drops the proofread.
+      let templatesPage = await openJobTemplatesPage(page, organizationSlug);
+      const dialog = await openDialog(
+        page,
+        templatesPageButton(
+          templateCard(templatesPage, TEMPLATE_NAME),
+          jobTemplatesPageContentMessages.edit,
+        ),
+        uiText(jobTemplateDialogMessages.editTitle),
+      );
+      await assignStep(page, dialog, 1, newPostEditor);
+      await dialog
+        .getByRole("button", {
+          name: uiText(jobTemplateDialogMessages.removeStep, { index: 2 }),
+          exact: true,
+        })
+        .click();
+      await saveTemplateDialog(dialog);
+      await vi.waitFor(async () => {
+        const edited = await readTemplate(organizationId);
+        expect(edited).toMatchObject({ id: created.id, revision: 2, head: "ai_translate" });
+        expect(edited.steps).toHaveLength(1);
+        expect(edited.steps[0]).toMatchObject({
+          step: "post_edit",
+          assignment: { mode: "direct", workosUserId: newPostEditor.identity.workosUserId },
+        });
+      }, SAVED);
+      expect(ownership(await readJobs(projectId))).toEqual(firstJobs);
+
+      // The next job is made from the edited steps; the first keeps its own.
+      await applyTemplate(page, project, {
+        templateName: TEMPLATE_NAME,
+        fileNames: [SECOND_FILE.name],
+      });
+      const chains = await readChains(projectId);
+      expect(chains).toHaveLength(2);
+      expect(ownership(chains[0]!)).toEqual(firstJobs);
+      expect(
+        chains[1]!.map(({ assigneeType, ownerUserId }) => [assigneeType, ownerUserId]),
+      ).toEqual([
+        ["agent", null],
+        ["user", newPostEditor.userId],
+      ]);
+      expect(chains[1]![1]!.kind).toBe(chains[0]![1]!.kind);
+      const allJobs = ownership(await readJobs(projectId));
+
+      // Archiving takes the template off the settings page and out of the Create job picker.
+      templatesPage = await openJobTemplatesPage(page, organizationSlug);
+      await templatesPageButton(
+        templateCard(templatesPage, TEMPLATE_NAME),
+        jobTemplatesPageContentMessages.archive,
+      ).click();
+      await vi.waitFor(async () => {
+        expect((await readTemplate(organizationId)).archivedAt).not.toBeNull();
+      }, SAVED);
+      await templateCard(templatesPage, TEMPLATE_NAME).waitFor({
+        state: "hidden",
+        timeout: 30_000,
+      });
+
+      const createDialog = await openCreateJobDialog(page, project, [SECOND_FILE.name]);
+      await templatePicker(createDialog).click();
+      await page
+        .getByRole("option", {
+          name: uiText(createJobHumanStepsSectionMessages.noTemplate),
+          exact: true,
+        })
+        .waitFor({ state: "visible" });
+      expect(await page.getByRole("option", { name: TEMPLATE_NAME, exact: true }).count()).toBe(0);
+      await page.keyboard.press("Escape");
+
+      expect(ownership(await readJobs(projectId))).toEqual(allJobs);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuse to apply a template whose assignee was removed, with a reason",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Job template removed E2E");
+      const { organizationId, organizationSlug, projectId } = project;
+      const postEditor = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Staying",
+        lastName: "Post-editor",
+      });
+      const proofreader = await addTeammate(admin, organizationId, "reviewer", {
+        firstName: "Leaving",
+        lastName: "Proofreader",
+      });
+      await uploadSources(page, project, [FIRST_FILE]);
+      await createTemplate(page, organizationSlug, TEMPLATE_NAME, [postEditor, proofreader]);
+      const template = await readTemplate(organizationId);
+
+      await openMembersPage(page, admin);
+      await removeMember(page, proofreader.identity.email);
+      // The template still names them: removing a member does not rewrite templates.
+      expect(template.steps[1]).toMatchObject({
+        assignment: { mode: "direct", workosUserId: proofreader.identity.workosUserId },
+      });
+      expect((await readTemplate(organizationId)).steps).toEqual(template.steps);
+
+      const createDialog = await openCreateJobDialog(page, project, [FIRST_FILE.name]);
+      const preview = nextApplyResponse(page, template.id, true);
+      await chooseOption(page, templatePicker(createDialog), TEMPLATE_NAME);
+      const previewResponse = await preview;
+      expect(previewResponse.status()).toBe(400);
+      expect(await previewResponse.json()).toMatchObject({ error: "assignee_not_found" });
+
+      const applied = nextApplyResponse(page, template.id, false);
+      await submitCreateJob(createDialog);
+      const appliedResponse = await applied;
+      expect(appliedResponse.status()).toBe(400);
+      expect(await appliedResponse.json()).toMatchObject({ error: "assignee_not_found" });
+
+      // Nothing was made, so the removed person was given nothing, and the dialog stays open.
+      expect(await createDialog.isVisible()).toBe(true);
+      expect(await readJobs(projectId)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "show templates to a translator read-only, and refuse their changes through the API",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Job template roles E2E");
+      const { organizationId, organizationSlug } = project;
+      const translator = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Read-only",
+        lastName: "Translator",
+      });
+      const proofreader = await addTeammate(admin, organizationId, "reviewer", {
+        firstName: "Template",
+        lastName: "Proofreader",
+      });
+      await createTemplate(page, organizationSlug, TEMPLATE_NAME, [translator, proofreader]);
+      const template = await readTemplate(organizationId);
+
+      await switchTo(page, translator);
+      const { authorization, templatesPage } = await openJobTemplatesPageWithAuthorization(
+        page,
+        organizationSlug,
+      );
+      const card = templateCard(templatesPage, TEMPLATE_NAME);
+      await templatesPageButton(card, jobTemplatesPageContentMessages.view).waitFor({
+        state: "visible",
+        timeout: 30_000,
+      });
+      expect(
+        await templatesPageButton(templatesPage, jobTemplatesPageContentMessages.addButton).count(),
+      ).toBe(0);
+      expect(await templatesPageButton(card, jobTemplatesPageContentMessages.edit).count()).toBe(0);
+      expect(await templatesPageButton(card, jobTemplatesPageContentMessages.archive).count()).toBe(
+        0,
+      );
+
+      const body = {
+        name: "Renamed by a translator",
+        description: "",
+        head: template.head,
+        steps: template.steps,
+      };
+      const refused = [
+        await orgRequest(authorization, organizationSlug, "POST", "/job-templates", body),
+        await orgRequest(
+          authorization,
+          organizationSlug,
+          "PATCH",
+          `/job-templates/${template.id}`,
+          { ...body, expectedRevision: template.revision },
+        ),
+        await orgRequest(
+          authorization,
+          organizationSlug,
+          "POST",
+          `/job-templates/${template.id}/archive`,
+        ),
+      ];
+      expect(refused.map(({ status }) => status)).toEqual([403, 403, 403]);
+      // Reading is allowed, so the refusals are about the role, not the session.
+      expect(
+        (await orgRequest(authorization, organizationSlug, "GET", `/job-templates/${template.id}`))
+          .status,
+      ).toBe(200);
+      expect(await readTemplate(organizationId)).toEqual(template);
     },
     TEST_TIMEOUT_MS,
   );
