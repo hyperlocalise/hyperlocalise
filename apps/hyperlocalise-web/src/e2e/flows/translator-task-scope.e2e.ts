@@ -623,10 +623,10 @@ describe("a translator in a task", () => {
       await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${world.taskId}`), {
         timeout: 30_000,
       });
-      const auth = await captureEditorAuth(page, async () => {
-        await page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click();
-        await skipEditorIntroduction(page);
-      });
+      // The translator skipped the editor's introduction when they first opened it, above.
+      const auth = await captureEditorAuth(page, () =>
+        page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click(),
+      );
       await saveDraft(page, editorRow(page, TASK_STRINGS[0]!.sourceText), "Mon panier");
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId))[TASK_STRINGS[0]!.key]).toEqual({
