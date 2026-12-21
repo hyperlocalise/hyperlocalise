@@ -712,7 +712,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         className="py-8"
         title={messages.loadGlossaryFailed}
         error={glossaryQuery.error}
-        onRetry={() => void glossaryQuery.refetch()}
+        // The concepts were read alongside the glossary and failed with it: read both again.
+        onRetry={() => void Promise.all([glossaryQuery.refetch(), conceptsQuery.refetch()])}
         isRetrying={glossaryQuery.isFetching}
       />
     );
@@ -1228,9 +1229,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           </DialogContent>
         </Dialog>
         {conceptsQuery.isError ? (
-          <TypographyP size="small" tone="critical">
-            {conceptsQuery.error.message}
-          </TypographyP>
+          <GlossaryLoadError
+            title={messages.loadConceptsFailed}
+            error={conceptsQuery.error}
+            onRetry={() => void conceptsQuery.refetch()}
+            isRetrying={conceptsQuery.isFetching}
+          />
         ) : null}
         {store.selectedConceptCount > 0 ? (
           <GlossaryConceptBulkBar
