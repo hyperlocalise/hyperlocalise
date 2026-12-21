@@ -300,6 +300,28 @@ func installFakeHunspell(t *testing.T) {
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
+func TestValidateBatchSpellingSkipsAcceptedPhrases(t *testing.T) {
+	installFakeHunspell(t)
+
+	policy := DefaultPolicy()
+	policy.AcceptedWordsByLocale = map[string][]string{"en-US": {"Hyper Localise", "Node.js"}}
+
+	report, err := ValidateBatch(context.Background(), []Segment{
+		{ID: "phrase", SourceText: "src", TargetText: "Hyper Localise Node.js", TargetLocale: "en-US"},
+		{ID: "alone", SourceText: "src", TargetText: "Hyper", TargetLocale: "en-US"},
+	}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findings := spellingFindings(report.Results[0].Checks); len(findings) != 0 {
+		t.Fatalf("phrase findings = %+v", findings)
+	}
+	// The same word outside the phrase is still checked.
+	if findings := spellingFindings(report.Results[1].Checks); len(findings) != 1 {
+		t.Fatalf("alone findings = %+v", findings)
+	}
+}
+
 func TestValidateBatchSpellingFindings(t *testing.T) {
 	installFakeHunspell(t)
 
@@ -356,7 +378,7 @@ func TestCollectSpellingSkipsWhenDictionaryMissing(t *testing.T) {
 
 	issues, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", TargetText: "Wrold", TargetLocale: "en-US"},
-	}, DefaultPolicy())
+	}, DefaultPolicy(), acceptedWordsByLocale(DefaultPolicy()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +392,7 @@ func TestCollectSpellingDisabled(t *testing.T) {
 	policy.Checks["spelling"] = Setting{Enabled: false, Severity: "warning"}
 	issues, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", TargetText: "Wrold", TargetLocale: "en-US"},
-	}, policy)
+	}, policy, acceptedWordsByLocale(policy))
 	if err != nil {
 		t.Fatal(err)
 	}

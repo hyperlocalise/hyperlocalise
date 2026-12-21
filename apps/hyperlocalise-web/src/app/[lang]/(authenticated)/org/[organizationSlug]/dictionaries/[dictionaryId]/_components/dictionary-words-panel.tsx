@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
+import { isSpellcheckPhrase } from "@/lib/spellcheck-dictionary/normalize-word";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
@@ -67,6 +68,19 @@ function formatAdded(createdAt: string, now: number, intl: IntlShape): string {
     day: "numeric",
     ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
   });
+}
+
+function DictionaryEntry({ word }: { word: string }) {
+  if (!isSpellcheckPhrase(word)) return word;
+  return (
+    <>
+      {word}
+      <span className="font-normal text-muted-foreground">
+        {" · "}
+        <FormattedMessage {...messages.phrase} />
+      </span>
+    </>
+  );
 }
 
 export function DictionaryWordsPanel({
@@ -220,7 +234,9 @@ export function DictionaryWordsPanel({
               key={word.id}
               className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 text-sm font-medium text-foreground"
             >
-              <span className="min-w-0 wrap-break-word">{word.word}</span>
+              <span className="min-w-0 wrap-break-word">
+                <DictionaryEntry word={word.word} />
+              </span>
               {removeButton(word)}
             </li>
           ))}
@@ -380,7 +396,9 @@ export function DictionaryWordsPanel({
                       />
                     </td>
                   ) : null}
-                  <td className="px-3 py-2 font-medium wrap-break-word">{word.word}</td>
+                  <td className="px-3 py-2 font-medium wrap-break-word">
+                    <DictionaryEntry word={word.word} />
+                  </td>
                   <td className="hidden px-3 py-2 md:table-cell">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <span

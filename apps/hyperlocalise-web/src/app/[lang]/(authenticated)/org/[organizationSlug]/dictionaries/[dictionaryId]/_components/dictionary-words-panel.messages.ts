@@ -95,6 +95,12 @@ export const dictionaryWordsPanelMessages = defineMessages({
     id: "YMoFosFdUp",
     description: "Word table column: the accepted word",
   },
+  phrase: {
+    defaultMessage: "phrase",
+    id: "e6/i+KrGBf",
+    description:
+      "Label after a dictionary entry of several words, such as “Hyper Localise · phrase”",
+  },
   addedByColumn: {
     defaultMessage: "Added by",
     id: "/TYnivl5m2",

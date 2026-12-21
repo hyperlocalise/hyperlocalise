@@ -35,7 +35,7 @@ Each check is enabled or disabled and has severity `error` or `warning`. The def
 
 Spelling runs when `hunspell` is on `PATH` and the locale dictionary is installed. Set `DICPATH` to the dictionary directory, or install the dictionaries under `/usr/share/hunspell`. Otherwise the result lists `spelling` under `skippedChecks`, and text output prints a `skipped spelling` line. Skipped checks leave the exit code unchanged. Each segment reports up to five distinct misspelled words.
 
-`acceptedWordsByLocale` in the policy skips those words. Locale keys match case-insensitively, and `_` is treated as `-`.
+`acceptedWordsByLocale` in the policy skips those words and phrases, such as `Node.js` or `Hyper Localise`. Locale keys match case-insensitively, and `_` is treated as `-`.
 
 ## Policy file
 

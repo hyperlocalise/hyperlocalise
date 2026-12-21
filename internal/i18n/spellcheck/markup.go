@@ -2,8 +2,15 @@ package spellcheck
 
 import "strings"
 
-// stripMarkup replaces internal placeholder sentinels, HTML tags, and
-// Markdown code spans with spaces so adjacent words remain separated.
+// placeholderGap replaces removed content that a reader sees between two words,
+// such as a placeholder or a code span. It is whitespace, so it separates words,
+// but unlike a space it is never part of an accepted phrase: "Hyper Localise"
+// does not match "Hyper {name} Localise".
+const placeholderGap = '\v'
+
+// stripMarkup replaces HTML tags with a space, and internal placeholder
+// sentinels and Markdown code spans with a placeholderGap, so adjacent words
+// remain separated.
 func stripMarkup(s string) string {
 	if !strings.ContainsAny(s, "\x1e<`") {
 		return s
@@ -16,7 +23,7 @@ func stripMarkup(s string) string {
 		switch s[i] {
 		case '\x1e':
 			if end, ok := scanSentinel(s, i); ok {
-				b.WriteByte(' ')
+				b.WriteByte(placeholderGap)
 				i = end
 				continue
 			}
@@ -28,7 +35,7 @@ func stripMarkup(s string) string {
 			}
 		case '`':
 			if end, ok := scanCodeSpan(s, i); ok {
-				b.WriteByte(' ')
+				b.WriteByte(placeholderGap)
 				i = end
 				continue
 			}

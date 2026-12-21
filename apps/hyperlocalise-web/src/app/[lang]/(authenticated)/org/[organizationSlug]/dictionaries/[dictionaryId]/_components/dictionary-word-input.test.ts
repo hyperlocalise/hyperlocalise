@@ -29,9 +29,14 @@ describe("checkDictionaryWord", () => {
     expect(checkDictionaryWord("  Hyperlocalise ")).toEqual({ ok: true, word: "Hyperlocalise" });
   });
 
+  it("accepts phrases and words with dots or ampersands", () => {
+    expect(checkDictionaryWord("Hyper  Localise")).toEqual({ ok: true, word: "Hyper Localise" });
+    expect(checkDictionaryWord("Node.js")).toEqual({ ok: true, word: "Node.js" });
+    expect(checkDictionaryWord("AT&T")).toEqual({ ok: true, word: "AT&T" });
+  });
+
   it("explains why a word is refused", () => {
     expect(checkDictionaryWord("   ")).toEqual({ ok: false, reason: "empty" });
-    expect(checkDictionaryWord("two words")).toEqual({ ok: false, reason: "contains_space" });
     expect(checkDictionaryWord("a".repeat(65))).toEqual({ ok: false, reason: "too_long" });
     expect(checkDictionaryWord("hello!")).toEqual({ ok: false, reason: "invalid_characters" });
   });
@@ -97,16 +102,16 @@ describe("buildImportChunks and mergeImportResults", () => {
   const entries = [
     { line: 2, locale: "en-US", word: "Acme" },
     { line: 3, locale: "fr-FR", word: "Zentro" },
-    { line: 5, locale: "en-US", word: "bad word" },
+    { line: 5, locale: "en-US", word: "bad!word" },
   ];
 
   it("groups entries by the file's locales or the chosen one", () => {
     expect(buildImportChunks(entries, "de-DE", true)).toEqual([
-      { locale: "en-US", content: "Acme\nbad word", lines: [2, 5] },
+      { locale: "en-US", content: "Acme\nbad!word", lines: [2, 5] },
       { locale: "fr-FR", content: "Zentro", lines: [3] },
     ]);
     expect(buildImportChunks(entries, "de-DE", false)).toEqual([
-      { locale: "de-DE", content: "Acme\nZentro\nbad word", lines: [2, 3, 5] },
+      { locale: "de-DE", content: "Acme\nZentro\nbad!word", lines: [2, 3, 5] },
     ]);
     expect(countEntriesByLocale(entries, "de-DE")).toEqual([
       { locale: "en-US", count: 2 },
@@ -124,7 +129,7 @@ describe("buildImportChunks and mergeImportResults", () => {
           skipped: 0,
           duplicates: 0,
           invalid: 1,
-          skippedLines: [{ line: 2, word: "bad word", reason: "invalid_characters" }],
+          skippedLines: [{ line: 2, word: "bad!word", reason: "invalid_characters" }],
         },
       },
       {
@@ -146,7 +151,7 @@ describe("buildImportChunks and mergeImportResults", () => {
       locales: ["en-US", "fr-FR"],
       skippedLines: [
         { line: 3, locale: "fr-FR", word: "Zentro", reason: "already_in_dictionary" },
-        { line: 5, locale: "en-US", word: "bad word", reason: "invalid_characters" },
+        { line: 5, locale: "en-US", word: "bad!word", reason: "invalid_characters" },
       ],
     });
   });

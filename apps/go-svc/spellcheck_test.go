@@ -90,6 +90,21 @@ func TestCheckSpellingSkipsAcceptedWordsBeforeProvider(t *testing.T) {
 	require.Equal(t, []string{"Please"}, fake.receivedWords)
 }
 
+func TestCheckSpellingSkipsAcceptedPhrases(t *testing.T) {
+	fake := &fakeSpellChecker{}
+	h := &handler{spellChecker: fake}
+
+	_, err := h.checkSpelling(
+		context.Background(),
+		"en-US",
+		"Hyper Localise runs on Node.js. Hyper",
+		[]string{"Hyper Localise", "Node.js"},
+	)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"runs", "on", "Hyper"}, fake.receivedWords)
+}
+
 func TestCheckSpellingNeverSendsPlaceholderNames(t *testing.T) {
 	fake := &fakeSpellChecker{}
 	h := &handler{spellChecker: fake}

@@ -20,7 +20,8 @@ export const SPELLCHECK_WORD_INSERT_CHUNK_SIZE = 1_000;
 
 const utf8Encoder = new TextEncoder();
 
-const WORD_CHAR_PATTERN = /^[\p{L}\p{M}\p{Nd}'’ʼʻ\-\u2010\u2011]+$/u;
+const WORD_CHAR_PATTERN = /^[\p{L}\p{M}\p{Nd}'’ʼʻ\-\u2010\u2011 .&]+$/u;
+const LETTER_OR_DIGIT_PATTERN = /[\p{L}\p{Nd}]/u;
 
 export type NormalizedSpellcheckWord = {
   word: string;
@@ -31,20 +32,28 @@ export function foldSpellcheckWord(word: string): string {
   return word.trim().toLocaleLowerCase("en");
 }
 
+/** The entry as go-svc stores it: trimmed, NFC, and with each run of spaces made one space. */
+export function spellcheckEntryText(raw: string): string {
+  return raw.trim().normalize("NFC").replace(/\s+/g, " ");
+}
+
+/** Accepts one word or phrase by the rules of go-svc's normalizeDictionaryWord. */
 export function normalizeSpellcheckWord(raw: string): NormalizedSpellcheckWord | null {
-  const trimmed = raw.trim().normalize("NFC");
-  if (!trimmed || Array.from(trimmed).length > SPELLCHECK_MAX_WORD_LENGTH) {
+  const word = spellcheckEntryText(raw);
+  if (
+    Array.from(word).length > SPELLCHECK_MAX_WORD_LENGTH ||
+    !WORD_CHAR_PATTERN.test(word) ||
+    !LETTER_OR_DIGIT_PATTERN.test(word)
+  ) {
     return null;
   }
 
-  if (/\s/.test(trimmed) || !WORD_CHAR_PATTERN.test(trimmed)) {
-    return null;
-  }
+  return { word, wordNormalized: foldSpellcheckWord(word) };
+}
 
-  return {
-    word: trimmed,
-    wordNormalized: foldSpellcheckWord(trimmed),
-  };
+/** Whether an accepted entry is several words, such as "Hyper Localise". */
+export function isSpellcheckPhrase(word: string): boolean {
+  return word.includes(" ");
 }
 
 export function parseSpellcheckWordFile(content: string): NormalizedSpellcheckWord[] {

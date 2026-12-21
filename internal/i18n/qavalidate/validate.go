@@ -180,7 +180,8 @@ func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Repo
 	if err := policy.Validate(); err != nil {
 		return Report{}, err
 	}
-	spelling, skipped, err := collectSpelling(ctx, segments, policy)
+	accepted := acceptedWordsByLocale(policy)
+	spelling, skipped, err := collectSpelling(ctx, segments, policy, accepted)
 	if err != nil {
 		return Report{}, err
 	}
@@ -225,7 +226,7 @@ func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Repo
 			} else {
 				seen := map[string]bool{}
 				spellingCount := 0
-				for _, word := range spellcheck.Tokenize(segment.TargetText) {
+				for _, word := range spellcheck.UnacceptedWords(segment.TargetText, accepted[acceptedLocaleKey(segment.TargetLocale)]) {
 					key := spellcheck.FoldWord(word)
 					if seen[key] {
 						continue
@@ -386,32 +387,33 @@ func spellingMessage(word string, suggestions []string) string {
 	return fmt.Sprintf("%q may be misspelled. Suggestions: %s.", word, strings.Join(suggestions, ", "))
 }
 
-func collectSpelling(ctx context.Context, segments []Segment, policy Policy) (map[string]map[string][]string, map[string]bool, error) {
+func acceptedLocaleKey(locale string) string {
+	return strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
+}
+
+// acceptedWordsByLocale indexes the policy's accepted words by acceptedLocaleKey.
+func acceptedWordsByLocale(policy Policy) map[string]spellcheck.AcceptedWords {
+	accepted := make(map[string]spellcheck.AcceptedWords, len(policy.AcceptedWordsByLocale))
+	for locale, words := range policy.AcceptedWordsByLocale {
+		accepted[acceptedLocaleKey(locale)] = spellcheck.NewAcceptedWords(words)
+	}
+	return accepted
+}
+
+func collectSpelling(ctx context.Context, segments []Segment, policy Policy, accepted map[string]spellcheck.AcceptedWords) (map[string]map[string][]string, map[string]bool, error) {
 	issues := map[string]map[string][]string{}
 	skipped := map[string]bool{}
 	if !policy.Checks["spelling"].Enabled {
 		return issues, skipped, nil
 	}
 	wordsByLocale := map[string]map[string]string{}
-	accepted := map[string]map[string]bool{}
-	for locale, words := range policy.AcceptedWordsByLocale {
-		key := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
-		accepted[key] = map[string]bool{}
-		for _, word := range words {
-			accepted[key][spellcheck.FoldWord(word)] = true
-		}
-	}
 	for _, segment := range segments {
 		locale := segment.TargetLocale
 		if wordsByLocale[locale] == nil {
 			wordsByLocale[locale] = map[string]string{}
 		}
-		localeKey := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
-		for _, word := range spellcheck.Tokenize(segment.TargetText) {
+		for _, word := range spellcheck.UnacceptedWords(segment.TargetText, accepted[acceptedLocaleKey(locale)]) {
 			key := spellcheck.FoldWord(word)
-			if accepted[localeKey][key] {
-				continue
-			}
 			if _, exists := wordsByLocale[locale][key]; !exists {
 				wordsByLocale[locale][key] = word
 			}

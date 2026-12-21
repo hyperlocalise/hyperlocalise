@@ -37,23 +37,25 @@ func BenchmarkTokenize(b *testing.B) {
 	}
 }
 
-func BenchmarkRejectedWords(b *testing.B) {
-	accepted := NewAcceptedWords([]string{"Hyperlocalise", "boîte", "réception", "SaaS", "OAuth", "WorkOS", "Mailchimp"})
-	words := Tokenize(strings.Repeat(benchParagraph+" ", 5))
+func BenchmarkUnacceptedWords(b *testing.B) {
+	words := []string{"Hyperlocalise", "boîte", "réception", "SaaS", "OAuth", "WorkOS", "Mailchimp"}
+	text := strings.Repeat(benchParagraph+" ", 5)
 
-	b.Run("Accepted", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			_ = RejectedWords(words, accepted)
-		}
-	})
-
-	b.Run("Empty", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			_ = RejectedWords(words, AcceptedWords{})
-		}
-	})
+	for _, bm := range []struct {
+		name     string
+		accepted AcceptedWords
+	}{
+		{"Words", NewAcceptedWords(words)},
+		{"Phrases", NewAcceptedWords(append([]string{"Hyper Localise", "Node.js", "AT&T"}, words...))},
+		{"Empty", AcceptedWords{}},
+	} {
+		b.Run(bm.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = UnacceptedWords(text, bm.accepted)
+			}
+		})
+	}
 }
 
 func BenchmarkNormalizeWord(b *testing.B) {

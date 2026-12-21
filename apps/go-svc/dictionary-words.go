@@ -40,22 +40,40 @@ func isASCII(s string) bool {
 	return true
 }
 
-func normalizeDictionaryWord(raw string) (normalizedDictionaryWord, bool) {
-	trimmed := trimDictionaryInput(raw)
-	var word string
+// dictionaryEntryText is raw as it would be stored: trimmed, NFC, and with each
+// run of spaces made one space.
+func dictionaryEntryText(raw string) string {
+	text := trimDictionaryInput(raw)
 	// BOLT OPTIMIZATION: Bypass NFC normalization for plain ASCII strings.
-	if isASCII(trimmed) {
-		word = trimmed
-	} else {
-		word = norm.NFC.String(trimmed)
+	if !isASCII(text) {
+		text = norm.NFC.String(text)
 	}
-	if word == "" || utf8.RuneCountInString(word) > dictionaryMaxWordLength {
+	if !strings.ContainsFunc(text, isDictionaryTrimRune) {
+		return text
+	}
+	return strings.Join(strings.FieldsFunc(text, isDictionaryTrimRune), " ")
+}
+
+// normalizeDictionaryWord checks one accepted word or phrase. Keep its rules in
+// step with spellcheck.NormalizeWord, which reads the stored words, and with
+// normalizeSpellcheckWord in the web app.
+func normalizeDictionaryWord(raw string) (normalizedDictionaryWord, bool) {
+	word := dictionaryEntryText(raw)
+	if utf8.RuneCountInString(word) > dictionaryMaxWordLength {
 		return normalizedDictionaryWord{}, false
 	}
+	hasLetterOrDigit := false
 	for _, char := range word {
-		if !unicode.IsLetter(char) && !unicode.IsMark(char) && !unicode.Is(unicode.Nd, char) && !strings.ContainsRune("'’ʼʻ-‐‑", char) {
+		switch {
+		case unicode.IsLetter(char) || unicode.Is(unicode.Nd, char):
+			hasLetterOrDigit = true
+		case unicode.IsMark(char) || strings.ContainsRune("'’ʼʻ-‐‑ .&", char):
+		default:
 			return normalizedDictionaryWord{}, false
 		}
+	}
+	if !hasLetterOrDigit {
+		return normalizedDictionaryWord{}, false
 	}
 	return normalizedDictionaryWord{word, englishLowerCaser.String(word)}, true
 }
@@ -188,7 +206,7 @@ func parseDictionaryLines(content string, result *dictionaryImportResult) []dict
 		}
 		word, ok := normalizeDictionaryWord(trimmed)
 		switch {
-		case !ok && utf8.RuneCountInString(trimmed) > dictionaryMaxWordLength:
+		case !ok && utf8.RuneCountInString(dictionaryEntryText(trimmed)) > dictionaryMaxWordLength:
 			result.Invalid++
 			result.skip(number, trimmed, dictionarySkipTooLong)
 		case !ok:
@@ -443,7 +461,7 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 		return api.importDictionaryLines(ctx, actor, d, locale, payload)
 	}
 	word, ok := normalizeDictionaryWord(payload.Word)
-	if !ok || utf16Length(trimDictionaryInput(payload.Word)) > dictionaryMaxWordLength {
+	if !ok || utf16Length(word.word) > dictionaryMaxWordLength {
 		return nil, 0, invalidDictionary()
 	}
 	var created dictionaryWordRecord

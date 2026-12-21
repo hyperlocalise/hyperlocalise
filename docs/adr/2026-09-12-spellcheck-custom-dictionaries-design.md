@@ -75,11 +75,16 @@ project-scoped; ours are org-scoped. A later importer can map them.
 
 ### Word rules
 
-A stored word is one Hunspell token, not a phrase.
+A stored entry is a word or a phrase (HL-1295 added phrases).
 
-- Trim, NFC-normalize, reject empty and whitespace.
+- Trim, NFC-normalize, make each run of spaces one space, reject empty.
 - Length 1–64.
-- No multi-word strings. Hunspell never sees those as one token.
+- Letters, marks, digits, spaces, apostrophes, hyphens, `.` and `&`, with at
+  least one letter or digit.
+- Hunspell never sees an entry it would split ("Hyper Localise", "Node.js",
+  "AT&T", "Windows 11"). `spellcheck.UnacceptedWords` matches those against the
+  text and drops the words they cover before Hunspell runs. The same words
+  outside the phrase are still checked.
 - Store original casing; match the overlay **case-insensitively**.
 - Cap 20,000 words per library.
 - Cap 5,000 unique resolved words per project locale when sending to go-svc
