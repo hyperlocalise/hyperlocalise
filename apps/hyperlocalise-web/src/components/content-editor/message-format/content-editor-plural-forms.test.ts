@@ -215,6 +215,25 @@ describe("plural suggestions", () => {
     );
   });
 
+  it("keeps an exact case only the suggestion has", () => {
+    const exactOne = "{count, plural, =1 {One item} other {# items}}";
+    expect(mergePluralSuggestion(ITEMS, "icu", "", exactOne, "en-GB")).toBe(exactOne);
+    expect(
+      mergePluralSuggestion(
+        ITEMS,
+        "icu",
+        "{count, plural, one {old} other {old}}",
+        exactOne,
+        "en-GB",
+      ),
+    ).toBe("{count, plural, =1 {One item} one {old} other {# items}}");
+    // `=1` covers English `one`, so nothing is missing.
+    expect(pluralSuggestionCoverage(ITEMS, "icu", exactOne, "en-GB")).toEqual({
+      filled: ["=1", "other"],
+      missing: [],
+    });
+  });
+
   it("leaves the missing forms empty on an untranslated string, for QA to flag", () => {
     expect(mergePluralSuggestion(ITEMS, "icu", "", ENGLISH_SHAPED, "pl-PL")).toBe(
       "{count, plural, one {# element} other {# elementu}}",

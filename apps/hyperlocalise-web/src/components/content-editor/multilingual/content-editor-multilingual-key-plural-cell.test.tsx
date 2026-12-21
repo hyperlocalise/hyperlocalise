@@ -18,13 +18,19 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
-import { keyPluralFormsForLocale } from "./content-editor-multilingual-key-plural-cell";
+import {
+  keyPluralFormsForLocale,
+  withOtherLocalePluralForms,
+} from "./content-editor-multilingual-key-plural-cell";
 import {
   ContentEditorMultilingualTable,
   type ContentEditorMultilingualConfig,
 } from "./content-editor-multilingual-table";
 
-const { texts } = vi.hoisted(() => ({ texts: new Map<string, string>() }));
+const { texts, failing } = vi.hoisted(() => ({
+  texts: new Map<string, string>(),
+  failing: new Set<string>(),
+}));
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => {
   const data = (input: { targetLocale: string; externalStringId: string }) => ({
     text: texts.get(`${input.targetLocale}:${input.externalStringId}`) ?? "",
@@ -41,7 +47,13 @@ vi.mock("@/components/content-editor/project-file/use-content-editor-segment-tar
     useContentEditorSegmentTargetQueryOptionsFactory:
       () => (input: { targetLocale: string; externalStringId: string }) => ({
         queryKey: ["target", input.targetLocale, input.externalStringId],
-        queryFn: async () => data(input),
+        retry: false,
+        queryFn: async () => {
+          if (failing.has(`${input.targetLocale}:${input.externalStringId}`)) {
+            throw new Error("read failed");
+          }
+          return data(input);
+        },
       }),
   };
 });
@@ -95,6 +107,7 @@ const forms = [
 beforeEach(() => {
   saveTranslation.mockClear();
   texts.clear();
+  failing.clear();
   texts.set("pl-PL:files-one", "%d plik");
   texts.set("de-DE:files-one", "%d Datei");
   texts.set("de-DE:files-other", "%d Dateien");
@@ -140,5 +153,116 @@ describe("All languages with an Android plural", () => {
       "pl-PL",
       "%d pliki",
     );
+  });
+});
+
+describe("withOtherLocalePluralForms", () => {
+  it("adds the forms only other languages use, in CLDR order, from the other form", () => {
+    const other = {
+      ...form("other", "%d files"),
+      otherLocalePluralForms: [
+        { id: "files-many", key: "files.many", pluralCategory: "many" },
+        { id: "files-few", key: "files.few", pluralCategory: "few" },
+      ],
+    };
+    const shown = withOtherLocalePluralForms([form("one", "%d file"), other]);
+    expect(shown.map((entry) => [entry.id, entry.sourceText])).toEqual([
+      ["files-one", "%d file"],
+      ["files-few", "%d files"],
+      ["files-many", "%d files"],
+      ["files-other", "%d files"],
+    ]);
+  });
+});
+
+describe("All languages with an Android plural in a German queue", () => {
+  // German has no few or many, so its queue leaves Polish few and many out.
+  const germanQueue = [
+    { ...form("one", "%d file"), targetLocale: "de-DE" },
+    {
+      ...form("other", "%d files"),
+      targetLocale: "de-DE",
+      otherLocalePluralForms: [
+        { id: "files-few", key: "files.few", pluralCategory: "few" },
+        { id: "files-many", key: "files.many", pluralCategory: "many" },
+      ],
+    },
+  ];
+
+  it("shows and saves the Polish forms the queue left out", async () => {
+    renderWithContentEditorProviders(
+      <ContentEditorMultilingualTable
+        config={{ ...config, sourceLocale: "en" }}
+        segments={germanQueue}
+        selectedSegmentId="files-one"
+      />,
+    );
+    const german = await screen.findByRole("button", { name: "Edit files in German (Germany)" });
+    expect(german).not.toHaveTextContent("few");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }));
+    const many = await screen.findByRole("textbox", { name: "Translation for the many form" });
+    fireEvent.change(many, { target: { value: "%d plików" } });
+    fireEvent.keyDown(many, { key: "Enter" });
+
+    await waitFor(() => expect(saveTranslation).toHaveBeenCalledTimes(1));
+    expect(saveTranslation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "files-many", key: "files.many", pluralCategory: "many" }),
+      "pl-PL",
+      "%d plików",
+    );
+  });
+});
+
+describe("All languages plural cell and the tool panels", () => {
+  it("tells the panels which form is being edited", async () => {
+    const onSelectCell = vi.fn();
+    renderWithContentEditorProviders(
+      <ContentEditorMultilingualTable
+        config={config}
+        segments={[...forms]}
+        selectedSegmentId="files-one"
+        onSelectCell={onSelectCell}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }));
+    await screen.findByRole("textbox", { name: "Translation for the few form" });
+    // It opens on the first empty form.
+    await waitFor(() =>
+      expect(onSelectCell).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "files-few" }),
+        "pl-PL",
+        expect.objectContaining({ text: "" }),
+      ),
+    );
+
+    fireEvent.focus(screen.getByRole("textbox", { name: "Translation for the one form" }));
+    await waitFor(() =>
+      expect(onSelectCell).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "files-one" }),
+        "pl-PL",
+        expect.objectContaining({ text: "%d plik" }),
+      ),
+    );
+    const [, , oneCell] = onSelectCell.mock.lastCall!;
+    const [, , fewCell] = onSelectCell.mock.calls.find(([segment]) => segment.id === "files-few")!;
+    expect(oneCell.key).not.toBe(fewCell.key);
+  });
+
+  it("offers Retry when a form's translation could not be read", async () => {
+    failing.add("pl-PL:files-few");
+    renderWithContentEditorProviders(
+      <ContentEditorMultilingualTable
+        config={config}
+        segments={[...forms]}
+        selectedSegmentId="files-one"
+      />,
+    );
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    failing.clear();
+    fireEvent.click(retry);
+    expect(
+      await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }),
+    ).toHaveTextContent("%d plik");
   });
 });

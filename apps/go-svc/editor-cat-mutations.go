@@ -356,19 +356,24 @@ func errEditorCatEmptyApproval() error {
 
 // editorCatRejectMissingPluralForms refuses to approve an ICU plural that has no form for a
 // category the target language selects, such as Polish `few` left empty in the editor's form
-// fields (which leaves the form out of the saved ICU). Drafts may still lack forms; only
-// approval needs every form, so every client, Iris included, gets the same answer. Each form
+// fields (which leaves the form out of the saved ICU), or that has a blank case such as
+// `other {}`. Drafts may still lack forms; only approval needs every form, so every
+// client, Iris included, gets the same answer. Each form
 // of a plural stored as a key per form (Android `<plurals>`) is its own translation, and an
 // empty one is already refused as cat_translation_empty.
 func editorCatRejectMissingPluralForms(input editorCatValidationInput) error {
 	if segmentvalidate.ParseMessageFormat(input.messageFormat) == segmentvalidate.MessageFormatI18next {
 		return nil
 	}
-	forms := segmentvalidate.MissingPluralCases(input.targetLocale, input.targetText)
-	if len(forms) == 0 {
-		return nil
+	if forms := segmentvalidate.MissingPluralCases(input.targetLocale, input.targetText); len(forms) > 0 {
+		return editorCatFailure(422, "cat_plural_form_missing", segmentvalidate.MissingPluralMessage(input.targetLocale, forms))
 	}
-	return editorCatFailure(422, "cat_plural_form_missing", segmentvalidate.MissingPluralMessage(input.targetLocale, forms))
+	// A case that is there but blank, such as `other {}` left empty in the form fields,
+	// shows nothing for its numbers.
+	if forms := segmentvalidate.EmptyPluralCases(input.targetLocale, input.targetText); len(forms) > 0 {
+		return editorCatFailure(422, "cat_plural_form_missing", segmentvalidate.EmptyPluralMessage(input.targetLocale, forms))
+	}
+	return nil
 }
 
 func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {

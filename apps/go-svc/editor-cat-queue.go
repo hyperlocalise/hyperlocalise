@@ -78,6 +78,18 @@ type editorCatSegment struct {
 	// (Key without ".<category>"), so the editor can show the forms together.
 	PluralCategory *string `json:"pluralCategory,omitempty"`
 	PluralBase     *string `json:"pluralBase,omitempty"`
+	// Set on the `other` form of such a plural: the forms ingest added for other target
+	// languages that the queue language does not use, such as few and many for Polish in a
+	// German queue. The queue leaves them out, so All languages needs them to show every
+	// language's forms in the row.
+	OtherLocalePluralForms []editorCatPluralFormRef `json:"otherLocalePluralForms,omitempty"`
+}
+
+// editorCatPluralFormRef is one form of a key-per-form plural, outside the queue.
+type editorCatPluralFormRef struct {
+	ExternalStringID string `json:"externalStringId"`
+	Key              string `json:"key"`
+	PluralCategory   string `json:"pluralCategory"`
 }
 
 type editorCatPagination struct {
@@ -1025,7 +1037,57 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err := api.attachTargetStatuses(r, segments, actor.organizationID, project.ID, query.targetLocale); err != nil {
 		return nil, 0, err
 	}
+	if err := api.attachOtherLocalePluralForms(r, segments, actor.organizationID, project.ID, query.targetLocale); err != nil {
+		return nil, 0, err
+	}
 	return segments, total, nil
+}
+
+// attachOtherLocalePluralForms lists, on each key-per-form plural's `other` form, the
+// sibling forms only other target languages use. Every source plural has `other`, and
+// ingest never adds it, so it is the one form every language's queue has.
+func (api *editorCatAPI) attachOtherLocalePluralForms(r *http.Request, segments []editorCatSegment, organizationID, projectID, targetLocale string) error {
+	byID := map[string]int{}
+	ids := make([]string, 0)
+	for i, segment := range segments {
+		if segment.PluralBase == nil || segment.PluralCategory == nil || *segment.PluralCategory != "other" {
+			continue
+		}
+		byID[strings.ToLower(segment.ExternalStringID)] = i
+		ids = append(ids, segment.ExternalStringID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := api.pool.Query(r.Context(), `
+        select o.id::text, k.id::text, k.key, k.plural_category
+        from project_translation_keys o
+        join project_translation_keys k
+            on k.organization_id = o.organization_id and k.project_id = o.project_id
+            and k.branch_name = o.branch_name
+            and k.repository_source_file_id is not distinct from o.repository_source_file_id
+            and k.plural_target_only and k.hidden_by_sync_at is null
+            and k.key = left(o.key, length(o.key) - length('other')) || k.plural_category
+            and not plural_category_used(k.plural_category, $3)
+        where o.organization_id = $1 and o.project_id = $2
+            and o.id = any($4::text[]::uuid[])
+        order by o.id, k.key`,
+		organizationID, projectID, targetLocale, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var otherID string
+		var form editorCatPluralFormRef
+		if err := rows.Scan(&otherID, &form.ExternalStringID, &form.Key, &form.PluralCategory); err != nil {
+			return err
+		}
+		if i, ok := byID[strings.ToLower(otherID)]; ok {
+			segments[i].OtherLocalePluralForms = append(segments[i].OtherLocalePluralForms, form)
+		}
+	}
+	return rows.Err()
 }
 
 // attachRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in

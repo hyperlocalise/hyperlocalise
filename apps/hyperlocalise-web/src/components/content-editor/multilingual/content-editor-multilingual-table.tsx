@@ -56,11 +56,15 @@ import {
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
-import { ContentEditorMultilingualKeyPluralCell } from "./content-editor-multilingual-key-plural-cell";
+import {
+  ContentEditorMultilingualKeyPluralCell,
+  withOtherLocalePluralForms,
+} from "./content-editor-multilingual-key-plural-cell";
 import { ContentEditorKeyPluralSourceForms } from "../editor/content-editor-key-plural-forms";
 import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
+  type SideBySideListItem,
 } from "../side-by-side/content-editor-side-by-side-plural-groups";
 
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
@@ -101,6 +105,13 @@ const LEGEND_STATUSES = [
   { status: "rejected", message: messages.statusRejected },
   { status: "unsaved", message: messages.statusUnsaved },
 ] as const satisfies readonly { status: CellStatus; message: unknown }[];
+
+/** The strings an open row edits, with the plural forms only other languages use. */
+function activeRowSegmentIds(item: SideBySideListItem) {
+  return item.pluralForms
+    ? withOtherLocalePluralForms(item.pluralForms).map((form) => form.id)
+    : sideBySideListItemSegmentIds(item);
+}
 
 /** A row for a plural's forms: a line each, plus the cell's padding. */
 function pluralRowHeight(forms: number, density: RowDensity) {
@@ -609,7 +620,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
         () => [...drafts.cells.values()].map((cell) => [cell.dirty, cell.error]),
         () =>
           drafts.releaseInactive(
-            activeRow >= 0 ? sideBySideListItemSegmentIds(items[activeRow]!) : undefined,
+            activeRow >= 0 ? activeRowSegmentIds(items[activeRow]!) : undefined,
             activeCell?.locale,
           ),
         { fireImmediately: true },
@@ -645,7 +656,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     (index: number) => {
       const item = items[index]!;
       return item.pluralForms
-        ? pluralRowHeight(item.pluralForms.length, density)
+        ? pluralRowHeight(withOtherLocalePluralForms(item.pluralForms).length, density)
         : rowHeight(item.segment.sourceText, density);
     },
     [items, density],
@@ -857,7 +868,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           {rows.map((row) => {
             const item = items[row.index]!;
             const segment = item.segment;
-            const pluralForms = item.pluralForms;
+            // Forms only other languages use are shown too, but stay out of the row's strings.
+            const pluralForms = item.pluralForms
+              ? withOtherLocalePluralForms(item.pluralForms)
+              : undefined;
             const rowKey = pluralForms ? (segment.pluralBase ?? segment.key) : segment.key;
             const isSelected = pluralForms
               ? pluralForms.some((form) => form.id === selectedSegmentId)
@@ -967,7 +981,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         }
                         onOpenCell={
                           onSelectCell
-                            ? (cell) => onSelectCell(segment, columns[column.index], cell)
+                            ? (form, cell) => onSelectCell(form, columns[column.index], cell)
                             : undefined
                         }
                         onFinish={(direction) =>

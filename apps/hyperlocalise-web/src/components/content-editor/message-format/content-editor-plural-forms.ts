@@ -262,7 +262,26 @@ function pluralSuggestionParts(
   if (!parsed || parsed.arg !== source.arg || parsed.pluralType !== source.pluralType) {
     return null;
   }
-  return { source, forms: pluralFormsFor(source, locale), suggested: parsed.forms };
+  const forms = pluralFormsFor(source, locale);
+  // An exact case only the suggestion has, such as `=1 {One item}` in place of `one`, is
+  // part of its translation: keep it, before the categories as the source's own are.
+  const known = new Set(forms.map((form) => form.key));
+  const exactOnlyInSuggestion = [...parsed.forms.keys()]
+    .filter((key) => key.startsWith("=") && !known.has(key))
+    .map((key) => ({
+      key,
+      isExact: true,
+      example: key.slice(1),
+      sourceText: source.forms.get("other") ?? "",
+      sourceFromOther: true,
+    }));
+  const firstCategory = forms.findIndex((form) => !form.isExact);
+  const at = firstCategory === -1 ? forms.length : firstCategory;
+  return {
+    source,
+    forms: [...forms.slice(0, at), ...exactOnlyInSuggestion, ...forms.slice(at)],
+    suggested: parsed.forms,
+  };
 }
 
 /**
@@ -281,9 +300,17 @@ export function pluralSuggestionCoverage(
   const filled = parts.forms
     .filter((form) => (parts.suggested.get(form.key) ?? "").trim().length > 0)
     .map((form) => form.key);
+  // A category used for one number only, such as English `one`, is covered by an exact
+  // case for that number (`=1`).
+  const exactNumbers = new Set(
+    filled.filter((key) => key.startsWith("=")).map((key) => key.slice(1)),
+  );
   return {
     filled,
-    missing: parts.forms.map((form) => form.key).filter((key) => !filled.includes(key)),
+    missing: parts.forms
+      .filter((form) => !filled.includes(form.key))
+      .filter((form) => form.isExact || !exactNumbers.has(form.example))
+      .map((form) => form.key),
   };
 }
 

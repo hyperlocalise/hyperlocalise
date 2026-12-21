@@ -1286,6 +1286,10 @@ export const projectFileCatSegmentSchema = z.object({
   pluralCategory: z.string().optional(),
   /** The key the plural's forms share (the key without `.<category>`). */
   pluralBase: z.string().optional(),
+  /** On the `other` form: forms only other target languages use, left out of this queue. */
+  otherLocalePluralForms: z
+    .array(z.object({ externalStringId: z.string(), key: z.string(), pluralCategory: z.string() }))
+    .optional(),
 });
 
 export const projectFileCatSegmentParamsSchema = z.object({

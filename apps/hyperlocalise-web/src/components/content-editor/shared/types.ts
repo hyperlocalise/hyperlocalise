@@ -87,6 +87,9 @@ export interface ContentEditorSegmentComment {
   canResolve?: boolean;
 }
 
+/** One form of a key-per-form plural that is not in the queue's language. */
+export type ContentEditorPluralFormRef = { id: string; key: string; pluralCategory: string };
+
 /** Queue list identity — no locale, target, or editor metadata. */
 /** A queue row's translation state, as its page reported it. */
 export type ContentEditorQueueTargetStatus = "untranslated" | "translated" | "approved";
@@ -145,6 +148,11 @@ export interface ContentEditorQueueSegment {
    */
   pluralCategory?: string;
   pluralBase?: string;
+  /**
+   * On the `other` form: forms added for other target languages that this queue's language
+   * does not use, such as `few` for Polish in a German queue. All languages shows them.
+   */
+  otherLocalePluralForms?: ContentEditorPluralFormRef[];
 }
 
 /** File and locale scope for the CAT editor, shared across all segments. */
@@ -236,6 +244,11 @@ export interface ContentEditorSegment {
    */
   pluralCategory?: string;
   pluralBase?: string;
+  /**
+   * On the `other` form: forms added for other target languages that this queue's language
+   * does not use, such as `few` for Polish in a German queue. All languages shows them.
+   */
+  otherLocalePluralForms?: ContentEditorPluralFormRef[];
 }
 
 export interface ContentEditorFormatCheck {

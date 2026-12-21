@@ -115,6 +115,12 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
       // Opening a cell selects its string, and the tool panels follow the cell's language.
       onSelectCell={(segment, locale, cell) => {
+        // A plural form only other languages use is not in this queue, so the tools cannot
+        // show it: they let go of the cell rather than follow another form.
+        if (!store.getSegmentView(segment.id)) {
+          store.panelLocale.setFocus(null);
+          return;
+        }
         if (segment.id !== shell.selectedSegmentId) {
           inputs.dependencies.navigation.onSelectSegment(segment.id);
         }

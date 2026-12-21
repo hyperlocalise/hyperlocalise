@@ -64,6 +64,46 @@ func TestEditorCatQueueSendsPluralFormAndBase(t *testing.T) {
 	require.Equal(t, map[string][2]string{"files.one": {"files", "one"}, "files.other": {"files", "other"}}, forms)
 }
 
+func TestEditorCatQueueListsPluralFormsOfOtherLocalesOnOther(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	sourcePath := "res/values/strings.xml"
+	fileID := mustEditorCatSourceFile(t, scope, sourcePath)
+	one := mustEditorCatKey(t, scope, fileID, "files.one", "%d file")
+	other := mustEditorCatKey(t, scope, fileID, "files.other", "%d files")
+	few := mustEditorCatKey(t, scope, fileID, "files.few", "%d files")
+	many := mustEditorCatKey(t, scope, fileID, "files.many", "%d files")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set type='plural', plural_category=split_part(key, '.', 2) where id = any($1)`, []string{one, other, few, many})
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set plural_target_only=true where id = any($1)`, []string{few, many})
+	require.NoError(t, err)
+
+	formsOnOther := func(locale string) []editorCatPluralFormRef {
+		query := url.Values{"sourcePath": {sourcePath}, "targetLocale": {locale}}
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?"+query.Encode()), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		var forms []editorCatPluralFormRef
+		for _, segment := range body.ContentEditorQueue.Segments {
+			if segment.Key != "files.other" {
+				require.Empty(t, segment.OtherLocalePluralForms, segment.Key)
+				continue
+			}
+			forms = segment.OtherLocalePluralForms
+		}
+		return forms
+	}
+	// German leaves Polish few and many out of its queue, so its `other` form names them.
+	require.Equal(t, []editorCatPluralFormRef{
+		{ExternalStringID: few, Key: "files.few", PluralCategory: "few"},
+		{ExternalStringID: many, Key: "files.many", PluralCategory: "many"},
+	}, formsOnOther("de-DE"))
+	// Polish has them in its queue already.
+	require.Empty(t, formsOnOther("pl-PL"))
+}
+
 func TestEditorCatPluralBase(t *testing.T) {
 	category := func(value string) *string { return &value }
 	require.Equal(t, "files", *editorCatPluralBase("files.one", category("one")))
@@ -117,5 +157,37 @@ func TestEditorCatApprovesEnglishPluralWithExactOne(t *testing.T) {
 	})
 	require.NoError(t, err)
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), string(body))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatRefusesToApprovePluralWithBlankForm(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "items", "{count, plural, one {# item} other {# items}}")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+	save := func(text string, approve bool) *httptest.ResponseRecorder {
+		body, err := json.Marshal(map[string]any{
+			"sourcePath": "a.json", "targetLocale": "de-DE", "externalStringId": keyID, "text": text, "approve": approve,
+		})
+		require.NoError(t, err)
+		return editorCatRequestScope(api, scope, http.MethodPost, path, string(body))
+	}
+	// `other` left blank in the form fields: every category is there, but `other` shows nothing.
+	blank := "{count, plural, one {Ein Element} other {}}"
+
+	rec := save(blank, true)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "cat_plural_form_missing")
+	require.Contains(t, rec.Body.String(), `\"other\"`)
+
+	rec = save(blank, false)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	rec = editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"de-DE","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "cat_plural_form_missing")
+
+	rec = save("{count, plural, one {Ein Element} other {# Elemente}}", true)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }

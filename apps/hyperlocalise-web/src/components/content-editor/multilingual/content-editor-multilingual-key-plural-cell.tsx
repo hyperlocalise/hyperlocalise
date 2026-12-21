@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -79,6 +80,34 @@ export function keyPluralFormsForLocale(
   return shown.length > 0 ? shown : [...forms];
 }
 
+const CLDR_ORDER = ["zero", "one", "two", "few", "many", "other"];
+
+/**
+ * A plural's forms with the ones only other target languages use, which the queue leaves
+ * out: the `other` form names them. They copy the `other` form's source, as ingest does, and
+ * are in CLDR order. Only for showing and editing a row; the row's own forms stay its strings.
+ */
+export function withOtherLocalePluralForms(
+  forms: readonly ContentEditorSegment[],
+): ContentEditorSegment[] {
+  const other = forms.find((form) => form.otherLocalePluralForms?.length);
+  if (!other?.otherLocalePluralForms) return [...forms];
+  const have = new Set(forms.map((form) => form.id));
+  const added = other.otherLocalePluralForms
+    .filter((form) => !have.has(form.id))
+    .map((form): ContentEditorSegment => ({
+      ...other,
+      id: form.id,
+      key: form.key,
+      pluralCategory: form.pluralCategory,
+      targetText: "",
+      otherLocalePluralForms: undefined,
+      targetStatus: undefined,
+    }));
+  const rank = (form: ContentEditorSegment) => CLDR_ORDER.indexOf(form.pluralCategory ?? "other");
+  return [...forms, ...added].sort((a, b) => rank(a) - rank(b));
+}
+
 /**
  * An All languages cell for a plural stored as a key per form (Android `<plurals>`): a line
  * per form, and a field per form while it is open. Each form saves to its own translation.
@@ -107,7 +136,8 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     onActivate: () => void;
     onFinish: (direction?: "down" | "next" | "previous") => void;
     onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
-    onOpenCell?: (cell: ContentEditorMultilingualOpenCell) => void;
+    /** The form being edited, so Details follows it: each form is its own string. */
+    onOpenCell?: (form: ContentEditorSegment, cell: ContentEditorMultilingualOpenCell) => void;
   }) {
     const intl = useIntl();
     const forms = keyPluralFormsForLocale(allForms, locale, config.sourceLocale);
@@ -144,11 +174,25 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     });
     const loaded = queries.every((query) => query.data !== undefined);
     const loadedTexts = queries.map((query) => query.data?.text ?? "");
+    // The form that opens: the first empty one, else the first.
+    const openingFormId = (
+      forms[loadedTexts.findIndex((text) => text.trim().length === 0)] ?? forms[0]
+    )?.id;
+    const reportForm = (formId: string) => {
+      const index = forms.findIndex((form) => form.id === formId);
+      const form = forms[index];
+      if (!form) return;
+      const key = cellKeyOf(form);
+      onOpenCell?.(form, { key, text: drafts.cells.get(key)?.text ?? loadedTexts[index] ?? "" });
+    };
     useEffect(() => {
-      if (!active || !editable || pending || !loaded) return;
+      if (!active) {
+        setFocusedFormId(null);
+        return;
+      }
+      if (!editable || pending || !loaded) return;
       forms.forEach((form, index) => drafts.get(cellKeyOf(form), loadedTexts[index] ?? ""));
-      const first = forms[0];
-      if (first) onOpenCell?.({ key: cellKeyOf(first), text: loadedTexts[0] ?? "" });
+      if (openingFormId) reportForm(openingFormId);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- once per load of the open cell
     }, [active, editable, pending, loaded, drafts, locale]);
     const cancelled = useRef(false);
@@ -162,6 +206,23 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
 
     if (pending || queries.some((query) => query.isPending)) {
       return <Skeleton className="row-start-2 mx-4 h-4 w-3/4 self-center" />;
+    }
+    // A form whose read failed would show as missing and keep the cell from opening.
+    const failed = queries.filter((query) => query.isError && query.data === undefined);
+    if (failed.length > 0) {
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="row-start-2 mx-2 self-center justify-self-start"
+          title={intl.formatMessage(messages.failed)}
+          onClick={() => {
+            for (const query of failed) void query.refetch();
+          }}
+        >
+          {intl.formatMessage(messages.retry)}
+        </Button>
+      );
     }
     const cells = forms.map((form) => drafts.cells.get(cellKeyOf(form)));
     const textOf = (index: number) => {
@@ -211,13 +272,13 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           <ContentEditorKeyPluralTargetForms
             forms={editing}
             locale={locale}
-            focusedFormId={
-              focusedFormId ??
-              editing.find((form) => form.targetText.trim().length === 0)?.id ??
-              editing[0]!.id
-            }
+            focusedFormId={focusedFormId ?? openingFormId ?? editing[0]!.id}
             editable
-            onFocusForm={setFocusedFormId}
+            onFocusForm={(formId) => {
+              if (formId === (focusedFormId ?? openingFormId)) return;
+              setFocusedFormId(formId);
+              reportForm(formId);
+            }}
             onFormChange={(formId, text) => {
               const index = forms.findIndex((form) => form.id === formId);
               cells[index]?.change(text);
