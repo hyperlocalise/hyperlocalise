@@ -69,6 +69,7 @@ export function TaskJobContentEditor({
   initialQueueSort = "file_order",
   initialSearch = "",
   aiSuggestionAllowed,
+  canFindReplace = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -80,6 +81,8 @@ export function TaskJobContentEditor({
   initialSearch?: string;
   /** Whether the person's role runs AI actions, which decides whether the AI suggestion shows. */
   aiSuggestionAllowed: boolean;
+  /** Whether the person's role may find and replace. Translators may not. */
+  canFindReplace?: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -228,6 +231,7 @@ export function TaskJobContentEditor({
         pageNavigationGuardRef={pageNavigationGuardRef}
         taskScoped
         taskAiSuggestionAllowed={aiSuggestionAllowed}
+        taskCanFindReplace={canFindReplace}
       />
     </ContentEditorPageRoot>
   );

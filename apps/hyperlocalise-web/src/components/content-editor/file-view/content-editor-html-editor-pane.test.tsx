@@ -67,8 +67,9 @@ describe("ContentEditorHtmlEditorPane", () => {
     const target = screen.getByTitle("Translated (fr)");
     expect(source).toHaveAttribute("srcdoc", "<table><tr><td>Source cell</td></tr></table>");
     expect(target).toHaveAttribute("srcdoc", "<table><tr><td>Target cell</td></tr></table>");
-    expect(source).toHaveAttribute("sandbox", "");
-    expect(target).toHaveAttribute("sandbox", "");
+    // Scripts never run; same origin only lets the page read the document.
+    expect(source).toHaveAttribute("sandbox", "allow-same-origin");
+    expect(target).toHaveAttribute("sandbox", "allow-same-origin");
   });
 
   it("renders HubSpot email copy in a preview canvas without changing stored bytes", async () => {
@@ -148,7 +149,47 @@ describe("ContentEditorHtmlEditorPane", () => {
     );
 
     const target = await screen.findByTitle("Translated (fr)");
-    expect(target).toHaveAttribute("sandbox", "");
+    expect(target).toHaveAttribute("sandbox", "allow-same-origin");
+  });
+
+  it("reports the block the reader clicks in a read-only preview, and keeps links in place", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<p>First.</p><p>Second <b>bold</b> line.</p>")),
+    );
+    const onBlockClick = vi.fn();
+
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorHtmlEditorPane
+          documentKey="html-click:fr"
+          sourceSrc="https://example.com/source.html"
+          targetSrc="https://example.com/target.html"
+          filename="page.html"
+          sourceLocale="en"
+          targetLocale="fr"
+          canEdit={false}
+          onBlockClick={onBlockClick}
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    const target = await screen.findByTitle("Translated (fr)");
+    const innerDoc = document.implementation.createHTMLDocument("Preview");
+    innerDoc.body.innerHTML = '<p>First.</p><p>Second <b>bold</b> <a href="/x">line</a>.</p>';
+    Object.defineProperty(target, "contentDocument", { configurable: true, value: innerDoc });
+    fireEvent.load(target);
+
+    const link = innerDoc.querySelector("a")!;
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(onBlockClick).toHaveBeenCalledWith({
+      text: "Second bold line.",
+      caretOffset: null,
+      occurrence: 0,
+    });
   });
 
   it("marks review blocked after a designMode input on the target preview", async () => {

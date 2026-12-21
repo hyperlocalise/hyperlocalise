@@ -368,6 +368,9 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 // previewReplace lists the strings a find matches in the queue scope and, when finding in
 // target text, what a replace would write to each or why it would leave one alone.
 func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
+	if !roleCanFindReplace(actor.role) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
@@ -511,7 +514,7 @@ type editorCatReplacedTranslation struct {
 // its text now calls for. Every changed string gets a revision and an activity entry, all under
 // one operation, so the replace can be undone at once or string by string.
 func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditAnyLocale() {
+	if !actor.canEditAnyLocale() || !roleCanFindReplace(actor.role) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {

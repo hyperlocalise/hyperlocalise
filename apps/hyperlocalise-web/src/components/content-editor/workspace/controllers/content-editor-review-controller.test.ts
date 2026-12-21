@@ -31,6 +31,7 @@ import {
   type ContentEditorWorkspaceOrchestrator,
 } from "../content-editor-workspace-orchestrator";
 import { ContentEditorReviewController } from "./content-editor-review-controller";
+import { concordanceFailedCheckId } from "./content-editor-lookup-failure-checks";
 
 const intl = {
   formatMessage: (descriptor: { defaultMessage?: string }) => descriptor.defaultMessage ?? "",
@@ -447,6 +448,39 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "qa-1" })]),
       );
+    });
+
+    it("keeps a failed lookup reported when the checks run again", async () => {
+      const qaCheck: ContentEditorFormatCheck = {
+        id: "qa-1",
+        label: "QA",
+        status: "warn",
+        message: "Length warning",
+      };
+      const { controller, workspace } = createController(undefined, {
+        services: { runQaChecks: vi.fn().mockResolvedValue([qaCheck]) },
+      });
+      workspace.upsertFormatCheck("seg-02", {
+        id: concordanceFailedCheckId("seg-02"),
+        label: "Concordance search",
+        status: "fail",
+        message: "Translation memory is unavailable.",
+        category: "qa",
+      });
+
+      await controller.runChecks(workspace.getSegmentView("seg-02")!, "Deuxième");
+
+      expect(
+        workspace.intelligenceState.segmentFormatChecks["seg-02"]?.map((check) => check.id),
+      ).toEqual(expect.arrayContaining([concordanceFailedCheckId("seg-02"), "qa-1"]));
+
+      // A lookup that succeeds clears it; clearing a check a row does not have changes nothing.
+      workspace.removeFormatCheck("seg-02", concordanceFailedCheckId("seg-02"));
+      workspace.removeFormatCheck("seg-03", concordanceFailedCheckId("seg-03"));
+      expect(
+        workspace.intelligenceState.segmentFormatChecks["seg-02"]?.map((check) => check.id),
+      ).not.toContain(concordanceFailedCheckId("seg-02"));
+      expect(workspace.intelligenceState.segmentFormatChecks["seg-03"]).toBeUndefined();
     });
 
     it("prefers live CAT checks over matching on-demand scan findings", async () => {

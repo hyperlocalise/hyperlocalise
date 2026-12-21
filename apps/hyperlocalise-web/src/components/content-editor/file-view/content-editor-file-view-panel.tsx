@@ -94,6 +94,7 @@ import {
   type ContentEditorOfficeSegmentFieldsConfig,
 } from "./content-editor-office-segment-fields-pane";
 import type { ContentEditorOfficeKind } from "./content-editor-office-convert";
+import type { PreviewBlockClick } from "./content-editor-preview-segment-link";
 
 const ContentEditorOfficeFileViewerPane = dynamic(
   () =>
@@ -132,11 +133,11 @@ function isOfficeViewerId(
 }
 
 /** Generated Office downloads are rebuilt on request, so a new query forces a fresh copy. */
-function withPreviewRevision(src: string | null, revision: number) {
-  if (!src || revision === 0) {
+function withPreviewRevision(src: string | null, revision: string) {
+  if (!src || !revision) {
     return src;
   }
-  return `${src}${src.includes("?") ? "&" : "?"}revision=${revision}`;
+  return `${src}${src.includes("?") ? "&" : "?"}revision=${encodeURIComponent(revision)}`;
 }
 
 function useFileViewUiStore() {
@@ -168,6 +169,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   documentAssistant,
   className,
   officeSegments,
+  savedTranslationsRevision = "",
+  onDocumentBlockClick,
 }: {
   segment: ContentEditorSegment;
   viewerId: ContentEditorFileViewerId | null;
@@ -193,10 +196,23 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   className?: string;
   /** Edits a generated Office file through its segments instead of the file itself. */
   officeSegments?: ContentEditorOfficeSegmentFieldsConfig;
+  /**
+   * Changes when a string of a file written from its strings is saved, so the preview loads
+   * the file again. Empty for other files.
+   */
+  savedTranslationsRevision?: string;
+  /** Called with the block of a translated HTML or Markdown document the reader clicked. */
+  onDocumentBlockClick?: (click: PreviewBlockClick) => void;
 }) {
   const intl = useIntl();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
-  const [previewRevision, setPreviewRevision] = useState(0);
+  const [savedDraftsRevision, setSavedDraftsRevision] = useState(0);
+  const previewRevision = [
+    savedTranslationsRevision,
+    savedDraftsRevision > 0 ? String(savedDraftsRevision) : "",
+  ]
+    .filter(Boolean)
+    .join(".");
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const ui = useFileViewUiStore();
   ui.applyFileViewViewer(viewerId);
@@ -510,7 +526,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           />
         ) : viewerId === "html" ? (
           <ContentEditorHtmlEditorPane
-            key={segment.id}
+            // A saved string changes the generated file: load it again.
+            key={`${segment.id}:${savedTranslationsRevision}`}
             documentKey={`${segment.id}:${segment.targetLocale}`}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
@@ -523,10 +540,11 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             onSave={onUpload}
             saveActionsContainer={saveActionsContainer}
             onReviewBlockedChange={setDocumentReviewBlocked}
+            onBlockClick={onDocumentBlockClick}
           />
         ) : isDocumentViewer ? (
           <ContentEditorDocumentEditorPane
-            key={segment.id}
+            key={`${segment.id}:${savedTranslationsRevision}`}
             documentKey={`${segment.id}:${segment.targetLocale}`}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
@@ -541,6 +559,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             onReviewBlockedChange={setDocumentReviewBlocked}
             selectionAi={selectionAi}
             assistant={documentAssistant}
+            onBlockClick={onDocumentBlockClick}
           />
         ) : isPdfViewer && officeSegments ? (
           <FileViewWorkspace>
@@ -559,7 +578,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         {...officeSegments}
                         onSaveDrafts={async (segmentIds) => {
                           await officeSegments.onSaveDrafts(segmentIds);
-                          setPreviewRevision((revision) => revision + 1);
+                          setSavedDraftsRevision((revision) => revision + 1);
                         }}
                       />
                     </FileViewPaneColumn>
@@ -609,7 +628,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         {...officeSegments}
                         onSaveDrafts={async (segmentIds) => {
                           await officeSegments.onSaveDrafts(segmentIds);
-                          setPreviewRevision((revision) => revision + 1);
+                          setSavedDraftsRevision((revision) => revision + 1);
                         }}
                       />
                     </FileViewPaneColumn>

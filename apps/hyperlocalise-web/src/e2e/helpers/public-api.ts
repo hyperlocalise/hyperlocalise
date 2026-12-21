@@ -139,18 +139,29 @@ export const BACKGROUND_WORK = { timeout: 90_000, interval: 1_000 };
 type UploadedFile = { id: string; filename: string; byteSize: number };
 type ApiString = { id: string; key: string; sourceText: string; filePath: string | null };
 
-/** Uploads a source file to a native project, as JSON unless `filename` says otherwise. */
+/** Media types of the uploads the flows send; any other file goes as plain text, as before. */
+const UPLOAD_TYPES: Record<string, string> = {
+  ".json": "application/json",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
+
+/**
+ * Uploads a source file to a native project, as JSON unless `filename` says otherwise. Office
+ * files are bytes; the rest can be text.
+ */
 export async function uploadSourceFile(
   apiKey: string,
   projectId: string,
   sourcePath: string,
-  content: string,
+  content: string | Uint8Array<ArrayBuffer>,
   filename = "messages.json",
 ) {
   const form = new FormData();
   form.set("projectId", projectId);
   form.set("sourcePath", sourcePath);
-  const type = filename.endsWith(".json") ? "application/json" : "text/plain";
+  const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
+  const type = UPLOAD_TYPES[extension] ?? "text/plain";
   form.set("file", new Blob([content], { type }), filename);
   const { file } = await publicApiJson<{ file: UploadedFile }>(apiKey, "/v1/files", 201, {
     method: "POST",

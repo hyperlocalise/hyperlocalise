@@ -80,7 +80,8 @@ async function saveMergedRow(page: Page, text: string) {
 }
 
 // Only people who cannot approve are kept from approved text. A reviewer may change it, so these
-// tests sign in as a translator.
+// tests sign in as a translator, or as a developer for find and replace, which translators may
+// not use.
 describe("editor changes that reach many strings", () => {
   useE2eBrowser();
 
@@ -140,7 +141,8 @@ describe("editor changes that reach many strings", () => {
   it(
     "previews a replace, skips locked and approved strings, and undoes it",
     async () => {
-      const { page, project } = await openEditorAs("translator", [
+      // A developer edits without approving, so approved text is still left alone.
+      const { page, project } = await openEditorAs("developer", [
         { key: "cart.open", sourceText: "Open the cart", text: "Ouvrir le panier" },
         {
           key: "cart.empty",

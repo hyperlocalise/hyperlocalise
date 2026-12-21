@@ -119,6 +119,7 @@ import type { ContentEditorDensity } from "@/components/content-editor/workspace
 
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
+import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
@@ -408,6 +409,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     [firstQaIssue, segment.targetText],
   );
   const highlightStatus = firstQaIssue?.status === "fail" ? "fail" : "warn";
+  // The open string's glossary terms, marked in its source once its lookup has loaded.
+  const glossarySourceTerms = useMemo(
+    () => (intelligence ? glossarySourceTermsToHighlight(intelligence) : []),
+    [intelligence],
+  );
   const showCollapsedQaStatus =
     (!isFocused || isCompact) &&
     !isAssetSegment &&
@@ -1027,6 +1033,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       message={segment.sourceText}
                       placeholderPatterns={segment.placeholderPatterns}
                       companionMessage={segment.targetText}
+                      highlightTokens={glossarySourceTerms}
+                      highlightStatus="glossary"
+                      highlightWholeTerm
                     />
                   )}
                 </Text>
@@ -1054,6 +1063,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       message={segment.sourceText}
                       placeholderPatterns={segment.placeholderPatterns}
                       companionMessage={segment.targetText}
+                      highlightTokens={glossarySourceTerms}
+                      highlightStatus="glossary"
+                      highlightWholeTerm
                     />
                   )}
                 </Text>
