@@ -20,6 +20,10 @@ import { toast } from "sonner";
 
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import {
+  readPreviewBlockClick,
+  type PreviewBlockClick,
+} from "@/components/content-editor/file-view/content-editor-preview-segment-link";
 import { hubspotEmailPreviewSrcDoc } from "@/components/content-editor/file-view/content-editor-hubspot-email-preview";
 import {
   isFullHtmlDocument,
@@ -78,6 +82,7 @@ export function ContentEditorHtmlEditorPane({
   onSave,
   saveActionsContainer,
   onReviewBlockedChange,
+  onBlockClick,
 }: {
   documentKey: string;
   sourceSrc: string | null;
@@ -91,6 +96,8 @@ export function ContentEditorHtmlEditorPane({
   onSave?: (file: File) => void | Promise<void>;
   saveActionsContainer?: HTMLElement | null;
   onReviewBlockedChange?: (blocked: boolean) => void;
+  /** Called with the block of the translated document the reader clicked. */
+  onBlockClick?: (click: PreviewBlockClick) => void;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -325,6 +332,7 @@ export function ContentEditorHtmlEditorPane({
               loadedAsFullDocument={isFullHtmlDocument(body)}
               onHtmlChange={setBody}
               onSaveShortcut={() => void autosave.saveNow()}
+              onBlockClick={onBlockClick}
               label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                 locale: targetLocale,
               })}
@@ -345,6 +353,7 @@ const HtmlPreviewFrame = forwardRef<
     loadedAsFullDocument?: boolean;
     onHtmlChange?: (html: string) => void;
     onSaveShortcut?: () => void;
+    onBlockClick?: (click: PreviewBlockClick) => void;
     /** Maps stored file bytes to display bytes (e.g. a preview-only canvas).
      * The stored value stays the source of truth; the frame compares display
      * strings so its own serialized output never triggers a reload. */
@@ -358,6 +367,7 @@ const HtmlPreviewFrame = forwardRef<
     loadedAsFullDocument = false,
     onHtmlChange,
     onSaveShortcut,
+    onBlockClick,
     toPreviewSrcDoc,
   },
   ref,
@@ -369,12 +379,14 @@ const HtmlPreviewFrame = forwardRef<
   const loadedAsFullDocumentRef = useRef(loadedAsFullDocument);
   const onHtmlChangeRef = useRef(onHtmlChange);
   const onSaveShortcutRef = useRef(onSaveShortcut);
+  const onBlockClickRef = useRef(onBlockClick);
   const skipSerializeOnLoadRef = useRef(true);
   const teardownRef = useRef<(() => void) | null>(null);
 
   loadedAsFullDocumentRef.current = loadedAsFullDocument;
   onHtmlChangeRef.current = onHtmlChange;
   onSaveShortcutRef.current = onSaveShortcut;
+  onBlockClickRef.current = onBlockClick;
 
   const readSerializedHtml = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
@@ -428,6 +440,18 @@ const HtmlPreviewFrame = forwardRef<
       return;
     }
 
+    const onClick = (event: MouseEvent) => {
+      if (!editable && (event.target as Element | null)?.closest?.("a[href]")) {
+        // A link would load its page into the preview.
+        event.preventDefault();
+      }
+      const click = readPreviewBlockClick(event);
+      if (click) {
+        onBlockClickRef.current?.(click);
+      }
+    };
+    doc.addEventListener("click", onClick);
+
     if (editable) {
       doc.designMode = "on";
 
@@ -446,10 +470,13 @@ const HtmlPreviewFrame = forwardRef<
       doc.addEventListener("input", onInput);
       doc.addEventListener("keydown", onKeyDown);
       teardownRef.current = () => {
+        doc.removeEventListener("click", onClick);
         doc.removeEventListener("input", onInput);
         doc.removeEventListener("keydown", onKeyDown);
         doc.designMode = "off";
       };
+    } else {
+      teardownRef.current = () => doc.removeEventListener("click", onClick);
     }
 
     if (skipSerializeOnLoadRef.current) {
@@ -473,7 +500,9 @@ const HtmlPreviewFrame = forwardRef<
       <iframe
         ref={iframeRef}
         title={label}
-        sandbox={editable ? "allow-same-origin" : ""}
+        // Never `allow-scripts`: a translation's markup must not run. Same origin only lets
+        // this page read the document, to edit it and to find the row a click points to.
+        sandbox="allow-same-origin"
         // Keep srcDoc stable while typing. Updating it remounts the document and drops the caret.
         srcDoc={editable ? paintSrcDocRef.current : displaySrcDoc}
         onLoad={handleLoad}

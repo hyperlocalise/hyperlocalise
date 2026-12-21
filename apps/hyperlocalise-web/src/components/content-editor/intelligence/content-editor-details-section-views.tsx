@@ -93,6 +93,10 @@ export type ContentEditorDetailsSectionProps = {
   projectId?: string;
   isLookingUpContext?: boolean;
   isConcordanceLoading?: boolean;
+  /** Looking up the string's TM and glossary matches failed; the matches shown may be missing. */
+  isConcordanceFailed?: boolean;
+  /** Looks up the string's TM and glossary matches again. */
+  onRetryConcordance?: () => void;
   isVisualContextLoading?: boolean;
   showAgentContext?: boolean;
   showVisualContext?: boolean;

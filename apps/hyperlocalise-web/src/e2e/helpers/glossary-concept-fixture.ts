@@ -30,6 +30,22 @@ export type ConceptTerm = {
   note?: string;
 };
 
+/** A term to seed: what the concept page edits, plus its usage status, ban and review state. */
+export type SeedConceptTerm = ConceptTerm & {
+  /**
+   * `preferred` (the column default), `admitted`, `draft`, `not_recommended` or `obsolete`. The
+   * editor's glossary guidance reads only this: `not_recommended` and `obsolete` count as banned.
+   */
+  status?: string;
+  /**
+   * The `forbidden` column. The editor's guidance does not read it (see
+   * `glossaryTermFlagsFromStatus`): to ban a term there, give it a `not_recommended` status.
+   */
+  forbidden?: boolean;
+  /** `approved` (the column default) or `suggested` for an agent suggestion. */
+  reviewStatus?: string;
+};
+
 /** A concept and its terms as stored, terms sorted by locale and text. */
 export type StoredConcept = {
   primaryTerm: string;
@@ -47,7 +63,7 @@ export async function seedConcept(
     subject?: string;
     definition?: string;
     translatable?: boolean;
-    terms: ConceptTerm[];
+    terms: SeedConceptTerm[];
   },
 ) {
   const [concept] = await db
@@ -70,6 +86,10 @@ export async function seedConcept(
       targetTerm: term.term,
       partOfSpeech: term.partOfSpeech ?? "",
       note: term.note ?? "",
+      // Left out, the columns keep their defaults: preferred, allowed and approved.
+      ...(term.status === undefined ? {} : { status: term.status }),
+      ...(term.forbidden === undefined ? {} : { forbidden: term.forbidden }),
+      ...(term.reviewStatus === undefined ? {} : { reviewStatus: term.reviewStatus }),
     })),
   );
   return concept!.id;

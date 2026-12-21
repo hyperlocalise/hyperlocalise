@@ -465,6 +465,8 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"canEditSourceText": b.sourceTextEditable && actor.canMutateProjects(),
 			// Editing tags and the design link in the content editor; the editor route allows the same roles.
 			"canEditKeyDetails": actor.canMutateProjects(),
+			// Find and replace across strings; the replace routes allow the same roles.
+			"canFindReplace": roleCanFindReplace(actor.role),
 		},
 	}
 }

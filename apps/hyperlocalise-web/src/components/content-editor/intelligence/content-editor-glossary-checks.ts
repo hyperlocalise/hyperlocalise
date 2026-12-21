@@ -14,6 +14,7 @@ import type { ContentEditorFormatMessageIntl } from "@/components/content-editor
 import { contentEditorGlossaryChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorFormatCheck,
+  ContentEditorGlossaryConcept,
   ContentEditorGlossaryTerm,
 } from "@/components/content-editor/shared/types";
 
@@ -67,7 +68,11 @@ export function glossaryFormatChecksForSegment(
 
   for (const term of glossaryTerms) {
     if (term.forbidden) {
-      evaluatedTermCount += 1;
+      // A banned term from outside the string's glossary matches is flagged where it is used,
+      // but does not make the string one that has glossary terms to comply with.
+      if (!term.outsideSource) {
+        evaluatedTermCount += 1;
+      }
       const forbiddenTerm = term.target.trim() || term.source;
       if (containsGlossaryTerm(targetText, forbiddenTerm)) {
         checks.push({
@@ -125,4 +130,33 @@ export function glossaryFormatChecksForSegment(
   }
 
   return checks;
+}
+
+/**
+ * The source-language glossary terms to mark in a string's source: each matched concept's source
+ * terms, and the source of each glossary term matched without a concept. Banned terms from
+ * outside the string are left out. Longer terms come first, so a phrase wins over a word in it.
+ */
+export function glossarySourceTermsToHighlight(input: {
+  glossaryTerms?: readonly ContentEditorGlossaryTerm[];
+  glossaryConcepts?: readonly ContentEditorGlossaryConcept[];
+}): string[] {
+  const terms = new Map<string, string>();
+  const add = (term: string) => {
+    const trimmed = term.trim();
+    if (trimmed && !terms.has(trimmed.toLocaleLowerCase())) {
+      terms.set(trimmed.toLocaleLowerCase(), trimmed);
+    }
+  };
+  for (const concept of input.glossaryConcepts ?? []) {
+    for (const term of concept.sourceTerms) {
+      add(term.text);
+    }
+  }
+  for (const term of input.glossaryTerms ?? []) {
+    if (!term.outsideSource) {
+      add(term.source);
+    }
+  }
+  return [...terms.values()].toSorted((left, right) => right.length - left.length);
 }

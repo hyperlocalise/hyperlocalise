@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"net/http"
 	"net/url"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/stretchr/testify/require"
 	"github.com/xuri/excelize/v2"
@@ -264,4 +267,92 @@ func TestEditorCatTranslationDownloadOwningTeamLocales(t *testing.T) {
 	rec = editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "pages/home.html", "de"), "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "Hallo")
+}
+
+// mustEditorCatSavedTarget saves a translated copy of a whole file for a language, stored at
+// savedAt.
+func mustEditorCatSavedTarget(t *testing.T, api *editorCatAPI, scope *testenv.Scope, fileID, sourcePath, locale string, content []byte, savedAt time.Time) {
+	t.Helper()
+	storedFileID := "file_" + uuid.NewString()
+	key := "editor-cat-saved/" + storedFileID
+	_, _, err := api.objects.Put(t.Context(), objectstore.PutInput{
+		Key: key, Body: bytes.NewReader(content), Size: int64(len(content)), ContentType: "text/markdown",
+	})
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into stored_files (
+            id, organization_id, project_id, role, source_kind,
+            storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256, created_at
+        ) values ($1,$2,$3,'source','repository_file','r2-primary',$4,$4,$5,'text/markdown',$6,'deadbeef',$7)`,
+		storedFileID, scope.OrganizationID, scope.ProjectID, key, sourcePath, len(content), savedAt)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_image_variants (
+            organization_id, project_id, repository_source_file_id, source_path, target_locale, status, stored_file_id
+        ) values ($1, $2, $3, $4, $5, 'draft', $6)`,
+		scope.OrganizationID, scope.ProjectID, fileID, sourcePath, locale, storedFileID)
+	require.NoError(t, err)
+}
+
+func TestEditorCatTranslationDownloadMarkdown(t *testing.T) {
+	source := []byte("# Welcome\n\nRead the guide first.\n")
+	saved := []byte("# Bienvenue (saved)\n\nLisez d'abord le guide (saved).\n")
+	entries, err := translationfileparser.NewDefaultStrategy().Parse("guide.md", source)
+	require.NoError(t, err)
+	french := map[string]string{"Welcome": "Bienvenue", "Read the guide first.": "Lisez d'abord le guide."}
+	savedAt := time.Now().Add(-time.Hour).Truncate(time.Millisecond)
+
+	// setUp adds the file with a key per paragraph, and a translation for each text in
+	// translated, changed at changedAt.
+	setUp := func(t *testing.T, translated []string, changedAt time.Time) (*editorCatAPI, *testenv.Scope, string) {
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, "docs/guide.md", source, "text/markdown")
+		for key, text := range entries {
+			keyID := mustEditorCatKey(t, scope, fileID, key, text)
+			if !slices.Contains(translated, text) {
+				continue
+			}
+			id := mustEditorCatTranslation(t, scope, keyID, "fr", french[text], "draft")
+			_, err := scope.Pool.Exec(t.Context(), `update project_translations set updated_at=$2 where id=$1`, id, changedAt)
+			require.NoError(t, err)
+		}
+		return api, scope, fileID
+	}
+	download := func(api *editorCatAPI, scope *testenv.Scope) string {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "docs/guide.md", "fr"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, "text/markdown; charset=utf-8", rec.Header().Get("Content-Type"))
+		return rec.Body.String()
+	}
+	all := []string{"Welcome", "Read the guide first."}
+
+	t.Run("writes the strings into the source, keeping untranslated paragraphs", func(t *testing.T) {
+		api, scope, _ := setUp(t, []string{"Welcome"}, time.Now())
+		require.Equal(t, "# Bienvenue\n\nRead the guide first.\n", download(api, scope))
+	})
+
+	t.Run("keeps the saved copy until a string changes after it", func(t *testing.T) {
+		api, scope, fileID := setUp(t, all, savedAt.Add(-time.Minute))
+		mustEditorCatSavedTarget(t, api, scope, fileID, "docs/guide.md", "fr", saved, savedAt)
+		require.Equal(t, string(saved), download(api, scope))
+	})
+
+	t.Run("keeps the saved copy while the strings leave paragraphs untranslated", func(t *testing.T) {
+		api, scope, fileID := setUp(t, []string{"Welcome"}, savedAt.Add(time.Minute))
+		mustEditorCatSavedTarget(t, api, scope, fileID, "docs/guide.md", "fr", saved, savedAt)
+		require.Equal(t, string(saved), download(api, scope))
+	})
+
+	t.Run("writes the strings once they change after the saved copy and cover the file", func(t *testing.T) {
+		api, scope, fileID := setUp(t, all, savedAt.Add(time.Minute))
+		mustEditorCatSavedTarget(t, api, scope, fileID, "docs/guide.md", "fr", saved, savedAt)
+		require.Equal(t, "# Bienvenue\n\nLisez d'abord le guide.\n", download(api, scope))
+	})
+
+	t.Run("serves the saved copy of a file with no strings", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, "docs/guide.md", source, "text/markdown")
+		mustEditorCatSavedTarget(t, api, scope, fileID, "docs/guide.md", "fr", saved, savedAt)
+		require.Equal(t, string(saved), download(api, scope))
+	})
 }

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
@@ -24,6 +24,7 @@ import {
   type GlossaryConcordanceContext,
   type GlossaryConcordanceQuery,
 } from "@/lib/glossary/glossary";
+import { filterByGlossaryLocale, glossaryLocaleLanguage } from "@/lib/glossary/glossary-term-match";
 import {
   mergeGlossaryMatches,
   type NormalizedGlossaryMatch,
@@ -307,4 +308,127 @@ export async function searchGlossaryConcordance(
   ]);
 
   return mergeGlossaryMatches([...nativeMatchGroups.flat(), ...crowdinMatchGroups.flat()], limit);
+}
+
+/** At most this many banned terms reach one string's checks. */
+const FORBIDDEN_TARGET_TERM_LIMIT = 200;
+
+/** A target-language term a project's glossary bans wherever it appears. */
+export type GlossaryForbiddenTargetTerm = {
+  id: string;
+  conceptId: string;
+  glossaryId: string;
+  term: string;
+};
+
+/**
+ * The approved terms the project's native glossaries ban in a target language: not recommended,
+ * obsolete, deprecated or forbidden. A translation may use one where the string's source has
+ * none of its concept's terms, which the concordance lookup cannot see, so the checks get them
+ * all.
+ */
+export async function loadForbiddenGlossaryTargetTerms(input: {
+  projectId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  limit?: number;
+}): Promise<GlossaryForbiddenTargetTerm[]> {
+  try {
+    return await queryForbiddenGlossaryTargetTerms(input);
+  } catch (error) {
+    // The string's own glossary matches still reach the checks.
+    glossaryLogger.error(
+      { err: error, projectId: input.projectId },
+      "Forbidden glossary term lookup failed",
+    );
+    return [];
+  }
+}
+
+async function queryForbiddenGlossaryTargetTerms(input: {
+  projectId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  limit?: number;
+}): Promise<GlossaryForbiddenTargetTerm[]> {
+  const glossaryIds = (await loadAttachedGlossaries(input.projectId))
+    .filter(
+      (glossary) =>
+        isNativeAttachedGlossary(glossary) && glossary.sourceLocale === input.sourceLocale,
+    )
+    .map((glossary) => glossary.id);
+  if (glossaryIds.length === 0) {
+    return [];
+  }
+  // Only the target locale and its language, so terms in other languages never fill the limit.
+  const locales = [
+    ...new Set([
+      input.targetLocale.trim().replaceAll("_", "-").toLowerCase(),
+      glossaryLocaleLanguage(input.targetLocale),
+    ]),
+  ].filter(Boolean);
+  if (locales.length === 0) {
+    return [];
+  }
+
+  const rows = await db
+    .select({
+      id: schema.glossaryTerms.id,
+      conceptId: schema.glossaryTerms.conceptId,
+      glossaryId: schema.glossaryTerms.glossaryId,
+      locale: schema.glossaryTerms.locale,
+      term: schema.glossaryTerms.term,
+    })
+    .from(schema.glossaryTerms)
+    .where(
+      and(
+        inArray(schema.glossaryTerms.glossaryId, glossaryIds),
+        isNotNull(schema.glossaryTerms.conceptId),
+        isNotNull(schema.glossaryTerms.term),
+        isNull(schema.glossaryTerms.archivedAt),
+        eq(schema.glossaryTerms.reviewStatus, "approved"),
+        // The statuses `glossaryTermFlagsFromStatus` reads as not recommended, in any spelling.
+        sql`lower(replace(trim(${schema.glossaryTerms.status}), '_', ' ')) in ('not recommended', 'obsolete', 'deprecated', 'forbidden')`,
+        inArray(sql`lower(replace(trim(${schema.glossaryTerms.locale}), '_', '-'))`, locales),
+      ),
+    )
+    .orderBy(schema.glossaryTerms.conceptId, schema.glossaryTerms.id)
+    .limit((input.limit ?? FORBIDDEN_TARGET_TERM_LIMIT) * 2);
+
+  return pickForbiddenTargetTerms(rows, input.targetLocale, input.limit);
+}
+
+/**
+ * The banned terms to check for a locale, chosen per concept: a concept's regional terms when it
+ * has any (`fr-FR`), else its language terms (`fr`). One concept's regional terms never hide
+ * another concept's language terms.
+ */
+export function pickForbiddenTargetTerms(
+  rows: readonly {
+    id: string;
+    conceptId: string | null;
+    glossaryId: string;
+    locale: string | null;
+    term: string | null;
+  }[],
+  targetLocale: string,
+  limit = FORBIDDEN_TARGET_TERM_LIMIT,
+): GlossaryForbiddenTargetTerm[] {
+  const byConcept = new Map<string, (typeof rows)[number][]>();
+  for (const row of rows) {
+    if (!row.conceptId) continue;
+    const concept = byConcept.get(row.conceptId) ?? [];
+    concept.push(row);
+    byConcept.set(row.conceptId, concept);
+  }
+  return [...byConcept.values()]
+    .flatMap((concept) => filterByGlossaryLocale(concept, targetLocale, (row) => row.locale))
+    .map((row) => ({
+      id: row.id,
+      conceptId: row.conceptId!,
+      glossaryId: row.glossaryId,
+      term: (row.term ?? "").trim(),
+    }))
+    .filter((row) => row.term.length > 0)
+    .slice(0, limit);
 }

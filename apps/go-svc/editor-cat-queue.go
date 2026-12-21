@@ -301,6 +301,12 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 					view, viewErr = api.generatedFileDocumentView(r, actor, project, query, sourceFileID)
 				} else {
 					view, viewErr = api.loadDocumentView(r, actor, project, query)
+					// A Markdown file with strings is written from them, as HTML is: File view shows
+					// the download, so a saved translation shows in the document.
+					if viewErr == nil && view != nil && isEditorCatMarkdown(query.sourcePath) {
+						targetURL := editorCatGeneratedDownloadPath(actor.organizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
+						view.TargetAssetURL = &targetURL
+					}
 				}
 				if viewErr != nil {
 					return editorCatQueueFile{}, viewErr
@@ -635,7 +641,7 @@ func (api *editorCatAPI) generatedFileDocumentView(r *http.Request, actor editor
 		url := editorCatAssetPath(actor.organizationSlug, project.ID, *sourceStored)
 		sourceURL = &url
 	}
-	targetURL := editorCatGeneratedDownloadPath(actor.organizationSlug, project.ID, query.sourcePath, query.targetLocale)
+	targetURL := editorCatGeneratedDownloadPath(actor.organizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
 	return &editorCatDocumentView{
 		ExternalStringID: binaryEditorCatStringID(sourceFileID, query.sourcePath),
 		SourceAssetURL:   sourceURL,
@@ -644,9 +650,16 @@ func (api *editorCatAPI) generatedFileDocumentView(r *http.Request, actor editor
 }
 
 // editorCatGeneratedDownloadPath matches projectOfficeTranslationDownloadPath in the web app.
-func editorCatGeneratedDownloadPath(organizationSlug, projectID, sourcePath, targetLocale string) string {
-	return "/api/orgs/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) +
+// editorCatGeneratedDownloadPath is the web route that writes the file in a language. A
+// version branch other than the default goes in the query, or the route would write the
+// default branch's file.
+func editorCatGeneratedDownloadPath(organizationSlug, projectID, sourcePath, targetLocale, branch string) string {
+	path := "/api/orgs/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) +
 		"/files/translations/download?sourcePath=" + url.QueryEscape(sourcePath) + "&locale=" + url.QueryEscape(targetLocale)
+	if branch = nativeproject.ResolveBranchName(branch); branch != nativeproject.DefaultBranchName {
+		path += "&branch=" + url.QueryEscape(branch)
+	}
+	return path
 }
 
 func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath string) (string, error) {

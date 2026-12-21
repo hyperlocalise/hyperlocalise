@@ -17,6 +17,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import {
   containsGlossaryTerm,
   glossaryFormatChecksForSegment,
+  glossarySourceTermsToHighlight,
 } from "./content-editor-glossary-checks";
 import type { ContentEditorGlossaryTerm } from "@/components/content-editor/shared/types";
 
@@ -215,5 +216,74 @@ describe("glossaryFormatChecksForSegment", () => {
     );
 
     expect(checks).toEqual([]);
+  });
+});
+
+describe("banned terms from outside the string", () => {
+  const chariot: ContentEditorGlossaryTerm = {
+    id: "forbidden:chariot",
+    source: "",
+    target: "chariot",
+    approved: false,
+    forbidden: true,
+    outsideSource: true,
+  };
+
+  it("flags one the translation uses, though the source has none of its concept's terms", () => {
+    const checks = glossaryFormatChecksForSegment(
+      "Open the basket",
+      "Ouvrir le chariot",
+      [chariot],
+      testIntl,
+    );
+
+    expect(checks).toEqual([
+      expect.objectContaining({
+        id: "glossary-forbidden-forbidden:chariot",
+        status: "fail",
+        relatedTokens: ["chariot"],
+      }),
+    ]);
+  });
+
+  it("does not call a string with no glossary terms of its own compliant", () => {
+    expect(
+      glossaryFormatChecksForSegment("Open the basket", "Ouvrir le panier", [chariot], testIntl),
+    ).toEqual([]);
+  });
+});
+
+describe("glossarySourceTermsToHighlight", () => {
+  it("lists each matched concept's source terms once, longest first, without outside terms", () => {
+    expect(
+      glossarySourceTermsToHighlight({
+        glossaryConcepts: [
+          {
+            id: "g:c1",
+            glossaryId: "g",
+            glossaryName: "Product",
+            primaryTerm: "checkout",
+            translatable: true,
+            sourceTerms: [
+              { id: "s1", locale: "en-US", text: "checkout" },
+              { id: "s2", locale: "en-US", text: "checkout page" },
+            ],
+            targetTerms: [],
+          },
+        ],
+        glossaryTerms: [
+          { id: "t1", source: "Checkout", target: "paiement", approved: true, forbidden: false },
+          { id: "t2", source: "cart", target: "panier", approved: true, forbidden: false },
+          {
+            id: "t3",
+            source: "",
+            target: "chariot",
+            approved: false,
+            forbidden: true,
+            outsideSource: true,
+          },
+        ],
+      }),
+    ).toEqual(["checkout page", "checkout", "cart"]);
   });
 });
