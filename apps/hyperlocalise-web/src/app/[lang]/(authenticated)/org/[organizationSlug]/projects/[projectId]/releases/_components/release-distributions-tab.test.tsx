@@ -26,9 +26,25 @@ const reviewMock = vi.hoisted(() => vi.fn());
 const liveReleaseMock = vi.hoisted(() => vi.fn());
 const revokeMock = vi.hoisted(() => vi.fn());
 const patchMock = vi.hoisted(() => vi.fn());
+const rotateMock = vi.hoisted(() => vi.fn());
+const moveMock = vi.hoisted(() => vi.fn());
+const impactMock = vi.hoisted(() => vi.fn());
+const checkMock = vi.hoisted(() => vi.fn());
+const cleanupMock = vi.hoisted(() => vi.fn());
+const deleteLocationMock = vi.hoisted(() => vi.fn());
+const createDestinationMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 vi.mock("sonner", () => ({ toast: toastMock }));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => {
+  const client = { settings: { createCdnDestination: createDestinationMock } };
+  return { useGoSvcClient: () => ({ client, loading: false }) };
+});
 
 vi.mock("@/lib/api-client-instance", () => ({
   apiClient: {
@@ -43,12 +59,21 @@ vi.mock("@/lib/api-client-instance", () => ({
                   $post: (...args: unknown[]) => postMock(...args),
                 },
                 {
+                  check: { $post: (...args: unknown[]) => checkMock(...args) },
                   ":distributionId": {
                     $patch: (...args: unknown[]) => patchMock(...args),
                     release: { $post: (...args: unknown[]) => releaseMock(...args) },
                     review: { $get: (...args: unknown[]) => reviewMock(...args) },
                     "live-release": { $get: (...args: unknown[]) => liveReleaseMock(...args) },
-                    rotate: { $post: vi.fn() },
+                    impact: { $get: (...args: unknown[]) => impactMock(...args) },
+                    rotate: { $post: (...args: unknown[]) => rotateMock(...args) },
+                    move: { $post: (...args: unknown[]) => moveMock(...args) },
+                    cleanup: { $post: (...args: unknown[]) => cleanupMock(...args) },
+                    locations: {
+                      ":locationId": {
+                        $delete: (...args: unknown[]) => deleteLocationMock(...args),
+                      },
+                    },
                     revoke: { $post: (...args: unknown[]) => revokeMock(...args) },
                   },
                 },
@@ -137,6 +162,7 @@ function reviewBody(overrides: Record<string, unknown> = {}) {
             empty: false,
             emptied: false,
             removedFromRelease: false,
+            excluded: { untranslated: 1, not_approved: 2, source_outdated: 0 },
           },
         ],
         changes: [
@@ -315,13 +341,6 @@ describe("ReleaseDistributionsTab", () => {
     expect(toastMock.warning).not.toHaveBeenCalled();
     await user.click(within(review).getByRole("button", { name: "Done" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-
-    await user.click(screen.getByRole("button", { name: "Revoke" }));
-    expect(revokeMock).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText("Revoke this distribution?")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
-    expect(revokeMock).toHaveBeenCalled();
   });
   it("warns when a release could not purge the CDN cache", async () => {
     getMock.mockResolvedValue({
@@ -630,6 +649,7 @@ describe("release review", () => {
             empty: true,
             emptied: true,
             removedFromRelease: false,
+            excluded: { untranslated: 1, not_approved: 2, source_outdated: 0 },
           },
         ],
       }),
@@ -915,5 +935,417 @@ describe("release review", () => {
     expect(within(review).getByText("Publishes 2 strings in 1 file")).toBeTruthy();
     expect(within(review).queryByRole("button", { name: /^Publish/ })).toBeNull();
     expect(releaseMock).not.toHaveBeenCalled();
+  });
+
+  const HASH = "a".repeat(32);
+  const LIVE_URL = `https://ota.test/${HASH}/manifest.json`;
+  const ok = (body: unknown, status = 200) => ({ ok: true, status, json: async () => body });
+  const refused = (status: number, body: unknown) => ({
+    ok: false,
+    status,
+    json: async () => body,
+  });
+
+  function liveDistribution(overrides: Record<string, unknown> = {}) {
+    return {
+      id: "dist_1",
+      name: "Mobile JSON",
+      publicHash: HASH,
+      format: "json",
+      branchName: "main",
+      fileIds: ["file_1"],
+      locales: ["fr-FR"],
+      destinationId: null,
+      destinationName: "Hyperlocalise CDN",
+      manifestUrl: LIVE_URL,
+      revokedAt: null,
+      createdAt: "2026-12-01T08:00:00.000Z",
+      latestRelease: {
+        sequence: 3,
+        releasedAt: "2026-12-02T10:00:00.000Z",
+        status: "success",
+        published: { format: "json", locales: ["fr-FR"], files: ["/messages.json"] },
+      },
+      unreleasedChanges: [],
+      retiredLocations: [],
+      ...overrides,
+    };
+  }
+
+  const DESTINATION = {
+    id: "dest_1",
+    name: "EU bucket",
+    publicBaseUrl: "https://eu.example.com/i18n/",
+    bucket: "acme-eu",
+    region: "eu-west-1",
+  };
+
+  function listBody(distributions: unknown[], destinations: unknown[] = []) {
+    return ok({
+      distributions,
+      files: [
+        { id: "file_1", sourcePath: "messages.json", branchName: "main" },
+        { id: "file_2", sourcePath: "app/checkout.json", branchName: "main" },
+        { id: "file_3", sourcePath: "web/checkout.json", branchName: "main" },
+      ],
+      branches: [{ name: "main", title: null }],
+      locales: ["en-US", "fr-FR"],
+      destinations,
+      hostedPublicBaseUrl: "https://ota.test",
+    });
+  }
+
+  const IMPACT = {
+    impact: {
+      live: { receipt: { releaseId: "release_3", sequence: 3, manifestUrl: LIVE_URL } },
+      experiments: [
+        {
+          id: "exp_1",
+          name: "Checkout copy",
+          status: "active",
+          startAt: "2026-12-01T00:00:00.000Z",
+          endAt: "2027-01-01T00:00:00.000Z",
+          variantKeys: ["treatment"],
+        },
+      ],
+    },
+  };
+
+  function openByLink() {
+    window.history.replaceState(null, "", "/?distribution=dist_1");
+    renderPanel();
+  }
+
+  describe("creating", () => {
+    async function openCreate(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(await screen.findByRole("button", { name: "New distribution" }));
+      return within(await screen.findByTestId("create-distribution-dialog"));
+    }
+
+    it("creates a hosted JSON distribution and shows it as unreleased", async () => {
+      const created = liveDistribution({ id: "dist_2", manifestUrl: null, latestRelease: null });
+      getMock.mockResolvedValueOnce(listBody([])).mockResolvedValue(listBody([created]));
+      postMock.mockResolvedValue(ok({ distribution: { id: "dist_2" } }, 201));
+      reviewMock.mockResolvedValue(reviewBody());
+      impactMock.mockResolvedValue(ok({ impact: { live: null, experiments: [] } }));
+      const user = userEvent.setup();
+      renderPanel();
+      const dialog = await openCreate(user);
+
+      await user.click(dialog.getByRole("button", { name: "Continue" }));
+      expect(dialog.getByText("Enter a name.")).toBeTruthy();
+      expect(dialog.getByText("Select at least one source file.")).toBeTruthy();
+      expect(dialog.getByText("Select at least one locale.")).toBeTruthy();
+
+      await user.type(dialog.getByLabelText("Name"), "Mobile JSON");
+      await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
+      await user.click(dialog.getByRole("checkbox", { name: "fr-FR" }));
+      await user.click(dialog.getByRole("button", { name: "Continue" }));
+      // Going back keeps every choice.
+      await user.click(dialog.getByRole("button", { name: "Back" }));
+      expect(dialog.getByLabelText<HTMLInputElement>("Name").value).toBe("Mobile JSON");
+      await user.click(dialog.getByRole("button", { name: "Continue" }));
+      await user.click(dialog.getByRole("button", { name: "Create distribution" }));
+
+      expect(postMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          json: {
+            name: "Mobile JSON",
+            format: "json",
+            branchName: "main",
+            fileIds: ["file_1"],
+            locales: ["fr-FR"],
+            destinationId: null,
+          },
+        }),
+      );
+      const detail = within(await screen.findByTestId("distribution-detail"));
+      expect(detail.getByText("Nothing is live yet")).toBeTruthy();
+      expect(await detail.findByText("2 need review")).toBeTruthy();
+      expect(detail.getByText("1 missing")).toBeTruthy();
+      expect(detail.queryByText("Manifest URL")).toBeNull();
+      expect(detail.getByRole("button", { name: "Review first release" })).toBeTruthy();
+    });
+
+    it("checks Android names, adds storage without losing the draft and retries", async () => {
+      getMock.mockResolvedValueOnce(listBody([])).mockResolvedValue(listBody([], [DESTINATION]));
+      checkMock.mockResolvedValue(
+        ok({
+          check: {
+            resourceNameCollisions: [
+              { name: "a_b", keys: ["a.b", "a/b"], sourcePath: "messages.json" },
+            ],
+          },
+        }),
+      );
+      createDestinationMock.mockResolvedValue({ id: "dest_1" });
+      postMock.mockResolvedValue(refused(503, { error: "unavailable", message: "Try later." }));
+      const user = userEvent.setup();
+      renderPanel();
+      const dialog = await openCreate(user);
+      await user.type(dialog.getByLabelText("Name"), "Android");
+      await user.click(dialog.getByRole("checkbox", { name: "en-US" }));
+      await user.click(dialog.getByRole("combobox", { name: "Format" }));
+      await user.click(await screen.findByRole("option", { name: "Android XML" }));
+      await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
+      expect(await dialog.findByText("a.b and a/b become a_b (messages.json)")).toBeTruthy();
+      expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Continue" }).disabled).toBe(
+        true,
+      );
+
+      checkMock.mockResolvedValue(ok({ check: { resourceNameCollisions: [] } }));
+      await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
+      await user.click(dialog.getByRole("checkbox", { name: "app/checkout.json" }));
+      await vi.waitFor(() =>
+        expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Continue" }).disabled).toBe(
+          false,
+        ),
+      );
+      await user.click(dialog.getByRole("button", { name: "Continue" }));
+
+      await user.click(dialog.getByRole("button", { name: "Connect S3 storage" }));
+      const storage = within(await screen.findByRole("dialog", { name: "Add S3 destination" }));
+      await user.type(storage.getByLabelText("Name"), "EU bucket");
+      await user.type(storage.getByLabelText("Bucket"), "acme-eu");
+      await user.type(storage.getByLabelText("Public base URL"), "https://eu.example.com");
+      await user.type(storage.getByLabelText("Access key ID"), "example-access-key");
+      await user.type(storage.getByLabelText("Secret access key"), "example-secret-key");
+      await user.click(storage.getByRole("button", { name: "Save destination" }));
+
+      expect(await dialog.findByRole("radio", { name: /EU bucket/, checked: true })).toBeTruthy();
+      await user.click(dialog.getByRole("button", { name: "Create distribution" }));
+      expect(await dialog.findByText("Try later.")).toBeTruthy();
+      await user.click(dialog.getByRole("button", { name: "Try again" }));
+      expect(postMock).toHaveBeenCalledTimes(2);
+      expect(postMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          json: {
+            name: "Android",
+            format: "android_xml",
+            branchName: "main",
+            fileIds: ["file_2"],
+            locales: ["en-US"],
+            destinationId: "dest_1",
+          },
+        }),
+      );
+    }, 20_000);
+
+    it("blocks duplicate export names and confirms discarding", async () => {
+      getMock.mockResolvedValue(listBody([]));
+      const user = userEvent.setup();
+      renderPanel();
+      const dialog = await openCreate(user);
+      await user.click(dialog.getByRole("checkbox", { name: "app/checkout.json" }));
+      await user.click(dialog.getByRole("checkbox", { name: "web/checkout.json" }));
+      expect(dialog.getByText("2 files export as checkout.json")).toBeTruthy();
+      expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Continue" }).disabled).toBe(
+        true,
+      );
+
+      await user.click(dialog.getByRole("button", { name: "Cancel" }));
+      const confirm = within(await screen.findByRole("alertdialog"));
+      await user.click(confirm.getByRole("button", { name: "Keep editing" }));
+      expect(dialog.getByText("2 files export as checkout.json")).toBeTruthy();
+      await user.click(dialog.getByRole("button", { name: "Cancel" }));
+      await user.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }),
+      );
+      await vi.waitFor(() => expect(screen.queryByTestId("create-distribution-dialog")).toBeNull());
+      expect(postMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("moving", () => {
+    it("previews both URLs and shows the final one only after the move", async () => {
+      getMock.mockResolvedValue(listBody([liveDistribution()], [DESTINATION]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      moveMock.mockResolvedValueOnce(
+        refused(409, { error: "move_public_url_unverified", message: "The URL is not serving." }),
+      );
+      const user = userEvent.setup();
+      openByLink();
+      await user.click(await screen.findByRole("button", { name: "Move" }));
+      const dialog = within(await screen.findByTestId("move-distribution-dialog"));
+      expect(await dialog.findByRole("link", { name: "Checkout copy" })).toBeTruthy();
+      expect(
+        dialog.getByRole<HTMLButtonElement>("button", { name: "Copy and move" }).disabled,
+      ).toBe(true);
+      await user.click(dialog.getByRole("radio", { name: "EU bucket" }));
+      expect(dialog.getByText(LIVE_URL)).toBeTruthy();
+      expect(dialog.getByText(`https://eu.example.com/i18n/${HASH}/manifest.json`)).toBeTruthy();
+
+      await user.click(dialog.getByRole("button", { name: "Copy and move" }));
+      expect(moveMock).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { destinationId: "dest_1", releaseId: "release_3" } }),
+      );
+      expect(await dialog.findByText("Nothing changed")).toBeTruthy();
+      expect(dialog.queryByText("Moved. The new URL is live.")).toBeNull();
+
+      moveMock.mockResolvedValueOnce(
+        ok({
+          distribution: liveDistribution({
+            destinationId: "dest_1",
+            manifestUrl: `https://eu.example.com/i18n/${HASH}/manifest.json`,
+          }),
+          previousManifestUrl: LIVE_URL,
+          cachePurge: "customer_cdn",
+        }),
+      );
+      await user.click(await dialog.findByRole("button", { name: "Try again" }));
+      expect(await dialog.findByText("Moved. The new URL is live.")).toBeTruthy();
+      expect(dialog.getByText("Previous manifest URL")).toBeTruthy();
+    });
+
+    it("deletes the files a move left behind after a confirmation", async () => {
+      getMock.mockResolvedValue(
+        listBody([
+          liveDistribution({
+            retiredLocations: [
+              {
+                id: "loc_1",
+                hosted: false,
+                destinationName: "EU bucket",
+                bucket: "acme-eu",
+                publicHash: HASH,
+                manifestUrl: `https://eu.example.com/${HASH}/manifest.json`,
+                reason: "moved",
+                retiredAt: "2026-12-03T10:00:00.000Z",
+                cleanedAt: null,
+                connectionRemoved: false,
+              },
+            ],
+          }),
+        ]),
+      );
+      impactMock.mockResolvedValue(ok(IMPACT));
+      deleteLocationMock.mockResolvedValue(ok({}));
+      const user = userEvent.setup();
+      openByLink();
+      expect(await screen.findByText("Still serving")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Delete files" }));
+      const confirm = within(await screen.findByRole("alertdialog"));
+      expect(deleteLocationMock).not.toHaveBeenCalled();
+      await user.click(confirm.getByRole("button", { name: "Delete files" }));
+      expect(deleteLocationMock).toHaveBeenCalledWith({
+        param: expect.objectContaining({ distributionId: "dist_1", locationId: "loc_1" }),
+      });
+    });
+  });
+
+  describe("rotating and revoking", () => {
+    it("rotates the hash on screen once and reports leftover files", async () => {
+      getMock.mockResolvedValue(listBody([liveDistribution()]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      const next = "b".repeat(32);
+      rotateMock.mockResolvedValue(
+        ok({
+          distribution: liveDistribution({
+            publicHash: next,
+            manifestUrl: `https://ota.test/${next}/manifest.json`,
+          }),
+          cachePurge: "failed",
+          cleanup: "incomplete",
+        }),
+      );
+      const user = userEvent.setup();
+      openByLink();
+      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      expect(await dialog.findByRole("link", { name: "Checkout copy" })).toBeTruthy();
+      expect(rotateMock).not.toHaveBeenCalled();
+      await user.dblClick(dialog.getByRole("button", { name: "Rotate hash" }));
+
+      expect(await dialog.findByText("Hash rotated")).toBeTruthy();
+      expect(rotateMock).toHaveBeenCalledTimes(1);
+      expect(rotateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { expectedHash: HASH } }),
+      );
+      expect(dialog.getByText(next)).toBeTruthy();
+      expect(dialog.getByText("Some old files are still there")).toBeTruthy();
+    });
+
+    it("keeps the live URL on screen when a rotation cannot copy", async () => {
+      getMock.mockResolvedValue(listBody([liveDistribution()]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      rotateMock.mockResolvedValue(refused(503, { error: "publish_failed", message: "No write." }));
+      const user = userEvent.setup();
+      openByLink();
+      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      await dialog.findByRole("link", { name: "Checkout copy" });
+      await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
+      expect(await dialog.findByText("No write.")).toBeTruthy();
+      expect(dialog.getByText(LIVE_URL)).toBeTruthy();
+    });
+
+    it("keeps the new hash on screen when the list cannot reload", async () => {
+      getMock.mockResolvedValueOnce(listBody([liveDistribution()]));
+      getMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+      impactMock.mockResolvedValue(ok(IMPACT));
+      const next = "b".repeat(32);
+      rotateMock.mockResolvedValue(
+        ok({
+          distribution: liveDistribution({ publicHash: next }),
+          cachePurge: "purged",
+          cleanup: "done",
+        }),
+      );
+      const user = userEvent.setup();
+      openByLink();
+      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      await dialog.findByRole("link", { name: "Checkout copy" });
+      await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
+      expect(await dialog.findByText(next)).toBeTruthy();
+      await vi.waitFor(() => expect(getMock.mock.calls.length).toBeGreaterThanOrEqual(2));
+      expect(dialog.getByText(next)).toBeTruthy();
+    });
+
+    it.each([
+      [504, {}, "We could not confirm the result"],
+      [409, { error: "hash_already_rotated", message: "Reload." }, "This hash was already changed"],
+    ])("never says nothing changed, or offers a retry, after a %s", async (status, body, title) => {
+      getMock.mockResolvedValue(listBody([liveDistribution()]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      rotateMock.mockResolvedValue(refused(status, body));
+      const user = userEvent.setup();
+      openByLink();
+      await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
+      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      await dialog.findByRole("link", { name: "Checkout copy" });
+      await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
+      expect(await dialog.findByText(title)).toBeTruthy();
+      expect(dialog.queryByText("Nothing changed")).toBeNull();
+      expect(dialog.queryByRole("button", { name: "Try again" })).toBeNull();
+    });
+
+    it("says when a revoke got no answer instead of calling it failed", async () => {
+      getMock.mockResolvedValue(listBody([liveDistribution()]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      revokeMock.mockRejectedValue(new TypeError("network"));
+      const user = userEvent.setup();
+      openByLink();
+      await user.click(await screen.findByRole("button", { name: "Revoke" }));
+      const dialog = within(await screen.findByTestId("revoke-distribution-dialog"));
+      await dialog.findByRole("link", { name: "Checkout copy" });
+      await user.click(dialog.getByRole("button", { name: "Revoke distribution" }));
+      expect(await dialog.findByText("We could not confirm the result")).toBeTruthy();
+    });
+
+    it("opens a revoked distribution by link, read-only, with its history", async () => {
+      getMock.mockResolvedValue(
+        listBody([liveDistribution({ manifestUrl: null, revokedAt: "2026-12-05T10:00:00.000Z" })]),
+      );
+      impactMock.mockResolvedValue(ok({ impact: { live: null, experiments: [] } }));
+      openByLink();
+      const detail = within(await screen.findByTestId("distribution-detail"));
+      expect(detail.getByText("Mobile JSON was revoked")).toBeTruthy();
+      expect(detail.getByText("Mobile JSON was released")).toBeTruthy();
+      for (const name of ["Rotate hash", "Revoke", "Move", "Review and release"]) {
+        expect(detail.queryByRole("button", { name })).toBeNull();
+      }
+      expect(detail.queryByText("Manifest URL")).toBeNull();
+    });
   });
 });

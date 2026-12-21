@@ -77,14 +77,14 @@ func TestHyperlabLifecycle(t *testing.T) {
 	rec = workspaceRequest(t, h, scope, http.MethodPut, base+"/experiments/"+experimentID+"/rollouts", fmt.Sprintf(`{"rollouts":[{"variantId":"%s","rolloutPercentage":4000},{"variantId":"%s","rolloutPercentage":6000}]}`, controlID, treatmentID))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
-	rec = workspaceRequest(t, h, scope, http.MethodPut, base+"/variants/"+treatmentID, `{"rolloutPercentage":5500}`)
+	rec = workspaceRequest(t, h, scope, http.MethodPut, base+"/variants/"+treatmentID, `{"key":"treatment-b","rolloutPercentage":6000}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	rec = workspaceRequest(t, h, scope, http.MethodPost, base+"/assignments", fmt.Sprintf(`{"flagId":"%s","variantId":"%s","payload":{"color":"green"}}`, experimentFlagID, treatmentID))
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	assignmentID := workspaceEntityID(t, rec, "assignment", "id")
 
-	rec = workspaceRequest(t, h, scope, http.MethodPut, base+"/assignments/"+assignmentID, `{"enabled":false}`)
+	rec = workspaceRequest(t, h, scope, http.MethodPut, base+"/assignments/"+assignmentID, `{"payload":{"color":"blue"}}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	rec = workspaceRequest(t, h, scope, http.MethodGet, base+"/assignments", "")
@@ -108,6 +108,15 @@ func TestHyperlabLifecycle(t *testing.T) {
 	rec = workspaceRequest(t, h, scope, http.MethodGet, base+"/audiences", "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
+	// A running experiment keeps the flag and the audience it needs.
+	rec = workspaceRequest(t, h, scope, http.MethodDelete, base+"/flags/"+experimentFlagID, "")
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	rec = workspaceRequest(t, h, scope, http.MethodDelete, base+"/assignments/"+assignmentID, "")
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	rec = workspaceRequest(t, h, scope, http.MethodDelete, base+"/audiences/"+audienceID, "")
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	rec = workspaceRequest(t, h, scope, http.MethodPut, base+"/experiments/"+experimentID, `{"status":"draft"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	rec = workspaceRequest(t, h, scope, http.MethodDelete, base+"/assignments/"+assignmentID, "")
 	require.Equal(t, http.StatusNoContent, rec.Code)
 	rec = workspaceRequest(t, h, scope, http.MethodDelete, base+"/variants/"+treatmentID, "")

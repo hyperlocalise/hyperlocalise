@@ -62,11 +62,6 @@ export const releaseDistributionsTabMessages = defineMessages({
     id: "mIBUfamIaw",
     description: "Badge for a revoked CDN distribution",
   },
-  release: {
-    defaultMessage: "Release",
-    id: "O17zsV4ZC8",
-    description: "Button to publish a CDN distribution snapshot",
-  },
   rotate: {
     defaultMessage: "Rotate hash",
     id: "ObS0tdzBTB",
@@ -76,22 +71,6 @@ export const releaseDistributionsTabMessages = defineMessages({
     defaultMessage: "Revoke",
     id: "Zy9fSoO9xF",
     description: "Button to revoke a CDN distribution",
-  },
-  revokeConfirmTitle: {
-    defaultMessage: "Revoke this distribution?",
-    id: "AtEk3Q1jdM",
-    description: "Title of the confirm dialog before revoking a CDN distribution",
-  },
-  revokeConfirmDescription: {
-    defaultMessage:
-      "The public URL will start returning 404. Apps still pointing at this hash will stop receiving translations.",
-    id: "xeZm85IfG9",
-    description: "Explanation shown before revoking a CDN distribution",
-  },
-  revokeConfirm: {
-    defaultMessage: "Revoke",
-    id: "aKKkBLHXs8",
-    description: "Confirm button in the revoke CDN distribution dialog",
   },
   copyUrl: {
     defaultMessage: "Copy manifest URL",
@@ -108,16 +87,6 @@ export const releaseDistributionsTabMessages = defineMessages({
     id: "IyhAAjoHew",
     description: "Generic error for CDN distribution actions",
   },
-  rotatedToast: {
-    defaultMessage: "Hash rotated. Update apps that still embed the old URL.",
-    id: "NhzwsS1rjr",
-    description: "Success toast after rotating a CDN distribution hash",
-  },
-  revokedToast: {
-    defaultMessage: "Distribution revoked. The public URL now returns 404.",
-    id: "m58wQ0Ircc",
-    description: "Success toast after revoking a CDN distribution",
-  },
   cachePurgeFailed: {
     defaultMessage:
       "The CDN cache could not be cleared, so apps may get the previous files for up to an hour.",
@@ -132,20 +101,10 @@ export const releaseDistributionsTabMessages = defineMessages({
     description:
       "Toast detail after a CDN distribution release, rotate or revoke on a workspace's own CDN, which Hyperlocalise cannot purge",
   },
-  createdToast: {
-    defaultMessage: "Distribution created. Release it to publish files.",
-    id: "SxxDsIOhUO",
-    description: "Success toast after creating a CDN distribution",
-  },
   dialogTitle: {
-    defaultMessage: "New CDN distribution",
-    id: "ZudMnt/VFG",
+    defaultMessage: "New distribution",
+    id: "JBs+S/BFME",
     description: "Title of the create-distribution dialog",
-  },
-  dialogDescription: {
-    defaultMessage: "Choose files, locales, and a destination. Release publishes the snapshot.",
-    id: "lGmFnuqBDU",
-    description: "Description of the create-distribution dialog",
   },
   nameLabel: {
     defaultMessage: "Name",
@@ -197,20 +156,10 @@ export const releaseDistributionsTabMessages = defineMessages({
     id: "hrc7c/O3UO",
     description: "iOS strings format option for a CDN distribution",
   },
-  create: {
-    defaultMessage: "Create",
-    id: "L3NRzfZ3d6",
-    description: "Submit button for creating a CDN distribution",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "EYGyoDkzHT",
     description: "Cancel button for the CDN distribution dialog",
-  },
-  customDestinationsHint: {
-    defaultMessage: "Add a customer S3 bucket in workspace settings.",
-    id: "XCC6S4HjMT",
-    description: "Hint linking to workspace CDN destination settings",
   },
   emptyReadOnlyDescription: {
     defaultMessage:
@@ -299,5 +248,20 @@ export const releaseDistributionsTabMessages = defineMessages({
     defaultMessage: "Copy the hash of {name}",
     id: "dVGyGc0+ok",
     description: "Accessible label for the button that copies a distribution's full public hash",
+  },
+  notFoundTitle: {
+    defaultMessage: "Distribution not found",
+    id: "tL1Zyn817P",
+    description: "Title when a link points to a distribution that does not exist",
+  },
+  notFoundDescription: {
+    defaultMessage: "It may belong to another project, or the link may be wrong.",
+    id: "CnBZeb4hqh",
+    description: "Explains a link to a distribution that does not exist in this project",
+  },
+  showAll: {
+    defaultMessage: "Show all distributions",
+    id: "zsi6/0gLDG",
+    description: "Button that goes from a missing distribution to the full list",
   },
 });

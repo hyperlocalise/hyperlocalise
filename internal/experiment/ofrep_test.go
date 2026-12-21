@@ -107,6 +107,7 @@ func TestOFREPAttachesOtaMetadata(t *testing.T) {
 			FlagID:       "f-exp",
 			ExperimentID: "exp-1",
 			Seed:         1,
+			VariantID:    "v-1",
 			VariantKey:   "treatment",
 			AllocStart:   0,
 			AllocEnd:     9999,
@@ -114,13 +115,17 @@ func TestOFREPAttachesOtaMetadata(t *testing.T) {
 			Payload:      []byte(`true`),
 		},
 	})
-	store.SetOtaBindings([]OtaBinding{{
-		FlagKey:    "checkout-cta",
-		VariantKey: "treatment",
-		Hash:       "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-		Branch:     "release",
-		Format:     "android_xml",
-	}})
+	store.SetOtaBindings([]OtaBinding{
+		// Another experiment on the same flag may also call its variant "treatment".
+		{VariantID: "v-2", Hash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", Branch: "main", Format: "json"},
+		{
+			VariantID: "v-1",
+			Hash:      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			Branch:    "release",
+			Format:    "android_xml",
+			BaseURL:   "https://cdn.example.com",
+		},
+	})
 	handler := NewOFREPHandler(store)
 	mux := http.NewServeMux()
 	handler.Register(mux)
@@ -141,6 +146,7 @@ func TestOFREPAttachesOtaMetadata(t *testing.T) {
 	require.Equal(t, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", otaMeta["hash"])
 	require.Equal(t, "release", otaMeta["branch"])
 	require.Equal(t, "android-xml", otaMeta["format"])
+	require.Equal(t, "https://cdn.example.com", otaMeta["baseUrl"])
 }
 
 func TestOFREPUnconfiguredConfigFlag(t *testing.T) {

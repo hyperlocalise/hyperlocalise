@@ -28,8 +28,9 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   create: vi.fn(),
   remove: vi.fn(),
+  update: vi.fn(),
+  usage: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -38,12 +39,14 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
       listCdnDestinations: mocks.list,
       createCdnDestination: mocks.create,
       deleteCdnDestination: mocks.remove,
+      updateCdnDestination: mocks.update,
+      getCdnDestinationUsage: mocks.usage,
     },
   };
   return { useGoSvcClient: () => ({ client, loading: mocks.session.loading }) };
 });
 
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
+vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: vi.fn() } }));
 
 function renderPage() {
   const queryClient = new QueryClient({
@@ -77,6 +80,8 @@ describe("CdnDestinationsPageContent", () => {
     mocks.list.mockResolvedValue(cdnDestinationsFixture);
     mocks.create.mockResolvedValue(cdnDestinationsFixture[0]);
     mocks.remove.mockResolvedValue(undefined);
+    mocks.update.mockResolvedValue(cdnDestinationsFixture[0]);
+    mocks.usage.mockResolvedValue({ distributions: [], leftoverLocationCount: 0 });
   });
 
   it("shows loading while the session is not ready", () => {
@@ -135,26 +140,83 @@ describe("CdnDestinationsPageContent", () => {
     const user = userEvent.setup();
     renderPage();
     await fillAndSave(user);
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("The bucket refused the keys."),
-    );
+    expect(await screen.findByText("The bucket refused the keys.")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Add S3 destination" })).toBeInTheDocument();
   });
 
-  it("deletes a destination after a confirmation", async () => {
+  const usedDistribution = {
+    id: "dist_1",
+    name: "Mobile JSON",
+    projectId: "project_1",
+    projectName: "Mobile",
+    revokedAt: null as string | null,
+    lastReleaseSequence: 3 as number | null,
+    lastReleasedAt: "2026-12-01T09:00:00.000Z" as string | null,
+    publicHash: "a".repeat(32),
+    experimentNames: ["Checkout copy"],
+  };
+  const revokedDistribution = {
+    ...usedDistribution,
+    id: "dist_2",
+    name: "Old app",
+    revokedAt: "2026-12-02T09:00:00.000Z",
+    experimentNames: [],
+  };
+
+  async function openRemove(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    return within(await screen.findByRole("dialog", { name: "Remove Customer CDN?" }));
+  }
+
+  it("removes an unused destination after a confirmation", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await openRemove(user);
+    expect(await dialog.findByText("No linked distributions")).toBeInTheDocument();
     expect(mocks.remove).not.toHaveBeenCalled();
-    const dialog = within(await screen.findByRole("dialog", { name: "Delete this destination?" }));
-    await user.click(dialog.getByRole("button", { name: "Delete" }));
+    await user.click(dialog.getByRole("button", { name: "Remove" }));
     await waitFor(() =>
       expect(mocks.remove).toHaveBeenCalledWith("acme", cdnDestinationsFixture[0]!.id),
     );
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Destination removed."));
   });
 
-  it("shows why a destination in use was not deleted", async () => {
+  it("lets a destination go when only revoked distributions reference it", async () => {
+    mocks.usage.mockResolvedValue({
+      distributions: [revokedDistribution],
+      leftoverLocationCount: 1,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openRemove(user);
+    expect(await dialog.findByText("Revoked distributions")).toBeInTheDocument();
+    expect(dialog.queryByText("Active distributions")).not.toBeInTheDocument();
+    expect(dialog.getByText(/1 old copy of a distribution is still in this bucket/)).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Remove" })).toBeEnabled();
+  });
+
+  it("blocks removal while a distribution is active and links to it", async () => {
+    mocks.list.mockResolvedValue([
+      { ...cdnDestinationsFixture[0]!, activeDistributionCount: 1, revokedDistributionCount: 1 },
+    ]);
+    mocks.usage.mockResolvedValue({
+      distributions: [usedDistribution, revokedDistribution],
+      leftoverLocationCount: 0,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("Used by 1 distribution")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "View usage" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Remove Customer CDN?" }));
+    expect(await dialog.findByText("This destination is in use")).toBeInTheDocument();
+    expect(dialog.getByRole("link", { name: "Open Mobile JSON" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_1/releases?distribution=dist_1",
+    );
+    expect(dialog.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
+
+  it("shows a distribution that was linked while the dialog was open", async () => {
     mocks.remove.mockRejectedValue(
       new GoSvcClientError({
         code: "destination_in_use",
@@ -163,13 +225,52 @@ describe("CdnDestinationsPageContent", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Delete this destination?" }));
-    await user.click(dialog.getByRole("button", { name: "Delete" }));
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "Move or revoke distributions that use this destination first.",
-      ),
+    const dialog = await openRemove(user);
+    await dialog.findByText("No linked distributions");
+    mocks.usage.mockResolvedValue({ distributions: [usedDistribution], leftoverLocationCount: 0 });
+    await user.click(dialog.getByRole("button", { name: "Remove" }));
+    expect(
+      await dialog.findByText("Move or revoke distributions that use this destination first."),
+    ).toBeInTheDocument();
+    expect(await dialog.findByRole("link", { name: "Open Mobile JSON" })).toBeInTheDocument();
+  });
+
+  it("previews the URLs an edit changes and saves only the changed field", async () => {
+    mocks.usage.mockResolvedValue({
+      distributions: [usedDistribution],
+      leftoverLocationCount: 0,
+    });
+    mocks.update.mockRejectedValueOnce(
+      new GoSvcClientError({
+        code: "public_url_unverified",
+        message: "The new public URL does not serve every live release yet.",
+        details: { distributions: ["Mobile JSON"] },
+      }),
     );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit S3 destination" }));
+    expect(await dialog.findByText("Changes apply to 1 distribution")).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Verify and save" })).toBeDisabled();
+    const url = dialog.getByLabelText("Public base URL");
+    await user.clear(url);
+    await user.type(url, "https://new.example.com");
+    expect(
+      dialog.getByText(`https://cdn.example.com/${"a".repeat(32)}/manifest.json`),
+    ).toBeInTheDocument();
+    expect(
+      dialog.getByText(`https://new.example.com/${"a".repeat(32)}/manifest.json`),
+    ).toBeInTheDocument();
+    expect(dialog.getByText("Experiments: Checkout copy")).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Verify and save" }));
+    expect(await dialog.findByText("Affected distributions: Mobile JSON")).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Verify and save" }));
+    await waitFor(() =>
+      expect(mocks.update).toHaveBeenLastCalledWith("acme", cdnDestinationsFixture[0]!.id, {
+        publicBaseUrl: "https://new.example.com",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

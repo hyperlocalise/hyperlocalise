@@ -38,7 +38,7 @@ export function HyperlabRolloutControl({
   const percent = rolloutToPercent(value);
   return (
     <Field>
-      <FieldLabel htmlFor={id}>
+      <FieldLabel id={`${id}-label`} htmlFor={id}>
         {label ?? <FormattedMessage {...messages.rolloutLabel} />}
       </FieldLabel>
       <Row spacing="1.5u" alignY="center">
@@ -63,9 +63,11 @@ export function HyperlabRolloutControl({
           onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
           className="w-20"
           inputMode="decimal"
-          aria-label={id}
+          aria-labelledby={`${id}-label ${id}-unit`}
         />
-        <span className="text-sm text-muted-foreground">%</span>
+        <span id={`${id}-unit`} className="text-sm text-muted-foreground">
+          %
+        </span>
       </Row>
     </Field>
   );

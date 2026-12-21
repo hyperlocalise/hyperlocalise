@@ -122,17 +122,35 @@ type NativeProjectRow = {
   targetLocales: string[];
 };
 
-function isUniqueViolation(error: unknown) {
+function hasPostgresCode(error: unknown, code: string) {
   if (!(error instanceof Error)) {
     return false;
   }
 
-  if ("code" in error && error.code === "23505") {
+  if ("code" in error && error.code === code) {
     return true;
   }
 
   const cause = "cause" in error ? error.cause : undefined;
-  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505";
+  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === code;
+}
+
+function isUniqueViolation(error: unknown) {
+  return hasPostgresCode(error, "23505");
+}
+
+/** The destination was removed between checking it and saving a reference to it. */
+function isRemovedDestination(error: unknown) {
+  if (!hasPostgresCode(error, "23503") || !(error instanceof Error)) {
+    return false;
+  }
+  const source = "constraint" in error ? error : error.cause;
+  return (
+    typeof source === "object" &&
+    source !== null &&
+    "constraint" in source &&
+    String(source.constraint).includes("destination_id")
+  );
 }
 
 function uniquePreservingOrder(values: readonly string[]): string[] {
@@ -381,6 +399,9 @@ async function insertDistributionWithUniqueHash(
 
       return ok(row);
     } catch (error) {
+      if (values.destinationId && isRemovedDestination(error)) {
+        return err({ code: "destination_not_found" });
+      }
       if (!isUniqueViolation(error) || attempt === OTA_PUBLIC_HASH_INSERT_ATTEMPTS - 1) {
         if (isUniqueViolation(error)) {
           return err({ code: "hash_collision" });
@@ -479,7 +500,14 @@ export async function createOtaDistribution(
 export async function updateOtaDistribution(
   input: UpdateOtaDistributionInput,
 ): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
-  return (input.db ?? db).transaction((tx) => updateOtaDistributionLocked(input, tx));
+  try {
+    return await (input.db ?? db).transaction((tx) => updateOtaDistributionLocked(input, tx));
+  } catch (error) {
+    if (input.destinationId && isRemovedDestination(error)) {
+      return err({ code: "destination_not_found" });
+    }
+    throw error;
+  }
 }
 
 async function updateOtaDistributionLocked(
@@ -805,20 +833,23 @@ export async function rotateOtaDistribution(
     const previousHash = distribution.publicHash;
     for (let attempt = 0; attempt < OTA_PUBLIC_HASH_INSERT_ATTEMPTS; attempt += 1) {
       try {
-        const [updated] = await tx
-          .update(schema.otaDistributions)
-          .set({
-            publicHash: generateOtaPublicHash(),
-            updatedByUserId: input.actorUserId,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(schema.otaDistributions.id, distribution.id),
-              isNull(schema.otaDistributions.revokedAt),
-            ),
-          )
-          .returning();
+        // A savepoint, because Postgres refuses every statement after one that failed.
+        const [updated] = await tx.transaction((attemptTx) =>
+          attemptTx
+            .update(schema.otaDistributions)
+            .set({
+              publicHash: generateOtaPublicHash(),
+              updatedByUserId: input.actorUserId,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(schema.otaDistributions.id, distribution.id),
+                isNull(schema.otaDistributions.revokedAt),
+              ),
+            )
+            .returning(),
+        );
 
         if (!updated) {
           return err({ code: "revoked" });

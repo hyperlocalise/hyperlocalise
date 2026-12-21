@@ -182,6 +182,63 @@ export function otaSnapshotContents(snapshot: OtaReleaseSnapshot): OtaReleaseCon
   return contents;
 }
 
+type FileResourceNameCollision = OtaSnapshotError["collisions"][number];
+
+function resourceNameCollisions(
+  files: readonly Pick<SnapshotFile, "id" | "sourcePath">[],
+  keys: readonly { repositorySourceFileId: string | null; key: string }[],
+): FileResourceNameCollision[] {
+  const keysByFile = new Map<string, string[]>();
+  for (const { repositorySourceFileId, key } of keys) {
+    if (!repositorySourceFileId) {
+      continue;
+    }
+    const fileKeys = keysByFile.get(repositorySourceFileId);
+    if (fileKeys) {
+      fileKeys.push(key);
+    } else {
+      keysByFile.set(repositorySourceFileId, [key]);
+    }
+  }
+  return files.flatMap((file) =>
+    findAndroidResourceNameCollisions(keysByFile.get(file.id) ?? []).map((collision) => ({
+      ...collision,
+      sourcePath: file.sourcePath,
+    })),
+  );
+}
+
+/** Keys an Android release of these files could not tell apart, before anything is created. */
+export async function findOtaResourceNameCollisions(input: {
+  organizationId: string;
+  projectId: string;
+  fileIds: readonly string[];
+  branchName: string;
+}): Promise<FileResourceNameCollision[]> {
+  const files = await loadSnapshotFiles(input.projectId, input.fileIds, input.branchName, db);
+  if (files.length === 0) {
+    return [];
+  }
+  const keys = await db
+    .select({
+      key: schema.projectTranslationKeys.key,
+      repositorySourceFileId: schema.projectTranslationKeys.repositorySourceFileId,
+    })
+    .from(schema.projectTranslationKeys)
+    .where(
+      and(
+        eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+        eq(schema.projectTranslationKeys.projectId, input.projectId),
+        inArray(
+          schema.projectTranslationKeys.repositorySourceFileId,
+          files.map((file) => file.id),
+        ),
+        eq(schema.projectTranslationKeys.isHidden, false),
+      ),
+    );
+  return resourceNameCollisions(files, keys);
+}
+
 export async function buildOtaReleaseSnapshot(input: {
   organizationId: string;
   projectId: string;
@@ -243,11 +300,7 @@ export async function buildOtaReleaseSnapshot(input: {
   const visibleKeys = keys.filter((key) => !key.isHidden);
 
   if (input.format === "android_xml") {
-    const collisions = files.flatMap((file) =>
-      findAndroidResourceNameCollisions(
-        visibleKeys.filter((key) => key.repositorySourceFileId === file.id).map((key) => key.key),
-      ).map((collision) => ({ ...collision, sourcePath: file.sourcePath })),
-    );
+    const collisions = resourceNameCollisions(files, visibleKeys);
     if (collisions.length > 0) {
       return err({ code: "android_resource_name_collision", collisions });
     }

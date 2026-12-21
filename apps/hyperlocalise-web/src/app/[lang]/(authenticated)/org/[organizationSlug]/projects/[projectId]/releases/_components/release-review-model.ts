@@ -48,6 +48,8 @@ export type ReleaseReview = {
     empty: boolean;
     emptied: boolean;
     removedFromRelease: boolean;
+    /** Keys left out of this locale, by why. */
+    excluded: Record<"untranslated" | "not_approved" | "source_outdated", number>;
   }>;
   changes: ReleaseReviewChange[];
   changesTruncated: boolean;

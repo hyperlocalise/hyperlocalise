@@ -18,6 +18,7 @@ import {
   hyperlabAssignmentsFixture,
   hyperlabAudiencesFixture,
   hyperlabCheckoutFlag,
+  hyperlabDistributionsFixture,
   hyperlabExperimentsFixture,
   hyperlabFlagsFixture,
   hyperlabJapanAudience,
@@ -33,7 +34,7 @@ import type {
   HyperlabAssignment,
   HyperlabAudience,
   HyperlabClientKey,
-  HyperlabExperiment,
+  HyperlabExperimentListItem,
   HyperlabFlag,
   HyperlabFlagConfig,
 } from "./hyperlab-api";
@@ -68,7 +69,7 @@ export function createHyperlabMswHandlers({
   wait,
   errorMessage,
 }: {
-  experiments?: HyperlabExperiment[];
+  experiments?: HyperlabExperimentListItem[];
   audiences?: HyperlabAudience[];
   flags?: HyperlabFlag[];
   assignments?: HyperlabAssignment[];
@@ -106,6 +107,15 @@ export function createHyperlabMswHandlers({
           return HttpResponse.json({ message: "experiment_not_found" }, { status: 404 });
         }
         return HttpResponse.json(detail);
+      },
+    ),
+    http.get(
+      "*/v1/orgs/:organizationSlug/hyperlab/experiments/:experimentId/readiness",
+      async () => {
+        await maybeWait();
+        return errorMessage
+          ? fail()
+          : HttpResponse.json({ readiness: { ready: true, issues: [] } });
       },
     ),
     http.get("*/v1/orgs/:organizationSlug/hyperlab/audiences", async () => {
@@ -163,7 +173,7 @@ export function createHyperlabMswHandlers({
       if (errorMessage) {
         return fail();
       }
-      return HttpResponse.json({ distributions: [] });
+      return HttpResponse.json({ distributions: hyperlabDistributionsFixture });
     }),
     http.post("*/v1/orgs/:organizationSlug/hyperlab/experiments", async ({ request }) => {
       const body = (await request.json()) as { name?: string; kind?: "toggle" | "ab" };

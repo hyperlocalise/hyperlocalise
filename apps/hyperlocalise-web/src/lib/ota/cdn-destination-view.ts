@@ -51,6 +51,7 @@ export type CdnDestinationErrorReply = {
   status: 400 | 404 | 409 | 500 | 503;
   code: CdnDestinationWriterError["code"];
   message?: string;
+  details?: { distributions: string[] };
 };
 
 /** The HTTP status and message for a destination writer error, which go-svc passes on. */
@@ -65,6 +66,28 @@ export function cdnDestinationErrorReply(
         status: 409,
         code: error.code,
         message: "A destination with this name already exists.",
+      };
+    case "destination_changed":
+      return {
+        status: 409,
+        code: error.code,
+        message: "Someone else just changed this destination. Reload and try again.",
+      };
+    case "destination_location_in_use":
+      return {
+        status: 409,
+        code: error.code,
+        message:
+          "Distributions still have files in this bucket. Add a new destination and move them to it, or delete their old files first.",
+        details: { distributions: error.distributions },
+      };
+    case "public_url_unverified":
+      return {
+        status: 409,
+        code: error.code,
+        message:
+          "The new public URL does not serve every live release yet. Point it at this bucket, then save again.",
+        details: { distributions: error.distributions },
       };
     case "invalid_name":
       return { status: 400, code: error.code, message: "Enter a destination name." };

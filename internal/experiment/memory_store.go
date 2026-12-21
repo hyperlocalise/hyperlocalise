@@ -2,6 +2,7 @@ package experiment
 
 import (
 	"context"
+	"slices"
 	"sync"
 )
 
@@ -91,11 +92,15 @@ func (s *MemoryStore) LoadEvalRows(_ context.Context, _ string, flagIDs []string
 	return out, nil
 }
 
-func (s *MemoryStore) LoadOtaBindings(context.Context, string) ([]OtaBinding, error) {
+func (s *MemoryStore) LoadOtaBindings(_ context.Context, _ string, variantIDs []string) ([]OtaBinding, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := make([]OtaBinding, len(s.otaBindings))
-	copy(out, s.otaBindings)
+	var out []OtaBinding
+	for _, binding := range s.otaBindings {
+		if slices.Contains(variantIDs, binding.VariantID) {
+			out = append(out, binding)
+		}
+	}
 	return out, nil
 }
 

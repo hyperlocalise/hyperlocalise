@@ -145,7 +145,7 @@ export function ReleasesOverviewPageContent({
                 canManage={access.canManageDistributions}
               />
             ) : item === "experiments" ? (
-              <ReleasesExperimentsTab {...workspaceProps} />
+              <ReleasesExperimentsTab {...workspaceProps} projectId={projectId} />
             ) : item === "audiences" ? (
               <ReleasesAudiencesTab {...workspaceProps} />
             ) : item === "flags" ? (

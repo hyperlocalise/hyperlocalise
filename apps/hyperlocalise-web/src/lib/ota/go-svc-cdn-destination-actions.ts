@@ -49,7 +49,7 @@ function fail(status: number, code: string, message?: string, details?: unknown)
 
 function writerFailure(error: CdnDestinationWriterError): ActionResult {
   const reply = cdnDestinationErrorReply(error);
-  return fail(reply.status, reply.code, reply.message);
+  return fail(reply.status, reply.code, reply.message, reply.details);
 }
 
 function asString(value: unknown): string {
