@@ -336,4 +336,186 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "enXo+u9Pag",
     description: "Toast when the release changed after the review loaded",
   },
+  publishing: {
+    defaultMessage: "Publishing…",
+    id: "tTLsonxECU",
+    description: "Release button label while the reviewed release is being published",
+  },
+  publishAgain: {
+    defaultMessage: "Try publishing again",
+    id: "x5l1ZHcSEz",
+    description: "Button that publishes the reviewed release again after a failed publish",
+  },
+  checkStatus: {
+    defaultMessage: "Check status",
+    id: "xJx6AUwEun",
+    description:
+      "Button that checks whether a release went live after the publish request got no answer",
+  },
+  done: {
+    defaultMessage: "Done",
+    id: "tfoEZMLIZA",
+    description: "Button that closes the release dialog after a successful publish",
+  },
+  publishingStatus: {
+    defaultMessage: "Uploading files to {destination}. Keep this window open.",
+    id: "Uuh3RXUtJa",
+    description: "Status while a release is being published, naming where its files go",
+  },
+  checkingStatus: {
+    defaultMessage: "The publish is taking longer than expected. Checking whether it went live…",
+    id: "ykSlpMPWPZ",
+    description: "Status while the dialog checks whether a release went live after a timeout",
+  },
+  unconfirmedTitle: {
+    defaultMessage: "Couldn't confirm the release",
+    id: "cIJ/PyJGxV",
+    description:
+      "Title of the alert when the dialog could not tell whether a timed-out release went live",
+  },
+  unconfirmedDescription: {
+    defaultMessage:
+      "The release may still be live. Check its status before you publish again, so apps don't get it twice.",
+    id: "/kWASk9ClY",
+    description:
+      "Explains why publishing again waits until the dialog knows whether the release went live",
+  },
+  staleTitle: {
+    defaultMessage: "The release changed since you reviewed it",
+    id: "YSYm2QxJ9n",
+    description: "Title of the alert when the content changed on the server before publishing",
+  },
+  staleDescription: {
+    defaultMessage:
+      "Nothing was published. This is the updated comparison: review it, then publish again.",
+    id: "vVkdmRsINi",
+    description: "Explains that the comparison was reloaded after the content changed",
+  },
+  failedTitle: {
+    defaultMessage: "Nothing was published",
+    id: "O85aJvUP2x",
+    description: "Title of the alert when publishing a release failed",
+  },
+  notLive: {
+    defaultMessage: "The release didn't reach the CDN.",
+    id: "sId1WKxHS3",
+    description:
+      "Shown when a timed-out publish turned out not to have gone live, so it is safe to retry",
+  },
+  stillLive: {
+    defaultMessage: "Apps still get release #{sequence}, published {releasedAt}.",
+    id: "DqCMRRGCpk",
+    description: "After a failed publish, names the release that stays live",
+  },
+  stillUnpublished: {
+    defaultMessage: "This distribution is still unpublished, so apps get no strings from it yet.",
+    id: "PP9DEvQ/Yl",
+    description: "After a failed first publish, says that nothing is live",
+  },
+  publishedTitle: {
+    defaultMessage: "Release #{sequence} is live",
+    id: "74R7Sw9DOc",
+    description: "Title of the receipt after a release was published",
+  },
+  alreadyPublishedDescription: {
+    defaultMessage: "This review was already published, so nothing was uploaded again.",
+    id: "k7W8vKuIDH",
+    description:
+      "Receipt note when the reviewed release was already live, after a retry or a second click",
+  },
+  cachePurged: {
+    defaultMessage: "The CDN cache was cleared, so apps get the new files on their next check.",
+    id: "8eO1tT2pVp",
+    description: "Receipt note when the hosted CDN cache was refreshed",
+  },
+  cacheWarningTitle: {
+    defaultMessage: "Files uploaded, cache not cleared",
+    id: "59p9FMTLku",
+    description:
+      "Title of the receipt warning when the release uploaded but the CDN cache refresh failed",
+  },
+  cacheWarningDescription: {
+    defaultMessage:
+      "The release is live, but apps may get the previous files for up to an hour while the CDN cache expires. You don't need to publish again.",
+    id: "CI+n6CfJ+m",
+    description: "Explains a failed CDN cache refresh after a successful upload",
+  },
+  cacheCustomerCdn: {
+    defaultMessage:
+      "Your CDN may serve the previous files for up to an hour. Purge its cache to update apps sooner.",
+    id: "k4JQBXv1jI",
+    description:
+      "Receipt note for releases on a workspace's own CDN, which Hyperlocalise can't purge",
+  },
+  receiptLabel: {
+    defaultMessage: "Release details",
+    id: "8mYPkwpOH3",
+    description: "Accessible label of the list of details about the published release",
+  },
+  receiptPublishedAt: {
+    defaultMessage: "Published",
+    id: "Kb9Eqs8t3r",
+    description: "Receipt label for when the release was published",
+  },
+  receiptVersion: {
+    defaultMessage: "Version",
+    id: "2iA25CdPzi",
+    description: "Receipt label for the release number and manifest timestamp",
+  },
+  receiptVersionValue: {
+    defaultMessage: "Release #{sequence} · timestamp {timestamp}",
+    id: "B1S305wl7u",
+    description:
+      "Receipt value with the release number and the manifest timestamp apps compare to update",
+  },
+  receiptDestination: {
+    defaultMessage: "Destination",
+    id: "jpnDBmHngL",
+    description: "Receipt label for where the release files were uploaded",
+  },
+  hostedDestination: {
+    defaultMessage: "Hyperlocalise CDN",
+    id: "dhd5N0FXTK",
+    description: "Name of the CDN Hyperlocalise hosts, as a release destination",
+  },
+  customDestination: {
+    defaultMessage: "Your S3 destination",
+    id: "NjDVo3jv3R",
+    description: "Release destination when the workspace's own S3 destination has no name to show",
+  },
+  receiptHash: {
+    defaultMessage: "Hash",
+    id: "PKiZ8dqxGi",
+    description: "Receipt label for the distribution's public hash",
+  },
+  receiptManifest: {
+    defaultMessage: "Manifest URL",
+    id: "kalyT+Hq3p",
+    description: "Receipt label for the manifest URL apps read",
+  },
+  receiptExample: {
+    defaultMessage: "Example file",
+    id: "jfXhSe/Wfp",
+    description: "Receipt label for the URL of one file in the release, to open as a check",
+  },
+  copyValue: {
+    defaultMessage: "Copy {label}",
+    id: "Eur3oxGLSB",
+    description: "Accessible label of the button that copies a receipt value, naming the value",
+  },
+  openExample: {
+    defaultMessage: "Open example file",
+    id: "g8pM1eqmSg",
+    description: "Accessible label of the link that opens one released file in a new tab",
+  },
+  copied: {
+    defaultMessage: "Copied",
+    id: "RN5RkvtRZ0",
+    description: "Toast after copying a value from the release receipt",
+  },
+  copyFailed: {
+    defaultMessage: "Couldn't copy. Select the text and copy it yourself.",
+    id: "0is63ND3S8",
+    description: "Toast when copying a value from the release receipt fails",
+  },
 });

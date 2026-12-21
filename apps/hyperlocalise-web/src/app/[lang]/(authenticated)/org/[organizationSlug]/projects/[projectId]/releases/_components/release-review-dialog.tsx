@@ -12,11 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, FlaskIcon, WarningIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import {
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CopyIcon,
+  FlaskIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -40,19 +46,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
   ALL_REVIEW_LOCALES,
   EMPTY_REVIEW_FILTERS,
+  PUBLISH_TIMEOUT_MS,
+  STATUS_TIMEOUT_MS,
   REVIEW_CHANGE_FILTERS,
   emptiedLocales,
   groupReviewRows,
   isWhitespaceOnlyChange,
+  parseReleaseCachePurge,
+  publishFailureKind,
+  settlePublishFromLiveRelease,
+  type PublishPhase,
+  type ReleaseCachePurge,
+  type ReleaseReceipt,
   type ReleaseReview,
   type ReleaseReviewChange,
   type ReleaseReviewExclusion,
@@ -115,10 +131,11 @@ async function readErrorBody(response: Response) {
   } | null;
 }
 
-/** A failed publish the dialog can tell apart: stale content reloads the comparison. */
+/** A release request that got an answer the dialog can act on. */
 class ReleasePublishFailure extends Error {
   constructor(
     message: string,
+    readonly status: number,
     readonly code: string | null,
   ) {
     super(message);
@@ -130,6 +147,13 @@ export type ReleaseReviewDistribution = {
   id: string;
   name: string;
   branchName: string;
+  destinationName: string | null;
+};
+
+type ReleaseResponseBody = {
+  receipt: ReleaseReceipt;
+  cachePurge?: unknown;
+  alreadyPublished?: boolean;
 };
 
 export function ReleaseReviewDialog({
@@ -150,13 +174,16 @@ export function ReleaseReviewDialog({
   canPublish: boolean;
   onFiltersChange: (filters: ReviewFilters) => void;
   onClose: () => void;
-  /** Called with the release response after a successful publish. */
-  onPublished: (response: Response) => Promise<void>;
+  /** Called once a release is confirmed live, to refresh what the page shows. */
+  onPublished: () => Promise<void>;
   fallbackErrorMessage: string;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const [acknowledgedPreviewId, setAcknowledgedPreviewId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<PublishPhase>({ kind: "idle" });
+  // A ref, not state: a second click in the same frame must see the first one.
+  const inFlight = useRef(false);
   const param = { organizationSlug, projectId, distributionId: distribution.id };
   const queryKey = releaseReviewQueryKey(organizationSlug, projectId, distribution.id);
 
@@ -179,48 +206,129 @@ export function ReleaseReviewDialog({
   const emptied = review ? emptiedLocales(review) : [];
   const acknowledged = review !== undefined && acknowledgedPreviewId === review.previewId;
 
-  const publish = useMutation({
-    mutationFn: async (current: ReleaseReview) => {
-      const response = await distributionsApi()[":distributionId"].release.$post({
-        param,
-        json: {
-          previewId: current.previewId,
-          acknowledgeEmptiedLocales: emptiedLocales(current).length > 0 ? acknowledged : undefined,
-        },
-      });
-      if (!response.ok) {
-        const body = await readErrorBody(response);
-        throw new ReleasePublishFailure(body?.message ?? fallbackErrorMessage, body?.error ?? null);
-      }
-      return response;
-    },
-    onSuccess: async (response) => {
-      await onPublished(response);
+  /** What apps get now; throws when it can't be read. */
+  async function loadLiveRelease(): Promise<ReleaseReceipt | null> {
+    const response = await distributionsApi()[":distributionId"]["live-release"].$get(
+      { param },
+      // The dialog stays locked while it waits: give up so the reviewer can close or check again.
+      { init: { signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) } },
+    );
+    if (!response.ok) {
+      throw new Error(fallbackErrorMessage);
+    }
+    const body = (await response.json()) as { liveRelease: ReleaseReceipt | null };
+    return body.liveRelease;
+  }
+
+  async function settle(next: PublishPhase) {
+    setPhase(next);
+    if (next.kind === "published") {
+      await onPublished();
       await queryClient.invalidateQueries({ queryKey });
-    },
-    onError: async (error) => {
-      if (error instanceof ReleasePublishFailure && error.code === "preview_stale") {
-        toast.warning(intl.formatMessage(messages.staleToast));
-        await reviewQuery.refetch();
+    }
+  }
+
+  /** After an answer that never came back: is the reviewed release live? */
+  async function checkStatus(previewId: string) {
+    setPhase({ kind: "checking", previewId });
+    try {
+      const live = await loadLiveRelease();
+      await settle(
+        settlePublishFromLiveRelease(previewId, live, intl.formatMessage(messages.notLive)),
+      );
+    } catch {
+      setPhase({ kind: "unconfirmed", previewId });
+    }
+  }
+
+  async function publish(current: ReleaseReview) {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
+    const previewId = current.previewId;
+    setPhase({ kind: "publishing", previewId });
+    try {
+      let response: Response;
+      try {
+        response = await distributionsApi()[":distributionId"].release.$post(
+          {
+            param,
+            json: {
+              previewId,
+              acknowledgeEmptiedLocales:
+                emptiedLocales(current).length > 0 ? acknowledged : undefined,
+            },
+          },
+          { init: { signal: AbortSignal.timeout(PUBLISH_TIMEOUT_MS) } },
+        );
+      } catch {
+        // Timed out or the connection dropped: the release may have landed.
+        await checkStatus(previewId);
         return;
       }
-      toast.error(error.message);
-    },
-  });
+      if (response.ok) {
+        let body: ReleaseResponseBody;
+        try {
+          body = (await response.json()) as ReleaseResponseBody;
+        } catch {
+          // The release answered but the body was cut off: it most likely landed, so check.
+          await checkStatus(previewId);
+          return;
+        }
+        await settle({
+          kind: "published",
+          receipt: body.receipt,
+          cachePurge: parseReleaseCachePurge(body.cachePurge),
+          alreadyPublished: body.alreadyPublished === true,
+        });
+        return;
+      }
+      const body = await readErrorBody(response);
+      const failure = new ReleasePublishFailure(
+        body?.message ?? fallbackErrorMessage,
+        response.status,
+        body?.error ?? null,
+      );
+      switch (publishFailureKind(failure.status, failure.code)) {
+        case "stale":
+          toast.warning(intl.formatMessage(messages.staleToast));
+          setAcknowledgedPreviewId(null);
+          setPhase({ kind: "stale" });
+          await reviewQuery.refetch();
+          return;
+        case "unknown":
+          await checkStatus(previewId);
+          return;
+        case "failed": {
+          const liveRelease = await loadLiveRelease().catch(() => undefined);
+          setPhase({ kind: "failed", message: failure.message, liveRelease });
+          return;
+        }
+      }
+    } finally {
+      inFlight.current = false;
+    }
+  }
 
+  const busy = phase.kind === "publishing" || phase.kind === "checking";
   const canSubmit =
     canPublish &&
     review !== undefined &&
     review.blockers.length === 0 &&
     (emptied.length === 0 || acknowledged) &&
-    !publish.isPending &&
+    !busy &&
+    phase.kind !== "unconfirmed" &&
     !reviewQuery.isFetching;
+  const destinationLabel =
+    distribution.destinationName ?? intl.formatMessage(messages.customDestination);
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) {
+        // Keep the dialog while a publish is unsettled, so its outcome has somewhere to show.
+        if (!open && !busy) {
           onClose();
         }
       }}
@@ -254,68 +362,337 @@ export function ReleaseReviewDialog({
         </DialogHeader>
 
         <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6">
-          {reviewQuery.isPending ? (
-            <div className="grid gap-2" aria-busy="true">
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          ) : reviewQuery.isError ? (
-            <Alert announce="urgent" intent="destructive">
-              <AlertTitle>
-                <FormattedMessage {...messages.loadFailed} />
-              </AlertTitle>
-              <AlertDescription className="flex flex-col items-start gap-2">
-                {reviewQuery.error.message}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void reviewQuery.refetch()}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <ReviewBody
-              review={reviewQuery.data}
-              filters={filters}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              branchName={distribution.branchName}
-              acknowledged={acknowledged}
-              onAcknowledgedChange={(checked) =>
-                setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
-              }
-              onFiltersChange={onFiltersChange}
+          {phase.kind === "published" ? (
+            <ReleaseReceiptView
+              receipt={phase.receipt}
+              cachePurge={phase.cachePurge}
+              alreadyPublished={phase.alreadyPublished}
             />
+          ) : (
+            <>
+              <PublishStatus phase={phase} destination={destinationLabel} />
+              {reviewQuery.isPending ? (
+                <div className="grid gap-2" aria-busy="true">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              ) : reviewQuery.isError ? (
+                <Alert announce="urgent" intent="destructive">
+                  <AlertTitle>
+                    <FormattedMessage {...messages.loadFailed} />
+                  </AlertTitle>
+                  <AlertDescription className="flex flex-col items-start gap-2">
+                    {reviewQuery.error.message}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void reviewQuery.refetch()}
+                    >
+                      <FormattedMessage {...messages.retry} />
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <ReviewBody
+                  review={reviewQuery.data}
+                  filters={filters}
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  branchName={distribution.branchName}
+                  acknowledged={acknowledged}
+                  onAcknowledgedChange={(checked) =>
+                    setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
+                  }
+                  onFiltersChange={onFiltersChange}
+                />
+              )}
+            </>
           )}
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          {canPublish ? (
-            <Button
-              type="button"
-              disabled={!canSubmit}
-              onClick={() => {
-                if (review) {
-                  publish.mutate(review);
-                }
-              }}
-            >
-              <FormattedMessage
-                {...messages.publish}
-                values={{ count: review?.totals.publishedEntries ?? 0 }}
-              />
+          {phase.kind === "published" ? (
+            <Button type="button" onClick={onClose}>
+              <FormattedMessage {...messages.done} />
             </Button>
-          ) : null}
+          ) : (
+            <>
+              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+                <FormattedMessage {...messages.cancel} />
+              </Button>
+              {canPublish && phase.kind === "unconfirmed" ? (
+                <Button type="button" onClick={() => void checkStatus(phase.previewId)}>
+                  <FormattedMessage {...messages.checkStatus} />
+                </Button>
+              ) : canPublish ? (
+                <Button
+                  type="button"
+                  disabled={!canSubmit}
+                  aria-busy={busy}
+                  onClick={() => {
+                    if (review) {
+                      void publish(review);
+                    }
+                  }}
+                >
+                  {busy ? (
+                    <>
+                      <Spinner aria-hidden data-icon="inline-start" />
+                      <FormattedMessage {...messages.publishing} />
+                    </>
+                  ) : phase.kind === "failed" ? (
+                    <FormattedMessage {...messages.publishAgain} />
+                  ) : (
+                    <FormattedMessage
+                      {...messages.publish}
+                      values={{ count: review?.totals.publishedEntries ?? 0 }}
+                    />
+                  )}
+                </Button>
+              ) : null}
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Where an unfinished or failed publish stands, above the comparison. */
+function PublishStatus({ phase, destination }: { phase: PublishPhase; destination: string }) {
+  const intl = useIntl();
+  switch (phase.kind) {
+    case "idle":
+    case "published":
+      return null;
+    case "publishing":
+      return (
+        <Alert announce="polite" intent="info">
+          <Spinner aria-hidden />
+          <AlertDescription>
+            <FormattedMessage {...messages.publishingStatus} values={{ destination }} />
+          </AlertDescription>
+        </Alert>
+      );
+    case "checking":
+      return (
+        <Alert announce="polite" intent="info">
+          <Spinner aria-hidden />
+          <AlertDescription>
+            <FormattedMessage {...messages.checkingStatus} />
+          </AlertDescription>
+        </Alert>
+      );
+    case "unconfirmed":
+      return (
+        <Alert announce="urgent" intent="warning">
+          <WarningIcon />
+          <AlertTitle>
+            <FormattedMessage {...messages.unconfirmedTitle} />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage {...messages.unconfirmedDescription} />
+          </AlertDescription>
+        </Alert>
+      );
+    case "stale":
+      return (
+        <Alert announce="urgent" intent="warning">
+          <WarningIcon />
+          <AlertTitle>
+            <FormattedMessage {...messages.staleTitle} />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage {...messages.staleDescription} />
+          </AlertDescription>
+        </Alert>
+      );
+    case "failed":
+      return (
+        <Alert announce="urgent" intent="destructive">
+          <WarningIcon />
+          <AlertTitle>
+            <FormattedMessage {...messages.failedTitle} />
+          </AlertTitle>
+          <AlertDescription className="flex flex-col gap-1">
+            <p>{phase.message}</p>
+            {phase.liveRelease ? (
+              <p>
+                <FormattedMessage
+                  {...messages.stillLive}
+                  values={{
+                    sequence: phase.liveRelease.sequence,
+                    releasedAt: intl.formatDate(phase.liveRelease.releasedAt, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  }}
+                />
+              </p>
+            ) : phase.liveRelease === null ? (
+              <p>
+                <FormattedMessage {...messages.stillUnpublished} />
+              </p>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      );
+    default:
+      return assertNever(phase);
+  }
+}
+
+function CacheNote({ cachePurge }: { cachePurge: ReleaseCachePurge }) {
+  switch (cachePurge) {
+    case "failed":
+    case "not_configured":
+      return (
+        <Alert announce="polite" intent="warning">
+          <WarningIcon />
+          <AlertTitle>
+            <FormattedMessage {...messages.cacheWarningTitle} />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage {...messages.cacheWarningDescription} />
+          </AlertDescription>
+        </Alert>
+      );
+    case "customer_cdn":
+      return (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.cacheCustomerCdn} />
+        </TypographyP>
+      );
+    case "purged":
+      return (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.cachePurged} />
+        </TypographyP>
+      );
+    case null:
+      return null;
+    default:
+      return assertNever(cachePurge);
+  }
+}
+
+async function copyToClipboard(intl: IntlShape, value: string) {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast.success(intl.formatMessage(messages.copied));
+  } catch {
+    toast.error(intl.formatMessage(messages.copyFailed));
+  }
+}
+
+function ReceiptRow({
+  label,
+  value,
+  copyable,
+  href,
+}: {
+  label: MessageDescriptor;
+  value: string;
+  copyable?: boolean;
+  href?: string;
+}) {
+  const intl = useIntl();
+  const labelText = intl.formatMessage(label);
+  return (
+    <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
+      <dt className="text-xs text-muted-foreground">{labelText}</dt>
+      <dd className="flex min-w-0 items-center gap-1">
+        <span className={copyable ? "min-w-0 font-mono text-xs break-all" : "text-sm"}>
+          {value}
+        </span>
+        {copyable ? (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            className="ms-auto shrink-0"
+            aria-label={intl.formatMessage(messages.copyValue, { label: labelText })}
+            onClick={() => void copyToClipboard(intl, value)}
+          >
+            <CopyIcon />
+          </Button>
+        ) : null}
+        {href ? (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="shrink-0"
+            nativeButton={false}
+            aria-label={intl.formatMessage(messages.openExample)}
+            render={<a href={href} target="_blank" rel="noreferrer" />}
+          >
+            <ArrowSquareOutIcon />
+          </Button>
+        ) : null}
+      </dd>
+    </div>
+  );
+}
+
+/** What the reviewer needs to confirm the release and hand it to the app team. */
+function ReleaseReceiptView({
+  receipt,
+  cachePurge,
+  alreadyPublished,
+}: {
+  receipt: ReleaseReceipt;
+  cachePurge: ReleaseCachePurge;
+  alreadyPublished: boolean;
+}) {
+  const intl = useIntl();
+  const destination =
+    receipt.destination.kind === "hosted"
+      ? intl.formatMessage(messages.hostedDestination)
+      : (receipt.destination.name ?? intl.formatMessage(messages.customDestination));
+  return (
+    <div className="flex flex-col gap-4" data-testid="release-receipt">
+      <Alert announce="polite" intent="success">
+        <CheckCircleIcon />
+        <AlertTitle>
+          <FormattedMessage {...messages.publishedTitle} values={{ sequence: receipt.sequence }} />
+        </AlertTitle>
+        {alreadyPublished ? (
+          <AlertDescription>
+            <FormattedMessage {...messages.alreadyPublishedDescription} />
+          </AlertDescription>
+        ) : null}
+      </Alert>
+      <CacheNote cachePurge={cachePurge} />
+      <dl
+        aria-label={intl.formatMessage(messages.receiptLabel)}
+        className="flex flex-col divide-y rounded-lg border px-3"
+      >
+        <ReceiptRow
+          label={messages.receiptPublishedAt}
+          value={intl.formatDate(receipt.releasedAt, { dateStyle: "medium", timeStyle: "long" })}
+        />
+        <ReceiptRow
+          label={messages.receiptVersion}
+          value={intl.formatMessage(messages.receiptVersionValue, {
+            sequence: receipt.sequence,
+            timestamp: String(receipt.timestamp),
+          })}
+        />
+        <ReceiptRow label={messages.receiptDestination} value={destination} />
+        <ReceiptRow label={messages.receiptHash} value={receipt.publicHash} copyable />
+        <ReceiptRow label={messages.receiptManifest} value={receipt.manifestUrl} copyable />
+        {receipt.exampleContentUrl ? (
+          <ReceiptRow
+            label={messages.receiptExample}
+            value={receipt.exampleContentUrl}
+            copyable
+            href={receipt.exampleContentUrl}
+          />
+        ) : null}
+      </dl>
+    </div>
   );
 }
 

@@ -10,9 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -25,8 +25,11 @@ import {
 import {
   copyOtaPrefix,
   deleteOtaPrefix,
+  deleteOtaStaging,
   manifestArtifactPointer,
   publishOtaSnapshot,
+  restoreOtaRelease,
+  stageOtaSnapshot,
 } from "./publisher";
 import {
   createS3OtaObjectStore,
@@ -35,10 +38,17 @@ import {
   type OtaCachePurgeStatus,
   type OtaS3Location,
 } from "./s3-store";
-import { prepareOtaRelease, type OtaReviewBlocker } from "./release-review";
+import {
+  otaContentIdentity,
+  otaDestinationFingerprint,
+  otaReleasePreviewId,
+  prepareOtaRelease,
+  type OtaDestinationSettings,
+  type OtaReviewBlocker,
+} from "./release-review";
 import { otaSnapshotContents, type OtaSnapshotError } from "./snapshot";
 import type { OtaObjectStore } from "./store";
-import { hostedOtaPublicBaseUrl, otaManifestUrl } from "./urls";
+import { hostedOtaPublicBaseUrl, otaContentUrl, otaManifestUrl } from "./urls";
 import { otaDistributionWriter, type OtaDistributionWriterError } from "./writer";
 
 const logger = createLogger("ota-release");
@@ -55,9 +65,33 @@ export type OtaPublishError =
   /** Locales that have strings live and would ship empty files, unacknowledged. */
   | { code: "emptied_locales"; locales: string[] };
 
+/** Where a release goes: Hyperlocalise's CDN, or a workspace's own bucket. */
+export type OtaReleaseDestination = { kind: "hosted" } | { kind: "custom"; name: string | null };
+
 export type OtaResolvedTarget = {
   store: OtaObjectStore | null;
   publicBaseUrl: string;
+  destination: OtaReleaseDestination;
+  /** The workspace destination row; absent for the hosted CDN. */
+  destinationSettings?: OtaDestinationSettings;
+  /** See `otaDestinationFingerprint`. */
+  fingerprint: string;
+};
+
+/** What a reviewer needs to confirm a release is live, and to hand it to the app team. */
+export type OtaReleaseReceipt = {
+  releaseId: string;
+  sequence: number;
+  releasedAt: string;
+  /** The manifest's `timestamp`; apps compare it to pick up a new release. */
+  timestamp: number;
+  /** The review id this release delivers; see `otaReleasePreviewId`. */
+  previewId: string;
+  destination: OtaReleaseDestination;
+  publicHash: string;
+  manifestUrl: string;
+  /** One file apps download, to open as a check. Null when the release ships no files. */
+  exampleContentUrl: string | null;
 };
 
 let hostedStoreOverride: OtaObjectStore | null = null;
@@ -105,6 +139,8 @@ export async function resolveOtaPublishTarget(
     return ok({
       store: hostedOtaObjectStore(),
       publicBaseUrl: hostedOtaPublicBaseUrl(),
+      destination: { kind: "hosted" },
+      fingerprint: otaDestinationFingerprint(null, null),
     });
   }
 
@@ -122,6 +158,9 @@ export async function resolveOtaPublishTarget(
   return ok({
     store: objectStoreFor(cdnDestinationToS3Location(destination, secret.value)),
     publicBaseUrl: destination.publicBaseUrl,
+    destination: { kind: "custom", name: destination.name },
+    destinationSettings: destination,
+    fingerprint: otaDestinationFingerprint(distribution.destinationId, destination),
   });
 }
 
@@ -144,19 +183,154 @@ async function loadLatestRelease(distributionId: string): Promise<OtaRelease | n
   return row ?? null;
 }
 
+/** The release apps get now: the latest successful one. */
+async function loadLiveRelease(
+  distributionId: string,
+  client: DatabaseClient = db,
+): Promise<OtaRelease | null> {
+  const [row] = await client
+    .select()
+    .from(schema.otaReleases)
+    .where(
+      and(
+        eq(schema.otaReleases.distributionId, distributionId),
+        eq(schema.otaReleases.status, "success"),
+      ),
+    )
+    .orderBy(desc(schema.otaReleases.sequence))
+    .limit(1);
+  return row ?? null;
+}
+
+function firstContentPath(manifest: OtaRelease["manifest"]): string | null {
+  for (const locale of manifest.languages) {
+    const [path] = manifest.content[locale] ?? [];
+    if (path) {
+      return path;
+    }
+  }
+  return null;
+}
+
+/** The review id a release delivers at the destination as it is set up now. */
+function releasePreviewId(release: OtaRelease, destinationFingerprint: string): string {
+  return otaReleasePreviewId(
+    otaContentIdentity(release.manifest, release.contents),
+    destinationFingerprint,
+  );
+}
+
+export function otaReleaseReceipt(input: {
+  distribution: Pick<OtaDistribution, "publicHash">;
+  release: OtaRelease;
+  publicBaseUrl: string;
+  destination: OtaReleaseDestination;
+  /** See `otaDestinationFingerprint`. */
+  destinationFingerprint: string;
+}): OtaReleaseReceipt {
+  const { distribution, release, publicBaseUrl } = input;
+  const contentPath = firstContentPath(release.manifest);
+  return {
+    releaseId: release.id,
+    sequence: release.sequence,
+    releasedAt: release.releasedAt.toISOString(),
+    timestamp: release.manifest.timestamp,
+    previewId: releasePreviewId(release, input.destinationFingerprint),
+    destination: input.destination,
+    publicHash: distribution.publicHash,
+    manifestUrl: otaManifestUrl(publicBaseUrl, distribution.publicHash),
+    exampleContentUrl: contentPath
+      ? otaContentUrl(publicBaseUrl, distribution.publicHash, contentPath)
+      : null,
+  };
+}
+
+/**
+ * The receipt of the release apps get now, or null while the distribution is unpublished. The
+ * release dialog reads it to settle a publish whose answer never came back.
+ */
+export async function loadOtaLiveReleaseReceipt(
+  distribution: OtaDistribution,
+): Promise<OtaReleaseReceipt | null> {
+  const release = await loadLiveRelease(distribution.id);
+  if (!release) {
+    return null;
+  }
+  if (!distribution.destinationId) {
+    return otaReleaseReceipt({
+      distribution,
+      release,
+      publicBaseUrl: hostedOtaPublicBaseUrl(),
+      destination: { kind: "hosted" },
+      destinationFingerprint: otaDestinationFingerprint(null, null),
+    });
+  }
+  const destination = await getCdnDestination({
+    organizationId: distribution.organizationId,
+    destinationId: distribution.destinationId,
+  });
+  return otaReleaseReceipt({
+    distribution,
+    release,
+    publicBaseUrl: destination?.publicBaseUrl ?? hostedOtaPublicBaseUrl(),
+    destination: { kind: "custom", name: destination?.name ?? null },
+    destinationFingerprint: otaDestinationFingerprint(distribution.destinationId, destination),
+  });
+}
+
+export type OtaPublishedRelease = {
+  release: OtaRelease;
+  manifestUrl: string;
+  /** Null when nothing was written this time: the reviewed content was already live. */
+  cachePurge: OtaCachePurgeStatus | null;
+  receipt: OtaReleaseReceipt;
+  /**
+   * The reviewed content was live before this request wrote anything: a second click, a retry
+   * after a lost answer, or another member publishing the same review.
+   */
+  alreadyPublished: boolean;
+};
+
+/**
+ * Puts the files apps had back after writing a new release stopped part way: the previous live
+ * release's files, or nothing at all for a first release. Best effort; the original failure is
+ * what the caller reports.
+ */
+async function rollBackLiveFiles(
+  store: OtaObjectStore,
+  hash: string,
+  previous: OtaRelease | null,
+): Promise<void> {
+  try {
+    if (previous) {
+      await restoreOtaRelease({
+        store,
+        hash,
+        manifest: previous.manifest,
+        contents: previous.contents,
+      });
+    } else {
+      await deleteOtaPrefix(store, hash);
+    }
+  } catch (error) {
+    logger.error("ota_publish_rollback_failed", {
+      previousReleaseId: previous?.id ?? null,
+      error: serializeErrorForLog(error),
+    });
+  }
+}
+
 export async function publishOtaDistributionRelease(input: {
   distributionId: string;
   actorUserId: string;
-  /** The review's `previewId`. When set, publishing fails if the content has changed since. */
+  /**
+   * The review's `previewId`. When set, publishing a review that is already live returns that
+   * release, and publishing fails if the content, settings or destination changed since.
+   */
   expectedPreviewId?: string;
   /** Publish even though some locales that have strings live would ship empty files. */
   acknowledgeEmptiedLocales?: boolean;
-}): Promise<
-  Result<
-    { release: OtaRelease; manifestUrl: string; cachePurge: OtaCachePurgeStatus },
-    OtaPublishError
-  >
-> {
+}): Promise<Result<OtaPublishedRelease, OtaPublishError>> {
   const distribution = await loadDistribution(input.distributionId);
   if (!distribution) {
     return err({ code: "distribution_not_found" });
@@ -165,20 +339,42 @@ export async function publishOtaDistributionRelease(input: {
     return err({ code: "revoked" });
   }
 
-  let publicBaseUrl = hostedOtaPublicBaseUrl();
-  let store: OtaObjectStore | null = null;
-  if (distribution.destinationId) {
-    const target = await resolveOtaPublishTarget(distribution);
-    if (!target.ok) {
-      return target;
+  const target = await resolveOtaPublishTarget(distribution);
+  if (!target.ok) {
+    return target;
+  }
+  const { store, publicBaseUrl, destination, fingerprint } = target.value;
+  const receiptFor = (release: OtaRelease) =>
+    otaReleaseReceipt({
+      distribution,
+      release,
+      publicBaseUrl,
+      destination,
+      destinationFingerprint: fingerprint,
+    });
+  const alreadyLive = (release: OtaRelease): OtaPublishedRelease => {
+    const receipt = receiptFor(release);
+    return {
+      release,
+      manifestUrl: receipt.manifestUrl,
+      cachePurge: null,
+      receipt,
+      alreadyPublished: true,
+    };
+  };
+
+  // A repeat of a publish that landed (a second click, a retry after a lost answer) gets that
+  // release, even if the draft has moved on since: the reviewed release is what apps have.
+  if (input.expectedPreviewId !== undefined) {
+    const live = await loadLiveRelease(distribution.id);
+    if (live && releasePreviewId(live, fingerprint) === input.expectedPreviewId) {
+      return ok(alreadyLive(live));
     }
-    publicBaseUrl = target.value.publicBaseUrl;
-    store = target.value.store;
-  } else {
-    store = hostedOtaObjectStore();
   }
 
-  const prepared = await prepareOtaRelease(distribution);
+  const prepared = await prepareOtaRelease(distribution, db, {
+    destination: target.value.destinationSettings ?? null,
+  });
   if (!prepared.ok) {
     return prepared;
   }
@@ -198,42 +394,133 @@ export async function publishOtaDistributionRelease(input: {
     return err({ code: "emptied_locales", locales: emptied });
   }
 
+  // Upload to a throwaway prefix first: a destination that refuses writes fails here, before any
+  // file apps read has changed.
+  let stagingPrefix: string | null = null;
   if (store) {
     try {
-      await publishOtaSnapshot({
-        store,
-        hash: distribution.publicHash,
-        format: distribution.format,
-        snapshot,
-      });
+      stagingPrefix = await stageOtaSnapshot({ store, format: distribution.format, snapshot });
     } catch (error) {
-      logger.error("ota_publish_failed", { error: serializeErrorForLog(error) });
+      logger.error("ota_publish_stage_failed", {
+        distributionId: distribution.id,
+        error: serializeErrorForLog(error),
+      });
       return err({ code: "publish_failed", message: "Could not write the CDN snapshot." });
     }
   }
 
-  const released = await otaDistributionWriter.release({
-    distributionId: distribution.id,
-    actorUserId: input.actorUserId,
-    artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
-    manifest: snapshot.manifest,
-    contents: otaSnapshotContents(snapshot),
-    expectedDestinationId: distribution.destinationId,
-  });
+  let released: Result<OtaRelease, OtaPublishError>;
+  try {
+    // The switch to the live files runs under a lock on the distribution, so two publishes cannot
+    // interleave their writes, and only after checking that the release the review was compared
+    // with is still the live one. A publish that lost the race writes nothing.
+    released = await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(schema.otaDistributions)
+        .where(eq(schema.otaDistributions.id, distribution.id))
+        .for("update")
+        .limit(1);
+      if (!locked) {
+        return err({ code: "distribution_not_found" });
+      }
+      if (locked.revokedAt) {
+        return err({ code: "revoked" });
+      }
+      if (locked.destinationId !== distribution.destinationId) {
+        return err({ code: "destination_changed" });
+      }
+      if (locked.publicHash !== distribution.publicHash) {
+        return err({ code: "live_release_changed" });
+      }
+      if (distribution.destinationId) {
+        // Through `tx`: this transaction already holds a connection, and waiting on the pool for
+        // a second one while holding the distribution lock can starve every publish.
+        const current = await getCdnDestination(
+          {
+            organizationId: distribution.organizationId,
+            destinationId: distribution.destinationId,
+          },
+          tx,
+        );
+        if (otaDestinationFingerprint(distribution.destinationId, current) !== fingerprint) {
+          return err({ code: "live_release_changed" });
+        }
+      }
+      const previous = await loadLiveRelease(distribution.id, tx);
+      if ((previous?.id ?? null) !== (review.baseline?.releaseId ?? null)) {
+        return err({ code: "live_release_changed" });
+      }
+
+      if (store) {
+        try {
+          await publishOtaSnapshot({
+            store,
+            hash: distribution.publicHash,
+            format: distribution.format,
+            snapshot,
+          });
+        } catch (error) {
+          logger.error("ota_publish_failed", {
+            distributionId: distribution.id,
+            error: serializeErrorForLog(error),
+          });
+          await rollBackLiveFiles(store, distribution.publicHash, previous);
+          return err({ code: "publish_failed", message: "Could not write the CDN snapshot." });
+        }
+      }
+
+      const written = await otaDistributionWriter.release({
+        distributionId: distribution.id,
+        actorUserId: input.actorUserId,
+        artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
+        manifest: snapshot.manifest,
+        contents: otaSnapshotContents(snapshot),
+        expectedDestinationId: distribution.destinationId,
+        expectedLiveReleaseId: previous?.id ?? null,
+        db: tx,
+      });
+      if (!written.ok && store) {
+        await rollBackLiveFiles(store, distribution.publicHash, previous);
+      }
+      return written;
+    });
+  } finally {
+    if (store && stagingPrefix) {
+      await deleteOtaStaging(store, stagingPrefix).catch((error: unknown) => {
+        logger.warn("ota_publish_staging_cleanup_failed", {
+          distributionId: distribution.id,
+          error: serializeErrorForLog(error),
+        });
+      });
+    }
+  }
+
   if (!released.ok) {
-    // On `destination_changed`, settings moved this draft while its files were being written.
-    // The files stay where they were: object keys are only `{hash}/...`, so another destination
-    // on the same bucket may already hold a newer successful release at this prefix, and deleting
-    // it here would take that release's files away. Nothing references the leftovers: the draft
-    // was never released at the old destination, so no release row or manifest URL points there.
+    if (released.error.code === "live_release_changed") {
+      // Another publish went live, or the hash or destination changed, between the review and
+      // the switch. When the live release is this review, report it; otherwise review again.
+      const live = await loadLiveRelease(distribution.id);
+      if (live && releasePreviewId(live, fingerprint) === review.previewId) {
+        return ok(alreadyLive(live));
+      }
+      const fresh = await prepareOtaRelease(distribution);
+      return err({
+        code: "preview_stale",
+        previewId: fresh.ok ? fresh.value.review.previewId : review.previewId,
+      });
+    }
     return released;
   }
 
   const cachePurge = await invalidateHostedPrefix(distribution, [distribution.publicHash]);
+  const receipt = receiptFor(released.value);
   return ok({
     release: released.value,
-    manifestUrl: otaManifestUrl(publicBaseUrl, distribution.publicHash),
+    manifestUrl: receipt.manifestUrl,
     cachePurge,
+    receipt,
+    alreadyPublished: false,
   });
 }
 

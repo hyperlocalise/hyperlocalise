@@ -232,3 +232,96 @@ export function isWhitespaceOnlyChange(change: ReleaseReviewChange) {
 export function emptiedLocales(review: ReleaseReview) {
   return review.locales.filter((locale) => locale.emptied).map((locale) => locale.locale);
 }
+
+/** A live release, as the release and live-release routes return it; see `OtaReleaseReceipt`. */
+export type ReleaseReceipt = {
+  releaseId: string;
+  sequence: number;
+  releasedAt: string;
+  timestamp: number;
+  previewId: string;
+  destination: { kind: "hosted" } | { kind: "custom"; name: string | null };
+  publicHash: string;
+  manifestUrl: string;
+  exampleContentUrl: string | null;
+};
+
+/** How the publish reached the CDN cache; see `OtaCachePurgeStatus`. Null when it is unknown. */
+export type ReleaseCachePurge = "purged" | "failed" | "not_configured" | "customer_cdn" | null;
+
+/** How long a publish may take before the dialog checks whether it went live. */
+export const PUBLISH_TIMEOUT_MS = 60_000;
+
+/** How long the dialog waits to learn which release is live before it gives up. */
+export const STATUS_TIMEOUT_MS = 15_000;
+
+/**
+ * Where a publish stands. `checking` and `unconfirmed` follow an answer that never came back
+ * (a timeout or a dropped connection): the release may or may not be live, so publishing again
+ * waits until the live release is known.
+ */
+export type PublishPhase =
+  | { kind: "idle" }
+  | { kind: "publishing"; previewId: string }
+  | { kind: "checking"; previewId: string }
+  | { kind: "unconfirmed"; previewId: string }
+  /** The reviewed content changed on the server; the comparison was reloaded. */
+  | { kind: "stale" }
+  /**
+   * Nothing from this publish went live. `liveRelease` is what apps still get: null while the
+   * distribution is unpublished, undefined when that could not be read.
+   */
+  | { kind: "failed"; message: string; liveRelease: ReleaseReceipt | null | undefined }
+  | {
+      kind: "published";
+      receipt: ReleaseReceipt;
+      cachePurge: ReleaseCachePurge;
+      alreadyPublished: boolean;
+    };
+
+/** Error codes that mean the reviewed content moved on: show the reloaded comparison. */
+const STALE_PUBLISH_CODES = new Set(["preview_stale", "live_release_changed"]);
+
+/**
+ * What a failed release response means. A 5xx with no error code came from something between
+ * the browser and the app (a gateway timeout, say), so the release may have landed: check first.
+ */
+export function publishFailureKind(
+  status: number,
+  code: string | null,
+): "stale" | "failed" | "unknown" {
+  if (code !== null && STALE_PUBLISH_CODES.has(code)) {
+    return "stale";
+  }
+  if (status >= 500 && code === null) {
+    return "unknown";
+  }
+  return "failed";
+}
+
+/**
+ * Settles a publish whose answer never came back from the live release: when it delivers the
+ * reviewed content the publish landed; otherwise nothing went live and publishing is safe again.
+ */
+export function settlePublishFromLiveRelease(
+  previewId: string,
+  liveRelease: ReleaseReceipt | null,
+  notLiveMessage: string,
+): PublishPhase {
+  if (liveRelease && liveRelease.previewId === previewId) {
+    return { kind: "published", receipt: liveRelease, cachePurge: null, alreadyPublished: true };
+  }
+  return { kind: "failed", message: notLiveMessage, liveRelease };
+}
+
+export function parseReleaseCachePurge(value: unknown): ReleaseCachePurge {
+  switch (value) {
+    case "purged":
+    case "failed":
+    case "not_configured":
+    case "customer_cdn":
+      return value;
+    default:
+      return null;
+  }
+}

@@ -52,6 +52,12 @@ const fixture = createProjectTestFixture();
 const distributionsApi =
   client.api.orgs[":organizationSlug"].projects[":projectId"]["ota-distributions"];
 
+function releasedEvents() {
+  return enqueueConfigurationActivityMock.mock.calls.filter(
+    ([event]) => event.eventType === "ota_distribution_released",
+  ).length;
+}
+
 function param(identity: WorkosAuthIdentity, projectId: string) {
   return {
     organizationSlug: identity.organization.slug ?? "missing-slug",
@@ -633,11 +639,47 @@ describe("otaDistributionRoutes", () => {
     ]);
     expect(await review(distribution.id)).toMatchObject({ previewId: first.previewId });
 
+    const liveBefore = await distributionsApi[":distributionId"]["live-release"].$get(
+      { param: distributionParam },
+      auth,
+    );
+    expect(await liveBefore.json()).toEqual({ liveRelease: null });
+
     const released = await distributionsApi[":distributionId"].release.$post(
       { param: distributionParam, json: { previewId: first.previewId } },
       auth,
     );
     expect(released.status).toBe(201);
+    const releasedBody = (await released.json()) as {
+      alreadyPublished: boolean;
+      receipt: { sequence: number; previewId: string; destination: unknown };
+    };
+    expect(releasedBody).toMatchObject({
+      alreadyPublished: false,
+      receipt: { sequence: 1, previewId: first.previewId, destination: { kind: "hosted" } },
+    });
+    expect(releasedEvents()).toBe(1);
+
+    // Sending the same review again (a second click, a retry after a timeout) returns the live
+    // release instead of publishing twice or failing with `no_changes`.
+    const repeated = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: first.previewId } },
+      auth,
+    );
+    expect(repeated.status).toBe(200);
+    expect(await repeated.json()).toMatchObject({
+      alreadyPublished: true,
+      cachePurge: null,
+      receipt: { sequence: 1, previewId: first.previewId },
+    });
+    expect(releasedEvents()).toBe(1);
+    const liveAfter = await distributionsApi[":distributionId"]["live-release"].$get(
+      { param: distributionParam },
+      auth,
+    );
+    expect(await liveAfter.json()).toMatchObject({
+      liveRelease: { sequence: 1, previewId: first.previewId },
+    });
 
     const unchanged = await review(distribution.id);
     expect(unchanged.blockers).toEqual(["no_changes"]);
@@ -652,6 +694,8 @@ describe("otaDistributionRoutes", () => {
       .update(schema.projectTranslations)
       .set({ text: "Salut" })
       .where(eq(schema.projectTranslations.id, greeting.translation.id));
+    // The reviewer opens this comparison, then `cta` loses approval before they publish.
+    const pending = await review(distribution.id);
     await db
       .update(schema.projectTranslations)
       .set({ status: "needs_review" })
@@ -673,9 +717,17 @@ describe("otaDistributionRoutes", () => {
       ]),
     );
 
-    // The reviewer saw the first preview; content has moved on since.
-    const stale = await distributionsApi[":distributionId"].release.$post(
+    // A retry of the live review still gets its release, though the draft has moved on.
+    const retry = await distributionsApi[":distributionId"].release.$post(
       { param: distributionParam, json: { previewId: first.previewId } },
+      auth,
+    );
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ alreadyPublished: true, receipt: { sequence: 1 } });
+
+    // The reviewer saw the pending preview; content has moved on since.
+    const stale = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: pending.previewId } },
       auth,
     );
     expect(stale.status).toBe(409);
@@ -689,8 +741,14 @@ describe("otaDistributionRoutes", () => {
     );
     expect(current.status).toBe(201);
 
-    // Every string lost approval while the reviewer looked: stale wins, so the dialog reloads.
+    // Every string lost approval while the reviewer looked at a pending edit: stale wins, so the
+    // dialog reloads.
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Coucou" })
+      .where(eq(schema.projectTranslations.id, greeting.translation.id));
     const reviewed = await review(distribution.id);
+    expect(reviewed.blockers).toEqual([]);
     await db
       .update(schema.projectTranslations)
       .set({ status: "needs_review" })

@@ -101,7 +101,18 @@ Click **Review and release** to compare what the next release publishes with wha
 - Each string links to the Content Editor. Going back returns to the review with the same filters.
 - Running Hyperlab experiments that serve this distribution are listed, because the release changes what their visitors see.
 
-Publishing is refused when no file or locale is selected, when nothing in the release is approved yet (apps would get only empty files), or when apps already have exactly this content. If a locale that has strings live would ship an empty file, you must confirm it first. If the content changes while you review, publishing stops and the comparison reloads.
+Publishing is refused when no file or locale is selected, when nothing in the release is approved yet (apps would get only empty files), or when apps already have exactly this content. If a locale that has strings live would ship an empty file, you must confirm it first. If the content, the settings, the destination or that destination's bucket or public URL change while you review, publishing stops and the comparison reloads.
+
+## Publish a release
+
+**Publish** uploads the reviewed release. The dialog stays open until the upload finishes:
+
+- **Release is live** shows a receipt: when it was published, the release number and manifest `timestamp`, the destination, the hash, the manifest URL and one example file. Copy any of them for the app team, or open the example file to check it.
+- If the files uploaded but the Hyperlocalise CDN cache could not be cleared, the receipt says so. The release is live; apps may get the previous files for up to an hour. Do not publish again. On your own CDN, purge its cache to update apps sooner.
+- If the upload fails, nothing is published: files go to a temporary location first, and if writing the live files stops part way, the previous release's files are put back. The dialog names the release apps still get, or says the distribution is still unpublished, and you can try again.
+- If the publish takes too long or the connection drops, the dialog checks whether the release went live before you can publish again. A release that did land shows its receipt.
+
+Publishing the same review twice, for example after a double click or a retry, creates one release.
 
 ## Rotate and revoke
 

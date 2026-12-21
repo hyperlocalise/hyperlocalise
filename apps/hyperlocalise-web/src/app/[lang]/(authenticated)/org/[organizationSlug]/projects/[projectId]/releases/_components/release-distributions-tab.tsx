@@ -678,11 +678,7 @@ export function ReleaseDistributionsTab({
           fallbackErrorMessage={intl.formatMessage(messages.actionFailed)}
           onFiltersChange={(next) => updateReview(reviewDistribution.id, next)}
           onClose={() => updateReview(null, EMPTY_REVIEW_FILTERS)}
-          onPublished={async (response) => {
-            toastCdnAction(intl, messages.releasedToast, await readCachePurge(response));
-            updateReview(null, EMPTY_REVIEW_FILTERS);
-            await invalidate();
-          }}
+          onPublished={invalidate}
         />
       ) : null}
 

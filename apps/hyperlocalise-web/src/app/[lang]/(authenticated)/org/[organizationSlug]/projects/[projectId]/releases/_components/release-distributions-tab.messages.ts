@@ -108,11 +108,6 @@ export const releaseDistributionsTabMessages = defineMessages({
     id: "IyhAAjoHew",
     description: "Generic error for CDN distribution actions",
   },
-  releasedToast: {
-    defaultMessage: "Release published.",
-    id: "THNUna+BNU",
-    description: "Success toast after publishing a CDN distribution",
-  },
   rotatedToast: {
     defaultMessage: "Hash rotated. Update apps that still embed the old URL.",
     id: "NhzwsS1rjr",
