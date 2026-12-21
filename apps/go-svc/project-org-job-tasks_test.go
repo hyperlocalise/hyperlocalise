@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -435,6 +438,34 @@ func TestOrgJobAudience(t *testing.T) {
 	})
 }
 
+// failingLookupPool fails the accessible jobs lookup, on the pool or in a transaction.
+type failingLookupPool struct{ dictionaryPool }
+
+func (p failingLookupPool) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	if isAccessibleJobsLookup(sql) {
+		return nil, errors.New("lookup failed")
+	}
+	return p.dictionaryPool.Query(ctx, sql, args...)
+}
+
+func (p failingLookupPool) Begin(ctx context.Context) (pgx.Tx, error) {
+	tx, err := p.dictionaryPool.Begin(ctx)
+	return failingLookupTx{tx}, err
+}
+
+type failingLookupTx struct{ pgx.Tx }
+
+func (tx failingLookupTx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	if isAccessibleJobsLookup(sql) {
+		return nil, errors.New("lookup failed")
+	}
+	return tx.Tx.Query(ctx, sql, args...)
+}
+
+func isAccessibleJobsLookup(sql string) bool {
+	return strings.HasPrefix(sql, "select j.id from jobs j") && !strings.Contains(sql, "for update")
+}
+
 func TestOrgJobsBulk(t *testing.T) {
 	bulk := func(api *projectAPI, scope *testenv.Scope, body any) *httptest.ResponseRecorder {
 		return projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/jobs/bulk"), body)
@@ -520,6 +551,20 @@ func TestOrgJobsBulk(t *testing.T) {
 		var left int
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from jobs where id = any($1)`,
 			[]string{queued, running, foreignJob}).Scan(&left))
+		require.Equal(t, 2, left)
+	})
+
+	t.Run("deletes nothing when looking up the jobs left over fails", func(t *testing.T) {
+		api, scope := adminAPI(t)
+		api.pool = failingLookupPool{scope.Pool}
+		queued := mustProjectJob(t, scope, projectJobSeed{})
+		running := mustProjectJob(t, scope, projectJobSeed{status: "running"})
+
+		rec := bulk(api, scope, map[string]any{"action": "delete", "jobIds": []string{queued, running}})
+		require.Equal(t, http.StatusInternalServerError, rec.Code, rec.Body.String())
+		var left int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from jobs where id = any($1)`,
+			[]string{queued, running}).Scan(&left))
 		require.Equal(t, 2, left)
 	})
 
