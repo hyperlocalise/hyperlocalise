@@ -567,10 +567,15 @@ async function jobsBulkCancel(
   const accessWhere = eq(schema.jobs.organizationId, organizationId);
   const cascade = payload.cascade === true;
   // A cascade cancels whole chains: one at a time, so two selected jobs of one chain don't race.
+  // A selected job that an earlier one's cascade already cancelled counts as cancelled.
+  const cancelledByCascade = new Set<string>();
   const jobs = await mapWithConcurrency(
     parsed.data.jobIds,
     cascade ? 1 : BULK_CANCEL_CONCURRENCY,
     async (jobId) => {
+      if (cancelledByCascade.has(jobId)) {
+        return { id: jobId, outcome: "cancelled", cancelledLaterJobIds: [] };
+      }
       const cancelled = await cancelNativeJob({
         organizationId,
         jobId,
@@ -578,13 +583,17 @@ async function jobsBulkCancel(
         accessWhere,
         cascade,
       });
-      return isErr(cancelled)
-        ? { id: jobId, outcome: "failed", error: cancelled.error.code }
-        : {
-            id: jobId,
-            outcome: "cancelled",
-            ...(cascade ? { cancelledLaterJobIds: cancelled.value.laterJobIds } : {}),
-          };
+      if (isErr(cancelled)) {
+        return { id: jobId, outcome: "failed", error: cancelled.error.code };
+      }
+      for (const laterJobId of cancelled.value.laterJobIds) {
+        cancelledByCascade.add(laterJobId);
+      }
+      return {
+        id: jobId,
+        outcome: "cancelled",
+        ...(cascade ? { cancelledLaterJobIds: cancelled.value.laterJobIds } : {}),
+      };
     },
   );
   return ok({ jobs });

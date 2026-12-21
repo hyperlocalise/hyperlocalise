@@ -64,6 +64,14 @@ async function authenticate(identity: EmulatorIdentity): Promise<AuthenticationR
 }
 
 /**
+ * An emulator access token for the identity, for calling go-svc as that person with
+ * `Authorization: Bearer`, as the browser does.
+ */
+export async function emulatorAccessToken(identity: EmulatorIdentity) {
+  return (await authenticate(identity)).accessToken;
+}
+
+/**
  * Puts a signed-in AuthKit session for this identity in the browser context, as
  * `/auth/callback` would after the emulator's login form. The tokens are real emulator tokens,
  * so the web app and go-svc verify them as usual. Flows that test signing in itself use the

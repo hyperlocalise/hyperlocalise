@@ -45,6 +45,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/release-end-to-end.e2e.ts",
   // Runs the global job-change-events job, and checks which proofreads it has opened.
   "src/e2e/flows/create-job-steps.e2e.ts",
+  // Runs the global job-change-events job, and counts the assignment notices it sends.
+  "src/e2e/flows/jobs-bulk-actions.e2e.ts",
   // Runs job-change-events to open a task that comes after another.
   "src/e2e/flows/public-jobs.e2e.ts",
 ];

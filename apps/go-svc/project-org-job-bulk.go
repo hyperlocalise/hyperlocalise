@@ -66,6 +66,8 @@ type bulkJobResult struct {
 	ID      string `json:"id"`
 	Outcome string `json:"outcome"`
 	Error   string `json:"error,omitempty"`
+	// CancelledLaterJobIDs, with a cascading cancel, names the later jobs cancelled with this one.
+	CancelledLaterJobIDs []string `json:"cancelledLaterJobIds,omitempty"`
 }
 
 func invalidBulkJobAction() error {
@@ -212,6 +214,7 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 }
 
 // updateNativeJob changes a native job's owner, vendor team or due date in its own transaction.
+// A finished job (done, failed or cancelled) is left as it is and fails as job_finished.
 func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, jobID string, changes bulkJobChanges) (trackedJobRow, error) {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -220,10 +223,10 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var projectID, currentOwner *string
-	var kind, assignmentMode string
+	var kind, assignmentMode, status string
 	var fileTask, external bool
 	err = tx.QueryRow(ctx, `
-        select j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text,
+        select j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text, j.status::text,
             e.job_id is not null,
             (`+taskaudience.FileTaskStepSQL(true)+` and coalesce(j.input_payload->>'sourceFileId', '') <> '')
         from jobs j
@@ -231,7 +234,7 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
         where j.id = $4 and `+accessibleJobSQL()+`
         for update of j`,
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID,
-	).Scan(&projectID, &kind, &currentOwner, &assignmentMode, &external, &fileTask)
+	).Scan(&projectID, &kind, &currentOwner, &assignmentMode, &status, &external, &fileTask)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return trackedJobRow{}, jobUpdateFailure{"job_not_found"}
 	}
@@ -243,6 +246,9 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	}
 	if projectID == nil {
 		return trackedJobRow{}, jobUpdateFailure{"project_required"}
+	}
+	if status == "succeeded" || status == "failed" || status == "cancelled" {
+		return trackedJobRow{}, jobUpdateFailure{"job_finished"}
 	}
 
 	set := []string{"updated_at = now()"}
@@ -401,9 +407,17 @@ func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, j
 			id, _ := entry["id"].(string)
 			outcome, _ := entry["outcome"].(string)
 			code, _ := entry["error"].(string)
-			if id != "" && outcome != "" {
-				cancelled[id] = bulkJobResult{ID: id, Outcome: outcome, Error: code}
+			if id == "" || outcome == "" {
+				continue
 			}
+			result := bulkJobResult{ID: id, Outcome: outcome, Error: code}
+			later, _ := entry["cancelledLaterJobIds"].([]any)
+			for _, value := range later {
+				if laterID, ok := value.(string); ok && laterID != "" {
+					result.CancelledLaterJobIDs = append(result.CancelledLaterJobIDs, laterID)
+				}
+			}
+			cancelled[id] = result
 		}
 	}
 	results := make([]bulkJobResult, 0, len(jobIDs))
@@ -497,14 +511,31 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 		deletedIDs[job.id] = true
 		api.publishJobActivity(ctx, actor, "job_deleted", job.id, job.kind, job.projectID, nil)
 	}
-	// Running jobs, provider mirrors and jobs out of reach stay, with one reason for all: naming
-	// which would tell a caller about jobs they cannot see.
+	// A job that is gone or out of reach fails as not found, as a cancel does, so a caller learns
+	// nothing about jobs they cannot see. A running job or a provider mirror they can see stays,
+	// as unavailable.
+	remaining := []string{}
+	for _, id := range jobIDs {
+		if !deletedIDs[id] {
+			remaining = append(remaining, id)
+		}
+	}
+	accessible := map[string]bool{}
+	if len(remaining) > 0 {
+		accessible, err = api.accessibleJobIDs(ctx, actor, remaining)
+		if err != nil {
+			return nil, err
+		}
+	}
 	results := make([]bulkJobResult, 0, len(jobIDs))
 	for _, id := range jobIDs {
-		if deletedIDs[id] {
+		switch {
+		case deletedIDs[id]:
 			results = append(results, bulkJobResult{ID: id, Outcome: "deleted"})
-		} else {
+		case accessible[id]:
 			results = append(results, bulkJobResult{ID: id, Outcome: "failed", Error: "job_action_unavailable"})
+		default:
+			results = append(results, bulkJobResult{ID: id, Outcome: "failed", Error: "job_not_found"})
 		}
 	}
 	return results, nil

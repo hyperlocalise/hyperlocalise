@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
@@ -348,6 +348,11 @@ export async function notifyForJobChangeEvent(
   if (!decision) {
     return [];
   }
+  // The job is read as it is now, so a creation handled after the job was given to someone tells
+  // that person a second time. Their assignment's own event tells them, once.
+  if (event.type === "job.created" && (await wasAssignedSince(event, database))) {
+    return [];
+  }
 
   if ("recipientUserIds" in decision) {
     const recipients = new Set(decision.recipientUserIds);
@@ -382,6 +387,26 @@ export async function notifyForJobChangeEvent(
     deferEmail: true,
     database,
   });
+}
+
+/** Whether the job was given to someone, or taken off them, after this event. */
+async function wasAssignedSince(
+  event: Pick<JobChangeEventRecord, "jobId" | "organizationId" | "occurredAt">,
+  database: DatabaseClient,
+) {
+  const [later] = await database
+    .select({ id: schema.jobChangeEvents.id })
+    .from(schema.jobChangeEvents)
+    .where(
+      and(
+        eq(schema.jobChangeEvents.organizationId, event.organizationId),
+        eq(schema.jobChangeEvents.jobId, event.jobId),
+        eq(schema.jobChangeEvents.type, "job.assignee_changed"),
+        gt(schema.jobChangeEvents.occurredAt, event.occurredAt),
+      ),
+    )
+    .limit(1);
+  return later !== undefined;
 }
 
 /** "Due soon" before the due date, "overdue" after it; once per due date. */
