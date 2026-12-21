@@ -47,7 +47,7 @@ export type JobActivityRun = {
 export type JobActivityAction = {
   kind: "action";
   id: string;
-  type: "job_cancelled" | "job_retried" | "job_marked_failed" | "job_marked_done";
+  type: "job_cancelled" | "job_retried" | "job_marked_failed" | "job_marked_done" | "job_reopened";
   actorUserId: string | null;
   createdAt: string;
 };
@@ -150,6 +150,7 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
     case "job_retried":
     case "job_marked_failed":
     case "job_marked_done":
+    case "job_reopened":
       break;
     default:
       assertNever(event);
@@ -235,7 +236,8 @@ export function buildJobActivity(
       event.type === "job_cancelled" ||
       event.type === "job_retried" ||
       event.type === "job_marked_failed" ||
-      event.type === "job_marked_done"
+      event.type === "job_marked_done" ||
+      event.type === "job_reopened"
     ) {
       items.push({
         kind: "action",

@@ -81,3 +81,21 @@ func (api *projectAPI) orgJobMarkDoneHandler(r *http.Request, actor projectActor
 	}
 	return map[string]any{"job": job}, http.StatusOK, nil
 }
+
+// orgJobReopenHandler puts a task that was marked done back to open, for a manager or the job's
+// creator. A step after it that already opened waits again, and the answer names it.
+func (api *projectAPI) orgJobReopenHandler(r *http.Request, actor projectActor) (any, int, error) {
+	jobID, err := api.orgJobAction(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	waiting, err := api.reopenJob(r.Context(), actor, orgJobScope(actor, jobID, false))
+	if err != nil {
+		return nil, 0, err
+	}
+	job, err := api.loadJobDetail(r.Context(), actor, jobID, "j.organization_id = $1 and j.id = $2", actor.organizationID, jobID)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"job": job, "requeuedLaterJobIds": waiting}, http.StatusOK, nil
+}

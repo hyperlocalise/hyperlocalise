@@ -221,6 +221,18 @@ export function canMarkTaskDone(job: JobDetailRecord) {
   return !isProviderBackedJob(job) && isMarkableTask(job);
 }
 
+/**
+ * A translate, post-edit or proofread task for a person that was marked done, which a manager or
+ * the job's creator may reopen (`reopenJob` in go-svc).
+ */
+export function canReopenTask(job: JobDetailRecord) {
+  return (
+    !isProviderBackedJob(job) &&
+    job.status === "succeeded" &&
+    isMarkableTask({ ...job, status: "waiting_for_review" })
+  );
+}
+
 export function canCancelJob(job: JobDetailRecord) {
   return isNativeActiveJob(job);
 }

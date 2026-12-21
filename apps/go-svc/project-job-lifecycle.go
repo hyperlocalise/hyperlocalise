@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The status changes a person makes to a native job: cancel, mark done, mark failed and retry.
+// The status changes a person makes to a native job: cancel, mark done, reopen, mark failed and
+// retry.
 // Each one locks the job, checks it may take the action and records it in one transaction, so the
 // job change pump tells the same people whichever service wrote it.
 //
@@ -489,6 +490,102 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 	return nil
 }
 
+// isReopenable reports whether the job is a translate, post-edit or proofread task for a person
+// that was marked done: the reverse of isMarkable.
+func (j actionJob) isReopenable() bool {
+	return j.Status == "succeeded" && j.TaskStep != nil && !j.assignedToAgent() && !j.External
+}
+
+// reopenJob puts a task that was marked done back to open, so its owner can work on it and mark
+// it done again. Only a manager or the job's creator may. A step that came after it and already
+// opened waits again, and opens at the next Mark done; one that already finished, or was
+// cancelled, stops the reopen, as its work rests on the task as it was. Reports keep the task's
+// fixed fee, which is recognized once, and Master TMs keep what an earlier Mark done promoted.
+func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope jobScope) ([]string, error) {
+	tx, err := api.beginJobTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	job, err := lockActionJob(ctx, tx, scope)
+	if err != nil {
+		return nil, err
+	}
+	if err := holdJobActionToGrants(ctx, tx, actor, job, false); err != nil {
+		return nil, err
+	}
+	if !actor.mayManageJob(job.CreatedBy) {
+		return nil, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can reopen it")
+	}
+	if !job.isReopenable() {
+		return nil, jobActionUnavailable()
+	}
+	next, err := lockNextSteps(ctx, tx, actor, job.ID)
+	if err != nil {
+		return nil, err
+	}
+	waiting := []actionJob{}
+	for _, step := range next {
+		switch step.Status {
+		case "queued":
+		case "waiting_for_review":
+			waiting = append(waiting, step)
+		default:
+			return nil, projectFailure(http.StatusConflict, "later_step_finished",
+				"A step after this task is already finished or cancelled, so the task can't be reopened")
+		}
+	}
+	if _, err := updateJobsTracked(ctx, tx, actor.userID, `
+            status = 'waiting_for_review', last_error = null, outcome_payload = null,
+            completed_at = null, updated_at = now()`,
+		`j.id = $1 and j.organization_id = $2`, job.ID, actor.organizationID); err != nil {
+		return nil, err
+	}
+	if err := insertJobEvent(ctx, tx, actor, job.ID, "job_reopened"); err != nil {
+		return nil, err
+	}
+	waitingIDs := make([]string, 0, len(waiting))
+	for _, step := range waiting {
+		waitingIDs = append(waitingIDs, step.ID)
+	}
+	if len(waitingIDs) > 0 {
+		if _, err := updateJobsTracked(ctx, tx, actor.userID, `status = 'queued', updated_at = now()`,
+			`j.id = any($1::text[]) and j.organization_id = $2`, waitingIDs, actor.organizationID); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit job reopen: %w", err)
+	}
+	api.captureJobStatus(ctx, actor, job.ID, "waiting_for_review")
+	return waitingIDs, nil
+}
+
+// lockNextSteps locks the native proofread steps that come straight after a job, whatever their
+// status. Only a proofread step waits for the job before it (waiting-task.ts).
+func lockNextSteps(ctx context.Context, tx pgx.Tx, actor projectActor, jobID string) ([]actionJob, error) {
+	rows, err := tx.Query(ctx, `
+        select j.id, j.status::text
+        from jobs j
+        where j.after_job_id = $2 and j.organization_id = $1 and j.kind = 'proofread'
+            and not exists (select 1 from external_job_details x where x.job_id = j.id)
+        order by j.id
+        for update of j`, actor.organizationID, jobID)
+	if err != nil {
+		return nil, fmt.Errorf("lock next steps: %w", err)
+	}
+	jobs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (actionJob, error) {
+		var job actionJob
+		err := row.Scan(&job.ID, &job.Status)
+		return job, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read next steps: %w", err)
+	}
+	return jobs, nil
+}
+
 // countUntranslatedTaskStrings counts the visible strings of a task with no translation, or only
 // blank text, in at least one of its languages: every string of its file for a task on a file,
 // its chosen strings for a task on strings.
@@ -796,6 +893,11 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 			acknowledgeOpenQueries:   body.AcknowledgeOpenQueries,
 			completeWithUntranslated: body.CompleteWithUntranslated,
 		})
+	case "reopen":
+		var waiting []string
+		if waiting, err = api.reopenJob(ctx, actor, scope); err == nil {
+			result["requeuedLaterJobIds"] = waiting
+		}
 	case "mark_failed":
 		err = api.markJobFailed(ctx, actor, scope)
 	case "retry":

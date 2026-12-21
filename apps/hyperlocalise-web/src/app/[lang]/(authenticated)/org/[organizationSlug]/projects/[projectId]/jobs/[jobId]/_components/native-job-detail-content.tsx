@@ -30,6 +30,7 @@ import {
   ListBulletsIcon,
   ProhibitIcon,
   HandGrabbingIcon,
+  ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
   StopCircleIcon,
   XCircleIcon,
@@ -106,6 +107,7 @@ import {
   canCancelJob,
   canMarkJobFailed,
   canMarkTaskDone,
+  canReopenTask,
   canRetryJob,
   isProviderBackedJob,
 } from "./job-detail-types";
@@ -171,6 +173,7 @@ export function NativeJobDetailContent({
   taskOwnerOnly = false,
   canHandOutTask = false,
   canMarkOwnTaskDone = false,
+  canManageAnyJobs = false,
   currentUserId,
 }: {
   jobId: string;
@@ -192,11 +195,14 @@ export function NativeJobDetailContent({
   canHandOutTask?: boolean;
   /** Whether a task owner may finish their own task: a vendor, or a role that works on jobs. */
   canMarkOwnTaskDone?: boolean;
+  /** Managers reopen any done task; others only a task they created. */
+  canManageAnyJobs?: boolean;
   currentUserId?: string;
 }) {
   const [markFailedDialogOpen, setMarkFailedDialogOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [markDoneDialogOpen, setMarkDoneDialogOpen] = useState(false);
+  const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
   const [audienceDialogOpen, setAudienceDialogOpen] = useState(false);
   // Set when Mark done stopped on open queries; the dialog then offers to finish anyway.
   const [openQueriesBlockingCount, setOpenQueriesBlockingCount] = useState<number | null>(null);
@@ -319,6 +325,38 @@ export function NativeJobDetailContent({
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.failedToCancelJob),
       );
+    },
+  });
+
+  const reopenTask = useMutation({
+    mutationFn: async () => {
+      try {
+        return await goSvcClient.job.reopen<JobDetailRecord>(organizationSlug, jobId);
+      } catch (error) {
+        if (error instanceof GoSvcClientError && error.code === "later_step_finished") {
+          throw new Error(intl.formatMessage(messages.laterStepFinished), { cause: error });
+        }
+        throw jobActionError(error, intl.formatMessage(messages.failedToReopenTask));
+      }
+    },
+    onSuccess: async ({ job: updatedJob, requeuedLaterJobIds = [] }) => {
+      queryClient.setQueryData(jobQueryKey, updatedJob);
+      setReopenDialogOpen(false);
+      toast.success(
+        requeuedLaterJobIds.length > 0
+          ? intl.formatMessage(messages.taskReopenedWithLaterSteps, {
+              count: requeuedLaterJobIds.length,
+            })
+          : intl.formatMessage(messages.taskReopened),
+      );
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+    },
+    onError: async (error) => {
+      toast.error(
+        error instanceof Error ? error.message : intl.formatMessage(messages.failedToReopenTask),
+      );
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
@@ -457,6 +495,7 @@ export function NativeJobDetailContent({
     markJobFailed.isPending ||
     cancelJob.isPending ||
     markTaskDone.isPending ||
+    reopenTask.isPending ||
     claimTask.isPending;
   const failureDetails = job ? readJobFailureDetails(job) : null;
   // Any failed job that a person did not own explains itself, whether or not an
@@ -688,6 +727,12 @@ export function NativeJobDetailContent({
   const showRetry = Boolean(job && !taskOwnerOnly && canRetryJob(job));
   const showCancel = Boolean(job && !taskOwnerOnly && canCancelJob(job));
   const showMarkFailed = Boolean(job && !taskOwnerOnly && canMarkJobFailed(job));
+  const showReopen = Boolean(
+    job &&
+    canEditJobFields &&
+    canReopenTask(job) &&
+    (canManageAnyJobs || (currentUserId !== undefined && job.createdByUserId === currentUserId)),
+  );
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
   const retryInNotice = isFailed && showRetry && showFailureNotice;
   const retryInHeader = showRetry && !retryInNotice;
@@ -773,6 +818,17 @@ export function NativeJobDetailContent({
         >
           <CheckCircleIcon />
           <FormattedMessage {...messages.markTaskDone} />
+        </Button>
+      ) : null}
+      {showReopen ? (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={jobActionPending}
+          onClick={() => setReopenDialogOpen(true)}
+        >
+          <ArrowCounterClockwiseIcon />
+          <FormattedMessage {...messages.reopenTask} />
         </Button>
       ) : null}
       {showCatAction && contentEditorHref ? (
@@ -1053,6 +1109,39 @@ export function NativeJobDetailContent({
                 )}
               </Button>
             ) : null}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={reopenDialogOpen}
+        onOpenChange={(open) => {
+          if (!reopenTask.isPending) {
+            setReopenDialogOpen(open);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...messages.reopenTaskTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage {...messages.reopenTaskDescription} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={reopenTask.isPending}>
+              <FormattedMessage {...messages.cancel} />
+            </AlertDialogCancel>
+            <Button disabled={reopenTask.isPending} onClick={() => reopenTask.mutate()}>
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
+              {reopenTask.isPending ? (
+                <FormattedMessage {...messages.reopeningTask} />
+              ) : (
+                <FormattedMessage {...messages.reopenTask} />
+              )}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

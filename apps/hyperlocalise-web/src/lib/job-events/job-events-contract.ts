@@ -64,6 +64,8 @@ export type JobEventPayloads = {
   job_retried: Record<string, never>;
   job_marked_failed: Record<string, never>;
   job_marked_done: Record<string, never>;
+  /** A manager put a task that was marked done back to open. */
+  job_reopened: Record<string, never>;
 };
 
 export type JobEventType = keyof JobEventPayloads;
@@ -84,6 +86,7 @@ export const JOB_EVENT_TYPES = [
   "job_retried",
   "job_marked_failed",
   "job_marked_done",
+  "job_reopened",
 ] as const satisfies readonly JobEventType[];
 
 export type JobEventInput = {

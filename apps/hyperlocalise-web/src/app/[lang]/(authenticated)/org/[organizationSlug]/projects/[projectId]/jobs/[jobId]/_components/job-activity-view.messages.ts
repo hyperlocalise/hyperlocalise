@@ -60,6 +60,11 @@ export const jobActivityViewMessages = defineMessages({
     id: "zLb2OYI9oM",
     description: "Job activity row when a user marks a task for people as done",
   },
+  jobReopened: {
+    defaultMessage: "{name} reopened the task",
+    id: "m6B0ttYPwh",
+    description: "Job activity row when a manager reopens a task that was marked done",
+  },
   agentName: {
     defaultMessage: "Hyperlocalise agent",
     id: "dQxtOIUn2A",

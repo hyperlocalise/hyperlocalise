@@ -410,3 +410,77 @@ func mustJobPerson(t *testing.T, scope *testenv.Scope) string {
 	require.NoError(t, err)
 	return id
 }
+
+func TestReopenJob(t *testing.T) {
+	// A done translate task, and the proofread step after it in the given status.
+	chain := func(t *testing.T, f taskFixture, nextStatus string) (task, next string) {
+		t.Helper()
+		task = f.mustTask(t, taskSeed{step: "translate", kind: "translation", status: "succeeded"})
+		next = f.mustTask(t, taskSeed{status: nextStatus, after: &task})
+		return task, next
+	}
+
+	t.Run("a manager reopens a done task, and the opened step after it waits again", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		actor := orgActor(f.scope, "admin")
+		task, next := chain(t, f, "waiting_for_review")
+
+		body, status, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, []string{next}, body.(map[string]any)["requeuedLaterJobIds"])
+		require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
+		require.Equal(t, "queued", jobStatusOf(t, f.scope, next))
+		require.Equal(t, []string{"job_reopened"}, jobEventsOf(t, f.scope, task))
+		var completed *string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select completed_at::text from jobs where id = $1`, task).Scan(&completed))
+		require.Nil(t, completed)
+
+		// Open again: there is nothing to reopen.
+		_, _, err = f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+	})
+
+	t.Run("a step still waiting stays as it is", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		task, next := chain(t, f, "queued")
+		body, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "admin"))
+		require.NoError(t, err)
+		require.Empty(t, body.(map[string]any)["requeuedLaterJobIds"])
+		require.Equal(t, "queued", jobStatusOf(t, f.scope, next))
+	})
+
+	t.Run("a step after it that finished or was cancelled stops the reopen", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		for _, nextStatus := range []string{"succeeded", "cancelled"} {
+			task, next := chain(t, f, nextStatus)
+			_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "admin"))
+			requireWorkflowFailure(t, err, http.StatusConflict, "later_step_finished")
+			require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+			require.Equal(t, nextStatus, jobStatusOf(t, f.scope, next))
+			require.Empty(t, jobEventsOf(t, f.scope, task))
+		}
+	})
+
+	t.Run("a translator can't reopen their own task", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		task := f.mustTask(t, taskSeed{step: "translate", kind: "translation", status: "succeeded"})
+		_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "translator"))
+		requireForbidden(t, err)
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+	})
+
+	t.Run("an open, an agent's or a TMS job can't be reopened", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		open := f.mustTask(t, taskSeed{})
+		agent := f.mustTask(t, taskSeed{status: "succeeded"})
+		giveJobToAgent(t, f.scope, agent)
+		mirrored := f.mustTask(t, taskSeed{status: "succeeded", storedFileID: f.otherStoredFile})
+		mustExternalJobDetails(t, f.scope, mirrored, "synced", "[]")
+		for _, id := range []string{open, agent, mirrored} {
+			_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(id, ""), orgActor(f.scope, "admin"))
+			requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+		}
+	})
+}

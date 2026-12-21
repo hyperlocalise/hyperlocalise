@@ -20,6 +20,7 @@ import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
 import { findAvailableTask } from "@/lib/projects/jobs/task-audience";
 import { findManagedTeamTask } from "@/lib/projects/jobs/team-task";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import { canManageAnyJob } from "@/lib/projects/jobs/job-management-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -101,6 +102,8 @@ async function ProjectJobDetailPageLoader({
   // project through grants only: the job routes are the owning team's.
   const canMarkAnyTaskDone =
     !isVendor && !grantOnly && hasCapability(auth.membership.role, "reviews:approve");
+  // Managers reopen any done task; the job's creator theirs (`mayManageJob` in go-svc).
+  const canManageAnyJobs = canEditJobFields && !isVendor && canManageAnyJob(auth.membership.role);
   const canEditSharedCredentialProviderJobFields = isWorkspaceOperatorRole(auth.membership.role);
 
   return (
@@ -110,6 +113,7 @@ async function ProjectJobDetailPageLoader({
       projectId={projectId}
       canEditJobFields={canEditJobFields}
       canMarkAnyTaskDone={canMarkAnyTaskDone}
+      canManageAnyJobs={canManageAnyJobs}
       taskOwnerOnly={taskOwnerOnly}
       canHandOutTask={canHandOutTask && mayWorkOnJobs}
       canMarkOwnTaskDone={mayWorkOnJobs}
