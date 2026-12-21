@@ -1,0 +1,8 @@
+you have access to Paper, create follow up tickets for 
+
+* Activity is partial: it shows only each distribution's latest release, because the API returns no release history. Full history needs a new endpoint.
+* Experiments aren't filtered to the project: they're labelled as workspace-wide instead, because linking them to a project needs per-experiment distribution data.
+
+---
+
+you haven't update the group of project navigation
