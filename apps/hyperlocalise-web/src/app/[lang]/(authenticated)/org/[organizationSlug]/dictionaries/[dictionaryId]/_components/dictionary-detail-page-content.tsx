@@ -93,6 +93,8 @@ import { dictionaryImportMessages } from "./dictionary-import.messages";
 import { DictionaryImportResult } from "./dictionary-import-result";
 import { DictionaryLocalePicker } from "./dictionary-locale-picker";
 import { DictionaryProjectsPanel } from "./dictionary-projects-panel";
+import { dictionaryVariantGroups } from "./dictionary-variants";
+import { DictionaryVariantsPanel } from "./dictionary-variants-panel";
 import { checkDictionaryWord, wordLength } from "./dictionary-word-input";
 import { DictionaryWordsPanel } from "./dictionary-words-panel";
 
@@ -203,6 +205,16 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     store.detailLocale || localeCounts[0]?.locale || projectLocales[0] || FALLBACK_LOCALE;
   const localeTotal = localeCounts.find((entry) => entry.locale === locale)?.count ?? 0;
 
+  const sharedLocales = dictionary?.sharedLocales ?? [];
+  const variantGroups = dictionaryVariantGroups({
+    localeCounts,
+    projectLocales,
+    sharedLocales,
+    selectedLocale: locale,
+  });
+  const sharedVariants =
+    variantGroups.find((group) => group.shared && group.base === locale)?.variants ?? null;
+
   const wordsQuery = useInfiniteQuery({
     queryKey: ["dictionary-words", organizationSlug, dictionaryId, locale, query, store.detailSort],
     enabled: dictionaryQuery.isSuccess,
@@ -284,15 +296,22 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
 
   /** Puts removed words back; used by Undo. */
   const restoreWords = useMutation({
-    mutationFn: ({ restore, wordLocale }: { restore: string[]; wordLocale: string }) =>
-      call(
-        () =>
-          dictionaryClient.importWords({
+    mutationFn: ({ restore, wordLocale }: { restore: DictionaryWord[]; wordLocale: string }) =>
+      call(async () => {
+        for (const matchCase of [false, true]) {
+          const entries = restore.filter((entry) => (entry.matchCase ?? false) === matchCase);
+          if (entries.length === 0) continue;
+          await dictionaryClient.importWords({
             param,
-            json: { locale: wordLocale, content: restore.join("\n"), origin: "paste" },
-          }),
-        messages.addFailed,
-      ),
+            json: {
+              locale: wordLocale,
+              content: entries.map((entry) => entry.word).join("\n"),
+              origin: "paste",
+              ...(matchCase ? { matchCase } : {}),
+            },
+          });
+        }
+      }, messages.addFailed),
     onSuccess: invalidateDictionary,
     onError: showError,
   });
@@ -307,11 +326,35 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       toast(intl.formatMessage(messages.wordRemoved, { word: entry.word, locale: entry.locale }), {
         action: {
           label: intl.formatMessage(messages.undo),
-          onClick: () => restoreWords.mutate({ restore: [entry.word], wordLocale: entry.locale }),
+          onClick: () => restoreWords.mutate({ restore: [entry], wordLocale: entry.locale }),
         },
       });
       await invalidateDictionary();
     },
+    onError: showError,
+  });
+
+  const setMatchCase = useMutation({
+    mutationFn: ({ entry, matchCase }: { entry: DictionaryWord; matchCase: boolean }) =>
+      call(
+        () =>
+          dictionaryClient.updateWord({
+            param: { ...param, wordId: entry.id },
+            json: { matchCase },
+          }),
+        messages.matchCaseFailed,
+      ),
+    onSuccess: invalidateDictionary,
+    onError: showError,
+  });
+
+  const setSharedLocales = useMutation({
+    mutationFn: (next: string[]) =>
+      call(
+        () => dictionaryClient.update({ param, json: { sharedLocales: next } }),
+        messages.updateFailed,
+      ),
+    onSuccess: invalidateDictionary,
     onError: showError,
   });
 
@@ -323,7 +366,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   });
 
   async function bulkDelete(wordIds: string[]) {
-    const removed = words.filter((entry) => wordIds.includes(entry.id)).map((entry) => entry.word);
+    const removed = words.filter((entry) => wordIds.includes(entry.id));
     const wordLocale = locale;
     const result = await bulkWords.mutateAsync({ action: "delete", wordIds });
     toast(
@@ -754,6 +797,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             onSortChange={(value) => store.setDetailSort(value)}
             onRemove={(entry) => removeWord.mutate(entry)}
             removing={removeWord.isPending}
+            sharedVariants={sharedVariants}
+            onMatchCaseChange={(entry, matchCase) => setMatchCase.mutate({ entry, matchCase })}
+            matchCasePending={setMatchCase.isPending}
             moveLocales={moveLocales}
             onBulkDelete={bulkDelete}
             onBulkMove={bulkMove}
@@ -796,7 +842,18 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           onRemove={async (projectId) => {
             await detachProject.mutateAsync(projectId);
           }}
-        />
+        >
+          <DictionaryVariantsPanel
+            groups={variantGroups}
+            canEdit={canEdit}
+            pending={setSharedLocales.isPending}
+            onChange={(base, shared) =>
+              setSharedLocales.mutate(
+                shared ? [...sharedLocales, base] : sharedLocales.filter((entry) => entry !== base),
+              )
+            }
+          />
+        </DictionaryProjectsPanel>
       </div>
 
       {dictionary ? (

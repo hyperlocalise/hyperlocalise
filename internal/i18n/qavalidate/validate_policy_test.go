@@ -322,6 +322,32 @@ func TestValidateBatchSpellingSkipsAcceptedPhrases(t *testing.T) {
 	}
 }
 
+func TestValidateBatchSpellingMatchesCase(t *testing.T) {
+	installFakeHunspell(t)
+
+	policy := DefaultPolicy()
+	policy.AcceptedWordsByLocale = map[string][]string{"en-US": {"iPhone", "AuthKit"}}
+	policy.CaseSensitiveWordsByLocale = map[string][]string{"en_us": {"iPhone"}, "en-GB": {"iPad"}}
+
+	report, err := ValidateBatch(context.Background(), []Segment{
+		{ID: "exact", SourceText: "src", TargetText: "iPhone authkit", TargetLocale: "en-US"},
+		{ID: "other", SourceText: "src", TargetText: "iPhone iphone", TargetLocale: "en-US"},
+		{ID: "only", SourceText: "src", TargetText: "iPad", TargetLocale: "en-GB"},
+	}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findings := spellingFindings(report.Results[0].Checks); len(findings) != 0 {
+		t.Fatalf("exact findings = %+v", findings)
+	}
+	if findings := spellingFindings(report.Results[1].Checks); len(findings) != 1 || findings[0].RelatedTokens[0] != "iphone" {
+		t.Fatalf("other casing findings = %+v", findings)
+	}
+	if findings := spellingFindings(report.Results[2].Checks); len(findings) != 0 {
+		t.Fatalf("case-sensitive only findings = %+v", findings)
+	}
+}
+
 func TestValidateBatchSpellingFindings(t *testing.T) {
 	installFakeHunspell(t)
 

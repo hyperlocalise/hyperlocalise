@@ -309,8 +309,8 @@ func TestDictionaryResolvedWordPriorityAndCaps(t *testing.T) {
 		{word: "ZED", folded: "zed", dictionaryID: "b", priority: 0, createdAt: testDictionaryTime},
 		{word: "Zed", folded: "zed", dictionaryID: "a", priority: 0, createdAt: testDictionaryTime},
 	}
-	require.Equal(t, []string{"AuthKit", "Hyperlocalise", "Zed"}, mergeDictionaryWords(rows))
-	require.Empty(t, mergeDictionaryWords(nil))
+	require.Equal(t, []string{"AuthKit", "Hyperlocalise", "Zed"}, mergeDictionaryWords(rows).words)
+	require.Empty(t, mergeDictionaryWords(nil).words)
 
 	priority0 := 0
 	priority10 := 10
@@ -320,17 +320,17 @@ func TestDictionaryResolvedWordPriorityAndCaps(t *testing.T) {
 		{ID: "empty", WordsVersion: 1},
 	}
 	selected, resolved := selectResolvedDictionaries(attached, rows[:2])
-	require.Equal(t, []string{"AuthKit"}, resolved)
+	require.Equal(t, []string{"AuthKit"}, resolved.words)
 	require.Equal(t, []string{"a", "empty"}, dictionaryIDsForTest(selected))
 	words := make([]string, 6000)
 	for i := range words {
 		words[i] = "word"
 	}
-	require.Len(t, capDictionaryWords(words), 5000)
+	require.Len(t, capDictionaryWords(words, nil), 5000)
 	for i := range words {
 		words[i] = strings.Repeat("界", 64)
 	}
-	capped := capDictionaryWords(words)
+	capped := capDictionaryWords(words, nil)
 	require.Less(t, len(capped), 5000)
 	encoded, err := json.Marshal(capped)
 	require.NoError(t, err)
@@ -398,7 +398,7 @@ func TestCapDictionaryWordsFastPathMatchesMarshalBudget(t *testing.T) {
 		for i := range words {
 			words[i] = "Brand" + strings.Repeat("x", i%8)
 		}
-		require.Equal(t, referenceCap(words), capDictionaryWords(words))
+		require.Equal(t, referenceCap(words), capDictionaryWords(words, nil))
 	})
 
 	t.Run("html and quote escapes near byte budget", func(t *testing.T) {
@@ -409,7 +409,7 @@ func TestCapDictionaryWordsFastPathMatchesMarshalBudget(t *testing.T) {
 		for len(words) < 2000 {
 			words = append(words, filler, `a&b`, `a<b`, `a>b`, `say"hi`, `path\ok`, "café")
 		}
-		got := capDictionaryWords(words)
+		got := capDictionaryWords(words, nil)
 		want := referenceCap(words)
 		require.Equal(t, want, got)
 		encoded, err := json.Marshal(got)
@@ -424,7 +424,7 @@ func TestCapDictionaryWordsFastPathMatchesMarshalBudget(t *testing.T) {
 
 	t.Run("control characters use marshal path", func(t *testing.T) {
 		words := []string{"ok", "bad\x00", "also\x1f", "fine"}
-		require.Equal(t, referenceCap(words), capDictionaryWords(words))
+		require.Equal(t, referenceCap(words), capDictionaryWords(words, nil))
 	})
 }
 

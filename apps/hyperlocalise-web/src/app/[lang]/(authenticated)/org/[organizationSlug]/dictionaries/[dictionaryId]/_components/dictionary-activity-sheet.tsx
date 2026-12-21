@@ -38,7 +38,12 @@ const PAGE_SIZE = 30;
 
 const FILTERS = {
   all: [] as string[],
-  words: ["dictionary_words_added", "dictionary_words_removed", "dictionary_words_moved"],
+  words: [
+    "dictionary_words_added",
+    "dictionary_words_removed",
+    "dictionary_words_moved",
+    "dictionary_word_match_case_changed",
+  ],
   imports: ["dictionary_imported"],
   settings: [
     "dictionary_created",
@@ -115,6 +120,11 @@ function describe(item: ActivityLogItem, intl: IntlShape): ReactNode {
         count: number(payload.itemCount),
         locale: text(payload.locale),
       });
+    case "dictionary_word_match_case_changed":
+      return intl.formatMessage(
+        payload.matchCase === true ? messages.matchCaseOn : messages.matchCaseOff,
+        { ...rich, word: text(payload.word), locale: text(payload.locale) },
+      );
     case "dictionary_imported":
       return text(payload.fileName)
         ? intl.formatMessage(messages.imported, { ...rich, fileName: text(payload.fileName) })
@@ -128,8 +138,15 @@ function describe(item: ActivityLogItem, intl: IntlShape): ReactNode {
         from: statusName(payload.from, intl),
         to: statusName(payload.to, intl),
       });
-    case "dictionary_updated":
-      return intl.formatMessage(messages.updated, rich);
+    case "dictionary_updated": {
+      const fields = strings(payload.fields);
+      return intl.formatMessage(
+        fields.length > 0 && fields.every((field) => field === "sharedLocales")
+          ? messages.variantsUpdated
+          : messages.updated,
+        rich,
+      );
+    }
     case "dictionary_project_attached":
       return intl.formatMessage(messages.attached, { ...rich, project });
     case "dictionary_project_detached":

@@ -138,6 +138,8 @@ export type DictionaryRecord = {
   locales?: string[];
   /** Attached projects the caller can see, by name. Returned by the list. */
   projects?: { projectId: string; projectName: string }[];
+  /** Locales whose words also apply to their regional variants; at most one per written language. */
+  sharedLocales?: string[];
 };
 
 export type DictionaryWord = {
@@ -149,6 +151,8 @@ export type DictionaryWord = {
   createdBy?: { userId: string; name: string } | null;
   /** "import" for words from an imported file; typed or pasted words are "manual". */
   source?: "manual" | "import";
+  /** Only this casing is accepted. */
+  matchCase?: boolean;
 };
 
 export type DictionaryProject = {
@@ -890,6 +894,8 @@ export type ValidateSegmentBody = {
   modes?: readonly string[];
   targetLocale?: string;
   acceptedWords?: readonly string[];
+  /** Accepted only as written. May repeat entries of `acceptedWords`; this list wins. */
+  caseSensitiveWords?: readonly string[];
 };
 
 export type ValidateSegmentResult = {

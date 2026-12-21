@@ -47,7 +47,10 @@ type validateSegmentRequest struct {
 	Modes         []string `json:"modes,omitempty"`
 	TargetLocale  string   `json:"targetLocale,omitempty"`
 	AcceptedWords []string `json:"acceptedWords,omitempty"`
-	MessageFormat string   `json:"messageFormat,omitempty"`
+	// CaseSensitiveWords are accepted only as written. They may also be in
+	// AcceptedWords; this list wins.
+	CaseSensitiveWords []string `json:"caseSensitiveWords,omitempty"`
+	MessageFormat      string   `json:"messageFormat,omitempty"`
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 }
@@ -386,8 +389,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 }
 
-func (h *handler) checkSpelling(ctx context.Context, locale, text string, acceptedWords []string) ([]SpellingIssue, error) {
-	accepted := spellcheck.NewAcceptedWords(acceptedWords)
+func (h *handler) checkSpelling(ctx context.Context, locale, text string, accepted spellcheck.AcceptedWords) ([]SpellingIssue, error) {
 	words := uniqueWords(spellcheck.UnacceptedWords(text, accepted))
 	words = dropOverlongWords(words)
 	if len(words) == 0 {

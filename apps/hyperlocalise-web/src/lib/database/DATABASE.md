@@ -149,6 +149,7 @@ erDiagram
         text description
         text status "enum: draft, active, archived"
         integer words_version
+        text[] shared_locales "words also apply to regional variants"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -159,6 +160,7 @@ erDiagram
         text locale
         text word
         text word_normalized
+        boolean match_case "accepted only as written"
         uuid created_by_user_id FK
         timestamptz created_at
     }

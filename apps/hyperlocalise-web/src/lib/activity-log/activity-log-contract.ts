@@ -152,6 +152,7 @@ export const DICTIONARY_ACTIVITY_EVENT_TYPES = [
   "dictionary_words_added",
   "dictionary_words_removed",
   "dictionary_words_moved",
+  "dictionary_word_match_case_changed",
   "dictionary_updated",
   "dictionary_status_changed",
 ] as const;
@@ -771,10 +772,16 @@ export type ActivityPayloadByEventType = {
     locale: string;
     itemCount: number;
   };
+  dictionary_word_match_case_changed: {
+    resourceId: string;
+    locale: string;
+    word: string;
+    matchCase: boolean;
+  };
   dictionary_updated: {
     resourceId: string;
     name: string;
-    fields: Array<"name" | "description">;
+    fields: Array<"name" | "description" | "sharedLocales">;
   };
   dictionary_status_changed: {
     resourceId: string;
@@ -933,6 +940,7 @@ export type ActivityTargetKindByEventType = {
   dictionary_words_added: "dictionary";
   dictionary_words_removed: "dictionary";
   dictionary_words_moved: "dictionary";
+  dictionary_word_match_case_changed: "dictionary";
   dictionary_updated: "dictionary";
   dictionary_status_changed: "dictionary";
   linked_domain_created: "linked_domain";

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -33,6 +34,8 @@ type dictionaryPayload struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	Status      *string `json:"status"`
+	// SharedLocales replaces the whole list. Null and missing leave it as it is.
+	SharedLocales []string `json:"sharedLocales"`
 }
 
 func (p *dictionaryPayload) validate(create bool) error {
@@ -49,11 +52,18 @@ func (p *dictionaryPayload) validate(create bool) error {
 	if p.Description != nil && utf16Length(*p.Description) > 10000 {
 		return invalidDictionary()
 	}
-	if !create && p.Name == nil && p.Description == nil && p.Status == nil {
+	if !create && p.Name == nil && p.Description == nil && p.Status == nil && p.SharedLocales == nil {
 		return invalidDictionary()
 	}
 	if !create && p.Status != nil && *p.Status != "active" && *p.Status != "draft" && *p.Status != "archived" {
 		return invalidDictionary()
+	}
+	if p.SharedLocales != nil {
+		locales, ok := normalizeSharedLocales(p.SharedLocales)
+		if !ok {
+			return invalidDictionary()
+		}
+		p.SharedLocales = locales
 	}
 	return nil
 }
@@ -90,7 +100,7 @@ func (api *dictionaryAPI) createDictionary(r *http.Request, actor dictionaryActo
 	if payload.Description != nil {
 		description = *payload.Description
 	}
-	d, err := scanDictionary(api.pool.QueryRow(r.Context(), `insert into spellcheck_word_libraries as d (organization_id, created_by_user_id, name, description) values ($1,$2,$3,$4) returning `+dictionaryColumns, actor.organizationID, actor.userID, *payload.Name, description))
+	d, err := scanDictionary(api.pool.QueryRow(r.Context(), `insert into spellcheck_word_libraries as d (organization_id, created_by_user_id, name, description, shared_locales) values ($1,$2,$3,$4,coalesce($5::text[],'{}')) returning `+dictionaryColumns, actor.organizationID, actor.userID, *payload.Name, description, payload.SharedLocales))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -186,11 +196,11 @@ func (api *dictionaryAPI) duplicateDictionary(r *http.Request, actor dictionaryA
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1,0))`, "spellcheck_word_library_words:"+source.ID); err != nil {
 		return nil, 0, err
 	}
-	d, err := scanDictionary(tx.QueryRow(ctx, `insert into spellcheck_word_libraries as d (organization_id, created_by_user_id, name, description, status) values ($1,$2,$3,$4,'draft') returning `+dictionaryColumns, actor.organizationID, actor.userID, name, source.Description))
+	d, err := scanDictionary(tx.QueryRow(ctx, `insert into spellcheck_word_libraries as d (organization_id, created_by_user_id, name, description, status, shared_locales) values ($1,$2,$3,$4,'draft',$5) returning `+dictionaryColumns, actor.organizationID, actor.userID, name, source.Description, source.SharedLocales))
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,source,created_by_user_id) select $1,w.locale,w.word,w.word_normalized,w.source,$3 from spellcheck_word_library_words w where w.library_id=$2 order by w.locale,w.word limit $4`, d.ID, source.ID, actor.userID, dictionaryMaxWords)
+	tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,match_case,source,created_by_user_id) select $1,w.locale,w.word,w.word_normalized,w.match_case,w.source,$3 from spellcheck_word_library_words w where w.library_id=$2 order by w.locale,w.word limit $4`, d.ID, source.ID, actor.userID, dictionaryMaxWords)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -232,7 +242,7 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 	if err := payload.validate(false); err != nil {
 		return nil, 0, err
 	}
-	updated, err := scanDictionary(api.pool.QueryRow(r.Context(), `update spellcheck_word_libraries as d set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), updated_at=now() where id=$1 and organization_id=$2 returning `+dictionaryColumns, d.ID, actor.organizationID, payload.Name, payload.Description, payload.Status))
+	updated, err := scanDictionary(api.pool.QueryRow(r.Context(), `update spellcheck_word_libraries as d set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), shared_locales=coalesce($6::text[],shared_locales), words_version=words_version+(case when coalesce($6::text[],shared_locales)<>shared_locales then 1 else 0 end), updated_at=now() where id=$1 and organization_id=$2 returning `+dictionaryColumns, d.ID, actor.organizationID, payload.Name, payload.Description, payload.Status, payload.SharedLocales))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingDictionary()
 	}
@@ -249,6 +259,9 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 	}
 	if updated.Description != d.Description {
 		fields = append(fields, "description")
+	}
+	if !slices.Equal(updated.SharedLocales, d.SharedLocales) {
+		fields = append(fields, "sharedLocales")
 	}
 	if len(fields) > 0 {
 		api.publishActivity(r.Context(), activityLogEventInput{

@@ -52,7 +52,7 @@ func BenchmarkDictionaryResolveWords(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				words := mergeDictionaryWords(rows)
-				if len(words) != min(size, dictionaryMaxResolvedWords) {
+				if len(words.words) != min(size, dictionaryMaxResolvedWords) {
 					b.Fatal("unexpected resolved word count")
 				}
 			}

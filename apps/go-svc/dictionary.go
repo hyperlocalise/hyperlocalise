@@ -119,6 +119,7 @@ func (api *dictionaryAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("DELETE "+d+"/{dictionaryId}", api.withOwnedDictionary((*dictionaryAPI).deleteDictionary))
 	route("GET "+d+"/{dictionaryId}/words", api.withOwnedDictionary((*dictionaryAPI).listDictionaryWords))
 	route("POST "+d+"/{dictionaryId}/words", api.withOwnedDictionary((*dictionaryAPI).createDictionaryWord))
+	route("PATCH "+d+"/{dictionaryId}/words/{wordId}", api.withOwnedDictionary((*dictionaryAPI).patchDictionaryWord))
 	route("DELETE "+d+"/{dictionaryId}/words/{wordId}", api.withOwnedDictionary((*dictionaryAPI).deleteDictionaryWord))
 	route("POST "+d+"/{dictionaryId}/words/import", api.withOwnedDictionary((*dictionaryAPI).importDictionaryWords))
 	route("GET "+d+"/{dictionaryId}/words/export", api.withOwnedDictionary((*dictionaryAPI).exportDictionaryWords))
@@ -235,9 +236,12 @@ type (
 		Status          string  `json:"status"`
 		WordsVersion    int     `json:"wordsVersion"`
 		WordCount       int     `json:"wordCount"`
-		CreatedAt       string  `json:"createdAt"`
-		UpdatedAt       string  `json:"updatedAt"`
-		Priority        *int    `json:"priority,omitempty"`
+		// SharedLocales are the locales whose words also apply to their
+		// regional variants. See dictionaryLocaleGroup.
+		SharedLocales []string `json:"sharedLocales"`
+		CreatedAt     string   `json:"createdAt"`
+		UpdatedAt     string   `json:"updatedAt"`
+		Priority      *int     `json:"priority,omitempty"`
 		// Set only by the responses that load them, so other dictionary
 		// responses keep their shape.
 		LocaleCounts *[]dictionaryLocaleCount `json:"localeCounts,omitempty"`
@@ -246,12 +250,12 @@ type (
 	}
 )
 
-const dictionaryColumns = `d.id, d.organization_id, d.created_by_user_id, d.name, d.description, d.status, d.words_version, d.created_at, d.updated_at`
+const dictionaryColumns = `d.id, d.organization_id, d.created_by_user_id, d.name, d.description, d.status, d.words_version, d.shared_locales, d.created_at, d.updated_at`
 
 func scanDictionary(row pgx.Row, extra ...any) (dictionaryRecord, error) {
 	var d dictionaryRecord
 	var created, updated time.Time
-	targets := []any{&d.ID, &d.OrganizationID, &d.CreatedByUserID, &d.Name, &d.Description, &d.Status, &d.WordsVersion, &created, &updated}
+	targets := []any{&d.ID, &d.OrganizationID, &d.CreatedByUserID, &d.Name, &d.Description, &d.Status, &d.WordsVersion, &d.SharedLocales, &created, &updated}
 	err := row.Scan(append(targets, extra...)...)
 	d.CreatedAt = created.UTC().Format("2006-01-02T15:04:05.000Z")
 	d.UpdatedAt = updated.UTC().Format("2006-01-02T15:04:05.000Z")
@@ -293,9 +297,11 @@ func readDictionaryBody(r *http.Request, target any) error {
 	var allowed []string
 	switch target.(type) {
 	case *dictionaryPayload:
-		allowed = []string{"name", "description", "status"}
+		allowed = []string{"name", "description", "status", "sharedLocales"}
 	case *dictionaryWordPayload:
-		allowed = []string{"locale", "word", "content", "dryRun", "origin", "fileName"}
+		allowed = []string{"locale", "word", "content", "dryRun", "origin", "fileName", "matchCase"}
+	case *dictionaryWordPatchPayload:
+		allowed = []string{"matchCase"}
 	case *dictionaryBulkPayload:
 		allowed = []string{"action", "wordIds", "locale"}
 	case *dictionaryDuplicatePayload:

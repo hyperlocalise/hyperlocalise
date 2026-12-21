@@ -42,17 +42,24 @@ type phraseWord struct {
 // match both as a space and as nothing: "<b>Hyper</b><i>Localise</i>" is
 // "Hyper Localise", and "Node.<b>js</b>" is "Node.js".
 func (a AcceptedWords) markPhrases(fragment string, words []phraseWord) {
-	if len(a.phrases) == 0 || len(words) == 0 {
+	a.folded.markPhrases(fragment, words, foldText)
+	a.exact.markPhrases(fragment, words, exactText)
+}
+
+// markPhrases compares fragment in the form fold gives it, which must be the
+// form the entries are stored in.
+func (e entrySet) markPhrases(fragment string, words []phraseWord, fold func(string) string) {
+	if len(e.phrases) == 0 || len(words) == 0 {
 		return
 	}
-	a.markFoldedPhrases(fragment, words, false)
+	e.markFoldedPhrases(fragment, words, false, fold)
 	if strings.IndexByte(fragment, inlineTagGap) >= 0 {
-		a.markFoldedPhrases(fragment, words, true)
+		e.markFoldedPhrases(fragment, words, true, fold)
 	}
 }
 
-func (a AcceptedWords) markFoldedPhrases(fragment string, source []phraseWord, joinTags bool) {
-	text, words := foldFragment(fragment, source, joinTags)
+func (e entrySet) markFoldedPhrases(fragment string, source []phraseWord, joinTags bool, fold func(string) string) {
+	text, words := foldFragment(fragment, source, joinTags, fold)
 	defer func() {
 		for i := range words {
 			source[i].accepted = words[i].accepted
@@ -74,7 +81,7 @@ func (a AcceptedWords) markFoldedPhrases(fragment string, source []phraseWord, j
 		if !starts || words[first].start < pos {
 			continue
 		}
-		for _, phrase := range a.phrases[phraseKey(text[pos:])] {
+		for _, phrase := range e.phrases[phraseKey(text[pos:])] {
 			if strings.HasPrefix(text[pos:], phrase) {
 				markPhraseWords(text, words[first:], pos+len(phrase))
 			}
@@ -104,27 +111,27 @@ func markPhraseWords(text string, words []phraseWord, end int) {
 // foldFragment returns fragment in the form phrases are stored in, and a copy
 // of words with each range moved to its place in the result. joinTags drops
 // formatting tags instead of making them spaces.
-func foldFragment(fragment string, source []phraseWord, joinTags bool) (string, []phraseWord) {
+func foldFragment(fragment string, source []phraseWord, joinTags bool, fold func(string) string) (string, []phraseWord) {
 	words := slices.Clone(source)
 	var b strings.Builder
 	b.Grow(len(fragment))
 	from := 0
 	for i := range words {
 		word := &words[i]
-		foldGap(&b, fragment[from:word.start], joinTags)
+		foldGap(&b, fragment[from:word.start], joinTags, fold)
 		from = word.end
 		word.start = b.Len()
-		b.WriteString(FoldWord(word.text))
+		b.WriteString(fold(strings.TrimSpace(word.text)))
 		word.end = b.Len()
 	}
-	foldGap(&b, fragment[from:], joinTags)
+	foldGap(&b, fragment[from:], joinTags, fold)
 	return b.String(), words
 }
 
 // foldGap writes the text between two words: entities are decoded, spaces
 // collapse to one, and the rest is folded. A placeholderGap is kept, so no
 // phrase matches across it.
-func foldGap(b *strings.Builder, gap string, joinTags bool) {
+func foldGap(b *strings.Builder, gap string, joinTags bool, fold func(string) string) {
 	if gap == " " {
 		b.WriteByte(' ')
 		return
@@ -162,7 +169,7 @@ func foldGap(b *strings.Builder, gap string, joinTags bool) {
 		write(gap[i : i+size])
 		i += size
 	}
-	b.WriteString(foldText(raw.String()))
+	b.WriteString(fold(raw.String()))
 }
 
 // isPhrase reports whether a folded entry can only be matched against running

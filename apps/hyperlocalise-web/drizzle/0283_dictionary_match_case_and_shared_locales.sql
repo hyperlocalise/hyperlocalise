@@ -1,0 +1,2 @@
+ALTER TABLE "spellcheck_word_libraries" ADD COLUMN "shared_locales" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "spellcheck_word_library_words" ADD COLUMN "match_case" boolean DEFAULT false NOT NULL;

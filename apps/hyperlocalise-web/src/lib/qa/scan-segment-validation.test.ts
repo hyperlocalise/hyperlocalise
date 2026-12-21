@@ -62,7 +62,7 @@ describe("validateScanSegment", () => {
         targetText: "Hallo",
         targetLocale: "de-DE",
       },
-      [],
+      undefined,
       placeholderPolicy,
     );
 
@@ -91,7 +91,7 @@ describe("validateScanSegment", () => {
 
     const { checks } = await validateScanSegment(
       { sourceText: "Welcome back.", targetText: " Bon retour.", targetLocale: "fr-FR" },
-      [],
+      undefined,
       DEFAULT_QA_POLICY,
     );
 
@@ -123,7 +123,7 @@ describe("validateScanSegment", () => {
         targetText: "Hallo",
         targetLocale: "de-DE",
       },
-      [],
+      undefined,
       placeholderPolicy,
     );
 
@@ -155,7 +155,7 @@ describe("validateScanSegment", () => {
         targetText: "Hallo",
         targetLocale: "de-DE",
       },
-      [],
+      undefined,
       {
         ...DEFAULT_QA_POLICY,
         format: { enabled: true, severity: "error" },
@@ -165,5 +165,27 @@ describe("validateScanSegment", () => {
 
     expect(checks.some((check) => check.checkType === "placeholder_mismatch")).toBe(false);
     expect(checks.some((check) => check.checkType === "format")).toBe(false);
+  });
+
+  it("sends case-sensitive words only when there are some", async () => {
+    validateSegment.mockResolvedValue({ checks: [], skippedModes: [] });
+    const segment = { sourceText: "Hi", targetText: "Hallo", targetLocale: "de-DE" };
+
+    await validateScanSegment(
+      segment,
+      { words: ["AuthKit", "iPhone"], caseSensitiveWords: ["iPhone"] },
+      DEFAULT_QA_POLICY,
+    );
+    expect(validateSegment.mock.calls[0]?.[0]).toMatchObject({
+      acceptedWords: ["AuthKit", "iPhone"],
+      caseSensitiveWords: ["iPhone"],
+    });
+
+    await validateScanSegment(
+      segment,
+      { words: ["AuthKit"], caseSensitiveWords: [] },
+      DEFAULT_QA_POLICY,
+    );
+    expect(validateSegment.mock.calls[1]?.[0]).not.toHaveProperty("caseSensitiveWords");
   });
 });

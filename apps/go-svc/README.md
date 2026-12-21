@@ -1276,7 +1276,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | GET, POST | `/dictionaries` | List or create libraries |
 | GET, PATCH, DELETE | `/dictionaries/{dictionaryId}` | Read, update, or delete a library |
 | GET, POST | `/dictionaries/{dictionaryId}/words` | List or add words |
-| DELETE | `/dictionaries/{dictionaryId}/words/{wordId}` | Delete a word |
+| PATCH, DELETE | `/dictionaries/{dictionaryId}/words/{wordId}` | Turn Match case on or off, or delete a word |
 | POST | `/dictionaries/{dictionaryId}/words/import` | Import newline-delimited words |
 | GET | `/dictionaries/{dictionaryId}/words/export` | Export words for a locale |
 | GET, POST | `/dictionaries/{dictionaryId}/projects` | List or attach projects |
