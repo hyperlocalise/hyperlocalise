@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
-import type { BrowserContext, Page, Route } from "playwright";
+import type { BrowserContext, Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
@@ -456,13 +456,13 @@ describe("two people, or a person and a job, editing the same file", () => {
 
     /*
      * The editor's token is held in memory, so clearing cookies alone does not end it: the save
-     * route answers 401 as go-svc does for an expired session. There is no sign-in prompt today;
-     * the editor reports the save as failed and keeps the text.
+     * route answers 401 as go-svc does for an expired session. The editor asks the person to sign
+     * in again in a new tab, and keeps the text so they can save it once they have.
      */
     it(
-      "keeps the typed text and reports the save as failed when the session has expired",
+      "asks the person to sign in again in a new tab when the session has expired, and keeps the text",
       async () => {
-        const { page, project } = await aTranslator();
+        const { page, project, first } = await aTranslator();
         const before = await readTranslations(project.projectId);
         const row = editorRow(page, TITLE);
         await typeTranslation(page, row, "Mon panier");
@@ -475,19 +475,44 @@ describe("two people, or a person and a job, editing the same file", () => {
             json: { error: "unauthorized", message: "Session expired" },
           });
         await page.route(isSaveUrl, unauthorized);
+        let signInPage: Page | undefined;
         try {
           const refused = await saveRowDraft(page, row);
           expect(refused.status()).toBe(401);
-          // The grid reports a failed save as an error toast.
-          await page
-            .locator('[data-sonner-toast][data-type="error"]')
-            .first()
-            .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+          const prompt = page
+            .locator("[data-sonner-toast]")
+            .filter({ hasText: uiText(useContentEditorMutationsMessages.sessionExpired) });
+          await prompt.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
           expect(await rowText(row)).toBe("Mon panier");
           expect(await readTranslations(project.projectId)).toEqual(before);
+
+          // Sign in opens in a new tab, and asks to come back to this editor.
+          const isSignIn = (request: Request) =>
+            new URL(request.url()).pathname === "/auth/sign-in";
+          let signInRequest: Request;
+          [signInPage, signInRequest] = await Promise.all([
+            page.context().waitForEvent("page", { timeout: UI_TIMEOUT_MS }),
+            page.context().waitForEvent("request", { predicate: isSignIn, timeout: UI_TIMEOUT_MS }),
+            prompt
+              .getByRole("button", { name: uiText(useContentEditorMutationsMessages.signInAgain) })
+              .click(),
+          ]);
+          const returnTo = new URL(signInRequest.url()).searchParams.get("returnTo");
+          expect(returnTo?.split("?")[0]).toBe(new URL(page.url()).pathname);
         } finally {
           await page.unroute(isSaveUrl, unauthorized);
         }
+
+        // Signed in again in that tab, the text left in the editor saves.
+        await loginAsIdentity(signInPage!, first.identity);
+        await signInPage!.close();
+        expect((await saveRowDraft(page, row)).status()).toBe(200);
+        await vi.waitFor(async () => {
+          expect((await readTranslations(project.projectId))["cart.title"]).toEqual({
+            text: "Mon panier",
+            status: "draft",
+          });
+        }, SAVED);
       },
       TEST_TIMEOUT_MS,
     );
