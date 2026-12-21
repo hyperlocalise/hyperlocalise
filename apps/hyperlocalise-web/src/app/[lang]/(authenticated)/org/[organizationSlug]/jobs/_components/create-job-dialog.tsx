@@ -946,8 +946,14 @@ export function CreateJobDialog({
       };
       const reviewer = reviewStep ? reviewerIds[0] : undefined;
       const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
-      // Refused before anything is made, so no translation is left without its review.
-      if (reviewer && !reviewerIsTeam && !agentOnJob && selectedAssignees.includes(reviewer)) {
+      // Refused before anything is made, so no translation is left without its review. Only
+      // people given a file translate: an assignee left without one may still proofread.
+      if (
+        reviewer &&
+        !reviewerIsTeam &&
+        !agentOnJob &&
+        planGroups.some((group) => group.assigneeId === reviewer)
+      ) {
         throw new Error(intl.formatMessage(createJobDialogMessages.reviewerTranslates));
       }
       // A team takes only a review of whole files; with chosen strings it is left unassigned.

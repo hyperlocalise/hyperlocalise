@@ -707,6 +707,43 @@ describe("CreateJobDialog", () => {
     });
   });
 
+  it("lets an assignee who gets no file proofread", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Spring");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+    await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Then proofread" }));
+
+    // One file goes to the first of two people, so only Mina translates.
+    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() =>
+      expect(apiMocks.toastError).toHaveBeenCalledWith(
+        "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
+      ),
+    );
+    expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
+
+    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
+    expect(apiMocks.nativeJobsPost.mock.calls[0]?.[0].json).toMatchObject({
+      ownerWorkosUserId: "user_mina",
+    });
+    expect(apiMocks.nativeJobsPost.mock.calls[1]?.[0].json).toMatchObject({
+      kind: "proofread",
+      ownerWorkosUserId: "user_omar",
+      differentReviewer: true,
+    });
+  });
+
   it("splits files between assignees by string count", async () => {
     const user = userEvent.setup();
     renderDialog();

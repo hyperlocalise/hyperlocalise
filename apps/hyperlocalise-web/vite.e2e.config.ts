@@ -41,6 +41,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/cron.e2e.ts",
   "src/e2e/flows/job-template.e2e.ts",
   "src/e2e/flows/translator-task-scope.e2e.ts",
+  // Runs the global job-change-events job, and checks which proofreads it has opened.
+  "src/e2e/flows/create-job-steps.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);

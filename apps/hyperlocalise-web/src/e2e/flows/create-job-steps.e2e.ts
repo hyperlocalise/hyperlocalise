@@ -23,7 +23,7 @@ import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
@@ -281,11 +281,10 @@ async function expectToast(page: Page, text: string) {
 }
 
 async function openJob(page: Page, project: NativeProjectFixture, jobId: string) {
-  await page.goto(
-    e2eUrl(
-      organizationPath(project.organizationSlug, `/projects/${project.projectId}/jobs/${jobId}`),
-    ),
-    { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS },
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, `/projects/${project.projectId}/jobs/${jobId}`),
+    "page-job-detail",
   );
 }
 
