@@ -784,6 +784,53 @@ describe("useContentEditorMutations", () => {
     );
   });
 
+  it("saves a string the All Files queue does not hold with the file it carries", async () => {
+    const translation = createCatTranslation();
+    contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
+
+    const allFilesQueue = {
+      ...createCatFileResponse().contentEditorFile,
+      sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+      provider: null,
+      segments: [
+        createCatSegment({ externalStringId: "files-other", sourcePath: "res/values/strings.xml" }),
+      ],
+    };
+    const { result } = renderHook(
+      () =>
+        useContentEditorMutations({
+          ...contentEditorApiTestContext,
+          sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+          contentEditorFile: allFilesQueue,
+          queueSync: queueSyncFake.sync,
+        }),
+      { wrapper: ContentEditorTestProviders },
+    );
+
+    // Polish `few`, which a German queue leaves out, saved from All languages.
+    await expect(
+      result.current.saveTranslation({ externalStringId: "files-few", text: "%d pliki" }),
+    ).rejects.toThrow();
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "files-few",
+        targetLocale: "pl-PL",
+        text: "%d pliki",
+        fileIdentity: { sourcePath: "res/values/strings.xml" },
+      });
+    });
+
+    expect(contentEditorTranslationsPostMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          sourcePath: "res/values/strings.xml",
+          externalStringId: "files-few",
+          targetLocale: "pl-PL",
+        }),
+      }),
+    );
+  });
+
   it("throws when saving with a provider record missing an external resource id", async () => {
     const { result } = renderCatMutations({
       ...createCatFileResponse().contentEditorFile,

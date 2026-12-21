@@ -380,6 +380,19 @@ export function useContentEditorMutations(input: {
     };
   };
 
+  // A save names its string's file when the queue does not hold the string.
+  const saveFileIdentity = (variables: {
+    externalStringId: string;
+    fileIdentity?: ContentEditorSegmentFileIdentity;
+  }) =>
+    variables.fileIdentity?.sourcePath?.trim()
+      ? {
+          sourcePath: variables.fileIdentity.sourcePath,
+          externalResourceId: variables.fileIdentity.externalResourceId ?? undefined,
+          resourceType: variables.fileIdentity.resourceType,
+        }
+      : resolveCatMutationFileIdentity(input, variables.externalStringId, intl);
+
   const saveMutation = useMutation({
     mutationFn: async (mutationInput: {
       externalStringId: string;
@@ -392,6 +405,11 @@ export function useContentEditorMutations(input: {
       variant?: { sourcePath: string; occurrenceIds: string[] };
       /** The save gate's outcome, recorded by go-svc on the new revision. */
       qa?: TranslationSaveQaReport;
+      /**
+       * The string's file, for a string the queue does not hold, such as a plural form only
+       * another language uses that All languages shows.
+       */
+      fileIdentity?: ContentEditorSegmentFileIdentity;
     }) => {
       const segment = input.contentEditorFile?.segments.find(
         (entry) => entry.externalStringId === mutationInput.externalStringId,
@@ -404,9 +422,10 @@ export function useContentEditorMutations(input: {
         );
       }
 
+      const identity = saveFileIdentity(mutationInput);
       const { sourcePath, externalResourceId } = mutationInput.variant
         ? { sourcePath: mutationInput.variant.sourcePath, externalResourceId: undefined }
-        : resolveCatMutationFileIdentity(input, mutationInput.externalStringId, intl);
+        : identity;
       const fallback = intl.formatMessage(
         useContentEditorMutationsMessages.failedToSaveTranslation,
       );
@@ -418,7 +437,9 @@ export function useContentEditorMutations(input: {
         : {
             organizationSlug: input.organizationSlug,
             projectId: input.projectId,
-            ...resolveCatMutationFileIdentity(input, mutationInput.externalStringId, intl),
+            sourcePath: identity.sourcePath,
+            externalResourceId: identity.externalResourceId,
+            resourceType: identity.resourceType,
             targetLocale: mutationInput.targetLocale ?? input.targetLocale,
             externalStringId: mutationInput.externalStringId,
           };
@@ -574,11 +595,7 @@ export function useContentEditorMutations(input: {
         ]);
         return;
       }
-      const { sourcePath, externalResourceId, resourceType } = resolveCatMutationFileIdentity(
-        input,
-        variables.externalStringId,
-        intl,
-      );
+      const { sourcePath, externalResourceId, resourceType } = saveFileIdentity(variables);
 
       const segmentTargetInput = {
         organizationSlug: input.organizationSlug,

@@ -1971,12 +1971,31 @@ export function ProjectFileContentEditorWorkspace({
         }
         assertSingleTargetSaveAllowed(segment, locale);
         const qa = await assertQaSaveAllowed(segment, locale, text, formatChecks);
+        // A plural form only another language uses is not in this queue: it is saved to the
+        // file of the `other` form that lists it.
+        const inQueue = contentEditorFile.segments.some(
+          (entry) => entry.externalStringId === segment.id,
+        );
+        const listedOn = inQueue
+          ? undefined
+          : contentEditorFile.segments.find((entry) =>
+              entry.otherLocalePluralForms?.some((form) => form.externalStringId === segment.id),
+            );
         await saveTranslation({
           externalStringId: segment.id,
           targetLocale: locale,
           text,
           approve: isNativeProject ? false : undefined,
           qa,
+          ...(listedOn?.sourcePath
+            ? {
+                fileIdentity: {
+                  sourcePath: listedOn.sourcePath,
+                  externalResourceId: listedOn.externalResourceId,
+                  resourceType: listedOn.resourceType,
+                },
+              }
+            : {}),
         });
       },
       ...(isNativeProject && aiFeaturesAllowed && contentEditorFile?.canEditTranslations
