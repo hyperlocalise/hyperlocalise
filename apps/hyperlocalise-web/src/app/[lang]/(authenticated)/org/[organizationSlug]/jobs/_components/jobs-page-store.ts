@@ -17,6 +17,7 @@ import {
   parseJobsListSearchParams,
   type JobsListStatusFilter,
   type JobsListUrlState,
+  type JobsSource,
   type MyJobsTab,
 } from "./jobs-list-url-state";
 import { readJobsViewMode, writeJobsViewMode, type JobsViewMode } from "./jobs-view-helpers";
@@ -70,8 +71,10 @@ export class JobsPageStore {
   }
 
   applyUrl(searchParams: URLSearchParams) {
-    this.state = parseJobsListSearchParams(searchParams);
-    this.searchDraft = this.state.search;
+    const next = parseJobsListSearchParams(searchParams);
+    // The URL catching up with a committed search must not undo what was typed since.
+    if (next.search !== this.state.search) this.searchDraft = next.search;
+    this.state = next;
     if (this.viewModeRestored && this.isBoardView) this.setStatusFilter("all");
   }
 
@@ -85,6 +88,14 @@ export class JobsPageStore {
 
   setAvailableOnly(availableOnly: boolean) {
     this.state = { ...this.state, availableOnly };
+  }
+
+  get jobSource(): JobsSource {
+    return this.state.source ?? "native";
+  }
+
+  setJobSource(source: JobsSource) {
+    this.state = { ...this.state, source };
   }
 
   setMyJobsTab(tab: MyJobsTab) {

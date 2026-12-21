@@ -21,9 +21,15 @@ export const MY_JOBS_TABS = ["assigned", "created"] as const;
 
 export type MyJobsTab = (typeof MY_JOBS_TABS)[number];
 
+export const JOBS_SOURCES = ["native", "tms"] as const;
+
+export type JobsSource = (typeof JOBS_SOURCES)[number];
+
 /** Not `tab`, which project pages already use for their own sections. */
 const MY_JOBS_TAB_PARAM = "list";
 const AVAILABLE_PARAM = "available";
+/** Workspace list only: Native or TMS jobs. Unset means Native. */
+const SOURCE_PARAM = "source";
 
 export type JobsListUrlState = {
   search: string;
@@ -32,6 +38,8 @@ export type JobsListUrlState = {
   tab?: MyJobsTab;
   /** Only tasks nobody has yet that the reader may claim (`task-audience.ts`). */
   availableOnly?: boolean;
+  /** Workspace list only: the open Native or TMS tab. Unset means Native. */
+  source?: JobsSource;
 };
 
 export type JobsListFilterChip =
@@ -52,14 +60,20 @@ function isMyJobsTab(value: string | null): value is MyJobsTab {
   return value != null && (MY_JOBS_TABS as readonly string[]).includes(value);
 }
 
+function isJobsSource(value: string | null): value is JobsSource {
+  return value != null && (JOBS_SOURCES as readonly string[]).includes(value);
+}
+
 export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsListUrlState {
   const status = searchParams.get("status");
   const tab = searchParams.get(MY_JOBS_TAB_PARAM);
+  const source = searchParams.get(SOURCE_PARAM);
   return {
     search: searchParams.get("search")?.trim() ?? "",
     status: isJobsListStatusFilter(status) ? status : "all",
     ...(isMyJobsTab(tab) ? { tab } : {}),
     ...(searchParams.get(AVAILABLE_PARAM) === "1" ? { availableOnly: true } : {}),
+    ...(isJobsSource(source) && source !== "native" ? { source } : {}),
   };
 }
 
@@ -88,6 +102,11 @@ export function buildJobsListSearchParams(
     params.set(AVAILABLE_PARAM, "1");
   } else {
     params.delete(AVAILABLE_PARAM);
+  }
+  if (state.source && state.source !== "native") {
+    params.set(SOURCE_PARAM, state.source);
+  } else {
+    params.delete(SOURCE_PARAM);
   }
   return params;
 }
