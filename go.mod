@@ -425,4 +425,4 @@ exclude (
 	google.golang.org/genproto v0.0.0-20260427160629-7cedc36a6bc4
 )
 
-replace google.golang.org/genproto => google.golang.org/genproto v0.0.0-20261208174415-ec42e8b014cb
+replace google.golang.org/genproto => google.golang.org/genproto v0.0.0-20261214173527-5f09e1c32006
