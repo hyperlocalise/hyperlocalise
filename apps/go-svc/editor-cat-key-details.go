@@ -138,3 +138,64 @@ func (api *editorCatAPI) setDesignURL(r *http.Request, actor editorCatActor, pro
 	}
 	return map[string]any{"segment": map[string]any{"externalStringId": keyID, "designUrl": saved}}, 200, nil
 }
+
+// editorCatKeyContextBody is the request to set or clear (null or blank) a string's context note.
+type editorCatKeyContextBody struct {
+	SourcePath       string  `json:"sourcePath"`
+	ExternalStringID string  `json:"externalStringId"`
+	Context          *string `json:"context"`
+}
+
+// parseEditorCatKeyContext checks the body against the path's string and answers the note to
+// store: nil clears it.
+func parseEditorCatKeyContext(pathStringID string, body editorCatKeyContextBody) (*string, error) {
+	if pathStringID != trimEditorCat(body.ExternalStringID) {
+		return nil, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if body.Context == nil {
+		return nil, nil
+	}
+	note, ok := keymeta.NormalizeContext(*body.Context)
+	if !ok {
+		return nil, editorCatFailure(400, "invalid_context", "Context is too long")
+	}
+	return note, nil
+}
+
+// setKeyContext sets the note that tells translators where and how a string is used.
+func (api *editorCatAPI) setKeyContext(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
+	if !actor.canEditKeyDetails() {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
+	if err := requireNativeEditorCat(project); err != nil {
+		return nil, 0, err
+	}
+	var body editorCatKeyContextBody
+	if err := readEditorCatJSON(r, &body); err != nil {
+		return nil, 0, err
+	}
+	note, err := parseEditorCatKeyContext(r.PathValue("externalStringId"), body)
+	if err != nil {
+		return nil, 0, err
+	}
+	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
+	if err != nil {
+		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
+	}
+	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+		return nil, 0, err
+	}
+	var saved *string
+	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `
+            update project_translation_keys set context=$2, updated_at=now()
+            where id=$1 returning context`, keyID, note).Scan(&saved)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"segment": map[string]any{"externalStringId": keyID, "context": saved}}, 200, nil
+}

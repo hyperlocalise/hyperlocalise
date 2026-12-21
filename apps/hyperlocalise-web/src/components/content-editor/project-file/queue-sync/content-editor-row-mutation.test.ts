@@ -148,6 +148,32 @@ describe("applyRowMutation", () => {
     });
   });
 
+  describe("set_context", () => {
+    it("sets and clears the context note", () => {
+      const noted = applyRowMutation(row({ context: null }), {
+        kind: "set_context",
+        segmentIds: ["segment-1"],
+        context: "Checkout button",
+      });
+      expect(noted.context).toBe("Checkout button");
+      expect(
+        applyRowMutation(noted, { kind: "set_context", segmentIds: ["segment-1"], context: null })
+          .context,
+      ).toBeNull();
+    });
+
+    it("keeps the row when the note is unchanged", () => {
+      const noted = row({ context: "Checkout button" });
+      expect(
+        applyRowMutation(noted, {
+          kind: "set_context",
+          segmentIds: ["segment-1"],
+          context: "Checkout button",
+        }),
+      ).toBe(noted);
+    });
+  });
+
   describe("set_tags", () => {
     const tags = (current: string[] | undefined, addTags: string[], removeTags: string[]) =>
       applyRowMutation(row(current ? { tags: current } : {}), {

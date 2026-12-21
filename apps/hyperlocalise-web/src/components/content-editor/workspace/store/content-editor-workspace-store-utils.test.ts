@@ -124,6 +124,36 @@ describe("mergeSegmentIntelligenceOnHydrate", () => {
     expect(merged?.designUrl).toBeUndefined();
   });
 
+  it("takes the context note from the next snapshot, cleared or not", () => {
+    const currentState = {
+      intelligence: baseIntelligence,
+      segmentIntelligence: {
+        "seg-02": {
+          glossaryTerms: [],
+          productMeaning: "Old note",
+          translationMemoryMatches: [
+            { id: "tm-1", sourceText: "Hi", targetText: "Salut", matchPercent: 100 },
+          ],
+        },
+      },
+    };
+    const mergeWith = (next: { productMeaning?: string }) =>
+      mergeSegmentIntelligenceOnHydrate({
+        nextInitialState: createContentEditorWorkspaceState({
+          segmentIntelligence: { "seg-02": { glossaryTerms: [], ...next } },
+        }),
+        currentState,
+        segmentId: "seg-02",
+        existing: undefined,
+      });
+
+    expect(mergeWith({ productMeaning: "Checkout button" })?.productMeaning).toBe(
+      "Checkout button",
+    );
+    expect(mergeWith({ productMeaning: undefined })?.productMeaning).toBeUndefined();
+    expect(mergeWith({})?.productMeaning).toBe("Old note");
+  });
+
   it("preserves current agent context when the next snapshot omits it", () => {
     const merged = mergeSegmentIntelligenceOnHydrate({
       nextInitialState: createContentEditorWorkspaceState({

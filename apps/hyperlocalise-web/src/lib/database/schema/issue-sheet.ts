@@ -392,7 +392,9 @@ export type IssueNotificationType =
   | "job_completed"
   | "job_cancelled"
   | "job_due_soon"
-  | "job_overdue";
+  | "job_overdue"
+  /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
+  | "sent_back";
 
 export type IssueNotificationPayload = {
   /**

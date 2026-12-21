@@ -42,6 +42,8 @@ export type ContentEditorKeyDetailsEditing = {
     removeTags: string[];
   }) => Promise<void>;
   onSetDesignUrl: (input: { segmentId: string; designUrl: string | null }) => Promise<void>;
+  /** Sets or clears (null) the note that tells translators where the string is used. */
+  onSetContext?: (input: { segmentId: string; context: string | null }) => Promise<void>;
 };
 
 /** Set by a native project's workspace when this person may edit tags and design links. */
@@ -64,7 +66,8 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-function useKeyDetailsEditingFor(segmentId: string | undefined) {
+/** The editing callbacks when this person may edit this string's details, else null. */
+export function useKeyDetailsEditingFor(segmentId: string | undefined) {
   const editing = useContentEditorKeyDetailsEditing();
   return editing && segmentId && editing.canEditSegment(segmentId) ? editing : null;
 }

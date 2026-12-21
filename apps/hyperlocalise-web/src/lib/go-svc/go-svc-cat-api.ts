@@ -115,6 +115,7 @@ import type {
   CatSegmentEditResponse,
   CatSegmentSplitBody,
 } from "./go-svc-cat-segment-edit.types";
+import type { CatSendBackBody, CatSendBackResponse } from "./go-svc-cat-send-back.types";
 import type {
   CatReplaceApplyBody,
   CatReplaceApplyResponse,
@@ -963,6 +964,20 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Sets or clears (null or blank) a native string's context note for translators. */
+  setKeyContext(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: { sourcePath: string; externalStringId: string; context: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ segment: { externalStringId: string; context: string | null } }>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "context"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   /** Changes a string's source text; refused unless the project allows editing it here. */
   setSourceText(
     organizationSlug: string,
@@ -1039,6 +1054,24 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<GoSvcRecord>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "treat-as-video"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * A reviewer sends a translated string back to its translator: the translation becomes
+   * `rejected` with its text kept, the reason is posted as a comment, and the last human
+   * translator gets a `sent_back` notification.
+   */
+  sendBackTranslation(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatSendBackBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSendBackResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "send-back"),
       { method: "POST", body, ...options },
     );
   }

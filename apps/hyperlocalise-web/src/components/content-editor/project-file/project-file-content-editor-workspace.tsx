@@ -72,6 +72,7 @@ import {
 } from "@/components/content-editor/segment/content-editor-source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
+import { ContentEditorSegmentSendBackProvider } from "@/components/content-editor/segment/content-editor-segment-send-back";
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
@@ -716,8 +717,11 @@ export function ProjectFileContentEditorWorkspace({
     isSavingSourceText,
     editSegments,
     isEditingSegments,
+    sendBack,
+    isSendingBack,
     setTags,
     setDesignUrl,
+    setKeyContext,
     isSavingKeyDetails,
     isImageBusy,
     isImageGenerating,
@@ -1555,9 +1559,20 @@ export function ProjectFileContentEditorWorkspace({
             onSetDesignUrl: async ({ segmentId, designUrl }) => {
               await setDesignUrl({ externalStringId: segmentId, designUrl });
             },
+            onSetContext: async ({ segmentId, context }) => {
+              await setKeyContext({ externalStringId: segmentId, context });
+            },
           }
         : null,
-    [canEditKeyDetails, contentEditorFile, isGrouped, isSavingKeyDetails, setDesignUrl, setTags],
+    [
+      canEditKeyDetails,
+      contentEditorFile,
+      isGrouped,
+      isSavingKeyDetails,
+      setDesignUrl,
+      setKeyContext,
+      setTags,
+    ],
   );
 
   const canMarkMqmErrors =
@@ -2092,6 +2107,10 @@ export function ProjectFileContentEditorWorkspace({
   );
   const canEditTranslations = Boolean(contentEditorFile?.canEditTranslations);
   const canApproveTranslations = contentEditorFile?.canApproveTranslations !== false;
+  // Send back is a review decision on one string in go-svc: a merged row stands for several.
+  const canSendBack = Boolean(
+    contentEditorFile?.canApproveTranslations && isNativeProject && !isGrouped && catGoSvcClient,
+  );
   const refreshAfterReplace = useCallback(
     () =>
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
@@ -2329,6 +2348,11 @@ export function ProjectFileContentEditorWorkspace({
                     isPending={isEditingSegments}
                     onEdit={editSegments}
                   >
+                    <ContentEditorSegmentSendBackProvider
+                      enabled={canSendBack}
+                      isPending={isSendingBack}
+                      onSendBack={sendBack}
+                    >
                     <ContentEditorSourceTextEditingContext.Provider value={sourceTextEditing}>
                       <ContentEditorKeyDetailsEditingContext.Provider value={keyDetailsEditing}>
                         <ContentEditorKeyTagFilterContext.Provider
@@ -2538,6 +2562,7 @@ export function ProjectFileContentEditorWorkspace({
                         </ContentEditorKeyTagFilterContext.Provider>
                       </ContentEditorKeyDetailsEditingContext.Provider>
                     </ContentEditorSourceTextEditingContext.Provider>
+                    </ContentEditorSegmentSendBackProvider>
                   </ContentEditorSegmentEditsProvider>
                 </ContentEditorTmSearchContext.Provider>
               </ContentEditorGroupingView>

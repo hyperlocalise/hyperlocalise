@@ -130,6 +130,18 @@ export const inboxNotificationsMessages = defineMessages({
     id: "TE4yzOvouE",
     description: "Short label for mention notification type icon in the inbox list",
   },
+  sentBackType: {
+    defaultMessage: "Sent back",
+    id: "sRw1OXTgF3",
+    description:
+      "Short label for the notification type where a reviewer sent a string back to its translator, in the inbox list",
+  },
+  stringSentBack: {
+    defaultMessage: "{actor} sent string {key} back to you",
+    id: "ZkMc6q/dYG",
+    description:
+      "Inbox notification preview when a reviewer sends a translated string back to the reader. {key} is the string key",
+  },
   commentType: {
     defaultMessage: "Comment",
     id: "xz22Pvfb9j",

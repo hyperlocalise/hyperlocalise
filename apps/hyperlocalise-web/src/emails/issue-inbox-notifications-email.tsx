@@ -115,6 +115,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is due soon:";
     case "job_overdue":
       return "is overdue:";
+    case "sent_back":
+      return "sent you back";
     default:
       return assertNever(type);
   }

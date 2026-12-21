@@ -112,6 +112,11 @@ export const useContentEditorMutationsMessages = defineMessages({
     id: "mPZhCM184R",
     description: "Fallback error when setting or clearing a native string's design link fails",
   },
+  failedToUpdateContext: {
+    defaultMessage: "Failed to update the context",
+    id: "eRqwNc8mJE",
+    description: "Fallback error when setting or clearing a native string's context note fails",
+  },
   failedToUpdateMaxLength: {
     defaultMessage: "Failed to update character limit",
     id: "ElyQMTBOLz",
