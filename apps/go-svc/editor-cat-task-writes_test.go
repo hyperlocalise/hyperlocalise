@@ -134,6 +134,31 @@ func TestEditorCatQueueMarksStringsOutsideTheTranslatorsTasks(t *testing.T) {
 	require.Equal(t, map[string]bool{inTask: true, outside: true}, outsideTask("fr-FR"))
 }
 
+func TestIsEditorCatStringSegment(t *testing.T) {
+	kind := func(value string) *string { return &value }
+	for _, tc := range []struct {
+		kind *string
+		want bool
+	}{
+		{nil, true},
+		{kind("text"), true},
+		{kind("image_url"), true},
+		{kind("video_url"), true},
+		{kind("image_file"), false},
+		{kind("video_file"), false},
+		{kind("office_file"), false},
+		{kind("document"), false},
+	} {
+		name := "nil"
+		if tc.kind != nil {
+			name = *tc.kind
+		}
+		if got := isEditorCatStringSegment(editorCatSegment{ContentKind: tc.kind}); got != tc.want {
+			t.Errorf("%s: isEditorCatStringSegment() = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
 func TestEditorCatQueueMarksNothingOutsideTasksForManagers(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "admin")
 	file := mustEditorCatSourceFile(t, scope, "a.json")

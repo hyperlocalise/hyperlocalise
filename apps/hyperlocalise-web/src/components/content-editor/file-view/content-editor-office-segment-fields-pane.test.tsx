@@ -114,6 +114,22 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     ).toBeDisabled();
   });
 
+  it("keeps a field outside the translator's task read-only, saying why", () => {
+    render(
+      <Harness
+        onSaveDrafts={vi.fn()}
+        initial={[
+          segment("a", "Prices!B3", "Free trial"),
+          { ...segment("b", "Prices!B4", "Paid plan"), outsideTask: true },
+        ]}
+      />,
+    );
+
+    expect(screen.getByLabelText("B3")).not.toHaveAttribute("readonly");
+    expect(screen.getByLabelText("B4")).toHaveAttribute("readonly");
+    expect(screen.getAllByText("Not in your task")).toHaveLength(1);
+  });
+
   it("reports fields that are still unsaved after a save", async () => {
     render(
       <Harness

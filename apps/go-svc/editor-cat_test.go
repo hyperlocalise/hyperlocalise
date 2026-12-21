@@ -657,6 +657,8 @@ func TestEditorCatQueueWholeFile(t *testing.T) {
 	require.Equal(t, "hero.png", body.ContentEditorQueue.SourcePath)
 	require.Equal(t, fileID, body.ContentEditorQueue.Segments[0].ExternalStringID)
 	require.Equal(t, "image_file", *body.ContentEditorQueue.Segments[0].ContentKind)
+	// A whole file is no string of a task: a translator keeps its controls.
+	require.Nil(t, body.ContentEditorQueue.Segments[0].OutsideTask)
 
 	plainRec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=hero.png&targetLocale=fr&queueAdvanced="+url.QueryEscape(`{"stringType":"plain"}`)), "")
 	require.Equal(t, http.StatusOK, plainRec.Code, plainRec.Body.String())
