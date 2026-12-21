@@ -77,10 +77,12 @@ describe("selectPreviewStringLookup", () => {
 });
 
 /** A workspace with the first page of a 5,000-string file loaded and its first string open. */
-function pagedWorkspace(filter: "all" | "skipped" = "all") {
+function pagedWorkspace(filter: "all" | "skipped" | "untranslated" = "all") {
   const queue = new ContentEditorQueueStore();
   queue.replace(segments);
   queue.setFilter(filter);
+  // The project editor always filters on the server, Skipped and Unsaved included.
+  queue.setUsesServerFilter(true);
   const inputs = {
     shell: { selectedSegmentId: "seg-cta" },
     queueSegments: segments,
@@ -102,5 +104,9 @@ describe("selectEditorNavigation", () => {
 
   it("leaves the total unknown while a filter only the browser applies has rows left to load", () => {
     expect(selectEditorNavigation(pagedWorkspace("skipped")).totalSegments).toBeNull();
+  });
+
+  it("counts every string a filter the server applies matches", () => {
+    expect(selectEditorNavigation(pagedWorkspace("untranslated")).totalSegments).toBe(5000);
   });
 });

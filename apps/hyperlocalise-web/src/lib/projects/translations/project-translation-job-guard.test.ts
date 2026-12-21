@@ -23,20 +23,31 @@ const job = { jobId: "job-1", startedAt };
 describe("changedSinceJobStarted", () => {
   it("protects a person's save made after the job started", () => {
     expect(
-      changedSinceJobStarted({ updatedAt: after, provenance: "manual", sourceJobId: null }, job),
+      changedSinceJobStarted(
+        { updatedAt: after, provenance: "manual", sourceJobId: null, status: "draft" },
+        job,
+      ),
     ).toBe(true);
   });
 
   it("protects a person's edit on top of this job's own text", () => {
     expect(
-      changedSinceJobStarted({ updatedAt: after, provenance: "manual", sourceJobId: "job-1" }, job),
+      changedSinceJobStarted(
+        { updatedAt: after, provenance: "manual", sourceJobId: "job-1", status: "draft" },
+        job,
+      ),
     ).toBe(true);
   });
 
   it("protects another job's newer text", () => {
     expect(
       changedSinceJobStarted(
-        { updatedAt: after, provenance: "translation_job", sourceJobId: "job-2" },
+        {
+          updatedAt: after,
+          provenance: "translation_job",
+          sourceJobId: "job-2",
+          status: "needs_review",
+        },
         job,
       ),
     ).toBe(true);
@@ -45,14 +56,30 @@ describe("changedSinceJobStarted", () => {
   it("lets the job rewrite its own earlier text, as a retried batch does", () => {
     expect(
       changedSinceJobStarted(
-        { updatedAt: after, provenance: "translation_job", sourceJobId: "job-1" },
+        {
+          updatedAt: after,
+          provenance: "translation_job",
+          sourceJobId: "job-1",
+          status: "needs_review",
+        },
         job,
       ),
     ).toBe(false);
   });
 
+  it("protects a person's review of this job's text, such as a rejection", () => {
+    for (const status of ["rejected", "draft"]) {
+      expect(
+        changedSinceJobStarted(
+          { updatedAt: after, provenance: "translation_job", sourceJobId: "job-1", status },
+          job,
+        ),
+      ).toBe(true);
+    }
+  });
+
   it("lets the job write over text from before it started, a missing row, or an unknown start", () => {
-    const old = { updatedAt: before, provenance: "manual", sourceJobId: null };
+    const old = { updatedAt: before, provenance: "manual", sourceJobId: null, status: "draft" };
     expect(changedSinceJobStarted(old, job)).toBe(false);
     expect(changedSinceJobStarted(undefined, job)).toBe(false);
     expect(

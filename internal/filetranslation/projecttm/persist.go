@@ -298,13 +298,16 @@ func jobStartedAt(ctx context.Context, tx pgx.Tx, organizationID, jobID string) 
 
 // changedSinceJobStarted is whether a translation changed after the job started, by anyone but
 // the job itself (changedSinceJobStarted in the web app): a person's save, a review, an import
-// or another job. The job's own earlier write, from a retried batch, does not count; a person's
-// edit on top of it does, because an editor save keeps source_job_id but sets another provenance.
+// or another job. The job's own earlier write, from a retried batch, does not count while it is as
+// the job left it: the job's text, still needs_review. A person's edit on top of it sets another
+// provenance, and a review (reject, or a move to draft) another status, though both keep
+// source_job_id.
 func changedSinceJobStarted(row translationSnapshot, jobID string, startedAt time.Time) bool {
 	if startedAt.IsZero() {
 		return false
 	}
-	writtenByJob := row.provenance == "translation_job" && row.sourceJobID != nil && strings.EqualFold(*row.sourceJobID, jobID)
+	writtenByJob := row.provenance == "translation_job" && row.status == "needs_review" &&
+		row.sourceJobID != nil && strings.EqualFold(*row.sourceJobID, jobID)
 	return !writtenByJob && row.updatedAt.After(startedAt)
 }
 

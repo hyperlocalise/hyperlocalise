@@ -14,16 +14,21 @@
 /**
  * Whether a translation changed after the job started, by anyone but the job itself: a person's
  * save, a review, an import or another job. A job never writes over such a change. The job's own
- * earlier write (a retried batch) does not count; a person's edit on top of it does, because an
- * editor save keeps the row's `source_job_id` but sets another provenance.
+ * earlier write (a retried batch) does not count while it is as the job left it: the job's text,
+ * still Needs review. A person's edit on top of it sets another provenance, and a review (Reject,
+ * or a move to Draft) another status, though both keep the row's `source_job_id`.
  */
 export function changedSinceJobStarted(
-  existing: { updatedAt: Date; provenance: string; sourceJobId: string | null } | undefined,
+  existing:
+    | { updatedAt: Date; provenance: string; sourceJobId: string | null; status: string }
+    | undefined,
   job: { jobId: string; startedAt: Date | null },
 ) {
   if (!existing || !job.startedAt) return false;
   const writtenByJob =
-    existing.provenance === "translation_job" && existing.sourceJobId === job.jobId;
+    existing.provenance === "translation_job" &&
+    existing.sourceJobId === job.jobId &&
+    existing.status === "needs_review";
   return !writtenByJob && existing.updatedAt > job.startedAt;
 }
 
