@@ -170,10 +170,10 @@ describe("two people, or a person and a job, editing the same file", () => {
 
   describe("bad paths", () => {
     /*
-     * HL-1355 asks for "last save wins, both kept in history" with no conflict prompt. The editor
-     * sends the version of the text the person loaded, and the server refuses a save over newer
-     * text (`stale_base`), so the second save is refused and nothing is lost silently. This test
-     * pins today's rule; change it with the product if the rule changes.
+     * The rule for two people saving the same string: the second save is refused, not last save
+     * wins. The editor sends the version of the text the person loaded, and the server refuses a
+     * save over newer text (`stale_base`). The person keeps their typed text and is told someone
+     * else changed it, so nothing is lost silently.
      */
     it(
       "refuses the second save of the same string and keeps the second person's text in the box",
