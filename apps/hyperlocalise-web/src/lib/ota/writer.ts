@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, isNull, max } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import type { OtaDistribution, OtaDistributionFormat, OtaRelease } from "@/lib/database/types";
@@ -52,6 +52,8 @@ export type OtaDistributionWriterError =
   | { code: "destination_not_found" }
   | { code: "destination_change_requires_migration" }
   | { code: "destination_changed" }
+  /** Another release went live after this one was reviewed; see `expectedLiveReleaseId`. */
+  | { code: "live_release_changed" }
   | { code: "hash_collision" };
 
 export type CreateOtaDistributionInput = {
@@ -91,6 +93,12 @@ export type ReleaseOtaDistributionInput = {
    * points at files that live somewhere else.
    */
   expectedDestinationId?: string | null;
+  /**
+   * The live release the snapshot was compared with (null for a first release). When set, the
+   * release is refused if another one went live since, so two publishes of one review cannot
+   * both land.
+   */
+  expectedLiveReleaseId?: string | null;
   db?: DatabaseClient;
 };
 
@@ -689,6 +697,23 @@ export async function releaseOtaDistribution(
       distribution.destinationId !== input.expectedDestinationId
     ) {
       return err({ code: "destination_changed" });
+    }
+
+    if (input.expectedLiveReleaseId !== undefined) {
+      const [live] = await tx
+        .select({ id: schema.otaReleases.id })
+        .from(schema.otaReleases)
+        .where(
+          and(
+            eq(schema.otaReleases.distributionId, distribution.id),
+            eq(schema.otaReleases.status, "success"),
+          ),
+        )
+        .orderBy(desc(schema.otaReleases.sequence))
+        .limit(1);
+      if ((live?.id ?? null) !== input.expectedLiveReleaseId) {
+        return err({ code: "live_release_changed" });
+      }
     }
 
     const fileRows = await tx

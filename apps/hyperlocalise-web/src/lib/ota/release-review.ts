@@ -103,7 +103,10 @@ export type OtaReviewExperiment = {
 };
 
 export type OtaReleaseReview = {
-  /** Identity of the proposed content. Publishing with it fails once the content moves on. */
+  /**
+   * Identity of the proposed content and, from `prepareOtaRelease`, its destination. Publishing
+   * with it fails once either moves on.
+   */
   previewId: string;
   format: OtaPublicFormat;
   baseline: {
@@ -233,6 +236,17 @@ export function otaContentIdentity(
 
 export function otaSnapshotIdentity(snapshot: OtaReleaseSnapshot): string {
   return otaContentIdentity(snapshot.manifest, otaSnapshotContents(snapshot));
+}
+
+/**
+ * What a reviewer approves: the content and where it goes. A release is checked against this id,
+ * so a change to the content, the settings or the destination after the review sends the
+ * reviewer back to a fresh comparison.
+ */
+export function otaReleasePreviewId(contentIdentity: string, destinationId: string | null): string {
+  return createHash("sha256")
+    .update(JSON.stringify([contentIdentity, destinationId ?? "hosted"]))
+    .digest("hex");
 }
 
 /**
@@ -591,7 +605,14 @@ export type OtaPreparedRelease = {
 export async function prepareOtaRelease(
   distribution: Pick<
     OtaDistribution,
-    "id" | "organizationId" | "projectId" | "fileIds" | "locales" | "format" | "branchName"
+    | "id"
+    | "organizationId"
+    | "projectId"
+    | "fileIds"
+    | "locales"
+    | "format"
+    | "branchName"
+    | "destinationId"
   >,
   client: DatabaseClient = db,
 ): Promise<Result<OtaPreparedRelease, OtaSnapshotError | { code: "project_not_found" }>> {
@@ -633,5 +654,11 @@ export async function prepareOtaRelease(
     hasSelection: distribution.fileIds.length > 0 && distribution.locales.length > 0,
     experiments,
   });
-  return ok({ snapshot: snapshot.value, review });
+  return ok({
+    snapshot: snapshot.value,
+    review: {
+      ...review,
+      previewId: otaReleasePreviewId(review.previewId, distribution.destinationId),
+    },
+  });
 }

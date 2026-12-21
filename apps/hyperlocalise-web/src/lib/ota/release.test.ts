@@ -22,12 +22,16 @@ import { isOk } from "@/lib/primitives/result/results";
 import { createMemoryOtaObjectStore } from "./memory-store";
 import { createCdnDestination } from "./destinations";
 import {
+  loadOtaLiveReleaseReceipt,
   publishOtaDistributionRelease,
   revokeOtaDistributionAndPurge,
   rotateOtaDistributionHash,
   setHostedOtaObjectStoreForTests,
   setOtaObjectStoreFactoryForTests,
 } from "./release";
+import { prepareOtaRelease } from "./release-review";
+import type { OtaObjectStore } from "./store";
+import { hostedOtaPublicBaseUrl } from "./urls";
 import { otaDistributionWriter } from "./writer";
 
 const fixture = createProjectTestFixture();
@@ -251,5 +255,299 @@ describe("publishOtaDistributionRelease", () => {
     );
     expect(published.value.cachePurge).toBe("customer_cdn");
     expect(await store.get(`${created.value.publicHash}/manifest.json`)).not.toBeNull();
+  });
+});
+
+describe("publishing a reviewed release", () => {
+  async function seed(options: { custom?: boolean } = {}) {
+    const { organization, user, project } = await fixture.createStoredProjectFixture();
+    let destinationId: string | null = null;
+    if (options.custom) {
+      const destination = await createCdnDestination({
+        organizationId: organization.id,
+        actorUserId: user.id,
+        name: "Acme CDN",
+        bucket: "acme-ota-prod",
+        region: "eu-west-1",
+        publicBaseUrl: "https://cdn.acme.test",
+        accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        probe: async () => undefined,
+      });
+      if (!isOk(destination)) {
+        throw new Error("expected destination");
+      }
+      destinationId = destination.value.id;
+    }
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "messages.json",
+      })
+      .returning();
+    if (!file) {
+      throw new Error("expected source file");
+    }
+    const [key] = await db
+      .insert(schema.projectTranslationKeys)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: file.id,
+        key: "greeting",
+        sourceText: "Hello",
+        normalizedSourceText: "hello",
+      })
+      .returning();
+    if (!key) {
+      throw new Error("expected key");
+    }
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: key.id,
+      targetLocale: "fr-FR",
+      text: "Bonjour",
+      status: "approved",
+      provenance: "manual",
+    });
+    const created = await otaDistributionWriter.create({
+      projectId: project.id,
+      name: "Web",
+      fileIds: [file.id],
+      locales: ["fr-FR"],
+      format: "json",
+      destinationId,
+      actorUserId: user.id,
+    });
+    if (!isOk(created)) {
+      throw new Error("expected distribution");
+    }
+    const distribution = created.value;
+
+    async function previewId() {
+      const [row] = await db
+        .select()
+        .from(schema.otaDistributions)
+        .where(eq(schema.otaDistributions.id, distribution.id));
+      const prepared = await prepareOtaRelease(row!);
+      if (!isOk(prepared)) {
+        throw new Error("expected review");
+      }
+      return prepared.value.review.previewId;
+    }
+    async function editTranslation(text: string) {
+      await db
+        .update(schema.projectTranslations)
+        .set({ text })
+        .where(eq(schema.projectTranslations.translationKeyId, key!.id));
+    }
+    async function releaseCount() {
+      const rows = await db
+        .select({ id: schema.otaReleases.id })
+        .from(schema.otaReleases)
+        .where(eq(schema.otaReleases.distributionId, distribution.id));
+      return rows.length;
+    }
+    async function liveReceipt() {
+      const [row] = await db
+        .select()
+        .from(schema.otaDistributions)
+        .where(eq(schema.otaDistributions.id, distribution.id));
+      return loadOtaLiveReleaseReceipt(row!);
+    }
+    return { user, distribution, previewId, editTranslation, releaseCount, liveReceipt };
+  }
+
+  function failingStore(): OtaObjectStore {
+    return {
+      ...createMemoryOtaObjectStore(),
+      async put() {
+        throw new Error("AccessDenied");
+      },
+    };
+  }
+
+  for (const custom of [false, true]) {
+    const where = custom ? "custom storage" : "the hosted CDN";
+
+    it(`publishes first and later releases to ${where} with a receipt`, async () => {
+      const store = createMemoryOtaObjectStore();
+      setHostedOtaObjectStoreForTests(store);
+      setOtaObjectStoreFactoryForTests(() => store);
+      const seeded = await seed({ custom });
+      const baseUrl = custom ? "https://cdn.acme.test" : hostedOtaPublicBaseUrl();
+      const hash = seeded.distribution.publicHash;
+      expect(await seeded.liveReceipt()).toBeNull();
+
+      const firstPreview = await seeded.previewId();
+      const first = await publishOtaDistributionRelease({
+        distributionId: seeded.distribution.id,
+        actorUserId: seeded.user.id,
+        expectedPreviewId: firstPreview,
+      });
+      if (!isOk(first)) {
+        throw new Error(`expected a release, got ${first.error.code}`);
+      }
+      expect(first.value.alreadyPublished).toBe(false);
+      // The upload landed; the cache refresh is reported apart from it. Tests run without a
+      // CloudFront distribution, so hosted releases always carry the delayed-refresh warning.
+      expect(first.value.cachePurge).toBe(custom ? "customer_cdn" : "not_configured");
+      expect(first.value.receipt).toMatchObject({
+        sequence: 1,
+        previewId: firstPreview,
+        destination: custom ? { kind: "custom", name: "Acme CDN" } : { kind: "hosted" },
+        publicHash: hash,
+        manifestUrl: `${baseUrl}/${hash}/manifest.json`,
+        exampleContentUrl: `${baseUrl}/${hash}/content/fr-FR/messages.json`,
+        timestamp: first.value.release.manifest.timestamp,
+      });
+      expect(await store.get(`${hash}/content/fr-FR/messages.json`)).not.toBeNull();
+      expect(await seeded.liveReceipt()).toEqual(first.value.receipt);
+
+      await seeded.editTranslation("Salut");
+      const secondPreview = await seeded.previewId();
+      expect(secondPreview).not.toBe(firstPreview);
+      const second = await publishOtaDistributionRelease({
+        distributionId: seeded.distribution.id,
+        actorUserId: seeded.user.id,
+        expectedPreviewId: secondPreview,
+      });
+      if (!isOk(second)) {
+        throw new Error(`expected a release, got ${second.error.code}`);
+      }
+      expect(second.value.receipt).toMatchObject({ sequence: 2, previewId: secondPreview });
+      const content = await store.get(`${hash}/content/fr-FR/messages.json`);
+      expect(JSON.parse(content!.body.toString("utf8"))).toEqual({ greeting: "Salut" });
+    });
+
+    it(`keeps the last live release on ${where} when the upload fails`, async () => {
+      const store = createMemoryOtaObjectStore();
+      let target: OtaObjectStore = store;
+      const proxy: OtaObjectStore = {
+        put: (input) => target.put(input),
+        get: (key) => target.get(key),
+        listPrefix: (prefix) => target.listPrefix(prefix),
+        deletePrefix: (prefix) => target.deletePrefix(prefix),
+      };
+      setHostedOtaObjectStoreForTests(proxy);
+      setOtaObjectStoreFactoryForTests(() => proxy);
+      const seeded = await seed({ custom });
+
+      // A first release that fails leaves the distribution unpublished.
+      target = failingStore();
+      const failedFirst = await publishOtaDistributionRelease({
+        distributionId: seeded.distribution.id,
+        actorUserId: seeded.user.id,
+        expectedPreviewId: await seeded.previewId(),
+      });
+      expect(failedFirst).toMatchObject({ ok: false, error: { code: "publish_failed" } });
+      expect(await seeded.releaseCount()).toBe(0);
+      expect(await seeded.liveReceipt()).toBeNull();
+
+      target = store;
+      const first = await publishOtaDistributionRelease({
+        distributionId: seeded.distribution.id,
+        actorUserId: seeded.user.id,
+        expectedPreviewId: await seeded.previewId(),
+      });
+      expect(isOk(first)).toBe(true);
+
+      // A later release that fails leaves the first one live.
+      await seeded.editTranslation("Salut");
+      target = failingStore();
+      const failedSecond = await publishOtaDistributionRelease({
+        distributionId: seeded.distribution.id,
+        actorUserId: seeded.user.id,
+        expectedPreviewId: await seeded.previewId(),
+      });
+      expect(failedSecond).toMatchObject({ ok: false, error: { code: "publish_failed" } });
+      expect(await seeded.releaseCount()).toBe(1);
+      expect(await seeded.liveReceipt()).toMatchObject({ sequence: 1 });
+    });
+  }
+
+  it("refuses a review the content or destination moved on from", async () => {
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    setOtaObjectStoreFactoryForTests(() => createMemoryOtaObjectStore());
+    const seeded = await seed();
+    const reviewed = await seeded.previewId();
+
+    await seeded.editTranslation("Salut");
+    const staleContent = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: reviewed,
+    });
+    expect(staleContent).toMatchObject({
+      ok: false,
+      error: { code: "preview_stale", previewId: await seeded.previewId() },
+    });
+
+    // Same content, another destination: the reviewer approved the hosted CDN, not this bucket.
+    const reviewedHosted = await seeded.previewId();
+    const destination = await createCdnDestination({
+      organizationId: seeded.distribution.organizationId,
+      actorUserId: seeded.user.id,
+      name: "Acme CDN",
+      bucket: "acme-ota-prod",
+      region: "eu-west-1",
+      publicBaseUrl: "https://cdn.acme.test",
+      accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+      secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      probe: async () => undefined,
+    });
+    if (!isOk(destination)) {
+      throw new Error("expected destination");
+    }
+    const moved = await otaDistributionWriter.update({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      destinationId: destination.value.id,
+    });
+    expect(isOk(moved)).toBe(true);
+    const staleDestination = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: reviewedHosted,
+    });
+    expect(staleDestination).toMatchObject({ ok: false, error: { code: "preview_stale" } });
+    expect(await seeded.releaseCount()).toBe(0);
+  });
+
+  it("lands a review once, however many times it is sent", async () => {
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    const seeded = await seed();
+    const previewId = await seeded.previewId();
+    const publish = () =>
+      publishOtaDistributionRelease({
+        distributionId: seeded.distribution.id,
+        actorUserId: seeded.user.id,
+        expectedPreviewId: previewId,
+      });
+
+    // A double click: both requests start before either finishes.
+    const [one, two] = await Promise.all([publish(), publish()]);
+    if (!isOk(one) || !isOk(two)) {
+      throw new Error("expected both requests to settle on the release");
+    }
+    expect([one.value, two.value].filter((published) => published.alreadyPublished)).toHaveLength(
+      1,
+    );
+    expect(one.value.receipt.releaseId).toBe(two.value.receipt.releaseId);
+    expect(await seeded.releaseCount()).toBe(1);
+
+    // A retry after a lost answer gets the same receipt, with no cache status to report.
+    const retried = await publish();
+    if (!isOk(retried)) {
+      throw new Error(`expected the live release, got ${retried.error.code}`);
+    }
+    expect(retried.value).toMatchObject({ alreadyPublished: true, cachePurge: null });
+    expect(retried.value.receipt.releaseId).toBe(one.value.receipt.releaseId);
+    expect(await seeded.releaseCount()).toBe(1);
+    // Reconciling after a timeout finds the reviewed release live.
+    expect((await seeded.liveReceipt())?.previewId).toBe(previewId);
   });
 });

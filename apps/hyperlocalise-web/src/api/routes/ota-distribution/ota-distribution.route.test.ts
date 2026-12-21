@@ -52,6 +52,12 @@ const fixture = createProjectTestFixture();
 const distributionsApi =
   client.api.orgs[":organizationSlug"].projects[":projectId"]["ota-distributions"];
 
+function releasedEvents() {
+  return enqueueConfigurationActivityMock.mock.calls.filter(
+    ([event]) => event.eventType === "ota_distribution_released",
+  ).length;
+}
+
 function param(identity: WorkosAuthIdentity, projectId: string) {
   return {
     organizationSlug: identity.organization.slug ?? "missing-slug",
@@ -633,11 +639,47 @@ describe("otaDistributionRoutes", () => {
     ]);
     expect(await review(distribution.id)).toMatchObject({ previewId: first.previewId });
 
+    const liveBefore = await distributionsApi[":distributionId"]["live-release"].$get(
+      { param: distributionParam },
+      auth,
+    );
+    expect(await liveBefore.json()).toEqual({ liveRelease: null });
+
     const released = await distributionsApi[":distributionId"].release.$post(
       { param: distributionParam, json: { previewId: first.previewId } },
       auth,
     );
     expect(released.status).toBe(201);
+    const releasedBody = (await released.json()) as {
+      alreadyPublished: boolean;
+      receipt: { sequence: number; previewId: string; destination: unknown };
+    };
+    expect(releasedBody).toMatchObject({
+      alreadyPublished: false,
+      receipt: { sequence: 1, previewId: first.previewId, destination: { kind: "hosted" } },
+    });
+    expect(releasedEvents()).toBe(1);
+
+    // Sending the same review again (a second click, a retry after a timeout) returns the live
+    // release instead of publishing twice or failing with `no_changes`.
+    const repeated = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: first.previewId } },
+      auth,
+    );
+    expect(repeated.status).toBe(200);
+    expect(await repeated.json()).toMatchObject({
+      alreadyPublished: true,
+      cachePurge: null,
+      receipt: { sequence: 1, previewId: first.previewId },
+    });
+    expect(releasedEvents()).toBe(1);
+    const liveAfter = await distributionsApi[":distributionId"]["live-release"].$get(
+      { param: distributionParam },
+      auth,
+    );
+    expect(await liveAfter.json()).toMatchObject({
+      liveRelease: { sequence: 1, previewId: first.previewId },
+    });
 
     const unchanged = await review(distribution.id);
     expect(unchanged.blockers).toEqual(["no_changes"]);

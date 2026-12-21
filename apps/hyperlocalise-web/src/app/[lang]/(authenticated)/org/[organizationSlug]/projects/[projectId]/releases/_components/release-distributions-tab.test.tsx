@@ -23,6 +23,7 @@ const getMock = vi.hoisted(() => vi.fn());
 const postMock = vi.hoisted(() => vi.fn());
 const releaseMock = vi.hoisted(() => vi.fn());
 const reviewMock = vi.hoisted(() => vi.fn());
+const liveReleaseMock = vi.hoisted(() => vi.fn());
 const revokeMock = vi.hoisted(() => vi.fn());
 const patchMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
@@ -46,6 +47,7 @@ vi.mock("@/lib/api-client-instance", () => ({
                     $patch: (...args: unknown[]) => patchMock(...args),
                     release: { $post: (...args: unknown[]) => releaseMock(...args) },
                     review: { $get: (...args: unknown[]) => reviewMock(...args) },
+                    "live-release": { $get: (...args: unknown[]) => liveReleaseMock(...args) },
                     rotate: { $post: vi.fn() },
                     revoke: { $post: (...args: unknown[]) => revokeMock(...args) },
                   },
@@ -180,6 +182,41 @@ function reviewBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function receipt(overrides: Record<string, unknown> = {}) {
+  return {
+    releaseId: "release_1",
+    sequence: 1,
+    releasedAt: "2026-12-21T10:00:00.000Z",
+    timestamp: 1766311200000,
+    previewId: "preview_1",
+    destination: { kind: "hosted" },
+    publicHash: "a".repeat(32),
+    manifestUrl: "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/manifest.json",
+    exampleContentUrl:
+      "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/content/fr-FR/messages.json",
+    ...overrides,
+  };
+}
+
+function releasedBody(
+  body: { cachePurge?: string | null; alreadyPublished?: boolean; receipt?: unknown } = {},
+) {
+  return {
+    ok: true,
+    status: body.alreadyPublished ? 200 : 201,
+    json: async () => ({
+      cachePurge: "purged",
+      alreadyPublished: false,
+      receipt: receipt(),
+      ...body,
+    }),
+  };
+}
+
+function liveReleaseBody(liveRelease: unknown) {
+  return { ok: true, status: 200, json: async () => ({ liveRelease }) };
+}
+
 function distributionsBody(
   distributions: Array<Record<string, unknown>> = [
     {
@@ -238,7 +275,7 @@ describe("ReleaseDistributionsTab", () => {
         destinations: [],
       }),
     });
-    releaseMock.mockResolvedValue({ ok: true, json: async () => ({ cachePurge: "purged" }) });
+    releaseMock.mockResolvedValue(releasedBody());
 
     const user = userEvent.setup();
     renderPanel();
@@ -255,9 +292,29 @@ describe("ReleaseDistributionsTab", () => {
     await user.click(within(review).getByRole("button", { name: "Publish 2 strings" }));
     expect(releaseMock).toHaveBeenCalledWith(
       expect.objectContaining({ json: { previewId: "preview_1" } }),
+      { init: { signal: expect.any(AbortSignal) } },
     );
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Release published."));
+    const receiptView = await within(review).findByTestId("release-receipt");
+    expect(within(receiptView).getByText("Release #1 is live")).toBeTruthy();
+    expect(
+      within(receiptView).getByText(
+        "The CDN cache was cleared, so apps get the new files on their next check.",
+      ),
+    ).toBeTruthy();
+    expect(within(receiptView).getByText("Release #1 · timestamp 1766311200000")).toBeTruthy();
+    expect(within(receiptView).getByText("Hyperlocalise CDN")).toBeTruthy();
+    expect(within(receiptView).getByText("a".repeat(32))).toBeTruthy();
+    expect(
+      within(receiptView).getByText(
+        "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/content/fr-FR/messages.json",
+      ),
+    ).toBeTruthy();
+    expect(within(receiptView).getByLabelText("Open example file").getAttribute("href")).toBe(
+      "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/content/fr-FR/messages.json",
+    );
     expect(toastMock.warning).not.toHaveBeenCalled();
+    await user.click(within(review).getByRole("button", { name: "Done" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     await user.click(screen.getByRole("button", { name: "Revoke" }));
     expect(revokeMock).not.toHaveBeenCalled();
@@ -292,7 +349,7 @@ describe("ReleaseDistributionsTab", () => {
         destinations: [],
       }),
     });
-    releaseMock.mockResolvedValue({ ok: true, json: async () => ({ cachePurge: "failed" }) });
+    releaseMock.mockResolvedValue(releasedBody({ cachePurge: "failed" }));
 
     const user = userEvent.setup();
     renderPanel();
@@ -300,13 +357,12 @@ describe("ReleaseDistributionsTab", () => {
     reviewMock.mockResolvedValue(reviewBody());
     await user.click(await screen.findByRole("button", { name: "Review and release" }));
     await user.click(await screen.findByRole("button", { name: "Publish 2 strings" }));
-    await vi.waitFor(() =>
-      expect(toastMock.warning).toHaveBeenCalledWith("Release published.", {
-        description:
-          "The CDN cache could not be cleared, so apps may get the previous files for up to an hour.",
-      }),
-    );
-    expect(toastMock.success).not.toHaveBeenCalled();
+    // The upload landed: a cache warning, never a failure or a prompt to publish again.
+    const receiptView = await screen.findByTestId("release-receipt");
+    expect(within(receiptView).getByText("Release #1 is live")).toBeTruthy();
+    expect(within(receiptView).getByText("Files uploaded, cache not cleared")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /publish/i })).toBeNull();
+    expect(toastMock.error).not.toHaveBeenCalled();
   });
 
   it("shows a truncated hash that copies the full value", async () => {
@@ -578,7 +634,7 @@ describe("release review", () => {
         ],
       }),
     );
-    releaseMock.mockResolvedValue({ ok: true, json: async () => ({ cachePurge: "purged" }) });
+    releaseMock.mockResolvedValue(releasedBody());
     const user = userEvent.setup();
     renderPanel();
 
@@ -593,6 +649,7 @@ describe("release review", () => {
       expect.objectContaining({
         json: { previewId: "preview_1", acknowledgeEmptiedLocales: true },
       }),
+      expect.anything(),
     );
   });
 
@@ -615,7 +672,183 @@ describe("release review", () => {
       ),
     );
     await vi.waitFor(() => expect(reviewMock).toHaveBeenCalledTimes(2));
+    expect(
+      await within(review).findByText("The release changed since you reviewed it"),
+    ).toBeTruthy();
     expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
+  it("sends one release for a double click and shows publishing until it answers", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    let answer: (value: unknown) => void = () => undefined;
+    releaseMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    const publish = await within(review).findByRole("button", { name: "Publish 2 strings" });
+    await user.dblClick(publish);
+    expect(releaseMock).toHaveBeenCalledTimes(1);
+    expect(await within(review).findByRole("button", { name: /Publishing/ })).toBeTruthy();
+    expect(
+      within(review).getByText("Uploading files to Hyperlocalise CDN. Keep this window open."),
+    ).toBeTruthy();
+    expect(
+      (within(review).getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    answer(releasedBody({ alreadyPublished: true, cachePurge: null }));
+    const receiptView = await within(review).findByTestId("release-receipt");
+    expect(
+      within(receiptView).getByText(
+        "This review was already published, so nothing was uploaded again.",
+      ),
+    ).toBeTruthy();
+    expect(releaseMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("names what stays live when the upload fails, and lets the reviewer retry", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(
+      reviewBody({
+        baseline: {
+          releaseId: "release_3",
+          sequence: 3,
+          releasedAt: "2026-12-20T09:00:00.000Z",
+          format: "json",
+        },
+      }),
+    );
+    releaseMock.mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      json: async () => ({
+        error: "publish_failed",
+        message: "Could not write the CDN snapshot. Check the destination bucket and try again.",
+      }),
+    });
+    liveReleaseMock.mockResolvedValue(
+      liveReleaseBody(
+        receipt({
+          releaseId: "release_3",
+          sequence: 3,
+          releasedAt: "2026-12-20T09:00:00.000Z",
+          previewId: "preview_0",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    expect(await within(review).findByText("Nothing was published")).toBeTruthy();
+    expect(
+      within(review).getByText(
+        "Could not write the CDN snapshot. Check the destination bucket and try again.",
+      ),
+    ).toBeTruthy();
+    expect(await within(review).findByText(/Apps still get release #3/)).toBeTruthy();
+
+    releaseMock.mockResolvedValueOnce(releasedBody({ receipt: receipt({ sequence: 4 }) }));
+    await user.click(within(review).getByRole("button", { name: "Try publishing again" }));
+    expect(await within(review).findByText("Release #4 is live")).toBeTruthy();
+    expect(releaseMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("says a first release stays unpublished when publishing fails", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    releaseMock.mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({ error: "publish_failed", message: "Could not write." }),
+    });
+    liveReleaseMock.mockResolvedValue(liveReleaseBody(null));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    expect(
+      await within(review).findByText(
+        "This distribution is still unpublished, so apps get no strings from it yet.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("checks whether a timed-out release went live before allowing a retry", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    releaseMock.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
+    liveReleaseMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    // The check failed too: publishing again waits until the live release is known.
+    expect(await within(review).findByText("Couldn't confirm the release")).toBeTruthy();
+    expect(within(review).queryByRole("button", { name: /^Publish/ })).toBeNull();
+
+    // It did land.
+    liveReleaseMock.mockResolvedValueOnce(liveReleaseBody(receipt()));
+    await user.click(within(review).getByRole("button", { name: "Check status" }));
+    expect(await within(review).findByText("Release #1 is live")).toBeTruthy();
+    expect(releaseMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows a retry once a timed-out release turns out not to be live", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    // A gateway timeout: no error code, so the outcome is unknown.
+    releaseMock.mockResolvedValueOnce({ ok: false, status: 504, json: async () => null });
+    liveReleaseMock.mockResolvedValue(liveReleaseBody(null));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    expect(await within(review).findByText("The release didn't reach the CDN.")).toBeTruthy();
+    expect(liveReleaseMock).toHaveBeenCalledTimes(1);
+    expect(
+      (within(review).getByRole("button", { name: "Try publishing again" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("copies receipt values and says when copying fails", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    releaseMock.mockResolvedValue(releasedBody({ cachePurge: "customer_cdn" }));
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    const receiptView = await within(review).findByTestId("release-receipt");
+    expect(
+      within(receiptView).getByText(
+        "Your CDN may serve the previous files for up to an hour. Purge its cache to update apps sooner.",
+      ),
+    ).toBeTruthy();
+
+    writeText.mockResolvedValueOnce(undefined);
+    await user.click(within(receiptView).getByRole("button", { name: "Copy Manifest URL" }));
+    expect(writeText).toHaveBeenCalledWith(
+      "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/manifest.json",
+    );
+    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Copied"));
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    await user.click(within(receiptView).getByRole("button", { name: "Copy Hash" }));
+    await vi.waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(
+        "Couldn't copy. Select the text and copy it yourself.",
+      ),
+    );
   });
 
   it("keeps filters in the URL and the publish count regardless of filters", async () => {
