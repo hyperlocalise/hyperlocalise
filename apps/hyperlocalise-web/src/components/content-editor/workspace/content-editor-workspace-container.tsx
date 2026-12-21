@@ -129,6 +129,7 @@ export interface ContentEditorWorkspaceContainerProps {
   queuePagination?: ContentEditorWorkspaceViewProps["queuePagination"];
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
+  queueIdentity?: string;
   findNextUntranslated?: UseCatWorkspaceRuntimeInput["findNextUntranslated"];
   initialSegmentKeyOrId?: string | null;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
@@ -183,6 +184,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
     queuePagination,
     hasMoreQueue,
     onLoadMoreQueue,
+    queueIdentity,
     findNextUntranslated,
     buildSegmentShareUrl,
     canLookupFreshContext,
@@ -209,6 +211,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       canLookupFreshContext,
       hasMoreQueue,
       onLoadMoreQueue,
+      queueIdentity,
       findNextUntranslated,
       layoutServer: userPreferences?.editorLayouts ?? null,
     });

@@ -95,6 +95,11 @@ interface PendingUntranslated {
 }
 
 export interface ContentEditorNavigationControllerPorts {
+  /**
+   * Names the queue's file, sort, search and filters. When it changes, a pending Next or Next
+   * untranslated is dropped: what it waits for is about another list.
+   */
+  queueIdentity?: string;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue: boolean;
   onLoadMoreQueue?: () => boolean | void;
@@ -136,6 +141,9 @@ export class ContentEditorNavigationController {
   }
 
   configure(ports: ContentEditorNavigationControllerPorts) {
+    if (ports.queueIdentity !== this.ports.queueIdentity) {
+      this.clearPending();
+    }
     this.ports = ports;
     this.resolvePendingAdvance();
     this.resolvePendingUntranslated();

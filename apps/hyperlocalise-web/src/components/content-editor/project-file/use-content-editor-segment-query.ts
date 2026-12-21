@@ -17,7 +17,12 @@ import { canUseGoSvcCat } from "@/components/content-editor/shared/content-edito
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import {
+  hashKey,
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { reaction } from "mobx";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -521,9 +526,12 @@ export function useContentEditorSegmentQuery(input: {
   /**
    * Asks go-svc where the next untranslated string below the loaded rows is, so Next
    * untranslated need not read every page to find out. Undefined for a connected TMS, whose
-   * queue go-svc does not hold.
+   * queue go-svc does not hold, and while the rows shown are still the previous list's: their
+   * count is not a place in the new one.
    */
   const { goSvcClient, organizationSlug, projectId } = input;
+  const queueIdentity = useMemo(() => hashKey(baseQueryKey), [baseQueryKey]);
+  const showsPreviousList = contentEditorQuery.isPlaceholderData;
   const lastPagination = contentEditorQuery.data?.pages.at(-1)?.pagination;
   const nextOffset = lastPagination ? lastPagination.offset + lastPagination.returnedCount : null;
   const findNextUntranslated = useCallback(():
@@ -533,6 +541,7 @@ export function useContentEditorSegmentQuery(input: {
       !goSvcClient ||
       !useGoSvcCat ||
       nextOffset === null ||
+      showsPreviousList ||
       providerFallback.current.has(projectId)
     ) {
       return undefined;
@@ -562,6 +571,7 @@ export function useContentEditorSegmentQuery(input: {
     queueFilter,
     queueQueryAt,
     queueSync,
+    showsPreviousList,
     useGoSvcCat,
   ]);
 
@@ -623,6 +633,7 @@ export function useContentEditorSegmentQuery(input: {
     loadNextPage,
     loadNextSeekPage,
     findNextUntranslated,
+    queueIdentity,
     isFetchingPage,
     queueSync,
     queryKey,

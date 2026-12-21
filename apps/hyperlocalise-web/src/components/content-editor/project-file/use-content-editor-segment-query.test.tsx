@@ -278,6 +278,7 @@ describe("useContentEditorSegmentQuery next untranslated", () => {
     }));
     const lookup = vi.fn(async () => ({ nextUntranslated }));
     return {
+      queue,
       lookup,
       goSvcClient: { cat: { queue, nextUntranslated: lookup } } as unknown as GoSvcClient,
     };
@@ -315,6 +316,25 @@ describe("useContentEditorSegmentQuery next untranslated", () => {
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
 
     await expect(result.current.findNextUntranslated()).resolves.toBeNull();
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("names another queue, and asks nothing until its rows arrive, after a new sort", async () => {
+    const { goSvcClient, lookup, queue } = goSvc({ externalStringId: "s-41", position: 41 });
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+    const identity = result.current.queueIdentity;
+
+    queue.mockImplementation(() => new Promise(() => {}));
+    act(() => result.current.setQueueSort("file_order_desc"));
+
+    expect(result.current.queueIdentity).not.toBe(identity);
+    expect(result.current.contentEditorQuery.isPlaceholderData).toBe(true);
+    expect(result.current.findNextUntranslated()).toBeUndefined();
     expect(lookup).not.toHaveBeenCalled();
   });
 

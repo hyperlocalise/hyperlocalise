@@ -72,6 +72,8 @@ export interface UseCatWorkspaceRuntimeInput {
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
+  /** Names the queue's file, sort, search and filters; see the navigation controller. */
+  queueIdentity?: string;
   /** Finds the next untranslated string below the loaded rows. */
   findNextUntranslated?: ContentEditorNavigationControllerPorts["findNextUntranslated"];
   /** Saves layouts to the signed-in account; without it they stay in this browser. */
@@ -91,6 +93,7 @@ export function useContentEditorWorkspaceRuntime({
   canLookupFreshContext = true,
   hasMoreQueue = false,
   onLoadMoreQueue,
+  queueIdentity,
   findNextUntranslated,
   layoutServer = null,
 }: UseCatWorkspaceRuntimeInput) {
@@ -198,6 +201,7 @@ export function useContentEditorWorkspaceRuntime({
     () => ({
       hasMoreQueue,
       onLoadMoreQueue,
+      queueIdentity,
       findNextUntranslated,
       onNextUntranslatedMissed,
       navigation: { onSelectSegment, onPreviousSegment, onNextSegment },
@@ -210,6 +214,7 @@ export function useContentEditorWorkspaceRuntime({
       onNextUntranslatedMissed,
       onPreviousSegment,
       onSelectSegment,
+      queueIdentity,
     ],
   );
   const navigationController = useMemo(

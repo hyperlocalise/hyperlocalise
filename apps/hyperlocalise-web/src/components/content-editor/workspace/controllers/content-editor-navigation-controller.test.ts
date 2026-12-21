@@ -222,6 +222,35 @@ describe("ContentEditorNavigationController.nextUntranslated", () => {
     controller.dispose();
   });
 
+  it.each([
+    ["none", null],
+    ["a string", { segmentId: "seg-5", rowsAhead: 2 }],
+  ])("ignores an answer of %s once the queue is sorted or searched anew", async (_, found) => {
+    const queue = fakeQueue({ pageSize: 3, pages: 4, untranslated: [] });
+    let answer: (found: NextUntranslatedLookup | null) => void = () => {};
+    const onLoadMoreQueue = vi.fn();
+    const onNextUntranslatedMissed = vi.fn();
+    const ports: ContentEditorNavigationControllerPorts = {
+      hasMoreQueue: true,
+      onLoadMoreQueue,
+      onNextUntranslatedMissed,
+      queueIdentity: "file_order",
+      findNextUntranslated: () => new Promise((resolve) => (answer = resolve)),
+    };
+    const controller = new ContentEditorNavigationController(queue.workspace, ports);
+
+    controller.nextUntranslated();
+    // The selected string stays the same.
+    controller.configure({ ...ports, queueIdentity: "file_order_desc" });
+    answer(found);
+    await Promise.resolve();
+
+    expect(onNextUntranslatedMissed).not.toHaveBeenCalled();
+    expect(onLoadMoreQueue).not.toHaveBeenCalled();
+    expect(queue.state.selectedSegmentId).toBe("seg-1");
+    controller.dispose();
+  });
+
   it("ignores the server's answer once the person opens another string", async () => {
     let answer: (found: NextUntranslatedLookup | null) => void = () => {};
     const { queue, controller, onLoadMoreQueue, onNextUntranslatedMissed } = setUp(
