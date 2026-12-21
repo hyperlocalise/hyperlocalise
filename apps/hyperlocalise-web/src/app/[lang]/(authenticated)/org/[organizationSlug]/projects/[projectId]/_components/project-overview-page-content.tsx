@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
@@ -606,10 +607,8 @@ export function ProjectOverviewPageContent({
       case "view-files":
         router.push(buildProjectPath(organizationSlug, projectId, "files"));
         return;
-      default: {
-        const exhaustive: never = action;
-        return exhaustive;
-      }
+      default:
+        assertNever(action);
     }
   };
 
@@ -627,10 +626,8 @@ export function ProjectOverviewPageContent({
       case "open-qa":
         router.push(buildProjectPath(organizationSlug, projectId, "qa"));
         return;
-      default: {
-        const exhaustive: never = action;
-        return exhaustive;
-      }
+      default:
+        assertNever(action);
     }
   };
 
