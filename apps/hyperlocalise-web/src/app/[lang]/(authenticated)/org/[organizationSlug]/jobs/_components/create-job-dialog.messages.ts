@@ -346,6 +346,13 @@ export const createJobDialogMessages = defineMessages({
     id: "zTcWRWpUvb",
     description: "Create job dialog picker for who proofreads after translation",
   },
+  reviewerTranslates: {
+    defaultMessage:
+      "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
+    id: "Q29mI2DSh1",
+    description:
+      "Error when the create-job dialog's proofreader is also one of the people who translate the files",
+  },
   noReviewer: {
     defaultMessage: "Proofreader",
     id: "qg5PBt0HxC",
