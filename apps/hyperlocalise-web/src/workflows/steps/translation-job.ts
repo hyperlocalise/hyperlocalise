@@ -403,7 +403,8 @@ export async function applyProjectSourceTextStep(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;
-  content: Buffer;
+  /** A step gets a `Buffer` argument back as a plain `Uint8Array`. */
+  content: Uint8Array;
   jobId?: string;
 }) {
   "use step";
@@ -436,7 +437,8 @@ export async function applyProjectSourceTextStep(input: {
       }
     }
   }
-  return (await applyProjectSourceText({ ...input, repositorySourceFileId })).content;
+  const content = Buffer.from(input.content.buffer, input.content.byteOffset, input.content.byteLength);
+  return (await applyProjectSourceText({ ...input, content, repositorySourceFileId })).content;
 }
 
 export async function storeOutputFileStep(input: {

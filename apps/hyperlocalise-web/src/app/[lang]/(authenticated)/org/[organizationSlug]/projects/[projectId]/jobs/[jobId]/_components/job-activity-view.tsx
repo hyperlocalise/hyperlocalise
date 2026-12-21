@@ -19,6 +19,7 @@ import {
   ArrowCounterClockwiseIcon,
   CheckCircleIcon,
   CircleDashedIcon,
+  PencilSimpleIcon,
   ProhibitIcon,
   RobotIcon,
   UserCircleIcon,
@@ -33,6 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyH4 } from "@/components/ui/typography";
 
+import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 
@@ -111,6 +113,13 @@ function TimelineRow({
   );
 }
 
+const DETAIL_CHANGED = {
+  title: messages.jobTitleChanged,
+  description: messages.jobDescriptionChanged,
+  due_date: messages.jobDueDateChanged,
+  assignee: messages.jobAssigneeChanged,
+} as const satisfies Record<JobDetailField, unknown>;
+
 function ActionRow({
   action,
   name,
@@ -143,6 +152,12 @@ function ActionRow({
     case "job_reopened":
       icon = <ArrowCounterClockwiseIcon className="size-4" />;
       message = <FormattedMessage {...messages.jobReopened} values={{ name: strong }} />;
+      break;
+    case "job_details_changed":
+      icon = <PencilSimpleIcon className="size-4" />;
+      message = action.field ? (
+        <FormattedMessage {...DETAIL_CHANGED[action.field]} values={{ name: strong }} />
+      ) : null;
       break;
     default:
       assertNever(action.type);

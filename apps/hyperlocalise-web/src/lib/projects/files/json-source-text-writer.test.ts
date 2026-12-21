@@ -24,6 +24,16 @@ const write = (
 };
 
 describe("writeJsonSourceText", () => {
+  it("reads a file a workflow step got back as a plain Uint8Array", () => {
+    const content = new Uint8Array(Buffer.from('{ "broken": "Old", "fine": "Same" }\n', "utf8"));
+    const outcome = writeJsonSourceText(content, { broken: "New", fine: "Same" });
+    expect(outcome).toEqual({
+      kind: "file",
+      content: Buffer.from('{ "broken": "New", "fine": "Same" }\n', "utf8"),
+      written: ["broken"],
+    });
+  });
+
   it("changes only the edited string literals, keeping layout, escapes, order and empty containers", () => {
     const file =
       '﻿{\r\n\t"10": "Ten",\r\n\t"a": { "b": "Caf\\u00e9 \\/ menu", "c": "Old" },\r\n\t"empty": {},\r\n\t"list": [],\r\n\t"n": 1.0\r\n}';

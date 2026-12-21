@@ -128,6 +128,27 @@ describe("buildJobActivity", () => {
     expect(action).toMatchObject({ kind: "action", type: "job_cancelled" });
   });
 
+  it("lists a field change with who made it, and keeps the run before it going", () => {
+    const events = jobEventsFixture([
+      { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+      {
+        type: "job_details_changed",
+        workflowRunId: null,
+        actorUserId: "user-1",
+        payload: { field: "due_date" },
+      },
+    ]);
+
+    const [run, change] = buildJobActivity(events, { jobStatus: "running" });
+    expect(run).toMatchObject({ kind: "run", stage: "preparing" });
+    expect(change).toMatchObject({
+      kind: "action",
+      type: "job_details_changed",
+      actorUserId: "user-1",
+      field: "due_date",
+    });
+  });
+
   it("falls back to the job status when the terminal event is missing", () => {
     const run = onlyRun(buildJobActivity(inProgressJobEvents, { jobStatus: "succeeded" }));
 

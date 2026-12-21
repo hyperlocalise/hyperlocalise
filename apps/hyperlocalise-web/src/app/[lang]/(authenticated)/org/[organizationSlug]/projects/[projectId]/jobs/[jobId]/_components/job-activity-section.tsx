@@ -37,6 +37,25 @@ export function hasJobActivityFeed(job: JobDetailRecord) {
   );
 }
 
+type ActivityJob = Pick<
+  JobDetailRecord,
+  | "id"
+  | "status"
+  | "workflowRunId"
+  | "createdAt"
+  | "createdByUserId"
+  | "inputPayload"
+  | "dueAt"
+  | "ownerUserId"
+  | "ownerTeamId"
+>;
+
+/** The fields whose edits Activity lists, so a saved change refetches it. */
+function jobDetailsKey(job: ActivityJob) {
+  const payload = job.inputPayload as { metadata?: unknown } | null | undefined;
+  return JSON.stringify([payload?.metadata ?? null, job.dueAt, job.ownerUserId, job.ownerTeamId]);
+}
+
 export function JobActivitySection({
   organizationSlug,
   projectId,
@@ -46,14 +65,22 @@ export function JobActivitySection({
   failureNotice?: ComponentProps<typeof JobFailureNotice> | null;
   organizationSlug: string;
   projectId: string;
-  job: Pick<JobDetailRecord, "id" | "status" | "workflowRunId" | "createdAt" | "createdByUserId">;
+  job: ActivityJob;
 }) {
   const { client: goSvcClient } = useGoSvcClient();
   const terminalEventWaitStartedAt = useRef<number | null>(null);
 
   const eventsQuery = useQuery({
-    queryKey: ["job-events", organizationSlug, job.id, job.status, job.workflowRunId],
-    queryFn: () => goSvcClient.job.listEvents(organizationSlug, job.id),
+    // A saved title, description, due date or assignee adds a row, so those refetch it too.
+    queryKey: [
+      "job-events",
+      organizationSlug,
+      job.id,
+      job.status,
+      job.workflowRunId,
+      jobDetailsKey(job),
+    ],
+    queryFn: () => goSvcClient.job.listEvents(organizationSlug, job.id, { includeDetails: true }),
     placeholderData: keepPreviousData,
     refetchInterval: (query) => {
       const events = query.state.data?.events;

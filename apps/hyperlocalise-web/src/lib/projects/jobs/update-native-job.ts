@@ -14,6 +14,7 @@ import { and, eq, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
+import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertAssignableIssueAssignee } from "@/lib/projects/issue-sheet/issue-sheet-assignee";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -120,6 +121,7 @@ export async function updateNativeJob(input: {
         inputPayload: schema.jobs.inputPayload,
         ownerUserId: schema.jobs.ownerUserId,
         assignmentMode: schema.jobs.assignmentMode,
+        dueAt: schema.jobs.dueAt,
         externalProviderKind: schema.externalJobDetails.providerKind,
       })
       .from(schema.jobs)
@@ -267,9 +269,25 @@ export async function updateNativeJob(input: {
       }
     }
 
+    // What the job's Activity says changed: only fields whose value is different now.
+    const changedFields: JobDetailField[] = [];
+    if (
+      updates.dueAt !== undefined &&
+      (updates.dueAt?.getTime() ?? null) !== (existing.dueAt?.getTime() ?? null)
+    ) {
+      changedFields.push("due_date");
+    }
+    if (
+      teamAudience !== null ||
+      (updates.ownerUserId !== undefined && updates.ownerUserId !== existing.ownerUserId)
+    ) {
+      changedFields.push("assignee");
+    }
+
     if (titleChanging || descriptionChanging) {
       const currentPayload = isPlainRecord(existing.inputPayload) ? existing.inputPayload : {};
       const metadata = readMetadata(existing.inputPayload);
+      const before = { ...metadata };
 
       if (titleChanging) {
         metadata.title = input.body.title!;
@@ -287,6 +305,8 @@ export async function updateNativeJob(input: {
         ...currentPayload,
         metadata,
       };
+      if (metadata.title !== before.title) changedFields.push("title");
+      if (metadata.description !== before.description) changedFields.push("description");
     }
 
     const [updated] = await updateJobs(tx, {
@@ -301,6 +321,17 @@ export async function updateNativeJob(input: {
 
     if (!updated) {
       return err({ code: "job_not_found" as const });
+    }
+    if (changedFields.length > 0) {
+      await tx.insert(schema.jobEvents).values(
+        changedFields.map((field) => ({
+          jobId: updated.id,
+          organizationId: input.organizationId,
+          actorUserId: input.actorUserId ?? null,
+          type: "job_details_changed" as const,
+          payload: { field },
+        })),
+      );
     }
     if (teamAudience) {
       await replaceTaskAudience(tx, {
