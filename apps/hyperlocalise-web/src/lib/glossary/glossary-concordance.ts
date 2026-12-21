@@ -24,7 +24,7 @@ import {
   type GlossaryConcordanceContext,
   type GlossaryConcordanceQuery,
 } from "@/lib/glossary/glossary";
-import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
+import { filterByGlossaryLocale, glossaryLocaleLanguage } from "@/lib/glossary/glossary-term-match";
 import {
   mergeGlossaryMatches,
   type NormalizedGlossaryMatch,
@@ -360,6 +360,16 @@ async function queryForbiddenGlossaryTargetTerms(input: {
   if (glossaryIds.length === 0) {
     return [];
   }
+  // Only the target locale and its language, so terms in other languages never fill the limit.
+  const locales = [
+    ...new Set([
+      input.targetLocale.trim().replaceAll("_", "-").toLowerCase(),
+      glossaryLocaleLanguage(input.targetLocale),
+    ]),
+  ].filter(Boolean);
+  if (locales.length === 0) {
+    return [];
+  }
 
   const rows = await db
     .select({
@@ -379,17 +389,46 @@ async function queryForbiddenGlossaryTargetTerms(input: {
         eq(schema.glossaryTerms.reviewStatus, "approved"),
         // The statuses `glossaryTermFlagsFromStatus` reads as not recommended, in any spelling.
         sql`lower(replace(trim(${schema.glossaryTerms.status}), '_', ' ')) in ('not recommended', 'obsolete', 'deprecated', 'forbidden')`,
+        inArray(sql`lower(replace(trim(${schema.glossaryTerms.locale}), '_', '-'))`, locales),
       ),
     )
-    .limit((input.limit ?? FORBIDDEN_TARGET_TERM_LIMIT) * 4);
+    .orderBy(schema.glossaryTerms.conceptId, schema.glossaryTerms.id)
+    .limit((input.limit ?? FORBIDDEN_TARGET_TERM_LIMIT) * 2);
 
-  return filterByGlossaryLocale(rows, input.targetLocale, (row) => row.locale)
-    .slice(0, input.limit ?? FORBIDDEN_TARGET_TERM_LIMIT)
+  return pickForbiddenTargetTerms(rows, input.targetLocale, input.limit);
+}
+
+/**
+ * The banned terms to check for a locale, chosen per concept: a concept's regional terms when it
+ * has any (`fr-FR`), else its language terms (`fr`). One concept's regional terms never hide
+ * another concept's language terms.
+ */
+export function pickForbiddenTargetTerms(
+  rows: readonly {
+    id: string;
+    conceptId: string | null;
+    glossaryId: string;
+    locale: string | null;
+    term: string | null;
+  }[],
+  targetLocale: string,
+  limit = FORBIDDEN_TARGET_TERM_LIMIT,
+): GlossaryForbiddenTargetTerm[] {
+  const byConcept = new Map<string, (typeof rows)[number][]>();
+  for (const row of rows) {
+    if (!row.conceptId) continue;
+    const concept = byConcept.get(row.conceptId) ?? [];
+    concept.push(row);
+    byConcept.set(row.conceptId, concept);
+  }
+  return [...byConcept.values()]
+    .flatMap((concept) => filterByGlossaryLocale(concept, targetLocale, (row) => row.locale))
     .map((row) => ({
       id: row.id,
       conceptId: row.conceptId!,
       glossaryId: row.glossaryId,
-      term: row.term!.trim(),
+      term: (row.term ?? "").trim(),
     }))
-    .filter((row) => row.term.length > 0);
+    .filter((row) => row.term.length > 0)
+    .slice(0, limit);
 }
