@@ -22,9 +22,22 @@ const row = {
 };
 
 describe("serverMustFixCheckTypes", () => {
-  it("has none for the default policy", () => {
-    expect(serverMustFixCheckTypes(DEFAULT_QA_POLICY, "fr-FR").size).toBe(0);
-    expect(serverMustFixCheckTypes(null, "fr-FR").size).toBe(0);
+  it("has only the character limit for the default policy", () => {
+    expect(serverMustFixCheckTypes(DEFAULT_QA_POLICY, "fr-FR")).toEqual(new Set(["length"]));
+    expect(serverMustFixCheckTypes(null, "fr-FR")).toEqual(new Set(["length"]));
+  });
+
+  it("reads a saved character limit rule without dismissible as must fix", () => {
+    // Every policy saved before the limit was must fix by default stores it like this.
+    const saved = { ...DEFAULT_QA_POLICY, length: { enabled: true, severity: "error" as const } };
+    expect(serverMustFixCheckTypes(saved, "fr-FR")).toEqual(new Set(["length"]));
+    for (const length of [
+      { enabled: true, severity: "error" as const, dismissible: true },
+      { enabled: true, severity: "warning" as const },
+      { enabled: false, severity: "error" as const },
+    ]) {
+      expect(serverMustFixCheckTypes({ ...DEFAULT_QA_POLICY, length }, "fr-FR").size).toBe(0);
+    }
   });
 
   it("keeps blocking, non-dismissible checks the server can run, per locale", () => {
@@ -39,8 +52,12 @@ describe("serverMustFixCheckTypes", () => {
       },
       spelling: { enabled: true, severity: "error" as const, dismissible: false },
     };
-    expect([...serverMustFixCheckTypes(policy, "fr-FR")]).toEqual(["placeholder_mismatch"]);
+    expect([...serverMustFixCheckTypes(policy, "fr-FR")].sort()).toEqual([
+      "length",
+      "placeholder_mismatch",
+    ]);
     expect([...serverMustFixCheckTypes(policy, "de_DE")].sort()).toEqual([
+      "length",
       "placeholder_mismatch",
       "same_as_source",
     ]);
@@ -81,10 +98,24 @@ describe("findMustFixViolations", () => {
       checks: [{ id: "length", category: "length", status: "fail", message: "too long" }],
     }));
     const violations = await findMustFixViolations(
-      { mustFixTypes: new Set(["length"]), targetLocale: "fr-FR", rows: [row] },
+      { mustFixTypes: new Set(["length"]), targetLocale: "fr-FR", rows: [{ ...row, maxLength: 4 }] },
       validate,
     );
     expect(violations.get(0)).toEqual({ checkType: "length", message: "too long" });
+  });
+
+  it("does not ask go-svc about strings without a limit when only the limit is must fix", async () => {
+    const validate = vi.fn(async (_body: { maxLength?: number }) => ({ checks: [] as unknown[] }));
+    await findMustFixViolations(
+      {
+        mustFixTypes: new Set(["length"]),
+        targetLocale: "fr-FR",
+        rows: [row, { ...row, maxLength: 0 }, { ...row, maxLength: 12 }],
+      },
+      validate,
+    );
+    expect(validate).toHaveBeenCalledTimes(1);
+    expect(validate.mock.calls[0]![0]).toMatchObject({ maxLength: 12 });
   });
 
   it("maps a whitespace difference to whitespace_mismatch, not format", async () => {
@@ -116,7 +147,7 @@ describe("findMustFixViolations", () => {
         { whitespace_mismatch: { enabled: true, severity: "error", dismissible: false } },
         "fr-FR",
       ),
-    ).toEqual(new Set(["whitespace_mismatch"]));
+    ).toEqual(new Set(["length", "whitespace_mismatch"]));
   });
 
   it("throws when go-svc fails rather than passing the row", async () => {

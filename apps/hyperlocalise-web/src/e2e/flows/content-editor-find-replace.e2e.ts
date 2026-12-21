@@ -241,12 +241,13 @@ describe("find and replace in the editor", () => {
         .getByText(uiText(messages.summary, { stringCount: 4 }))
         .waitFor({ state: "visible" });
 
-      // A manager may change approved text: all four French strings are replaced.
+      // A manager may change approved text: all four French strings are replaced, and the
+      // approved one stays approved.
       const again = await replaceAll(page, dialog, 4);
       expect(again.body.stringCount).toBe(0);
       expect(await readTranslations(project.projectId)).toEqual({
         "a.open": { text: "Ouvrir le chariot", status: "draft" },
-        "a.title": { text: "Votre chariot", status: "draft" },
+        "a.title": { text: "Votre chariot", status: "approved" },
         "b.empty": { text: "Vider le chariot", status: "draft" },
         "c.terms": { text: "Conditions du chariot", status: "draft" },
       });

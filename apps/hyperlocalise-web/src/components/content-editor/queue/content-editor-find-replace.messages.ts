@@ -110,8 +110,8 @@ export const contentEditorFindReplaceMessages = defineMessages({
   },
   skippedSummary: {
     defaultMessage:
-      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, or the replace would break a placeholder, tag or ICU message.",
-    id: "hiCvOZVfjB",
+      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, or the replace would break a placeholder, tag or ICU message, or go over a character limit.",
+    id: "xtQ7WSA62v",
     description: "Why some matching strings would not be replaced",
   },
   truncated: {
@@ -157,10 +157,10 @@ export const contentEditorFindReplaceMessages = defineMessages({
       "Badge on a match a replace leaves alone because the translation is approved and the person cannot approve",
   },
   skipReasonQa: {
-    defaultMessage: "Would break format",
-    id: "N0polVDfqx",
+    defaultMessage: "Fails QA",
+    id: "nHTiBbgdUS",
     description:
-      "Badge on a match a replace leaves alone because the new text would break a placeholder, tag or ICU message",
+      "Badge on a match a replace leaves alone because the new text would break a placeholder, tag or ICU message, or fail a Must fix check such as the character limit",
   },
   replace: {
     defaultMessage: "Replace",
@@ -179,9 +179,10 @@ export const contentEditorFindReplaceMessages = defineMessages({
   },
   confirmReplaceAll: {
     defaultMessage:
-      "Replace in {count, plural, one {# string} other {# strings}}? Each one goes back to needs review.",
-    id: "erFYKGodmn",
-    description: "Confirmation before Replace all",
+      "Replace in {count, plural, one {# string} other {# strings}}? Approved strings stay approved. The others go back to needs review.",
+    id: "hb+4TxcXHR",
+    description:
+      "Confirmation before Replace all. Only people who can approve reach approved strings; for others they are left alone.",
   },
   confirm: {
     defaultMessage: "Replace",

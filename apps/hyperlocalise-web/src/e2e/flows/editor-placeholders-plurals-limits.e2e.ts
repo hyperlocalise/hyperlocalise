@@ -907,7 +907,8 @@ describe("character limits in the editor", () => {
       expect(tooLong).toHaveLength(25);
       await typeFailingTranslation(page, subscribe, tooLong);
       await characterMeter(page, 25, 20).waitFor({ timeout: EDITOR_TIMEOUT_MS });
-      await keepEditing(page, await saveIntoOverrideDialog(page, subscribe));
+      // The character limit is Must fix by default: no Save with QA errors? dialog.
+      await expectMustFixRefusal(page, subscribe);
       expect((await readTranslations(project.projectId))["cta.subscribe"]).toEqual({
         text: "S'abonner",
         status: "needs_review",

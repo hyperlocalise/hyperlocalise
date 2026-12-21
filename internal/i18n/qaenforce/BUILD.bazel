@@ -8,6 +8,7 @@ go_library(
     deps = [
         "//internal/i18n/qavalidate",
         "//internal/i18n/segmentvalidate",
+        "//internal/qapolicy",
     ],
 )
 

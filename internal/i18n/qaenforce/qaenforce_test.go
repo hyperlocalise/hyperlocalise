@@ -69,3 +69,35 @@ func TestCheckKeepsWhitespaceApartFromFormat(t *testing.T) {
 	require.NotEmpty(t, violations)
 	require.Equal(t, "format", violations[0].CheckType)
 }
+
+func TestCheckRefusesTextOverTheCharacterLimitByDefault(t *testing.T) {
+	over := segmentvalidate.Request{SourceText: "Save", TargetText: "Enregistrer", TargetLocale: "fr", MaxLength: 6}
+	// No policy, a policy without length, and a stored length rule with no dismissible (every
+	// policy saved before length was must fix by default) all refuse it.
+	for _, policy := range []string{
+		``,
+		`null`,
+		`{}`,
+		`{"length":{"enabled":true,"severity":"error"}}`,
+	} {
+		violations := Check([]byte(policy), over)
+		require.Len(t, violations, 1, policy)
+		require.Equal(t, "length", violations[0].CheckType, policy)
+	}
+	// Within the limit, or with no limit, it passes.
+	require.Empty(t, Check(nil, segmentvalidate.Request{SourceText: "Save", TargetText: "Sauver", TargetLocale: "fr", MaxLength: 6}))
+	require.Empty(t, Check(nil, segmentvalidate.Request{SourceText: "Save", TargetText: "Enregistrer", TargetLocale: "fr"}))
+}
+
+func TestCheckLetsAProjectSavePastTheCharacterLimit(t *testing.T) {
+	over := segmentvalidate.Request{SourceText: "Save", TargetText: "Enregistrer", TargetLocale: "fr", MaxLength: 6}
+	for _, policy := range []string{
+		`{"length":{"enabled":true,"severity":"error","dismissible":true}}`,
+		`{"length":{"enabled":true,"severity":"warning"}}`,
+		`{"length":{"enabled":false,"severity":"error"}}`,
+		`{"length":{"enabled":true,"severity":"error","locales":{"fr":{"enabled":true,"severity":"warning"}}}}`,
+		`not json`,
+	} {
+		require.Empty(t, Check([]byte(policy), over), policy)
+	}
+}

@@ -62,6 +62,22 @@ describe("resolveQaPolicy", () => {
     expect(resolveQaPolicy({}).length).toEqual(DEFAULT_QA_POLICY.length);
   });
 
+  it("makes the character limit must fix by default, keeping an explicit choice", () => {
+    expect(isQaCheckMustFix(resolveQaPolicy(null).length, "fr-FR")).toBe(true);
+    // A policy saved before the limit was must fix by default has no dismissible for it.
+    const saved = resolveQaPolicy({ length: { enabled: true, severity: "error" } });
+    expect(saved.length).toEqual({ enabled: true, severity: "error", dismissible: false });
+    const allowed = resolveQaPolicy({
+      length: { enabled: true, severity: "error", dismissible: true },
+    });
+    expect(isQaCheckMustFix(allowed.length, "fr-FR")).toBe(false);
+    // Other checks keep a missing dismissible as dismissible.
+    const placeholders = resolveQaPolicy({
+      placeholder_mismatch: { enabled: true, severity: "error" },
+    });
+    expect(isQaCheckMustFix(placeholders.placeholder_mismatch, "fr-FR")).toBe(false);
+  });
+
   it("warns on whitespace and ending punctuation by default, and keeps format blocking", () => {
     const policy = resolveQaPolicy(null);
     expect(policy.whitespace_mismatch).toEqual({ enabled: true, severity: "warning" });

@@ -82,8 +82,30 @@ func TestDefaultCheckPolicyCoversEveryCheck(t *testing.T) {
 	require.Len(t, policy, len(CheckTypes))
 	for check, setting := range policy {
 		require.Contains(t, CheckTypes, check)
-		require.False(t, setting.MustFix("fr"), check)
+		// Only the character limit is must fix by default.
+		require.Equal(t, check == "length", setting.MustFix("fr"), check)
 	}
+}
+
+func TestWithDefaultDismissible(t *testing.T) {
+	no, yes := false, true
+	blocking := CheckSetting{Enabled: true, Severity: "error"}
+
+	// A stored length rule with no dismissible, as every policy saved before it was must fix by
+	// default, refuses a translation over its limit.
+	require.True(t, WithDefaultDismissible("length", blocking).MustFix("fr"))
+	// An admin's explicit choice stays.
+	allowed := blocking
+	allowed.Dismissible = &yes
+	require.False(t, WithDefaultDismissible("length", allowed).MustFix("fr"))
+	// A warning or an off check is not must fix, whatever dismissible reads as.
+	require.False(t, WithDefaultDismissible("length", CheckSetting{Enabled: true, Severity: "warning"}).MustFix("fr"))
+	require.False(t, WithDefaultDismissible("length", CheckSetting{Severity: "error"}).MustFix("fr"))
+	// Other checks keep a missing dismissible as dismissible.
+	require.False(t, WithDefaultDismissible("placeholder_mismatch", blocking).MustFix("fr"))
+	strict := blocking
+	strict.Dismissible = &no
+	require.True(t, WithDefaultDismissible("placeholder_mismatch", strict).MustFix("fr"))
 }
 
 func TestDefaultCheckPolicyWarnsOnWhitespaceAndPunctuation(t *testing.T) {
