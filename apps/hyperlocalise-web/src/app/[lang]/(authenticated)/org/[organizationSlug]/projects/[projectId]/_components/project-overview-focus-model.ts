@@ -16,7 +16,13 @@ import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
 import type { ProjectListRow } from "../../_components/project-list";
 
-import { untranslatedWords, wordProgressTotals } from "./project-overview-languages-model";
+import {
+  awaitingReviewWords,
+  isRetryQueued,
+  type OverviewJob,
+  untranslatedWords,
+  wordProgressTotals,
+} from "./project-overview-languages-model";
 
 /** A sync that recovered this recently still says so on the overview. */
 export const SYNC_RECOVERED_NOTICE_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +50,7 @@ export type ProjectOverviewFocus =
   | { kind: "agent-running"; jobs: ApiJob[] }
   | { kind: "agent-review"; jobs: ApiJob[] }
   | { kind: "work-to-translate"; words: number; locales: string[] }
+  | { kind: "ready-to-review"; words: number; locales: string[] }
   | { kind: "caught-up" };
 
 export function isAgentJob(job: ApiJob) {
@@ -52,29 +59,16 @@ export function isAgentJob(job: ApiJob) {
 
 /** Failures, retries and reviews that someone should act on, newest first. */
 export function buildAttentionItems(
-  jobs: readonly ApiJob[],
+  jobs: readonly OverviewJob[],
   qa: QaAttention | null,
 ): AttentionItem[] {
   const sorted = jobs.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-  // A failure that a later queued job on the same languages retries no longer needs anyone.
-  const retried = new Set<string>();
   const items: AttentionItem[] = [];
   for (const job of sorted) {
-    if (job.status !== "queued") continue;
-    const locales = getJobTargetLocaleIds(job).join(",");
-    const failure = sorted.find(
-      (other) =>
-        other.status === "failed" &&
-        other.updatedAt <= job.updatedAt &&
-        getJobTargetLocaleIds(other).join(",") === locales,
-    );
-    if (failure) {
-      retried.add(failure.id);
-      items.push({ kind: "retry-queued", job });
-    }
+    if (isRetryQueued(job)) items.push({ kind: "retry-queued", job });
   }
   for (const job of sorted) {
-    if (job.status === "failed" && !retried.has(job.id)) items.push({ kind: "failed", job });
+    if (job.status === "failed") items.push({ kind: "failed", job });
   }
   for (const job of sorted) {
     if (job.status === "waiting_for_review") items.push({ kind: "review", job });
@@ -123,7 +117,7 @@ export function needsProjectSetup(input: {
 
 export function deriveProjectOverviewFocus(input: {
   project: ProjectListRow;
-  jobs: readonly ApiJob[];
+  jobs: readonly OverviewJob[];
   locales: readonly ProjectLocaleProgressRow[];
   localesLoaded: boolean;
   qa: QaAttention | null;
@@ -169,6 +163,15 @@ export function deriveProjectOverviewFocus(input: {
       kind: "work-to-translate",
       words: remaining.reduce((sum, row) => sum + untranslatedWords(row), 0),
       locales: remaining.map((row) => row.locale),
+    };
+  }
+  // Everything is translated, but not everything is approved yet.
+  const awaiting = locales.filter((row) => awaitingReviewWords(row) > 0);
+  if (awaiting.length > 0) {
+    return {
+      kind: "ready-to-review",
+      words: awaiting.reduce((sum, row) => sum + awaitingReviewWords(row), 0),
+      locales: awaiting.map((row) => row.locale),
     };
   }
   return { kind: "caught-up" };

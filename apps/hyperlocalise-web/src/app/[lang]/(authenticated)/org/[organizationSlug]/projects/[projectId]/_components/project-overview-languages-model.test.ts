@@ -62,15 +62,19 @@ describe("deriveLanguageStatus", () => {
     });
   });
 
-  it("puts a failed job first, and a later queued job turns it into a retry", () => {
+  it("puts a failed job first, even when another job is queued", () => {
     const failed = job({ id: "a", status: "failed", updatedAt: "2026-01-01T00:00:00Z" });
     const queued = job({ id: "b", status: "queued", updatedAt: "2026-01-02T00:00:00Z" });
     const words = row("de", { total: 10, translated: 0, approved: 0 });
     expect(deriveLanguageStatus(words, [failed]).kind).toBe("failed");
-    expect(deriveLanguageStatus(words, [queued, failed])).toEqual({
-      kind: "retry-queued",
-      job: queued,
-    });
+    expect(deriveLanguageStatus(words, [queued, failed]).kind).toBe("failed");
+    expect(deriveLanguageStatus(words, [queued]).kind).toBe("translating");
+  });
+
+  it("shows a retried job as queued for retry", () => {
+    const retried = { ...job({ id: "a", status: "queued" }), retried: true };
+    const words = row("de", { total: 10, translated: 0, approved: 0 });
+    expect(deriveLanguageStatus(words, [retried])).toEqual({ kind: "retry-queued", job: retried });
   });
 });
 

@@ -56,8 +56,19 @@ function newestFirst(left: ApiJob, right: ApiJob) {
 }
 
 /** Open jobs per target language, newest first. Finished and cancelled jobs say nothing about now. */
-export function openJobsByLocale(jobs: readonly ApiJob[]): Map<string, ApiJob[]> {
-  const byLocale = new Map<string, ApiJob[]>();
+/**
+ * A job the overview shows. Retrying a failed job puts the same job back in the queue, so
+ * `retried` (from its `job_retried` event) is the only way to tell a retry from a new job.
+ */
+export type OverviewJob = ApiJob & { retried?: boolean };
+
+/** A queued job that someone retried after it failed. */
+export function isRetryQueued(job: OverviewJob) {
+  return job.status === "queued" && job.retried === true;
+}
+
+export function openJobsByLocale(jobs: readonly OverviewJob[]): Map<string, OverviewJob[]> {
+  const byLocale = new Map<string, OverviewJob[]>();
   for (const job of jobs.toSorted(newestFirst)) {
     if (job.status === "succeeded" || job.status === "cancelled") continue;
     for (const locale of getJobTargetLocaleIds(job)) {
@@ -79,15 +90,14 @@ export function awaitingReviewWords(row: ProjectLocaleProgressRow) {
 
 export function deriveLanguageStatus(
   row: ProjectLocaleProgressRow,
-  openJobs: readonly ApiJob[] = [],
+  openJobs: readonly OverviewJob[] = [],
 ): LanguageStatus {
+  // A retry requeues the failed job itself, so a failure here has not been retried yet.
   const failed = openJobs.find((job) => job.status === "failed");
-  // A queued job that follows a failure on the same language is the retry.
+  if (failed) return { kind: "failed", job: failed };
+  const retry = openJobs.find(isRetryQueued);
+  if (retry) return { kind: "retry-queued", job: retry };
   const queued = openJobs.find((job) => job.status === "queued");
-  if (failed && !(queued && queued.updatedAt >= failed.updatedAt)) {
-    return { kind: "failed", job: failed };
-  }
-  if (queued && failed) return { kind: "retry-queued", job: queued };
   const running = openJobs.find((job) => job.status === "running") ?? queued;
   if (running) return { kind: "translating", job: running };
   const review = openJobs.find((job) => job.status === "waiting_for_review");

@@ -397,6 +397,8 @@ export type ProjectOverviewFocusPanelProps = {
   languageCount: number;
   editorHref: string | null;
   untranslatedHref: string | null;
+  /** The editor filtered to strings awaiting approval. */
+  reviewHref: string | null;
   /** Files that still have words to translate, from file progress. */
   changedFiles: readonly { name: string; count?: number }[];
   agentProgress: JobProgressSummary | null;
@@ -693,6 +695,45 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
         </FocusSection>
       );
     }
+
+    case "ready-to-review":
+      return (
+        <FocusSection>
+          <FocusHeading
+            trailing={
+              props.reviewHref ? (
+                <TextLink href={props.reviewHref}>
+                  <FormattedMessage {...messages.viewStringsToReview} />
+                </TextLink>
+              ) : null
+            }
+          >
+            <FormattedMessage {...messages.readyForReviewTitle} />
+          </FocusHeading>
+          <Description>
+            <FormattedMessage
+              {...messages.readyForReviewDescription}
+              values={{
+                words: intl.formatMessage(messages.wordsCount, { count: focus.words }),
+                languages: intl.formatMessage(messages.languagesCount, {
+                  count: focus.locales.length,
+                }),
+              }}
+            />
+          </Description>
+          {props.reviewHref ? (
+            <ActionsRow>
+              <Button nativeButton={false} render={<Link href={props.reviewHref} />}>
+                <FormattedMessage {...messages.reviewInEditor} />
+              </Button>
+              <Button type="button" variant="outline" onClick={props.onDownloadTranslations}>
+                <DownloadSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.downloadTranslations} />
+              </Button>
+            </ActionsRow>
+          ) : null}
+        </FocusSection>
+      );
 
     case "caught-up":
       return (

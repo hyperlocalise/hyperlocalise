@@ -84,7 +84,7 @@ export function TranslateConfirmDialog({
   useEffect(() => {
     if (open) setModel(null);
   }, [open]);
-  const filesQuery = useProjectFiles(organizationSlug, projectId, { enabled: open });
+  const filesQuery = useProjectFiles(organizationSlug, projectId, { enabled: open, branch });
   const files = useMemo(
     () => selectAgentTranslatableFiles(filesQuery.data ?? []),
     [filesQuery.data],
@@ -112,6 +112,7 @@ export function TranslateConfirmDialog({
                 sourceLocale,
                 targetLocales,
                 ignoreTranslationMemory: true,
+                ...(branch ? { branch } : {}),
               },
             },
           });

@@ -440,8 +440,8 @@ export const projectOverviewPanelsMessages = defineMessages({
   },
   translateDescription: {
     defaultMessage:
-      "The agent drafts translations for review. Nothing is saved until you approve it.",
-    id: "rkiVnkVyV3",
+      "The agent translates these strings and saves them as unapproved, so you can review and approve them in the editor afterwards.",
+    id: "yhD6I1Fvto",
     description: "Project overview dialog: description",
   },
   fieldSource: {

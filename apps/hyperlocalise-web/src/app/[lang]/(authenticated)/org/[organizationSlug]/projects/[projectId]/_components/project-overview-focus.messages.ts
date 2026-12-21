@@ -458,4 +458,27 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "GsbI9gG185",
     description: "Project overview focus panel: word count",
   },
+  readyForReviewTitle: {
+    defaultMessage: "Ready for review",
+    id: "PPW2wpKu1P",
+    description:
+      "Project overview focus panel: title when every string is translated but some still need approval",
+  },
+  readyForReviewDescription: {
+    defaultMessage: "{words} across {languages} are translated and waiting for approval.",
+    id: "d4fqrZtmNQ",
+    description:
+      "Project overview focus panel: words and languages still awaiting approval. {words} is e.g. '120 words', {languages} e.g. '3 languages'",
+  },
+  viewStringsToReview: {
+    defaultMessage: "View strings",
+    id: "Ygq5NrbGx9",
+    description: "Project overview focus panel: link to the strings awaiting approval",
+  },
+  reviewInEditor: {
+    defaultMessage: "Review in editor",
+    id: "suIWiQzEFj",
+    description:
+      "Project overview focus panel: opens the editor filtered to strings awaiting approval",
+  },
 });

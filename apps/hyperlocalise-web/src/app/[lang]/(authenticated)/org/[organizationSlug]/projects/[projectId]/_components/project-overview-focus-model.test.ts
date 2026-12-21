@@ -23,6 +23,7 @@ import {
   deriveTmsStatus,
   summarizeJobProgress,
 } from "./project-overview-focus-model";
+import type { OverviewJob } from "./project-overview-languages-model";
 import {
   projectOverviewFixture,
   projectOverviewJobsFixture,
@@ -40,7 +41,7 @@ const approved: ProjectLocaleProgressRow[] = projectOverviewLocaleProgressFixtur
 }));
 
 function focus(input: {
-  jobs?: ApiJob[];
+  jobs?: OverviewJob[];
   locales?: ProjectLocaleProgressRow[];
   project?: typeof projectOverviewFixture;
 }) {
@@ -76,6 +77,17 @@ describe("deriveProjectOverviewFocus", () => {
     expect(focus({}).kind).toBe("caught-up");
   });
 
+  it("asks for review while translated words still await approval", () => {
+    const locales = approved.map((row, index) =>
+      index === 0 ? { ...row, words: { total: 10, translated: 10, approved: 4 } } : row,
+    );
+    expect(focus({ locales })).toEqual({
+      kind: "ready-to-review",
+      words: 6,
+      locales: [approved[0]!.locale],
+    });
+  });
+
   it("asks for setup when the project has no languages", () => {
     expect(focus({ project: { ...projectOverviewFixture, targetLocales: [] } }).kind).toBe("setup");
   });
@@ -89,12 +101,15 @@ describe("deriveProjectOverviewFocus", () => {
 });
 
 describe("buildAttentionItems", () => {
-  it("turns a failure followed by a queued job on the same languages into a retry", () => {
+  it("shows a retried job as queued for retry", () => {
+    const retried: OverviewJob = { ...job({ id: "retried", status: "queued" }), retried: true };
+    expect(buildAttentionItems([retried], null)).toEqual([{ kind: "retry-queued", job: retried }]);
+  });
+
+  it("keeps a failure when another job is queued for the same languages", () => {
     const failed = job({ id: "failed", status: "failed", updatedAt: "2026-01-01T00:00:00Z" });
     const queued = job({ id: "queued", status: "queued", updatedAt: "2026-01-02T00:00:00Z" });
-    expect(buildAttentionItems([failed, queued], null)).toEqual([
-      { kind: "retry-queued", job: queued },
-    ]);
+    expect(buildAttentionItems([failed, queued], null)).toEqual([{ kind: "failed", job: failed }]);
   });
 });
 

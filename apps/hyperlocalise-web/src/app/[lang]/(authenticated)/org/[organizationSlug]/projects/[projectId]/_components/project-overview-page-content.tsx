@@ -36,7 +36,7 @@ import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jo
 import type { ProjectListRow } from "../../_components/project-list";
 import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
 
-import { buildLocaleEditorHref } from "./project-locale-progress-list-model";
+import { buildLocaleEditorHref, withBranchParam } from "./project-locale-progress-list-model";
 import {
   ProjectOverviewActivity,
   ProjectOverviewMobileActivity,
@@ -75,6 +75,7 @@ import {
   untranslatedWords,
   wordProgressTotals,
   type LanguageRowModel,
+  type OverviewJob,
 } from "./project-overview-languages-model";
 import {
   FailedJobSheet,
@@ -90,12 +91,16 @@ import {
 import { ProjectPageShell, useProjectPageQuery } from "./project-page-shell";
 import {
   useAgentJobProgress,
+  useRetriedJobs,
   useAiCreditMeter,
   useLocaleFileProgress,
   useProjectFiles,
   useProjectQaAttention,
 } from "./use-project-overview-data";
-import { useProjectOverviewJobsQuery } from "./use-project-overview-jobs";
+import {
+  useProjectOverviewJobsQuery,
+  useProjectOverviewOpenJobsQuery,
+} from "./use-project-overview-jobs";
 
 export type LanguageSelection = {
   active: boolean;
@@ -112,7 +117,10 @@ export type ProjectOverviewPageContentViewProps = {
   onRetryProject?: () => void;
   /** Members without `projects:write` see the read-only overview. */
   canEdit?: boolean;
+  /** Recent jobs, for the activity list. */
   jobs: readonly ApiJob[];
+  /** Open and failed jobs, for the focus panel and language status; `jobs` when omitted. */
+  openJobs?: readonly OverviewJob[];
   isJobsLoading: boolean;
   isJobsError: boolean;
   locales: readonly ProjectLocaleProgressRow[];
@@ -200,6 +208,7 @@ export function ProjectOverviewPageContentView({
   onRetryProject = noop,
   canEdit = true,
   jobs,
+  openJobs = jobs,
   isJobsLoading,
   isJobsError,
   locales,
@@ -236,10 +245,14 @@ export function ProjectOverviewPageContentView({
   const providerLabel = isTms
     ? (tmsProviderLabel ?? getTmsProviderBranding(project?.externalProviderKind).name)
     : null;
+  const currentBranch = resolveCurrentBranch(branches, selectedBranch);
+  const isDefaultBranch = !selectedBranch || selectedBranch === branches[0]?.name;
+  // Links open the editor on the branch whose counts the overview shows.
+  const linkBranch = isDefaultBranch ? null : selectedBranch;
   const stringsHref = supportsContentEditorAllFilesProvider(
     parseProviderProjectId(projectId)?.providerKind,
   )
-    ? buildProjectPath(organizationSlug, projectId, "strings")
+    ? withBranchParam(buildProjectPath(organizationSlug, projectId, "strings"), linkBranch)
     : null;
 
   const focus = useMemo(
@@ -247,18 +260,24 @@ export function ProjectOverviewPageContentView({
       project
         ? deriveProjectOverviewFocus({
             project,
-            jobs,
+            jobs: openJobs,
             locales,
             localesLoaded: !isLocaleProgressLoading && !isLocaleProgressError,
             qa,
             needsTmsReconnect,
           })
         : null,
-    [isLocaleProgressError, isLocaleProgressLoading, jobs, locales, needsTmsReconnect, project, qa],
+    [
+      isLocaleProgressError,
+      isLocaleProgressLoading,
+      locales,
+      needsTmsReconnect,
+      openJobs,
+      project,
+      qa,
+    ],
   );
   const totals = useMemo(() => wordProgressTotals(locales), [locales]);
-  const currentBranch = resolveCurrentBranch(branches, selectedBranch);
-  const isDefaultBranch = !selectedBranch || selectedBranch === branches[0]?.name;
   const mode = headerMode({ project, focus, canEdit, needsTmsReconnect });
   const viewOnly = mode === "view-only";
   const reportHref = buildProjectPath(organizationSlug, projectId, "reports");
@@ -266,6 +285,11 @@ export function ProjectOverviewPageContentView({
   const untranslatedHref =
     stringsHref && firstRemaining
       ? buildLocaleEditorHref({ stringsHref, locale: firstRemaining, queueFilter: "untranslated" })
+      : stringsHref;
+  const firstToReview = focus?.kind === "ready-to-review" ? (focus.locales[0] ?? null) : null;
+  const reviewHref =
+    stringsHref && firstToReview
+      ? buildLocaleEditorHref({ stringsHref, locale: firstToReview, queueFilter: "needs_review" })
       : stringsHref;
   const wordState = wordProgressState({
     isLoading: isLocaleProgressLoading,
@@ -286,6 +310,7 @@ export function ProjectOverviewPageContentView({
       showOpenEditor={Boolean(stringsHref)}
       branches={branches}
       currentBranch={currentBranch}
+      linkBranch={linkBranch}
       onBranchChange={onSelectedBranchChange}
       onCreateJob={onCreateJob}
     />
@@ -322,6 +347,7 @@ export function ProjectOverviewPageContentView({
       languageCount={project.targetLocales.length}
       editorHref={stringsHref}
       untranslatedHref={untranslatedHref}
+      reviewHref={reviewHref}
       changedFiles={changedFiles}
       agentProgress={agentProgress}
       aiAccess={aiAccess}
@@ -380,7 +406,7 @@ export function ProjectOverviewPageContentView({
                 </div>
                 <ProjectOverviewLanguages
                   locales={locales}
-                  jobs={jobs}
+                  jobs={openJobs}
                   mode={languagesMode(project, canEdit)}
                   expectedLocaleCount={project.targetLocales.length}
                   isLoading={isLocaleProgressLoading}
@@ -482,18 +508,26 @@ export function ProjectOverviewPageContent({
   const { status: aiAccess } = useAiFeaturesAccess();
   const creditMeter = useAiCreditMeter();
 
+  const openJobsQuery = useProjectOverviewOpenJobsQuery(organizationSlug, projectId, {
+    enabled: projectQuery.isSuccess,
+  });
   const jobs = useMemo(() => jobsQuery.data ?? [], [jobsQuery.data]);
+  // TMS projects have no open-jobs filter; their recent list is all there is.
+  const openJobs = useRetriedJobs(
+    organizationSlug,
+    useMemo(() => (isTms ? jobs : (openJobsQuery.data ?? [])), [isTms, jobs, openJobsQuery.data]),
+  );
   const locales = useMemo(() => localeProgressQuery.data ?? [], [localeProgressQuery.data]);
   const agentJobs = useMemo(
     () =>
-      jobs.filter(
+      openJobs.filter(
         (job) =>
           isAgentJob(job) &&
           (job.status === "running" ||
             job.status === "queued" ||
             job.status === "waiting_for_review"),
       ),
-    [jobs],
+    [openJobs],
   );
   const agentProgress = useAgentJobProgress(organizationSlug, agentJobs);
   const firstRemaining = locales.find((row) => untranslatedWords(row) > 0)?.locale ?? null;
@@ -512,7 +546,10 @@ export function ProjectOverviewPageContent({
         })),
     [fileProgressQuery.data],
   );
-  const filesQuery = useProjectFiles(organizationSlug, projectId, { enabled: downloadOpen });
+  const filesQuery = useProjectFiles(organizationSlug, projectId, {
+    enabled: downloadOpen,
+    branch: selectedBranch,
+  });
   const sourcePaths = useMemo(
     () => [...new Set((filesQuery.data ?? []).map((file) => file.sourcePath))],
     [filesQuery.data],
@@ -521,10 +558,12 @@ export function ProjectOverviewPageContent({
   const sourceLocale = project?.sourceLocale?.trim() || "en";
   const targetLocales = project?.targetLocales ?? [];
   const jobsHref = buildProjectPath(organizationSlug, projectId, "jobs");
+  const linkBranch =
+    selectedBranch && selectedBranch !== branchesQuery.data?.[0]?.name ? selectedBranch : null;
   const stringsHref = supportsContentEditorAllFilesProvider(
     parseProviderProjectId(projectId)?.providerKind,
   )
-    ? buildProjectPath(organizationSlug, projectId, "strings")
+    ? withBranchParam(buildProjectPath(organizationSlug, projectId, "strings"), linkBranch)
     : null;
   const localeHref = (locale: string, queueFilter: "untranslated" | "needs_review") =>
     stringsHref ? buildLocaleEditorHref({ stringsHref, locale, queueFilter }) : null;
@@ -607,6 +646,7 @@ export function ProjectOverviewPageContent({
         onRetryProject={() => void projectQuery.refetch()}
         canEdit={canEdit}
         jobs={jobs}
+        openJobs={openJobs}
         isJobsLoading={jobsQuery.isLoading}
         isJobsError={jobsQuery.isError}
         locales={locales}
@@ -691,7 +731,7 @@ export function ProjectOverviewPageContent({
         open={languageRow !== null}
         onOpenChange={(open) => !open && setLanguageRow(null)}
         row={languageRow}
-        jobs={jobs}
+        jobs={openJobs}
         mode={mode}
         onAction={(action) => {
           setLanguageRow(null);
@@ -757,7 +797,7 @@ export function ProjectOverviewPageContent({
         defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));
-          await jobsQuery.refetch();
+          await Promise.all([jobsQuery.refetch(), isTms ? null : openJobsQuery.refetch()]);
         }}
       />
     </>

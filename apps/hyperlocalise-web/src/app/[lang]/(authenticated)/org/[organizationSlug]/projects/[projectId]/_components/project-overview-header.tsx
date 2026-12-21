@@ -53,6 +53,7 @@ import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/t
 
 import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
 import type { ProjectListRow } from "../../_components/project-list";
+import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
 import { MENU_CONTENT_CLASS_NAME, MENU_ITEM_CLASS_NAME } from "./project-overview-languages";
@@ -226,6 +227,8 @@ export type ProjectOverviewHeaderProps = {
   showOpenEditor: boolean;
   branches: readonly { name: string; title: string | null }[];
   currentBranch: string | null;
+  /** A non-default branch to keep in the editor and files links; null on the default branch. */
+  linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
 };
@@ -242,13 +245,20 @@ export function ProjectOverviewHeader({
   showOpenEditor,
   branches,
   currentBranch,
+  linkBranch = null,
   onBranchChange,
   onCreateJob,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
-  const filesHref = buildProjectPath(organizationSlug, projectId, "files");
-  const editorHref = buildProjectPath(organizationSlug, projectId, "strings");
+  const filesHref = withBranchParam(
+    buildProjectPath(organizationSlug, projectId, "files"),
+    linkBranch,
+  );
+  const editorHref = withBranchParam(
+    buildProjectPath(organizationSlug, projectId, "strings"),
+    linkBranch,
+  );
   const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
   const title = isError
     ? intl.formatMessage(messages.fallbackTitle)

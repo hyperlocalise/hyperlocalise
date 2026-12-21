@@ -437,19 +437,18 @@ function MobileLanguageRow({
   model,
   mode,
   onOpen,
+  selecting,
 }: {
   model: LanguageRowModel;
   mode: LanguagesMode;
   onOpen: (row: ProjectLocaleProgressRow) => void;
+  selecting: SelectionProps | null;
 }) {
   const intl = useIntl();
   const tone = statusTone(model.status);
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(model.row)}
-      className="flex w-full items-center gap-3 border-b border-border/50 py-3 text-start outline-none last:border-b-0 focus-visible:bg-muted/50"
-    >
+  const checked = selecting?.selected.has(model.row.locale) ?? false;
+  const body = (
+    <>
       <LocaleFlag locale={model.row.locale} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-baseline justify-between gap-2">
@@ -470,6 +469,39 @@ function MobileLanguageRow({
           />
         </Text>
       </span>
+    </>
+  );
+
+  if (selecting) {
+    // While choosing languages, the whole row toggles the language instead of opening it.
+    return (
+      <div
+        className={cn(
+          "flex w-full cursor-pointer items-center gap-3 border-b border-border/50 py-3 last:border-b-0",
+          checked && "bg-primary-muted/60",
+        )}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("[role=checkbox]")) return;
+          selecting.onToggle(model.row.locale, !checked);
+        }}
+      >
+        <Checkbox
+          checked={checked}
+          onCheckedChange={(next) => selecting.onToggle(model.row.locale, next === true)}
+          aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
+        />
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(model.row)}
+      className="flex w-full items-center gap-3 border-b border-border/50 py-3 text-start outline-none last:border-b-0 focus-visible:bg-muted/50"
+    >
+      {body}
       <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
     </button>
   );
@@ -922,6 +954,7 @@ export function ProjectOverviewLanguages({
                     model={model}
                     mode={mode}
                     onOpen={onOpenLanguage}
+                    selecting={selecting}
                   />
                 ))}
               </div>

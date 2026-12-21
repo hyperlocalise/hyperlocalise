@@ -47,11 +47,17 @@ export async function fetchNativeProjectJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
   projectId: string,
-  options?: { open?: boolean; triage?: boolean; limit?: number },
+  options?: { open?: boolean; triage?: boolean; status?: "failed"; limit?: number },
 ) {
   const { jobs } = await jobApi.listProject(organizationSlug, projectId, {
     limit: options?.limit ?? 50,
-    ...(options?.triage ? { triage: true } : options?.open ? { open: true } : {}),
+    ...(options?.triage
+      ? { triage: true }
+      : options?.open
+        ? { open: true }
+        : options?.status
+          ? { status: options.status }
+          : {}),
   });
   return jobsResponseSchema.parse({ jobs }).jobs;
 }
