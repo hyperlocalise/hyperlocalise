@@ -1,0 +1,43 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAC1548YEB342WGV5BYSZ06X",
+  "strategy": "manual-commit",
+  "branch": "cungminh2710/hl-1538-test-creating-a-job-from-files-with",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.tsx",
+    "apps/hyperlocalise-web/src/e2e/flows/create-job-steps.e2e.ts",
+    "apps/hyperlocalise-web/vite.e2e.config.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 9431,
+    "cache_read_tokens": 2225481,
+    "output_tokens": 4867,
+    "api_call_count": 9
+  },
+  "redaction": {
+    "replacements": 14,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 11,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

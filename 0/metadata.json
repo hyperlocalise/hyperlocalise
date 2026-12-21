@@ -1,0 +1,52 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAC1548YEB342WGV5BYSZ06X",
+  "session_id": "856a8e5a-0cef-4f47-8f8f-16f5aa988842",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-21T10:08:05.818069Z",
+  "branch": "cungminh2710/hl-1538-test-creating-a-job-from-files-with",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.tsx",
+    "apps/hyperlocalise-web/src/e2e/flows/create-job-steps.e2e.ts",
+    "apps/hyperlocalise-web/vite.e2e.config.ts"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "1f2e74ef2988",
+  "checkpoint_transcript_start": 615,
+  "transcript_lines_at_start": 615,
+  "compact_transcript_start": 61,
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 9431,
+    "cache_read_tokens": 2225481,
+    "output_tokens": 4867,
+    "api_call_count": 9
+  },
+  "session_token_usage": {
+    "input_tokens": 122,
+    "cache_creation_tokens": 201021,
+    "cache_read_tokens": 11477539,
+    "output_tokens": 39838,
+    "api_call_count": 58
+  },
+  "redaction": {
+    "replacements": 14,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 11,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 2
+  }
+}

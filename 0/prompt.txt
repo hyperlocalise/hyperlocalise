@@ -1,0 +1,28 @@
+<pasted_content id="a8df">
+### Issue 1
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.tsx:950
+With one file and two selected assignees, `planCreateJobGroups` drops the person who receives no file. This check still rejects that person as proofreader because they remain in `selectedAssignees`, even though they would not review their own work. Check the owners in `planGroups` instead, and add a test for this case.
+
+```suggestion
+      if (
+        reviewer &&
+        !reviewerIsTeam &&
+        !agentOnJob &&
+        planGroups.some((group) => group.assigneeId === reviewer)
+      ) {
+```
+
+### Issue 2
+apps/hyperlocalise-web/src/e2e/flows/create-job-steps.e2e.ts:363-364
+This flow runs in parallel but expects no one else to run `job-change-events` before this assertion. `translation-memory-master-promotion.e2e.ts` also runs in parallel and calls that global job. It can open these proofreads early, breaking this empty-notice check or the earlier `queued` checks. Add this flow to `SERIAL_FLOWS` so the shared scheduled job cannot race other tests.
+
+### Issue 3
+apps/hyperlocalise-web/src/e2e/flows/create-job-steps.e2e.ts:285-291
+`openJob` uses `page.goto` directly, but the repository guide requires opening pages with `openPage` and a `page-*` test ID. Use `openPage(page, organizationPath(...), "page-job-detail")` so the helper waits for the loaded job page. This repository requirement must be satisfied before merging.
+
+Note: If this suggestion doesn't match your team's coding style, reply to this and let me know. I'll remember it for next time!
+
+---
+
+For each issue above, determine whether it is valid and should be fixed. If so, fix it directly.
+</pasted_content id="a8df">
