@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, asc, eq, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
@@ -24,6 +24,7 @@ import {
   readJobSourceFileId,
   refuseVendorOwnerUnlessFileTask,
 } from "./job-owner";
+import { assignmentChanged } from "./job-assignee-change";
 import { readWorkflowTaskStep } from "./person-task";
 import { listEligibleTaskOwnerIds, replaceTaskAudience } from "./task-audience";
 import { isAssignableVendorTeam } from "./team-task";
@@ -120,6 +121,7 @@ export async function updateNativeJob(input: {
         afterJobId: schema.jobs.afterJobId,
         inputPayload: schema.jobs.inputPayload,
         ownerUserId: schema.jobs.ownerUserId,
+        assigneeType: schema.jobs.assigneeType,
         assignmentMode: schema.jobs.assignmentMode,
         dueAt: schema.jobs.dueAt,
         externalProviderKind: schema.externalJobDetails.providerKind,
@@ -277,11 +279,33 @@ export async function updateNativeJob(input: {
     ) {
       changedFields.push("due_date");
     }
-    if (
-      teamAudience !== null ||
-      (updates.ownerUserId !== undefined && updates.ownerUserId !== existing.ownerUserId)
-    ) {
-      changedFields.push("assignee");
+    if (teamAudience !== null || ownerChanging) {
+      const audienceBefore = await tx
+        .select({
+          kind: schema.jobAudienceEntries.kind,
+          userId: schema.jobAudienceEntries.userId,
+          teamId: schema.jobAudienceEntries.teamId,
+        })
+        .from(schema.jobAudienceEntries)
+        .where(eq(schema.jobAudienceEntries.jobId, existing.id))
+        .orderBy(asc(schema.jobAudienceEntries.position));
+      const before = {
+        ownerUserId: existing.ownerUserId,
+        assigneeType: existing.assigneeType,
+        audience: audienceBefore,
+      };
+      const after = {
+        ownerUserId: updates.ownerUserId === undefined ? before.ownerUserId : updates.ownerUserId,
+        assigneeType:
+          updates.assigneeType === undefined ? before.assigneeType : updates.assigneeType,
+        audience:
+          teamAudience === null
+            ? audienceBefore
+            : [{ kind: "team", userId: null, teamId: teamAudience }],
+      };
+      if (assignmentChanged(before, after)) {
+        changedFields.push("assignee");
+      }
     }
 
     if (titleChanging || descriptionChanging) {

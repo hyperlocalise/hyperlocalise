@@ -233,6 +233,14 @@ function settledStageForJobStatus(status: string): JobActivityRunStage {
  * `stopped` once a later item exists; the latest one follows the job status,
  * since terminal events are best-effort.
  */
+/**
+ * The newest item that says where the job's work is: field changes made since don't count, so
+ * editing a failed job keeps its failed run as the latest.
+ */
+export function latestWorkItem(items: readonly JobActivityItem[]): JobActivityItem | undefined {
+  return items.findLast((item) => !(item.kind === "action" && item.type === "job_details_changed"));
+}
+
 export function buildJobActivity(
   events: readonly JobEventRecord[],
   options: { jobStatus: string },
