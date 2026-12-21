@@ -53,41 +53,42 @@ export function TmsLiveProjectPicker({
     <WorkspaceFilterField
       label={intl.formatMessage(messages.fieldLabel)}
       className="w-full sm:max-w-sm"
-    >
-      <Select
-        value={value || null}
-        items={projectItems}
-        onValueChange={(nextValue) =>
-          onValueChange(nextValue === "__all__" || !nextValue ? "" : nextValue)
-        }
-        disabled={disabled || tmsProjectsQuery.isLoading}
-      >
-        <SelectTrigger className={workspaceFilterTriggerClassName}>
-          <SelectValue
-            placeholder={
-              tmsProjectsQuery.isLoading
-                ? intl.formatMessage(messages.loadingProjects)
-                : intl.formatMessage(allowAll ? messages.allProjects : messages.selectProject)
-            }
-          />
-        </SelectTrigger>
-        <SelectContent>
-          {allowAll ? (
-            <SelectItem value="__all__" label={intl.formatMessage(messages.allProjects)}>
-              {intl.formatMessage(messages.allProjects)}
-            </SelectItem>
-          ) : null}
-          {projects.map((project) => (
-            <SelectItem
-              key={project.externalProjectId!}
-              value={project.externalProjectId!}
-              label={project.name}
-            >
-              {project.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </WorkspaceFilterField>
+      renderControl={(controlProps) => (
+        <Select
+          value={value || null}
+          items={projectItems}
+          onValueChange={(nextValue) =>
+            onValueChange(nextValue === "__all__" || !nextValue ? "" : nextValue)
+          }
+          disabled={disabled || tmsProjectsQuery.isLoading}
+        >
+          <SelectTrigger {...controlProps} className={workspaceFilterTriggerClassName}>
+            <SelectValue
+              placeholder={
+                tmsProjectsQuery.isLoading
+                  ? intl.formatMessage(messages.loadingProjects)
+                  : intl.formatMessage(allowAll ? messages.allProjects : messages.selectProject)
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {allowAll ? (
+              <SelectItem value="__all__" label={intl.formatMessage(messages.allProjects)}>
+                {intl.formatMessage(messages.allProjects)}
+              </SelectItem>
+            ) : null}
+            {projects.map((project) => (
+              <SelectItem
+                key={project.externalProjectId!}
+                value={project.externalProjectId!}
+                label={project.name}
+              >
+                {project.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
   );
 }

@@ -25,9 +25,13 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 
-export type KeyJobSelectionError = {
-  code: "no_strings_matched" | "too_many_strings" | "mixed_branches";
-};
+export type KeyJobSelectionError =
+  | { code: "no_strings_matched" | "too_many_strings" | "mixed_branches" }
+  /** Some named keys are not visible strings of the project's files on the job's branch. */
+  | { code: "unknown_keys"; keys: string[] };
+
+/** How many unknown keys an `unknown_keys` error names. */
+export const MAX_LISTED_UNKNOWN_KEYS = 50;
 
 /** Thrown inside a create transaction so the job is rolled back with its keys. */
 export class KeyJobSelectionFailure extends Error {
@@ -40,7 +44,13 @@ export const keyJobSelectionMessages: Record<KeyJobSelectionError["code"], strin
   no_strings_matched: "No visible strings in the project's files match the selection",
   too_many_strings: `A key job holds at most ${maxKeyJobStrings.toLocaleString("en-US")} strings`,
   mixed_branches: "A key job holds strings from one branch only",
+  unknown_keys: "Some keys are not visible strings in the project's files on this branch",
 };
+
+/** The `details` of a selection error response: the unknown keys, when there are any. */
+export function keyJobSelectionDetails(error: KeyJobSelectionError) {
+  return error.code === "unknown_keys" ? { keys: error.keys } : undefined;
+}
 
 function withoutWorkflowTaskStep(metadata: Record<string, string>) {
   const { workflowTaskStep: _ignored, ...rest } = metadata;
@@ -143,6 +153,11 @@ export async function insertKeyJobKeys(
       KeysTranslationJobInput,
       "stringIds" | "keys" | "tags" | "sourceFileIds" | "needing" | "branch" | "targetLocales"
     >;
+    /**
+     * Refuse the selection when a named key matches no string, instead of linking the keys that
+     * do. The public jobs API asks for this, so a typo in a script is not silently dropped.
+     */
+    refuseUnknownKeys?: boolean;
   },
 ): Promise<Result<number, KeyJobSelectionError>> {
   const keys = schema.projectTranslationKeys;
@@ -154,7 +169,7 @@ export async function insertKeyJobKeys(
   // branches, so match the asked branch (default: main), same as keys and tags.
   const branchFilter = askedBranch ?? (stringIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
   const rows = await tx
-    .select({ id: keys.id, branchName: keys.branchName })
+    .select({ id: keys.id, key: keys.key, branchName: keys.branchName })
     .from(keys)
     .where(
       and(
@@ -184,6 +199,13 @@ export async function insertKeyJobKeys(
     )
     .limit(maxKeyJobStrings + 1);
 
+  if (input.refuseUnknownKeys && keyNames && rows.length <= maxKeyJobStrings) {
+    const found = new Set(rows.map((row) => row.key));
+    const unknown = [...new Set(keyNames)].filter((key) => !found.has(key));
+    if (unknown.length > 0) {
+      return err({ code: "unknown_keys", keys: unknown.slice(0, MAX_LISTED_UNKNOWN_KEYS) });
+    }
+  }
   if (rows.length === 0) {
     return err({ code: "no_strings_matched" });
   }

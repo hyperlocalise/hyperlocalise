@@ -195,10 +195,16 @@ export class GoSvcJobApi {
     );
   }
 
-  listEvents(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+  /** A job's progress log. `includeDetails` adds the changes people made to its fields. */
+  listEvents(
+    organizationSlug: string,
+    jobId: string,
+    options: GoSvcRequestOptions & { includeDetails?: boolean } = {},
+  ) {
+    const { includeDetails, ...requestOptions } = options;
     return this.request.json<{ events: JobEventRecord[] }>(
       orgPath(organizationSlug, "jobs", jobId, "events"),
-      options,
+      { ...(includeDetails ? { query: { include: "details" } } : {}), ...requestOptions },
     );
   }
 

@@ -311,6 +311,9 @@ func jobInputPayload(input jobCreate, scope projectScope) (map[string]any, strin
 		for i, locale := range in.TargetLocales {
 			targetLocales[i] = projectLocaleSpelling(scope.TargetLocales, locale)
 		}
+		if in.Branch != nil && *in.Branch != defaultProjectBranch {
+			payload["branch"] = *in.Branch
+		}
 		if in.Metadata != nil {
 			// A key job is a proofread task, so it never carries another step's name.
 			metadata = make(map[string]string, len(in.Metadata))
@@ -368,11 +371,22 @@ func loadJobSourceFile(ctx context.Context, db queryRower, actor principal, proj
 	return file, nil
 }
 
+// defaultProjectBranch is the web app's DEFAULT_PROJECT_BRANCH_NAME.
+const defaultProjectBranch = "main"
+
 // insertKeyJobStrings ports insertKeyJobKeys: the selected visible strings of the project's
-// files, at most 5,000.
+// files, at most 5,000, all on one branch. Keys and tags match on the asked branch, the default
+// one when none is given. Picked string ids already name their branch; when that is not the
+// default and none was asked for, the job records it so the editor opens there.
 func insertKeyJobStrings(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string, input keysJobInput) error {
 	where := newSQLFilter(`organization_id = $1 AND project_id = $2 AND NOT is_hidden AND repository_source_file_id IS NOT NULL`,
 		organizationID, projectID)
+	switch {
+	case input.Branch != nil:
+		where.add("branch_name = ?", *input.Branch)
+	case input.StringIDs == nil:
+		where.add("branch_name = ?", defaultProjectBranch)
+	}
 	switch {
 	case input.StringIDs != nil:
 		where.add("id::text = ANY(?::text[])", input.StringIDs)
@@ -382,26 +396,80 @@ func insertKeyJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 		where.add("tags @> ?::text[]", input.Tags)
 	}
 	where.args = append(where.args, maxJobStrings+1)
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id::text FROM project_translation_keys WHERE %s LIMIT $%d`,
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id::text, key, branch_name FROM project_translation_keys WHERE %s LIMIT $%d`,
 		where.sql(), len(where.args)), where.args...)
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	type keyRow struct {
+		ID     string
+		Key    string
+		Branch string
+	}
+	selected, err := pgx.CollectRows(rows, pgx.RowToStructByPos[keyRow])
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)
 	}
-	if len(ids) == 0 {
+	// A named key that matches no string is refused, so a typo is not silently dropped.
+	if input.Keys != nil && len(selected) <= maxJobStrings {
+		if unknown := unknownKeys(input.Keys, selected, func(row keyRow) string { return row.Key }); len(unknown) > 0 {
+			return keyJobUnknownKeysError{Keys: unknown}
+		}
+	}
+	if len(selected) == 0 {
 		return errKeyJobNoStrings
 	}
-	if len(ids) > maxJobStrings {
+	if len(selected) > maxJobStrings {
 		return errKeyJobTooManyStrings
+	}
+	ids := make([]string, len(selected))
+	for i, row := range selected {
+		if row.Branch != selected[0].Branch {
+			return errKeyJobMixedBranches
+		}
+		ids[i] = row.ID
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO translation_job_keys (job_id, translation_key_id)
 		SELECT $1, unnest($2::uuid[])`, jobID, ids); err != nil {
 		return fmt.Errorf("insert key job strings: %w", err)
 	}
+	if branch := selected[0].Branch; input.Branch == nil && branch != defaultProjectBranch {
+		if _, err := tx.Exec(ctx, `UPDATE jobs SET input_payload = coalesce(input_payload, '{}'::jsonb) || jsonb_build_object('branch', $2::text)
+			WHERE id = $1`, jobID, branch); err != nil {
+			return fmt.Errorf("record key job branch: %w", err)
+		}
+	}
 	return nil
+}
+
+// maxListedUnknownKeys is the web app's MAX_LISTED_UNKNOWN_KEYS: how many keys an unknown_keys
+// error names.
+const maxListedUnknownKeys = 50
+
+// keyJobUnknownKeysError names keys of a key job that match no visible string on its branch.
+type keyJobUnknownKeysError struct{ Keys []string }
+
+func (e keyJobUnknownKeysError) Error() string { return "key job names unknown keys" }
+
+// unknownKeys is the asked keys, in order and without repeats, that no row has, at most
+// maxListedUnknownKeys of them.
+func unknownKeys[T any](asked []string, rows []T, keyOf func(T) string) []string {
+	found := make(map[string]struct{}, len(rows))
+	for _, row := range rows {
+		found[keyOf(row)] = struct{}{}
+	}
+	var unknown []string
+	for _, key := range asked {
+		if _, ok := found[key]; ok {
+			continue
+		}
+		found[key] = struct{}{}
+		unknown = append(unknown, key)
+		if len(unknown) == maxListedUnknownKeys {
+			break
+		}
+	}
+	return unknown
 }
 
 // createdJobActivityPayload is the job_created payload. A task for people names its step, as the

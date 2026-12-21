@@ -331,6 +331,42 @@ func TestCancelJobNeedsAManagerOrItsCreator(t *testing.T) {
 	require.Equal(t, "queued", jobStatusOf(t, scope, theirs))
 }
 
+func TestRetryAndMarkFailedNeedAManagerOrTheJobsCreator(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "translator", WithProject: true})
+	mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "default", "Default", "member"))
+	api, actor := &projectAPI{pool: scope.Pool, autumn: allowingAutumn(t)}, orgActor(scope, "translator")
+	someone := mustJobPerson(t, scope)
+
+	t.Run("retry", func(t *testing.T) {
+		captureJobActions(t, nil)
+		theirs := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", createdByUserID: &someone})
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(theirs, ""), actor)
+		requireForbidden(t, err)
+		require.Equal(t, "failed", jobStatusOf(t, scope, theirs))
+		require.Empty(t, jobEventsOf(t, scope, theirs))
+
+		mine := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", createdByUserID: &scope.UserID})
+		_, _, err = api.orgJobRetryHandler(orgJobRequest(mine, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "queued", jobStatusOf(t, scope, mine))
+	})
+
+	t.Run("mark failed", func(t *testing.T) {
+		theirs := mustProjectJob(t, scope, projectJobSeed{status: "running", jobType: "file", createdByUserID: &someone})
+		giveJobToAgent(t, scope, theirs)
+		_, _, err := api.orgJobMarkFailedHandler(orgJobRequest(theirs, ""), actor)
+		requireForbidden(t, err)
+		require.Equal(t, "running", jobStatusOf(t, scope, theirs))
+		require.Empty(t, jobEventsOf(t, scope, theirs))
+
+		mine := mustProjectJob(t, scope, projectJobSeed{status: "running", jobType: "file", createdByUserID: &scope.UserID})
+		giveJobToAgent(t, scope, mine)
+		_, _, err = api.orgJobMarkFailedHandler(orgJobRequest(mine, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "failed", jobStatusOf(t, scope, mine))
+	})
+}
+
 func TestMarkJobFailedIsForAgentJobs(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	api, actor := &projectAPI{pool: scope.Pool}, orgActor(scope, "admin")

@@ -14,6 +14,19 @@ import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external
 import { isQueryableNativeGlossaryId } from "@/lib/glossary/glossary-persisted-id";
 import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
+/**
+ * The glossary id in a page's route segment. A live TMS id such as `crowdin:glossary:42` can still
+ * be percent-encoded there when the page is opened or reloaded directly, and go-svc would not
+ * recognise `crowdin%3Aglossary%3A42`.
+ */
+export function decodeGlossaryRouteId(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export function glossaryUsesNativeDetailPage(
   glossaryId: string,
   source?: "native" | "external_tms" | null,

@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   assignableOwners: vi.fn(),
   handOut: vi.fn(),
   markDone: vi.fn(),
+  retry: vi.fn(),
   replace: vi.fn(),
   toastInfo: vi.fn(),
   toastError: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         assignableOwners: mocks.assignableOwners,
         handOut: mocks.handOut,
         markDone: mocks.markDone,
+        retry: mocks.retry,
       },
     },
     loading: false,
@@ -178,10 +180,60 @@ describe("the task page for someone here through a task they own", () => {
   it("shows the same task with the team's controls to someone on the team", async () => {
     mocks.getJob.mockResolvedValue({ job: task });
 
-    renderPage({ canEditJobFields: true });
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
 
     expect(await screen.findByRole("button", { name: "More job actions" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mark done" })).toBeTruthy();
+  });
+
+  it("gives a translator on the team no Cancel, Retry or Mark as failed on someone else's job", async () => {
+    const failedAiJob = {
+      ...task,
+      kind: "translation",
+      status: "failed",
+      ownerUserId: null,
+      ownerType: "agent",
+      assigneeType: "agent",
+      createdByUserId: "user_manager",
+    };
+    mocks.getJob.mockResolvedValue({ job: failedAiJob });
+
+    renderPage({ canEditJobFields: true, canManageAnyJobs: false });
+
+    expect(await screen.findByRole("textbox", { name: "Job title" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry job" })).toBeNull();
+  });
+
+  it("gives the job's creator Cancel and Retry without a manager role", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: { ...task, kind: "translation", status: "queued", createdByUserId: "user_1" },
+    });
+
+    renderPage({ canEditJobFields: true, canManageAnyJobs: false });
+
+    expect(await screen.findByRole("button", { name: "More job actions" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry job" })).toBeTruthy();
+  });
+
+  it("says the job was already finished or cancelled when another tab got there first", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: { ...task, kind: "translation", status: "queued", createdByUserId: "user_1" },
+    });
+    mocks.retry.mockRejectedValue(
+      new GoSvcClientError({
+        code: "job_action_unavailable",
+        message: "Job action is not available",
+        status: 409,
+      }),
+    );
+
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Retry job" }));
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith("This task was already finished or cancelled."),
+    );
   });
 
   it("does not offer Mark done to a task owner whose role cannot finish a task", async () => {
@@ -360,7 +412,7 @@ describe("agent job detail", () => {
       },
     });
     mocks.listEvents.mockResolvedValue({ events: timedOutJobEvents });
-    renderPage({});
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
     expect(await screen.findByText(/Last progress/)).toHaveTextContent("Retry started");
     expect(screen.getByRole("button", { name: "Retry job" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
@@ -370,7 +422,7 @@ describe("agent job detail", () => {
     const user = userEvent.setup();
     mocks.getJob.mockResolvedValue({ job: { ...agent, status: "running" } });
     mocks.listEvents.mockResolvedValue({ events: timedOutJobEvents.slice(0, -3) });
-    renderPage({});
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
     await user.click(await screen.findByRole("button", { name: "Show timeline" }));
     await user.click(await screen.findByRole("button", { name: /Guidelines and glossary/ }));
     await user.click(screen.getByRole("button", { name: "More job actions" }));

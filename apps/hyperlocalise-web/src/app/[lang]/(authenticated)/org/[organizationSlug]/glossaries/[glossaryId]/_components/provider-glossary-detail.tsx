@@ -29,6 +29,7 @@ import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
+import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 function ProviderGlossaryDetailSkeleton() {
@@ -55,11 +56,12 @@ export function ProviderGlossaryDetail({
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = `/org/${organizationSlug}/glossaries/${glossaryId}`;
   const conceptHref = (id: string) => `${glossaryHref}/concepts/${id}`;
-  const { glossaryQuery, glossary, isLiveCrowdin, sourceLanguage } = useGlossary({
-    organizationSlug,
-    glossaryId,
-    canManageGlossaries,
-  });
+  const { glossaryQuery, glossary, glossaryLoadFailed, isLiveCrowdin, sourceLanguage } =
+    useGlossary({
+      organizationSlug,
+      glossaryId,
+      canManageGlossaries,
+    });
   const conceptsQuery = useQuery({
     queryKey: ["provider-glossary-concepts", organizationSlug, glossaryId],
     enabled: isLiveCrowdin,
@@ -78,6 +80,18 @@ export function ProviderGlossaryDetail({
   if (glossaryQuery.isLoading || conceptsQuery.isLoading) {
     return <ProviderGlossaryDetailSkeleton />;
   }
+  if (glossaryLoadFailed) {
+    return (
+      <main className="mx-auto w-full max-w-7xl py-8" data-testid="page-provider-glossary">
+        <GlossaryLoadError
+          title={messages.loadGlossaryFailed}
+          error={glossaryQuery.error}
+          onRetry={() => void glossaryQuery.refetch()}
+          isRetrying={glossaryQuery.isFetching}
+        />
+      </main>
+    );
+  }
   if (!glossary) {
     return (
       <TypographyP className="py-8" size="small" tone="subtle">
@@ -87,7 +101,10 @@ export function ProviderGlossaryDetail({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <main
+      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+      data-testid="page-provider-glossary"
+    >
       <section className="flex flex-col gap-3">
         <div>
           <Button
@@ -131,9 +148,12 @@ export function ProviderGlossaryDetail({
             </TypographyP>
           </div>
           {conceptsQuery.isError ? (
-            <TypographyP size="small" tone="critical">
-              {conceptsQuery.error.message}
-            </TypographyP>
+            <GlossaryLoadError
+              title={messages.loadConceptsFailed}
+              error={conceptsQuery.error}
+              onRetry={() => void conceptsQuery.refetch()}
+              isRetrying={conceptsQuery.isFetching}
+            />
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full min-w-[640px] text-left text-sm">

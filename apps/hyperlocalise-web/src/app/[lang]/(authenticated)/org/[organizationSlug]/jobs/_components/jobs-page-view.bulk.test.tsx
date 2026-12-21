@@ -145,6 +145,33 @@ describe("jobs list bulk actions", () => {
     expect(screen.queryByRole("toolbar")).toBeNull();
   });
 
+  it("keeps the TMS tab in the store and finds a titled job by its source file name", async () => {
+    const titled = {
+      ...job("job_titled", "queued"),
+      inputPayload: {
+        sourceFileId: "file_0b6e1c2a-4f1d-4c4e-9a7b-2d3e4f5a6b7c",
+        metadata: { title: "Spring launch" },
+        targetLocales: ["fr-FR"],
+      },
+      sourceFilename: "checkout.json",
+      sourcePath: "locales/en/checkout.json",
+    } as JobRow;
+    const store = renderJobs({
+      canManageJobs: false,
+      nativeJobs: [titled, job("job_running", "running")],
+      tmsJobs: [job("external", "running")],
+    });
+
+    await userEvent.click(screen.getByRole("tab", { name: "TMS" }));
+    expect(store.jobSource).toBe("tms");
+    await userEvent.click(screen.getByRole("tab", { name: "Native" }));
+    expect(store.jobSource).toBe("native");
+
+    await userEvent.type(screen.getByRole("textbox"), "checkout");
+    expect(screen.getByText("Spring launch")).toBeVisible();
+    expect(screen.queryByText("Copy job_running")).toBeNull();
+  });
+
   it("keeps date groups when filtered and restores status columns on the project board", async () => {
     const store = new JobsPageStore("project_1", new URLSearchParams("status=running"));
     store.selectViewMode("row");

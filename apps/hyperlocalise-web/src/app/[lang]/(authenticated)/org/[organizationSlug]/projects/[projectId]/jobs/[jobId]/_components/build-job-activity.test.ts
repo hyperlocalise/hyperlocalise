@@ -17,6 +17,7 @@ import {
   hasTerminalJobEvent,
   JOB_TERMINAL_EVENT_POLL_GRACE_MS,
   latestWorkflowRunId,
+  latestWorkItem,
   shouldPollJobEvents,
   type JobActivityRun,
 } from "./build-job-activity";
@@ -126,6 +127,53 @@ describe("buildJobActivity", () => {
     const [run, action] = buildJobActivity(events, { jobStatus: "cancelled" });
     expect(run).toMatchObject({ kind: "run", stage: "stopped" });
     expect(action).toMatchObject({ kind: "action", type: "job_cancelled" });
+  });
+
+  it("lists a field change with who made it, and keeps the run before it going", () => {
+    const events = jobEventsFixture([
+      { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+      {
+        type: "job_details_changed",
+        workflowRunId: null,
+        actorUserId: "user-1",
+        payload: { field: "due_date" },
+      },
+    ]);
+
+    const [run, change] = buildJobActivity(events, { jobStatus: "running" });
+    expect(run).toMatchObject({ kind: "run", stage: "preparing" });
+    expect(change).toMatchObject({
+      kind: "action",
+      type: "job_details_changed",
+      actorUserId: "user-1",
+      field: "due_date",
+    });
+  });
+
+  it("keeps a failed run as the latest work when a field is changed after it", () => {
+    const items = buildJobActivity(
+      jobEventsFixture([
+        { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+        {
+          type: "job_failed",
+          payload: {
+            code: "file_translation_failed",
+            failedLocales: ["fr-FR"],
+            followUpJobId: null,
+          },
+        },
+        {
+          type: "job_details_changed",
+          workflowRunId: null,
+          actorUserId: "user-1",
+          payload: { field: "title" },
+        },
+      ]),
+      { jobStatus: "failed" },
+    );
+
+    expect(items.at(-1)).toMatchObject({ kind: "action", type: "job_details_changed" });
+    expect(latestWorkItem(items)).toMatchObject({ kind: "run", stage: "failed" });
   });
 
   it("falls back to the job status when the terminal event is missing", () => {

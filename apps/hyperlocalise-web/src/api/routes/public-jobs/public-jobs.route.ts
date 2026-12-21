@@ -52,6 +52,7 @@ import {
   insertKeyJobKeys,
   KeyJobSelectionFailure,
   keyJobInputPayload,
+  keyJobSelectionDetails,
   keyJobSelectionMessages,
 } from "@/lib/projects/jobs/key-job";
 import {
@@ -738,6 +739,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                   projectId: payload.projectId,
                   jobId,
                   selection: payload.keysInput,
+                  refuseUnknownKeys: true,
                 });
                 if (isErr(linked)) {
                   throw new KeyJobSelectionFailure(linked.error);
@@ -782,8 +784,13 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               );
             }
             if (error instanceof KeyJobSelectionFailure) {
-              const { code } = error.selectionError;
-              return badRequestResponse(c, code, keyJobSelectionMessages[code]);
+              const { selectionError } = error;
+              return badRequestResponse(
+                c,
+                selectionError.code,
+                keyJobSelectionMessages[selectionError.code],
+                keyJobSelectionDetails(selectionError),
+              );
             }
             if (error instanceof AfterJobNotFoundError) {
               return badRequestResponse(

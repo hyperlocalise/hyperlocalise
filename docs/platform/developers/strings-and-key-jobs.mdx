@@ -245,6 +245,8 @@ Both routes return `{ "updated": <count> }`. Omit `locales` to affect every proj
 
 A key job holds strings from one branch. `keys` and `tags` match strings on `keysInput.branch`, or on `main` when you leave it out. `stringIds` already belong to a branch, so they must all be on the same one; otherwise the request fails with `mixed_branches`.
 
+Every key in `keys` must be a visible string in the project's files on that branch. If any is not, the request fails with `400 unknown_keys` and creates nothing; `details.keys` lists the missing ones, at most 50. A selection by `tags` or `stringIds` that matches nothing fails with `no_strings_matched`.
+
 ```bash
 curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/jobs" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" \
@@ -259,7 +261,7 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/jobs" \
   }'
 ```
 
-The body and errors match `POST /api/v1/jobs` on the [Files and jobs API](/platform/api#create-a-job), and Idempotency-Key values are shared between the two. `string` and `file` jobs are recorded as `queued`, but the public API does not start AI translation for them. Use the Files and jobs API when you want them translated.
+The body and errors match `POST /api/v1/jobs` on the [Files and jobs API](/platform/api#create-a-job), and Idempotency-Key values are shared between the two. A `string` job, or a `file` job without a `step`, is AI translation: it starts as `queued` and runs, as it does on the Files and jobs API. Follow it with `GET /v1/jobs/{jobId}` until its status is `succeeded` or `failed`.
 
 ## Key jobs after creation
 

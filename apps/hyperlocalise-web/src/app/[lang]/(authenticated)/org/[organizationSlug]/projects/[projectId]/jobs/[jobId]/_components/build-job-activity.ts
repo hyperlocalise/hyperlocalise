@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobDetailField, JobEventRecord } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 export type JobActivityLocaleStatus =
@@ -47,9 +47,17 @@ export type JobActivityRun = {
 export type JobActivityAction = {
   kind: "action";
   id: string;
-  type: "job_cancelled" | "job_retried" | "job_marked_failed" | "job_marked_done" | "job_reopened";
+  type:
+    | "job_cancelled"
+    | "job_retried"
+    | "job_marked_failed"
+    | "job_marked_done"
+    | "job_reopened"
+    | "job_details_changed";
   actorUserId: string | null;
   createdAt: string;
+  /** The field a `job_details_changed` row names. */
+  field?: JobDetailField;
 };
 
 export type JobActivityItem = JobActivityRun | JobActivityAction;
@@ -151,6 +159,7 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
     case "job_marked_failed":
     case "job_marked_done":
     case "job_reopened":
+    case "job_details_changed":
       break;
     default:
       assertNever(event);
@@ -224,6 +233,14 @@ function settledStageForJobStatus(status: string): JobActivityRunStage {
  * `stopped` once a later item exists; the latest one follows the job status,
  * since terminal events are best-effort.
  */
+/**
+ * The newest item that says where the job's work is: field changes made since don't count, so
+ * editing a failed job keeps its failed run as the latest.
+ */
+export function latestWorkItem(items: readonly JobActivityItem[]): JobActivityItem | undefined {
+  return items.findLast((item) => !(item.kind === "action" && item.type === "job_details_changed"));
+}
+
 export function buildJobActivity(
   events: readonly JobEventRecord[],
   options: { jobStatus: string },
@@ -245,6 +262,17 @@ export function buildJobActivity(
         type: event.type,
         actorUserId: event.actorUserId,
         createdAt: event.createdAt,
+      });
+      continue;
+    }
+    if (event.type === "job_details_changed") {
+      items.push({
+        kind: "action",
+        id: event.id,
+        type: event.type,
+        actorUserId: event.actorUserId,
+        createdAt: event.createdAt,
+        field: event.payload.field,
       });
       continue;
     }
@@ -272,9 +300,12 @@ export function buildJobActivity(
     applyRunEvent(run, event);
   }
 
+  // Editing a field does not end a run, so only a later run or action marks one stopped.
+  const endsRun = (item: JobActivityItem) =>
+    item.kind === "run" || item.type !== "job_details_changed";
   items.forEach((item, index) => {
     if (item.kind !== "run" || item.endedAt) return;
-    if (index !== items.length - 1) {
+    if (items.slice(index + 1).some(endsRun)) {
       item.stage = "stopped";
     } else if (!isJobStatusActive(options.jobStatus)) {
       item.stage = settledStageForJobStatus(options.jobStatus);
