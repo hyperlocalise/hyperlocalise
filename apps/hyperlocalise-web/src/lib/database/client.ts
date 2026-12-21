@@ -37,6 +37,13 @@ function createDatabase() {
     idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
   });
 
+  // The pool listens for errors only on idle connections. Without a listener, a connection that
+  // drops while a transaction holds it crashes the process instead of only failing its next query,
+  // which is what reports the error to the caller.
+  pool.on("connect", (client) => {
+    client.on("error", () => undefined);
+  });
+
   // Lets Vercel close idle connections before it suspends the instance. A no-op elsewhere.
   attachDatabasePool(pool);
 

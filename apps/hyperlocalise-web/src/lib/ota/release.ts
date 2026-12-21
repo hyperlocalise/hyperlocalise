@@ -301,65 +301,39 @@ export type OtaPublishedRelease = {
 };
 
 /**
- * Puts the files apps had back after writing a new release stopped part way: the previous live
- * release's files, or nothing at all for a first release. Best effort; the original failure is
- * what the caller reports.
+ * Puts the live files back in step with the database after a publish that touched them did not
+ * report a recorded release. Runs after that transaction ended, under a fresh lock: a lost
+ * connection drops the old lock early, and a failed commit may have landed with only its answer
+ * lost, so another member may have published, rotated or revoked since. The files written are
+ * always those of the release the database has as live, or none when there is none. Best effort;
+ * the original failure is what the caller reports.
  */
-async function rollBackLiveFiles(
+async function restoreRecordedLiveFiles(
   store: OtaObjectStore,
-  hash: string,
-  previous: OtaRelease | null,
+  distribution: OtaDistribution,
 ): Promise<void> {
-  try {
-    if (previous) {
-      await restoreOtaRelease({
-        store,
-        hash,
-        manifest: previous.manifest,
-        contents: previous.contents,
-      });
-    } else {
-      await deleteOtaPrefix(store, hash);
-    }
-  } catch (error) {
-    logger.error("ota_publish_rollback_failed", {
-      previousReleaseId: previous?.id ?? null,
-      error: serializeErrorForLog(error),
-    });
-  }
-}
-
-/**
- * Settles the live files after the publish transaction failed to commit. The commit may have
- * landed with only its answer lost, and the lock is gone, so another member may have published,
- * rotated or revoked since. Under a fresh lock, the database says which release apps should have.
- * Best effort; the original failure is what the caller reports.
- */
-async function reconcileLiveFilesAfterFailedCommit(input: {
-  store: OtaObjectStore;
-  distribution: OtaDistribution;
-  previous: OtaRelease | null;
-}): Promise<void> {
-  const { store, distribution, previous } = input;
   try {
     await db.transaction(async (tx) => {
       const locked = await lockDistribution(distribution.id, tx);
-      if (!locked || locked.revokedAt) {
-        await deleteOtaPrefix(store, locked?.publicHash ?? distribution.publicHash);
-        return;
-      }
-      const live = await loadLiveRelease(distribution.id, tx);
-      if ((live?.id ?? null) !== (previous?.id ?? null)) {
-        // This release was recorded after all, or a later one replaced its files.
-        return;
-      }
       // A rotation since then copied the unrecorded files, so fix the hash apps read now.
-      await rollBackLiveFiles(store, locked.publicHash, previous);
+      const hash = locked?.publicHash ?? distribution.publicHash;
+      const servedFromStore =
+        locked && !locked.revokedAt && locked.destinationId === distribution.destinationId;
+      const live = servedFromStore ? await loadLiveRelease(distribution.id, tx) : null;
+      if (live) {
+        await restoreOtaRelease({
+          store,
+          hash,
+          manifest: live.manifest,
+          contents: live.contents,
+        });
+      } else {
+        await deleteOtaPrefix(store, hash);
+      }
     });
   } catch (error) {
-    logger.error("ota_publish_reconcile_failed", {
+    logger.error("ota_publish_rollback_failed", {
       distributionId: distribution.id,
-      previousReleaseId: previous?.id ?? null,
       error: serializeErrorForLog(error),
     });
   }
@@ -455,8 +429,7 @@ export async function publishOtaDistributionRelease(input: {
   }
 
   let released: Result<OtaRelease, OtaPublishError>;
-  // Set while the live files hold a release the database has not committed.
-  let uncommitted: { store: OtaObjectStore; previous: OtaRelease | null } | null = null;
+  const liveFiles = { touched: false };
   try {
     // The switch to the live files runs under a lock on the distribution, so two publishes cannot
     // interleave their writes, and only after checking that the release the review was compared
@@ -495,6 +468,7 @@ export async function publishOtaDistributionRelease(input: {
       }
 
       if (store) {
+        liveFiles.touched = true;
         try {
           await publishOtaSnapshot({
             store,
@@ -507,44 +481,27 @@ export async function publishOtaDistributionRelease(input: {
             distributionId: distribution.id,
             error: serializeErrorForLog(error),
           });
-          await rollBackLiveFiles(store, distribution.publicHash, previous);
           return err({ code: "publish_failed", message: "Could not write the CDN snapshot." });
         }
       }
 
-      let written: Result<OtaRelease, OtaDistributionWriterError>;
-      try {
-        written = await otaDistributionWriter.release({
-          distributionId: distribution.id,
-          actorUserId: input.actorUserId,
-          artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
-          manifest: snapshot.manifest,
-          contents: otaSnapshotContents(snapshot),
-          expectedDestinationId: distribution.destinationId,
-          expectedLiveReleaseId: previous?.id ?? null,
-          db: tx,
-        });
-      } catch (error) {
-        // Before rethrowing, so the files are back before the rollback releases the lock.
-        if (store) {
-          await rollBackLiveFiles(store, distribution.publicHash, previous);
-        }
-        throw error;
-      }
-      if (store) {
-        if (written.ok) {
-          uncommitted = { store, previous };
-        } else {
-          await rollBackLiveFiles(store, distribution.publicHash, previous);
-        }
-      }
-      return written;
+      return otaDistributionWriter.release({
+        distributionId: distribution.id,
+        actorUserId: input.actorUserId,
+        artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
+        manifest: snapshot.manifest,
+        contents: otaSnapshotContents(snapshot),
+        expectedDestinationId: distribution.destinationId,
+        expectedLiveReleaseId: previous?.id ?? null,
+        db: tx,
+      });
     });
+    if (store && liveFiles.touched && !released.ok) {
+      await restoreRecordedLiveFiles(store, distribution);
+    }
   } catch (error) {
-    // TypeScript does not see the assignment inside the transaction callback.
-    const pending = uncommitted as { store: OtaObjectStore; previous: OtaRelease | null } | null;
-    if (pending) {
-      await reconcileLiveFilesAfterFailedCommit({ ...pending, distribution });
+    if (store && liveFiles.touched) {
+      await restoreRecordedLiveFiles(store, distribution);
     }
     throw error;
   } finally {
@@ -594,6 +551,45 @@ class OtaRotateCopyError extends Error {
   }
 }
 
+type OtaRotation = {
+  distribution: OtaDistribution;
+  previousHash: string;
+  store: OtaObjectStore | null;
+};
+
+/**
+ * Settles a rotation whose commit failed. The commit may have landed with only its answer lost,
+ * so a fresh lock decides: the rotation is returned when its hash is the current one. Otherwise
+ * the files at any hash that is no longer, or never became, current are deleted; hashes are never
+ * reused. Best effort; null means the caller reports the original failure.
+ */
+async function settleFailedRotation(rotation: OtaRotation): Promise<OtaRotation | null> {
+  const { distribution, previousHash, store } = rotation;
+  try {
+    return await db.transaction(async (tx) => {
+      const locked = await lockDistribution(distribution.id, tx);
+      const currentHash = locked && !locked.revokedAt ? locked.publicHash : null;
+      if (locked && currentHash === distribution.publicHash) {
+        return { ...rotation, distribution: locked };
+      }
+      if (store) {
+        for (const hash of [distribution.publicHash, previousHash]) {
+          if (hash !== currentHash) {
+            await deleteOtaPrefix(store, hash);
+          }
+        }
+      }
+      return null;
+    });
+  } catch (error) {
+    logger.error("ota_rotate_settle_failed", {
+      distributionId: distribution.id,
+      error: serializeErrorForLog(error),
+    });
+    return null;
+  }
+}
+
 export async function rotateOtaDistributionHash(input: {
   distributionId: string;
   actorUserId: string;
@@ -603,10 +599,9 @@ export async function rotateOtaDistributionHash(input: {
     OtaPublishError
   >
 > {
-  let rotated: Result<
-    { distribution: OtaDistribution; previousHash: string; store: OtaObjectStore | null },
-    OtaPublishError
-  >;
+  let rotated: Result<OtaRotation, OtaPublishError>;
+  // Set once the rotation is ready to commit.
+  const pending: { rotation: OtaRotation | null } = { rotation: null };
   try {
     // Reading the live release, copying its files and switching the hash all run under the lock
     // publish takes, so a publish lands entirely before the rotation (and is copied) or sees the
@@ -652,14 +647,19 @@ export async function rotateOtaDistributionHash(input: {
           throw new OtaRotateCopyError(error);
         }
       }
-      return ok({ distribution, previousHash, store });
+      pending.rotation = { distribution, previousHash, store };
+      return ok(pending.rotation);
     });
   } catch (error) {
-    if (!(error instanceof OtaRotateCopyError)) {
+    if (error instanceof OtaRotateCopyError) {
+      logger.error("ota_rotate_copy_failed", { error: serializeErrorForLog(error.cause) });
+      return err({ code: "publish_failed", message: error.message });
+    }
+    const settled = pending.rotation ? await settleFailedRotation(pending.rotation) : null;
+    if (!settled) {
       throw error;
     }
-    logger.error("ota_rotate_copy_failed", { error: serializeErrorForLog(error.cause) });
-    return err({ code: "publish_failed", message: error.message });
+    rotated = ok(settled);
   }
   if (!rotated.ok) {
     return rotated;

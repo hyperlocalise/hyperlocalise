@@ -743,6 +743,29 @@ describe("publishing a reviewed release", () => {
       });
     }
 
+    it("leaves another publish alone when the connection, and so the lock, was lost", async () => {
+      const store = createMemoryOtaObjectStore();
+      setHostedOtaObjectStoreForTests(store);
+      const seeded = await seed();
+      expect(isOk(await publishReviewed(seeded))).toBe(true);
+      await seeded.editTranslation("Salut");
+
+      vi.spyOn(otaDistributionWriter, "release").mockImplementationOnce(async (input) => {
+        const lost = await input
+          .db!.execute(sql`select pg_terminate_backend(pg_backend_pid())`)
+          .then(() => null)
+          .catch((error: unknown) => error);
+        // The lock went with the connection, so another member publishes before the cleanup.
+        await seeded.editTranslation("Coucou");
+        expect(isOk(await publishReviewed(seeded))).toBe(true);
+        throw lost;
+      });
+      await expect(publishReviewed(seeded)).rejects.toThrow();
+
+      expect(await seeded.releaseCount()).toBe(2);
+      expect(await liveGreeting(store, seeded.distribution.publicHash)).toBe("Coucou");
+    });
+
     it("keeps the new files when the commit landed and only its answer was lost", async () => {
       const store = createMemoryOtaObjectStore();
       setHostedOtaObjectStoreForTests(store);
@@ -855,6 +878,49 @@ describe("publishing a reviewed release", () => {
 
       expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
       expect(await greetingAt(store, publicHash)).toEqual({ greeting: "Salut" });
+    });
+
+    it("deletes the copied files when the commit fails", async () => {
+      const store = createMemoryOtaObjectStore();
+      setHostedOtaObjectStoreForTests(store);
+      const seeded = await seed();
+      const ids = { distributionId: seeded.distribution.id, actorUserId: seeded.user.id };
+      expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
+      const before = [...store.snapshot().keys()];
+
+      const transaction = db.transaction.bind(db);
+      vi.spyOn(db, "transaction").mockImplementationOnce((run, config) =>
+        transaction(async (tx) => {
+          await run(tx);
+          expect(store.snapshot().size).toBe(before.length * 2);
+          throw new Error("commit failed");
+        }, config),
+      );
+      await expect(rotateOtaDistributionHash(ids)).rejects.toThrow("commit failed");
+      expect((await seeded.liveReceipt())?.publicHash).toBe(seeded.distribution.publicHash);
+      expect([...store.snapshot().keys()]).toEqual(before);
+    });
+
+    it("finishes the rotation when the commit landed and only its answer was lost", async () => {
+      const store = createMemoryOtaObjectStore();
+      setHostedOtaObjectStoreForTests(store);
+      const seeded = await seed();
+      const ids = { distributionId: seeded.distribution.id, actorUserId: seeded.user.id };
+      expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
+
+      const transaction = db.transaction.bind(db);
+      vi.spyOn(db, "transaction").mockImplementationOnce(async (run, config) => {
+        await transaction(run, config);
+        throw new Error("connection reset");
+      });
+      const rotated = await rotateOtaDistributionHash(ids);
+      if (!isOk(rotated)) {
+        throw new Error("expected a rotation");
+      }
+      const { publicHash } = rotated.value.distribution;
+      expect((await seeded.liveReceipt())?.publicHash).toBe(publicHash);
+      expect(await greetingAt(store, publicHash)).toEqual({ greeting: "Bonjour" });
+      expect(await greetingAt(store, seeded.distribution.publicHash)).toBeNull();
     });
 
     it("keeps the old hash and its files when the copy fails", async () => {
