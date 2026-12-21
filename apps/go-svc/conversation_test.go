@@ -583,6 +583,8 @@ func TestConversationJobsScope(t *testing.T) {
 	f.scope.MustTeam(t, "default", "Default", "member")
 	visibleProject := f.scope.ProjectID
 	conversationID := mustConversation(t, f.scope, conversationSeed{projectID: &visibleProject})
+	// A project chat is private to the person who started it.
+	mustConversationMessage(t, f.scope, conversationID, conversationMessageSeed{text: "hi", senderEmail: &f.email})
 
 	theirs := f.scope.MustTeam(t, "theirs", "Theirs", "")
 	hiddenProject := f.scope.MustProject(t, uniqueProjectID("phidden"), "Hidden")
