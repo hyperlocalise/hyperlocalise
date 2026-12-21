@@ -15,6 +15,7 @@ func TestConfigureGuidelineSearchIsOptIn(t *testing.T) {
 
 	t.Setenv("TURBOPUFFER_API_KEY", "test-key")
 	t.Setenv("DATABASE_URL", "")
+	t.Setenv("DATABASE_POOLER_URL", "")
 	_, _, err = configureGuidelineSearch(nil)
 	require.ErrorContains(t, err, "DATABASE_URL")
 
