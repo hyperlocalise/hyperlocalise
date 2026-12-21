@@ -10,9 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { randomUUID } from "node:crypto";
-
-import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -22,7 +19,6 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
 import { segmentJoinText } from "@/lib/projects/files/segment-edits";
 
@@ -35,9 +31,15 @@ import {
   provisionEditorFixture,
   readTranslations,
 } from "../helpers/content-editor-fixture";
-import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import {
+  htmlDocument,
+  markdownDocument,
+  openUploadedDocument as openDocument,
+  showView,
+  waitForSegments,
+} from "../helpers/document-fixture";
 import { downloadApprovedTranslations, openFilesPage } from "../helpers/project-files";
-import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
+import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for a change to reach the database after the click. */
@@ -56,62 +58,17 @@ const PARAGRAPHS = [FOX, DOG, SENTENCES];
 /** The last paragraph split before "Second": the space stays with the first part. */
 const SPLIT_SENTENCES = [`${FIRST_SENTENCE} `, SECOND_SENTENCE];
 
-const markdownDocument = (paragraphs: string[]) => `${paragraphs.join("\n\n")}\n`;
-const htmlDocument = (paragraphs: string[], language = "en-US") =>
-  [
-    "<!doctype html>",
-    `<html lang="${language}">`,
-    "<body>",
-    ...paragraphs.map((paragraph) => `<p>${paragraph}</p>`),
-    "</body>",
-    "</html>",
-    "",
-  ].join("\n");
-
-/** The file's visible segments, in reading order. */
-function readSegments(projectId: string) {
-  return db
-    .select({
-      id: schema.projectTranslationKeys.id,
-      sourceText: schema.projectTranslationKeys.sourceText,
-    })
-    .from(schema.projectTranslationKeys)
-    .where(
-      and(
-        eq(schema.projectTranslationKeys.projectId, projectId),
-        eq(schema.projectTranslationKeys.isHidden, false),
-      ),
-    )
-    .orderBy(asc(schema.projectTranslationKeys.position));
-}
-
-async function waitForSegments(projectId: string, sourceTexts: string[], options = SAVED) {
-  return vi.waitFor(async () => {
-    const segments = await readSegments(projectId);
-    expect(segments.map(({ sourceText }) => sourceText)).toEqual(sourceTexts);
-    return segments;
-  }, options);
-}
-
-/** Signs in to a new project, uploads a document to it and opens the document's rows in the editor. */
+/** Uploads a document of these paragraphs and opens its rows in the grid. */
 async function openUploadedDocument(extension: ".md" | ".html", content: string) {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const identity = await loginAsAdmin(page);
-  const project = await provisionNativeProjectFixture(identity, "Split and join E2E");
-  const { secret } = await createApiKey(page, identity);
-  const sourcePath = `guide-${randomUUID().slice(0, 8)}${extension}`;
-  const upload = (newContent: string) =>
-    uploadSourceFile(secret, project.projectId, sourcePath, newContent, sourcePath);
-
-  await upload(content);
-  await waitForSegments(project.projectId, PARAGRAPHS, BACKGROUND_WORK);
-  await openContentEditor(page, project, sourcePath);
+  const opened = await openDocument({
+    extension,
+    content,
+    segments: PARAGRAPHS,
+    namePrefix: "Split and join E2E",
+  });
   // A document opens on its preview. The rows are in the tab beside it.
-  await page
-    .getByRole("tab", { name: uiText(contentEditorViewTitleMessages.grid), exact: true })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
-  return { page, project, projectId: project.projectId, sourcePath, upload };
+  await showView(opened.page, "grid");
+  return opened;
 }
 
 /** Opens the dialog that asks where to split a row. */

@@ -1900,6 +1900,18 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "Xduo9ENAfV",
     description: "Empty state for the TM tab in the CAT editor when the string has no matches",
   },
+  tmLookupFailed: {
+    defaultMessage: "Couldn't load translation memory matches for this string.",
+    id: "QQ7EqKm0no",
+    description:
+      "Error state for the TM tab in the CAT editor when looking up the string's translation memory and glossary matches failed",
+  },
+  tmLookupRetry: {
+    defaultMessage: "Try again",
+    id: "AH2lEs+F5+",
+    description:
+      "Button in the CAT editor's TM tab that looks up the string's translation memory and glossary matches again after a failure",
+  },
   noQaChecks: {
     defaultMessage: "No QA checks for this string.",
     id: "qN0wGv1fCg",

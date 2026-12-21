@@ -36,6 +36,10 @@ import { contentEditorFileViewMessages } from "@/components/content-editor/file-
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
 import { DocumentEditor } from "@/components/document-editor/document-editor";
 import {
+  readPreviewBlockClick,
+  type PreviewBlockClick,
+} from "@/components/content-editor/file-view/content-editor-preview-segment-link";
+import {
   DocumentEditorAssistantPanel,
   type DocumentAssistantFocus,
 } from "@/components/document-editor/document-editor-assistant-panel";
@@ -131,6 +135,7 @@ export function ContentEditorDocumentEditorPane({
   onReviewBlockedChange,
   selectionAi,
   assistant,
+  onBlockClick,
 }: {
   /** Changes when a different document opens; the pane loads once per key. */
   documentKey: string;
@@ -147,6 +152,8 @@ export function ContentEditorDocumentEditorPane({
   onReviewBlockedChange?: (blocked: boolean) => void;
   selectionAi?: MarkdownSelectionAiConfig;
   assistant?: DocumentAssistantServices;
+  /** Called with the block of the translated document the reader clicked. */
+  onBlockClick?: (click: PreviewBlockClick) => void;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -178,6 +185,9 @@ export function ContentEditorDocumentEditorPane({
   const [translateOpen, setTranslateOpen] = useState(false);
   const [translateCounts, setTranslateCounts] = useState(EMPTY_TRANSLATE_COUNTS);
   const rootRef = useRef<HTMLDivElement>(null);
+  const targetDocumentRef = useRef<HTMLDivElement>(null);
+  const onBlockClickRef = useRef(onBlockClick);
+  onBlockClickRef.current = onBlockClick;
   const targetSrcRef = useRef(targetSrc);
   const saveNowRef = useRef(async () => {});
   const openedKeyRef = useRef<string | null>(null);
@@ -458,6 +468,20 @@ export function ContentEditorDocumentEditorPane({
     return () => root.removeEventListener("keydown", onKeyDown);
   });
 
+  const isReady = load.status === "ready";
+  useEffect(() => {
+    const element = targetDocumentRef.current;
+    if (!element) return;
+    const onClick = (event: MouseEvent) => {
+      const click = readPreviewBlockClick(event);
+      if (click) {
+        onBlockClickRef.current?.(click);
+      }
+    };
+    element.addEventListener("click", onClick);
+    return () => element.removeEventListener("click", onClick);
+  }, [isReady]);
+
   const showUntranslatedBanner =
     isRawDocument && load.status === "ready" && load.isTargetMissing && !hasSavedTarget;
   const untranslatedBlocked =
@@ -717,6 +741,7 @@ export function ContentEditorDocumentEditorPane({
               )
             ) : null}
             <div
+              ref={targetDocumentRef}
               hidden={codeMode}
               inert={codeMode || undefined}
               className={splitView ? "py-6" : undefined}

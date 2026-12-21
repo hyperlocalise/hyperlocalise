@@ -54,6 +54,7 @@ async function createProjectWithMemory() {
     { sourceText: "Close", targetText: "Fermer", metadata: VERB },
     { sourceText: "Close", targetText: "Proche", metadata: ADJECTIVE },
     { sourceText: "Save your changes", targetText: "Enregistrez vos modifications" },
+    { sourceText: "Save all your changes", targetText: "Enregistrez toutes vos modifications" },
   ];
   await db.insert(schema.memoryEntries).values(
     units.map((unit) => ({
@@ -112,6 +113,22 @@ describe("content editor memory match scores", () => {
       ["Fermer", 101, "context"],
       ["Proche", 100, "exact"],
     ]);
+  });
+
+  it("lists fuzzy matches after an exact one", async () => {
+    const { organization, project } = await createProjectWithMemory();
+
+    const concordance = await loadContentEditorSegmentConcordance({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Save your changes",
+    });
+    const [exact, ...rest] = concordance.translationMemoryMatches;
+    expect(exact).toMatchObject({ targetText: "Enregistrez vos modifications", matchPercent: 100 });
+    expect(rest.map((match) => match.targetText)).toContain("Enregistrez toutes vos modifications");
+    expect(rest.every((match) => match.matchKind === "fuzzy" && match.matchPercent > 0)).toBe(true);
   });
 
   it("computes a fuzzy match's score from the sources, not the stored score", async () => {
