@@ -13,7 +13,6 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 )
 
