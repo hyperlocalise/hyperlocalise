@@ -31,6 +31,7 @@ import {
   ContentEditorIcuStructureSummary,
   ContentEditorTargetEditor,
 } from "./content-editor-target-editor";
+import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-forms";
 import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
 
@@ -39,6 +40,9 @@ export function ContentEditorEditorTargetSection({
   canEditTarget,
   isLoading = false,
   onTargetChange,
+  pluralForms,
+  onPluralFormFocus,
+  onPluralFormChange,
   onCopySource,
   onClearTarget,
 }: {
@@ -46,6 +50,10 @@ export function ContentEditorEditorTargetSection({
   canEditTarget: boolean;
   isLoading?: boolean;
   onTargetChange: (value: string) => void;
+  /** The forms of an Android `<plurals>` (a key per form), edited as a card per form. */
+  pluralForms?: readonly ContentEditorSegment[];
+  onPluralFormFocus?: (formId: string) => void;
+  onPluralFormChange?: (formId: string, value: string) => void;
   onCopySource: () => void;
   onClearTarget: () => void;
 }) {
@@ -107,6 +115,15 @@ export function ContentEditorEditorTargetSection({
       </div>
       {isLoading ? (
         <Skeleton className="min-h-36 w-full rounded-2xl" />
+      ) : pluralForms && onPluralFormChange ? (
+        <ContentEditorKeyPluralStackedForms
+          forms={pluralForms}
+          locale={segment.targetLocale}
+          focusedFormId={segment.id}
+          disabled={!canEditTarget}
+          onFocusForm={(formId) => onPluralFormFocus?.(formId)}
+          onFormChange={onPluralFormChange}
+        />
       ) : (
         <ContentEditorPluralFormsGate
           key={`${segment.id}:${segment.targetLocale}`}
@@ -132,7 +149,7 @@ export function ContentEditorEditorTargetSection({
           )}
         />
       )}
-      {isPluralSource ? null : (
+      {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
       )}
     </section>

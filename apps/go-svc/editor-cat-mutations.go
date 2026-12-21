@@ -354,6 +354,23 @@ func errEditorCatEmptyApproval() error {
 	return editorCatFailure(422, "cat_translation_empty", "Empty translations can't be approved")
 }
 
+// editorCatRejectMissingPluralForms refuses to approve an ICU plural that has no form for a
+// category the target language selects, such as Polish `few` left empty in the editor's form
+// fields (which leaves the form out of the saved ICU). Drafts may still lack forms; only
+// approval needs every form, so every client, Iris included, gets the same answer. Each form
+// of a plural stored as a key per form (Android `<plurals>`) is its own translation, and an
+// empty one is already refused as cat_translation_empty.
+func editorCatRejectMissingPluralForms(input editorCatValidationInput) error {
+	if segmentvalidate.ParseMessageFormat(input.messageFormat) == segmentvalidate.MessageFormatI18next {
+		return nil
+	}
+	forms := segmentvalidate.MissingPluralCases(input.targetLocale, input.targetText)
+	if len(forms) == 0 {
+		return nil
+	}
+	return editorCatFailure(422, "cat_plural_form_missing", segmentvalidate.MissingPluralMessage(input.targetLocale, forms))
+}
+
 func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
@@ -512,6 +529,11 @@ func (api *editorCatAPI) applyTranslation(r *http.Request, actor editorCatActor,
 		}
 		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
 			return nil, 0, err
+		}
+		if body.Approve != nil && *body.Approve {
+			if err = editorCatRejectMissingPluralForms(validation); err != nil {
+				return nil, 0, err
+			}
 		}
 		qaCheck := runEditorCatQaCheck(editorCatQaCheckInput{
 			validation: validation,
@@ -748,6 +770,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 			return nil, 0, errEditorCatEmptyApproval()
 		}
 		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
+			return nil, 0, err
+		}
+		if err = editorCatRejectMissingPluralForms(validation); err != nil {
 			return nil, 0, err
 		}
 	}

@@ -14,19 +14,11 @@
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { useIntl, type IntlShape } from "react-intl";
+import { useIntl } from "react-intl";
 import { ListIcon, QuestionIcon, RowsIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -55,26 +47,29 @@ import {
   type ContentEditorSegmentCheckHandler,
 } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
+import {
+  cellStatus,
+  cellStatusLabel,
+  matchesHighlight,
+  pluralFieldTakesTab,
+  STATUS_BAR_CLASS_NAME,
+  type CellHighlight,
+  type CellStatus,
+} from "./content-editor-multilingual-cell-status";
+import { ContentEditorMultilingualKeyPluralCell } from "./content-editor-multilingual-key-plural-cell";
+import { ContentEditorKeyPluralSourceForms } from "../editor/content-editor-key-plural-forms";
+import {
+  groupSideBySidePluralForms,
+  sideBySideListItemSegmentIds,
+} from "../side-by-side/content-editor-side-by-side-plural-groups";
 
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
-import { PLURAL_FORM_FIELD_ATTRIBUTE } from "../editor/content-editor-plural-forms-condensed";
 import { ContentEditorPluralFormsGate } from "../editor/content-editor-plural-forms-gate";
 import { MultilingualDrafts } from "./content-editor-multilingual-drafts";
 import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
-
-/** True when Tab (or Shift+Tab) has another plural form field to go to inside the cell. */
-function pluralFieldTakesTab(event: ReactKeyboardEvent<HTMLElement>) {
-  const target = event.target as HTMLElement;
-  if (!target.hasAttribute(PLURAL_FORM_FIELD_ATTRIBUTE)) return false;
-  const fields = [
-    ...event.currentTarget.querySelectorAll<HTMLElement>(`[${PLURAL_FORM_FIELD_ATTRIBUTE}]`),
-  ];
-  const index = fields.indexOf(target);
-  return event.shiftKey ? index > 0 : index < fields.length - 1;
-}
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -87,36 +82,17 @@ const ROW_HEIGHTS = {
   compact: { short: 36, tall: 52 },
 } as const;
 const TWO_LINE_MIN_HEIGHT = 48;
+const PLURAL_LINE_HEIGHT = 22;
 const KEY_COLUMN_SHADOW_CLASS_NAME = "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)]";
 const DENSITY_STORAGE_KEY = "hl:content-editor:multilingual-density";
 
 type RowDensity = keyof typeof ROW_HEIGHTS;
-type CellHighlight = "all" | "missing" | "needs_review" | "variants";
-type CellStatus =
-  | "approved"
-  | "needs_review"
-  | "draft"
-  | "rejected"
-  | "unsaved"
-  | "error"
-  | "missing";
-
 const CELL_HIGHLIGHTS = [
   { value: "all", message: messages.highlightAll },
   { value: "missing", message: messages.highlightMissing },
   { value: "needs_review", message: messages.highlightNeedsReview },
   { value: "variants", message: messages.highlightVariants },
 ] as const satisfies readonly { value: CellHighlight; message: unknown }[];
-
-const STATUS_BAR_CLASS_NAME: Record<CellStatus, string | null> = {
-  approved: "bg-success-solid",
-  needs_review: "bg-warning-solid",
-  draft: "bg-muted-foreground/40",
-  rejected: "bg-destructive-solid",
-  unsaved: "bg-category-3-solid",
-  error: "bg-destructive-solid",
-  missing: null,
-};
 
 const LEGEND_STATUSES = [
   { status: "approved", message: messages.approved },
@@ -126,52 +102,9 @@ const LEGEND_STATUSES = [
   { status: "unsaved", message: messages.statusUnsaved },
 ] as const satisfies readonly { status: CellStatus; message: unknown }[];
 
-function cellStatus(input: {
-  text?: string;
-  status?: "draft" | "needs_review" | "approved" | "rejected";
-  isApproved?: boolean;
-  dirty?: boolean;
-  error?: string | null;
-}): CellStatus {
-  if (input.error) return "error";
-  if (input.dirty) return "unsaved";
-  if (!input.text) return "missing";
-  if (input.isApproved || input.status === "approved") return "approved";
-  if (input.status === "rejected") return "rejected";
-  if (input.status === "draft") return "draft";
-  return "needs_review";
-}
-
-function cellStatusLabel(intl: IntlShape, status: CellStatus) {
-  switch (status) {
-    case "approved":
-      return intl.formatMessage(messages.approved);
-    case "needs_review":
-      return intl.formatMessage(messages.statusNeedsReview);
-    case "draft":
-      return intl.formatMessage(messages.statusDraft);
-    case "rejected":
-      return intl.formatMessage(messages.statusRejected);
-    case "unsaved":
-      return intl.formatMessage(messages.statusUnsaved);
-    case "error":
-      return intl.formatMessage(messages.failed);
-    case "missing":
-      return intl.formatMessage(messages.missing);
-  }
-}
-
-function matchesHighlight(highlight: CellHighlight, status: CellStatus, divergent: boolean) {
-  switch (highlight) {
-    case "all":
-      return true;
-    case "missing":
-      return status === "missing";
-    case "needs_review":
-      return status === "needs_review" || status === "rejected";
-    case "variants":
-      return divergent;
-  }
+/** A row for a plural's forms: a line each, plus the cell's padding. */
+function pluralRowHeight(forms: number, density: RowDensity) {
+  return forms * PLURAL_LINE_HEIGHT + ROW_HEIGHTS[density].short - PLURAL_LINE_HEIGHT + 8;
 }
 
 function rowHeight(sourceText: string, density: RowDensity) {
@@ -667,16 +600,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   const [localDrafts] = useState(() => new MultilingualDrafts());
   const drafts = providedDrafts ?? localDrafts;
   const [activeCell, setActiveCell] = useState<{ id: string; locale: string } | null>(null);
+  // Forms of an Android <plurals> (a key per form) share one row, as in Side by side (HL-1410).
+  const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
+  const activeRow = items.findIndex((item) => item.segment.id === activeCell?.id);
   useEffect(
     () =>
       reaction(
         () => [...drafts.cells.values()].map((cell) => [cell.dirty, cell.error]),
-        () => drafts.releaseInactive(activeCell?.id, activeCell?.locale),
+        () =>
+          drafts.releaseInactive(
+            activeRow >= 0 ? sideBySideListItemSegmentIds(items[activeRow]!) : undefined,
+            activeCell?.locale,
+          ),
         { fireImmediately: true },
       ),
-    [drafts, activeCell?.id, activeCell?.locale],
+    [drafts, activeCell?.locale, activeRow, items],
   );
-  const activeRow = segments.findIndex((segment) => segment.id === activeCell?.id);
   const [hiddenLocales, setHiddenLocales] = useState<ReadonlySet<string>>(() => new Set());
   const locales = useMemo(() => [...new Set(config.targetLocales)], [config.targetLocales]);
   const visibleLocales = useMemo(
@@ -689,7 +628,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     [config.sourceLocale, visibleLocales],
   );
   // The virtualizer invalidates measurements when these callbacks change.
-  const getRowKey = useCallback((index: number) => segments[index].id, [segments]);
+  const getRowKey = useCallback((index: number) => items[index]!.segment.id, [items]);
   const [density, setDensity] = useState<RowDensity>("comfortable");
   useEffect(() => {
     const stored = readStoredDensity();
@@ -703,15 +642,20 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   const [hoveredColumn, setHoveredColumn] = useState<string | null>(null);
   const [isScrolledX, setIsScrolledX] = useState(false);
   const estimateRowSize = useCallback(
-    (index: number) => rowHeight(segments[index].sourceText, density),
-    [segments, density],
+    (index: number) => {
+      const item = items[index]!;
+      return item.pluralForms
+        ? pluralRowHeight(item.pluralForms.length, density)
+        : rowHeight(item.segment.sourceText, density);
+    },
+    [items, density],
   );
   const getColumnKey = useCallback(
     (index: number) => (index === 0 ? "source" : columns[index]),
     [columns],
   );
   const rowVirtualizer = useVirtualizer({
-    count: segments.length,
+    count: items.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: estimateRowSize,
     getItemKey: getRowKey,
@@ -757,13 +701,14 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
       nextColumn = visibleLocales.length - 1;
       nextRow--;
     }
-    if (!segments[nextRow]) {
+    const next = items[nextRow];
+    if (!next) {
       setActiveCell(null);
       return;
     }
     rowVirtualizer.scrollToIndex(nextRow, { align: "auto" });
     columnVirtualizer.scrollToIndex(nextColumn + 1, { align: "auto" });
-    setActiveCell({ id: segments[nextRow].id, locale: visibleLocales[nextColumn] });
+    setActiveCell({ id: next.segment.id, locale: visibleLocales[nextColumn] });
   };
   const rows = rowVirtualizer.getVirtualItems();
   const virtualColumns = columnVirtualizer.getVirtualItems();
@@ -771,7 +716,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   const checkForNearEnd = useNearEndPagination({
     hasMore,
     isLoadingMore: isLoading || isLoadingMore,
-    itemCount: segments.length,
+    itemCount: items.length,
     prefetchDistance: 12,
     onNearEnd: onLoadMore,
   });
@@ -861,7 +806,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
         <div
           role="table"
           aria-label={intl.formatMessage(messages.title)}
-          aria-rowcount={hasMore ? -1 : segments.length + 1}
+          aria-rowcount={hasMore ? -1 : items.length + 1}
           aria-colcount={columns.length + 1}
           aria-busy={isLoading}
           className="relative min-w-full text-sm"
@@ -910,8 +855,13 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             ))}
           </div>
           {rows.map((row) => {
-            const segment = segments[row.index];
-            const isSelected = segment.id === selectedSegmentId;
+            const item = items[row.index]!;
+            const segment = item.segment;
+            const pluralForms = item.pluralForms;
+            const rowKey = pluralForms ? (segment.pluralBase ?? segment.key) : segment.key;
+            const isSelected = pluralForms
+              ? pluralForms.some((form) => form.id === selectedSegmentId)
+              : segment.id === selectedSegmentId;
             // The middle track takes the tallest visible text. The two equal tracks centre
             // it, so single-line rows stay centred and wrapped translations start together.
             const lines = row.size >= TWO_LINE_MIN_HEIGHT ? 2 : 1;
@@ -931,7 +881,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   aria-colindex={1}
                   // In Select mode, named by the key alone, not the tick box's "Select …" label.
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
-                  title={segment.key}
+                  title={rowKey}
                   className={cn(
                     "sticky left-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-r bg-background px-3 font-mono text-xs transition-shadow",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
@@ -951,15 +901,17 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   {showSelection && onToggleSegmentChecked ? (
                     <ContentEditorSegmentCheckbox
                       segmentId={segment.id}
-                      segmentKey={segment.key}
+                      segmentKey={rowKey}
                       checkedSegmentIds={checkedSegmentIds}
-                      onCheckedChange={(checked, extendRange) =>
-                        onToggleSegmentChecked(segment.id, checked, extendRange)
-                      }
+                      onCheckedChange={(checked, extendRange) => {
+                        for (const id of sideBySideListItemSegmentIds(item)) {
+                          onToggleSegmentChecked(id, checked, extendRange);
+                        }
+                      }}
                     />
                   ) : null}
                   <span id={`${keyIdPrefix}-${row.index}`} className="truncate">
-                    {segment.key}
+                    {rowKey}
                   </span>
                   {contentEditorRepeatCount(segment) > 0 ? (
                     <ContentEditorOccurrenceBadge
@@ -982,7 +934,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     style={{ left: column.start, width: column.size }}
                     onMouseEnter={() => setHoveredColumn(String(column.key))}
                   >
-                    {column.index === 0 ? (
+                    {column.index === 0 && pluralForms ? (
+                      <ContentEditorKeyPluralSourceForms
+                        forms={pluralForms}
+                        className="row-span-full space-y-0.5 self-center px-4 py-2"
+                      />
+                    ) : column.index === 0 ? (
                       <span
                         dir="auto"
                         title={segment.sourceText}
@@ -993,6 +950,31 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       >
                         {formatInternalMarkupForDisplay(segment.sourceText)}
                       </span>
+                    ) : pluralForms ? (
+                      <ContentEditorMultilingualKeyPluralCell
+                        config={config}
+                        forms={pluralForms}
+                        locale={columns[column.index]}
+                        pending={isLoading}
+                        drafts={drafts}
+                        active={
+                          activeCell?.id === segment.id &&
+                          activeCell.locale === columns[column.index]
+                        }
+                        highlight={highlight}
+                        onActivate={() =>
+                          setActiveCell({ id: segment.id, locale: columns[column.index] })
+                        }
+                        onOpenCell={
+                          onSelectCell
+                            ? (cell) => onSelectCell(segment, columns[column.index], cell)
+                            : undefined
+                        }
+                        onFinish={(direction) =>
+                          finishEditing(row.index, columns[column.index], direction)
+                        }
+                        onOpenTranslation={onOpenTranslation}
+                      />
                     ) : (
                       <GroupedTranslationCell
                         config={config}
@@ -1026,7 +1008,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             );
           })}
         </div>
-        {segments.length === 0 ? (
+        {items.length === 0 ? (
           <p role="status" className="p-6 text-sm text-muted-foreground">
             {intl.formatMessage(isLoading ? messages.loading : messages.empty)}
           </p>

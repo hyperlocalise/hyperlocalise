@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ContentEditorPluralSuggestionCoverage,
+  type ContentEditorPluralSuggestionTarget,
+} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -138,6 +142,7 @@ export function highlightTmSourceDifferences(
 function TranslationMemoryRow({
   match,
   currentSourceText,
+  pluralTarget,
   onUse,
   useShortcut,
   organizationSlug,
@@ -147,6 +152,7 @@ function TranslationMemoryRow({
 }: {
   match: ContentEditorTranslationMemoryMatch;
   currentSourceText?: string;
+  pluralTarget?: ContentEditorPluralSuggestionTarget;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   useShortcut?: ContentEditorShortcutId;
   organizationSlug?: string;
@@ -231,6 +237,10 @@ function TranslationMemoryRow({
           >
             {target}
           </p>
+          <ContentEditorPluralSuggestionCoverage
+            target={pluralTarget}
+            suggestion={match.targetText}
+          />
           <p
             className={cn(
               "text-pretty whitespace-pre-line text-xs leading-relaxed text-subtle-foreground",
@@ -269,8 +279,11 @@ export function ContentEditorTmMatchList({
   projectId,
   sourceLocale,
   onTmSegmentMutated,
+  pluralTarget,
 }: {
   matches: ContentEditorTranslationMemoryMatch[];
+  /** The plural the matches are for, to say which forms each fills. */
+  pluralTarget?: ContentEditorPluralSuggestionTarget;
   /** The string's source, to mark how a fuzzy match differs from it. */
   currentSourceText?: string;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
@@ -293,6 +306,7 @@ export function ContentEditorTmMatchList({
             key={match.id}
             match={match}
             currentSourceText={currentSourceText}
+            pluralTarget={pluralTarget}
             onUse={onUse}
             useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}
             organizationSlug={organizationSlug}

@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ContentEditorPluralSuggestionCoverage,
+  type ContentEditorPluralSuggestionTarget,
+} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
 import { useState, type ReactNode } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -101,7 +105,10 @@ export function ContentEditorSideBySideAiSuggestion({
   onUseAiSuggestion,
   onGenerateAiRecommendation,
   renderToolbar,
+  pluralTarget,
 }: {
+  /** The plural the suggestion is for, to say which forms it fills. */
+  pluralTarget?: ContentEditorPluralSuggestionTarget;
   intelligence: ContentEditorSegmentIntelligence;
   isLoading: boolean;
   error?: string;
@@ -212,6 +219,11 @@ export function ContentEditorSideBySideAiSuggestion({
           <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
             {suggestion}
           </Text>
+          <ContentEditorPluralSuggestionCoverage
+            target={pluralTarget}
+            suggestion={suggestion}
+            className="mt-0.5"
+          />
         </Column>
         <Column width="content">
           <Row spacing="0.5u" alignY="center">

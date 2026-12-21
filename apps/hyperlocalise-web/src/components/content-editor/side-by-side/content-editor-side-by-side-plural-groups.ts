@@ -13,6 +13,7 @@
 
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { CLDR_PLURAL_CATEGORIES } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 
 /**
  * A row of the side-by-side list: one segment, or the forms of a plural message stored as a
@@ -71,4 +72,50 @@ export function groupSideBySidePluralForms(
 /** Every segment ID a row stands for. */
 export function sideBySideListItemSegmentIds(item: SideBySideListItem) {
   return item.pluralForms ? item.pluralForms.map((form) => form.id) : [item.segment.id];
+}
+
+/**
+ * The forms of the key-per-form plural `segmentId` belongs to, grouped as Side by side groups
+ * them, so the Edit string panel and All languages show the same forms. Undefined for an
+ * ordinary string, or a form a filter or page break keeps apart from its siblings.
+ */
+export function keyPluralFormsOf(
+  segments: readonly ContentEditorSegment[],
+  segmentId: string,
+): ContentEditorSegment[] | undefined {
+  const index = segments.findIndex((segment) => segment.id === segmentId);
+  if (index < 0) return undefined;
+  const key = pluralGroupKey(segments[index]!);
+  if (key === null) return undefined;
+  let start = index;
+  while (start > 0 && pluralGroupKey(segments[start - 1]!) === key) start -= 1;
+  let end = index + 1;
+  while (end < segments.length && pluralGroupKey(segments[end]!) === key) end += 1;
+  return groupSideBySidePluralForms(segments.slice(start, end))[0]?.pluralForms;
+}
+
+/**
+ * Approves every form of a key-per-form plural. An empty form blocks it: the caret moves there
+ * instead. The last form is approved with the row selected on it, so selection then moves past
+ * the whole group, as it does past an ordinary string. Returns false when a form was empty.
+ */
+export function approveKeyPluralForms(
+  forms: readonly ContentEditorSegment[],
+  actions: { focus: (segmentId: string) => void; approve: (segmentId: string) => void },
+) {
+  const empty = forms.find((form) => form.targetText.trim().length === 0);
+  if (empty) {
+    actions.focus(empty.id);
+    return false;
+  }
+  const pending = forms.filter(
+    (form) => form.status !== "reviewed" && !isContentEditorSegmentReadOnly(form),
+  );
+  const last = pending.at(-1);
+  if (!last) return true;
+  actions.focus(last.id);
+  for (const form of pending) {
+    actions.approve(form.id);
+  }
+  return true;
 }

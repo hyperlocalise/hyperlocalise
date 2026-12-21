@@ -93,4 +93,16 @@ export const contentEditorPluralFormsMessages = defineMessages({
     description:
       "One finding in the condensed list under a grid row, prefixed with its plural form",
   },
+  suggestionFillsSomeForms: {
+    defaultMessage: "Fills {filled} only. Using it keeps the text already in {missing}.",
+    id: "Img3CIYXY/",
+    description:
+      "Under a translation memory match or AI suggestion for a plural that lacks some forms the target language needs. {filled} and {missing} are lists of plural form names such as 'one, other' and 'few, many'",
+  },
+  suggestionForForm: {
+    defaultMessage: "Suggestions for the {form} form",
+    id: "7BelQ+Mztr",
+    description:
+      "Heading above the translation memory match and AI suggestion in a row that edits an Android plural one form at a time",
+  },
 });

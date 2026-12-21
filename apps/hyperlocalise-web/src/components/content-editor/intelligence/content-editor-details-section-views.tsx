@@ -234,6 +234,11 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
               key={sectionKey(props)}
               matches={tmMatchList}
               currentSourceText={sourceText}
+              pluralTarget={
+                sourceText !== undefined && props.targetLocale
+                  ? { sourceText, locale: props.targetLocale }
+                  : undefined
+              }
               organizationSlug={canUseMatches ? organizationSlug : undefined}
               projectId={canUseMatches ? projectId : undefined}
               sourceLocale={canUseMatches ? sourceLocale : undefined}

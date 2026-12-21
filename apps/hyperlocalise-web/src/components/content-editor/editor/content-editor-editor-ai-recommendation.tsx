@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ContentEditorPluralSuggestionCoverage,
+  type ContentEditorPluralSuggestionTarget,
+} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
 import { ArrowClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { ReactNode } from "react";
@@ -35,7 +39,10 @@ export function ContentEditorEditorAiRecommendation({
   onGenerateAiRecommendation,
   useActions,
   className,
+  pluralTarget,
 }: {
+  /** The plural the suggestion is for, to say which forms it fills. */
+  pluralTarget?: ContentEditorPluralSuggestionTarget;
   intelligence: ContentEditorSegmentIntelligence;
   isLoading: boolean;
   error?: string;
@@ -74,6 +81,10 @@ export function ContentEditorEditorAiRecommendation({
         ) : hasSuggestion ? (
           <div className="space-y-2">
             <p className="text-sm leading-relaxed text-foreground">{intelligence.aiSuggestion}</p>
+            <ContentEditorPluralSuggestionCoverage
+              target={pluralTarget}
+              suggestion={intelligence.aiSuggestion ?? ""}
+            />
             {intelligence.aiReasoning ? (
               <p className="text-xs leading-relaxed text-muted-foreground">
                 <FormattedMessage

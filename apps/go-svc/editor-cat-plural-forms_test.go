@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 
@@ -70,4 +71,51 @@ func TestEditorCatPluralBase(t *testing.T) {
 	require.Nil(t, editorCatPluralBase("files.one", nil))
 	require.Nil(t, editorCatPluralBase("files_one", category("one")))
 	require.Nil(t, editorCatPluralBase(".one", category("one")))
+}
+
+func TestEditorCatRefusesToApprovePluralMissingForms(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "items", "{count, plural, one {# item} other {# items}}")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+	save := func(text string, approve bool) *httptest.ResponseRecorder {
+		body, err := json.Marshal(map[string]any{
+			"sourcePath": "a.json", "targetLocale": "pl-PL", "externalStringId": keyID, "text": text, "approve": approve,
+		})
+		require.NoError(t, err)
+		return editorCatRequestScope(api, scope, http.MethodPost, path, string(body))
+	}
+	// `few` was left empty in the form fields, so the saved ICU has no `few`.
+	partial := "{count, plural, one {# element} many {# elementów} other {# elementu}}"
+
+	rec := save(partial, true)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "cat_plural_form_missing")
+	require.Contains(t, rec.Body.String(), `\"few\"`)
+
+	// A draft may still lack forms.
+	rec = save(partial, false)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	// Approving the saved draft by status is refused the same way.
+	rec = editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"pl-PL","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "cat_plural_form_missing")
+
+	rec = save("{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}", true)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatApprovesEnglishPluralWithExactOne(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "items", "{count, plural, one {# item} other {# items}}")
+	body, err := json.Marshal(map[string]any{
+		"sourcePath": "a.json", "targetLocale": "en-GB", "externalStringId": keyID,
+		"text": "{count, plural, =1 {one item} other {# items}}", "approve": true,
+	})
+	require.NoError(t, err)
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), string(body))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import {
   CheckIcon,
   CopyIcon,
@@ -348,6 +349,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     [isAssetSegment, segment.messageFormat, segment.sourceText],
   );
   const showPluralForms = isFocused && canEdit && isPluralSource;
+  const pluralSuggestionTarget = isPluralSource
+    ? {
+        sourceText: segment.sourceText,
+        messageFormat: segment.messageFormat,
+        locale: segment.targetLocale,
+      }
+    : undefined;
   const pluralSourceForms = pluralForms ? (
     <ContentEditorKeyPluralSourceForms forms={pluralForms} />
   ) : showPluralForms ? (
@@ -1145,7 +1153,37 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     onFocusForm={(formId) => onPluralFormFocus?.(formId)}
                     onFormChange={(formId, value) => onPluralFormChange?.(formId, value)}
                   />
-                  {isCompact ? null : reviewActions}
+                  {/* TM and AI work on the form being edited: each form is its own string. */}
+                  {(bestTmMatch && onUseTmMatch) ||
+                  (!isCompact && showAiSuggestion && intelligence && onUseAiSuggestion) ? (
+                    <Text size="xsmall" tone="subtle">
+                      <FormattedMessage
+                        {...contentEditorPluralFormsMessages.suggestionForForm}
+                        values={{ form: segment.pluralCategory ?? "" }}
+                      />
+                    </Text>
+                  ) : null}
+                  {bestTmMatch && onUseTmMatch ? (
+                    <ContentEditorSideBySideTmSuggestion
+                      key={`${segment.id}:${bestTmMatch.id}`}
+                      match={bestTmMatch}
+                      onUse={() => onUseTmMatch(bestTmMatch)}
+                    />
+                  ) : null}
+                  {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
+                    <ContentEditorSideBySideAiSuggestion
+                      key={segment.id}
+                      intelligence={intelligence}
+                      isLoading={isAiSuggestionLoading}
+                      error={aiRecommendationError}
+                      aiCreditExhausted={aiRecommendationCreditExhausted}
+                      onUseAiSuggestion={onUseAiSuggestion}
+                      onGenerateAiRecommendation={onGenerateAiRecommendation}
+                      renderToolbar={renderTargetToolbar}
+                    />
+                  ) : (
+                    reviewActions
+                  )}
                 </Rows>
               ) : (
                 // Clicking the forms opens the row, like an ordinary row's preview.
@@ -1290,12 +1328,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         <ContentEditorSideBySideTmSuggestion
                           key={`${segment.id}:${bestTmMatch.id}`}
                           match={bestTmMatch}
+                          pluralTarget={pluralSuggestionTarget}
                           onUse={() => onUseTmMatch(bestTmMatch)}
                         />
                       ) : null}
                       {showAiSuggestion && intelligence && onUseAiSuggestion ? (
                         <ContentEditorSideBySideAiSuggestion
                           key={segment.id}
+                          pluralTarget={pluralSuggestionTarget}
                           intelligence={intelligence}
                           isLoading={isAiSuggestionLoading}
                           error={aiRecommendationError}
