@@ -352,6 +352,129 @@ describe("diffOtaRelease", () => {
   });
 });
 
+describe("diffOtaRelease regressions", () => {
+  it("counts a locale as emptied when its live strings were only in a dropped file", () => {
+    const live = snapshot(
+      "json",
+      ["fr-FR", "de-DE"],
+      ["/a.json", "/b.json"],
+      [
+        { locale: "fr-FR", exportPath: "/a.json", entries: [{ key: "x", text: "X" }] },
+        { locale: "fr-FR", exportPath: "/b.json" },
+        { locale: "de-DE", exportPath: "/a.json" },
+        { locale: "de-DE", exportPath: "/b.json", entries: [{ key: "y", text: "Y" }] },
+      ],
+    );
+    const proposed = snapshot(
+      "json",
+      ["fr-FR", "de-DE"],
+      ["/b.json"],
+      [
+        { locale: "fr-FR", exportPath: "/b.json" },
+        { locale: "de-DE", exportPath: "/b.json", entries: [{ key: "y", text: "Y2" }] },
+      ],
+    );
+    const review = diffOtaRelease({
+      proposed,
+      baseline: baselineOf(live),
+      sourceLocale: "en-US",
+      hasSelection: true,
+    });
+    expect(review.locales.find((locale) => locale.locale === "fr-FR")).toMatchObject({
+      empty: true,
+      emptied: true,
+    });
+    expect(review.locales.find((locale) => locale.locale === "de-DE")?.emptied).toBe(false);
+  });
+
+  it("compares keys that share an Android name on their own after leaving Android", () => {
+    const live = snapshot(
+      "android_xml",
+      ["fr-FR"],
+      ["/messages.json"],
+      [
+        {
+          locale: "fr-FR",
+          exportPath: "/messages.json",
+          entries: [{ key: "home.title", text: "Accueil" }],
+        },
+      ],
+    );
+    const proposed = snapshot(
+      "json",
+      ["fr-FR"],
+      ["/messages.json"],
+      [
+        {
+          locale: "fr-FR",
+          exportPath: "/messages.json",
+          entries: [
+            { key: "home.title", text: "Accueil" },
+            { key: "home_title", text: "Titre" },
+          ],
+        },
+      ],
+    );
+    const review = diffOtaRelease({
+      proposed,
+      baseline: baselineOf(live),
+      sourceLocale: "en-US",
+      hasSelection: true,
+    });
+    expect(review.changes).toEqual([
+      expect.objectContaining({ key: "home_title", change: "added", after: "Titre" }),
+    ]);
+    expect(review.totals).toMatchObject({ added: 1, updated: 0, removed: 0 });
+  });
+
+  it("matches a live key exactly before its Android name, and keeps lost approval", () => {
+    const live = snapshot(
+      "android_xml",
+      ["fr-FR"],
+      ["/messages.json"],
+      [
+        {
+          locale: "fr-FR",
+          exportPath: "/messages.json",
+          entries: [
+            { key: "home_title", text: "Titre" },
+            { key: "cta", text: "Acheter" },
+          ],
+        },
+      ],
+    );
+    const proposed = snapshot(
+      "json",
+      ["fr-FR"],
+      ["/messages.json"],
+      [
+        {
+          locale: "fr-FR",
+          exportPath: "/messages.json",
+          entries: [
+            { key: "home.title", text: "Accueil" },
+            { key: "home_title", text: "Titre" },
+          ],
+          excluded: [{ key: "cta", reason: "not_approved" }],
+        },
+      ],
+    );
+    const review = diffOtaRelease({
+      proposed,
+      baseline: baselineOf(live),
+      sourceLocale: "en-US",
+      hasSelection: true,
+    });
+    expect(review.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "home.title", change: "added" }),
+        expect.objectContaining({ key: "cta", change: "removed", removalReason: "lost_approval" }),
+      ]),
+    );
+    expect(review.changes).toHaveLength(2);
+  });
+});
+
 describe("otaContentIdentity", () => {
   it("ignores the timestamp and the order contents were written in", () => {
     const manifest = buildOtaManifestSnapshot({

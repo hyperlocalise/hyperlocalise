@@ -183,13 +183,15 @@ export async function publishOtaDistributionRelease(input: {
     return prepared;
   }
   const { snapshot, review } = prepared.value;
+  // Stale first: if the content moved on since the review (say every string lost approval),
+  // the reviewer must see the new comparison, which shows any blocker, before anything else.
+  if (input.expectedPreviewId !== undefined && input.expectedPreviewId !== review.previewId) {
+    return err({ code: "preview_stale", previewId: review.previewId });
+  }
   // Guards against destructive exports: nothing selected, nothing to ship, nothing new.
   const [blocker] = review.blockers;
   if (blocker) {
     return err({ code: blocker });
-  }
-  if (input.expectedPreviewId !== undefined && input.expectedPreviewId !== review.previewId) {
-    return err({ code: "preview_stale", previewId: review.previewId });
   }
   const emptied = review.locales.filter((locale) => locale.emptied).map((locale) => locale.locale);
   if (emptied.length > 0 && !input.acknowledgeEmptiedLocales) {

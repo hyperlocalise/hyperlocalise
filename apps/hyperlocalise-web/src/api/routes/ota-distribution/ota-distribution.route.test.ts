@@ -689,6 +689,20 @@ describe("otaDistributionRoutes", () => {
     );
     expect(current.status).toBe(201);
 
+    // Every string lost approval while the reviewer looked: stale wins, so the dialog reloads.
+    const reviewed = await review(distribution.id);
+    await db
+      .update(schema.projectTranslations)
+      .set({ status: "needs_review" })
+      .where(eq(schema.projectTranslations.translationKeyId, greeting.key.id));
+    const emptiedWhileOpen = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: reviewed.previewId } },
+      auth,
+    );
+    expect(emptiedWhileOpen.status).toBe(409);
+    expect(await emptiedWhileOpen.json()).toMatchObject({ error: "preview_stale" });
+    expect((await review(distribution.id)).blockers).toEqual(["empty_release"]);
+
     // A release with nothing approved anywhere is refused.
     const emptyCreated = await distributionsApi.$post(
       {

@@ -23,6 +23,7 @@ import type {
 import type { OtaDistribution } from "@/lib/database/types";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
 import { androidResourceName } from "./formats";
 import {
@@ -176,14 +177,13 @@ export function parseOtaFileEntries(format: OtaPublicFormat, body: string): Map<
       return entries;
     }
     default: {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(body);
-      } catch {
+      const parsed = safeJsonParse(body);
+      if (!parsed.ok) {
         return entries;
       }
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        for (const [key, value] of Object.entries(parsed)) {
+      const object = parsed.value;
+      if (object && typeof object === "object" && !Array.isArray(object)) {
+        for (const [key, value] of Object.entries(object)) {
           if (typeof value === "string") {
             entries.set(key, value);
           }
@@ -305,7 +305,18 @@ export function diffOtaRelease(input: {
     fileStat(exportPath);
   }
 
+  // Live strings per locale across every live file, including files the release drops, so a
+  // locale that keeps no strings counts as emptied even when its strings were in a dropped file.
   const baselineLiveEntries = new Map<string, number>();
+  for (const [locale, files] of Object.entries(baseline?.contents ?? {})) {
+    for (const body of Object.values(files)) {
+      baselineLiveEntries.set(
+        locale,
+        (baselineLiveEntries.get(locale) ?? 0) + parseOtaFileEntries(baselineFormat, body).size,
+      );
+    }
+  }
+
   const seen = new Set<string>();
   for (const file of proposed.entries) {
     const slot = `${file.locale}\0${file.exportPath}`;
@@ -316,19 +327,68 @@ export function diffOtaRelease(input: {
     localeStat(file.locale).publishedEntries += file.entries.length;
 
     const liveBody = baseline?.contents[file.locale]?.[file.exportPath.replace(/^\//, "")];
-    const live = liveBody === undefined ? new Map() : parseOtaFileEntries(baselineFormat, liveBody);
-    baselineLiveEntries.set(file.locale, (baselineLiveEntries.get(file.locale) ?? 0) + live.size);
+    const live: Map<string, string> =
+      liveBody === undefined ? new Map() : parseOtaFileEntries(baselineFormat, liveBody);
 
-    const proposedByWireKey = new Map<string, { keyId: string; key: string; text: string }>();
-    for (const entry of file.entries) {
-      proposedByWireKey.set(otaWireKey(baselineFormat, entry.key), entry);
+    // Each live entry matches at most one key, shipped or excluded. An Android file keeps only
+    // resource names, and two keys can share one (`a.b` and `a_b`) once the format moves away
+    // from Android, so the name alone cannot say which key a live entry was. Matches are tried
+    // in passes: a key whose text the live entry already has, then the exact key, then the
+    // Android name. Each key is still compared on its own.
+    const keyed = [
+      ...file.entries.map((entry) => ({ kind: "entry" as const, key: entry.key, entry })),
+      ...file.excluded.map((exclusion) => ({
+        kind: "excluded" as const,
+        key: exclusion.key,
+        exclusion,
+      })),
+    ];
+    const liveKeyFor = new Map<(typeof keyed)[number], string>();
+    const matched = new Set<string>();
+    const candidatesOf = (key: string) => [key, otaWireKey(baselineFormat, key)];
+    const passes: Array<(item: (typeof keyed)[number]) => string[]> = [
+      (item) =>
+        item.kind === "entry"
+          ? candidatesOf(item.key).filter((candidate) => live.get(candidate) === item.entry.text)
+          : [],
+      (item) => [item.key],
+      (item) => [otaWireKey(baselineFormat, item.key)],
+    ];
+    for (const candidatesFor of passes) {
+      for (const item of keyed) {
+        if (liveKeyFor.has(item)) {
+          continue;
+        }
+        const candidate = candidatesFor(item).find(
+          (value) => live.has(value) && !matched.has(value),
+        );
+        if (candidate !== undefined) {
+          matched.add(candidate);
+          liveKeyFor.set(item, candidate);
+        }
+      }
     }
-    const excludedByWireKey = new Map(
-      file.excluded.map((entry) => [otaWireKey(baselineFormat, entry.key), entry]),
-    );
 
-    for (const [wireKey, entry] of proposedByWireKey) {
-      const before = live.get(wireKey);
+    const exclusionByLiveKey = new Map<string, (typeof file.excluded)[number]>();
+    for (const item of keyed) {
+      const liveKey = liveKeyFor.get(item) ?? null;
+      if (item.kind === "excluded") {
+        if (liveKey === null) {
+          excludedNeverPublished += 1;
+          exclusions.push({
+            locale: file.locale,
+            exportPath: file.exportPath,
+            key: item.exclusion.key,
+            keyId: item.exclusion.keyId,
+            reason: item.exclusion.reason,
+          });
+        } else {
+          exclusionByLiveKey.set(liveKey, item.exclusion);
+        }
+        continue;
+      }
+      const { entry } = item;
+      const before = liveKey === null ? undefined : live.get(liveKey);
       if (before === undefined) {
         record({
           locale: file.locale,
@@ -355,34 +415,23 @@ export function diffOtaRelease(input: {
         });
       }
     }
-    for (const [wireKey, before] of live) {
-      if (proposedByWireKey.has(wireKey)) {
+
+    // A live entry no shipped key took is removed; an excluded key that took it lost approval.
+    for (const [liveKey, before] of live) {
+      const exclusion = exclusionByLiveKey.get(liveKey);
+      if (matched.has(liveKey) && !exclusion) {
         continue;
       }
-      const exclusion = excludedByWireKey.get(wireKey);
       record({
         locale: file.locale,
         exportPath: file.exportPath,
-        key: exclusion?.key ?? wireKey,
+        key: exclusion?.key ?? liveKey,
         keyId: exclusion?.keyId ?? null,
         change: "removed",
         before,
         after: null,
         removalReason: exclusion ? "lost_approval" : "key_removed",
         exclusionReason: exclusion?.reason ?? null,
-      });
-    }
-    for (const [wireKey, exclusion] of excludedByWireKey) {
-      if (live.has(wireKey)) {
-        continue;
-      }
-      excludedNeverPublished += 1;
-      exclusions.push({
-        locale: file.locale,
-        exportPath: file.exportPath,
-        key: exclusion.key,
-        keyId: exclusion.keyId,
-        reason: exclusion.reason,
       });
     }
   }
