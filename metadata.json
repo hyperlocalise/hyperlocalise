@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAD97DYR9W688ZN5RRZ0JJC0",
+  "strategy": "manual-commit",
+  "branch": "fix/e2e-failures-after-cookie-sign-in",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/e2e/flows/content-editor-layout.e2e.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 1062,
+    "cache_read_tokens": 649304,
+    "output_tokens": 909,
+    "api_call_count": 2
+  },
+  "redaction": {
+    "replacements": 138,
+    "layers": {
+      "betterleaks": 74,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 4,
+      "credentialed_uri": 19,
+      "entropy": 90,
+      "key_context": 10,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
