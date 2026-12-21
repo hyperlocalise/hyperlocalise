@@ -166,7 +166,7 @@ export function GuidelineDocumentDetailContent({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div data-testid="page-guideline-document" className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div>
         <Button
           type="button"

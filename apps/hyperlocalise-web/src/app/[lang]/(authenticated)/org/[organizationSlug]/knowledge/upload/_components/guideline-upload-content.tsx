@@ -131,7 +131,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
   const uploading = uploadDocument.isPending;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div data-testid="page-guideline-upload" className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-3">
         <Button
           type="button"

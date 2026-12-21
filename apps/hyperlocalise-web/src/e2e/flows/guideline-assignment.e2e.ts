@@ -14,14 +14,19 @@
  * A guideline document is read by the guideline worker, indexed in docker/turbopuffer-mock-e2e and
  * then used by the translations of the projects it is assigned to, and of no other. A string job
  * records the guidelines it used in `jobs.generation_provenance`.
+ *
+ * Each test drives one step through its page and sets up the steps before it through go-svc, so a
+ * failure points at one step.
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { guidelineDocumentAssignmentsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-assignments.messages";
 import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
+import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
 import { db, schema } from "@/lib/database/client";
 import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
 
@@ -46,7 +51,7 @@ import {
 import { BACKGROUND_WORK, createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
-const messages = guidelineDocumentsSectionMessages;
+const listMessages = guidelineDocumentsSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;
 const LOCALES = { sourceLocale: "en-US", targetLocales: ["fr-FR"] };
 /** The mock's own port, published on the host for tests. */
@@ -54,20 +59,52 @@ const TURBOPUFFER_MOCK_URL = process.env.E2E_TURBOPUFFER_MOCK_URL ?? "http://loc
 /** The guideline worker runs in a Lambda after an SQS message. */
 const INDEXED = { timeout: 120_000, interval: 2_000 };
 
-type GuidelineDocument = { id: string; title: string; status: string };
 type IndexRow = { id: string; document_id: string; revision_id: string; text: string };
+
+/**
+ * A new workspace with projects A and B, and a guideline whose only distinctive word is also in
+ * `sourceText`, so the mock's word-match search finds it for that string and nothing else does.
+ */
+async function provisionWorld(page: Page) {
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  const projectA = await provisionNativeProjectFixture(identity, "Guideline A", LOCALES);
+  const projectB = await provisionNativeProjectFixture(identity, "Guideline B", LOCALES);
+  const { secret } = await createApiKey(page, identity);
+  const word = `Zarvolin${randomUUID().slice(0, 8)}`;
+  return {
+    identity,
+    slug: identity.organizationSlug,
+    organizationId: projectA.organizationId,
+    projectA,
+    projectB,
+    secret,
+    title: `checkout-${word}.txt`,
+    content: `Always keep ${word} in capitals on checkout buttons.`,
+    sourceText: `Pay with ${word} at checkout`,
+  };
+}
+
+type World = Awaited<ReturnType<typeof provisionWorld>>;
+
+/** Opens the knowledge page and keeps the bearer token it lists guidelines with. */
+function openKnowledge(page: Page, world: World): Promise<GoSvcAuth> {
+  return captureGoSvcAuth(page, /\/guidelines\/documents$/, () =>
+    openPage(page, organizationPath(world.slug, "/knowledge"), "page-guidelines"),
+  );
+}
 
 /** Index rows and job provenance name a document `doc:{id}`; the API names it `{id}`. */
 function sameDocument(indexedId: string, documentId: string) {
   return indexedId.replace(/^doc:/, "") === documentId;
 }
 
-/** Uploads a text guideline as the knowledge page does. It is not global and has no project. */
-async function uploadGuideline(auth: GoSvcAuth, slug: string, title: string, content: string) {
+/** Uploads the world's guideline as the upload page does: not global and with no project. */
+async function seedGuideline(auth: GoSvcAuth, world: World) {
   const form = new FormData();
-  form.set("title", title);
-  form.set("file", new Blob([content], { type: "text/plain" }), `${title}.txt`);
-  const response = await fetch(goSvcOrgUrl(auth, slug, "guidelines", "documents"), {
+  form.set("title", world.title);
+  form.set("file", new Blob([world.content], { type: "text/plain" }), world.title);
+  const response = await fetch(goSvcOrgUrl(auth, world.slug, "guidelines", "documents"), {
     method: "POST",
     headers: auth.headers,
     body: form,
@@ -75,18 +112,40 @@ async function uploadGuideline(auth: GoSvcAuth, slug: string, title: string, con
   const text = await response.text();
   // go-svc answers 202: the worker reads the file afterwards.
   expect(response.status, text).toBe(202);
-  return (JSON.parse(text) as { guidelineDocument: GuidelineDocument }).guidelineDocument;
+  const { guidelineDocument } = JSON.parse(text) as { guidelineDocument: { id: string } };
+  await waitUntilIndexed(guidelineDocument.id, world.content);
+  return guidelineDocument.id;
 }
 
-async function assignGuideline(
+async function seedAssignment(
   auth: GoSvcAuth,
-  slug: string,
+  world: World,
   documentId: string,
   project: NativeProjectFixture,
 ) {
-  const url = goSvcOrgUrl(auth, slug, "guidelines", "documents", documentId, "projects");
+  const url = goSvcOrgUrl(auth, world.slug, "guidelines", "documents", documentId, "projects");
   const response = await callGoSvc(auth, "POST", url, { projectId: project.projectId });
   expect([200, 201], response.text).toContain(response.status);
+}
+
+async function findGuideline(world: World) {
+  const documents = schema.guidelineDocuments;
+  const [document] = await db
+    .select({ id: documents.id, status: documents.status, isGlobal: documents.isGlobal })
+    .from(documents)
+    .where(
+      and(eq(documents.organizationId, world.organizationId), eq(documents.title, world.title)),
+    );
+  return document ?? null;
+}
+
+async function assignedProjectIds(documentId: string) {
+  const assignments = schema.guidelineDocumentProjects;
+  const rows = await db
+    .select({ projectId: assignments.projectId })
+    .from(assignments)
+    .where(eq(assignments.documentId, documentId));
+  return rows.map((row) => row.projectId);
 }
 
 /** The rows the turbopuffer mock holds for a document, in any namespace. */
@@ -99,21 +158,34 @@ async function indexedRows(documentId: string): Promise<IndexRow[]> {
     .filter((row) => sameDocument(row.document_id, documentId));
 }
 
-/** Translates one string in a project through the public API and returns the finished job. */
-async function translateString(secret: string, project: NativeProjectFixture, sourceText: string) {
-  const { job } = await publicApiJson<{ job: { id: string } }>(secret, "/v1/jobs", 201, {
+/** Waits until the worker has marked the document ready and its text is in the index. */
+async function waitUntilIndexed(documentId: string, content: string) {
+  const documents = schema.guidelineDocuments;
+  await vi.waitFor(async () => {
+    const [document] = await db
+      .select({ status: documents.status })
+      .from(documents)
+      .where(eq(documents.id, documentId));
+    expect(document?.status).toBe("ready");
+  }, INDEXED);
+  expect((await indexedRows(documentId)).map((row) => row.text)).toEqual([content]);
+}
+
+/** Translates the world's string in a project through the public API; returns the job id. */
+async function translateString(world: World, project: NativeProjectFixture) {
+  const { job } = await publicApiJson<{ job: { id: string } }>(world.secret, "/v1/jobs", 201, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       type: "string",
       projectId: project.projectId,
-      stringInput: { sourceText, ...LOCALES },
+      stringInput: { sourceText: world.sourceText, ...LOCALES },
     }),
   });
   const finished = await vi.waitFor(async () => {
     const result = await publicApiJson<{
       job: { id: string; status: string; lastError: string | null };
-    }>(secret, `/v1/jobs/${job.id}/status`);
+    }>(world.secret, `/v1/jobs/${job.id}/status`);
     expect(["queued", "running"]).not.toContain(result.job.status);
     return result.job;
   }, BACKGROUND_WORK);
@@ -121,15 +193,18 @@ async function translateString(secret: string, project: NativeProjectFixture, so
   return finished.id;
 }
 
-/** The ids of the guideline documents a job's translation used. */
-async function guidelinesUsedBy(jobId: string) {
+/** Whether a translation of the world's string in the project used the guideline. */
+async function translationUses(world: World, project: NativeProjectFixture, documentId: string) {
+  const jobId = await translateString(world, project);
   const [job] = await db
     .select({ provenance: schema.jobs.generationProvenance })
     .from(schema.jobs)
     .where(eq(schema.jobs.id, jobId));
   const provenance = parseGenerationProvenance(job?.provenance);
   expect(provenance, `job ${jobId} has no generation provenance`).not.toBeNull();
-  return provenance!.guidelines.documents.map((document) => document.documentId);
+  return provenance!.guidelines.documents.some((document) =>
+    sameDocument(document.documentId, documentId),
+  );
 }
 
 /** The guideline's row on the knowledge page. */
@@ -141,59 +216,95 @@ describe("Guideline assignment", () => {
   useE2eBrowser();
 
   it(
-    "indexes a guideline, uses it only in its project, and stops using it once deleted",
+    "uploads a guideline from the upload page, indexes it and assigns it nowhere",
     async () => {
       const page = getE2ePage();
-      await page.context().clearCookies();
-      const identity = await loginAsAdmin(page);
-      const slug = identity.organizationSlug;
-      const projectA = await provisionNativeProjectFixture(identity, "Guideline A", LOCALES);
-      const projectB = await provisionNativeProjectFixture(identity, "Guideline B", LOCALES);
-      const { secret } = await createApiKey(page, identity);
+      const world = await provisionWorld(page);
 
-      // A word nothing else in the stack holds, so only this guideline matches the string.
-      const word = `Zarvolin${randomUUID().slice(0, 8)}`;
-      const title = `Checkout wording ${word}`;
-      const content = `Always keep ${word} in capitals on checkout buttons.`;
-      const sourceText = `Pay with ${word} at checkout`;
-
-      const knowledgePath = organizationPath(slug, "/knowledge");
-      const auth = await captureGoSvcAuth(page, /\/guidelines\/documents$/, () =>
-        openPage(page, knowledgePath, "page-guidelines"),
-      );
-      const document = await uploadGuideline(auth, slug, title, content);
-      await assignGuideline(auth, slug, document.id, projectA);
-
-      // The worker reads the file, writes it to the index and marks it ready. The page polls
-      // while a document is processing.
-      await openPage(page, knowledgePath, "page-guidelines");
+      await openPage(page, organizationPath(world.slug, "/knowledge/upload"), "page-guideline-upload");
       await dismissUpdateAnnouncer(page, 1_000);
-      await guidelineRow(page, title)
-        .getByText(uiText(messages.ready), { exact: true })
+      const upload = page.getByTestId("page-guideline-upload");
+      await upload.locator('input[type="file"]').setInputFiles({
+        name: world.title,
+        mimeType: "text/plain",
+        buffer: Buffer.from(world.content),
+      });
+      await upload
+        .getByRole("button", { name: uiText(guidelineUploadMessages.uploadFile) })
+        .click();
+
+      // The page goes back to the list, which polls while the worker reads the file.
+      await page.getByTestId("page-guidelines").waitFor({ state: "visible", timeout: 30_000 });
+      await guidelineRow(page, world.title)
+        .getByText(uiText(listMessages.ready), { exact: true })
         .waitFor({ state: "visible", timeout: INDEXED.timeout });
-      const rows = await indexedRows(document.id);
-      expect(rows.map((row) => row.text)).toEqual([content]);
 
-      // Used in the project it is assigned to, and not in the other one.
-      expect(await guidelinesUsedBy(await translateString(secret, projectA, sourceText))).toSatisfy(
-        (ids: string[]) => ids.some((id) => sameDocument(id, document.id)),
-      );
-      expect(await guidelinesUsedBy(await translateString(secret, projectB, sourceText))).toSatisfy(
-        (ids: string[]) => !ids.some((id) => sameDocument(id, document.id)),
-      );
+      const document = await findGuideline(world);
+      expect(document).toMatchObject({ status: "ready", isGlobal: false });
+      await waitUntilIndexed(document!.id, world.content);
+      expect(await assignedProjectIds(document!.id)).toEqual([]);
+      // Not assigned yet, so no project uses it.
+      expect(await translationUses(world, world.projectA, document!.id)).toBe(false);
+    },
+    TEST_TIMEOUT_MS,
+  );
 
-      // Deleting it from the knowledge page removes it from the index and from translations.
-      const row = guidelineRow(page, title);
-      await row.getByRole("button", { name: uiText(messages.delete) }).click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(messages.deleteTitle) });
+  it(
+    "uses a guideline only in the project it is assigned to",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionWorld(page);
+      const auth = await openKnowledge(page, world);
+      const documentId = await seedGuideline(auth, world);
+
+      await openPage(
+        page,
+        organizationPath(world.slug, `/knowledge/${documentId}`),
+        "page-guideline-document",
+      );
+      await dismissUpdateAnnouncer(page, 1_000);
+      const assignments = page.getByTestId("guideline-document-assignments");
+      await assignments.getByRole("combobox").click();
+      await page.getByRole("option", { name: world.projectA.projectName, exact: true }).click();
+      await assignments
+        .getByRole("button", {
+          name: uiText(guidelineDocumentAssignmentsMessages.assign),
+          exact: true,
+        })
+        .click();
+      await assignments
+        .getByRole("link", { name: world.projectA.projectName, exact: true })
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await assignedProjectIds(documentId)).toEqual([world.projectA.projectId]);
+
+      expect(await translationUses(world, world.projectA, documentId)).toBe(true);
+      expect(await translationUses(world, world.projectB, documentId)).toBe(false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "stops using a guideline once it is deleted",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionWorld(page);
+      const auth = await openKnowledge(page, world);
+      const documentId = await seedGuideline(auth, world);
+      await seedAssignment(auth, world, documentId, world.projectA);
+      expect(await translationUses(world, world.projectA, documentId)).toBe(true);
+
+      await openPage(page, organizationPath(world.slug, "/knowledge"), "page-guidelines");
+      await dismissUpdateAnnouncer(page, 1_000);
+      const row = guidelineRow(page, world.title);
+      await row.getByRole("button", { name: uiText(listMessages.delete) }).click();
+      const confirm = page.getByRole("alertdialog", { name: uiText(listMessages.deleteTitle) });
       await confirm.waitFor({ state: "visible", timeout: 10_000 });
-      await confirm.getByRole("button", { name: uiText(messages.delete) }).click();
+      await confirm.getByRole("button", { name: uiText(listMessages.delete) }).click();
       await row.waitFor({ state: "detached", timeout: 30_000 });
 
-      await vi.waitFor(async () => expect(await indexedRows(document.id)).toEqual([]), INDEXED);
-      expect(await guidelinesUsedBy(await translateString(secret, projectA, sourceText))).toSatisfy(
-        (ids: string[]) => !ids.some((id) => sameDocument(id, document.id)),
-      );
+      expect(await findGuideline(world)).toBeNull();
+      await vi.waitFor(async () => expect(await indexedRows(documentId)).toEqual([]), INDEXED);
+      expect(await translationUses(world, world.projectA, documentId)).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );
