@@ -36,6 +36,7 @@ vi.mock("@/lib/activity-log/activity-log-writer", () => ({
 }));
 
 import { dispatchJobChangeEvents } from "@/lib/job-change-events/job-change-event-pump";
+import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { autoAssignTask, releaseTaskAndReassign } from "./auto-assign-task";
 import { notifyForJobChangeEvent, runUnclaimedTaskSweep } from "./job-notifications";
@@ -497,6 +498,70 @@ describe("task audiences", () => {
     // Once is enough.
     await runUnclaimedTaskSweep();
     expect(await t.noticesFor(jobId)).toHaveLength(notices.length);
+  });
+});
+
+describe("assignment notices", () => {
+  it("tells someone given a new task once, when its creation is handled after the assignment", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = `job_${randomUUID()}`;
+    await insertJobs(db, {
+      values: {
+        id: jobId,
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        createdByUserId: t.creatorId,
+        kind: "proofread",
+        status: "waiting_for_review",
+        inputPayload: { metadata: { workflowTaskStep: "proofread" } },
+      },
+    });
+    // Given to Ana before the creation was handled, as a manager assigning from the jobs list.
+    await updateJobs(db, {
+      set: { ownerUserId: ana, assigneeType: "user" },
+      where: eq(schema.jobs.id, jobId),
+      actorUserId: t.creatorId,
+    });
+
+    const events = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId))
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    expect(events.map((event) => event.type)).toEqual(["job.created", "job.assignee_changed"]);
+    for (const event of events) {
+      await notifyForJobChangeEvent(event);
+    }
+
+    expect(await t.noticesFor(jobId)).toEqual([{ type: "job_assigned", recipientUserId: ana }]);
+  });
+
+  it("still tells the owner a job was created for", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = `job_${randomUUID()}`;
+    await insertJobs(db, {
+      values: {
+        id: jobId,
+        organizationId: t.organizationId,
+        projectId: t.projectId,
+        createdByUserId: t.creatorId,
+        ownerUserId: ana,
+        assigneeType: "user",
+        kind: "proofread",
+        status: "waiting_for_review",
+        inputPayload: { metadata: { workflowTaskStep: "proofread" } },
+      },
+    });
+
+    const [created] = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId));
+    await notifyForJobChangeEvent(created!);
+
+    expect(await t.noticesFor(jobId)).toEqual([{ type: "job_assigned", recipientUserId: ana }]);
   });
 });
 
