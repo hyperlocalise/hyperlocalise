@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
@@ -317,6 +317,77 @@ describe("task audiences", () => {
     };
 
     expect(await notifyForJobChangeEvent(event)).toHaveLength(1);
+    expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
+  });
+
+  it("tells people once about a task claimed and given back before its changes were handled", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }]);
+    for (const ownerUserId of [ana, null]) {
+      await updateJobs(db, {
+        set: { ownerUserId, assigneeType: ownerUserId ? "user" : null },
+        where: eq(schema.jobs.id, jobId),
+        actorUserId: ana,
+      });
+    }
+
+    const events = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId))
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    expect(events.map((event) => event.type)).toEqual([
+      "job.assignee_changed",
+      "job.assignee_changed",
+    ]);
+    for (const event of events) {
+      await notifyForJobChangeEvent(event);
+    }
+
+    expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
+  });
+
+  it("still tells people about a task claimed and given back within one millisecond", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }]);
+    // PostgreSQL tells these apart; a JavaScript date reads both as .123.
+    for (const [ownerUserId, occurredAt] of [
+      [ana, "2026-12-22T00:00:00.123100Z"],
+      [null, "2026-12-22T00:00:00.123900Z"],
+    ] as const) {
+      await updateJobs(db, {
+        set: { ownerUserId, assigneeType: ownerUserId ? "user" : null },
+        where: eq(schema.jobs.id, jobId),
+        actorUserId: ana,
+      });
+      await db
+        .update(schema.jobChangeEvents)
+        .set({ occurredAt: sql`${occurredAt}::timestamptz` })
+        .where(
+          and(
+            eq(schema.jobChangeEvents.jobId, jobId),
+            ownerUserId
+              ? eq(schema.jobChangeEvents.assigneeType, "user")
+              : sql`${schema.jobChangeEvents.assigneeType} is null`,
+          ),
+        );
+    }
+
+    const events = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId))
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    expect(events.map((event) => event.assigneeType)).toEqual(["user", null]);
+    expect(events[0]!.occurredAt).toEqual(events[1]!.occurredAt);
+    for (const event of events) {
+      await notifyForJobChangeEvent(event);
+    }
+
     expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
   });
 

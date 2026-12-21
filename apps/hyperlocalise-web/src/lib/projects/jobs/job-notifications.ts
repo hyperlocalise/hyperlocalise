@@ -317,6 +317,10 @@ export async function notifyForJobChangeEvent(
   }
 
   if (isTaskNewlyAvailable(event, job)) {
+    // Claimed and given back since: the give back has its own event, which tells everyone once.
+    if (await wasAssignedSince(event, database)) {
+      return [];
+    }
     const recipients = await withAvailableTaskNotices(
       (
         await listEligibleTaskOwnerIds({
@@ -391,7 +395,7 @@ export async function notifyForJobChangeEvent(
 
 /** Whether the job was given to someone, or taken off them, after this event. */
 async function wasAssignedSince(
-  event: Pick<JobChangeEventRecord, "jobId" | "organizationId" | "occurredAt">,
+  event: Pick<JobChangeEventRecord, "id" | "jobId" | "organizationId" | "occurredAt">,
   database: DatabaseClient,
 ) {
   const [later] = await database
@@ -402,7 +406,15 @@ async function wasAssignedSince(
         eq(schema.jobChangeEvents.organizationId, event.organizationId),
         eq(schema.jobChangeEvents.jobId, event.jobId),
         eq(schema.jobChangeEvents.type, "job.assignee_changed"),
-        gt(schema.jobChangeEvents.occurredAt, event.occurredAt),
+        // The event's own time as stored: a JavaScript date drops the microseconds, so a change
+        // earlier in the same millisecond, or the event itself, would look later.
+        gt(
+          schema.jobChangeEvents.occurredAt,
+          sql`coalesce(
+            (select self.occurred_at from job_change_events self where self.id = ${event.id}),
+            ${event.occurredAt.toISOString()}::timestamptz
+          )`,
+        ),
       ),
     )
     .limit(1);
