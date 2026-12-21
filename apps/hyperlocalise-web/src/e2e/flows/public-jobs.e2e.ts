@@ -106,12 +106,14 @@ async function provisionProjectWithStrings(source: Record<string, string>) {
   return { page, identity, project, file, strings, writer: writer.secret, reader: reader.secret };
 }
 
-const keyJob = (projectId: string, keys: string[], targetLocales = ["fr-FR"]) => ({
-  type: "keys",
-  projectId,
-  title: `Review ${randomUUID().slice(0, 8)}`,
-  keysInput: { sourceLocale: "en-US", targetLocales, keys },
-});
+function keyJob(projectId: string, keys: string[], targetLocales = ["fr-FR"]) {
+  return {
+    type: "keys",
+    projectId,
+    title: `Review ${randomUUID().slice(0, 8)}`,
+    keysInput: { sourceLocale: "en-US", targetLocales, keys },
+  };
+}
 
 describe("public jobs API", () => {
   useE2eBrowser();
