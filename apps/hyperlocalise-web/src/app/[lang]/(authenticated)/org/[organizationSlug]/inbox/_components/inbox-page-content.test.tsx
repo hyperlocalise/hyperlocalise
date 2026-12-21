@@ -133,9 +133,13 @@ vi.mock("./inbox-issue-panel", () => ({
   InboxIssuePanel: ({ issueId }: { issueId: string }) => <div>Issue panel: {issueId}</div>,
 }));
 
-function createInboxApi(listMessages: InboxApi["listMessages"]): InboxApi {
+function createInboxApi(
+  listMessages: InboxApi["listMessages"],
+  getConversation: InboxApi["getConversation"] = async () => null,
+): InboxApi {
   return {
     createConversation: vi.fn(),
+    getConversation,
     listChatRepositories: async () => [],
     listConversations: async () => conversationsFixture,
     listLinkedJobs: async () => [],
@@ -574,5 +578,33 @@ describe("InboxPageContent item switching", () => {
 
     await user.click(screen.getByRole("link", { name: /Translate homepage hero copy/ }));
     expect(screen.getByLabelText("Reply draft")).toHaveValue("Keep this follow-up");
+  });
+
+  it("shows not found for a chat the reader cannot open", async () => {
+    navigation.conversationId = "conv_private";
+    navigation.pathname = "/org/acme/inbox/conv_private";
+    const listMessages = vi.fn(async () => messagesFixture);
+    const getConversation = vi.fn(async () => null);
+
+    renderInbox(createInboxApi(listMessages, getConversation));
+
+    expect(await screen.findByText("Chat not found")).toBeInTheDocument();
+    expect(getConversation).toHaveBeenCalledWith("acme", "conv_private");
+    expect(screen.queryByText("Select a conversation to view details")).not.toBeInTheDocument();
+  });
+
+  it("opens a linked chat that is not in the loaded list", async () => {
+    navigation.conversationId = "conv_older";
+    navigation.pathname = "/org/acme/inbox/conv_older";
+    const getConversation = vi.fn(async () => ({
+      ...firstConversation,
+      id: "conv_older",
+      title: "Older chat from a teammate",
+    }));
+
+    renderInbox(createInboxApi(async () => messagesFixture, getConversation));
+
+    expect(await screen.findByText("Older chat from a teammate")).toBeInTheDocument();
+    expect(screen.queryByText("Chat not found")).not.toBeInTheDocument();
   });
 });

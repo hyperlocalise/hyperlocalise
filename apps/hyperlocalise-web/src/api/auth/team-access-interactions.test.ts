@@ -61,6 +61,7 @@ vi.mock("@/lib/database/client", () => ({
       interactionId: "interaction_messages.interaction_id",
       senderType: "interaction_messages.sender_type",
       senderEmail: "interaction_messages.sender_email",
+      createdAt: "interaction_messages.created_at",
     },
     jobs: {
       id: "jobs.id",
@@ -131,11 +132,13 @@ function mockSelectQueue(rowSets: unknown[][]) {
       from: ReturnType<typeof vi.fn>;
       innerJoin: ReturnType<typeof vi.fn>;
       where: ReturnType<typeof vi.fn>;
+      orderBy: ReturnType<typeof vi.fn>;
       limit: ReturnType<typeof vi.fn>;
     };
     builder.from = vi.fn(() => builder);
     builder.innerJoin = vi.fn(() => builder);
     builder.where = vi.fn(() => builder);
+    builder.orderBy = vi.fn(() => builder);
     builder.limit = vi.fn(async () => rows);
     return builder;
   });
@@ -161,10 +164,25 @@ describe("buildAccessibleInteractionsWhere", () => {
 
     expect(blob).toContain("chat_ui");
     expect(blob).toContain("ext:%");
-    // Author filter is an EXISTS subquery on interaction_messages; with the mocked
-    // db.select builder the subquery chunk is opaque, but the outer ownership gate
-    // (chat_ui + null/ext projectId) is what #1673 relies on for live TMS chats.
-    expect(blob).toContain("exists ");
+    // The owner check compares the first user message's sender with the caller's email.
+    // With the mocked db.select builder the subquery is opaque, but the email is a param.
+    expect(blob).toContain("user@example.com");
+  });
+
+  it("keeps other people's chat_ui threads private on projects the member can access", async () => {
+    // Select order: accessible projects → proj_1 (built before its filter), backfill check →
+    // none missing, visible teams → team_1.
+    mockSelectQueue([[{ id: "proj_1" }], [], [{ id: "team_1" }]]);
+
+    const { buildAccessibleInteractionsWhere } = await import("./team-access");
+    const where = await buildAccessibleInteractionsWhere(createMemberAuthContext());
+    const blob = sqlBlob(where);
+
+    // Project access covers every source except chat_ui; chat_ui needs the owner check.
+    expect(blob).toContain(" <> ");
+    expect(blob).toContain("chat_ui");
+    expect(blob).toContain("proj_1");
+    expect(blob).toContain("user@example.com");
   });
 
   it("still allows authored unscoped chat_ui threads for team-scoped members", async () => {

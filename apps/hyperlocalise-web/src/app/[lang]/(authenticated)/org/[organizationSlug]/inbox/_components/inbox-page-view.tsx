@@ -64,6 +64,7 @@ export function InboxPageView({
   jobsIsLoading,
   messages,
   messagesIsLoading,
+  selectedConversationNotFound = false,
   itemHref,
   notifications,
   notificationsIsError,
@@ -104,6 +105,8 @@ export function InboxPageView({
   jobsIsLoading: boolean;
   messages: ConversationMessage[];
   messagesIsLoading: boolean;
+  /** The conversation in the URL does not exist or the reader cannot open it. */
+  selectedConversationNotFound?: boolean;
   itemHref?: InboxItemHref;
   notifications: InboxIssueNotification[];
   notificationsIsError: boolean;
@@ -224,6 +227,7 @@ export function InboxPageView({
             ) : (
               <ConversationPanel
                 conversation={selectedConversation}
+                conversationNotFound={selectedConversationNotFound}
                 currentUser={currentUser}
                 draft={draft}
                 draftProjectId={draftProjectId}

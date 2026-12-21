@@ -74,6 +74,7 @@ function InboxAiComposer({
 
 export function ConversationPanel({
   conversation,
+  conversationNotFound = false,
   currentUser,
   draft = "",
   draftProjectId,
@@ -94,6 +95,8 @@ export function ConversationPanel({
   turnControls,
 }: {
   conversation: Conversation | undefined;
+  /** The conversation asked for does not exist or the reader cannot open it. */
+  conversationNotFound?: boolean;
   currentUser: InboxCurrentUser;
   draft?: string;
   draftProjectId?: string;
@@ -181,6 +184,32 @@ export function ConversationPanel({
   if (!conversation) {
     if (messagesIsLoading) {
       return <ConversationPanelSkeleton />;
+    }
+
+    if (conversationNotFound) {
+      return (
+        <section
+          className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+          data-testid="conversation-not-found"
+        >
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignItems="center"
+            justifyContent="center"
+            gap="1u"
+            height="full"
+            background="canvas"
+          >
+            <TypographyH4>
+              <FormattedMessage {...conversationPanelMessages.conversationNotFoundTitle} />
+            </TypographyH4>
+            <TypographyMuted>
+              <FormattedMessage {...conversationPanelMessages.conversationNotFoundDescription} />
+            </TypographyMuted>
+          </Box>
+        </section>
+      );
     }
 
     return (

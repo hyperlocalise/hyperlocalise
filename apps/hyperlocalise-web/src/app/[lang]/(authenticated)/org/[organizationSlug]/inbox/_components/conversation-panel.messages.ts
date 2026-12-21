@@ -20,6 +20,18 @@ export const conversationPanelMessages = defineMessages({
     id: "iUA2MassCX",
     description: "Empty state when no inbox conversation is selected",
   },
+  conversationNotFoundTitle: {
+    defaultMessage: "Chat not found",
+    id: "gcSCdprj+T",
+    description:
+      "Title when the inbox conversation in the URL does not exist or the reader cannot open it",
+  },
+  conversationNotFoundDescription: {
+    defaultMessage: "This chat does not exist, or it belongs to someone else.",
+    id: "9KPnI3+FOS",
+    description:
+      "Explanation when the inbox conversation in the URL does not exist or the reader cannot open it",
+  },
   loadingConversation: {
     defaultMessage: "Loading conversation",
     id: "3knVI+YndO",
