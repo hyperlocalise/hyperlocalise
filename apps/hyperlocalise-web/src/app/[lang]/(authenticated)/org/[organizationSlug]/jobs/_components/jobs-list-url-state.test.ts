@@ -35,6 +35,25 @@ describe("jobs-list-url-state", () => {
     );
   });
 
+  it("keeps the TMS tab and Available to me in the URL", () => {
+    const state = parseJobsListSearchParams(new URLSearchParams("source=tms&available=1"));
+
+    expect(state).toEqual({ search: "", status: "all", availableOnly: true, source: "tms" });
+    expect(buildJobsListHref("/org/acme/jobs", state)).toBe(
+      "/org/acme/jobs?available=1&source=tms",
+    );
+    expect(buildJobsListHref("/org/acme/jobs", { ...state, source: "native" })).toBe(
+      "/org/acme/jobs?available=1",
+    );
+    expect(parseJobsListSearchParams(new URLSearchParams("source=other")).source).toBeUndefined();
+  });
+
+  it("keeps the source tab when filters are cleared", () => {
+    expect(clearJobsListFilters({ search: "home", status: "failed", source: "tms" }).source).toBe(
+      "tms",
+    );
+  });
+
   it("ignores unknown status values", () => {
     expect(parseJobsListSearchParams(new URLSearchParams({ status: "nope" })).status).toBe("all");
   });

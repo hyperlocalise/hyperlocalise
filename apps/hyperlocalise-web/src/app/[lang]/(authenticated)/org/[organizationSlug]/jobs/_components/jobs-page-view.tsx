@@ -36,6 +36,7 @@ import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
 import { jobsGroupedListMessages as listMessages } from "./jobs-grouped-list.messages";
 import { JobsKanbanBoard } from "./jobs-kanban-board";
 import { JobsListToolbar } from "./jobs-list-toolbar";
+import type { JobsSource } from "./jobs-list-url-state";
 import type { JobsPageStore } from "./jobs-page-store";
 import {
   buildJobDetailHref,
@@ -310,6 +311,12 @@ function jobMatchesFilters(job: JobRow, input: { search: string; statusFilter: J
       job.lastError,
       targetLocales(job),
       assignees(job),
+      // The name may come from a title, so the file name is searched on its own too.
+      nativeJobSourceFileDisplayLabel({
+        inputPayload: job.inputPayload,
+        sourceFilename: job.sourceFilename,
+        sourcePath: job.sourcePath,
+      }),
     ]
       .join(" ")
       .toLowerCase()
@@ -793,7 +800,12 @@ export const JobsPageView = observer(function JobsPageView({
   const showTmsSection = isProviderProjectScope || (!projectId && hasActiveTmsConnection);
 
   const showSourceTabs = !isPersonalWork && showNativeSection && showTmsSection;
-  const [source, setSource] = useState<"native" | "tms">("native");
+  const [localSource, setLocalSource] = useState<JobsSource>("native");
+  const source = pageStore?.jobSource ?? localSource;
+  const setSource = (next: JobsSource) => {
+    if (pageStore) pageStore.setJobSource(next);
+    else setLocalSource(next);
+  };
   const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
 
   const isBulkSelectionEnabled = Boolean(
