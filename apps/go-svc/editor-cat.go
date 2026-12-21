@@ -115,6 +115,13 @@ func (a editorCatActor) canEditLocale(locale string) bool {
 	return a.canEditAnyLocale() && (a.grantScope == nil || a.grantScope.allowsLocale(projectGrantEdit, locale))
 }
 
+// roleCanFindReplace says whether the role may use find and replace. A translator changes
+// strings one at a time, so a bulk replace never reaches text outside their own work. Other
+// roles that cannot edit may still find; the preview tells them nothing can be replaced.
+func roleCanFindReplace(role string) bool {
+	return role != "translator"
+}
+
 // roleCanApprove is the reviews:approve roles. Translators and developers never approve.
 func (a editorCatActor) roleCanApprove() bool {
 	switch a.role {

@@ -248,6 +248,7 @@ export function ProjectFileContentEditorWorkspace({
   canWriteDictionaries = false,
   taskScoped = false,
   taskAiSuggestionAllowed = false,
+  taskCanFindReplace = false,
   canReviewQaFindings = false,
 }: {
   organizationSlug: string;
@@ -285,6 +286,8 @@ export function ProjectFileContentEditorWorkspace({
   taskScoped?: boolean;
   /** For someone here through a task: whether their role runs AI actions. */
   taskAiSuggestionAllowed?: boolean;
+  /** For someone here through a task: whether their role may find and replace. */
+  taskCanFindReplace?: boolean;
   /** Whether the person's role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
 }) {
@@ -2104,8 +2107,12 @@ export function ProjectFileContentEditorWorkspace({
     [organizationSlug, projectId, queryClient, queueSync],
   );
   // Find and replace runs in go-svc over the queue's scope, so it needs the native editor there.
+  // Translators change strings one at a time: no find and replace, and no shortcut for it.
+  const canFindReplace = taskScoped
+    ? taskCanFindReplace
+    : editorBehavior !== undefined && editorBehavior.canFindReplace !== false;
   const findReplace = useMemo<ContentEditorFindReplaceHandlers | undefined>(() => {
-    if (!isNativeProject || !catGoSvcClient || !targetLocale) {
+    if (!canFindReplace || !isNativeProject || !catGoSvcClient || !targetLocale) {
       return undefined;
     }
     const client = catGoSvcClient;
@@ -2145,6 +2152,7 @@ export function ProjectFileContentEditorWorkspace({
     };
   }, [
     branch,
+    canFindReplace,
     catGoSvcClient,
     debouncedSearch,
     isNativeProject,
