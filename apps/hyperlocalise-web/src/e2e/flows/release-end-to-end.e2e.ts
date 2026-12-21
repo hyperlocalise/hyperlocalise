@@ -23,7 +23,8 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
-import type { Page, Request, Response, Route } from "playwright";
+import { writeFile } from "node:fs/promises";
+import type { Locator, Page, Request, Response, Route } from "playwright";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
@@ -35,7 +36,6 @@ import {
   contentEditorLockedStringMessages,
   contentEditorQueuePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
@@ -86,6 +86,7 @@ import {
   replyAndResolve,
   resetAdvancedFilter,
   saveAndExpectMustFix,
+  saveOpenRow,
   sendBackString,
   setCharacterLimit,
   setComesAfter,
@@ -98,12 +99,12 @@ import {
 } from "../helpers/editor-actions";
 import {
   openEditorTool,
-  searchTranslationMemory,
+  conceptCard,
+  conceptTermRow,
   seedEditorGlossary,
   seedEditorMemory,
   targetBox,
   targetText,
-  tmSearchResult,
   waitForTmMatch,
 } from "../helpers/editor-glossary-tm-fixture";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
@@ -122,6 +123,12 @@ import { openFindReplace, replaceAll, runFind } from "../helpers/find-replace-fi
 import { uiText } from "../helpers/ui-text";
 
 const STEP_TIMEOUT = 300_000;
+/**
+ * The editor only renders the rows that fit on screen. A tall window shows every string of the
+ * release at once, so a step can tick or type in any of them, as a person would after scrolling.
+ */
+const TALL_WINDOW = { width: 1280, height: 4_000 };
+const DEFAULT_WINDOW = { width: 1280, height: 720 };
 const UI_TIMEOUT = 30_000;
 const FRENCH = "fr-FR";
 const GERMAN = "de-DE";
@@ -314,6 +321,7 @@ async function signInOwnBrowser(
   name: PersonName,
 ): Promise<Person> {
   const { page, close } = await openSecondBrowser(shared);
+  await page.setViewportSize(TALL_WINDOW);
   await loginAsIdentity(page, member.identity);
   return { ...member, name, page, close };
 }
@@ -415,21 +423,34 @@ async function openRelease(page: Page, file: "json" | "doc" = "json", locale: st
   if (file === "doc") await showView(page, "grid");
 }
 
-/** Saves the open row with Mod+S and waits for the text to reach the database. */
-async function saveWithKeyboard(page: Page, locale: string, key: string, text: string) {
-  await page.keyboard.press("ControlOrMeta+KeyS");
+/**
+ * Saves a row as a draft and waits for the text to reach the database. The grid saves a row from
+ * its own action: Mod+S is bound by the single-string Editor view only.
+ */
+async function saveRow(page: Page, row: Locator, locale: string, key: string, text: string) {
+  await saveOpenRow(page, row);
   await vi.waitFor(async () => {
     expect((await readTexts(locale))[key]).toEqual({ text, status: "draft" });
   }, SAVED);
+}
+
+/**
+ * A string's row, found by its key. An open plural or select row shows its source as one line
+ * per form, so its ICU source text only finds it while it is closed; the key is always shown.
+ */
+function keyRow(page: Page, key: string) {
+  // The row's text runs its cells together, so the key is matched as a substring: no key of this
+  // release is inside another.
+  return page.locator("[data-segment-row]").filter({ hasText: key });
 }
 
 /** Types and saves a task string as a translator, in a language. */
 async function translateTaskString(person: Person, locale: string, key: TaskKey) {
   const string = TASK_STRINGS[key];
   const text = locale === FRENCH ? string.fr : string.de;
-  const row = editorRow(person.page, string.source);
+  const row = keyRow(person.page, key);
   await typeAnyTranslation(person.page, row, text, "plural" in string && string.plural);
-  await saveWithKeyboard(person.page, locale, key, text);
+  await saveRow(person.page, row, locale, key, text);
 }
 
 /**
@@ -512,6 +533,35 @@ function isTranslationSave(response: Response) {
 
 let failedStep: string | undefined;
 
+/**
+ * The runner saves the shared page when a test fails. This flow has four browsers, so a failed
+ * step also saves what each person sees, next to the runner's files.
+ */
+async function screenshotEveryone(stepName: string) {
+  if (!world) return;
+  const folder = `test-results/e2e/release-end-to-end-people/${stepName.replace(/[^\w.-]+/g, "-")}`;
+  for (const [who, person] of Object.entries({
+    manager: world.manager,
+    fr: world.fr,
+    de: world.de,
+    reviewer: world.reviewer,
+  })) {
+    await person.page
+      .screenshot({ path: `${folder}/${who}.png`, fullPage: false })
+      .catch(() => undefined);
+    const rows = await person.page
+      .locator("[data-segment-row]")
+      .evaluateAll((elements) =>
+        elements.map(
+          (element) =>
+            `${element.hasAttribute("data-focused") ? "[open] " : ""}${(element as HTMLElement).innerText.replace(/\s+/g, " ").slice(0, 160)}`,
+        ),
+      )
+      .catch(() => []);
+    await writeFile(`${folder}/${who}-rows.txt`, rows.join("\n")).catch(() => undefined);
+  }
+}
+
 /** A named step. It is skipped once a step before it failed, so the first failure names itself. */
 function step(name: string, run: () => Promise<void>) {
   it(
@@ -522,6 +572,7 @@ function step(name: string, run: () => Promise<void>) {
         await run();
       } catch (error) {
         failedStep = name;
+        await screenshotEveryone(name);
         throw error;
       }
     },
@@ -534,10 +585,12 @@ describe("one release from upload to approved download", () => {
 
   afterAll(async () => {
     for (const person of [world?.fr, world?.de, world?.reviewer]) await person?.close?.();
+    await getE2ePage().setViewportSize(DEFAULT_WINDOW);
   });
 
   step("0. sets up a workspace with a manager, two translators and a reviewer", async () => {
     const page = getE2ePage();
+    await page.setViewportSize(TALL_WINDOW);
     await page.context().clearCookies();
     const owner = await loginAsAdmin(page);
     const project = await provisionNativeProjectFixture(owner, "Release 12", {
@@ -822,23 +875,19 @@ describe("one release from upload to approved download", () => {
       async () => expect(await targetText(invoice)).toBe(TASK_STRINGS.invoice_due.fr),
       SAVED,
     );
-    await saveWithKeyboard(page, FRENCH, "invoice_due", TASK_STRINGS.invoice_due.fr);
+    await saveRow(page, invoice, FRENCH, "invoice_due", TASK_STRINGS.invoice_due.fr);
 
-    // A glossary term, inserted from the Details search.
+    // A glossary term, read from the Glossary tab of the open string. The project-wide search is
+    // closed to people who reach the project only through a task.
     const seats = editorRow(page, TASK_STRINGS.seat_count.source);
     await openRow(seats);
-    await targetBox(seats).click();
-    await searchTranslationMemory(page, "seat count");
-    await tmSearchResult(page, TASK_STRINGS.seat_count.fr)
-      .first()
-      .getByRole("button", { name: uiText(contentEditorTmSearchMessages.insert), exact: true })
-      .click({ timeout: UI_TIMEOUT });
-    await vi.waitFor(
-      async () => expect(await targetText(seats)).toBe(TASK_STRINGS.seat_count.fr),
-      SAVED,
-    );
-    await targetBox(seats).click();
-    await saveWithKeyboard(page, FRENCH, "seat_count", TASK_STRINGS.seat_count.fr);
+    await openEditorTool(page, "glossary");
+    await conceptTermRow(conceptCard(page, "seat count"), TASK_STRINGS.seat_count.fr).waitFor({
+      state: "visible",
+      timeout: UI_TIMEOUT,
+    });
+    await typeTranslation(page, seats, TASK_STRINGS.seat_count.fr);
+    await saveRow(page, seats, FRENCH, "seat_count", TASK_STRINGS.seat_count.fr);
 
     // Over the character limit: caught as Must fix, then fixed.
     const upgrade = editorRow(page, TASK_STRINGS.button_upgrade.source);
@@ -847,7 +896,7 @@ describe("one release from upload to approved download", () => {
     await saveAndExpectMustFix(page, upgrade);
     expect((await readTexts(FRENCH)).button_upgrade).toBeUndefined();
     await typeTranslation(page, upgrade, TASK_STRINGS.button_upgrade.fr);
-    await saveWithKeyboard(page, FRENCH, "button_upgrade", TASK_STRINGS.button_upgrade.fr);
+    await saveRow(page, upgrade, FRENCH, "button_upgrade", TASK_STRINGS.button_upgrade.fr);
 
     // A dropped placeholder: Must fix, then fixed.
     const licences = editorRow(page, TASK_STRINGS.licences_used.source);
@@ -856,7 +905,7 @@ describe("one release from upload to approved download", () => {
     await saveAndExpectMustFix(page, licences);
     expect((await readTexts(FRENCH)).licences_used).toBeUndefined();
     await typeTranslation(page, licences, TASK_STRINGS.licences_used.fr);
-    await saveWithKeyboard(page, FRENCH, "licences_used", TASK_STRINGS.licences_used.fr);
+    await saveRow(page, licences, FRENCH, "licences_used", TASK_STRINGS.licences_used.fr);
 
     // Bad turn: FR's session expires while they type. The editor's token is held in memory, so
     // the save route answers 401 as go-svc does for an expired session. FR signs in again in the
@@ -877,7 +926,7 @@ describe("one release from upload to approved download", () => {
     try {
       const [refused] = await Promise.all([
         page.waitForResponse(isTranslationSave),
-        page.keyboard.press("ControlOrMeta+KeyS"),
+        saveOpenRow(page, saveButton),
       ]);
       expect(refused.status()).toBe(401);
       const prompt = page
@@ -900,12 +949,12 @@ describe("one release from upload to approved download", () => {
     await signInPage!.close();
     expect(await readTexts(FRENCH)).toEqual(savedBefore);
     await targetBox(saveButton).click();
-    await saveWithKeyboard(page, FRENCH, "button_save", TASK_STRINGS.button_save.fr);
+    await saveRow(page, saveButton, FRENCH, "button_save", TASK_STRINGS.button_save.fr);
 
     // A draft of the greeting, then a question to the manager about it, then on to the next.
     const greeting = editorRow(page, TYPO);
     await typeTranslation(page, greeting, TASK_STRINGS.greeting.fr);
-    await saveWithKeyboard(page, FRENCH, "greeting", TASK_STRINGS.greeting.fr);
+    await saveRow(page, greeting, FRENCH, "greeting", TASK_STRINGS.greeting.fr);
     await postComment(page, greeting, QUESTION, MANAGER);
     await skipRow(page, TYPO);
 
@@ -936,6 +985,7 @@ describe("one release from upload to approved download", () => {
     await typeTranslation(page, cancel, TASK_STRINGS.button_cancel.fr);
     await openRelease(manager.page);
     const managerRow = editorRow(manager.page, TASK_STRINGS.button_cancel.source);
+    await openRow(managerRow);
     await chooseStringAction(manager.page, managerRow, contentEditorLockedStringMessages.lock);
     await vi.waitFor(
       async () =>
@@ -944,7 +994,7 @@ describe("one release from upload to approved download", () => {
     );
     const [refusal] = await Promise.all([
       page.waitForResponse(isTranslationSave),
-      page.keyboard.press("ControlOrMeta+KeyS"),
+      saveOpenRow(page, cancel),
     ]);
     expect(refusal.status()).toBe(409);
     expect(await refusal.json()).toMatchObject({ error: "cat_segment_locked" });
@@ -961,7 +1011,7 @@ describe("one release from upload to approved download", () => {
       SAVED,
     );
     await targetBox(cancel).click();
-    await saveWithKeyboard(page, FRENCH, "button_cancel", TASK_STRINGS.button_cancel.fr);
+    await saveRow(page, cancel, FRENCH, "button_cancel", TASK_STRINGS.button_cancel.fr);
 
     // The rest of the task.
     for (const key of ["files_count", "members_count", "days_left", "role_label", "status_notice"] as const) {
@@ -1038,7 +1088,7 @@ describe("one release from upload to approved download", () => {
     );
     const greeting = editorRow(fr.page, FIXED);
     await typeTranslation(fr.page, greeting, `${TASK_STRINGS.greeting.fr} !`);
-    await saveWithKeyboard(fr.page, FRENCH, "greeting", `${TASK_STRINGS.greeting.fr} !`);
+    await saveRow(fr.page, greeting, FRENCH, "greeting", `${TASK_STRINGS.greeting.fr} !`);
     expect((await readLocaleTranslations(project.projectId, FRENCH)).greeting).toMatchObject({
       sourceOutdated: false,
     });
@@ -1124,7 +1174,7 @@ describe("one release from upload to approved download", () => {
     ]);
 
     // Edits one and approves it.
-    const members = editorRow(page, TASK_STRINGS.members_count.source);
+    const members = keyRow(page, "members_count");
     const edited = "{count, plural, one {# membre actif} other {# membres actifs}}";
     await typeAnyTranslation(page, members, edited, true);
     await approveButton(members).click();
@@ -1142,7 +1192,7 @@ describe("one release from upload to approved download", () => {
     // Sends one back to FR with a comment. The text stays; FR is told, and their task reopens.
     const sentBack = TASK_STRINGS.days_left;
     const reason = "Please say “remaining” rather than “left” here.";
-    await sendBackString(page, editorRow(page, sentBack.source), reason);
+    await sendBackString(page, keyRow(page, "days_left"), reason);
     await vi.waitFor(async () => {
       expect((await readTexts(FRENCH)).days_left).toEqual({ text: sentBack.fr, status: "rejected" });
     }, SAVED);
@@ -1201,13 +1251,13 @@ describe("one release from upload to approved download", () => {
     const reviewerText = "{count, plural, one {Encore # jour} other {Encore # jours}}";
     await openTask(fr, FRENCH);
     await openRelease(page);
-    await typeAnyTranslation(page, editorRow(page, sentBack.source), reviewerText, true);
-    await typeAnyTranslation(fr.page, editorRow(fr.page, sentBack.source), frText, true);
+    await typeAnyTranslation(page, keyRow(page, "days_left"), reviewerText, true);
+    await typeAnyTranslation(fr.page, keyRow(fr.page, "days_left"), frText, true);
     const [first, second] = await Promise.all([
       page.waitForResponse(isTranslationSave),
       fr.page.waitForResponse(isTranslationSave),
-      page.keyboard.press("ControlOrMeta+KeyS"),
-      fr.page.keyboard.press("ControlOrMeta+KeyS"),
+      saveOpenRow(page, keyRow(page, "days_left")),
+      saveOpenRow(fr.page, keyRow(fr.page, "days_left")),
     ]);
     expect([first.status(), second.status()].sort()).toEqual([200, 409]);
     const reviewerWon = first.status() === 200;
@@ -1221,8 +1271,8 @@ describe("one release from upload to approved download", () => {
     expect((await readTexts(FRENCH)).days_left?.text).toBe(winnerText);
     if (loser === fr) await openTask(fr, FRENCH);
     else await openRelease(page);
-    await typeAnyTranslation(loser.page, editorRow(loser.page, sentBack.source), loserText, true);
-    await saveWithKeyboard(loser.page, FRENCH, "days_left", loserText);
+    await typeAnyTranslation(loser.page, keyRow(loser.page, "days_left"), loserText, true);
+    await saveRow(loser.page, keyRow(loser.page, "days_left"), FRENCH, "days_left", loserText);
     const raceAuthors = (await readLocaleRevisions(keyIds.days_left!, FRENCH))
       .filter((revision) => revision.text === winnerText || revision.text === loserText)
       .map((revision) => [revision.actorUserId, revision.text]);
@@ -1288,8 +1338,11 @@ describe("one release from upload to approved download", () => {
       expect(await readTexts(GERMAN)).toEqual(germanBefore);
 
       // The mistake: the product name in the status notice's markup is a brand mark. Restore the
-      // version before the replace from the string's activity.
-      const notice = editorRow(page, TASK_STRINGS.status_notice.source);
+      // version before the replace from the string's activity. A restore keeps that version's
+      // status, and only an approved or sent-back one goes back to review: this one was FR's
+      // draft, as the notice is not tagged for the reviewer.
+      const notice = keyRow(page, "status_notice");
+      await openRow(notice);
       await chooseStringAction(page, notice, contentEditorSegmentActionsMessages.activity);
       await page
         .getByRole("listitem")
@@ -1304,7 +1357,7 @@ describe("one release from upload to approved download", () => {
       await vi.waitFor(async () => {
         expect((await readTexts(FRENCH)).status_notice).toEqual({
           text: TASK_STRINGS.status_notice.fr,
-          status: "needs_review",
+          status: "draft",
         });
       }, SAVED);
 

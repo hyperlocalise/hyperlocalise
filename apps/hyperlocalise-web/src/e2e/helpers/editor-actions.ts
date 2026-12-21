@@ -116,7 +116,7 @@ export async function chooseBulkAction(
   values?: Record<string, string | number>,
 ) {
   await button(page.getByRole("toolbar"), contentEditorBulkBarMessages.more).click();
-  await page.getByRole("menuitem", { name: uiText(item, values) }).click();
+  await page.getByRole("menuitem", { name: uiText(item, values), exact: true }).click();
 }
 
 /** Adds tags to the ticked strings through More → Edit tags…. */
@@ -259,9 +259,13 @@ export async function resetAdvancedFilter(page: Page) {
 
 /** Types `tag:name ` in the queue's search box, which turns it into a tag filter. */
 export async function filterByTag(page: Page, tag: string) {
-  await page
-    .getByRole("combobox", { name: uiText(contentEditorQueuePanelMessages.searchAria) })
-    .pressSequentially(`tag:${tag} `);
+  const search = page.getByRole("combobox", {
+    name: uiText(contentEditorQueuePanelMessages.searchAria),
+  });
+  // Click first: a menu closed just before hands the focus back to its button, which would take
+  // the keys after the first.
+  await search.click();
+  await search.pressSequentially(`tag:${tag} `);
 }
 
 /** Waits until the queue shows exactly the rows with these source texts. */
