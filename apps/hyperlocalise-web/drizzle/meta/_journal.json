@@ -1996,6 +1996,13 @@
       "when": 1797895682190,
       "tag": "0284_remarkable_changeling",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1797896968510,
+      "tag": "0285_glossary_review_settings_and_import_preview",
+      "breakpoints": true
     }
   ]
 }

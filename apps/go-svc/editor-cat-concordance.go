@@ -91,7 +91,7 @@ const (
 // boundaries ("art" is not in "start"), with the term's case sensitivity.
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.pool.Query(r.Context(), `
-        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive
+        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -108,14 +108,26 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 	}
 	defer rows.Close()
 	terms := make([]editorCatGlossaryTerm, 0)
+	translatedAt := map[string]int{}
 	for rows.Next() {
 		var term editorCatGlossaryTerm
-		var caseSensitive bool
-		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive); err != nil {
+		var caseSensitive, exactFormOnly bool
+		var priority int
+		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority); err != nil {
 			return nil, err
 		}
-		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsTerm(sourceText, term.Source, caseSensitive) {
+		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsSourceTerm(sourceText, term.Source, caseSensitive, exactFormOnly) {
 			continue
+		}
+		// A term with a translation in a higher-priority glossary hides the same term below it.
+		key := strings.ToLower(term.Source)
+		if rank, ok := translatedAt[key]; ok && rank < priority {
+			continue
+		}
+		if term.Target != "" {
+			if _, ok := translatedAt[key]; !ok {
+				translatedAt[key] = priority
+			}
 		}
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)

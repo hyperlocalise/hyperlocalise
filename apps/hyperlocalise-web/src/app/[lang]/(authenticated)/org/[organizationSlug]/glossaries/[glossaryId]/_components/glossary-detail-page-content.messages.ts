@@ -60,20 +60,10 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "iCizofrwwK",
     description: "Fallback error when saving a glossary term fails",
   },
-  importTermsFailed: {
-    defaultMessage: "Unable to import terms",
-    id: "ujii3FwBE5",
-    description: "Fallback error when importing glossary terms fails",
-  },
   importGlossary: {
     defaultMessage: "Import glossary",
     id: "xhz41Pr74m",
     description: "Button to import a glossary file",
-  },
-  importingGlossary: {
-    defaultMessage: "Importing glossary…",
-    id: "JkMnd1m3E/",
-    description: "Loading label shown while importing a glossary file",
   },
   importDeduplicate: {
     defaultMessage: "Merge entries that are already in the glossary",
@@ -93,11 +83,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "tOAFgS8YTm",
     description: "Accepted glossary import file formats",
   },
-  importGlossaryDescription: {
-    defaultMessage: "Import terminology from a TBX, XLSX or CSV file into {glossaryName}.",
-    id: "8gJnlgIHur",
-    description: "Description for the glossary import dialog",
-  },
   selectGlossaryFile: {
     defaultMessage: "Select a glossary file",
     id: "zaVQwg8luK",
@@ -112,11 +97,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Used in",
     id: "1vv2uOrXKR",
     description: "Label for projects that use this glossary",
-  },
-  noAssignableProjects: {
-    defaultMessage: "No other projects use this source locale.",
-    id: "Bpz3HnGf5S",
-    description: "Empty assign-project menu when no matching projects remain",
   },
   glossaryHistory: {
     defaultMessage: "View history",
@@ -183,16 +163,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "TWs2x7bzrZ",
     description: "Fallback error when glossary export fails",
   },
-  assignProjectFailed: {
-    defaultMessage: "Unable to assign project",
-    id: "TiFchnoh6y",
-    description: "Fallback error when assigning a project to a glossary fails",
-  },
-  removeProjectFailed: {
-    defaultMessage: "Unable to remove project",
-    id: "1iMVYFQbGc",
-    description: "Fallback error when removing a project from a glossary fails",
-  },
   termUpdated: {
     defaultMessage: "Term updated",
     id: "msSg0cV36G",
@@ -207,32 +177,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Term deleted",
     id: "isRKrk8w8z",
     description: "Toast after a glossary term is deleted successfully",
-  },
-  termsImported: {
-    defaultMessage: "Imported {count, plural, one {# term} other {# terms}}",
-    id: "w69BfzSUw0",
-    description: "Toast after glossary terms are imported from a file",
-  },
-  termsImportBlocked: {
-    defaultMessage:
-      "No terms were imported — {count, plural, one {# issue needs} other {# issues need}} attention",
-    id: "YkAJNssSF4",
-    description: "Toast when a glossary import applies zero terms because of validation errors",
-  },
-  termsImportBlockedTitle: {
-    defaultMessage: "Nothing was imported. Resolve these issues and try again:",
-    id: "MJH9GKk4sA",
-    description: "Title above the list of glossary import validation errors",
-  },
-  projectAssigned: {
-    defaultMessage: "Project assigned",
-    id: "lgRbICxGNz",
-    description: "Toast after a project is assigned to a glossary",
-  },
-  projectRemoved: {
-    defaultMessage: "Project removed",
-    id: "j+qma/tVWn",
-    description: "Toast after a project is removed from a glossary",
   },
   loading: {
     defaultMessage: "Loading glossary...",
@@ -444,16 +388,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "No terms yet.",
     id: "Nke6y6zMfg",
     description: "Empty state when a glossary has no terms",
-  },
-  assignToProject: {
-    defaultMessage: "Assign project",
-    id: "QrqHO5DdVd",
-    description: "Button to assign a project to a glossary",
-  },
-  removeProject: {
-    defaultMessage: "Remove {name}",
-    id: "1mQrmu9J/5",
-    description: "Accessible label to remove a project from a glossary",
   },
   noProjectsAssigned: {
     defaultMessage: "No projects yet",
@@ -901,11 +835,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "aLgr7cq8Pf",
     description: "Confirm button in the export dialog",
   },
-  importGlossaryTitle: {
-    defaultMessage: "Import glossary",
-    id: "SxxEV+oz+y",
-    description: "Title of the glossary import dialog",
-  },
   filtersButton: {
     defaultMessage: "Filters",
     id: "NsRFCasvcn",
@@ -1047,5 +976,15 @@ export const glossaryDetailPageContentMessages = defineMessages({
       "{count, plural, =0 {No target languages} one {# target language} other {# target languages}}",
     id: "ml4qXSGEiE",
     description: "How many target languages a glossary has, in the glossary header",
+  },
+  conceptHistory: {
+    defaultMessage: "History",
+    id: "ufywqQTZ5p",
+    description: "Button that opens every change made to a concept",
+  },
+  conceptSentForReview: {
+    defaultMessage: "Term sent for review",
+    id: "Auf8VmTRdo",
+    description: "Toast after a contributor added a concept that a glossary manager must approve",
   },
 });

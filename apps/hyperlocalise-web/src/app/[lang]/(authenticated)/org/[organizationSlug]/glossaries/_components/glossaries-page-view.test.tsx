@@ -53,7 +53,6 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
         searchQuery=""
         onSearchQueryChange={vi.fn()}
         hasActiveFilters={false}
-        activeFilterCount={0}
         onClearFilters={vi.fn()}
         nativeHasMore={false}
         nativeIsLoadingMore={false}
@@ -61,8 +60,12 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
         externalHasMore={false}
         externalIsLoadingMore={false}
         onExternalLoadMore={vi.fn()}
-        crowdinOrderBy="createdAt desc,name"
-        onCrowdinOrderByChange={vi.fn()}
+        filters={{ projectId: null, locale: null, source: null }}
+        onFilterChange={vi.fn()}
+        sort="updated_desc"
+        onSortChange={vi.fn()}
+        unfilteredTotal={0}
+        filterProjects={[{ id: "project-1", name: "Mobile app" }]}
         createDialogOpen={false}
         onCreateDialogOpenChange={vi.fn()}
         createForm={createEmptyGlossaryFormFixture()}
@@ -85,9 +88,9 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
 
 describe("GlossariesPageView", () => {
   it.each([
-    ["createdAt desc,name", "Newest first"],
-    ["name asc", "Name A–Z"],
-  ] as const)("keeps the Sort name when the order is %s", (crowdinOrderBy, valueLabel) => {
+    ["updated_desc", "Updated, newest"],
+    ["name_asc", "Name A–Z"],
+  ] as const)("names the sort menu when the order is %s", (sort, valueLabel) => {
     renderPage({
       hasConnectedProvider: true,
       useLiveProviderGlossaries: true,
@@ -101,10 +104,48 @@ describe("GlossariesPageView", () => {
         }),
       ],
       externalTotal: 1,
-      crowdinOrderBy,
+      sort,
     });
 
     expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent(valueLabel);
+  });
+
+  it("removes one filter, clears all, and counts the matches", () => {
+    const onFilterChange = vi.fn();
+    const onClearFilters = vi.fn();
+    renderPage({
+      nativeGlossaries: [createGlossaryListRow()],
+      nativeTotal: 3,
+      unfilteredTotal: 9,
+      hasActiveFilters: true,
+      filters: { projectId: "project-1", locale: "fr-FR", source: "native" },
+      onFilterChange,
+      onClearFilters,
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("3 of 9 glossaries");
+    expect(screen.getByText("Project: Mobile app")).toBeInTheDocument();
+    expect(screen.getByText("Source: Workspace")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Remove Language filter" }).click();
+    expect(onFilterChange).toHaveBeenCalledWith("locale", null);
+    screen.getByRole("button", { name: "Clear all" }).click();
+    expect(onClearFilters).toHaveBeenCalledOnce();
+  });
+
+  it("leaves out TMS glossaries when the source is Workspace", () => {
+    renderPage({
+      nativeGlossaries: [createGlossaryListRow({ id: "a", name: "Product UI" })],
+      nativeTotal: 1,
+      externalGlossaries: [
+        createGlossaryListRow({ id: "b", name: "Phrase terms", source: "external_tms" }),
+      ],
+      externalTotal: 1,
+      hasActiveFilters: true,
+      filters: { projectId: null, locale: null, source: "native" },
+    });
+
+    expect(screen.getByText("Product UI")).toBeInTheDocument();
+    expect(screen.queryByText("Phrase terms")).not.toBeInTheDocument();
   });
 
   it("explains glossaries with create and Integrations actions when the workspace has none", () => {

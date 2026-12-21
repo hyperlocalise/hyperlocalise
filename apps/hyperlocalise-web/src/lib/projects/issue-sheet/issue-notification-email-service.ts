@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { render } from "@react-email/render";
 
@@ -54,14 +54,17 @@ type NotificationEmailRow = {
   id: string;
   organizationId: string;
   organizationSlug: string | null;
-  projectId: string;
+  /** Null for glossary notifications, which belong to no project. */
+  projectId: string | null;
+  glossaryId: string | null;
   issueId: string | null;
   jobId: string | null;
   translationCommentId: string | null;
   type: IssueNotificationType;
   payload: {
     issueTitle: string;
-    projectId: string;
+    projectId?: string;
+    glossaryId?: string;
     commentExcerpt?: string;
     errorsChange?: number;
     threadCommentId?: string;
@@ -122,6 +125,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.issueId) return "issue";
   if (row.jobId) return "job";
   if (row.translationCommentId) return "string";
+  if (row.glossaryId) return "glossary";
   return "qa";
 }
 
@@ -135,6 +139,8 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return "String";
     case "qa":
       return "QA";
+    case "glossary":
+      return "Glossary";
   }
 }
 
@@ -148,6 +154,8 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `string:${row.payload.threadCommentId ?? row.translationCommentId}`;
     case "qa":
       return `qa:${row.id}`;
+    case "glossary":
+      return `glossary:${row.id}`;
   }
 }
 
@@ -395,12 +403,14 @@ export class IssueNotificationEmailService {
       // A task's owner hears about it whatever the project's team, vendors included.
       const hasAccess =
         (row.jobId !== null && (await recipientOwnsJob(row, database))) ||
-        (await userHasIssueProjectAccess({
-          organizationId: row.organizationId,
-          projectId: row.projectId,
-          userId: row.recipientUserId,
-          database,
-        }));
+        (row.glossaryId !== null && (await recipientProposesToGlossary(row, database))) ||
+        (row.projectId !== null &&
+          (await userHasIssueProjectAccess({
+            organizationId: row.organizationId,
+            projectId: row.projectId,
+            userId: row.recipientUserId,
+            database,
+          })));
       if (hasAccess) {
         accessible.push(row);
       } else {
@@ -455,6 +465,7 @@ export class IssueNotificationEmailService {
         organizationId: schema.issueNotifications.organizationId,
         organizationSlug: schema.organizations.slug,
         projectId: schema.issueNotifications.projectId,
+        glossaryId: schema.issueNotifications.glossaryId,
         issueId: schema.issueNotifications.issueId,
         jobId: schema.issueNotifications.jobId,
         translationCommentId: schema.issueNotifications.translationCommentId,
@@ -599,6 +610,43 @@ async function recipientOwnsJob(
     )
     .limit(1);
   return Boolean(job);
+}
+
+/**
+ * Whether the recipient is still a member who can see the glossary: it is shared with the
+ * organization, or belongs to one of their teams. Someone who reached a team glossary only
+ * through a project still gets the notification in the inbox.
+ */
+async function recipientProposesToGlossary(
+  row: Pick<NotificationEmailRow, "glossaryId" | "organizationId" | "recipientUserId">,
+  database: DatabaseClient,
+): Promise<boolean> {
+  const [glossary] = await database
+    .select({ id: schema.glossaries.id })
+    .from(schema.glossaries)
+    .innerJoin(
+      schema.organizationMemberships,
+      and(
+        eq(schema.organizationMemberships.organizationId, schema.glossaries.organizationId),
+        eq(schema.organizationMemberships.userId, row.recipientUserId),
+      ),
+    )
+    .leftJoin(
+      schema.teamMemberships,
+      and(
+        eq(schema.teamMemberships.teamId, schema.glossaries.teamId),
+        eq(schema.teamMemberships.userId, row.recipientUserId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.glossaries.id, row.glossaryId!),
+        eq(schema.glossaries.organizationId, row.organizationId),
+        or(eq(schema.glossaries.controlLevel, "org"), isNotNull(schema.teamMemberships.id)),
+      ),
+    )
+    .limit(1);
+  return Boolean(glossary);
 }
 
 export const issueNotificationEmailService = new IssueNotificationEmailService();

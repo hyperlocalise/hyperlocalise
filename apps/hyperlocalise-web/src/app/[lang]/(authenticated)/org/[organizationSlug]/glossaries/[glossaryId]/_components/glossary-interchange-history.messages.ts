@@ -125,6 +125,16 @@ export const glossaryInterchangeHistoryMessages = defineMessages({
     defaultMessage: "Failed",
     description: "Failed glossary interchange status",
   },
+  uploadPending: {
+    id: "r/pircMrg/",
+    defaultMessage: "Waiting for file",
+    description: "Status of a glossary import whose file has not been imported yet",
+  },
+  preview: {
+    id: "k97nNN/2Ax",
+    defaultMessage: "Preview",
+    description: "Marks a glossary import run that only previewed its changes",
+  },
   pending: {
     id: "aLPGvNH2mO",
     defaultMessage: "Pending",

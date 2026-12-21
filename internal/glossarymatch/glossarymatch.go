@@ -48,6 +48,15 @@ func ContainsTermExact(text, term string, caseSensitive bool) bool {
 	return containsOnBoundaries(text, term)
 }
 
+// ContainsSourceTerm is ContainsTerm for a term with its word forms setting: exactFormOnly turns
+// the English variants off.
+func ContainsSourceTerm(text, term string, caseSensitive, exactFormOnly bool) bool {
+	if exactFormOnly {
+		return ContainsTermExact(text, term, caseSensitive)
+	}
+	return ContainsTerm(text, term, caseSensitive)
+}
+
 // containsOnBoundaries matches a normalised term on token boundaries. Scripts written without
 // spaces between words have no token boundaries, so there it is a plain substring match.
 func containsOnBoundaries(text, term string) bool {

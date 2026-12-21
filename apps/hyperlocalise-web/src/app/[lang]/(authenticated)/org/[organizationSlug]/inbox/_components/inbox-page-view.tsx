@@ -30,6 +30,7 @@ import {
 } from "./inbox-list";
 import type { InboxListFilters } from "./inbox-list-filters";
 import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
+import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
   InboxJobNotificationPanel,
@@ -194,6 +195,11 @@ export function InboxPageView({
                     issueId={selectedNotification.issueId}
                     canDelete={canDeleteQueries}
                     onDeleted={onDeletedQuery}
+                  />
+                ) : selectedNotification.glossaryId ? (
+                  <InboxGlossaryProposalPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
                   />
                 ) : selectedNotification.jobId ? (
                   <InboxJobNotificationPanel

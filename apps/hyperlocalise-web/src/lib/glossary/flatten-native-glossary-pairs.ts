@@ -32,6 +32,8 @@ export type GlossaryTermQueryRow = {
   status: string;
   forbidden: boolean;
   caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
   provenance: string;
   externalKey: string | null;
   reviewStatus: string;
@@ -50,6 +52,8 @@ export type NativeConceptTermRow = {
   description: string;
   partOfSpeech: string;
   caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
   provenance: string;
   reviewStatus: string;
   forbidden?: boolean;
@@ -107,6 +111,7 @@ function buildPairRow(input: {
     status: input.status,
     forbidden: input.forbidden,
     caseSensitive: input.sourceTerm.caseSensitive,
+    ...(input.sourceTerm.exactFormOnly ? { exactFormOnly: true } : {}),
     provenance: input.sourceTerm.provenance,
     externalKey: null,
     reviewStatus: input.sourceTerm.reviewStatus,
@@ -224,9 +229,37 @@ export function flattenNativeConceptTermsToPairs(input: {
     }
   }
 
-  return pairs.toSorted((left, right) =>
-    compareGlossaryTermQueryRows(left, right, input.glossaryPriority),
+  return dropOverriddenGlossaryPairs(
+    pairs.toSorted((left, right) =>
+      compareGlossaryTermQueryRows(left, right, input.glossaryPriority),
+    ),
+    input.glossaryPriority,
   );
+}
+
+/**
+ * Keeps, for a source term several glossaries hold in a target locale, only the pairs of the
+ * highest-priority glossary. Glossaries with the same priority all count. `pairs` are sorted by
+ * priority. Keep in step with dropOverriddenPairs in internal/filetranslation/promptctx.
+ */
+export function dropOverriddenGlossaryPairs(
+  pairs: GlossaryTermQueryRow[],
+  glossaryPriority?: Map<string, number>,
+): GlossaryTermQueryRow[] {
+  if (!glossaryPriority || glossaryPriority.size < 2) {
+    return pairs;
+  }
+  const best = new Map<string, number>();
+  return pairs.filter((pair) => {
+    const key = `${pair.sourceTerm.toLowerCase()}\u0000${pair.targetLocale}`;
+    const priority = glossaryPriority.get(pair.glossaryId) ?? 0;
+    const winner = best.get(key);
+    if (winner === undefined) {
+      best.set(key, priority);
+      return true;
+    }
+    return winner >= priority;
+  });
 }
 
 export function compareGlossaryTermQueryRows(

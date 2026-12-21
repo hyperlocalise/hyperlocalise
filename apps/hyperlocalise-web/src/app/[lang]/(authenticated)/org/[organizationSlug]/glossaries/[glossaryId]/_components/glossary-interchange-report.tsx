@@ -26,6 +26,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 
+import { GlossaryImportReview } from "./glossary-import-review";
 import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
 import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-name";
 
@@ -68,12 +69,12 @@ export function GlossaryInterchangeReport({
   });
   const run = reportQuery.data?.report;
   useEffect(() => {
-    if (run?.operation === "import" && run.status === "completed") {
+    if (run?.operation === "import" && run.mode !== "preview" && run.status === "completed") {
       void queryClient.invalidateQueries({
         queryKey: ["glossary-concepts-page", organizationSlug, glossaryId],
       });
     }
-  }, [glossaryId, organizationSlug, queryClient, run?.operation, run?.status]);
+  }, [glossaryId, organizationSlug, queryClient, run?.mode, run?.operation, run?.status]);
   const glossaryQuery = useQuery({
     queryKey: ["glossary", organizationSlug, glossaryId],
     enabled: !loading,
@@ -132,6 +133,16 @@ export function GlossaryInterchangeReport({
           <FormattedMessage {...messages.backToHistory} />
         </Button>
       </main>
+    );
+
+  if (run.operation === "import" && run.mode === "preview")
+    return (
+      <GlossaryImportReview
+        organizationSlug={organizationSlug}
+        glossaryId={glossaryId}
+        glossaryName={glossaryQuery.data?.glossary.name}
+        run={run}
+      />
     );
 
   const canExportDownload =

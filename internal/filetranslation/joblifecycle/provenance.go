@@ -247,6 +247,7 @@ type SnapshotGlossaryTerm struct {
 	Description         *string  `json:"description"`
 	Forbidden           bool     `json:"forbidden"`
 	CaseSensitive       bool     `json:"caseSensitive"`
+	ExactFormOnly       bool     `json:"exactFormOnly,omitempty"`
 	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
 }
 

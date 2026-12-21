@@ -188,6 +188,14 @@ func TestImportFromTMSHandlers(t *testing.T) {
 		require.Contains(t, rec.Body.String(), `"status":"upload_pending"`)
 		waitTMSImportLeavePending(t, glossaryScope, `select status from glossary_import_runs where glossary_id=$1`, glossaryID)
 
+		// Without a mode the import merges, as before. It can be previewed first, like a file.
+		requireTMSImportOptions(t, glossaryScope, glossaryID, "merge", `{"mode":"merge","previewForMode":null,"strictLocale":null,"localeMapping":null,"deduplicate":true,"contributor":false}`)
+		rec = glossaryRequest(glossaryAPI, glossaryScope, http.MethodPost,
+			glossaryScope.OrgPath("/glossaries/"+glossaryID+"/concepts/import/from-tms"),
+			`{"credentialId":"`+credID+`","externalId":"g-1","mode":"preview","previewForMode":"update","deduplicate":false}`)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		requireTMSImportOptions(t, glossaryScope, glossaryID, "preview", `{"mode":"preview","previewForMode":"update","strictLocale":null,"localeMapping":null,"deduplicate":false,"contributor":false}`)
+
 		memoryAPI, memoryScope := memoryTestAPI(t, "admin")
 		memoryAPI.tms = imports
 		memoryAPI.objects = memoryObjectRegistry(t)
@@ -201,6 +209,13 @@ func TestImportFromTMSHandlers(t *testing.T) {
 		require.Contains(t, rec.Body.String(), `"status":"upload_pending"`)
 		waitTMSImportLeavePending(t, memoryScope, `select status from memory_import_attempts where memory_id=$1`, memoryID)
 	})
+}
+
+func requireTMSImportOptions(t *testing.T, scope *testenv.Scope, glossaryID, mode, want string) {
+	t.Helper()
+	var options string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select options::text from glossary_import_runs where glossary_id=$1 and mode=$2`, glossaryID, mode).Scan(&options))
+	require.JSONEq(t, want, options)
 }
 
 func TestRunGlossaryAndMemoryTMSImport(t *testing.T) {

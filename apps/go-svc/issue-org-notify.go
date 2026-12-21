@@ -26,8 +26,9 @@ const (
 
 type notificationRow struct {
 	organizationID  string
-	projectID       string
+	projectID       string // empty for a glossary notification
 	issueID         string
+	glossaryID      string // the subject when the notification is about a glossary, not an issue
 	recipientUserID string
 	notifType       string
 	actorUserID     string
@@ -59,8 +60,8 @@ func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificati
 		var id string
 		if err := db.QueryRow(ctx, `
             insert into issue_notifications (
-                organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload
-            ) values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+                organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload, glossary_id
+            ) values ($1, nullif($2, ''), $3, $4, nullif($5, '')::uuid, $6, $7, $8::jsonb, nullif($9, '')::uuid)
             on conflict (recipient_user_id, dedupe_key) do update set
                 type = excluded.type,
                 actor_user_id = excluded.actor_user_id,
@@ -70,7 +71,7 @@ func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificati
                 created_at = now()
             returning id::text`,
 			row.organizationID, row.projectID, row.recipientUserID, row.actorUserID, row.issueID,
-			row.notifType, row.dedupeKey, string(payload),
+			row.notifType, row.dedupeKey, string(payload), row.glossaryID,
 		).Scan(&id); err != nil {
 			return nil, err
 		}

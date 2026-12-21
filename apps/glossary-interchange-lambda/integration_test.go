@@ -286,13 +286,13 @@ func TestImportPreviewReportsDiagnosticsWithoutWriting(t *testing.T) {
 	require.NoError(t, f.process(t, runID, "import"))
 	state := f.state(t, runID)
 	require.Equal(t, "completed", state.Status)
-	require.Equal(t, map[string]int{"concepts": 1, "terms": 2}, state.Counts)
+	require.Equal(t, map[string]int{"concepts": 1, "terms": 2, "new": 1, "updated": 0, "unchanged": 0, "skipped": 2}, state.Counts)
 	require.Equal(t, []string{"concept_has_no_valid_terms", "invalid_locale", "missing_source_locale"}, f.reportCodes(t, runID))
 	require.Zero(t, f.conceptCount(t))
 
 	relaxed := f.importRun(t, "csv", "preview", []byte(body), `{"strictLocale":false}`)
 	require.NoError(t, f.process(t, relaxed, "import"))
-	require.Equal(t, map[string]int{"concepts": 2, "terms": 3}, f.state(t, relaxed).Counts)
+	require.Equal(t, map[string]int{"concepts": 2, "terms": 3, "new": 2, "updated": 0, "unchanged": 0, "skipped": 1}, f.state(t, relaxed).Counts)
 	require.Equal(t, []string{"concept_has_no_valid_terms", "invalid_locale"}, f.reportCodes(t, relaxed))
 }
 

@@ -1,0 +1,389 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useMemo, useState } from "react";
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, ColumnsIcon } from "@phosphor-icons/react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import type {
+  GlossaryHistoryEventRecord,
+  GlossaryHistoryPageResponse,
+} from "@/lib/glossary/glossary-api.schema";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+
+import {
+  collapseGlossaryHistoryRuns,
+  describeGlossaryEvent,
+  type GlossaryHistoryRun,
+} from "./glossary-activity";
+import { glossaryActivityMessages } from "./glossary-activity.messages";
+import { GlossaryCompareVersionsDialog } from "./glossary-compare-versions-dialog";
+import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
+import { glossaryHistoryPageMessages } from "./glossary-history-page.messages";
+import {
+  GlossaryCategoryBadge,
+  GlossaryChangeList,
+  GlossaryPersonAvatar,
+} from "./glossary-history-visuals";
+import { GlossaryLoadError } from "./glossary-load-error";
+import { invalidateGlossaryContents } from "./invalidate-glossary";
+import { useGlossary } from "./use-glossary";
+
+const PAGE_SIZE = 50;
+const ALL_LANGUAGES = "all";
+
+const kindFilters = [
+  { value: "all", message: messages.filterAll, category: undefined },
+  { value: "terms", message: messages.filterTerms, category: "term,proposal,delete" },
+  { value: "status", message: messages.filterStatus, category: "status,review" },
+  { value: "fields", message: messages.filterFields, category: "concept" },
+] as const;
+type KindFilter = (typeof kindFilters)[number]["value"];
+
+/** Every change to one concept and its terms, with a way to undo each one. */
+export function GlossaryConceptHistoryPage({
+  organizationSlug,
+  glossaryId,
+  conceptId,
+  canManageGlossaries,
+}: {
+  organizationSlug: string;
+  glossaryId: string;
+  conceptId: string;
+  canManageGlossaries: boolean;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const { glossary, canContribute } = useGlossary({
+    organizationSlug,
+    glossaryId,
+    canManageGlossaries,
+  });
+  const [kind, setKind] = useState<KindFilter>("all");
+  const [locale, setLocale] = useState(ALL_LANGUAGES);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const conceptHref = `/org/${organizationSlug}/glossaries/${glossaryId}/concepts/${conceptId}`;
+  const category = kindFilters.find((filter) => filter.value === kind)?.category;
+  const hasFilters = kind !== "all" || locale !== ALL_LANGUAGES;
+
+  const conceptQuery = useQuery({
+    queryKey: ["glossary-concept", organizationSlug, glossaryId, conceptId],
+    queryFn: async ({ signal }) => {
+      const body = await goSvcClient.glossary.concepts.get(
+        organizationSlug,
+        glossaryId,
+        conceptId,
+        { includeTerms: false },
+        { signal },
+      );
+      return body.concept;
+    },
+    // A deleted concept is a 404; its history still loads.
+    retry: false,
+  });
+
+  const historyQuery = useInfiniteQuery({
+    queryKey: [
+      "glossary-history",
+      organizationSlug,
+      glossaryId,
+      "concept",
+      conceptId,
+      kind,
+      locale,
+    ],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      (await goSvcClient.glossary.concepts.history(
+        organizationSlug,
+        glossaryId,
+        {
+          conceptId,
+          limit: PAGE_SIZE,
+          ...(category ? { category } : {}),
+          ...(locale === ALL_LANGUAGES ? {} : { locale }),
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
+        { signal },
+      )) as unknown as GlossaryHistoryPageResponse,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  const events = useMemo(
+    () => historyQuery.data?.pages.flatMap((page) => page.events) ?? [],
+    [historyQuery.data?.pages],
+  );
+  const runs = useMemo(() => collapseGlossaryHistoryRuns(events), [events]);
+  const conceptName = conceptQuery.data?.primaryTerm ?? events[0]?.primaryTerm ?? null;
+
+  useAppShellBreadcrumbAppend({
+    id: "glossary-concept-history",
+    label: conceptName ?? intl.formatMessage(messages.titleFallback),
+    isLoading: conceptQuery.isLoading,
+  });
+
+  const restore = useMutation({
+    mutationFn: (eventId: string) =>
+      goSvcClient.glossary.concepts.historyRestore(
+        organizationSlug,
+        glossaryId,
+        conceptId,
+        eventId,
+      ),
+    onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed))),
+    onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
+  });
+
+  const languages = glossary?.languages.map((language) => language.locale) ?? [];
+  const languageLabel = (value: string) =>
+    value === ALL_LANGUAGES
+      ? intl.formatMessage(messages.allLanguages)
+      : formatLocaleDisplayName(intl, value);
+
+  return (
+    <main
+      className="mx-auto flex w-full max-w-4xl flex-col gap-6"
+      data-testid="page-glossary-concept-history"
+    >
+      <section className="flex flex-col gap-3">
+        <OrgNavLink
+          href={conceptHref}
+          className="inline-flex w-fit items-center gap-1.5 rounded text-[13px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+          <FormattedMessage {...messages.back} />
+        </OrgNavLink>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <TypographyH1 size="small" className="min-w-0 wrap-anywhere">
+            {conceptName ? (
+              <FormattedMessage {...messages.title} values={{ term: conceptName }} />
+            ) : (
+              <FormattedMessage {...messages.titleFallback} />
+            )}
+          </TypographyH1>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={events.length < 2}
+            onClick={() => setCompareOpen(true)}
+          >
+            <ColumnsIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.compare} />
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="group"
+            aria-label={intl.formatMessage(messages.filterLabel)}
+            className="flex flex-wrap gap-1.5"
+          >
+            {kindFilters.map((filter) => (
+              <Button
+                key={filter.value}
+                type="button"
+                variant="pill"
+                size="sm"
+                aria-pressed={kind === filter.value}
+                onClick={() => setKind(filter.value)}
+              >
+                <FormattedMessage {...filter.message} />
+              </Button>
+            ))}
+          </div>
+          <Select value={locale} onValueChange={(value) => setLocale(value ?? ALL_LANGUAGES)}>
+            <SelectTrigger
+              aria-label={intl.formatMessage(messages.languageLabel)}
+              className="ms-auto w-auto"
+            >
+              <SelectValue>{languageLabel(locale)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {[ALL_LANGUAGES, ...languages].map((value) => (
+                <SelectItem key={value} value={value} label={languageLabel(value)}>
+                  {languageLabel(value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </section>
+
+      {historyQuery.isPending ? (
+        <div className="grid gap-3" aria-busy="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-20 w-full" />
+          ))}
+        </div>
+      ) : historyQuery.isError ? (
+        <GlossaryLoadError
+          title={glossaryHistoryPageMessages.errorTitle}
+          error={historyQuery.error}
+          onRetry={() => void historyQuery.refetch()}
+          isRetrying={historyQuery.isFetching}
+        />
+      ) : events.length === 0 ? (
+        <TypographyP
+          size="small"
+          tone="subtle"
+          className="rounded-lg border border-dashed border-border px-5 py-10 text-center"
+        >
+          <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
+        </TypographyP>
+      ) : (
+        <div className="grid gap-6">
+          {runs.map((run) => (
+            <HistoryRun
+              key={run.id}
+              run={run}
+              canRestore={canContribute}
+              restoring={restore.isPending}
+              onRestore={(eventId) => restore.mutate(eventId)}
+            />
+          ))}
+          {historyQuery.hasNextPage ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mx-auto"
+              disabled={historyQuery.isFetchingNextPage}
+              onClick={() => void historyQuery.fetchNextPage()}
+            >
+              <FormattedMessage {...messages.loadMore} />
+            </Button>
+          ) : null}
+        </div>
+      )}
+      {events.length >= 2 ? (
+        <GlossaryCompareVersionsDialog
+          open={compareOpen}
+          onOpenChange={setCompareOpen}
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+          conceptId={conceptId}
+          events={events}
+        />
+      ) : null}
+    </main>
+  );
+}
+
+function HistoryRun({
+  run,
+  ...entryProps
+}: {
+  run: GlossaryHistoryRun;
+  canRestore: boolean;
+  restoring: boolean;
+  onRestore: (eventId: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      {[...run.shown, ...(expanded ? run.hidden : [])].map((event) => (
+        <HistoryEntry key={event.id} event={event} {...entryProps} />
+      ))}
+      {run.hidden.length > 0 && !expanded ? (
+        <Button
+          type="button"
+          variant="quiet"
+          size="sm"
+          className="ms-9 w-fit"
+          onClick={() => setExpanded(true)}
+        >
+          <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+function HistoryEntry({
+  event,
+  canRestore,
+  restoring,
+  onRestore,
+}: {
+  event: GlossaryHistoryEventRecord;
+  canRestore: boolean;
+  restoring: boolean;
+  onRestore: (eventId: string) => void;
+}) {
+  const intl = useIntl();
+  const summary = describeGlossaryEvent(event, intl);
+  return (
+    <article className="flex gap-3 text-sm">
+      <GlossaryPersonAvatar
+        name={event.actorDisplayName}
+        userId={event.actorUserId}
+        avatarUrl={event.actorAvatarUrl}
+      />
+      <div className="grid min-w-0 flex-1 gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <div className="min-w-0">
+            <p className="text-pretty wrap-anywhere">
+              <span className="font-medium">{event.actorDisplayName}</span>{" "}
+              <span className="text-muted-foreground">{summary}</span>
+            </p>
+            <time dateTime={event.occurredAt} className="text-xs text-muted-foreground">
+              {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
+            </time>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <GlossaryCategoryBadge category={event.category} />
+            {canRestore && event.restorable ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={restoring}
+                aria-label={intl.formatMessage(messages.restoreLabel, { summary })}
+                onClick={() => onRestore(event.id)}
+              >
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.restore} />
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        {event.reason ? (
+          <p className="text-[13px] text-muted-foreground">
+            <FormattedMessage
+              {...glossaryActivityMessages.reason}
+              values={{ reason: event.reason }}
+            />
+          </p>
+        ) : null}
+        <GlossaryChangeList changes={event.changes} />
+      </div>
+    </article>
+  );
+}

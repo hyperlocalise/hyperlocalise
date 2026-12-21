@@ -61,4 +61,10 @@ export const glossaryListMessages = defineMessages({
     id: "kxi2ohyZnf",
     description: "Placeholder when a glossary timestamp is unavailable",
   },
+  externalSync: {
+    defaultMessage: "External TMS sync",
+    id: "4B6VzfMNax",
+    description:
+      "Shown instead of a person when a sync from another translation tool last updated a glossary",
+  },
 });

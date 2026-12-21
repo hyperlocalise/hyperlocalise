@@ -150,7 +150,9 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 	}
 	options, err := json.Marshal(map[string]any{
 		"mode": input.Mode, "strictLocale": input.StrictLocale, "deduplicate": input.Deduplicate,
-		"actor": map[string]string{"kind": "api_key", "credentialId": actor.TokenID},
+		// Contributors propose terms: the import stores the new ones for review.
+		"contributor": actor.Role == "translator",
+		"actor":       map[string]string{"kind": "api_key", "credentialId": actor.TokenID},
 	})
 	if err != nil {
 		return glossaryImportReport{}, err

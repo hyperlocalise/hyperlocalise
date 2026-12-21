@@ -1,0 +1,322 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useId, useState, type ReactNode } from "react";
+import { PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
+import type { GlossaryProject, GlossaryUpdateBody } from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
+
+import { projectPriorityLabel } from "./glossary-projects-dialog";
+import { glossaryProjectsDialogMessages as projectMessages } from "./glossary-projects-dialog.messages";
+import { glossarySettingsTabMessages as messages } from "./glossary-settings-tab.messages";
+import { invalidateGlossaryContents } from "./invalidate-glossary";
+
+/** Matching defaults, required languages, proposals and project priority of a glossary. */
+export function GlossarySettingsTab({
+  organizationSlug,
+  glossary,
+  canManage,
+  missingRequiredLocaleCount,
+  projects,
+  onManageProjects,
+}: {
+  organizationSlug: string;
+  glossary: GlossaryRecord;
+  canManage: boolean;
+  missingRequiredLocaleCount: number;
+  projects: GlossaryProject[];
+  onManageProjects: () => void;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+
+  const update = useMutation({
+    mutationFn: (body: GlossaryUpdateBody) =>
+      goSvcClient.glossary.update(organizationSlug, glossary.id, body),
+    onSuccess: () => toast.success(intl.formatMessage(messages.saved)),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
+    // Awaited, so a switch shows its new value until the saved one has loaded.
+    onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossary.id),
+  });
+  // Show the change while it saves; a failure falls back to the stored value.
+  const settings = {
+    defaultIncludeWordForms: glossary.defaultIncludeWordForms ?? true,
+    defaultCaseSensitive: glossary.defaultCaseSensitive ?? false,
+    requiredLocales: glossary.requiredLocales ?? [],
+    allowProposals: glossary.allowProposals ?? true,
+    ...(update.isPending ? update.variables : {}),
+  };
+  const disabled = !canManage || update.isPending;
+  const languageName = (locale: string) => formatLocaleDisplayName(intl, locale);
+
+  return (
+    <div className="grid max-w-3xl divide-y divide-border">
+      {canManage ? null : (
+        <p className="pb-4 text-sm text-muted-foreground">
+          <FormattedMessage {...messages.readOnly} />
+        </p>
+      )}
+      <SettingsSection title={messages.matchingTitle} description={messages.matchingDescription}>
+        <SettingSwitch
+          label={messages.wordForms}
+          help={messages.wordFormsHelp}
+          checked={settings.defaultIncludeWordForms}
+          disabled={disabled}
+          onChange={(defaultIncludeWordForms) => update.mutate({ defaultIncludeWordForms })}
+        />
+        <SettingSwitch
+          label={messages.caseSensitive}
+          help={messages.caseSensitiveHelp}
+          checked={settings.defaultCaseSensitive}
+          disabled={disabled}
+          onChange={(defaultCaseSensitive) => update.mutate({ defaultCaseSensitive })}
+        />
+      </SettingsSection>
+      <SettingsSection title={messages.requiredTitle} description={messages.requiredDescription}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {settings.requiredLocales.length === 0 ? (
+            <span className="text-sm text-muted-foreground">
+              <FormattedMessage {...messages.requiredEmpty} />
+            </span>
+          ) : null}
+          {settings.requiredLocales.map((locale) => (
+            <span
+              key={locale}
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted/30 ps-2.5 pe-1 text-xs font-medium"
+            >
+              <span className={canManage ? undefined : "pe-1.5"}>{languageName(locale)}</span>
+              {canManage ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="icon-xs"
+                  className="size-5 rounded-full"
+                  disabled={disabled}
+                  aria-label={intl.formatMessage(messages.removeLanguage, {
+                    language: languageName(locale),
+                  })}
+                  onClick={() =>
+                    update.mutate({
+                      requiredLocales: settings.requiredLocales.filter((item) => item !== locale),
+                    })
+                  }
+                >
+                  <XIcon weight="bold" />
+                </Button>
+              ) : null}
+            </span>
+          ))}
+          {canManage ? (
+            <AddLanguageMenu
+              disabled={disabled}
+              locales={[
+                ...new Set([
+                  ...glossary.languages.map((language) => language.locale),
+                  ...projects.flatMap((project) => project.targetLocales),
+                  ...COMMON_LOCALES,
+                ]),
+              ].filter(
+                (locale) =>
+                  locale !== glossary.sourceLocale && !settings.requiredLocales.includes(locale),
+              )}
+              onAdd={(locale) =>
+                update.mutate({ requiredLocales: [...settings.requiredLocales, locale] })
+              }
+            />
+          ) : null}
+        </div>
+        {missingRequiredLocaleCount > 0 ? (
+          <p className="flex items-center gap-2 text-[13px] text-warning">
+            <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
+            <FormattedMessage
+              {...messages.missing}
+              values={{ count: missingRequiredLocaleCount }}
+            />
+          </p>
+        ) : null}
+      </SettingsSection>
+      <SettingsSection title={messages.proposalsTitle}>
+        <SettingSwitch
+          label={messages.allowProposals}
+          help={messages.allowProposalsHelp}
+          checked={settings.allowProposals}
+          disabled={disabled}
+          onChange={(allowProposals) => update.mutate({ allowProposals })}
+        />
+      </SettingsSection>
+      <SettingsSection title={messages.priorityTitle} description={messages.priorityDescription}>
+        {projects.length > 0 ? (
+          <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+            {projects.map((project) => (
+              <li
+                key={project.projectId}
+                className="flex items-center justify-between gap-3 px-3 py-2"
+              >
+                <span className="min-w-0 truncate">{project.projectName}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <FormattedMessage {...projectMessages.empty} />
+          </p>
+        )}
+        {canManage ? (
+          <Button type="button" variant="link" className="w-fit px-0" onClick={onManageProjects}>
+            <FormattedMessage {...projectMessages.manage} />
+          </Button>
+        ) : null}
+      </SettingsSection>
+    </div>
+  );
+}
+
+function SettingsSection({
+  title,
+  description,
+  children,
+}: {
+  title: MessageDescriptor;
+  description?: MessageDescriptor;
+  children: ReactNode;
+}) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="grid gap-4 py-6 first:pt-0">
+      <div className="grid gap-0.5">
+        <h2 id={headingId} className="text-sm font-semibold">
+          <FormattedMessage {...title} />
+        </h2>
+        {description ? (
+          <p className="text-sm text-pretty text-muted-foreground">
+            <FormattedMessage {...description} />
+          </p>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function SettingSwitch({
+  label,
+  help,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: MessageDescriptor;
+  help: MessageDescriptor;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-start justify-between gap-6">
+      <div className="grid gap-0.5">
+        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+          <FormattedMessage {...label} />
+        </label>
+        <p id={`${id}-help`} className="text-[13px] text-pretty text-muted-foreground">
+          <FormattedMessage {...help} />
+        </p>
+      </div>
+      <Switch
+        id={id}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={`${id}-help`}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+      />
+    </div>
+  );
+}
+
+function AddLanguageMenu({
+  locales,
+  disabled,
+  onAdd,
+}: {
+  locales: string[];
+  disabled: boolean;
+  onAdd: (locale: string) => void;
+}) {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        disabled={disabled}
+        render={<Button type="button" variant="outline" size="xs" className="rounded-full" />}
+      >
+        <PlusIcon data-icon="inline-start" />
+        <FormattedMessage {...messages.addLanguage} />
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 p-0">
+        <Command>
+          <CommandInput placeholder={intl.formatMessage(messages.searchLanguages)} />
+          <CommandList label={intl.formatMessage(messages.addLanguage)}>
+            <CommandEmpty>
+              <FormattedMessage {...messages.noLanguages} />
+            </CommandEmpty>
+            <CommandGroup>
+              {locales.map((locale) => {
+                const name = formatLocaleDisplayName(intl, locale);
+                return (
+                  <CommandItem
+                    key={locale}
+                    value={`${name} ${locale}`}
+                    onSelect={() => {
+                      setOpen(false);
+                      onAdd(locale);
+                    }}
+                  >
+                    <span className="truncate">{name}</span>
+                    <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

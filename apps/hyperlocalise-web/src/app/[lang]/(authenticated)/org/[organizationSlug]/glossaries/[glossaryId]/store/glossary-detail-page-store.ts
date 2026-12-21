@@ -24,13 +24,19 @@ export type ConceptSortDir = "asc" | "desc";
 export type ConceptModifiedPreset = "" | "24h" | "7d" | "30d";
 export type GlossaryExportFormat = "csv" | "tbx" | "xlsx";
 export type GlossaryExportScope = "complete" | "filtered";
-export const glossaryImportModes = ["create", "update", "merge", "replace"] as const;
-export type GlossaryImportMode = (typeof glossaryImportModes)[number];
 export type ConceptLinguisticStatus = "" | GlossaryTermStatus;
 export type ConceptPartOfSpeech = "" | GlossaryPartOfSpeech;
 export type ConceptTermType = "" | GlossaryTermType;
 export type ConceptGender = "" | GlossaryGender;
 export type ConceptUsageStatus = "" | GlossaryTermUsageStatus;
+
+export const glossaryDetailTabs = ["concepts", "proposals", "activity", "settings"] as const;
+export type GlossaryDetailTab = (typeof glossaryDetailTabs)[number];
+
+/** The tab a page address asks for, such as `?tab=proposals`. */
+export function parseGlossaryDetailTab(value: string | null): GlossaryDetailTab {
+  return glossaryDetailTabs.find((tab) => tab === value) ?? "concepts";
+}
 
 /** Target languages shown as table columns before someone picks their own. */
 export const DEFAULT_VISIBLE_TARGET_LOCALES = 3;
@@ -43,12 +49,6 @@ export type ConceptFilterDraft = {
   termType: ConceptTermType;
   gender: ConceptGender;
   author: string;
-};
-
-export type GlossaryImportDiagnostic = {
-  severity: string;
-  code: string;
-  message: string;
 };
 
 export type GlossaryFilteredExportInput = {
@@ -106,17 +106,12 @@ export class GlossaryDetailPageStore {
   pickedTargetLocales: string[] | null = null;
   selectedConceptIds = new Set<string>();
   bulkDeleteDialogOpen = false;
+  projectsDialogOpen = false;
   conceptModifiedFrom: string | undefined = undefined;
   conceptCursor: string | undefined = undefined;
   conceptCursorStack: string[] = [];
   nameDraft = "";
   skipNameBlurSave = false;
-  importDialogOpen = false;
-  importFile: File | null = null;
-  /** Merge entries that match an existing source term instead of adding copies. */
-  importDeduplicate = true;
-  importMode: GlossaryImportMode = "merge";
-  importDiagnostics: GlossaryImportDiagnostic[] = [];
   deleteGlossaryDialogOpen = false;
   exportDialogOpen = false;
   filterDialogOpen = false;
@@ -132,6 +127,18 @@ export class GlossaryDetailPageStore {
 
   get glossaryHref() {
     return `/org/${this.organizationSlug}/glossaries/${this.glossaryId}`;
+  }
+
+  get importHref() {
+    return `${this.glossaryHref}/imports/new`;
+  }
+
+  tabHref(tab: GlossaryDetailTab) {
+    return tab === "concepts" ? this.glossaryHref : `${this.glossaryHref}?tab=${tab}`;
+  }
+
+  setProjectsDialogOpen(open: boolean) {
+    this.projectsDialogOpen = open;
   }
 
   conceptHref(conceptId: string) {
@@ -335,42 +342,6 @@ export class GlossaryDetailPageStore {
     this.conceptTermType = "";
     this.conceptGender = "";
     this.conceptAuthor = "";
-  }
-
-  setImportDialogOpen(open: boolean) {
-    this.importDialogOpen = open;
-    if (!open) {
-      this.resetImportDialog();
-    }
-  }
-
-  setImportFile(file: File | null) {
-    this.importFile = file;
-    this.importDiagnostics = [];
-  }
-
-  setImportMode(mode: GlossaryImportMode) {
-    this.importMode = mode;
-  }
-
-  setImportDeduplicate(deduplicate: boolean) {
-    this.importDeduplicate = deduplicate;
-  }
-
-  setImportDiagnostics(diagnostics: GlossaryImportDiagnostic[]) {
-    this.importDiagnostics = diagnostics;
-  }
-
-  resetImportDialog() {
-    this.importFile = null;
-    this.importDeduplicate = true;
-    this.importMode = "merge";
-    this.importDiagnostics = [];
-  }
-
-  closeImportDialog() {
-    this.importDialogOpen = false;
-    this.resetImportDialog();
   }
 
   setDeleteGlossaryDialogOpen(open: boolean) {

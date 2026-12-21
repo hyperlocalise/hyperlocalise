@@ -73,6 +73,8 @@ export type TranslationQaGlossaryTerm = {
   targetLocale: string;
   forbidden: boolean;
   caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
   /** Admitted terms that also satisfy a preferred term. */
   acceptedTargetTerms?: readonly string[] | null;
 };

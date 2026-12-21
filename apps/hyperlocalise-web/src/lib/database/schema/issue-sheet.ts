@@ -30,6 +30,7 @@ import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
 import { projects } from "./projects";
+import { glossaries } from "./translation-memory";
 import { translationQaRuns } from "./translation-qa";
 
 export type IssueSheetColumnConfig = {
@@ -394,7 +395,10 @@ export type IssueNotificationType =
   | "job_due_soon"
   | "job_overdue"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
-  | "sent_back";
+  | "sent_back"
+  /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
+  | "glossary_proposal_approved"
+  | "glossary_proposal_rejected";
 
 export type IssueNotificationPayload = {
   /**
@@ -402,7 +406,17 @@ export type IssueNotificationPayload = {
    * job notifications, or the string key for string comment notifications.
    */
   issueTitle: string;
-  projectId: string;
+  /** Missing for glossary notifications, which belong to no project. */
+  projectId?: string;
+  /** Glossary proposal notifications: the glossary, and the proposed term's concept and language. */
+  glossaryId?: string;
+  glossaryName?: string;
+  conceptId?: string;
+  /** How many proposals the review covered, when a bulk review sent one notification for all. */
+  proposalCount?: number;
+  /** Why the terms were rejected: a preset reason and the reviewer's own words. */
+  reasonCode?: string;
+  reviewNote?: string;
   jobKind?: string;
   dueAt?: string | null;
   targetLocale?: string | null;
@@ -456,8 +470,8 @@ export const issueSheetSubscriptions = pgTable(
 
 /**
  * In-app inbox notifications for Issue Sheet activity (assignment, mentions,
- * comments, and relevant changes for subscribers) and QA scan alerts. Every row
- * references exactly one subject: an issue or a QA run.
+ * comments, and relevant changes for subscribers), QA scan alerts, tasks, string comments and
+ * glossary proposals. Every row references exactly one subject.
  */
 export const issueNotifications = pgTable(
   "issue_notifications",
@@ -466,9 +480,8 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    projectId: text("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
+    // Null only for glossary notifications: a glossary belongs to the organization, not a project.
+    projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -482,6 +495,7 @@ export const issueNotifications = pgTable(
       () => projectTranslationComments.id,
       { onDelete: "cascade" },
     ),
+    glossaryId: uuid("glossary_id").references(() => glossaries.id, { onDelete: "cascade" }),
     type: text("type").$type<IssueNotificationType>().notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     payload: jsonb("payload")
@@ -513,8 +527,13 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}) = 1`,
     ),
+    check(
+      "issue_notifications_project_or_glossary",
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null`,
+    ),
+    index("idx_issue_notifications_glossary").on(table.glossaryId),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
       table.readAt,

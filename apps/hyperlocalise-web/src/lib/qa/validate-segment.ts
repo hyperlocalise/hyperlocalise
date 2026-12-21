@@ -376,6 +376,7 @@ export function validateTranslationSegment(input: TranslationQaSegmentInput): Tr
         targetLocale: term.targetLocale,
         forbidden: term.forbidden,
         caseSensitive: term.caseSensitive,
+        exactFormOnly: term.exactFormOnly,
         acceptedTargetTerms: term.acceptedTargetTerms,
       })),
     });

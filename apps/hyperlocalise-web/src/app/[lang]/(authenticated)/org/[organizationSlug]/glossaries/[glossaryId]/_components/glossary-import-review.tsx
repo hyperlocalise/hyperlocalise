@@ -1,0 +1,397 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRightIcon } from "@phosphor-icons/react";
+import { useMutation } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import type {
+  GlossaryImportPreview,
+  GlossaryImportPreviewRow,
+  GlossaryInterchangeRun,
+} from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+
+import { glossaryImportFieldMessage, glossaryImportSkipMessage } from "./glossary-import-labels";
+import { glossaryImportMessages as messages } from "./glossary-import.messages";
+
+/** Changes shown for one concept before "more changes". */
+const VISIBLE_CHANGES = 6;
+
+function count(run: GlossaryInterchangeRun, key: string): number {
+  const value = run.counts[key];
+  return typeof value === "number" ? value : 0;
+}
+
+/** The concepts an import writes. Replace all deletes and imports the unchanged ones again. */
+export function glossaryImportConceptCount(run: GlossaryInterchangeRun): number {
+  const changed = count(run, "new") + count(run, "updated");
+  return isReplace(run) ? changed + count(run, "unchanged") : changed;
+}
+
+/** Only a preview of a replace import counts removed concepts. */
+function isReplace(run: GlossaryInterchangeRun): boolean {
+  return typeof run.counts.removed === "number";
+}
+
+/** What a glossary import would change, with the button that applies it. */
+export function GlossaryImportReview({
+  organizationSlug,
+  glossaryId,
+  glossaryName,
+  run,
+}: {
+  organizationSlug: string;
+  glossaryId: string;
+  glossaryName?: string;
+  /** A preview run. */
+  run: GlossaryInterchangeRun;
+}) {
+  const intl = useIntl();
+  const router = useRouter();
+  const { client } = useGoSvcClient();
+  const importsHref = `/org/${organizationSlug}/glossaries/${glossaryId}/imports`;
+  const commit = useMutation({
+    mutationFn: () => client.glossary.importCommit(organizationSlug, glossaryId, run.id),
+    onSuccess: ({ reportId }) => router.push(`${importsHref}/${encodeURIComponent(reportId)}`),
+  });
+
+  const preview = run.status === "completed" ? run.preview : undefined;
+  const conceptCount = glossaryImportConceptCount(run);
+  const busy = commit.isPending || commit.isSuccess;
+  const chooseAnotherFile = (
+    <Button
+      variant="outline"
+      nativeButton={false}
+      render={<OrgNavLink href={`${importsHref}/new`} />}
+    >
+      <FormattedMessage {...messages.chooseAnotherFile} />
+    </Button>
+  );
+
+  return (
+    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <TypographyH1>
+            <FormattedMessage {...messages.reviewTitle} />
+          </TypographyH1>
+          <TypographyP tone="subtle" className="wrap-anywhere">
+            {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
+          </TypographyP>
+        </div>
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />}
+        >
+          <FormattedMessage {...messages.backToGlossary} />
+        </Button>
+      </div>
+
+      {run.status === "failed" ? (
+        <>
+          <Alert variant="destructive" announce="urgent">
+            <AlertTitle>
+              <FormattedMessage {...messages.reviewFailedTitle} />
+            </AlertTitle>
+            <AlertDescription>
+              {run.errorMessage || <FormattedMessage {...messages.reviewFailedFallback} />}
+            </AlertDescription>
+          </Alert>
+          <div>{chooseAnotherFile}</div>
+        </>
+      ) : !preview ? (
+        <p
+          className="flex items-center justify-center gap-2 rounded-xl border border-border py-16 text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          <Spinner />
+          <FormattedMessage {...messages.reviewPreparing} />
+        </p>
+      ) : (
+        <>
+          <PreviewCounts run={run} />
+          <PreviewChanges rows={preview.rows} />
+          {preview.skipped.length > 0 ? <PreviewSkipped skipped={preview.skipped} /> : null}
+          {preview.truncated ? (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.truncated} />
+            </TypographyP>
+          ) : null}
+
+          {run.committedRunId ? (
+            <Alert announce="static">
+              <AlertTitle>
+                <FormattedMessage {...messages.alreadyImported} />
+              </AlertTitle>
+              <AlertDescription>
+                <OrgNavLink
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  href={`${importsHref}/${run.committedRunId}`}
+                >
+                  <FormattedMessage {...messages.viewImport} />
+                </OrgNavLink>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert announce="static">
+              <AlertTitle>
+                <FormattedMessage {...messages.beforeTitle} />
+              </AlertTitle>
+              <AlertDescription>
+                <ul className="grid list-disc gap-1 ps-4">
+                  <li>
+                    <FormattedMessage {...messages.beforeNothingChanged} />
+                  </li>
+                  {isReplace(run) ? (
+                    <li className="text-destructive">
+                      <FormattedMessage {...messages.beforeReplace} />
+                    </li>
+                  ) : null}
+                  {preview.skipped.length > 0 ? (
+                    <li>
+                      <FormattedMessage {...messages.beforeSkipped} />
+                    </li>
+                  ) : null}
+                  <li>
+                    <FormattedMessage {...messages.beforeStale} />
+                  </li>
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {preview.replaceBlocked ? (
+            <p className="text-sm text-destructive" role="alert">
+              <FormattedMessage {...messages.replaceBlocked} />
+            </p>
+          ) : null}
+          {commit.isError ? (
+            <p className="text-sm text-destructive" role="alert">
+              {goSvcErrorMessage(commit.error, intl.formatMessage(messages.commitFailed))}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap justify-end gap-2">
+            {chooseAnotherFile}
+            {run.committedRunId ? null : (
+              <Button
+                type="button"
+                variant={isReplace(run) ? "destructive" : "default"}
+                disabled={busy || conceptCount === 0 || preview.replaceBlocked}
+                onClick={() => commit.mutate()}
+              >
+                {busy ? <Spinner data-icon="inline-start" /> : null}
+                <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
+
+function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
+  const intl = useIntl();
+  const counts = [
+    { key: "new", label: messages.countNew },
+    { key: "updated", label: messages.countUpdated },
+    { key: "unchanged", label: messages.countUnchanged },
+    ...(isReplace(run) ? [{ key: "removed", label: messages.countRemoved }] : []),
+    { key: "skipped", label: messages.countSkipped },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+      {counts.map(({ key, label }) => (
+        <div
+          key={key}
+          className="flex flex-col-reverse justify-end gap-1 rounded-xl border border-border p-4"
+        >
+          <dt className="text-sm text-muted-foreground">
+            <FormattedMessage {...label} />
+          </dt>
+          <dd className="text-2xl font-semibold tabular-nums">
+            {intl.formatNumber(count(run, key))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function PreviewTable({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border">
+      <table className="w-full min-w-[640px] text-sm">
+        <thead className="bg-muted/40 text-xs text-muted-foreground">
+          <tr>
+            {headers.map((header, index) => (
+              // The headers of a table never change order.
+              // eslint-disable-next-line react/no-array-index-key
+              <th key={index} scope="col" className="px-3 py-2 text-start font-medium">
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+const kindBadges = {
+  new: { message: messages.kindNew, variant: "success" },
+  updated: { message: messages.kindUpdated, variant: "secondary" },
+  removed: { message: messages.kindRemoved, variant: "destructive" },
+} as const;
+
+function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
+  return (
+    <section className="grid gap-3">
+      <TypographyH2 size="small">
+        <FormattedMessage {...messages.changesTitle} />
+      </TypographyH2>
+      {rows.length === 0 ? (
+        <TypographyP
+          size="small"
+          tone="subtle"
+          className="rounded-xl border border-dashed border-border px-5 py-10 text-center"
+        >
+          <FormattedMessage {...messages.changesEmpty} />
+        </TypographyP>
+      ) : (
+        <PreviewTable
+          headers={[
+            <FormattedMessage key="concept" {...messages.conceptHeader} />,
+            <FormattedMessage key="change" {...messages.changeHeader} />,
+            <FormattedMessage key="details" {...messages.detailsHeader} />,
+          ]}
+        >
+          {rows.map((row, index) => (
+            // New concepts have no ID yet, and two may share a primary term.
+            // eslint-disable-next-line react/no-array-index-key
+            <tr key={index} className="align-top">
+              <th scope="row" className="w-1/4 px-3 py-2.5 text-start font-medium wrap-anywhere">
+                {row.primaryTerm}
+              </th>
+              <td className="px-3 py-2.5">
+                <Badge variant={kindBadges[row.kind].variant}>
+                  <FormattedMessage {...kindBadges[row.kind].message} />
+                </Badge>
+              </td>
+              <td className="w-3/5 px-3 py-2.5">
+                <ChangeList row={row} />
+              </td>
+            </tr>
+          ))}
+        </PreviewTable>
+      )}
+    </section>
+  );
+}
+
+function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
+  const intl = useIntl();
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? row.changes : row.changes.slice(0, VISIBLE_CHANGES);
+  const hidden = row.changes.length - visible.length;
+  return (
+    <div className="grid justify-items-start gap-1.5">
+      <ul className="grid gap-1.5">
+        {visible.map((change, index) => {
+          const field = glossaryImportFieldMessage(change.field);
+          const fieldLabel = field ? intl.formatMessage(field) : change.field;
+          return (
+            // eslint-disable-next-line react/no-array-index-key
+            <li key={index} className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+              <span className="text-xs text-muted-foreground">
+                {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
+              </span>
+              {change.before !== null ? (
+                <del
+                  className="text-muted-foreground"
+                  aria-label={intl.formatMessage(messages.changeBefore, { value: change.before })}
+                >
+                  {change.before}
+                </del>
+              ) : null}
+              {change.before !== null && change.after !== null ? (
+                <ArrowRightIcon aria-hidden className="size-3 self-center rtl:rotate-180" />
+              ) : null}
+              {change.after !== null ? (
+                <ins
+                  className="no-underline"
+                  aria-label={intl.formatMessage(messages.changeAfter, { value: change.after })}
+                >
+                  {change.after}
+                </ins>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {hidden > 0 ? (
+        <Button type="button" variant="link" size="sm" onClick={() => setExpanded(true)}>
+          <FormattedMessage {...messages.moreChanges} values={{ count: hidden }} />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"] }) {
+  const intl = useIntl();
+  return (
+    <section className="grid gap-3">
+      <TypographyH2 size="small">
+        <FormattedMessage {...messages.skippedTitle} />
+      </TypographyH2>
+      <PreviewTable
+        headers={[
+          <FormattedMessage key="row" {...messages.rowHeader} />,
+          <FormattedMessage key="term" {...messages.termHeader} />,
+          <FormattedMessage key="reason" {...messages.reasonHeader} />,
+        ]}
+      >
+        {skipped.map((entry, index) => {
+          const reason = glossaryImportSkipMessage(entry.code);
+          return (
+            // One file row can hold several skipped terms.
+            // eslint-disable-next-line react/no-array-index-key
+            <tr key={index} className="align-top">
+              <td className="w-16 px-3 py-2.5 text-muted-foreground tabular-nums">
+                {entry.sourceRow === null ? "–" : intl.formatNumber(entry.sourceRow)}
+              </td>
+              <td className="w-1/3 px-3 py-2.5 font-medium wrap-anywhere">{entry.term || "–"}</td>
+              <td className="px-3 py-2.5">
+                {reason ? <FormattedMessage {...reason} /> : entry.message}
+              </td>
+            </tr>
+          );
+        })}
+      </PreviewTable>
+    </section>
+  );
+}

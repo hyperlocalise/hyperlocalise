@@ -123,23 +123,6 @@ export async function readGlossary(glossaryId: string): Promise<GlossaryContent>
   return content;
 }
 
-/** Waits for a glossary import to end, completed or failed, and returns its run. */
-export async function waitForGlossaryImport(runId: string) {
-  return vi.waitFor(async () => {
-    const [run] = await db
-      .select({
-        status: schema.glossaryImportRuns.status,
-        mode: schema.glossaryImportRuns.mode,
-        errorCode: schema.glossaryImportRuns.errorCode,
-        errorMessage: schema.glossaryImportRuns.errorMessage,
-      })
-      .from(schema.glossaryImportRuns)
-      .where(eq(schema.glossaryImportRuns.id, runId));
-    expect(run?.status).toMatch(/^(completed|failed)$/);
-    return run!;
-  }, IMPORT_WORK);
-}
-
 /** Adds a native translation memory with no entries. */
 export async function seedMemory(organizationId: string, name?: string) {
   const [memory] = await db

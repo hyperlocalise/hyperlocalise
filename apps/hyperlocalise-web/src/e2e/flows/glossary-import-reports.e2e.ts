@@ -16,6 +16,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
 import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -28,11 +29,13 @@ import {
   failGoSvcRequests,
   glossaryPath,
   historyRunCard,
+  importConceptsButton,
   importCsvInApp,
   openInterchangeHistory,
   openReportFromHistory,
   parseGlossaryCsv,
   parseGlossaryTbx,
+  previewFileInApp,
   readGlossaryConcepts,
   readInterchangeRuns,
   reloadReport,
@@ -43,6 +46,7 @@ import {
   type InterchangeConcept,
 } from "../helpers/glossary-interchange-fixture";
 import {
+  csvFile,
   localIds,
   readGlossary,
   seedGlossary,
@@ -52,6 +56,7 @@ import { uiText } from "../helpers/ui-text";
 
 const detailMessages = glossaryDetailPageContentMessages;
 const messages = glossaryInterchangeHistoryMessages;
+const importMessages = glossaryImportMessages;
 const TEST_TIMEOUT_MS = 300_000;
 /** The history retries a failed load three times, with back-off, before it shows the error. */
 const HISTORY_ERROR_WAIT = { timeout: 60_000 };
@@ -134,7 +139,7 @@ async function openGlossary(page: Page, glossaries: Glossaries) {
   );
 }
 
-/** Opens the history and returns the ids of the runs go-svc listed for it. */
+/** Opens the history and returns the ids of the runs go-svc listed for it, without previews. */
 async function openHistoryAndListRuns(page: Page, glossaries: Glossaries) {
   const listed = page.waitForResponse(
     (response) =>
@@ -146,8 +151,8 @@ async function openHistoryAndListRuns(page: Page, glossaries: Glossaries) {
     { timeout: 60_000 },
   );
   await openInterchangeHistory(page, glossaries.organizationSlug, glossaries.glossaryId);
-  const body = (await (await listed).json()) as { runs: { id: string }[] };
-  return body.runs.map((run) => run.id);
+  const body = (await (await listed).json()) as { runs: { id: string; mode: string }[] };
+  return body.runs.filter((run) => run.mode !== "preview").map((run) => run.id);
 }
 
 /** Every term of the parsed concepts as `locale=term`. */
@@ -309,7 +314,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
   );
 
   it(
-    "HL-1397: a Replace all with an invalid row fails, names the offending input after a reload, and keeps the data; a Merge completes and skips the row",
+    "HL-1397: a Replace all with an invalid row cannot be imported, names the offending input after a reload, and keeps the data; a Merge completes and skips the row",
     async () => {
       const page = getE2ePage();
       const glossaries = await seedGlossaries(page);
@@ -317,23 +322,19 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
 
       const replaceFile = uniqueFilename("replace-invalid");
       await openGlossary(page, glossaries);
-      const failed = await importCsvInApp(
+      const { previewId } = await previewFileInApp(
         page,
         detailMessages.importModeReplace,
-        [...REPLACEMENT_ROWS, BAD_ROW],
-        replaceFile,
+        csvFile(replaceFile, [...REPLACEMENT_ROWS, BAD_ROW]),
       );
-      expect(failed.run).toMatchObject({
-        status: "failed",
-        mode: "replace",
-        errorCode: "replace_requires_valid_input",
-        backupObjectKey: null,
+      const blocked = await reloadReport(page, previewId);
+      expect(blocked.report).toMatchObject({
+        id: previewId,
+        mode: "preview",
+        status: "completed",
+        preview: { replaceBlocked: true },
       });
-      expect(await readGlossary(glossaries.glossaryId)).toEqual(PRE_REPLACE);
-
-      const failedReport = await reloadReport(page, failed.runId);
-      expect(failedReport.report).toMatchObject({ id: failed.runId, status: "failed" });
-      expect(failedReport.entries).toContainEqual(
+      expect(blocked.entries).toContainEqual(
         expect.objectContaining({
           severity: "error",
           code: "invalid_locale",
@@ -341,16 +342,14 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
           field: "locale",
         }),
       );
-      const failedEntry = failedReport.entries.find((entry) => entry.code === "invalid_locale")!;
       await report
-        .getByText("invalid_locale", { exact: true })
+        .getByText(uiText(importMessages.replaceBlocked), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
       await report
-        .getByText(failedEntry.message, { exact: true })
-        .first()
+        .getByText(uiText(importMessages.skipInvalidLocale), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
-      await reportSummary(page, failed.run).waitFor({ state: "visible", ...UI_WAIT });
-      expect(await downloadBackupButton(page).count()).toBe(0);
+      expect(await importConceptsButton(page).isDisabled()).toBe(true);
+      expect(await readGlossary(glossaries.glossaryId)).toEqual(PRE_REPLACE);
 
       // The same file with Merge completes: the good rows land and the bad one is skipped.
       const mergeFile = uniqueFilename("merge-invalid");
@@ -370,12 +369,9 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       );
       await reportSummary(page, merged.run).waitFor({ state: "visible", ...UI_WAIT });
 
-      // The history tells the failed run from the completed one with a skipped row.
+      // The history lists the import of the merge file, and only a preview of the other.
       const listed = await openHistoryAndListRuns(page, glossaries);
-      expect([...listed].sort()).toEqual([failed.runId, merged.runId].sort());
-      await historyRunCard(page, uiText(messages.importRunName, { filename: replaceFile }))
-        .getByText(uiText(messages.failed), { exact: true })
-        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(listed).toEqual([merged.runId]);
       await historyRunCard(page, uiText(messages.importRunName, { filename: mergeFile }))
         .getByText(uiText(messages.completed), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });

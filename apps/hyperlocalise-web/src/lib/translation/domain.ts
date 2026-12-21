@@ -82,6 +82,8 @@ export type SandboxTranslationContext = {
     targetLocale: string;
     forbidden?: boolean | null;
     caseSensitive?: boolean | null;
+    /** Word forms are off: only the term as written matches the source text. */
+    exactFormOnly?: boolean;
     description?: string | null;
     /** Admitted terms that also satisfy a preferred term; checked, not prompted. */
     acceptedTargetTerms?: string[];

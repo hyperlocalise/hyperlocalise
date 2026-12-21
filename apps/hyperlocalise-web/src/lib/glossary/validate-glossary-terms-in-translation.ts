@@ -22,6 +22,8 @@ export type GlossaryTermConstraint = {
   targetLocale: string;
   forbidden: boolean | null;
   caseSensitive?: boolean | null;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean | null;
   /**
    * Other target terms that also satisfy a preferred term, such as admitted terms of the same
    * concept. Using one of them is not a `missing_preferred_term`.
@@ -47,7 +49,7 @@ export type GlossaryTranslationUnit = {
 /** Whether the source text holds the glossary term, on token boundaries ("art" is not in "start"). */
 export function sourceContainsTerm(
   sourceText: string,
-  term: { sourceTerm: string; caseSensitive: boolean },
+  term: { sourceTerm: string; caseSensitive: boolean; exactFormOnly?: boolean },
 ) {
   return concordanceSourceContainsTerm(sourceText, term);
 }
@@ -72,7 +74,13 @@ export function validateGlossaryTermsInTranslation(input: {
 
   for (const term of input.terms) {
     const caseSensitive = term.caseSensitive === true;
-    if (!sourceContainsTerm(input.sourceText, { sourceTerm: term.sourceTerm, caseSensitive })) {
+    if (
+      !sourceContainsTerm(input.sourceText, {
+        sourceTerm: term.sourceTerm,
+        caseSensitive,
+        exactFormOnly: term.exactFormOnly === true,
+      })
+    ) {
       continue;
     }
 

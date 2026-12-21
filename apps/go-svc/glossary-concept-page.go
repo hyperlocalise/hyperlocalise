@@ -604,7 +604,7 @@ func (api *glossaryAPI) pageConceptTerms(r *http.Request, g glossaryRecord, conc
 		var t glossaryConceptTermRecord
 		var created, updated time.Time
 		var sortValue string
-		if scanErr := rows.Scan(&t.ID, &t.GlossaryID, &t.ConceptID, &t.Locale, &t.Term, &t.Description, &t.Note, &t.PartOfSpeech, &t.Gender, &t.TermType, &t.URL, &t.Lemma, &t.Pronunciation, &t.Status, &t.CaseSensitive, &t.Forbidden, &t.Provenance, &t.ReviewStatus, &t.version, &created, &updated, &sortValue); scanErr != nil {
+		if scanErr := rows.Scan(&t.ID, &t.GlossaryID, &t.ConceptID, &t.Locale, &t.Term, &t.Description, &t.Note, &t.PartOfSpeech, &t.Gender, &t.TermType, &t.URL, &t.Lemma, &t.Pronunciation, &t.Status, &t.CaseSensitive, &t.IncludeWordForms, &t.Forbidden, &t.Provenance, &t.ReviewStatus, &t.version, &created, &updated, &sortValue); scanErr != nil {
 			return nil, 0, scanErr
 		}
 		t.IsPrimary = t.Locale == g.SourceLocale

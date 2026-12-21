@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "glossaryimport",
+    srcs = [
+        "mapping.go",
+        "table.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/glossaryimport",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@com_github_xuri_excelize_v2//:excelize",
+        "@org_golang_x_text//language",
+    ],
+)
+
+go_test(
+    name = "glossaryimport_test",
+    srcs = ["glossaryimport_test.go"],
+    embed = [":glossaryimport"],
+    deps = [
+        "@com_github_stretchr_testify//require",
+        "@com_github_xuri_excelize_v2//:excelize",
+    ],
+)

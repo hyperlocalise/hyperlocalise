@@ -30,13 +30,26 @@ import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-nam
 
 const PAGE_SIZE = 20;
 
+/** How long a run may wait for its file before the history stops checking on it. */
+const UPLOAD_WAIT_MS = 15 * 60 * 1000;
+
+/** A run that waits for a file longer than this was left on the import page. */
+function isAbandonedUpload(run: GlossaryInterchangeRun) {
+  return (
+    run.status === "upload_pending" &&
+    Date.now() - new Date(run.createdAt).getTime() > UPLOAD_WAIT_MS
+  );
+}
+
 function StatusBadge({ status }: { status: string }) {
   const message =
     status === "completed"
       ? messages.completed
       : status === "failed"
         ? messages.failed
-        : messages.running;
+        : status === "upload_pending"
+          ? messages.uploadPending
+          : messages.running;
   const variant =
     status === "completed" ? "success" : status === "failed" ? "destructive" : "secondary";
   return (
@@ -63,6 +76,11 @@ function RunCard({
         <div className="flex flex-wrap items-center gap-2">
           <TypographyP weight="medium">{runName}</TypographyP>
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
+          {run.mode === "preview" ? (
+            <Badge variant="outline">
+              <FormattedMessage {...messages.preview} />
+            </Badge>
+          ) : null}
           <StatusBadge status={run.status} />
         </div>
         <TypographyP size="xsmall" tone="subtle">
@@ -117,7 +135,9 @@ export function GlossaryInterchangeHistory({
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     refetchInterval: (current) =>
       current.state.data?.pages.some((page) =>
-        page.runs.some((run) => !["completed", "failed"].includes(run.status)),
+        page.runs.some(
+          (run) => !["completed", "failed"].includes(run.status) && !isAbandonedUpload(run),
+        ),
       )
         ? 3000
         : false,

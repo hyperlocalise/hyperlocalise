@@ -13,6 +13,7 @@
 import type { IntlShape } from "@formatjs/intl";
 
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
+import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
@@ -71,6 +72,11 @@ export type GlossaryListRow = {
   lastSyncErrorAt: string | null;
   lastSyncErrorMessage: string | null;
   updatedAt: string;
+  /** Who last changed the glossary, or the sync that did. Null when unknown. */
+  updatedBy: string | null;
+  /** Exact times to sort by; null when the provider does not say. */
+  createdAtIso: string | null;
+  updatedAtIso: string | null;
   projectLinkId: string | null;
 };
 
@@ -272,6 +278,12 @@ export function mapGlossaryToListRow(
     updatedAt:
       formatRelativeTimestamp(glossary.updatedAt) ??
       resolveMessage(intl, glossaryListMessages.unavailableTimestamp),
+    updatedBy:
+      glossary.source === "external_tms"
+        ? resolveMessage(intl, glossaryListMessages.externalSync)
+        : (glossary.updatedByName ?? null),
+    createdAtIso: glossary.createdAt,
+    updatedAtIso: glossary.updatedAt,
     projectLinkId: lookupKey ? (projectIdByExternalKey.get(lookupKey) ?? null) : null,
   };
 }
@@ -347,11 +359,53 @@ export function mapLiveTmsProviderGlossaryToListRow(
     lastSyncErrorAt: null,
     lastSyncErrorMessage: null,
     updatedAt: resolveMessage(intl, glossaryListMessages.unavailableTimestamp),
+    updatedBy: null,
+    createdAtIso: glossary.createdAt ?? null,
+    updatedAtIso: null,
     projectLinkId: encodeProviderProjectId({
       providerKind,
       externalProjectId: glossary.externalProjectId,
     }),
   };
+}
+
+/** Puts Workspace and TMS glossaries, which load separately, in one order. */
+export function sortGlossaryRows(rows: readonly GlossaryListRow[], sort: GlossarySort) {
+  const byName = (left: GlossaryListRow, right: GlossaryListRow) =>
+    left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
+  // An unknown time sorts last either way.
+  const byTime = (left: string | null, right: string | null, direction: 1 | -1) => {
+    if (left === right) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return direction * (Date.parse(left) - Date.parse(right));
+  };
+  return [...rows].sort((left, right) => {
+    switch (sort) {
+      case "name_asc":
+        return byName(left, right);
+      case "name_desc":
+        return byName(right, left);
+      case "created_desc":
+        return byTime(left.createdAtIso, right.createdAtIso, -1) || byName(left, right);
+      case "updated_asc":
+        return byTime(left.updatedAtIso, right.updatedAtIso, 1) || byName(left, right);
+      case "updated_desc":
+        return byTime(left.updatedAtIso, right.updatedAtIso, -1) || byName(left, right);
+    }
+  });
+}
+
+/** Applies the library filters to glossaries read live from a TMS, which cannot filter them. */
+export function filterLiveGlossaryRows(
+  rows: readonly GlossaryListRow[],
+  { projectId, locale }: { projectId: string | null; locale: string | null },
+) {
+  return rows.filter(
+    (row) =>
+      (!projectId || row.projectLinkId === projectId) &&
+      (!locale || row.localeCoverage.includes(locale)),
+  );
 }
 
 export function buildProjectIdByExternalKey(

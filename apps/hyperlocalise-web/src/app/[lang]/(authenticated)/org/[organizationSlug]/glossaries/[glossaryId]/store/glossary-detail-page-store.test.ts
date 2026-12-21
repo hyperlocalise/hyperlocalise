@@ -18,6 +18,7 @@ import {
   EMPTY_CONCEPT_FILTER_DRAFT,
   GlossaryDetailPageStore,
   modifiedFromIso,
+  parseGlossaryDetailTab,
 } from "./glossary-detail-page-store";
 
 function createStore() {
@@ -146,24 +147,6 @@ describe("GlossaryDetailPageStore", () => {
     expect(store.consumeSkipNameBlurSave()).toBe(false);
   });
 
-  it("resets import dialog chrome when it closes", () => {
-    const store = createStore();
-    const file = new File(["term"], "terms.csv", { type: "text/csv" });
-    store.setImportDialogOpen(true);
-    store.setImportFile(file);
-    expect(store.importDeduplicate).toBe(true);
-    store.setImportDeduplicate(false);
-    store.setImportMode("replace");
-    store.setImportDiagnostics([{ severity: "error", code: "bad_row", message: "Invalid" }]);
-
-    store.setImportDialogOpen(false);
-    expect(store.importDialogOpen).toBe(false);
-    expect(store.importFile).toBeNull();
-    expect(store.importDeduplicate).toBe(true);
-    expect(store.importMode).toBe("merge");
-    expect(store.importDiagnostics).toEqual([]);
-  });
-
   it("shows the first target languages until someone picks their own", () => {
     const store = createStore();
     const targets = ["fr-FR", "de-DE", "es-ES", "ja-JP"];
@@ -203,5 +186,14 @@ describe("GlossaryDetailPageStore", () => {
     store.goToNextConceptPage("cursor-2");
     expect(store.selectedConceptCount).toBe(0);
     expect(store.conceptPageOffset).toBe(1);
+  });
+
+  it("keeps the open tab in the address and falls back to Concepts", () => {
+    const store = new GlossaryDetailPageStore("acme", "glossary-1");
+    expect(store.tabHref("concepts")).toBe("/org/acme/glossaries/glossary-1");
+    expect(store.tabHref("proposals")).toBe("/org/acme/glossaries/glossary-1?tab=proposals");
+    expect(parseGlossaryDetailTab("settings")).toBe("settings");
+    expect(parseGlossaryDetailTab("nope")).toBe("concepts");
+    expect(parseGlossaryDetailTab(null)).toBe("concepts");
   });
 });

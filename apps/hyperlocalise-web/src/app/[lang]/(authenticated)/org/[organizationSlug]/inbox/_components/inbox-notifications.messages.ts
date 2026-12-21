@@ -364,4 +364,67 @@ export const inboxNotificationsMessages = defineMessages({
     id: "sqo08spawe",
     description: "Primary button in the inbox panel that opens a task anyone on the team can claim",
   },
+  glossaryProposalApprovedType: {
+    defaultMessage: "Term approved",
+    id: "9FfUsozO7p",
+    description: "Type label for a notification that a proposed glossary term was approved",
+  },
+  glossaryProposalRejectedType: {
+    defaultMessage: "Term rejected",
+    id: "BJJQ/5oqbY",
+    description: "Type label for a notification that a proposed glossary term was rejected",
+  },
+  glossaryProposalApproved: {
+    defaultMessage:
+      "{count, plural, one {Your term was added to {glossary}} other {Your # terms were added to {glossary}}}",
+    id: "0nwlYiY3Ma",
+    description: "Inbox preview when a manager approves glossary terms the reader proposed",
+  },
+  glossaryProposalRejected: {
+    defaultMessage:
+      "{count, plural, one {Your term was not added to {glossary}} other {Your # terms were not added to {glossary}}}",
+    id: "zm5RSrSlyo",
+    description: "Inbox preview when a manager rejects glossary terms the reader proposed",
+  },
+  glossaryProposalReason: {
+    defaultMessage: "{summary}: {reason}",
+    id: "EvW9SESb2n",
+    description: "Inbox preview of a glossary proposal decision followed by the reason",
+  },
+  glossaryReasonAlreadyInGlossary: {
+    defaultMessage: "Already in glossary",
+    id: "iAekVxgJZf",
+    description: "Reason a proposed glossary term was rejected: the glossary has it already",
+  },
+  glossaryReasonWrongMeaning: {
+    defaultMessage: "Wrong meaning",
+    id: "0Nmv/TAv6E",
+    description:
+      "Reason a proposed glossary term was rejected: the translation means something else",
+  },
+  glossaryReasonStyleGuideConflict: {
+    defaultMessage: "Style guide conflict",
+    id: "Sq5O9xfGwX",
+    description: "Reason a proposed glossary term was rejected: it breaks the style guide",
+  },
+  glossaryPanelLabel: {
+    defaultMessage: "Glossary proposal",
+    id: "JT4gZLxQya",
+    description: "Accessible label of the inbox panel about a reviewed glossary proposal",
+  },
+  glossaryPanelReason: {
+    defaultMessage: "Reason",
+    id: "1CV7LAa3f5",
+    description: "Label above the reason a glossary proposal was rejected in the inbox panel",
+  },
+  openGlossary: {
+    defaultMessage: "Open glossary",
+    id: "U1JyBK3z5C",
+    description: "Button in the inbox panel that opens the glossary a proposal belongs to",
+  },
+  openGlossaryConcept: {
+    defaultMessage: "Open concept",
+    id: "k5JJB8C2zX",
+    description: "Button in the inbox panel that opens the concept of an approved glossary term",
+  },
 });

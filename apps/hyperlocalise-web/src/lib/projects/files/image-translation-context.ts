@@ -51,6 +51,7 @@ export function checkableImageGlossaryTerms(input: {
       sourceContainsTerm(input.sourceText, {
         sourceTerm: term.sourceTerm,
         caseSensitive: term.caseSensitive === true,
+        exactFormOnly: term.exactFormOnly,
       }),
   );
 }

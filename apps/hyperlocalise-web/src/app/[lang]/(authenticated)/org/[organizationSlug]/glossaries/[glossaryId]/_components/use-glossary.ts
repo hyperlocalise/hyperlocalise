@@ -62,6 +62,8 @@ export function useGlossary({
   // TMS glossaries are read-only: the API refuses every write to them.
   const canManage = canManageGlossaries && isNative;
   const canContribute = isNative && (canManage || (glossaryQuery.data?.canContribute ?? false));
+  const canReview = canManage && (glossaryQuery.data?.canReview ?? true);
+  const canPropose = isNative && (glossaryQuery.data?.canPropose ?? canContribute);
   const usesNativeDetail = glossaryUsesNativeDetailPage(glossaryId, glossary?.source);
   const isLiveCrowdin =
     glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin";
@@ -77,6 +79,10 @@ export function useGlossary({
     glossaryLoadFailed,
     canManage,
     canContribute,
+    canReview,
+    canPropose,
+    proposalCount: glossaryQuery.data?.proposalCount ?? 0,
+    missingRequiredLocaleCount: glossaryQuery.data?.missingRequiredLocaleCount ?? 0,
     isNative,
     usesNativeDetail,
     isLiveCrowdin,

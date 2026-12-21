@@ -144,6 +144,7 @@ func liveGlossaryRecord(organizationID string, glossary tmscatalog.LiveGlossary)
 		TermCount:            &termCount,
 		ProjectCount:         len(glossary.ProjectIDs),
 		TermCapabilities:     []byte(`{}`),
+		RequiredLocales:      []string{},
 		CreatedAt:            createdAt,
 		UpdatedAt:            createdAt,
 	}

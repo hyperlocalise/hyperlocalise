@@ -22,6 +22,8 @@ Each term can carry:
 | **Part of speech** | Noun, verb, and other categories, so reviewers know which form is meant. |
 | **Type** | Full form, acronym, abbreviation, short form, phrase, or variant. |
 | **Gender** | Grammatical gender for languages that need it. |
+| **Include word forms** | Also match inflected forms, such as "labels" for "label". |
+| **Case-sensitive** | Match only the same capitalization. |
 | **Pronunciation** | How voice-overs should say it, for example `hyper-LOW-ka-lize`. |
 
 ## Create a glossary
@@ -35,7 +37,14 @@ You need the **Admin** or **Localization manager** role.
 
 ## Use a glossary in projects
 
-A glossary applies only to the projects listed under **Used in**. On the glossary page, select **Assign project** to add one, or remove a project to stop using the glossary there.
+A glossary applies only to the projects listed under **Used in**. On the glossary page, select **Manage projects** to change the list:
+
+- Search for a project and add it. Only projects with the glossary's source language appear.
+- See which of each project's languages the glossary covers and which are missing.
+- Open a project's glossary order and drag to change it. When two glossaries in a project have the same term, the one higher in the order wins.
+- Remove a project to stop using the glossary there.
+
+Nothing changes until you select **Save projects**. You can reorder a newly added project after you save.
 
 Once assigned, the glossary works in four places:
 
@@ -44,13 +53,39 @@ Once assigned, the glossary works in four places:
 - **QA.** The **Glossary terminology** check flags a missing required term or a forbidden one. See [QA checks reference](/platform/translation/qa-checks).
 - **Strict terminology.** Turn on **Strict terminology** in the project's [pre-translation settings](/platform/projects/pre-translation) to leave a string empty for your team when AI cannot follow the glossary, instead of saving it for review.
 
-Glossary matching is literal. A correctly inflected form, such as a plural or a different case ending, can read as a missing term. Review these findings before you treat them as errors.
+With **Include word forms** on, a term also matches its regular inflections. Irregular forms can still read as a missing term, so review these findings before you treat them as errors.
+
+## Set glossary defaults
+
+Admins and localization managers can open the **Settings** tab to choose:
+
+- **Matching for new terms.** Whether new terms include word forms and are case-sensitive. You can change both for each term; existing terms keep their settings.
+- **Required languages.** The languages every concept should have a preferred term in. The tab shows how many concepts are missing one.
+- **Let contributors propose terms.** Turn it off to stop new proposals.
+
+## Propose and review terms
+
+Contributors who cannot manage a glossary propose terms instead of adding them:
+
+1. Select **Propose term** on the glossary page, or add a term from the Content Editor.
+2. Enter the source term, its translation, and optionally why it is needed.
+
+Proposed terms are not used in AI translation, the Content Editor, or QA until someone approves them. Admins and localization managers review them on the **Proposals** tab, one at a time or several at once. When you reject a term, pick a reason or write a note. The person who proposed it sees the decision and the reason in their inbox.
 
 ## Find and edit terms
 
 Search concepts, then filter by locale, review status, term status, part of speech, type, or source. **Forbidden only** shows the terms translations must avoid.
 
-Open a concept to edit its terms. Select **View history** to see every import and change to the glossary.
+In the glossary list, filter by project, language, or source, and sort by name or by when glossaries were last updated.
+
+Open a concept to edit its terms.
+
+## See and undo changes
+
+- The **Activity** tab lists every change to the glossary by day: edits, reviews, imports, project changes, and deletions. Filter by person, type, or date, and select **Export log** to download a CSV.
+- Select **History** on a concept to see its own changes. **Restore** brings back the values from before a change, and **Compare versions** shows two versions side by side.
+
+A file import appears as one entry, with a link to its report. Restoring a concept does not undo what an import changed.
 
 ## Provider glossaries
 

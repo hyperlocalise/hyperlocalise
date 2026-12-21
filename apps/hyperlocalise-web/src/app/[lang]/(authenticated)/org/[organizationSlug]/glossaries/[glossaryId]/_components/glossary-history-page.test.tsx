@@ -23,11 +23,11 @@ import type { GlossaryHistoryPageResponse } from "@/lib/glossary/glossary-api.sc
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import {
-  GlossaryHistoryPage,
   GlossaryHistoryRequestError,
   isInvalidGlossaryHistoryCursorError,
   isUnavailableGlossaryHistoryError,
-} from "./glossary-history-page";
+} from "./glossary-history-error";
+import { GlossaryHistoryPage } from "./glossary-history-page";
 
 const apiMocks = vi.hoisted(() => ({
   getHistory: vi.fn(),
@@ -45,6 +45,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       glossary: {
         concepts: {
           history: apiMocks.getHistory,
+          historyActors: async () => ({ actors: [] }),
         },
       },
     },

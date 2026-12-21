@@ -20,12 +20,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
-  dismissUpdateAnnouncer,
   getE2ePage,
   loginAsIdentity,
   openPage,
@@ -36,14 +36,8 @@ import {
 } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { readTermIds } from "../helpers/glossary-bulk-fixture";
-import {
-  chooseMenuItem,
-  csvFile,
-  localIds,
-  seedGlossary,
-  waitForGlossaryImport,
-  waitForPathId,
-} from "../helpers/library-fixture";
+import { importCsvInApp } from "../helpers/glossary-interchange-fixture";
+import { localIds, seedGlossary, waitForPathId } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -108,7 +102,10 @@ async function readHistory(glossaryId: string): Promise<HistoryEvent[]> {
     .from(schema.glossaryHistoryEvents)
     .where(eq(schema.glossaryHistoryEvents.glossaryId, glossaryId))
     .orderBy(desc(schema.glossaryHistoryEvents.occurredAt), desc(schema.glossaryHistoryEvents.id));
-  return rows.map(({ attributes, ...row }) => ({ ...row, resourceKind: attributes.resourceKind }));
+  // The tab leaves out events that only accompany another one, such as a deleted concept's terms.
+  return rows
+    .filter(({ attributes }) => !attributes.cascade)
+    .map(({ attributes, ...row }) => ({ ...row, resourceKind: attributes.resourceKind }));
 }
 
 /**
@@ -176,7 +173,7 @@ function recordHistoryPages(page: Page, glossaryId: string) {
     /** The ids of the unfiltered first page, then of each Load more, in order. */
     async unfilteredIds() {
       const received = (await Promise.all(pages)).filter(
-        ({ query }) => !query.has("search") && !query.has("eventType"),
+        ({ query }) => !query.has("search") && !query.has("category"),
       );
       const first = received.filter(({ query }) => !query.has("cursor")).at(-1);
       const more = received.filter(({ query }) => query.has("cursor"));
@@ -212,13 +209,13 @@ async function openFromActivityTab(page: Page, identity: EmulatorIdentity, gloss
   await page
     .getByRole("link", { name: uiText(glossaryConceptStatusTableMessages.activityTab) })
     .click();
-  await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossaryId}/history`), {
+  await page.waitForURL((url) => url.searchParams.get("tab") === "activity", {
     timeout: UI_TIMEOUT_MS,
   });
-  await historyHeading(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await page.getByTestId("glossary-activity").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
-/** Opens a glossary's Activity tab by its address. */
+/** Opens a glossary's activity on its own page. */
 async function openActivity(page: Page, identity: EmulatorIdentity, glossaryId: string) {
   await page.goto(e2eUrl(glossaryPath(identity, glossaryId, "/history")), {
     waitUntil: "domcontentloaded",
@@ -233,7 +230,7 @@ function historyHeading(page: Page) {
 
 /** Picks an event type in the Activity filter. */
 async function filterByEventType(page: Page, type: MessageDescriptor) {
-  await page.getByLabel(uiText(historyMessages.eventTypeLabel)).click();
+  await page.getByLabel(uiText(activityMessages.filterType)).click();
   await page.getByRole("option", { name: uiText(type), exact: true }).click();
 }
 
@@ -242,7 +239,7 @@ function searchBox(page: Page) {
 }
 
 function emptyHistory(page: Page) {
-  return page.getByText(uiText(historyMessages.emptyTitle), { exact: true });
+  return page.getByText(uiText(activityMessages.noMatches), { exact: true });
 }
 
 /** The Definition field of the concept page. */
@@ -281,26 +278,8 @@ function acceptDialogs(page: Page) {
 
 /** Imports a CSV with Merge from the glossary page, and waits for the import to end. */
 async function importWithMerge(page: Page, rows: readonly string[]) {
-  await dismissUpdateAnnouncer(page, 1_000);
-  await chooseMenuItem(
-    page,
-    page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
-    uiText(detailMessages.importGlossary),
-  );
-  const dialog = page.getByRole("dialog", { name: uiText(detailMessages.importGlossary) });
-  await dialog.waitFor({ state: "visible" });
-  await dialog
-    .getByRole("radio", { name: new RegExp(`^${uiText(detailMessages.importModeMerge)}`) })
-    .check();
-  await dialog
-    .getByLabel(uiText(detailMessages.selectGlossaryFile), { exact: true })
-    .and(page.locator('input[type="file"]'))
-    .setInputFiles(csvFile("activity.csv", rows));
-  const runId = await waitForPathId(page, /\/glossaries\/[^/]+\/imports\/[^/]+$/);
-  await page
-    .getByTestId("page-glossary-import")
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  return waitForGlossaryImport(runId);
+  const { run } = await importCsvInApp(page, detailMessages.importModeMerge, rows, "activity.csv");
+  return run;
 }
 
 /** Another glossary of the workspace, with one event whose detail is `marker`. */
@@ -422,24 +401,28 @@ describe("glossary activity", () => {
         ]);
         for (const [index, event] of stored.entries()) {
           const card = historyEvents(page).nth(index);
-          const text = await card.innerText();
-          expect(text.toLowerCase()).toContain(event.eventType);
-          expect(text).toContain(actors.get(event.actorUserId ?? "") ?? "");
+          expect(await card.innerText()).toContain(actors.get(event.actorUserId ?? "") ?? "");
         }
-        // The definition change names the field and the new value.
-        const update = historyEvents(page).filter({
-          hasText: uiText(historyMessages.changedFields, { fields: "definition" }),
+        const row = (message: MessageDescriptor, values: Record<string, string>) =>
+          historyEvents(page).filter({ hasText: uiText(message, values) });
+        // Earlier changes stay, by name, after the concept is deleted.
+        for (const event of [
+          row(activityMessages.conceptCreated, { concept: sourceTerm }),
+          row(activityMessages.conceptDeleted, { concept: sourceTerm }),
+          historyEvents(page).filter({ hasText: "activity.csv" }),
+        ]) {
+          expect(await event.count()).toBe(1);
+        }
+        // The definition change names the field, and its details show the new value.
+        const update = row(activityMessages.conceptUpdated, {
+          fields: uiText(activityMessages.fieldDefinition),
+          concept: sourceTerm,
         });
-        await update.filter({ hasText: definition }).first().waitFor({ state: "visible" });
-        expect(await update.filter({ hasText: displayName(editor.name) }).count()).toBeGreaterThan(
-          0,
-        );
-        // Earlier changes stay after the concept is deleted.
-        expect(
-          await historyEvents(page)
-            .filter({ hasText: uiText(historyMessages.concept, { id: conceptId }) })
-            .count(),
-        ).toBe(stored.filter((event) => event.conceptId === conceptId).length);
+        expect(await update.innerText()).toContain(displayName(editor.name));
+        await update
+          .getByRole("button", { name: uiText(activityMessages.showDetails), exact: true })
+          .click();
+        await update.getByText(definition).waitFor({ state: "visible" });
 
         // No duplicates or gaps, and nothing from the other glossary.
         expectSameIds(await history.unfilteredIds(), stored);
@@ -451,10 +434,6 @@ describe("glossary activity", () => {
       }
     },
     TEST_TIMEOUT_MS,
-  );
-
-  it.todo(
-    "HL-1398: shows an import on the Activity tab with its format and mode (imports write no glossary history event yet: the interchange worker records only the workspace activity log)",
   );
 
   it(
@@ -489,19 +468,22 @@ describe("glossary activity", () => {
         await waitForSettledPage(page);
 
         // By event type.
-        await filterByEventType(page, historyMessages.deleted);
+        await filterByEventType(page, activityMessages.filterDeletes);
         const deleted = stored.filter((event) => event.eventType === "deleted");
         await waitForEventCount(page, deleted.length);
         for (const card of await historyEvents(page).all()) {
           expect((await card.innerText()).toLowerCase()).toContain("deleted");
         }
         expect(await loadMore.isVisible()).toBe(false);
-        await filterByEventType(page, historyMessages.allEvents);
+        await filterByEventType(page, activityMessages.filterAllActions);
         await waitForEventCount(page, HISTORY_PAGE_SIZE);
 
         // By a distinctive detail.
         await searchBox(page).fill(marker);
         await waitForEventCount(page, 1);
+        await historyEvents(page)
+          .getByRole("button", { name: uiText(activityMessages.showDetails), exact: true })
+          .click();
         await historyEvents(page).filter({ hasText: marker }).waitFor({ state: "visible" });
         // Another glossary's event is not found here.
         await searchBox(page).fill(otherMarker);
@@ -513,7 +495,6 @@ describe("glossary activity", () => {
         await loadMore.click();
         await waitForEventCount(page, SEEDED_EVENT_COUNT);
         await loadMore.waitFor({ state: "hidden" });
-        await historyEvents(page).filter({ hasText: marker }).waitFor({ state: "visible" });
 
         expectSameIds(await history.unfilteredIds(), stored);
         const otherIds = new Set(other.events.map((event) => event.id));
@@ -604,7 +585,7 @@ describe("glossary activity", () => {
         );
         await openActivity(page, owner, glossary.id);
         await waitForSettledPage(page);
-        await filterByEventType(page, historyMessages.updated);
+        await filterByEventType(page, activityMessages.filterConcepts);
         await emptyHistory(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       } finally {
         stopAccepting();

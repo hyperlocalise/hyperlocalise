@@ -110,7 +110,7 @@ function containsOnTokenBoundaries(text: string, term: string) {
  */
 export function concordanceSourceContainsTerm(
   sourceText: string,
-  input: { sourceTerm: string; caseSensitive: boolean },
+  input: { sourceTerm: string; caseSensitive: boolean; exactFormOnly?: boolean },
 ) {
   const normalizedSourceText = input.caseSensitive ? sourceText : sourceText.toLocaleLowerCase();
   const normalizedSourceTerm = input.caseSensitive
@@ -123,7 +123,8 @@ export function concordanceSourceContainsTerm(
   if (containsOnTokenBoundaries(normalizedSourceText, normalizedSourceTerm)) {
     return true;
   }
-  if (UNSPACED_SCRIPT_PATTERN.test(normalizedSourceTerm)) {
+  // `exactFormOnly` is a term with "Include word forms" off.
+  if (input.exactFormOnly || UNSPACED_SCRIPT_PATTERN.test(normalizedSourceTerm)) {
     return false;
   }
 

@@ -18,7 +18,9 @@ import {
   mapLiveTmsProviderGlossaryToListRow,
   mapGlossaryToListRow,
   providerLogoSource,
+  sortGlossaryRows,
 } from "./glossary-list";
+import { createGlossaryListRow } from "./glossaries.fixture";
 
 describe("glossary-list", () => {
   it("maps native and provider glossaries with project links", () => {
@@ -103,6 +105,8 @@ describe("glossary-list", () => {
     expect(native.secondaryLocaleSummary).toBe("German");
     expect(native.termCountLabel).toBe("120");
     expect(native.projectCount).toBe(0);
+    expect(native.updatedBy).toBeNull();
+    expect(provider.updatedBy).toBe("External TMS sync");
     expect(native.isLiveApi).toBe(false);
     expect(native.providerLogoSrc).toBe("/images/logo/logomark-dark-mode.svg");
     expect(provider.resourceTypeLabel).toBe("Term base");
@@ -255,5 +259,21 @@ describe("glossary-list", () => {
 
   it("falls back when an external provider has no known logo", () => {
     expect(providerLogoSource("unknown-provider")).toBeNull();
+  });
+
+  it("merges Workspace and TMS glossaries in one order, with unknown times last", () => {
+    const row = (name: string, updatedAtIso: string | null) =>
+      createGlossaryListRow({ id: name, name, updatedAtIso });
+    const rows = [
+      row("Live", null),
+      row("Old", "2026-01-01T00:00:00Z"),
+      row("New", "2026-02-01T00:00:00Z"),
+    ];
+    const names = (sort: Parameters<typeof sortGlossaryRows>[1]) =>
+      sortGlossaryRows(rows, sort).map(({ name }) => name);
+
+    expect(names("updated_desc")).toEqual(["New", "Old", "Live"]);
+    expect(names("updated_asc")).toEqual(["Old", "New", "Live"]);
+    expect(names("name_asc")).toEqual(["Live", "New", "Old"]);
   });
 });

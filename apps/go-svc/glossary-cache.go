@@ -152,7 +152,14 @@ func (api *glossaryAPI) glossaryRevision(ctx context.Context, organizationID, gl
 	return rev, true
 }
 
+// bumpGlossaryCache marks the glossary changed by actor and drops its cached reads. Call it after
+// every write to a glossary's content.
 func (api *glossaryAPI) bumpGlossaryCache(ctx context.Context, actor glossaryActor, glossaryID string) {
+	if api.pool != nil {
+		if _, err := api.pool.Exec(ctx, `update glossaries set updated_at=now(), updated_by_user_id=$3 where id=$1 and organization_id=$2`, glossaryID, actor.organizationID, actor.userID); err != nil {
+			slog.WarnContext(ctx, "glossary_touch_failed")
+		}
+	}
 	if api.readCache == nil {
 		return
 	}
