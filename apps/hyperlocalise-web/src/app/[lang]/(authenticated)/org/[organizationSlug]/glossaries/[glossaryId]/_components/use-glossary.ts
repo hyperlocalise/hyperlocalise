@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
@@ -23,6 +24,11 @@ import { getLocaleLabel } from "@/lib/i18n/locales";
 import { glossaryUsesNativeDetailPage } from "@/lib/glossary/glossary-detail-id";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
+
+function isNotFoundError(error: Error | null) {
+  const cause = error?.cause ?? error;
+  return cause instanceof GoSvcClientError && cause.status === 404;
+}
 
 export function useGlossary({
   organizationSlug,
@@ -48,6 +54,10 @@ export function useGlossary({
     },
   });
   const glossary = glossaryQuery.data?.glossary;
+  // A glossary that does not exist is a 404. Any other failure, such as a TMS that is down or
+  // slow, is a load error the person can retry, not a missing glossary.
+  const glossaryNotFound = isNotFoundError(glossaryQuery.error);
+  const glossaryLoadFailed = glossaryQuery.isError && !glossaryNotFound;
   const isNative = glossary?.source === "native";
   // TMS glossaries are read-only: the API refuses every write to them.
   const canManage = canManageGlossaries && isNative;
@@ -64,6 +74,7 @@ export function useGlossary({
   return {
     glossaryQuery,
     glossary,
+    glossaryLoadFailed,
     canManage,
     canContribute,
     isNative,

@@ -179,6 +179,7 @@ function ConceptDetailSkeleton() {
   );
 }
 
+import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 export function GlossaryConceptDetail({
@@ -225,13 +226,18 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   const { client: goSvcClient } = useGoSvcClient();
   const store = useGlossaryConceptDetailStore();
   const glossaryHref = store.glossaryHref;
-  const { glossaryQuery, glossary, canContribute, isConceptGlossary, sourceLanguage } = useGlossary(
-    {
-      organizationSlug,
-      glossaryId,
-      canManageGlossaries,
-    },
-  );
+  const {
+    glossaryQuery,
+    glossary,
+    glossaryLoadFailed,
+    canContribute,
+    isConceptGlossary,
+    sourceLanguage,
+  } = useGlossary({
+    organizationSlug,
+    glossaryId,
+    canManageGlossaries,
+  });
 
   const isCreatingConcept = store.isCreatingConcept;
   const availableTermLocales = availableConceptTermLocales();
@@ -399,6 +405,17 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
 
   if (glossaryQuery.isLoading || (!isCreatingConcept && conceptQuery.isLoading))
     return <ConceptDetailSkeleton />;
+  if (glossaryLoadFailed) {
+    return (
+      <GlossaryLoadError
+        className="py-8"
+        title={messages.loadGlossaryFailed}
+        error={glossaryQuery.error}
+        onRetry={() => void glossaryQuery.refetch()}
+        isRetrying={glossaryQuery.isFetching}
+      />
+    );
+  }
   const conceptNotFound =
     conceptQuery.error instanceof GoSvcClientError && conceptQuery.error.status === 404;
   if (
@@ -413,9 +430,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   }
   if (!isCreatingConcept && conceptQuery.isError) {
     return (
-      <TypographyP className="py-8" size="small" tone="subtle">
-        {conceptQuery.error.message}
-      </TypographyP>
+      <GlossaryLoadError
+        className="py-8"
+        title={messages.loadConceptsFailed}
+        error={conceptQuery.error}
+        onRetry={() => void conceptQuery.refetch()}
+        isRetrying={conceptQuery.isFetching}
+      />
     );
   }
 

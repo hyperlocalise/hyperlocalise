@@ -117,6 +117,7 @@ import {
 } from "./glossary-concept-status-table";
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
+import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 import {
   GlossaryDetailPageStoreProvider,
@@ -287,11 +288,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const glossaryFileInputRef = useRef<HTMLInputElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const { glossaryQuery, glossary, canManage, canContribute, sourceLanguage } = useGlossary({
-    organizationSlug,
-    glossaryId,
-    canManageGlossaries,
-  });
+  const { glossaryQuery, glossary, glossaryLoadFailed, canManage, canContribute, sourceLanguage } =
+    useGlossary({
+      organizationSlug,
+      glossaryId,
+      canManageGlossaries,
+    });
 
   useEffect(() => {
     if (glossary) store.syncNameDraft(glossary.name);
@@ -704,6 +706,17 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   });
 
   if (glossaryQuery.isLoading) return <ConceptListSkeleton />;
+  if (glossaryLoadFailed) {
+    return (
+      <GlossaryLoadError
+        className="py-8"
+        title={messages.loadGlossaryFailed}
+        error={glossaryQuery.error}
+        onRetry={() => void glossaryQuery.refetch()}
+        isRetrying={glossaryQuery.isFetching}
+      />
+    );
+  }
   if (!glossary) {
     return (
       <TypographyP className="py-8" size="small" tone="subtle">
