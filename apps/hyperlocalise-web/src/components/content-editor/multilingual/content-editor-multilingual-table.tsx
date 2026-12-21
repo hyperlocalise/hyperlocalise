@@ -312,8 +312,12 @@ const TranslationCell = observer(function TranslationCell({
   useEffect(() => {
     if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
   }, [active, draft?.dirty, draft?.error, drafts]);
+  // `outsideTask` is worked out for the queue's language only; other columns go by the server.
   const editable =
-    config.canEdit !== false && Boolean(config.onSaveTranslation) && !segment.isLocked;
+    config.canEdit !== false &&
+    Boolean(config.onSaveTranslation) &&
+    !segment.isLocked &&
+    !(segment.outsideTask && locale === segment.targetLocale);
   const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
   const label = intl.formatMessage(messages.open, {
     key: segment.key,

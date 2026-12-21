@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 
@@ -53,7 +54,7 @@ const SegmentGlossaryGuidance = observer(function SegmentGlossaryGuidance({
       targetText={segment.targetText}
       sourceLocale={segment.sourceLocale}
       targetLocale={segment.targetLocale}
-      isTranslationLocked={Boolean(segment.isLocked)}
+      isTranslationLocked={isContentEditorSegmentReadOnly(segment)}
     />
   );
 });

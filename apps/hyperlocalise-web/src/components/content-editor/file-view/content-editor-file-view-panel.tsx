@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
@@ -377,6 +378,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               ) : null}
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
+              {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
             </Row>
           </Column>
 

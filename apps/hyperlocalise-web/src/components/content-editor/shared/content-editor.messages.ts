@@ -494,6 +494,21 @@ export const contentEditorLockedStringMessages = defineMessages({
   },
 });
 
+export const contentEditorOutsideTaskMessages = defineMessages({
+  badge: {
+    defaultMessage: "Not in your task",
+    id: "mcIQi7Jypl",
+    description:
+      "Badge on a string a translator can read but not edit, because no open task of theirs covers it in this language",
+  },
+  banner: {
+    defaultMessage: "This string isn't in your task for this language, so you can only read it.",
+    id: "IdbuHCnHFl",
+    description:
+      "Note under a read-only string in the CAT editor, shown to a translator whose open tasks do not cover it in this language",
+  },
+});
+
 export const contentEditorGlossaryChecksMessages = defineMessages({
   complianceLabel: {
     defaultMessage: "Glossary compliance",

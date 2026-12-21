@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   createContext,
   useCallback,
@@ -50,7 +51,7 @@ import {
 
 type SegmentEditTarget = Pick<
   ContentEditorSegment,
-  "id" | "sourceText" | "sourcePath" | "isHidden" | "isLocked" | "contentKind"
+  "id" | "sourceText" | "sourcePath" | "isHidden" | "isLocked" | "outsideTask" | "contentKind"
 >;
 
 export type ContentEditorSegmentEditing = {
@@ -133,7 +134,7 @@ export function ContentEditorSegmentEditsProvider({
     (segment: SegmentEditTarget) =>
       enabled &&
       !segment.isHidden &&
-      !segment.isLocked &&
+      !isContentEditorSegmentReadOnly(segment) &&
       (segment.contentKind === undefined || segment.contentKind === "text") &&
       segmentEditSupportedPath(segment.sourcePath?.trim() || fileSourcePath),
     [enabled, fileSourcePath],

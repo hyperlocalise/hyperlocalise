@@ -20,6 +20,8 @@ import { useIntl } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { pluralExamplesFor } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
@@ -182,7 +184,7 @@ export function ContentEditorKeyPluralTargetForms({
                   dir="auto"
                   rows={1}
                   value={form.targetText}
-                  disabled={disabled || form.isLocked}
+                  disabled={disabled || isContentEditorSegmentReadOnly(form)}
                   aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
                   aria-invalid={hasError}
                   aria-describedby={findingLines.size > 0 ? findingsId : undefined}
@@ -211,6 +213,9 @@ export function ContentEditorKeyPluralTargetForms({
                   {form.targetText.trim().length > 0 ? form.targetText : "—"}
                 </span>
               )}
+              {editable && form.outsideTask && !form.isLocked ? (
+                <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-[0.625rem]" />
+              ) : null}
               <span
                 className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
                 aria-hidden

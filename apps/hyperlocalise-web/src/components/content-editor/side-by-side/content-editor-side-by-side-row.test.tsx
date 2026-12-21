@@ -1074,6 +1074,29 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onToggleLocked).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a string outside the translator's task read-only, saying why", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      outsideTask: true,
+    };
+
+    renderRow({ segment, isDirty: false, onToggleLocked: vi.fn() });
+
+    expect(
+      screen.getByText(
+        "This string isn't in your task for this language, so you can only read it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Not in your task")).toBeInTheDocument();
+    expect(screen.queryByText("Locked")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Unlock string to allow edits" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("hides the lock toggle when the user cannot edit", () => {
     renderRow({ canEdit: false, onToggleLocked: vi.fn() });
 

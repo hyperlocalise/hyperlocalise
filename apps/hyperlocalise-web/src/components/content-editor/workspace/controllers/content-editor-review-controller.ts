@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -974,7 +975,7 @@ export class ContentEditorReviewController {
           const segment = this.workspace.getSegmentView(segmentId);
           if (!segment) return;
           // Skipped rows stay ticked, so the reviewer can see which ones the count means.
-          if (segment.isLocked) {
+          if (isContentEditorSegmentReadOnly(segment)) {
             counts.locked += 1;
             return;
           }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { observer } from "mobx-react-lite";
 
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
@@ -56,7 +57,8 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   // The target Office file is generated from segment translations, so edits go to segments.
   const isGeneratedFileView =
     capabilities.family === "office-segments" || capabilities.family === "pdf-segments";
-  const canEditFileView = canEdit && !fileViewSegment.isLocked && !isGeneratedFileView;
+  const canEditFileView =
+    canEdit && !isContentEditorSegmentReadOnly(fileViewSegment) && !isGeneratedFileView;
   const saveDraft = review.onSaveDraft;
   const officeSegments = isGeneratedFileView
     ? {
@@ -123,7 +125,9 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
             : undefined
         }
         selectionAi={
-          dependencies.services?.generateAiRecommendation && canEdit && !fileViewSegment.isLocked
+          dependencies.services?.generateAiRecommendation &&
+          canEdit &&
+          !isContentEditorSegmentReadOnly(fileViewSegment)
             ? {
                 sourceLocale: fileViewSegment.sourceLocale,
                 targetLocale: fileViewSegment.targetLocale,
@@ -155,7 +159,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           dependencies.services?.lookupSegmentConcordance &&
           dependencies.services.generateAiRecommendation &&
           canEdit &&
-          !fileViewSegment.isLocked
+          !isContentEditorSegmentReadOnly(fileViewSegment)
             ? {
                 sourceLocale: fileViewSegment.sourceLocale,
                 targetLocale: fileViewSegment.targetLocale,

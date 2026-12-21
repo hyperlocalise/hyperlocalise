@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
@@ -239,7 +240,9 @@ function approvePluralForms(forms: readonly ContentEditorSegment[], actions: Sid
     actions.focus(empty.id);
     return;
   }
-  const pending = forms.filter((form) => form.status !== "reviewed" && !form.isLocked);
+  const pending = forms.filter(
+    (form) => form.status !== "reviewed" && !isContentEditorSegmentReadOnly(form),
+  );
   const last = pending.at(-1);
   if (!last) return;
   actions.focus(last.id);

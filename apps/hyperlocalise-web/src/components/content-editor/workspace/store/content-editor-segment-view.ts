@@ -166,6 +166,7 @@ export function toQueueSegment(
     | "sourceTextEditable"
     | "isHidden"
     | "isLocked"
+    | "outsideTask"
     | "occurrenceCount"
     | "groupStatus"
     | "divergentLocales"
@@ -196,6 +197,7 @@ export function toQueueSegment(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.outsideTask ? { outsideTask: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),

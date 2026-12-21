@@ -38,6 +38,9 @@ type editorCatSegment struct {
 	DesignURL *string  `json:"designUrl,omitempty"`
 	IsHidden  *bool    `json:"isHidden,omitempty"`
 	IsLocked  *bool    `json:"isLocked,omitempty"`
+	// Set for a translator on a string that no open task of theirs covers in the queue's
+	// language: they can read it, and a save to it is refused (outside_assigned_task).
+	OutsideTask *bool `json:"outsideTask,omitempty"`
 	// Set when the string's file is one whose source text the platform can write back.
 	SourceTextEditable *bool `json:"sourceTextEditable,omitempty"`
 	// The tag behind each inline-tag placeholder in SourceText, by placeholder name. Ingest
@@ -1154,6 +1157,9 @@ func (api *editorCatAPI) withQueueContext(r *http.Request, actor editorCatActor,
 		return editorCatQueueFile{}, err
 	}
 	if err := api.attachLocks(r, actor, project, &queue); err != nil {
+		return editorCatQueueFile{}, err
+	}
+	if err := api.attachOutsideTask(r, actor, project, &queue); err != nil {
 		return editorCatQueueFile{}, err
 	}
 	// Teams and their glossaries are not for someone who is here through a task.

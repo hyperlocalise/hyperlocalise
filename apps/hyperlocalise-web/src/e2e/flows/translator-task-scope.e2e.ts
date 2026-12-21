@@ -17,7 +17,10 @@ import type { APIResponse, Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import {
+  contentEditorOutsideTaskMessages,
+  contentEditorTargetEditorMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -34,6 +37,7 @@ import {
 import {
   editorRow,
   openContentEditor,
+  openRow,
   openTaskContentEditor,
   provisionEditorFixture,
   readTranslations,
@@ -331,22 +335,25 @@ describe("a translator in a task", () => {
         german: await readTranslations(project.projectId, GERMAN),
       };
 
-      // A link to string 4 opens the project's editor: the row shows, and its save is refused.
+      // A link to string 4 opens the project's editor: the row shows, read-only, and says why.
       const auth = await captureEditorAuth(page, () =>
         openContentEditor(page, project, file.sourcePath),
       );
       const row = editorRow(page, outside.sourceText);
-      const [refused] = await Promise.all([
-        page.waitForResponse(
-          (r) => r.request().method() === "POST" && r.url().endsWith("/cat/translations"),
-        ),
-        saveDraft(page, row, "Bon de réduction"),
-      ]);
-      await expectRefused(refused, 403, OUT_OF_TASK);
-      await page
-        .getByText(/not part of an open task of yours/)
-        .first()
-        .waitFor();
+      await openRow(row);
+      await row.getByText(uiText(contentEditorOutsideTaskMessages.banner)).waitFor();
+      const targetInput = (scope: Locator) =>
+        scope.getByRole("textbox", {
+          name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
+        });
+      expect(await targetInput(row).count()).toBe(0);
+      // The task's own string stays editable.
+      const inTaskRow = editorRow(page, TASK_STRINGS[0]!.sourceText);
+      await openRow(inTaskRow);
+      await targetInput(inTaskRow).waitFor();
+      expect(
+        await inTaskRow.getByText(uiText(contentEditorOutsideTaskMessages.banner)).count(),
+      ).toBe(0);
 
       // The same, sent directly with the session's token.
       await expectRefused(
@@ -453,13 +460,15 @@ describe("a translator in a task", () => {
       const auth = await captureEditorAuth(page, () =>
         openContentEditor(page, project, world.file.sourcePath),
       );
-      const [refused] = await Promise.all([
-        page.waitForResponse(
-          (r) => r.request().method() === "POST" && r.url().endsWith("/cat/translations"),
-        ),
-        saveDraft(page, editorRow(page, TASK_STRINGS[0]!.sourceText), "Mon panier"),
-      ]);
-      await expectRefused(refused, 403, OUT_OF_TASK);
+      // The task's strings are read-only now, and the API refuses them too.
+      const row = editorRow(page, TASK_STRINGS[0]!.sourceText);
+      await openRow(row);
+      await row.getByText(uiText(contentEditorOutsideTaskMessages.banner)).waitFor();
+      await expectRefused(
+        await saveThroughApi(page, auth, world, TASK_STRINGS[0]!.key, FRENCH),
+        403,
+        OUT_OF_TASK,
+      );
       await expectRefused(
         await saveThroughApi(page, auth, world, TASK_STRINGS[1]!.key, FRENCH),
         403,

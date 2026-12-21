@@ -17,6 +17,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { ContentEditorOccurrenceBadge } from "@/components/content-editor/groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -152,7 +154,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
               </h3>
               <ol className="flex flex-col gap-3 border-l border-border pl-3">
                 {run.segments.map((segment) => {
-                  const readOnly = !canEdit || Boolean(segment.isLocked) || isSaving;
+                  const readOnly = !canEdit || isContentEditorSegmentReadOnly(segment) || isSaving;
                   const label = fieldLabel(intl, segment.key);
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
@@ -167,6 +169,9 @@ export function ContentEditorOfficeSegmentFieldsPane({
                               segment.divergentLocales?.includes(segment.targetLocale),
                             )}
                           />
+                        ) : null}
+                        {canEdit && segment.outsideTask && !segment.isLocked ? (
+                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-[0.625rem]" />
                         ) : null}
                       </span>
                       <p className="text-xs whitespace-pre-wrap text-muted-foreground">
