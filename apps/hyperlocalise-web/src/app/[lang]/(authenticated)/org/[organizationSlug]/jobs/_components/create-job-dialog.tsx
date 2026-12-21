@@ -944,8 +944,12 @@ export function CreateJobDialog({
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
         ...(dueAt ? { dueAt } : {}),
       };
-      const reviewer = reviewerIds[0];
+      const reviewer = reviewStep ? reviewerIds[0] : undefined;
       const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
+      // Refused before anything is made, so no translation is left without its review.
+      if (reviewer && !reviewerIsTeam && !agentOnJob && selectedAssignees.includes(reviewer)) {
+        throw new Error(intl.formatMessage(createJobDialogMessages.reviewerTranslates));
+      }
       // A team takes only a review of whole files; with chosen strings it is left unassigned.
       const reviewTeamId =
         reviewerIsTeam && scope === "all" ? reviewer!.slice(REVIEW_TEAM_PREFIX.length) : null;
@@ -959,7 +963,8 @@ export function CreateJobDialog({
               differentReviewer: true,
             }
           : reviewer && !reviewerIsTeam
-            ? { ownerWorkosUserId: reviewer }
+            ? // The server refuses it too, should the translation's owner change meanwhile.
+              { ownerWorkosUserId: reviewer, differentReviewer: true }
             : {}),
       };
 
