@@ -13,7 +13,7 @@ overrides:
   js-yaml@3: 3.15.3
   smol-toml: 1.9.1
   uuid@<11.1.1: 11.1.1
-  tar@^8.0.0: 8.1.9
+  tar@^8.0.0: 8.1.10
   tar@^7.0.0: 7.5.24
 
 importers:
@@ -5391,8 +5391,8 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.1.9:
-    resolution: {integrity: sha512-Plyss5boVYRxjz6MJKWsEvXdCsIHqIheY/E/ZqbNIbsPhh0IBIvfumnSHzjeZT3tNV3k5+37+YR5sGoFi9ZIBg==}
+  tar@8.1.10:
+    resolution: {integrity: sha512-2IlAw0dLp0+kNuJYBrd8mqvIWu7TBJUY3+C0iJW2FvjIKGlzxwVVGN37xrdjvMzCmwxBgDSSYUjJa5LvAvw5Cg==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -8277,7 +8277,7 @@ snapshots:
       smol-toml: 1.9.1
       string-argv: 0.4.0
       string-width: 7.2.0
-      tar: 8.1.9
+      tar: 8.1.10
       tar-stream: 3.3.0
       tinyglobby: 0.2.17
       valibot: 1.6.0(typescript@6.0.3)
@@ -8907,7 +8907,7 @@ snapshots:
       open: 11.0.4
       rxjs: 7.8.2
       semver: 7.8.6
-      tar: 8.1.9
+      tar: 8.1.10
       vite: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11385,7 +11385,7 @@ snapshots:
   skills@1.11.0:
     dependencies:
       nostics: 1.4.0
-      tar: 8.1.9
+      tar: 8.1.10
       yaml: 2.9.1
 
   slash@3.0.0: {}
@@ -11611,7 +11611,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.1.9: {}
+  tar@8.1.10: {}
 
   teex@1.0.1:
     dependencies:
