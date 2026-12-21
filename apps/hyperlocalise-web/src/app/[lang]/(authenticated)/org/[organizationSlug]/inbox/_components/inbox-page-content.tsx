@@ -518,6 +518,11 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       messages={messages}
       messagesIsLoading={messagesQuery.isLoading || selectedConversationQuery.isLoading}
       selectedConversationNotFound={selectedConversationNotFound}
+      onRetrySelectedConversation={
+        !selectedConversationFromList && selectedConversationQuery.isError
+          ? () => void selectedConversationQuery.refetch()
+          : undefined
+      }
       itemHref={itemHref}
       notifications={notifications}
       notificationsIsError={notificationsQuery.isError}

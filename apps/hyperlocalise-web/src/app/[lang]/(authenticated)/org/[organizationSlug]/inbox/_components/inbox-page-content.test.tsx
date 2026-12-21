@@ -607,4 +607,23 @@ describe("InboxPageContent item switching", () => {
     expect(await screen.findByText("Older chat from a teammate")).toBeInTheDocument();
     expect(screen.queryByText("Chat not found")).not.toBeInTheDocument();
   });
+
+  it("offers a retry when a linked chat fails to load", async () => {
+    const user = userEvent.setup();
+    navigation.conversationId = "conv_flaky";
+    navigation.pathname = "/org/acme/inbox/conv_flaky";
+    const getConversation = vi
+      .fn<InboxApi["getConversation"]>()
+      .mockRejectedValueOnce(new Error("Failed to load conversation"))
+      .mockResolvedValueOnce({ ...firstConversation, id: "conv_flaky", title: "Flaky chat" });
+
+    renderInbox(createInboxApi(async () => messagesFixture, getConversation));
+
+    expect(await screen.findByText("Could not load this chat.")).toBeInTheDocument();
+    expect(screen.queryByText("Select a conversation to view details")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Flaky chat")).toBeInTheDocument();
+    expect(getConversation).toHaveBeenCalledTimes(2);
+  });
 });

@@ -65,6 +65,7 @@ export function InboxPageView({
   messages,
   messagesIsLoading,
   selectedConversationNotFound = false,
+  onRetrySelectedConversation,
   itemHref,
   notifications,
   notificationsIsError,
@@ -107,6 +108,8 @@ export function InboxPageView({
   messagesIsLoading: boolean;
   /** The conversation in the URL does not exist or the reader cannot open it. */
   selectedConversationNotFound?: boolean;
+  /** Set when loading the conversation in the URL failed: retries the load. */
+  onRetrySelectedConversation?: () => void;
   itemHref?: InboxItemHref;
   notifications: InboxIssueNotification[];
   notificationsIsError: boolean;
@@ -228,6 +231,7 @@ export function InboxPageView({
               <ConversationPanel
                 conversation={selectedConversation}
                 conversationNotFound={selectedConversationNotFound}
+                onRetryConversationLoad={onRetrySelectedConversation}
                 currentUser={currentUser}
                 draft={draft}
                 draftProjectId={draftProjectId}

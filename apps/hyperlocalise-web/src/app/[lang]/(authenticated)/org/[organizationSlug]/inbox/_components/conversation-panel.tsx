@@ -20,6 +20,7 @@ import { ChatDockEmptyState } from "@/components/app-shell/chat-dock/chat-dock-e
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -75,6 +76,7 @@ function InboxAiComposer({
 export function ConversationPanel({
   conversation,
   conversationNotFound = false,
+  onRetryConversationLoad,
   currentUser,
   draft = "",
   draftProjectId,
@@ -97,6 +99,8 @@ export function ConversationPanel({
   conversation: Conversation | undefined;
   /** The conversation asked for does not exist or the reader cannot open it. */
   conversationNotFound?: boolean;
+  /** Set when loading the conversation asked for failed: retries the load. */
+  onRetryConversationLoad?: () => void;
   currentUser: InboxCurrentUser;
   draft?: string;
   draftProjectId?: string;
@@ -184,6 +188,32 @@ export function ConversationPanel({
   if (!conversation) {
     if (messagesIsLoading) {
       return <ConversationPanelSkeleton />;
+    }
+
+    if (onRetryConversationLoad) {
+      return (
+        <section
+          className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+          data-testid="conversation-load-failed"
+        >
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignItems="center"
+            justifyContent="center"
+            gap="1u"
+            height="full"
+            background="canvas"
+          >
+            <TypographyMuted>
+              <FormattedMessage {...conversationPanelMessages.conversationLoadFailed} />
+            </TypographyMuted>
+            <Button type="button" variant="outline" size="sm" onClick={onRetryConversationLoad}>
+              <FormattedMessage {...conversationPanelMessages.retryConversationLoad} />
+            </Button>
+          </Box>
+        </section>
+      );
     }
 
     if (conversationNotFound) {
