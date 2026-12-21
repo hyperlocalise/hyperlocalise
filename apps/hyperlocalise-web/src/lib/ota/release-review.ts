@@ -18,6 +18,7 @@ import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type {
   OtaManifestSnapshot,
   OtaPublicFormat,
+  OtaReleaseChangeSummary,
   OtaReleaseContents,
 } from "@/lib/database/schema/ota";
 import type { OrganizationCdnDestination, OtaDistribution } from "@/lib/database/types";
@@ -569,6 +570,22 @@ export function diffOtaRelease(input: {
     exclusionsTruncated: exclusions.length > OTA_REVIEW_MAX_CHANGE_ROWS,
     blockers,
     experiments: input.experiments ?? [],
+  };
+}
+
+/** The counts a release list shows, from the whole comparison and not only its listed rows. */
+export function otaReleaseChangeSummary(
+  review: Pick<OtaReleaseReview, "totals" | "locales">,
+): OtaReleaseChangeSummary {
+  const { added, updated, removed } = review.totals;
+  return {
+    added,
+    updated,
+    removed,
+    localesChanged: review.locales.filter(
+      (locale) => locale.added + locale.updated + locale.removed > 0,
+    ).length,
+    localesTotal: review.locales.length,
   };
 }
 

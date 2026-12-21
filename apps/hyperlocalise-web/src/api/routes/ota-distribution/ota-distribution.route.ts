@@ -46,6 +46,12 @@ import {
   rotateOtaDistributionHash,
   type OtaPublishError,
 } from "@/lib/ota/release";
+import {
+  compareOtaReleaseWithPrevious,
+  decodeOtaActivityCursor,
+  listOtaActivity,
+  listOtaReleaseHistory,
+} from "@/lib/ota/release-history";
 import { prepareOtaRelease } from "@/lib/ota/release-review";
 import { findOtaResourceNameCollisions } from "@/lib/ota/snapshot";
 import {
@@ -61,6 +67,7 @@ import {
   enqueueConfigurationActivity,
 } from "@/lib/activity-log/configuration-events";
 import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
+import { workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
 import { isErr } from "@/lib/primitives/result/results";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 
@@ -68,10 +75,13 @@ import {
   checkOtaDistributionBodySchema,
   createOtaDistributionBodySchema,
   moveOtaDistributionBodySchema,
+  otaActivityQuerySchema,
   otaDistributionCompareParamsSchema,
   otaDistributionLocationParamsSchema,
   otaDistributionParamsSchema,
   otaDistributionProjectParamsSchema,
+  otaDistributionReleaseParamsSchema,
+  otaReleaseHistoryQuerySchema,
   releaseOtaDistributionBodySchema,
   rotateOtaDistributionBodySchema,
   updateOtaDistributionBodySchema,
@@ -292,6 +302,70 @@ const validateCompareParams = validator("param", (value, c) => {
   const parsed = otaDistributionCompareParamsSchema.safeParse(value);
   return parsed.success ? parsed.data : notFoundResponse(c, "distribution_not_found");
 });
+
+const validateReleaseParams = validator("param", (value, c) => {
+  const parsed = otaDistributionReleaseParamsSchema.safeParse(value);
+  return parsed.success ? parsed.data : notFoundResponse(c, "release_not_found");
+});
+
+const validateHistoryQuery = validator("query", (value, c) => {
+  const parsed = otaReleaseHistoryQuerySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_history_query",
+      "Invalid release history query",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+const validateActivityQuery = validator("query", (value, c) => {
+  const parsed = otaActivityQuerySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_activity_query",
+      "Invalid release activity query",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+function historyWindow(query: { from?: string; to?: string }) {
+  return {
+    from: query.from ? new Date(query.from) : undefined,
+    to: query.to ? new Date(query.to) : undefined,
+  };
+}
+
+/**
+ * Experiment activity comes from the workspace activity log, so it keeps that log's rule (admins
+ * and localization managers), and Hyperlab must be on for the workspace.
+ */
+async function canReadExperimentActivity(auth: AuthVariables["auth"]): Promise<boolean> {
+  const { role } = auth.membership;
+  if (
+    !roleHasCapability(role, "experiments:read") ||
+    !roleHasCapability(role, "activity_logs:read")
+  ) {
+    return false;
+  }
+  try {
+    return (
+      (await workspaceHyperlabFlag.run({
+        identify: () => ({
+          organization: { id: auth.organization.workosOrganizationId },
+          user: { id: auth.user.workosUserId },
+        }),
+      })) === true
+    );
+  } catch {
+    return false;
+  }
+}
 
 async function requireNativeProject(c: {
   var: AuthVariables;
@@ -826,6 +900,75 @@ export function createOtaDistributionRoutes() {
           return publishErrorResponse(c, prepared.error);
         }
         return c.json({ review: prepared.value.review }, 200);
+      })
+      // What happened to the project's distributions, newest first. Metadata only.
+      .get("/activity", validateProjectParams, validateActivityQuery, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const query = c.req.valid("query");
+        const cursor = query.cursor ? decodeOtaActivityCursor(query.cursor) : undefined;
+        if (cursor === null) {
+          return badRequestResponse(c, "invalid_ota_activity_cursor");
+        }
+        const includeExperiments = await canReadExperimentActivity(c.var.auth);
+        const page = await listOtaActivity({
+          organizationId: resolved.project.organizationId,
+          projectId: resolved.project.id,
+          cursor,
+          limit: query.limit,
+          category: query.category,
+          distributionId: query.distributionId,
+          actorUserId: query.actor,
+          ...historyWindow(query),
+          includeExperiments,
+        });
+        return c.json({ ...page, experimentsIncluded: includeExperiments }, 200);
+      })
+      // One distribution's releases, newest first. Metadata only.
+      .get(
+        "/:distributionId/releases",
+        validateDistributionParams,
+        validateHistoryQuery,
+        async (c) => {
+          const resolved = await requireNativeProject(c);
+          if ("error" in resolved) {
+            return resolved.error;
+          }
+          const { distributionId } = c.req.valid("param");
+          const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+          if (!existing) {
+            return notFoundResponse(c, "distribution_not_found");
+          }
+          const query = c.req.valid("query");
+          return c.json(
+            await listOtaReleaseHistory(existing, {
+              cursor: query.cursor,
+              limit: query.limit,
+              publishedByUserId: query.publishedBy,
+              ...historyWindow(query),
+            }),
+            200,
+          );
+        },
+      )
+      // What a release changed for apps, string by string, compared with the one before it.
+      .get("/:distributionId/releases/:releaseId/comparison", validateReleaseParams, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId, releaseId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        const comparison = await compareOtaReleaseWithPrevious(existing, releaseId);
+        if (!comparison) {
+          return notFoundResponse(c, "release_not_found");
+        }
+        return c.json({ comparison }, 200);
       })
       // The release apps get now, or null while unpublished. The release dialog reads it to settle
       // a publish whose answer never came back, and to say what stayed live after a failure.

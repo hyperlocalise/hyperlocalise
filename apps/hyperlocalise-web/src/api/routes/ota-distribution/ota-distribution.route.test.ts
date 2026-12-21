@@ -24,14 +24,20 @@ import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { createCdnDestination } from "@/lib/ota/destinations";
 import { createMemoryOtaObjectStore } from "@/lib/ota/memory-store";
+import type {
+  OtaActivityPage,
+  OtaReleaseComparison,
+  OtaReleaseHistoryPage,
+} from "@/lib/ota/release-history";
 import { setOtaPublicReaderForTests } from "@/lib/ota/public-check";
 import {
   setHostedOtaObjectStoreForTests,
   setOtaObjectStoreFactoryForTests,
 } from "@/lib/ota/release";
 
-const { enqueueConfigurationActivityMock, resolveApiAuthContextFromSessionMock } = vi.hoisted(
-  () => ({
+const { enqueueConfigurationActivityMock, hyperlabFlagMock, resolveApiAuthContextFromSessionMock } =
+  vi.hoisted(() => ({
+    hyperlabFlagMock: vi.fn(async () => true),
     enqueueConfigurationActivityMock: vi.fn(async (_event: { eventType: string }) => undefined),
     resolveApiAuthContextFromSessionMock: vi.fn(
       (options) =>
@@ -39,8 +45,12 @@ const { enqueueConfigurationActivityMock, resolveApiAuthContextFromSessionMock }
         globalThis.__testApiAuthContext ??
         null,
     ),
-  }),
-);
+  }));
+
+vi.mock("@/lib/flags/workspace-flags", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/flags/workspace-flags")>()),
+  workspaceHyperlabFlag: { run: hyperlabFlagMock },
+}));
 
 vi.mock("@/lib/activity-log/configuration-events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/activity-log/configuration-events")>()),
@@ -1024,5 +1034,333 @@ describe("otaDistributionRoutes", () => {
       readerAuth,
     );
     expect(released.status).toBe(403);
+  });
+
+  describe("history and activity", () => {
+    async function setup() {
+      const admin = fixture.createWorkosIdentityWithRole("admin");
+      const { project } = (await (await fixture.createProjectViaApi(admin)).json()) as {
+        project: { id: string; organizationId: string };
+      };
+      const [file] = await db
+        .insert(schema.repositorySourceFiles)
+        .values({
+          organizationId: project.organizationId,
+          projectId: project.id,
+          sourcePath: "messages.json",
+        })
+        .returning();
+      const seeded = await seedApprovedString({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        fileId: file!.id,
+      });
+      setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+      const auth = await headers(admin);
+      const projectParam = param(admin, project.id);
+      const created = await distributionsApi.$post(
+        {
+          param: projectParam,
+          json: { name: "Web", fileIds: [file!.id], locales: ["fr-FR"], format: "json" },
+        },
+        auth,
+      );
+      const { distribution } = (await created.json()) as { distribution: { id: string } };
+      const target = { ...projectParam, distributionId: distribution.id };
+      const item = distributionsApi[":distributionId"];
+      async function release(text: string) {
+        await db
+          .update(schema.projectTranslations)
+          .set({ text })
+          .where(eq(schema.projectTranslations.id, seeded.translation.id));
+        const response = await item.release.$post({ param: target, json: {} }, auth);
+        expect(response.status).toBe(201);
+      }
+      async function history(query: Record<string, unknown> = {}) {
+        const response = await item.releases.$get(
+          { param: target, query: { limit: "20", ...query } },
+          auth,
+        );
+        expect(response.status).toBe(200);
+        return (await response.json()) as OtaReleaseHistoryPage;
+      }
+      async function compare(releaseId: string) {
+        const response = await item.releases[":releaseId"].comparison.$get(
+          { param: { ...target, releaseId } },
+          auth,
+        );
+        expect(response.status).toBe(200);
+        return ((await response.json()) as { comparison: OtaReleaseComparison }).comparison;
+      }
+      async function activity(query: Record<string, unknown> = {}, as = auth) {
+        const response = await distributionsApi.activity.$get(
+          { param: projectParam, query: { limit: "25", ...query } },
+          as,
+        );
+        expect(response.status).toBe(200);
+        return (await response.json()) as OtaActivityPage & { experimentsIncluded: boolean };
+      }
+      const userId = await fixture.getLocalUserId(admin.user.workosUserId);
+      return {
+        admin,
+        auth,
+        project,
+        projectParam,
+        target,
+        item,
+        userId,
+        release,
+        history,
+        compare,
+        activity,
+      };
+    }
+
+    const kinds = (page: OtaActivityPage) =>
+      page.activity.map((entry) =>
+        entry.category === "publishing"
+          ? `release ${entry.release.sequence}`
+          : entry.category === "distributions"
+            ? entry.kind
+            : entry.eventType,
+      );
+
+    it("pages through releases and compares each with the one before it", async () => {
+      const { target, item, auth, userId, release, history, compare } = await setup();
+      expect(await history()).toEqual({
+        releases: [],
+        total: 0,
+        nextCursor: null,
+        publishers: [],
+      });
+
+      await release("Bonjour");
+      await release("Salut");
+      await release("Coucou");
+      const first = await history({ limit: "2" });
+      expect(first).toMatchObject({ total: 3, nextCursor: 2, publishers: [{ id: userId }] });
+      expect(first.releases.map(({ sequence, isLive }) => [sequence, isLive])).toEqual([
+        [3, true],
+        [2, false],
+      ]);
+      expect(first.releases[0]).toMatchObject({
+        publishedBy: { id: userId },
+        changes: { added: 0, updated: 1, removed: 0, localesChanged: 1, localesTotal: 1 },
+      });
+      // Lists stay small however big the releases are.
+      expect(first.releases[0]).not.toHaveProperty("contents");
+      expect(first.releases[0]).not.toHaveProperty("manifest");
+      const older = await history({ limit: "2", cursor: first.nextCursor });
+      expect(older).toMatchObject({ total: 3, nextCursor: null, releases: [{ sequence: 1 }] });
+
+      expect((await history({ publishedBy: crypto.randomUUID() })).total).toBe(0);
+      expect((await history({ to: "2020-01-01T00:00:00Z" })).total).toBe(0);
+      expect((await history({ from: "2020-01-01T00:00:00Z" })).total).toBe(3);
+
+      const [, second] = first.releases;
+      expect(await compare(second!.id)).toMatchObject({
+        status: "ready",
+        release: { sequence: 2, isLive: false },
+        previous: { sequence: 1 },
+        diff: {
+          totals: { added: 0, updated: 1, removed: 0 },
+          changes: [{ key: "greeting", locale: "fr-FR", before: "Bonjour", after: "Salut" }],
+        },
+      });
+      const initial = older.releases[0]!;
+      expect(await compare(initial.id)).toMatchObject({
+        previous: null,
+        diff: { changes: [{ change: "added", before: null, after: "Bonjour" }] },
+      });
+
+      await db
+        .update(schema.otaReleases)
+        .set({ contents: {} })
+        .where(eq(schema.otaReleases.id, initial.id));
+      expect(await compare(second!.id)).toMatchObject({
+        status: "content_missing",
+        missingSequences: [1],
+        diff: null,
+      });
+
+      await item.revoke.$post({ param: target }, auth);
+      expect((await history()).releases.some((entry) => entry.isLive)).toBe(false);
+    });
+
+    it("keeps history to its own project, distribution and valid queries", async () => {
+      const { admin, auth, target, item, release, history } = await setup();
+      await release("Bonjour");
+      const releaseId = (await history()).releases[0]!.id;
+      const other = (await (await fixture.createProjectViaApi(admin)).json()) as {
+        project: { id: string };
+      };
+      const elsewhere = { ...target, projectId: other.project.id };
+      const missing = { ...target, releaseId: crypto.randomUUID() };
+      for (const response of [
+        await item.releases.$get({ param: elsewhere, query: { limit: "20" } }, auth),
+        await item.releases[":releaseId"].comparison.$get(
+          { param: { ...elsewhere, releaseId } },
+          auth,
+        ),
+        await item.releases[":releaseId"].comparison.$get({ param: missing }, auth),
+      ]) {
+        expect(response.status).toBe(404);
+      }
+      const empty = await distributionsApi.activity.$get(
+        { param: param(admin, other.project.id), query: { limit: "25" } },
+        auth,
+      );
+      expect(await empty.json()).toMatchObject({ activity: [], nextCursor: null, people: [] });
+      for (const query of [{ limit: "500" }, { limit: "25", cursor: "nonsense" }]) {
+        const response = await distributionsApi.activity.$get(
+          { param: param(admin, target.projectId), query },
+          auth,
+        );
+        expect(response.status).toBe(400);
+      }
+
+      // A member of the workspace who is not on the project's team.
+      const outsider = {
+        ...fixture.createWorkosIdentityWithRole("member"),
+        organization: admin.organization,
+      };
+      const outsiderAuth = await headers(outsider);
+      const projectParam = param(admin, target.projectId);
+      const list = await distributionsApi.$get({ param: projectParam }, outsiderAuth);
+      expect(list.status).toBeGreaterThanOrEqual(403);
+      for (const response of [
+        await distributionsApi.activity.$get(
+          { param: projectParam, query: { limit: "25" } },
+          outsiderAuth,
+        ),
+        await item.releases.$get({ param: target, query: { limit: "20" } }, outsiderAuth),
+        await item.releases[":releaseId"].comparison.$get(
+          { param: { ...target, releaseId } },
+          outsiderAuth,
+        ),
+      ]) {
+        expect(response.status).toBe(list.status);
+      }
+    });
+
+    it("records each change once and pages the feed without gaps or repeats", async () => {
+      const { auth, target, item, userId, release, activity } = await setup();
+      await release("Bonjour");
+      for (const name of ["Web app", "Web app"]) {
+        const saved = await item.$patch({ param: target, json: { name } }, auth);
+        expect(saved.status).toBe(200);
+      }
+      const [row] = await db
+        .select({ hash: schema.otaDistributions.publicHash })
+        .from(schema.otaDistributions)
+        .where(eq(schema.otaDistributions.id, target.distributionId));
+      await item.rotate.$post({ param: target, json: { expectedHash: row!.hash } }, auth);
+      await release("Salut");
+      await item.revoke.$post({ param: target }, auth);
+
+      const everything = await activity();
+      // Saving the same name twice is one change.
+      expect(kinds(everything)).toEqual([
+        "revoked",
+        "release 2",
+        "rotated",
+        "updated",
+        "release 1",
+        "created",
+      ]);
+      expect(everything.activity.every((entry) => entry.actor?.id === userId)).toBe(true);
+      expect(everything.activity[3]).toMatchObject({ details: { changedFields: ["name"] } });
+      expect(everything.people).toMatchObject([{ id: userId }]);
+
+      const paged: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: OtaActivityPage = await activity({
+          limit: "2",
+          ...(cursor ? { cursor } : {}),
+        });
+        paged.push(...page.activity.map((entry) => entry.id));
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(paged).toEqual(everything.activity.map((entry) => entry.id));
+
+      expect(kinds(await activity({ category: "publishing" }))).toEqual(["release 2", "release 1"]);
+      expect(kinds(await activity({ actor: crypto.randomUUID() }))).toEqual([]);
+      expect(kinds(await activity({ distributionId: crypto.randomUUID() }))).toEqual([]);
+
+      // The history stays when the member who made it leaves.
+      await db
+        .update(schema.otaDistributionEvents)
+        .set({ actorUserId: null })
+        .where(eq(schema.otaDistributionEvents.distributionId, target.distributionId));
+      expect((await activity({ category: "distributions" })).activity[0]?.actor).toBeNull();
+    });
+
+    it("adds experiment activity only for members who can read the activity log", async () => {
+      const { admin, project, target, userId, activity } = await setup();
+      const { organizationId } = project;
+      const [experiment, unrelated] = await db
+        .insert(schema.experiments)
+        .values(
+          ["Checkout copy", "Elsewhere"].map((name) => ({
+            organizationId,
+            name,
+            seed: 1,
+            endAt: new Date("2030-01-01T00:00:00Z"),
+          })),
+        )
+        .returning();
+      const [variant] = await db
+        .insert(schema.experimentVariants)
+        .values({ experimentId: experiment!.id, key: "treatment" })
+        .returning();
+      await db.insert(schema.otaExperimentBindings).values({
+        organizationId,
+        variantId: variant!.id,
+        distributionId: target.distributionId,
+      });
+      await db.insert(schema.organizationActivityEvents).values(
+        [experiment!, unrelated!].map(({ id }) => ({
+          organizationId,
+          actorKind: "user" as const,
+          actorUserId: userId,
+          eventType: "hyperlab_experiment_status_changed" as const,
+          targetKind: "hyperlab_experiment" as const,
+          targetId: id,
+          payload: { previousStatus: "draft", status: "active" },
+        })),
+      );
+
+      const visible = await activity({ category: "experiments" });
+      expect(visible.experimentsIncluded).toBe(true);
+      expect(visible.activity).toMatchObject([
+        { experiment: { id: experiment!.id, name: "Checkout copy" }, status: "active" },
+      ]);
+      expect(kinds(await activity({ category: "experiments", limit: "1" }))).toHaveLength(1);
+
+      hyperlabFlagMock.mockResolvedValueOnce(false);
+      expect(await activity({ category: "experiments" })).toMatchObject({
+        activity: [],
+        experimentsIncluded: false,
+      });
+
+      const reader = {
+        ...fixture.createWorkosIdentityWithRole("member"),
+        organization: admin.organization,
+      };
+      const readerAuth = await headers(reader);
+      const [row] = await db
+        .select({ teamId: schema.projects.teamId })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, project.id));
+      await db.insert(schema.teamMemberships).values({
+        teamId: row!.teamId!,
+        userId: await fixture.getLocalUserId(reader.user.workosUserId),
+        role: "member",
+      });
+      const limited = await activity({}, readerAuth);
+      expect(limited.experimentsIncluded).toBe(false);
+      expect(kinds(limited)).toEqual(["created"]);
+    });
   });
 });

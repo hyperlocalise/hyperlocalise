@@ -51,6 +51,20 @@ export type OtaManifestSnapshot = {
   content: Record<string, string[]>;
 };
 
+/**
+ * What a release changed for apps, counted when it was published, so a release list can show it
+ * without reading any file body. Counts cover every string, also past a comparison's row limit.
+ */
+export type OtaReleaseChangeSummary = {
+  added: number;
+  updated: number;
+  removed: number;
+  /** Locales with at least one changed string. */
+  localesChanged: number;
+  /** Locales compared: the release's own, and any it dropped. */
+  localesTotal: number;
+};
+
 /** Locale → export path (no leading slash) → serialized file body. */
 export type OtaReleaseContents = Record<string, Record<string, string>>;
 
@@ -193,6 +207,8 @@ export const otaReleases = pgTable(
       .$type<OtaReleaseContents>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /** Null for releases published before the counts were recorded. */
+    changeSummary: jsonb("change_summary").$type<OtaReleaseChangeSummary>(),
     releasedByUserId: uuid("released_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -236,6 +252,69 @@ export const otaExperimentBindings = pgTable(
     uniqueIndex("ota_experiment_bindings_variant_id_key").on(table.variantId),
     index("idx_ota_experiment_bindings_org").on(table.organizationId),
     index("idx_ota_experiment_bindings_distribution_id").on(table.distributionId),
+  ],
+);
+
+export const OTA_DISTRIBUTION_EVENT_KINDS = [
+  "created",
+  "updated",
+  "moved",
+  "rotated",
+  "revoked",
+] as const;
+export type OtaDistributionEventKind = (typeof OTA_DISTRIBUTION_EVENT_KINDS)[number];
+
+export type OtaDistributionField = "name" | "format" | "files" | "locales" | "destination";
+
+export type OtaDistributionEventDetails = {
+  /** For `updated`: which settings changed. */
+  changedFields?: OtaDistributionField[];
+  /** For `moved`: destination names, null for the hosted CDN. Left out when not recorded. */
+  fromDestination?: string | null;
+  toDestination?: string | null;
+};
+
+/**
+ * What happened to a distribution besides its releases, written in the transaction that made the
+ * change. The Releases activity feed reads these next to `ota_releases`, which already records who
+ * published what.
+ */
+export const otaDistributionEvents = pgTable(
+  "ota_distribution_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    distributionId: uuid("distribution_id")
+      .notNull()
+      .references(() => otaDistributions.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<OtaDistributionEventKind>().notNull(),
+    /** Null when the member's account was deleted, or for an event from before this was recorded. */
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    details: jsonb("details")
+      .$type<OtaDistributionEventDetails>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    index("idx_ota_distribution_events_project").on(table.projectId, table.createdAt, table.id),
+    index("idx_ota_distribution_events_distribution").on(
+      table.distributionId,
+      table.createdAt,
+      table.id,
+    ),
+    index("idx_ota_distribution_events_org").on(table.organizationId),
+    check(
+      "ota_distribution_events_kind_check",
+      sql`${table.kind} in ('created', 'updated', 'moved', 'rotated', 'revoked')`,
+    ),
   ],
 );
 

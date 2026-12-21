@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 
+import { OTA_ACTIVITY_CATEGORIES } from "@/lib/ota/release-history";
+
 export const otaDistributionFormatSchema = z.enum(["json", "android_xml", "ios_strings"]);
 
 export const otaDistributionProjectParamsSchema = z.object({
@@ -84,4 +86,32 @@ export const rotateOtaDistributionBodySchema = z.object({
     .string()
     .regex(/^[0-9a-f]{32}$/)
     .optional(),
+});
+
+const OTA_HISTORY_MAX_PAGE_SIZE = 100;
+
+/** `from` is included and `to` is not, so a day ends where the next one starts. */
+const historyWindowShape = {
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
+};
+
+export const otaReleaseHistoryQuerySchema = z.object({
+  cursor: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(OTA_HISTORY_MAX_PAGE_SIZE).default(20),
+  publishedBy: z.uuid().optional(),
+  ...historyWindowShape,
+});
+
+export const otaActivityQuerySchema = z.object({
+  cursor: z.string().min(1).max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(OTA_HISTORY_MAX_PAGE_SIZE).default(25),
+  category: z.enum(OTA_ACTIVITY_CATEGORIES).optional(),
+  distributionId: z.uuid().optional(),
+  actor: z.uuid().optional(),
+  ...historyWindowShape,
+});
+
+export const otaDistributionReleaseParamsSchema = otaDistributionParamsSchema.extend({
+  releaseId: z.uuid(),
 });

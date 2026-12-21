@@ -19,7 +19,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
-import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -33,6 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
@@ -44,6 +45,7 @@ import {
 } from "./distribution-change-dialogs";
 import { distributionChangeDialogsMessages as changeMessages } from "./distribution-change-dialogs.messages";
 import { distributionDetailMessages as messages } from "./distribution-detail.messages";
+import { DistributionHistory } from "./distribution-history";
 import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-settings-dialog";
 import {
   distributionsApi,
@@ -56,26 +58,19 @@ import {
 import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
 import { DistributionStatusBadge } from "./distribution-status-badge";
 import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
+import { ReleaseComparison } from "./release-comparison";
+import { releaseHistoryMessages as historyMessages } from "./release-history.messages";
 import { releaseReviewQueryKey } from "./release-review-dialog";
 import { releaseReviewDialogMessages as reviewMessages } from "./release-review-dialog.messages";
 import type { ReleaseReview } from "./release-review-model";
-import { releasesOverviewMessages as overviewMessages } from "./releases-overview.messages";
 import {
-  buildReleaseActivity,
+  ACTIVITY_DISTRIBUTION_SEARCH_PARAM,
   distributionStatus,
+  RELEASES_TAB_SEARCH_PARAM,
+  type DistributionLocation,
   type OtaDistributionView,
   type OtaRetiredLocationView,
-  type ReleaseActivityKind,
 } from "./releases-overview-model";
-
-export const RELEASE_ACTIVITY_MESSAGES = {
-  created: overviewMessages.activityCreated,
-  released: overviewMessages.activityReleased,
-  release_failed: overviewMessages.activityReleaseFailed,
-  moved: overviewMessages.activityMoved,
-  rotated: overviewMessages.activityRotated,
-  revoked: overviewMessages.activityRevoked,
-} as const satisfies Record<ReleaseActivityKind, MessageDescriptor>;
 
 type OpenDialog = "move" | "rotate" | "revoke" | null;
 
@@ -111,6 +106,9 @@ export function DistributionDetail({
   distribution,
   data,
   canManage,
+  view,
+  releaseId,
+  onNavigate,
   onBack,
   onOpenSettings,
   onReview,
@@ -120,6 +118,9 @@ export function DistributionDetail({
   distribution: OtaDistributionView;
   data: OtaDistributionsData;
   canManage: boolean;
+  view: DistributionLocation["view"];
+  releaseId: string | null;
+  onNavigate: (to: Pick<DistributionLocation, "view" | "releaseId">) => void;
   onBack: () => void;
   onOpenSettings: () => void;
   onReview: () => void;
@@ -136,13 +137,24 @@ export function DistributionDetail({
   const sourcePaths = distribution.fileIds
     .map((fileId) => pathById.get(fileId))
     .filter((path): path is string => path !== undefined);
-  const history = buildReleaseActivity([distribution]);
   const dialogProps = {
     scope,
     distribution,
     onClose: () => setDialog(null),
     onChanged,
   };
+
+  if (view === "history" && releaseId !== null) {
+    return (
+      <ReleaseComparison
+        key={releaseId}
+        scope={scope}
+        distribution={distribution}
+        releaseId={releaseId}
+        onBack={() => onNavigate({ view: "history", releaseId: null })}
+      />
+    );
+  }
 
   return (
     <article className="flex flex-col gap-6" data-testid="distribution-detail">
@@ -176,131 +188,159 @@ export function DistributionDetail({
         </div>
       </div>
 
-      {isRevoked ? (
-        <Alert announce="static" intent="neutral">
-          <AlertTitle>
-            <FormattedMessage
-              {...messages.revokedTitle}
-              values={{ date: intl.formatDate(distribution.revokedAt!, { dateStyle: "medium" }) }}
-            />
-          </AlertTitle>
-          <AlertDescription>
-            <FormattedMessage {...messages.revokedDescription} />
-          </AlertDescription>
-        </Alert>
-      ) : isUnreleased ? (
-        <>
-          <Alert announce="static" intent="info">
-            <AlertTitle>
-              <FormattedMessage {...messages.unreleasedTitle} />
-            </AlertTitle>
-            <AlertDescription>
-              <FormattedMessage {...messages.unreleasedDescription} />
-            </AlertDescription>
-          </Alert>
-          <TranslationReadiness
+      <Tabs
+        value={view}
+        onValueChange={(value) =>
+          onNavigate({ view: value === "history" ? "history" : "overview", releaseId: null })
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList variant="line" aria-label={intl.formatMessage(historyMessages.viewsLabel)}>
+            <TabsTrigger value="overview">
+              <FormattedMessage {...historyMessages.overviewTab} />
+            </TabsTrigger>
+            <TabsTrigger value="history">
+              <FormattedMessage {...historyMessages.historyTab} />
+            </TabsTrigger>
+          </TabsList>
+          <Link
+            className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+            href={`${buildProjectPath(scope.organizationSlug, scope.projectId, "releases")}?${new URLSearchParams(
+              {
+                [RELEASES_TAB_SEARCH_PARAM]: "activity",
+                [ACTIVITY_DISTRIBUTION_SEARCH_PARAM]: distribution.id,
+              },
+            ).toString()}`}
+          >
+            <FormattedMessage {...historyMessages.viewActivity} />
+          </Link>
+        </div>
+        <TabsContent value="history" className="pt-4">
+          <DistributionHistory
             scope={scope}
-            distribution={distribution}
-            firstSourcePath={sourcePaths[0] ?? null}
+            distributionId={distribution.id}
+            onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
           />
-        </>
-      ) : null}
-
-      {distribution.manifestUrl ? (
-        <Section title={messages.publicAccess}>
-          <CopyableValue label={messages.manifestUrl} value={distribution.manifestUrl} />
-          <CopyableValue label={messages.publicHash} value={distribution.publicHash} />
-        </Section>
-      ) : null}
-
-      <Section title={messages.configuration}>
-        <dl className="grid gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm sm:grid-cols-[10rem_1fr]">
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...tabMessages.columnFormat} />
-          </dt>
-          <dd>
-            <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
-          </dd>
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...tabMessages.columnBranch} />
-          </dt>
-          <dd>{distribution.branchName}</dd>
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...tabMessages.filesLabel} />
-          </dt>
-          <dd className="font-mono text-xs break-all">
-            {sourcePaths.length > 0 ? intl.formatList(sourcePaths, { type: "unit" }) : "—"}
-          </dd>
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...tabMessages.localesLabel} />
-          </dt>
-          <dd>{intl.formatList(distribution.locales, { type: "unit" })}</dd>
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...tabMessages.destinationLabel} />
-          </dt>
-          <dd className="flex flex-wrap items-center gap-2">
-            {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
-            {isEditable && isLive ? (
-              <Button type="button" size="sm" variant="outline" onClick={() => setDialog("move")}>
-                <FormattedMessage {...messages.move} />
-              </Button>
-            ) : null}
-          </dd>
-        </dl>
-      </Section>
-
-      <LinkedExperiments scope={scope} distributionId={distribution.id} />
-
-      {(distribution.retiredLocations?.length ?? 0) > 0 ? (
-        <PreviousAddresses
-          scope={scope}
-          distribution={distribution}
-          canManage={canManage}
-          onChanged={onChanged}
-        />
-      ) : null}
-
-      <Section title={messages.history}>
-        <ol className="divide-y rounded-lg border">
-          {history.map((entry) => (
-            <li
-              key={entry.id}
-              className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2 text-sm"
-            >
-              <span>
+        </TabsContent>
+        <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
+          {isRevoked ? (
+            <Alert announce="static" intent="neutral">
+              <AlertTitle>
                 <FormattedMessage
-                  {...RELEASE_ACTIVITY_MESSAGES[entry.kind]}
-                  values={{ name: entry.distributionName }}
+                  {...messages.revokedTitle}
+                  values={{
+                    date: intl.formatDate(distribution.revokedAt!, { dateStyle: "medium" }),
+                  }}
                 />
-              </span>
-              <time dateTime={entry.at} className="text-xs text-muted-foreground">
-                {intl.formatDate(entry.at, { dateStyle: "medium", timeStyle: "short" })}
-              </time>
-            </li>
-          ))}
-        </ol>
-      </Section>
+              </AlertTitle>
+              <AlertDescription>
+                <FormattedMessage {...messages.revokedDescription} />
+              </AlertDescription>
+            </Alert>
+          ) : isUnreleased ? (
+            <>
+              <Alert announce="static" intent="info">
+                <AlertTitle>
+                  <FormattedMessage {...messages.unreleasedTitle} />
+                </AlertTitle>
+                <AlertDescription>
+                  <FormattedMessage {...messages.unreleasedDescription} />
+                </AlertDescription>
+              </Alert>
+              <TranslationReadiness
+                scope={scope}
+                distribution={distribution}
+                firstSourcePath={sourcePaths[0] ?? null}
+              />
+            </>
+          ) : null}
 
-      {isEditable ? (
-        <Section
-          title={messages.dangerZone}
-          description={<FormattedMessage {...messages.dangerDescription} />}
-        >
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setDialog("rotate")}>
-              <FormattedMessage {...tabMessages.rotate} />
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              onClick={() => setDialog("revoke")}
+          {distribution.manifestUrl ? (
+            <Section title={messages.publicAccess}>
+              <CopyableValue label={messages.manifestUrl} value={distribution.manifestUrl} />
+              <CopyableValue label={messages.publicHash} value={distribution.publicHash} />
+            </Section>
+          ) : null}
+
+          <Section title={messages.configuration}>
+            <dl className="grid gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm sm:grid-cols-[10rem_1fr]">
+              <dt className="text-muted-foreground">
+                <FormattedMessage {...tabMessages.columnFormat} />
+              </dt>
+              <dd>
+                <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
+              </dd>
+              <dt className="text-muted-foreground">
+                <FormattedMessage {...tabMessages.columnBranch} />
+              </dt>
+              <dd>{distribution.branchName}</dd>
+              <dt className="text-muted-foreground">
+                <FormattedMessage {...tabMessages.filesLabel} />
+              </dt>
+              <dd className="font-mono text-xs break-all">
+                {sourcePaths.length > 0 ? intl.formatList(sourcePaths, { type: "unit" }) : "—"}
+              </dd>
+              <dt className="text-muted-foreground">
+                <FormattedMessage {...tabMessages.localesLabel} />
+              </dt>
+              <dd>{intl.formatList(distribution.locales, { type: "unit" })}</dd>
+              <dt className="text-muted-foreground">
+                <FormattedMessage {...tabMessages.destinationLabel} />
+              </dt>
+              <dd className="flex flex-wrap items-center gap-2">
+                {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
+                {isEditable && isLive ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setDialog("move")}
+                  >
+                    <FormattedMessage {...messages.move} />
+                  </Button>
+                ) : null}
+              </dd>
+            </dl>
+          </Section>
+
+          <LinkedExperiments scope={scope} distributionId={distribution.id} />
+
+          {(distribution.retiredLocations?.length ?? 0) > 0 ? (
+            <PreviousAddresses
+              scope={scope}
+              distribution={distribution}
+              canManage={canManage}
+              onChanged={onChanged}
+            />
+          ) : null}
+
+          {isEditable ? (
+            <Section
+              title={messages.dangerZone}
+              description={<FormattedMessage {...messages.dangerDescription} />}
             >
-              <FormattedMessage {...tabMessages.revoke} />
-            </Button>
-          </div>
-        </Section>
-      ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDialog("rotate")}
+                >
+                  <FormattedMessage {...tabMessages.rotate} />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setDialog("revoke")}
+                >
+                  <FormattedMessage {...tabMessages.revoke} />
+                </Button>
+              </div>
+            </Section>
+          ) : null}
+        </TabsContent>
+      </Tabs>
 
       {dialog === "move" ? (
         <MoveDistributionDialog

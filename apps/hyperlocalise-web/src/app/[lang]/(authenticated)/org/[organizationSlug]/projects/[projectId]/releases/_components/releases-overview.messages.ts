@@ -285,26 +285,10 @@ export const releasesOverviewMessages = defineMessages({
     id: "Y3wCvMEa1j",
     description: "First-use guidance on the Releases page activity tab",
   },
-  activityLatestOnly: {
-    defaultMessage:
-      "Shows when each distribution was created, last released, moved, rotated and revoked.",
-    id: "pDWsLzy2hH",
-    description: "Note on the Releases page activity tab about which events are listed",
-  },
   activityCreated: {
     defaultMessage: "{name} was created",
     id: "rmslE3/5oJ",
     description: "Releases activity entry when a distribution was created",
-  },
-  activityReleased: {
-    defaultMessage: "{name} was released",
-    id: "gz2qw+/DqV",
-    description: "Releases activity entry when a distribution was released",
-  },
-  activityReleaseFailed: {
-    defaultMessage: "A release of {name} failed",
-    id: "SiUdS+TxKf",
-    description: "Releases activity entry when a distribution release failed",
   },
   activityRevoked: {
     defaultMessage: "{name} was revoked",

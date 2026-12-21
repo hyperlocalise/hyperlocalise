@@ -169,64 +169,101 @@ export function truncateHash(hash: string, head = 6, tail = 4) {
   return `${hash.slice(0, head)}…${hash.slice(-tail)}`;
 }
 
-export type ReleaseActivityKind =
-  | "created"
-  | "released"
-  | "release_failed"
-  | "moved"
-  | "rotated"
-  | "revoked";
-
-export type ReleaseActivityEntry = {
-  id: string;
-  kind: ReleaseActivityKind;
-  distributionId: string;
-  distributionName: string;
-  at: string;
+/** What the Distributions tab has open. In the URL, so other pages can link to a release. */
+export type DistributionLocation = {
+  distributionId: string | null;
+  view: "overview" | "history";
+  /** The release compared with the one before it; only within `history`. */
+  releaseId: string | null;
 };
 
-/** Newest first. Only the latest release of each distribution is known to this page. */
-export function buildReleaseActivity(
-  distributions: readonly OtaDistributionView[],
-): ReleaseActivityEntry[] {
-  const entries: ReleaseActivityEntry[] = [];
-  for (const distribution of distributions) {
-    const base = { distributionId: distribution.id, distributionName: distribution.name };
-    if (distribution.createdAt) {
-      entries.push({
-        ...base,
-        id: `${distribution.id}:created`,
-        kind: "created",
-        at: distribution.createdAt,
-      });
-    }
-    if (distribution.latestRelease) {
-      entries.push({
-        ...base,
-        id: `${distribution.id}:release`,
-        kind: distribution.latestRelease.status === "success" ? "released" : "release_failed",
-        at: distribution.latestRelease.releasedAt,
-      });
-    }
-    // A revoke retires every address in use, so `revokedAt` below stands for those rows.
-    for (const location of distribution.retiredLocations ?? []) {
-      if (location.reason !== "revoked") {
-        entries.push({
-          ...base,
-          id: `${distribution.id}:${location.id}`,
-          kind: location.reason,
-          at: location.retiredAt,
-        });
-      }
-    }
-    if (distribution.revokedAt) {
-      entries.push({
-        ...base,
-        id: `${distribution.id}:revoked`,
-        kind: "revoked",
-        at: distribution.revokedAt,
-      });
+const DISTRIBUTION_LOCATION_PARAMS = {
+  distribution: "distribution",
+  view: "view",
+  release: "release",
+} as const;
+
+/** Opens the Activity tab with one distribution already chosen. */
+export const ACTIVITY_DISTRIBUTION_SEARCH_PARAM = "activityDistribution";
+
+export function readDistributionLocation(params: URLSearchParams): DistributionLocation {
+  const distributionId = params.get(DISTRIBUTION_LOCATION_PARAMS.distribution) || null;
+  const releaseId = params.get(DISTRIBUTION_LOCATION_PARAMS.release) || null;
+  if (!distributionId || params.get(DISTRIBUTION_LOCATION_PARAMS.view) !== "history") {
+    return { distributionId, view: "overview", releaseId: null };
+  }
+  return { distributionId, view: "history", releaseId };
+}
+
+export function writeDistributionLocation(params: URLSearchParams, location: DistributionLocation) {
+  for (const name of Object.values(DISTRIBUTION_LOCATION_PARAMS)) {
+    params.delete(name);
+  }
+  if (!location.distributionId) {
+    return;
+  }
+  params.set(DISTRIBUTION_LOCATION_PARAMS.distribution, location.distributionId);
+  if (location.view === "history") {
+    params.set(DISTRIBUTION_LOCATION_PARAMS.view, "history");
+    if (location.releaseId) {
+      params.set(DISTRIBUTION_LOCATION_PARAMS.release, location.releaseId);
     }
   }
-  return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+/** The query string that opens `location` on the Releases page. */
+export function distributionLocationSearch(location: DistributionLocation): string {
+  const params = new URLSearchParams({ [RELEASES_TAB_SEARCH_PARAM]: "distributions" });
+  writeDistributionLocation(params, location);
+  return `?${params.toString()}`;
+}
+
+/** Whole days in the viewer's time zone, as date inputs give them; "" leaves that side open. */
+export type DateRange = { from: string; to: string };
+
+export const EMPTY_DATE_RANGE: DateRange = { from: "", to: "" };
+
+/** The instants a range covers. `to` is the start of the day after, which the API leaves out. */
+export function dateRangeWindow(range: DateRange): { from?: string; to?: string } {
+  const startOf = (day: string, offset: number) => {
+    const [year, month, date] = day.split("-").map(Number);
+    if (!year || !month || !date) {
+      return undefined;
+    }
+    const start = new Date(year, month - 1, date + offset);
+    return Number.isNaN(start.getTime()) ? undefined : start.toISOString();
+  };
+  return { from: startOf(range.from, 0), to: startOf(range.to, 1) };
+}
+
+/** The calendar day of an instant, as `YYYY-MM-DD` in `timeZone`. */
+export function calendarDay(at: string | Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    calendar: "gregory",
+    numberingSystem: "latn",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(at));
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/** Groups a newest-first list by calendar day, keeping its order. */
+export function groupByDay<T extends { at: string }>(
+  entries: readonly T[],
+  timeZone: string,
+): { day: string; entries: T[] }[] {
+  const groups: { day: string; entries: T[] }[] = [];
+  for (const entry of entries) {
+    const day = calendarDay(entry.at, timeZone);
+    const last = groups.at(-1);
+    if (last?.day === day) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ day, entries: [entry] });
+    }
+  }
+  return groups;
 }

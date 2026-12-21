@@ -114,6 +114,24 @@ describe("ReleasesOverviewPageContent", () => {
     expect(screen.getByRole("tab", { name: "Distributions", selected: true })).toBeTruthy();
   });
 
+  it("opens the linked tab again after a click elsewhere", async () => {
+    const user = userEvent.setup();
+    searchParamsMock.value = new URLSearchParams("tab=distributions");
+    const { rerenderPage } = renderPage({
+      kind: "ready",
+      canManageDistributions: false,
+      canManageExperiments: false,
+      hyperlab: "feature_disabled",
+    });
+    await user.click(screen.getByRole("tab", { name: "Flags" }));
+    searchParamsMock.value = new URLSearchParams("tab=flags");
+    rerenderPage();
+    // A link in the page, for example from an activity entry to its distribution.
+    searchParamsMock.value = new URLSearchParams("tab=distributions&distribution=a");
+    rerenderPage();
+    expect(screen.getByRole("tab", { name: "Distributions", selected: true })).toBeTruthy();
+  });
+
   it("keeps distributions read-only for members without write access", async () => {
     const user = userEvent.setup();
     renderPage({

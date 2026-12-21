@@ -55,11 +55,11 @@ import { DISTRIBUTION_STATUS_MESSAGES, DistributionStatusBadge } from "./distrib
 import {
   distributionsApi,
   isReleasesAccessDenied,
-  otaDistributionsQueryKey,
   requireOk,
   useOtaDistributionsQuery,
 } from "./distributions-api";
 import { releaseDistributionsTabMessages as messages } from "./release-distributions-tab.messages";
+import { invalidateReleaseData } from "./release-history-api";
 import { ReleaseReviewDialog, releaseReviewQueryKey } from "./release-review-dialog";
 import { releaseReviewDialogMessages as reviewMessages } from "./release-review-dialog.messages";
 import {
@@ -70,11 +70,15 @@ import {
 } from "./release-review-model";
 import {
   EMPTY_DISTRIBUTION_FILTERS,
+  distributionLocationSearch,
   distributionStatus,
   filterDistributions,
   paginate,
+  readDistributionLocation,
   truncateHash,
+  writeDistributionLocation,
   type DistributionFilters,
+  type DistributionLocation,
   type DistributionStatus,
   type OtaDistributionFormat,
 } from "./releases-overview-model";
@@ -89,8 +93,6 @@ import {
 } from "./releases-states";
 
 type DistributionFilterField = "status" | "format";
-
-const DISTRIBUTION_SEARCH_PARAM = "distribution";
 
 export function ReleaseDistributionsTab({
   organizationSlug,
@@ -107,9 +109,14 @@ export function ReleaseDistributionsTab({
   // In the URL too, so a link opens one distribution, a revoked one included.
   // From the router, because `window.location` is still the previous page while a link opens this.
   const searchParams = useSearchParams();
-  const urlDetailId = searchParams.get(DISTRIBUTION_SEARCH_PARAM);
-  const [selection, setSelection] = useState({ urlDetailId, detailId: urlDetailId });
-  const detailId = selection.urlDetailId === urlDetailId ? selection.detailId : urlDetailId;
+  const urlLocation = readDistributionLocation(new URLSearchParams(searchParams.toString()));
+  const urlKey = distributionLocationSearch(urlLocation);
+  const [selection, setSelection] = useState({ urlKey, location: urlLocation });
+  if (selection.urlKey !== urlKey) {
+    setSelection({ urlKey, location: urlLocation });
+  }
+  const location = selection.urlKey === urlKey ? selection.location : urlLocation;
+  const detailId = location.distributionId;
   const [settingsId, setSettingsId] = useState<string | null>(null);
   // The open review and its filters live in the URL, so they survive a trip to the Content Editor.
   const [reviewState, setReviewState] = useState<{
@@ -122,10 +129,7 @@ export function ReleaseDistributionsTab({
   const param = { organizationSlug, projectId };
   const listQuery = useOtaDistributionsQuery(organizationSlug, projectId);
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({
-      queryKey: otaDistributionsQueryKey(organizationSlug, projectId),
-    });
+  const invalidate = () => invalidateReleaseData(queryClient, param);
 
   function updateReview(distributionId: string | null, filters: ReviewFilters) {
     setReviewState({ distributionId, filters });
@@ -134,15 +138,15 @@ export function ReleaseDistributionsTab({
     window.history.replaceState(window.history.state, "", url);
   }
 
-  function openDetail(distributionId: string | null) {
-    setSelection({ urlDetailId, detailId: distributionId });
+  function openLocation(next: DistributionLocation) {
+    setSelection({ urlKey, location: next });
     const url = new URL(window.location.href);
-    if (distributionId) {
-      url.searchParams.set(DISTRIBUTION_SEARCH_PARAM, distributionId);
-    } else {
-      url.searchParams.delete(DISTRIBUTION_SEARCH_PARAM);
-    }
+    writeDistributionLocation(url.searchParams, next);
     window.history.replaceState(window.history.state, "", url);
+  }
+
+  function openDetail(distributionId: string | null) {
+    openLocation({ distributionId, view: "overview", releaseId: null });
   }
 
   function updateFilters(next: Partial<DistributionFilters>) {
@@ -262,6 +266,9 @@ export function ReleaseDistributionsTab({
         distribution={detail}
         data={listQuery.data}
         canManage={canManage}
+        view={location.view}
+        releaseId={location.releaseId}
+        onNavigate={(to) => openLocation({ ...to, distributionId: detail.id })}
         onBack={() => openDetail(null)}
         onOpenSettings={() => setSettingsId(detail.id)}
         onReview={() => updateReview(detail.id, EMPTY_REVIEW_FILTERS)}

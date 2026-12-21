@@ -23,6 +23,7 @@ import {
   getCdnDestination,
   sameOtaStorage,
 } from "./destinations";
+import { recordOtaDistributionEvent } from "./distribution-events";
 import { isOtaReleasePublic } from "./public-check";
 import {
   copyOtaPrefix,
@@ -47,6 +48,7 @@ import {
 import {
   otaContentIdentity,
   otaDestinationFingerprint,
+  otaReleaseChangeSummary,
   otaReleasePreviewId,
   prepareOtaRelease,
   type OtaDestinationSettings,
@@ -530,6 +532,7 @@ export async function publishOtaDistributionRelease(input: {
         artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
         manifest: snapshot.manifest,
         contents: otaSnapshotContents(snapshot),
+        changeSummary: otaReleaseChangeSummary(review),
         expectedDestinationId: distribution.destinationId,
         expectedLiveReleaseId: previous?.id ?? null,
         db: tx,
@@ -1150,6 +1153,15 @@ export async function moveOtaDistribution(input: {
       if (!distribution) {
         throw new Error("Failed to move the OTA distribution: no row returned.");
       }
+      await recordOtaDistributionEvent(tx, {
+        distribution,
+        kind: "moved",
+        actorUserId: input.actorUserId,
+        details: {
+          fromDestination: source.destination?.name ?? null,
+          toDestination: target.value.destinationSettings?.name ?? null,
+        },
+      });
       const move = { distribution, release, source, target: target.value };
       if (touched[0]) {
         touched[0].move = move;

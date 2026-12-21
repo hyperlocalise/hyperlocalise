@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -29,6 +29,8 @@ const patchMock = vi.hoisted(() => vi.fn());
 const rotateMock = vi.hoisted(() => vi.fn());
 const moveMock = vi.hoisted(() => vi.fn());
 const impactMock = vi.hoisted(() => vi.fn());
+const releasesMock = vi.hoisted(() => vi.fn());
+const comparisonMock = vi.hoisted(() => vi.fn());
 const checkMock = vi.hoisted(() => vi.fn());
 const cleanupMock = vi.hoisted(() => vi.fn());
 const deleteLocationMock = vi.hoisted(() => vi.fn());
@@ -65,6 +67,12 @@ vi.mock("@/lib/api-client-instance", () => ({
                     release: { $post: (...args: unknown[]) => releaseMock(...args) },
                     review: { $get: (...args: unknown[]) => reviewMock(...args) },
                     "live-release": { $get: (...args: unknown[]) => liveReleaseMock(...args) },
+                    releases: {
+                      $get: (...args: unknown[]) => releasesMock(...args),
+                      ":releaseId": {
+                        comparison: { $get: (...args: unknown[]) => comparisonMock(...args) },
+                      },
+                    },
                     impact: { $get: (...args: unknown[]) => impactMock(...args) },
                     rotate: { $post: (...args: unknown[]) => rotateMock(...args) },
                     move: { $post: (...args: unknown[]) => moveMock(...args) },
@@ -1333,19 +1341,165 @@ describe("release review", () => {
       expect(await dialog.findByText("We could not confirm the result")).toBeTruthy();
     });
 
-    it("opens a revoked distribution by link, read-only, with its history", async () => {
+    it("opens a revoked distribution by link, read-only", async () => {
       getMock.mockResolvedValue(
         listBody([liveDistribution({ manifestUrl: null, revokedAt: "2026-12-05T10:00:00.000Z" })]),
       );
       impactMock.mockResolvedValue(ok({ impact: { live: null, experiments: [] } }));
       openByLink();
       const detail = within(await screen.findByTestId("distribution-detail"));
-      expect(detail.getByText("Mobile JSON was revoked")).toBeTruthy();
-      expect(detail.getByText("Mobile JSON was released")).toBeTruthy();
+      expect(detail.getByText(/^Revoked on/)).toBeTruthy();
       for (const name of ["Rotate hash", "Revoke", "Move", "Review and release"]) {
         expect(detail.queryByRole("button", { name })).toBeNull();
       }
       expect(detail.queryByText("Manifest URL")).toBeNull();
+    });
+  });
+
+  describe("history", () => {
+    const release = (sequence: number, overrides: Record<string, unknown> = {}) => ({
+      id: `release_${sequence}`,
+      sequence,
+      status: "success",
+      releasedAt: "2026-12-02T10:00:00.000Z",
+      publishedBy: { id: "user_1", name: "Ada Lovelace" },
+      changes: { added: 2, updated: 1, removed: 0, localesChanged: 1, localesTotal: 6 },
+      isLive: false,
+      ...overrides,
+    });
+    const historyBody = (overrides: Record<string, unknown> = {}) =>
+      ok({
+        releases: [
+          release(24, { isLive: true }),
+          release(23, { publishedBy: null, changes: null }),
+        ],
+        total: 24,
+        nextCursor: 23,
+        publishers: [{ id: "user_1", name: "Ada Lovelace" }],
+        ...overrides,
+      });
+    const comparisonBody = (overrides: Record<string, unknown> = {}) =>
+      ok({
+        comparison: {
+          release: release(24, { isLive: true }),
+          previous: release(23),
+          status: "ready",
+          missingSequences: [],
+          diff: {
+            format: "json",
+            previousFormat: "json",
+            totals: { added: 1, updated: 1, removed: 0 },
+            locales: [{ locale: "fr-FR", changes: 2 }],
+            files: [{ exportPath: "/messages.json", changes: 2 }],
+            changes: [
+              {
+                locale: "fr-FR",
+                exportPath: "/messages.json",
+                key: "greeting",
+                change: "updated",
+                before: "Bonjour",
+                after: "Salut",
+              },
+              {
+                locale: "fr-FR",
+                exportPath: "/messages.json",
+                key: "farewell",
+                change: "added",
+                before: null,
+                after: "Au revoir",
+              },
+            ],
+            changesTruncated: false,
+          },
+          ...overrides,
+        },
+      });
+
+    function openHistory(search = "") {
+      getMock.mockResolvedValue(listBody([liveDistribution()]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      window.history.replaceState(null, "", `/?distribution=dist_1&view=history${search}`);
+      renderPanel();
+    }
+
+    it("lists releases, marks the live one, and loads no comparison until one is opened", async () => {
+      releasesMock.mockResolvedValue(historyBody());
+      comparisonMock.mockResolvedValue(comparisonBody());
+      const user = userEvent.setup();
+      openHistory();
+      const live = within((await screen.findByText("Release 24")).closest("tr")!);
+      expect(live.getByText("Live")).toBeTruthy();
+      expect(live.getByText("Ada Lovelace")).toBeTruthy();
+      expect(live.getByText("1 of 6")).toBeTruthy();
+      const older = within(screen.getByText("Release 23").closest("tr")!);
+      expect(older.queryByText("Live")).toBeNull();
+      expect(older.getByText("Unknown member")).toBeTruthy();
+      expect(older.getAllByText("Not recorded")).toHaveLength(2);
+      expect(comparisonMock).not.toHaveBeenCalled();
+
+      await user.click(live.getByRole("button", { name: "View changes in release 24" }));
+      const page = within(await screen.findByTestId("release-comparison"));
+      expect(await page.findByText("Compared with release 23")).toBeTruthy();
+      expect(page.getByText("2 changes · 1 locale · 1 file")).toBeTruthy();
+      expect(page.getByText("Salut")).toBeTruthy();
+      expect(page.getByText("Not published")).toBeTruthy();
+      expect(window.location.search).toContain("release=release_24");
+
+      await user.click(page.getByRole("button", { name: "Added 1" }));
+      expect(page.queryByText("Salut")).toBeNull();
+      expect(page.getByText("Au revoir")).toBeTruthy();
+
+      await user.click(page.getByRole("button", { name: "Mobile JSON / History" }));
+      expect(await screen.findByText("Release 24")).toBeTruthy();
+      expect(window.location.search).not.toContain("release=");
+    });
+
+    it("asks for the older page with the server's cursor, and goes back", async () => {
+      releasesMock.mockImplementation(async ({ query }: { query: { cursor?: number } }) =>
+        query.cursor
+          ? historyBody({ releases: [release(4)], nextCursor: null })
+          : historyBody({ nextCursor: 5 }),
+      );
+      const user = userEvent.setup();
+      openHistory();
+      await screen.findByText("Release 24");
+      await user.click(screen.getByRole("button", { name: "Next page" }));
+      expect(await screen.findByText("Release 4")).toBeTruthy();
+      expect(releasesMock.mock.lastCall?.[0].query.cursor).toBe(5);
+      await user.click(screen.getByRole("button", { name: "Previous page" }));
+      expect(await screen.findByText("Release 24")).toBeTruthy();
+    });
+
+    it("says when there are no releases, and offers a retry when loading fails", async () => {
+      releasesMock.mockResolvedValueOnce(refused(403, {}));
+      openHistory();
+      expect(await screen.findByText("You don't have access to this section")).toBeTruthy();
+      cleanup();
+
+      releasesMock.mockResolvedValue(
+        historyBody({ releases: [], total: 0, nextCursor: null, publishers: [] }),
+      );
+      openHistory();
+      expect(await screen.findByText("No releases yet")).toBeTruthy();
+    });
+
+    it("explains a first release, missing files and a deleted release", async () => {
+      comparisonMock.mockResolvedValueOnce(comparisonBody({ previous: null }));
+      openHistory("&release=release_24");
+      expect(await screen.findByText(/^First release/)).toBeTruthy();
+      cleanup();
+
+      comparisonMock.mockResolvedValueOnce(
+        comparisonBody({ status: "content_missing", missingSequences: [23], diff: null }),
+      );
+      openHistory("&release=release_24");
+      expect(await screen.findByText(/The saved files of release 23 are missing/)).toBeTruthy();
+      expect(screen.queryByText("Salut")).toBeNull();
+      cleanup();
+
+      comparisonMock.mockResolvedValueOnce(refused(404, { error: "release_not_found" }));
+      openHistory("&release=release_24");
+      expect(await screen.findByText("Release not found")).toBeTruthy();
     });
   });
 });
