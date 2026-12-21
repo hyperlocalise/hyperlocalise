@@ -87,11 +87,6 @@ export const distributionDetailMessages = defineMessages({
     id: "SEnROYgI61",
     description: "Heading over the experiments that deliver a distribution",
   },
-  history: {
-    defaultMessage: "History",
-    id: "TMMU3x2om+",
-    description: "Heading over what happened to a distribution",
-  },
   dangerZone: {
     defaultMessage: "Change public access",
     id: "USsXUhJ6fi",

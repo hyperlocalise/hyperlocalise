@@ -139,6 +139,18 @@ Editing the public base URL of an S3 destination changes the address of every di
 - If the rotation or revoke worked but some old files could not be deleted, the page says so and offers to try again.
 - CDN caches and apps can keep files they already downloaded. On your own CDN, purge its cache.
 
+## History and activity
+
+Open a distribution and select **History** to see its releases, newest first: who published each one, when, and how many translations and locales it changed. **Live** marks the release apps get now. A revoked distribution has no live release. Filter by who published or by date.
+
+**View changes** compares a release with the one before it, string by string. A first release has nothing to compare with, so every string shows as added. If the saved files of either release are missing, the page says so instead of showing a wrong comparison.
+
+The **Activity** tab lists everything that happened to the project's distributions, newest first. Filter by kind, distribution, person or date, and select an entry to open what it is about.
+
+- **Publishing**: releases.
+- **Distributions**: when one was created, edited, moved, rotated or revoked.
+- **Experiments**: changes to Hyperlab experiments that serve one of the project's distributions now. Only admins and localization managers see these. A deleted experiment leaves the list.
+
 ## Custom S3 buckets
 
 Some customers want releases written to their own infrastructure. Open **Settings** → **CDN** in the workspace and add a destination:

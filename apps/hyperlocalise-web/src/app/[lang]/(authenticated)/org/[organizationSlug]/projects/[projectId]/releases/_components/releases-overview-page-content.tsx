@@ -66,6 +66,10 @@ export function ReleasesOverviewPageContent({
   // A click selects a tab at once; a later change to the query string (for example the Releases
   // sidebar link dropping `?tab=`) selects the URL's tab again, since the page does not remount.
   const [selection, setSelection] = useState({ urlTab, tab: urlTab });
+  if (selection.urlTab !== urlTab) {
+    // Reset, not just ignore: a link back to the first tab must not bring an old click back.
+    setSelection({ urlTab, tab: urlTab });
+  }
   const tab = selection.urlTab === urlTab ? selection.tab : urlTab;
 
   function selectTab(next: ReleasesTab) {

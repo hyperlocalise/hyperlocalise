@@ -14,7 +14,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   EMPTY_DISTRIBUTION_FILTERS,
-  buildReleaseActivity,
+  dateRangeWindow,
+  distributionLocationSearch,
+  groupByDay,
+  readDistributionLocation,
+  writeDistributionLocation,
   distributionStatus,
   filterDistributions,
   paginate,
@@ -147,30 +151,69 @@ describe("truncateHash", () => {
   });
 });
 
-describe("buildReleaseActivity", () => {
-  it("lists creation, latest release and revocation newest first", () => {
-    const entries = buildReleaseActivity([
-      distribution({
-        id: "a",
-        name: "Web",
-        createdAt: "2026-12-01T00:00:00Z",
-        latestRelease: { releasedAt: "2026-12-05T00:00:00Z", status: "success" },
-      }),
-      distribution({
-        id: "b",
-        name: "Android",
-        createdAt: "2026-12-02T00:00:00Z",
-        latestRelease: { releasedAt: "2026-12-03T00:00:00Z", status: "failed" },
-        revokedAt: "2026-12-04T00:00:00Z",
-      }),
-    ]);
+describe("distribution location", () => {
+  it.each([
+    { distributionId: null, view: "overview", releaseId: null },
+    { distributionId: "a", view: "overview", releaseId: null },
+    { distributionId: "a", view: "history", releaseId: null },
+    { distributionId: "a", view: "history", releaseId: "r1" },
+  ] as const)("survives the URL: %o", (location) => {
+    expect(
+      readDistributionLocation(new URLSearchParams(distributionLocationSearch(location))),
+    ).toEqual(location);
+  });
 
-    expect(entries.map((entry) => [entry.distributionName, entry.kind])).toEqual([
-      ["Web", "released"],
-      ["Android", "revoked"],
-      ["Android", "release_failed"],
-      ["Android", "created"],
-      ["Web", "created"],
+  it("clears an open release and leaves other params alone", () => {
+    const params = new URLSearchParams("tab=x&distribution=a&view=history&release=r1");
+    writeDistributionLocation(params, { distributionId: "b", view: "overview", releaseId: null });
+    expect(params.toString()).toBe("tab=x&distribution=b");
+  });
+
+  it("ignores a release without a distribution", () => {
+    expect(readDistributionLocation(new URLSearchParams("view=history&release=r1"))).toEqual({
+      distributionId: null,
+      view: "overview",
+      releaseId: null,
+    });
+  });
+});
+
+describe("dateRangeWindow", () => {
+  const day = (date: string, timeZone: string) =>
+    dateRangeWindow({ from: date, to: date }, timeZone);
+
+  it.each([
+    ["UTC", "2026-12-20", "2026-12-20T00:00:00.000Z", "2026-12-21T00:00:00.000Z"],
+    ["America/Los_Angeles", "2026-12-20", "2026-12-20T08:00:00.000Z", "2026-12-21T08:00:00.000Z"],
+    ["Pacific/Kiritimati", "2026-12-20", "2026-12-19T10:00:00.000Z", "2026-12-20T10:00:00.000Z"],
+    // Days with 23 and 25 hours.
+    ["America/New_York", "2026-03-08", "2026-03-08T05:00:00.000Z", "2026-03-09T04:00:00.000Z"],
+    ["America/New_York", "2026-11-01", "2026-11-01T04:00:00.000Z", "2026-11-02T05:00:00.000Z"],
+    // Clocks went from 00:00 to 01:00, so this day had no midnight.
+    ["America/Sao_Paulo", "2018-11-04", "2018-11-04T03:00:00.000Z", "2018-11-05T02:00:00.000Z"],
+  ])("covers the whole day in %s on %s", (timeZone, date, from, to) => {
+    expect(day(date, timeZone)).toEqual({ from, to });
+  });
+
+  it("leaves an empty side open", () => {
+    expect(dateRangeWindow({ from: "", to: "" }, "UTC")).toEqual({
+      from: undefined,
+      to: undefined,
+    });
+  });
+});
+
+describe("groupByDay", () => {
+  it("splits days in the given time zone and keeps the order", () => {
+    const entries = [
+      { at: "2026-12-20T14:30:00.000000Z" },
+      { at: "2026-12-20T12:30:00.000000Z" },
+      { at: "2026-12-20T01:00:00.000000Z" },
+    ];
+    expect(groupByDay(entries, "Australia/Sydney")).toEqual([
+      { day: "2026-12-21", entries: [entries[0]] },
+      { day: "2026-12-20", entries: [entries[1], entries[2]] },
     ]);
+    expect(groupByDay(entries, "UTC")).toHaveLength(1);
   });
 });

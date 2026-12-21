@@ -14,7 +14,12 @@ import { and, desc, eq, inArray, isNull, max } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import type { OtaDistribution, OtaDistributionFormat, OtaRelease } from "@/lib/database/types";
-import type { OtaManifestSnapshot, OtaReleaseContents } from "@/lib/database/schema/ota";
+import type {
+  OtaDistributionField,
+  OtaManifestSnapshot,
+  OtaReleaseChangeSummary,
+  OtaReleaseContents,
+} from "@/lib/database/schema/ota";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
@@ -24,6 +29,7 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 
 import { exportPathFromSourcePath, findExportPathCollisions } from "./export-path";
+import { recordOtaDistributionEvent } from "./distribution-events";
 import { generateOtaPublicHash } from "./public-hash";
 import { buildOtaManifestSnapshot, loadOtaLanguageMapping } from "./snapshot";
 
@@ -87,6 +93,8 @@ export type ReleaseOtaDistributionInput = {
   artifactPointer?: string | null;
   manifest?: OtaManifestSnapshotOverride;
   contents?: OtaReleaseContents;
+  /** What the release changes for apps, for release lists. */
+  changeSummary?: OtaReleaseChangeSummary;
   /**
    * The destination the snapshot was written to. When set, the release is
    * refused if the distribution has moved since, so a release row never
@@ -385,13 +393,24 @@ async function insertDistributionWithUniqueHash(
 ): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
   for (let attempt = 0; attempt < OTA_PUBLIC_HASH_INSERT_ATTEMPTS; attempt += 1) {
     try {
-      const [row] = await client
-        .insert(schema.otaDistributions)
-        .values({
-          ...values,
-          publicHash: generateOtaPublicHash(),
-        })
-        .returning();
+      const row = await client.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(schema.otaDistributions)
+          .values({
+            ...values,
+            publicHash: generateOtaPublicHash(),
+          })
+          .returning();
+        if (inserted) {
+          await recordOtaDistributionEvent(tx, {
+            distribution: inserted,
+            kind: "created",
+            actorUserId: values.createdByUserId ?? null,
+            createdAt: inserted.createdAt,
+          });
+        }
+        return inserted;
+      });
 
       if (!row) {
         return err({ code: "hash_collision" });
@@ -648,7 +667,37 @@ async function updateOtaDistributionLocked(
     return err({ code: "revoked" });
   }
 
+  // Saving the settings as they were is not a change worth listing.
+  const changedFields = changedDistributionFields(distribution, updated);
+  if (changedFields.length > 0) {
+    await recordOtaDistributionEvent(client, {
+      distribution: updated,
+      kind: "updated",
+      actorUserId: input.actorUserId,
+      details: { changedFields },
+    });
+  }
+
   return ok(updated);
+}
+
+function sameMembers(left: readonly string[], right: readonly string[]) {
+  const members = new Set(right);
+  return left.length === right.length && left.every((value) => members.has(value));
+}
+
+function changedDistributionFields(
+  before: OtaDistribution,
+  after: OtaDistribution,
+): OtaDistributionField[] {
+  const changed: Record<OtaDistributionField, boolean> = {
+    name: before.name !== after.name,
+    format: before.format !== after.format,
+    files: !sameMembers(before.fileIds, after.fileIds),
+    locales: !sameMembers(before.locales, after.locales),
+    destination: before.destinationId !== after.destinationId,
+  };
+  return (Object.keys(changed) as OtaDistributionField[]).filter((field) => changed[field]);
 }
 
 export async function revokeOtaDistribution(
@@ -686,6 +735,12 @@ export async function revokeOtaDistribution(
       .returning();
 
     if (updated) {
+      await recordOtaDistributionEvent(tx, {
+        distribution: updated,
+        kind: "revoked",
+        actorUserId: input.actorUserId,
+        createdAt: revokedAt,
+      });
       return ok(updated);
     }
 
@@ -795,6 +850,7 @@ export async function releaseOtaDistribution(
         artifactPointer,
         manifest,
         contents: input.contents ?? {},
+        changeSummary: input.changeSummary ?? null,
         releasedByUserId: input.actorUserId,
       })
       .returning();
@@ -854,6 +910,11 @@ export async function rotateOtaDistribution(
         if (!updated) {
           return err({ code: "revoked" });
         }
+        await recordOtaDistributionEvent(tx, {
+          distribution: updated,
+          kind: "rotated",
+          actorUserId: input.actorUserId,
+        });
         return ok({ distribution: updated, previousHash });
       } catch (error) {
         if (!isUniqueViolation(error) || attempt === OTA_PUBLIC_HASH_INSERT_ATTEMPTS - 1) {
