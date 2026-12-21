@@ -16,6 +16,7 @@ import {
   capResolvedSpellcheckWords,
   chunkItems,
   foldSpellcheckWord,
+  isSpellcheckPhrase,
   normalizeSpellcheckWord,
   parseSpellcheckWordFile,
   selectSpellcheckWordsToImport,
@@ -34,10 +35,29 @@ describe("normalizeSpellcheckWord", () => {
     expect(foldSpellcheckWord("AUTHKIT")).toBe("authkit");
   });
 
-  it("rejects phrases, empty tokens, and overlong words", () => {
-    expect(normalizeSpellcheckWord("too many words")).toBeNull();
+  it("accepts phrases and words with dots or ampersands", () => {
+    expect(normalizeSpellcheckWord(" Hyper \u00a0 Localise ")).toEqual({
+      word: "Hyper Localise",
+      wordNormalized: "hyper localise",
+    });
+    expect(normalizeSpellcheckWord("Node.js")?.word).toBe("Node.js");
+    expect(normalizeSpellcheckWord("AT&T")?.word).toBe("AT&T");
+    expect(normalizeSpellcheckWord(".NET")?.word).toBe(".NET");
+  });
+
+  it("rejects punctuation, empty tokens, and overlong words", () => {
+    expect(normalizeSpellcheckWord("hello!")).toBeNull();
+    expect(normalizeSpellcheckWord("...")).toBeNull();
+    expect(normalizeSpellcheckWord("&")).toBeNull();
     expect(normalizeSpellcheckWord("")).toBeNull();
     expect(normalizeSpellcheckWord("a".repeat(SPELLCHECK_MAX_WORD_LENGTH + 1))).toBeNull();
+  });
+});
+
+describe("isSpellcheckPhrase", () => {
+  it("is true only for entries of several words", () => {
+    expect(isSpellcheckPhrase("Hyper Localise")).toBe(true);
+    expect(isSpellcheckPhrase("Node.js")).toBe(false);
   });
 });
 

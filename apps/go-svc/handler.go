@@ -388,7 +388,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 
 func (h *handler) checkSpelling(ctx context.Context, locale, text string, acceptedWords []string) ([]SpellingIssue, error) {
 	accepted := spellcheck.NewAcceptedWords(acceptedWords)
-	words := spellcheck.RejectedWords(uniqueWords(spellcheck.Tokenize(text)), accepted)
+	words := uniqueWords(spellcheck.UnacceptedWords(text, accepted))
 	words = dropOverlongWords(words)
 	if len(words) == 0 {
 		return nil, nil

@@ -19,9 +19,17 @@ You need the **Admin** or **Localization manager** role.
 
 ## Add words
 
-Words are kept per locale. Pick the locale, type a word in **Add an accepted word**, and select **Add word**. A word is a single token with no spaces, up to 64 characters.
+Words are kept per locale. Pick the locale, type it in **Word or phrase**, and select **Add word**. An entry can be:
 
-To add many words at once, select **Import** and choose a `.txt` file with one word per line. Duplicate words are skipped. **Export** downloads the words for the selected locale.
+- One word, such as `AuthKit`.
+- A word with dots, ampersands, digits, apostrophes, or hyphens, such as `Node.js` or `AT&T`.
+- A phrase with spaces, such as `Hyper Localise`.
+
+An entry can have up to 64 characters. Capital letters don't matter.
+
+A phrase is accepted only as a whole. With `Hyper Localise` in the dictionary, spellcheck still checks `Hyper` when it appears on its own. Extra spaces and formatting between the words don't matter, but a comma or a placeholder between them does.
+
+To add many words at once, select **Import** and choose a `.txt` file with one word or phrase per line. Duplicate words are skipped. **Export** downloads the words for the selected locale.
 
 A dictionary holds up to 20,000 words.
 

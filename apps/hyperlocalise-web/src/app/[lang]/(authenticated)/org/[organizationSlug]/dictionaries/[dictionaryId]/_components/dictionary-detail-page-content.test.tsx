@@ -25,6 +25,7 @@ const apiMocks = vi.hoisted(() => ({
   getDictionary: vi.fn(),
   getWords: vi.fn(),
   getProjects: vi.fn(),
+  addWord: vi.fn(),
   importWords: vi.fn(),
   bulkWords: vi.fn(),
   removeWord: vi.fn(),
@@ -65,6 +66,7 @@ vi.mock("@/lib/spellcheck-dictionary/client", () => ({
     get: apiMocks.getDictionary,
     words: apiMocks.getWords,
     projects: apiMocks.getProjects,
+    addWord: apiMocks.addWord,
     importWords: apiMocks.importWords,
     bulkWords: apiMocks.bulkWords,
     removeWord: apiMocks.removeWord,
@@ -107,6 +109,7 @@ describe("DictionaryDetailPageContent", () => {
     apiMocks.getDictionary.mockReset();
     apiMocks.getWords.mockReset();
     apiMocks.getProjects.mockReset();
+    apiMocks.addWord.mockReset();
     apiMocks.importWords.mockReset();
     apiMocks.bulkWords.mockReset();
     apiMocks.removeWord.mockReset();
@@ -390,13 +393,48 @@ describe("DictionaryDetailPageContent", () => {
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
     renderDetailPage({ canWriteDictionaries: true });
 
-    const field = await screen.findByRole("textbox", { name: "Word" });
-    await user.type(field, "two words");
+    const field = await screen.findByRole("textbox", { name: "Word or phrase" });
+    await user.type(field, "hello!");
     expect(
-      screen.getByText("Words can't contain spaces. Use Add many to add several words."),
+      screen.getByText(
+        "Use only letters, digits, spaces, apostrophes, hyphens, dots and ampersands.",
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText("9/64")).toBeInTheDocument();
+    expect(screen.getByText("6/64")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add word" })).toBeDisabled();
+
+    await user.clear(field);
+    await user.click(field);
+    await user.paste("a".repeat(73));
+    expect(
+      screen.getByText("Keep words and phrases to 64 characters or fewer."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("73/64")).toBeInTheDocument();
+  });
+
+  it("adds a phrase and labels phrases in the word grid", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({
+      words: [
+        { id: "word-1", locale: "en-US", word: "Hyper Localise", createdAt: "2026-01-01" },
+        { id: "word-2", locale: "en-US", word: "Node.js", createdAt: "2026-01-01" },
+      ],
+      total: 2,
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    expect((await screen.findByText(/^Hyper Localise/)).textContent).toBe(
+      "Hyper Localise · phrase",
+    );
+    expect(screen.getByText("Node.js").textContent).toBe("Node.js");
+
+    await user.type(screen.getByRole("textbox", { name: "Word or phrase" }), "Big  Blue");
+    await user.click(screen.getByRole("button", { name: "Add word" }));
+    await waitFor(() => {
+      expect(apiMocks.addWord).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { locale: "en-US", word: "Big Blue" } }),
+      );
+    });
   });
 
   it("shows the draft banner and activates the dictionary from it", async () => {

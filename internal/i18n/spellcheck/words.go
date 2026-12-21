@@ -17,6 +17,16 @@ const urlTrailingCutset = ".,;:!?\"')]"
 // scanWords appends user-visible words in source order, using rendered
 // spelling for decoded entities.
 func scanWords(fragment string, out []string) []string {
+	eachWord(fragment, func(word string, _, _ int) {
+		out = append(out, word)
+	})
+	return out
+}
+
+// eachWord calls emit for every user-visible word in source order, with the
+// byte range it came from. The word can differ from fragment[start:end]: its
+// entities are decoded and its soft hyphens removed.
+func eachWord(fragment string, emit func(word string, start, end int)) {
 	for i := 0; i < len(fragment); {
 		ch := fragment[i]
 
@@ -35,7 +45,7 @@ func scanWords(fragment string, out []string) []string {
 			if decoded, end, ok := scanEntity(fragment, i); ok {
 				if isAllWordChars(decoded) {
 					token, runEnd := scanWordRun(fragment, i)
-					out = append(out, token)
+					emit(token, i, runEnd)
 					i = runEnd
 					continue
 				}
@@ -78,13 +88,12 @@ func scanWords(fragment string, out []string) []string {
 				i = skipIdentifier(fragment, end)
 				continue
 			}
-			out = append(out, token)
+			emit(token, i, end)
 			i = end
 			continue
 		}
 		i += size
 	}
-	return out
 }
 
 // isIdentifierOnlyRune reports runes that never appear in a spelled word but

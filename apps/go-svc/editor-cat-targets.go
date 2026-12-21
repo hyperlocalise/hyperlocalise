@@ -292,7 +292,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			seenBatchWords := make(map[string]struct{})
 			batchWords := make([]string, 0)
 			for i, cell := range localeCells {
-				words := dropOverlongWords(spellcheck.RejectedWords(uniqueWords(spellcheck.Tokenize(cell.target.Text)), accepted))
+				words := dropOverlongWords(uniqueWords(spellcheck.UnacceptedWords(cell.target.Text, accepted)))
 				cellWords[i] = words
 				for _, word := range words {
 					if _, ok := seenBatchWords[word]; ok {

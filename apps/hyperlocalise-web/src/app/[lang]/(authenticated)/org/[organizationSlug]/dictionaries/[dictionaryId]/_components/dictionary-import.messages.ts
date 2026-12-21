@@ -32,8 +32,8 @@ export const dictionaryImportMessages = defineMessages({
     description: "Label of the text area for pasted words",
   },
   addManyHelp: {
-    defaultMessage: "One word per line, or separated by commas. Up to {max} at a time.",
-    id: "6IbFoqYz8G",
+    defaultMessage: "One word or phrase per line, or separated by commas. Up to {max} at a time.",
+    id: "IyD119vEmw",
     description: "Help under the Add many text area",
   },
   tooManyWords: {
@@ -92,8 +92,8 @@ export const dictionaryImportMessages = defineMessages({
     description: "Why a word was skipped: it appears twice in what was pasted or uploaded",
   },
   reasonInvalid: {
-    defaultMessage: "Contains a space or a character other than letters, digits, ' and -",
-    id: "mXNFaeXUAl",
+    defaultMessage: "Contains a character other than letters, digits, spaces, ', -, . and &",
+    id: "5iSVxV+gfV",
     description: "Why a word was skipped: it has characters a dictionary word can't have",
   },
   reasonTooLong: {
@@ -148,8 +148,8 @@ export const dictionaryImportMessages = defineMessages({
   },
   supportedFiles: {
     defaultMessage:
-      "Supports .txt (one word per line), .csv (word, or locale and word) and .dic files. Up to 10 MB.",
-    id: "AI/TA1qJt6",
+      "Supports .txt (one word or phrase per line), .csv (word, or locale and word) and .dic files. Up to 10 MB.",
+    id: "SURkGkmArL",
     description: "Which files the Import words dialog reads",
   },
   unsupportedFile: {

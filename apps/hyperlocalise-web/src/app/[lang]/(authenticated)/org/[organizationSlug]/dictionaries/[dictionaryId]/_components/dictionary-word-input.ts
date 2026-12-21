@@ -14,6 +14,7 @@ import { canonicalizeLocale } from "@/lib/i18n/locales";
 import {
   SPELLCHECK_MAX_WORD_LENGTH,
   normalizeSpellcheckWord,
+  spellcheckEntryText,
 } from "@/lib/spellcheck-dictionary/normalize-word";
 
 /** go-svc caps one import request at 1,000,000 UTF-16 code units; stay below it. */
@@ -25,26 +26,23 @@ export const DICTIONARY_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 
 export type DictionaryWordCheck =
   | { ok: true; word: string }
-  | { ok: false; reason: "empty" | "too_long" | "contains_space" | "invalid_characters" };
+  | { ok: false; reason: "empty" | "too_long" | "invalid_characters" };
 
-/** The same rules go-svc applies to one accepted word, so the field can explain a refusal. */
+/** The same rules go-svc applies to one accepted word or phrase, so the field can explain a refusal. */
 export function checkDictionaryWord(raw: string): DictionaryWordCheck {
-  const trimmed = raw.trim();
-  if (!trimmed) {
+  const length = wordLength(raw);
+  if (length === 0) {
     return { ok: false, reason: "empty" };
   }
-  if (Array.from(trimmed.normalize("NFC")).length > SPELLCHECK_MAX_WORD_LENGTH) {
+  if (length > SPELLCHECK_MAX_WORD_LENGTH) {
     return { ok: false, reason: "too_long" };
   }
-  if (/\s/.test(trimmed)) {
-    return { ok: false, reason: "contains_space" };
-  }
-  const parsed = normalizeSpellcheckWord(trimmed);
+  const parsed = normalizeSpellcheckWord(raw);
   return parsed ? { ok: true, word: parsed.word } : { ok: false, reason: "invalid_characters" };
 }
 
 export function wordLength(raw: string): number {
-  return Array.from(raw.trim().normalize("NFC")).length;
+  return Array.from(spellcheckEntryText(raw)).length;
 }
 
 /** One entry to send, with the line it came from in what the person pasted or uploaded. */
@@ -81,7 +79,7 @@ export function importFileFormat(fileName: string): DictionaryImportFile["format
   return null;
 }
 
-/** Reads a .txt (one word per line), .csv (word, or locale and word) or Hunspell .dic file. */
+/** Reads a .txt (one word or phrase per line), .csv (word, or locale and word) or Hunspell .dic file. */
 export function parseDictionaryImportFile(
   format: DictionaryImportFile["format"],
   content: string,

@@ -24,8 +24,13 @@ const (
 // localeFilePattern matches BCP 47-like tags used as dictionary filenames.
 var localeFilePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
 
+// AcceptedWords is a set of dictionary entries. An entry is one word, or a
+// phrase: anything Tokenize would split or never return whole, such as
+// "Hyper Localise", "Node.js", "AT&T" and "Windows 11".
 type AcceptedWords struct {
 	folded map[string]struct{}
+	// phrases holds the folded phrases by their phraseKey.
+	phrases map[string][]string
 }
 
 func NewAcceptedWords(words []string) AcceptedWords {
@@ -51,7 +56,36 @@ func NewAcceptedWords(words []string) AcceptedWords {
 		unique = capped
 	}
 
-	return AcceptedWords{folded: unique}
+	return indexAcceptedWords(unique)
+}
+
+// NewPolicyWords accepts every entry of a hand-written policy, with no length
+// or count limit. It keeps entries NormalizeWord refuses, such as Persian and
+// Indic words with a zero-width joiner, which Tokenize returns whole.
+func NewPolicyWords(words []string) AcceptedWords {
+	unique := make(map[string]struct{}, len(words))
+	for _, word := range words {
+		if folded := FoldWord(strings.Join(strings.Fields(word), " ")); folded != "" {
+			unique[folded] = struct{}{}
+		}
+	}
+	return indexAcceptedWords(unique)
+}
+
+func indexAcceptedWords(unique map[string]struct{}) AcceptedWords {
+	var phrases map[string][]string
+	for entry := range unique {
+		if !isPhrase(entry) {
+			continue
+		}
+		if phrases == nil {
+			phrases = make(map[string][]string)
+		}
+		key := phraseKey(entry)
+		phrases[key] = append(phrases[key], entry)
+	}
+
+	return AcceptedWords{folded: unique, phrases: phrases}
 }
 
 func (a AcceptedWords) Empty() bool {
@@ -74,21 +108,6 @@ func Accept(word string, accepted AcceptedWords) bool {
 	return accepted.Accept(word)
 }
 
-func RejectedWords(words []string, accepted AcceptedWords) []string {
-	if accepted.Empty() {
-		return words
-	}
-
-	out := make([]string, 0, len(words))
-	for _, word := range words {
-		if accepted.Accept(word) {
-			continue
-		}
-		out = append(out, word)
-	}
-	return out
-}
-
 // apostropheFolder maps typographic apostrophes and hyphens to ASCII so a
 // word accepted as "don't" also accepts "don’t" in the text, and vice versa.
 var apostropheFolder = strings.NewReplacer(
@@ -101,7 +120,10 @@ var apostropheFolder = strings.NewReplacer(
 // FoldWord returns the case-, normalization- and apostrophe-insensitive key
 // used to compare words against accepted dictionary entries.
 func FoldWord(word string) string {
-	folded := strings.TrimSpace(word)
+	return foldText(strings.TrimSpace(word))
+}
+
+func foldText(folded string) string {
 	if !norm.NFC.IsNormalString(folded) {
 		folded = norm.NFC.String(folded)
 	}
@@ -112,37 +134,29 @@ func FoldWord(word string) string {
 	return folded
 }
 
+// NormalizeWord returns a dictionary entry as it is stored: trimmed, NFC, and
+// with each run of spaces made one space. It reports false for an entry that is
+// too long, has no letter or digit, or has a character other than letters,
+// marks, digits, spaces, apostrophes, hyphens, '.' and '&'.
 func NormalizeWord(word string) (string, bool) {
-	trimmed := strings.TrimSpace(word)
-	if trimmed == "" {
-		return "", false
-	}
-
-	normalized := norm.NFC.String(trimmed)
-	if normalized == "" || utf8.RuneCountInString(normalized) > MaxWordLength {
+	normalized := norm.NFC.String(strings.Join(strings.Fields(word), " "))
+	if utf8.RuneCountInString(normalized) > MaxWordLength {
 		return "", false
 	}
 
 	hasWordChar := false
 	for _, r := range normalized {
-		if unicode.IsSpace(r) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			hasWordChar = true
+		case unicode.IsMark(r) || isApostrophe(r) || isHyphen(r) || r == ' ' || r == '.' || r == '&':
+		default:
 			return "", false
 		}
-		if isWordChar(r) || isApostrophe(r) || isHyphen(r) {
-			hasWordChar = true
-			continue
-		}
-		if unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsDigit(r) {
-			hasWordChar = true
-			continue
-		}
-		return "", false
 	}
-
 	if !hasWordChar {
 		return "", false
 	}
-
 	return normalized, true
 }
 

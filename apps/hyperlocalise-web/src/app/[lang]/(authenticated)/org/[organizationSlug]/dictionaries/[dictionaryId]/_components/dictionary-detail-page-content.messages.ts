@@ -37,13 +37,13 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Heading for the dictionary word list",
   },
   wordLabel: {
-    defaultMessage: "Word",
-    id: "jCG2fHTnxO",
+    defaultMessage: "Word or phrase",
+    id: "wWKN3a1R6q",
     description: "Label for the dictionary word field",
   },
   wordPlaceholder: {
-    defaultMessage: "Enter a word with no spaces",
-    id: "0aFWt2tFbQ",
+    defaultMessage: "Add a word or phrase, like Node.js or AT&T",
+    id: "ybKLC/M4Qc",
     description: "Placeholder for the dictionary word field",
   },
   addWord: {
@@ -198,18 +198,13 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Name of a duplicated dictionary",
   },
   wordTooLong: {
-    defaultMessage: "Words can have up to {max} characters.",
-    id: "5RZMcRevGV",
-    description: "Error when a word is too long",
-  },
-  wordHasSpace: {
-    defaultMessage: "Words can't contain spaces. Use Add many to add several words.",
-    id: "2yO9Z43Or9",
-    description: "Error when a typed word has a space",
+    defaultMessage: "Keep words and phrases to {max} characters or fewer.",
+    id: "rIe7953Y6r",
+    description: "Error when a typed word or phrase is too long",
   },
   wordInvalidCharacters: {
-    defaultMessage: "Use letters, digits, apostrophes and hyphens only.",
-    id: "O9/vFJELWF",
+    defaultMessage: "Use only letters, digits, spaces, apostrophes, hyphens, dots and ampersands.",
+    id: "TA5dsqcZL6",
     description: "Error when a typed word has other characters",
   },
   wordLength: {

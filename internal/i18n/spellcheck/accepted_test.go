@@ -11,7 +11,7 @@ import (
 )
 
 func TestNewAcceptedWordsFoldsCaseAndSkipsInvalid(t *testing.T) {
-	accepted := NewAcceptedWords([]string{" Hyperlocalise ", "AUTHKIT", "too many words", "", "ok"})
+	accepted := NewAcceptedWords([]string{" Hyperlocalise ", "AUTHKIT", "not/valid", "", "ok"})
 
 	require.True(t, accepted.Accept("hyperlocalise"))
 	require.True(t, accepted.Accept("HYPERLOCALISE"))
@@ -39,14 +39,13 @@ func TestAcceptedWordsEmptySetRejectsEverything(t *testing.T) {
 
 	require.True(t, accepted.Empty())
 	require.False(t, Accept("Hyperlocalise", accepted))
-	require.Equal(t, []string{"Hyperlocalise"}, RejectedWords([]string{"Hyperlocalise"}, accepted))
+	require.Equal(t, []string{"Hyperlocalise"}, UnacceptedWords("Hyperlocalise", accepted))
 }
 
-func TestRejectedWordsDropsAcceptedTokens(t *testing.T) {
+func TestUnacceptedWordsDropsAcceptedTokens(t *testing.T) {
 	accepted := NewAcceptedWords([]string{"Hyperlocalise", "AuthKit"})
-	words := []string{"Please", "update", "Hyperlocalise", "and", "AuthKit"}
 
-	require.Equal(t, []string{"Please", "update", "and"}, RejectedWords(words, accepted))
+	require.Equal(t, []string{"Please", "update", "and"}, UnacceptedWords("Please update Hyperlocalise and AuthKit", accepted))
 }
 
 func TestNewAcceptedWordsCapsResolvedSetStably(t *testing.T) {
@@ -62,21 +61,29 @@ func TestNewAcceptedWordsCapsResolvedSetStably(t *testing.T) {
 	require.Equal(t, accepted.folded, again.folded)
 }
 
-func TestNormalizeWordRejectsPhrasesAndOverlongTokens(t *testing.T) {
-	_, ok := NormalizeWord("too many words")
-	require.False(t, ok)
+func TestNormalizeWord(t *testing.T) {
+	for _, invalid := range []string{"", " ", "...", "&", "a/b", "hello!", strings.Repeat("a", MaxWordLength+1)} {
+		_, ok := NormalizeWord(invalid)
+		require.False(t, ok, invalid)
+	}
+	for _, valid := range []string{"Hyper Localise", "Node.js", "AT&T", ".NET", "Windows 11"} {
+		word, ok := NormalizeWord(valid)
+		require.True(t, ok, valid)
+		require.Equal(t, valid, word)
+	}
 
-	_, ok = NormalizeWord(strings.Repeat("a", MaxWordLength+1))
-	require.False(t, ok)
+	word, ok := NormalizeWord(" Hyper \t\u00a0Localise ")
+	require.True(t, ok)
+	require.Equal(t, "Hyper Localise", word)
 
-	word, ok := NormalizeWord("  Café  ")
+	word, ok = NormalizeWord("  Café  ")
 	require.True(t, ok)
 	require.Equal(t, "Café", word)
 }
 
 func TestLoadAcceptedWordsFromDir(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "en-US.txt"), []byte("# brands\nHyperlocalise\nAuthKit\n\nbad phrase\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "en-US.txt"), []byte("# brands\nHyperlocalise\nAuthKit\n\nbad!phrase\n"), 0o600))
 
 	accepted, err := LoadAcceptedWordsFromDir(dir, "en-US")
 	require.NoError(t, err)

@@ -228,7 +228,14 @@ func TestDictionaryNormalizeWords(t *testing.T) {
 		{"İ", "İ", "i\u0307", true},
 		{"l’esprit", "l’esprit", "l’esprit", true},
 		{"品牌١", "品牌١", "品牌١", true},
-		{"two words", "", "", false},
+		{"Hyper \u00a0 Localise", "Hyper Localise", "hyper localise", true},
+		{"Node.js", "Node.js", "node.js", true},
+		{"AT&T", "AT&T", "at&t", true},
+		{".NET", ".NET", ".net", true},
+		{"a  " + strings.Repeat("x", 62), "a " + strings.Repeat("x", 62), "a " + strings.Repeat("x", 62), true},
+		{"...", "", "", false},
+		{"&", "", "", false},
+		{"a/b", "", "", false},
 		{"#comment", "", "", false},
 		{"emoji😀", "", "", false},
 		{strings.Repeat("x", 65), "", "", false},
@@ -241,7 +248,7 @@ func TestDictionaryNormalizeWords(t *testing.T) {
 			require.Equal(t, tc.folded, word.folded)
 		})
 	}
-	words := parseDictionaryWords("# ignore\r\nAuthKit\r\nauthkit\n\nCafe\u0301\nCafé\ninvalid phrase\nHyperlocalise")
+	words := parseDictionaryWords("# ignore\r\nAuthKit\r\nauthkit\n\nCafe\u0301\nCafé\ninvalid!word\nHyperlocalise")
 	require.Equal(t, []normalizedDictionaryWord{{"AuthKit", "authkit"}, {"Café", "café"}, {"Hyperlocalise", "hyperlocalise"}}, words)
 }
 
@@ -460,7 +467,7 @@ func TestDictionaryPostgresLifecycle(t *testing.T) {
 		{"GET", scope.OrgPath("/dictionaries?limit=1"), "", 200},
 		{"POST", path + "/words", `{"locale":"en_us","word":"AuthKit"}`, 201},
 		{"POST", path + "/words", `{"locale":"en-US","word":"authkit"}`, 409},
-		{"POST", path + "/words/import", `{"locale":"en-US","content":"AuthKit\nHyperlocalise\ninvalid phrase"}`, 200},
+		{"POST", path + "/words/import", `{"locale":"en-US","content":"AuthKit\nHyperlocalise\ninvalid!word"}`, 200},
 		{"GET", path + "/words?locale=en-US", "", 200},
 		{"POST", path + "/projects", `{"projectId":"` + scope.ProjectID + `"}`, 200},
 		{"POST", scope.OrgPath("/projects/" + scope.ProjectID + "/dictionaries"), `{"dictionaryId":"` + body.Dictionary.ID + `"}`, 200},

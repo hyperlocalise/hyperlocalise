@@ -259,11 +259,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     wordCheck && !wordCheck.ok
       ? wordCheck.reason === "too_long"
         ? intl.formatMessage(messages.wordTooLong, { max: SPELLCHECK_MAX_WORD_LENGTH })
-        : wordCheck.reason === "contains_space"
-          ? intl.formatMessage(messages.wordHasSpace)
-          : wordCheck.reason === "invalid_characters"
-            ? intl.formatMessage(messages.wordInvalidCharacters)
-            : null
+        : wordCheck.reason === "invalid_characters"
+          ? intl.formatMessage(messages.wordInvalidCharacters)
+          : null
       : null;
 
   const addWord = useMutation({
@@ -721,7 +719,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   <span
                     className={cn(
                       "shrink-0 tabular-nums",
-                      wordLength(store.detailWord.trim()) > SPELLCHECK_MAX_WORD_LENGTH
+                      wordLength(store.detailWord) > SPELLCHECK_MAX_WORD_LENGTH
                         ? "text-destructive"
                         : "text-muted-foreground",
                     )}
@@ -729,7 +727,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                     <FormattedMessage
                       {...messages.wordLength}
                       values={{
-                        length: wordLength(store.detailWord.trim()),
+                        length: wordLength(store.detailWord),
                         max: SPELLCHECK_MAX_WORD_LENGTH,
                       }}
                     />

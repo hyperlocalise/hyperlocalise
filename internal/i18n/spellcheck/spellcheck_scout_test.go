@@ -129,7 +129,7 @@ func TestStripMarkup_ScoutEdgeCases(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := stripMarkup(tt.in)
+			got := strings.NewReplacer(string(placeholderGap), " ", string(inlineTagGap), " ").Replace(stripMarkup(tt.in))
 			if got != tt.want {
 				t.Errorf("stripMarkup(%q) =\n  got:  %q\n  want: %q", tt.in, got, tt.want)
 			}
