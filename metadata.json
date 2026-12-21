@@ -3,7 +3,7 @@
   "checkpoint_id": "01MADAH9Y02NRTKK177YG0RNPM",
   "strategy": "manual-commit",
   "branch": "cungminh2710/hl-1539-hl-1540-test-team-tasks-and-job-notifications",
-  "checkpoints_count": 2,
+  "checkpoints_count": 6,
   "files_touched": [
     "apps/hyperlocalise-web/src/e2e/flows/job-notifications.e2e.ts",
     "apps/hyperlocalise-web/src/e2e/flows/team-tasks.e2e.ts",
@@ -21,25 +21,32 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 58,
-    "cache_creation_tokens": 278014,
-    "cache_read_tokens": 6843762,
-    "output_tokens": 43496,
-    "api_call_count": 28
+    "input_tokens": 156,
+    "cache_creation_tokens": 748177,
+    "cache_read_tokens": 18514788,
+    "output_tokens": 108385,
+    "api_call_count": 75
   },
   "redaction": {
-    "replacements": 39,
+    "replacements": 64,
     "layers": {
       "betterleaks": 36,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 0,
       "credentialed_uri": 6,
-      "entropy": 8,
-      "key_context": 1,
+      "entropy": 28,
+      "key_context": 6,
       "provider_token": 0,
       "shell_stdin": 0
     }

@@ -1,0 +1,25 @@
+in Paper, can you design a page for multi-market UX audit? /ui-research and see what make sense, where should this sit
+
+https://linear.app/hyperlocalise/project/multi-market-ux-audit-f5cebc48fb51/overview
+
+---
+
+Yes, update tickets
+
+---
+
+Add to HL-1545
+
+---
+
+design the Runs and Setup tabs in Paper
+
+---
+
+design the dialogs and the friction trend screen in Paper
+
+Some of the design seems unrealistic, can you double check
+
+---
+
+like how do we get this UI? shouldn't it be a screenshot / videos from the experience
