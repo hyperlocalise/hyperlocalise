@@ -41,6 +41,6 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     rm /workers/file-translation-chunk.zip; \
     zip -j /workers/file-translation-chunk.zip /build/forward/bootstrap /build/forward/handler
 
-FROM busybox:1.37
+FROM busybox:1.38
 COPY --from=workers /workers /workers
 CMD ["cp", "-R", "/workers/.", "/out/"]
