@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	testEditorCatProjectID   = "project_native_1"
+	testEditorCatProjectID    = "project_native_1"
 	testEditorCatSourceFileID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 	testEditorCatKeyID        = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 )
