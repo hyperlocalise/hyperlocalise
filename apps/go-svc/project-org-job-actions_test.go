@@ -481,6 +481,8 @@ func TestReopenJob(t *testing.T) {
 
 	t.Run("a translator can't reopen their own task", func(t *testing.T) {
 		f := newTaskFixture(t, "translator")
+		// On the project's team, so the job is theirs to see and the refusal is about the role.
+		mustSetProjectTeam(t, f.scope, f.scope.ProjectID, f.scope.MustTeam(t, "default", "Default", "member"))
 		task := f.mustTask(t, taskSeed{step: "translate", kind: "translation", status: "succeeded"})
 		_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "translator"))
 		requireForbidden(t, err)
