@@ -3,9 +3,12 @@
 //
 // - The Go SDK reaches it through TURBOPUFFER_BASE_URL=http://REGION.turbopuffer-mock:4040 and
 //   TURBOPUFFER_REGION=e2e, so the code under test is unchanged.
-// - There are no vectors. Both ANN (`["Embed", text]`) and BM25 keep the rows that share a word with
-//   the query, rank them by how many of its words they hold, and RRF fuses those rankings. So a
-//   search finds a row only when they share a word, which keeps tests predictable.
+// - There are no vectors. ANN (`["Embed", text]`) returns every row that passes the filters, as a
+//   vector search does, ordered by how many of the query's words each holds. BM25 returns only the
+//   rows that share a word with the query, in the same order. RRF fuses the rankings.
+// - Each namespace keeps the schema its writes send. BM25 needs `full_text_search` on the attribute,
+//   ANN with Embed needs `embed`, and an ANN query must use the namespace's distance metric, as the
+//   real service requires. A write cannot change an attribute's type.
 // - It answers at once and never applies `Prefer: respond-async`, so the SDK does not poll.
 // - A filter, ranking or write option that is not listed here gets a 400, so a new one does not pass
 //   unnoticed.
@@ -19,7 +22,7 @@ const FAIL_MARKER = "MOCK_TURBOPUFFER_FAIL";
 const RRF_K = 60;
 const MAX_TOP_K = 10_000;
 
-// Namespace name -> Map of row id -> row.
+// Namespace name -> { rows: Map of row id -> row, schema: attribute -> config, distanceMetric }.
 const namespaces = new Map();
 
 class ApiError extends Error {
@@ -35,11 +38,39 @@ function badRequest(message) {
 }
 
 function namespaceOrThrow(name) {
-  const rows = namespaces.get(name);
-  if (!rows) {
+  const namespace = namespaces.get(name);
+  if (!namespace) {
     throw new ApiError(404, `namespace '${name}' was not found`);
   }
-  return rows;
+  return namespace;
+}
+
+/** Adds a write's schema to the namespace's. An attribute keeps its first type. */
+function mergeSchema(namespace, schema) {
+  if (schema === undefined) return;
+  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) {
+    throw badRequest("schema must be an object");
+  }
+  for (const [attribute, config] of Object.entries(schema)) {
+    const next = typeof config === "string" ? { type: config } : config;
+    const current = namespace.schema[attribute];
+    if (current?.type && next?.type && current.type !== next.type) {
+      throw badRequest(
+        `attribute ${attribute} is ${current.type} and cannot change to ${next.type}`,
+      );
+    }
+    namespace.schema[attribute] = { ...current, ...next };
+  }
+}
+
+function setDistanceMetric(namespace, metric) {
+  if (metric === undefined) return;
+  if (namespace.distanceMetric && namespace.distanceMetric !== metric) {
+    throw badRequest(
+      `the namespace uses ${namespace.distanceMetric} and cannot change to ${metric}`,
+    );
+  }
+  namespace.distanceMetric = metric;
 }
 
 // Filters arrive as `[attribute, op, value]`, `["And", [filters]]`, `["Or", [filters]]` or
@@ -103,12 +134,15 @@ function byScoreThenId(a, b) {
 }
 
 // Returns the matching rows, best first, each with the `$dist` or `$score` turbopuffer adds.
-function rank(rows, rankBy) {
+function rank(namespace, rows, rankBy, distanceMetric) {
   if (!Array.isArray(rankBy) || typeof rankBy[0] !== "string") {
     throw badRequest(`unsupported rank_by ${JSON.stringify(rankBy)}`);
   }
   const [attribute, kind, operand] = rankBy;
   if (kind === "BM25" && typeof operand === "string" && rankBy.length === 3) {
+    if (!namespace.schema[attribute]?.full_text_search) {
+      throw badRequest(`attribute ${attribute} has no full_text_search in the namespace schema`);
+    }
     return rows
       .map((row) => ({ row, score: overlap(row, attribute, operand) }))
       .filter(({ score }) => score > 0)
@@ -122,10 +156,19 @@ function rank(rows, rankBy) {
     typeof operand[1] === "string" &&
     rankBy.length === 3
   ) {
+    if (!namespace.schema[attribute]?.embed) {
+      throw badRequest(`attribute ${attribute} has no embed in the namespace schema`);
+    }
+    const metric = distanceMetric ?? namespace.distanceMetric;
+    if (metric !== namespace.distanceMetric) {
+      throw badRequest(
+        `the query uses ${metric} but the namespace uses ${namespace.distanceMetric}`,
+      );
+    }
+    // Every row that passes the filters has a distance; the ones sharing more words come first.
     const queryWords = Math.max(words(operand[1]).size, 1);
     return rows
       .map((row) => ({ row, score: overlap(row, attribute, operand[1]) }))
-      .filter(({ score }) => score > 0)
       .sort(byScoreThenId)
       .map(({ row, score }) => ({ row, extra: { $dist: 1 - score / queryWords } }));
   }
@@ -180,7 +223,8 @@ function topKOf(query) {
   return topK;
 }
 
-function runQuery(rows, query) {
+function runQuery(namespace, query) {
+  const rows = [...namespace.rows.values()];
   for (const key of Object.keys(query)) {
     if (!QUERY_KEYS.has(key)) throw badRequest(`unsupported query option ${key}`);
   }
@@ -189,7 +233,7 @@ function runQuery(rows, query) {
   }
   const topK = topKOf(query);
   const filtered = query.filters === undefined ? rows : rows.filter((row) => matches(row, query.filters));
-  return rank(filtered, query.rank_by).slice(0, topK);
+  return rank(namespace, filtered, query.rank_by, query.distance_metric).slice(0, topK);
 }
 
 function reciprocalRankFusion(rankings, total) {
@@ -222,10 +266,10 @@ function toRows(ranked, include) {
 }
 
 function query(name, body) {
-  const rows = [...namespaceOrThrow(name).values()];
+  const namespace = namespaceOrThrow(name);
   if (!Array.isArray(body.queries)) {
     return {
-      rows: toRows(runQuery(rows, body), body.include_attributes),
+      rows: toRows(runQuery(namespace, body), body.include_attributes),
       billing: QUERY_BILLING,
       performance: QUERY_PERFORMANCE,
     };
@@ -235,7 +279,7 @@ function query(name, body) {
       throw badRequest(`unsupported multi-query option ${key}`);
     }
   }
-  const rankings = body.queries.map((subquery) => runQuery(rows, subquery));
+  const rankings = body.queries.map((subquery) => runQuery(namespace, subquery));
   let results;
   if (body.rerank_by === undefined) {
     results = rankings.map((ranked, index) => ({
@@ -264,15 +308,23 @@ function write(name, body) {
   if (upserts.some((row) => JSON.stringify(row).includes(FAIL_MARKER))) {
     throw new ApiError(500, `a row contains ${FAIL_MARKER}`);
   }
-  let rows = namespaces.get(name);
-  if (!rows) {
+  let namespace = namespaces.get(name);
+  const created = !namespace;
+  if (created) {
     // As the real service: a write with rows creates the namespace, a delete alone does not.
     if (upserts.length === 0) {
       throw new ApiError(404, `namespace '${name}' was not found`);
     }
-    rows = new Map();
-    namespaces.set(name, rows);
+    namespace = { rows: new Map(), schema: {}, distanceMetric: undefined };
   }
+  // Checked before anything changes, so a refused write leaves the namespace as it was.
+  const next = { ...namespace, schema: { ...namespace.schema } };
+  mergeSchema(next, body.schema);
+  setDistanceMetric(next, body.distance_metric);
+  namespace.schema = next.schema;
+  namespace.distanceMetric = next.distanceMetric;
+  if (created) namespaces.set(name, namespace);
+  const { rows } = namespace;
   let deleted = 0;
   // Turbopuffer applies delete_by_filter before the upserts of the same request.
   if (body.delete_by_filter !== undefined) {
@@ -301,7 +353,12 @@ function write(name, body) {
 
 function listNamespaces() {
   return {
-    namespaces: [...namespaces].map(([name, rows]) => ({ name, rows: [...rows.values()] })),
+    namespaces: [...namespaces].map(([name, namespace]) => ({
+      name,
+      schema: namespace.schema,
+      distanceMetric: namespace.distanceMetric ?? null,
+      rows: [...namespace.rows.values()],
+    })),
   };
 }
 
