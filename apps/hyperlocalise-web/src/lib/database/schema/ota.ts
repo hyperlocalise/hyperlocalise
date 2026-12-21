@@ -269,7 +269,7 @@ export type OtaDistributionField = "name" | "format" | "files" | "locales" | "de
 export type OtaDistributionEventDetails = {
   /** For `updated`: which settings changed. */
   changedFields?: OtaDistributionField[];
-  /** For `moved`: destination names, null for the hosted CDN. Left out when not recorded. */
+  /** For `moved`: destination names, null for the hosted CDN. */
   fromDestination?: string | null;
   toDestination?: string | null;
 };

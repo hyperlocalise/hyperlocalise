@@ -59,6 +59,7 @@ import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-s
 import { DistributionStatusBadge } from "./distribution-status-badge";
 import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
 import { ReleaseComparison } from "./release-comparison";
+import { FIRST_HISTORY_PAGE } from "./release-history-api";
 import { releaseHistoryMessages as historyMessages } from "./release-history.messages";
 import { releaseReviewQueryKey } from "./release-review-dialog";
 import { releaseReviewDialogMessages as reviewMessages } from "./release-review-dialog.messages";
@@ -128,6 +129,8 @@ export function DistributionDetail({
 }) {
   const intl = useIntl();
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  // Here, not in the history: opening a comparison replaces it, and going back must find its place.
+  const [historyPosition, setHistoryPosition] = useState(FIRST_HISTORY_PAGE);
   const status = distributionStatus(distribution);
   const isRevoked = status === "revoked";
   const isEditable = canManage && !isRevoked;
@@ -219,6 +222,8 @@ export function DistributionDetail({
           <DistributionHistory
             scope={scope}
             distributionId={distribution.id}
+            position={historyPosition}
+            onPositionChange={setHistoryPosition}
             onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
           />
         </TabsContent>

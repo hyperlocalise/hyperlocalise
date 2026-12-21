@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
 import { CaretRightIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -36,10 +35,15 @@ import {
 } from "../../../../hyperlab/_components/hyperlab-ui";
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
 import { isReleasesAccessDenied, type DistributionsScope } from "./distributions-api";
-import { useReleaseHistoryQuery, type ReleaseHistoryFilters } from "./release-history-api";
+import {
+  EMPTY_HISTORY_FILTERS,
+  useReleaseHistoryQuery,
+  type ReleaseHistoryFilters,
+  type ReleaseHistoryPosition,
+} from "./release-history-api";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName, ReleasePerson } from "./release-person";
-import { EMPTY_DATE_RANGE, RELEASES_PAGE_SIZE } from "./releases-overview-model";
+import { RELEASES_PAGE_SIZE } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
@@ -48,8 +52,6 @@ import {
   ReleasesNoMatches,
   ReleasesPagination,
 } from "./releases-states";
-
-const EMPTY_FILTERS: ReleaseHistoryFilters = { publishedBy: null, dates: EMPTY_DATE_RANGE };
 
 type FilterField = "publishedBy" | "dates";
 
@@ -81,21 +83,23 @@ export function ReleaseName({
 export function DistributionHistory({
   scope,
   distributionId,
+  position,
+  onPositionChange,
   onOpenRelease,
 }: {
   scope: DistributionsScope;
   distributionId: string;
+  /** Held by the caller, so it survives opening a comparison. */
+  position: ReleaseHistoryPosition;
+  onPositionChange: (position: ReleaseHistoryPosition) => void;
   onOpenRelease: (releaseId: string) => void;
 }) {
   const intl = useIntl();
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-  // The cursors of the pages after the first one, up to the page on screen.
-  const [cursors, setCursors] = useState<number[]>([]);
+  const { filters, cursors } = position;
   const query = useReleaseHistoryQuery(scope, distributionId, filters, cursors.at(-1) ?? null);
 
   function updateFilters(next: Partial<ReleaseHistoryFilters>) {
-    setFilters((current) => ({ ...current, ...next }));
-    setCursors([]);
+    onPositionChange({ filters: { ...filters, ...next }, cursors: [] });
   }
 
   if (query.isPending) {
@@ -191,13 +195,13 @@ export function DistributionHistory({
         <ViewToolbarActiveFilters
           className="px-0"
           filters={activeFilters}
-          onRemove={(field) => updateFilters({ [field]: EMPTY_FILTERS[field] })}
-          onClearAll={() => updateFilters(EMPTY_FILTERS)}
+          onRemove={(field) => updateFilters({ [field]: EMPTY_HISTORY_FILTERS[field] })}
+          onClearAll={() => updateFilters(EMPTY_HISTORY_FILTERS)}
         />
       </div>
 
       {total === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
+        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
       ) : (
         <div className={cn("flex flex-col gap-3", query.isPlaceholderData && "opacity-60")}>
           <HyperlabTable
@@ -227,10 +231,10 @@ export function DistributionHistory({
             }}
             onPageChange={(next) => {
               if (next < page) {
-                setCursors((current) => current.slice(0, -1));
+                onPositionChange({ filters, cursors: cursors.slice(0, -1) });
               } else if (nextCursor !== null && !query.isPlaceholderData) {
                 // Until the next page arrives, `nextCursor` still belongs to the one before it.
-                setCursors((current) => [...current, nextCursor]);
+                onPositionChange({ filters, cursors: [...cursors, nextCursor] });
               }
             }}
           />

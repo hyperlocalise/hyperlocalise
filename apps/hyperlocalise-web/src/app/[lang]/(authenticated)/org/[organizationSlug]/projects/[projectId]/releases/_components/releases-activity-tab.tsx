@@ -61,6 +61,7 @@ import { releasesOverviewMessages as overviewMessages } from "./releases-overvie
 import {
   ACTIVITY_DISTRIBUTION_SEARCH_PARAM,
   calendarDay,
+  displayTimeZone,
   distributionLocationSearch,
   EMPTY_DATE_RANGE,
   groupByDay,
@@ -130,7 +131,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   const query = useReleaseActivityQuery(scope, filters);
   // Only for the filter's choices: the feed works without them.
   const distributions = useOtaDistributionsQuery(organizationSlug, projectId).data?.distributions;
-  const timeZone = intl.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = displayTimeZone(intl);
 
   if (query.isPending) {
     return <ReleasesLoadingRows />;
@@ -430,18 +431,15 @@ function distributionEventDetail(
       ),
     });
   }
-  // Null is the hosted CDN; a missing value was never saved.
+  // Null is the hosted CDN. Only a move has destinations.
   const destination = (name: string | null) => name ?? intl.formatMessage(tabMessages.hostedCdn);
-  if (details.fromDestination === undefined) {
+  if (details.fromDestination === undefined || details.toDestination === undefined) {
     return null;
   }
-  const from = destination(details.fromDestination);
-  return details.toDestination === undefined
-    ? intl.formatMessage(messages.activityMovedFrom, { from })
-    : intl.formatMessage(messages.activityMovedFromTo, {
-        from,
-        to: destination(details.toDestination),
-      });
+  return intl.formatMessage(messages.activityMovedFromTo, {
+    from: destination(details.fromDestination),
+    to: destination(details.toDestination),
+  });
 }
 
 function ActivityRow({

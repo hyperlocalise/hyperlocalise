@@ -227,8 +227,10 @@ function hasEveryBody({ manifest, contents }: StoredRelease): boolean {
  * A published release in the shape `diffOtaRelease` takes for a proposed one, so history and the
  * release review compare the same way. An Android file only has resource names; where the previous
  * release was in another format, its keys are used so the same string is not removed and added.
+ * Two keys can share a name (`a.b` and `a_b`); as in the review, the one with the same text wins,
+ * then the exact key.
  */
-function toComparableSnapshot(
+export function toComparableSnapshot(
   release: StoredRelease,
   previous: StoredRelease | null,
 ): OtaReleaseSnapshot {
@@ -243,13 +245,22 @@ function toComparableSnapshot(
     entries: manifest.languages.flatMap((locale) =>
       manifest.files.map((exportPath) => {
         const path = exportPath.replace(/^\//, "");
-        const originalKeys = new Map<string, string>();
+        const originals = new Map<string, { key: string; text: string }[]>();
         const previousBody = renamed ? previous.contents[locale]?.[path] : undefined;
         if (previous && previousBody !== undefined) {
-          for (const key of parseOtaFileEntries(previous.manifest.format, previousBody).keys()) {
-            originalKeys.set(otaWireKey(manifest.format, key), key);
+          for (const [key, text] of parseOtaFileEntries(previous.manifest.format, previousBody)) {
+            const name = otaWireKey(manifest.format, key);
+            originals.set(name, [...(originals.get(name) ?? []), { key, text }]);
           }
         }
+        const originalKey = (name: string, text: string) => {
+          const candidates = originals.get(name) ?? [];
+          const match =
+            candidates.find((candidate) => candidate.text === text) ??
+            candidates.find((candidate) => candidate.key === name) ??
+            candidates[0];
+          return match?.key ?? name;
+        };
         const saved = parseOtaFileEntries(manifest.format, contents[locale]?.[path] ?? "");
         return {
           locale,
@@ -258,7 +269,7 @@ function toComparableSnapshot(
           fileId: "",
           entries: [...saved].map(([key, text]) => ({
             keyId: "",
-            key: originalKeys.get(key) ?? key,
+            key: originalKey(key, text),
             text,
           })),
           excluded: [],

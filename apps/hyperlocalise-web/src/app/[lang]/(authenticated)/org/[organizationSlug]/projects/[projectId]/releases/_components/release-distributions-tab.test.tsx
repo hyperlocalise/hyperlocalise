@@ -1466,6 +1466,14 @@ describe("release review", () => {
       await user.click(screen.getByRole("button", { name: "Next page" }));
       expect(await screen.findByText("Release 4")).toBeTruthy();
       expect(releasesMock.mock.lastCall?.[0].query.cursor).toBe(5);
+
+      // A comparison opened from an older page goes back to that page.
+      comparisonMock.mockResolvedValue(comparisonBody());
+      await user.click(screen.getByRole("button", { name: "View changes in release 4" }));
+      await user.click(await screen.findByRole("button", { name: "Mobile JSON / History" }));
+      expect(await screen.findByText("Release 4")).toBeTruthy();
+      expect(screen.queryByText("Release 24")).toBeNull();
+
       await user.click(screen.getByRole("button", { name: "Previous page" }));
       expect(await screen.findByText("Release 24")).toBeTruthy();
     });

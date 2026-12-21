@@ -29,7 +29,13 @@ import {
   type DistributionsScope,
 } from "./distributions-api";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
-import { dateRangeWindow, RELEASES_PAGE_SIZE, type DateRange } from "./releases-overview-model";
+import {
+  dateRangeWindow,
+  displayTimeZone,
+  EMPTY_DATE_RANGE,
+  RELEASES_PAGE_SIZE,
+  type DateRange,
+} from "./releases-overview-model";
 
 const ACTIVITY_PAGE_SIZE = 25;
 
@@ -63,6 +69,23 @@ export function isReleaseNotFound(error: unknown) {
 
 export type ReleaseHistoryFilters = { publishedBy: string | null; dates: DateRange };
 
+/** Where someone is in a distribution's history. */
+export type ReleaseHistoryPosition = {
+  filters: ReleaseHistoryFilters;
+  /** The cursors of the pages after the first one, up to the page on screen. */
+  cursors: number[];
+};
+
+export const EMPTY_HISTORY_FILTERS: ReleaseHistoryFilters = {
+  publishedBy: null,
+  dates: EMPTY_DATE_RANGE,
+};
+
+export const FIRST_HISTORY_PAGE: ReleaseHistoryPosition = {
+  filters: EMPTY_HISTORY_FILTERS,
+  cursors: [],
+};
+
 export function useReleaseHistoryQuery(
   scope: DistributionsScope,
   distributionId: string,
@@ -70,8 +93,9 @@ export function useReleaseHistoryQuery(
   cursor: number | null,
 ) {
   const intl = useIntl();
+  const timeZone = displayTimeZone(intl);
   return useQuery({
-    queryKey: [...historyQueryKey(scope), distributionId, "list", filters, cursor],
+    queryKey: [...historyQueryKey(scope), distributionId, "list", filters, cursor, timeZone],
     retry: retryLoad,
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<OtaReleaseHistoryPage> => {
@@ -81,7 +105,7 @@ export function useReleaseHistoryQuery(
           limit: String(RELEASES_PAGE_SIZE),
           ...(cursor ? { cursor } : {}),
           ...(filters.publishedBy ? { publishedBy: filters.publishedBy } : {}),
-          ...dateRangeWindow(filters.dates),
+          ...dateRangeWindow(filters.dates, timeZone),
         },
       });
       if (!response.ok) {
@@ -138,8 +162,9 @@ export function useReleaseActivityQuery(
   filters: ReleaseActivityFilters,
 ) {
   const intl = useIntl();
+  const timeZone = displayTimeZone(intl);
   return useInfiniteQuery({
-    queryKey: [...activityQueryKey(scope), filters],
+    queryKey: [...activityQueryKey(scope), filters, timeZone],
     retry: retryLoad,
     placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
@@ -153,7 +178,7 @@ export function useReleaseActivityQuery(
           ...(filters.category !== "all" ? { category: filters.category } : {}),
           ...(filters.distributionId ? { distributionId: filters.distributionId } : {}),
           ...(filters.actorId ? { actor: filters.actorId } : {}),
-          ...dateRangeWindow(filters.dates),
+          ...dateRangeWindow(filters.dates, timeZone),
         },
       });
       if (!response.ok) {

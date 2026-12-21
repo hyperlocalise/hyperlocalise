@@ -451,12 +451,6 @@ export const releaseHistoryMessages = defineMessages({
     id: "eJYq6JCNyg",
     description: "Detail of a move in the activity feed; from and to are destination names",
   },
-  activityMovedFrom: {
-    defaultMessage: "From {from}",
-    id: "Y71KtEuM8b",
-    description:
-      "Detail of an older move in the activity feed when the new destination was not saved",
-  },
   activityChangedFields: {
     defaultMessage: "Changed: {fields}",
     id: "ICtJ5HFcZv",

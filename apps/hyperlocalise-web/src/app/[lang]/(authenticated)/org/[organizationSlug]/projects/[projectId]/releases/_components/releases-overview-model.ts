@@ -218,20 +218,66 @@ export function distributionLocationSearch(location: DistributionLocation): stri
   return `?${params.toString()}`;
 }
 
-/** Whole days in the viewer's time zone, as date inputs give them; "" leaves that side open. */
+/** Whole days in the time zone the page shows, as date inputs give them; "" leaves that side open. */
 export type DateRange = { from: string; to: string };
 
 export const EMPTY_DATE_RANGE: DateRange = { from: "", to: "" };
 
+/** The time zone the page shows times in: the member's preference, or else the browser's. */
+export function displayTimeZone(intl: { timeZone?: string }): string {
+  return intl.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+const DAY_MS = 86_400_000;
+
+/** How far `timeZone` is ahead of UTC at an instant. */
+function zoneOffsetMs(at: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    calendar: "gregory",
+    numberingSystem: "latn",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(at);
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+  return (
+    Date.UTC(
+      part("year"),
+      part("month") - 1,
+      part("day"),
+      part("hour"),
+      part("minute"),
+      part("second"),
+    ) - at
+  );
+}
+
+/** The first instant of a calendar day in `timeZone`. `midnight` is that day's midnight in UTC. */
+function startOfDay(midnight: number, timeZone: string): number {
+  // A clock change near this midnight leaves two offsets to choose from.
+  const starts = [midnight - DAY_MS, midnight + DAY_MS].map(
+    (at) => midnight - zoneOffsetMs(at, timeZone),
+  );
+  const exact = starts.filter((start) => start + zoneOffsetMs(start, timeZone) === midnight);
+  // With no match the clocks skip midnight, and the day starts at the change: the later instant.
+  return exact.length > 0 ? Math.min(...exact) : Math.max(...starts);
+}
+
 /** The instants a range covers. `to` is the start of the day after, which the API leaves out. */
-export function dateRangeWindow(range: DateRange): { from?: string; to?: string } {
+export function dateRangeWindow(
+  range: DateRange,
+  timeZone: string,
+): { from?: string; to?: string } {
   const startOf = (day: string, offset: number) => {
-    const [year, month, date] = day.split("-").map(Number);
-    if (!year || !month || !date) {
-      return undefined;
-    }
-    const start = new Date(year, month - 1, date + offset);
-    return Number.isNaN(start.getTime()) ? undefined : start.toISOString();
+    const midnight = Date.parse(`${day}T00:00:00Z`);
+    return Number.isNaN(midnight)
+      ? undefined
+      : new Date(startOfDay(midnight + offset * DAY_MS, timeZone)).toISOString();
   };
   return { from: startOf(range.from, 0), to: startOf(range.to, 1) };
 }
