@@ -55,9 +55,9 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-import { ProjectCdnDistributionsPanel } from "./project-cdn-distributions-panel";
+import { ReleaseDistributionsTab } from "./release-distributions-tab";
 
-function renderPanel() {
+function renderPanel(options: { canManage?: boolean } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -70,16 +70,52 @@ function renderPanel() {
       </QueryClientProvider>
     );
   }
-  return render(<ProjectCdnDistributionsPanel organizationSlug="acme" projectId="project_1" />, {
-    wrapper: Wrapper,
-  });
+  return render(
+    <ReleaseDistributionsTab
+      organizationSlug="acme"
+      projectId="project_1"
+      canManage={options.canManage ?? true}
+    />,
+    { wrapper: Wrapper },
+  );
 }
 
 afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ProjectCdnDistributionsPanel", () => {
+function distributionsBody(
+  distributions: Array<Record<string, unknown>> = [
+    {
+      id: "dist_1",
+      name: "Mobile JSON",
+      publicHash: "a".repeat(32),
+      format: "json",
+      branchName: "main",
+      fileIds: ["file_1"],
+      locales: ["fr-FR"],
+      destinationId: null,
+      destinationName: "Hyperlocalise CDN",
+      manifestUrl: "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/manifest.json",
+      revokedAt: null,
+      latestRelease: null,
+    },
+  ],
+) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      distributions,
+      files: [{ id: "file_1", sourcePath: "messages.json", branchName: "main" }],
+      branches: [{ name: "main", title: null }],
+      locales: ["en-US", "fr-FR"],
+      destinations: [],
+    }),
+  };
+}
+
+describe("ReleaseDistributionsTab", () => {
   it("lists a distribution and releases it", async () => {
     getMock.mockResolvedValue({
       ok: true,
@@ -164,4 +200,56 @@ describe("ProjectCdnDistributionsPanel", () => {
     );
     expect(toastMock.success).not.toHaveBeenCalled();
   });
+
+  it("shows a truncated hash that copies the full value", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "Copy the hash of Mobile JSON" }));
+    expect(screen.getByText("aaaaaa…aaaa")).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith("a".repeat(32));
+  });
+
+  it("hides management actions from read-only members", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    renderPanel({ canManage: false });
+
+    expect(await screen.findByText("Mobile JSON")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New distribution" })).toBeNull();
+  });
+
+  it("guides first use and shows no matches for a search that finds nothing", async () => {
+    getMock.mockResolvedValueOnce(distributionsBody([]));
+    const { unmount } = renderPanel();
+    expect(await screen.findByRole("button", { name: "New distribution" })).toBeTruthy();
+    unmount();
+
+    getMock.mockResolvedValue(distributionsBody());
+    const user = userEvent.setup();
+    renderPanel();
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Search distributions" }),
+      "nothing here",
+    );
+    expect(screen.getByText("No matches")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "Clear filters" })[0]!);
+    expect(screen.getByText("Mobile JSON")).toBeTruthy();
+  });
+
+  it("offers a retry after a load failure and access denied on 403", async () => {
+    getMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+    const { unmount } = renderPanel();
+    expect(
+      await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 }),
+    ).toBeTruthy();
+    unmount();
+
+    getMock.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
+    renderPanel();
+    expect(await screen.findByText("You don't have access to this section")).toBeTruthy();
+  }, 10_000);
 });

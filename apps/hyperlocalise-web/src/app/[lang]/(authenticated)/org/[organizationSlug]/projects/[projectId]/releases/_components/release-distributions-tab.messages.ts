@@ -14,27 +14,22 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectCdnDistributionsPanelMessages = defineMessages({
+export const releaseDistributionsTabMessages = defineMessages({
   title: {
-    defaultMessage: "CDN distributions",
-    id: "JUzRcBV1rA",
-    description: "Project settings heading for over-the-air CDN distributions",
+    defaultMessage: "Distributions",
+    id: "pkhKfBOFcd",
+    description: "Releases page heading for this project's over-the-air CDN distributions",
   },
   description: {
     defaultMessage:
       "Publish approved translations to a public CDN hash. Apps poll the manifest, then fetch locale files. Nothing goes live until you release.",
-    id: "X9oKYTr/q8",
-    description: "Project settings description for CDN distributions",
+    id: "0b5LT205oS",
+    description: "Releases page description for this project's CDN distributions",
   },
   addButton: {
     defaultMessage: "New distribution",
     id: "4qWZZ73pha",
     description: "Button to create a CDN distribution",
-  },
-  loading: {
-    defaultMessage: "Loading distributions…",
-    id: "q2SU2pJRak",
-    description: "Loading state for CDN distributions",
   },
   loadFailed: {
     defaultMessage: "Could not load CDN distributions.",
@@ -56,11 +51,6 @@ export const projectCdnDistributionsPanelMessages = defineMessages({
     defaultMessage: "Hyperlocalise CDN",
     id: "4mrQ4Iw3UG",
     description: "Label for the hosted Hyperlocalise CDN destination",
-  },
-  released: {
-    defaultMessage: "Released {when}",
-    id: "pF8ZsPzjLl",
-    description: "Relative last-release timestamp for a CDN distribution",
   },
   neverReleased: {
     defaultMessage: "Not released yet",
@@ -226,5 +216,107 @@ export const projectCdnDistributionsPanelMessages = defineMessages({
     defaultMessage: "Add a customer S3 bucket in workspace settings.",
     id: "XCC6S4HjMT",
     description: "Hint linking to workspace CDN destination settings",
+  },
+  emptyReadOnlyDescription: {
+    defaultMessage:
+      "No distributions have been set up for this project yet. Ask a project manager or developer to create one.",
+    id: "ag3QSQ9UI5",
+    description:
+      "First-use guidance on the Releases distributions tab for members who cannot create distributions",
+  },
+  searchLabel: {
+    defaultMessage: "Search distributions",
+    id: "IwJl+lTYpb",
+    description: "Accessible label for the distribution search field on the Releases page",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Search by name, hash, branch or destination",
+    id: "Gkh7PWGUiL",
+    description: "Placeholder for the distribution search field on the Releases page",
+  },
+  statusFilterLabel: {
+    defaultMessage: "Filter by status",
+    id: "Ycba9zq3Ds",
+    description: "Accessible label for the distribution status filter on the Releases page",
+  },
+  formatFilterLabel: {
+    defaultMessage: "Filter by format",
+    id: "1M6kTH+4uo",
+    description: "Accessible label for the distribution format filter on the Releases page",
+  },
+  allStatuses: {
+    defaultMessage: "All statuses",
+    id: "1wrpiBnD6z",
+    description: "Distribution status filter option that shows every status",
+  },
+  allFormats: {
+    defaultMessage: "All formats",
+    id: "EbwJlYLZbv",
+    description: "Distribution format filter option that shows every format",
+  },
+  clearFilters: {
+    defaultMessage: "Clear filters",
+    id: "qhxOvbDaA2",
+    description: "Button that resets the distribution filters on the Releases page",
+  },
+  statusLive: {
+    defaultMessage: "Live",
+    id: "8C18vwEjrT",
+    description: "Status of a distribution whose latest release was published",
+  },
+  statusFailed: {
+    defaultMessage: "Release failed",
+    id: "Gk7ArLWDlP",
+    description: "Status of a distribution whose latest release failed",
+  },
+  statusDraft: {
+    defaultMessage: "Not released",
+    id: "IkGfvJZBXE",
+    description: "Status of a distribution that has never been released",
+  },
+  columnName: {
+    defaultMessage: "Name",
+    id: "DTtF+kkOdZ",
+    description: "Distributions table column header for the distribution name",
+  },
+  columnHash: {
+    defaultMessage: "Hash",
+    id: "810kFH8uCR",
+    description: "Distributions table column header for the public CDN hash",
+  },
+  columnFormat: {
+    defaultMessage: "Format",
+    id: "DJBctpYdZD",
+    description: "Distributions table column header for the file format",
+  },
+  columnBranch: {
+    defaultMessage: "Branch",
+    id: "X7BynFAuzi",
+    description: "Distributions table column header for the version branch",
+  },
+  columnDestination: {
+    defaultMessage: "Destination",
+    id: "79j9XoM3il",
+    description: "Distributions table column header for the CDN destination",
+  },
+  columnLastRelease: {
+    defaultMessage: "Last release",
+    id: "M7HvPhIsPq",
+    description: "Distributions table column header for the latest release time",
+  },
+  columnStatus: {
+    defaultMessage: "Status",
+    id: "3uUgAMbAZx",
+    description: "Distributions table column header for the release status",
+  },
+  columnActions: {
+    defaultMessage: "Actions",
+    id: "WdupQKTTmK",
+    description: "Screen-reader header for the distributions table actions column",
+  },
+  copyHash: {
+    defaultMessage: "Copy the hash of {name}",
+    id: "dVGyGc0+ok",
+    description: "Accessible label for the button that copies a distribution's full public hash",
   },
 });

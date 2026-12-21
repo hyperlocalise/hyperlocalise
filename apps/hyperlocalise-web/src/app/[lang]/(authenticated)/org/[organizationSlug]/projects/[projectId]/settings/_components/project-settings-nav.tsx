@@ -29,8 +29,7 @@ export type ProjectSettingsNavItemId =
   | "translation-memories"
   | "repositories"
   | "sync"
-  | "cli"
-  | "cdn";
+  | "cli";
 
 type ProjectSettingsNavGroupId = "project" | "workflow" | "developer";
 
@@ -43,7 +42,7 @@ const PROJECT_SETTINGS_NAV_GROUPS: {
     id: "workflow",
     items: ["issue-templates", "issue-columns", "content-editor", "translation-memories"],
   },
-  { id: "developer", items: ["repositories", "sync", "cli", "cdn"] },
+  { id: "developer", items: ["repositories", "sync", "cli"] },
 ];
 
 const groupMessages = {
@@ -64,7 +63,6 @@ const itemMessages = {
   repositories: messages.repositories,
   sync: messages.sync,
   cli: messages.cli,
-  cdn: messages.cdn,
 } as const satisfies Record<ProjectSettingsNavItemId, typeof messages.general>;
 
 export function ProjectSettingsNav({

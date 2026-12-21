@@ -30,6 +30,7 @@ import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-ed
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
   BookOpenTextIcon,
+  BroadcastIcon,
   ChartBarIcon,
   ChatTextIcon,
   ClipboardTextIcon,
@@ -378,6 +379,16 @@ export function buildProjectNavigationGroups(
         }),
         href: project("qa"),
         icon: SealCheckIcon,
+      },
+      {
+        label: intl.formatMessage({
+          defaultMessage: "Releases",
+          id: "2+azzvwwBt",
+          description:
+            "Project sidebar navigation item for over-the-air distributions, experiments and release activity",
+        }),
+        href: project("releases"),
+        icon: BroadcastIcon,
       },
     );
   }

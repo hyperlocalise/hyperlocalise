@@ -67,7 +67,6 @@ import {
 } from "../../_components/project-page-shell";
 import { ProjectIconSetting } from "./project-icon-setting";
 import { ProjectIssueTemplatesPanel } from "./project-issue-templates-panel";
-import { ProjectCdnDistributionsPanel } from "./project-cdn-distributions-panel";
 import { ProjectTranslationMemoriesPanel } from "./project-translation-memories-panel";
 import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel";
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
@@ -533,7 +532,6 @@ export function ProjectSettingsPageContent({
     visibleNavItems.add("repositories");
     visibleNavItems.add("sync");
     visibleNavItems.add("cli");
-    visibleNavItems.add("cdn");
   }
   if (hasPersistedProjectRow) {
     visibleNavItems.add("people");
@@ -878,12 +876,6 @@ export function ProjectSettingsPageContent({
 
           {activeNavItem === "people" ? (
             <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
-          ) : null}
-          {activeNavItem === "cdn" ? (
-            <ProjectCdnDistributionsPanel
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-            />
           ) : null}
         </div>
       </div>

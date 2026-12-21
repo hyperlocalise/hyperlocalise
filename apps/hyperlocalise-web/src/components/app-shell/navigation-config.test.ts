@@ -276,6 +276,7 @@ describe("path builders", () => {
       ["Branches", "/org/acme/projects/proj_1/branches"],
       ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
       ["QA", "/org/acme/projects/proj_1/qa"],
+      ["Releases", "/org/acme/projects/proj_1/releases"],
       ["Guideline", "/org/acme/projects/proj_1/knowledge"],
       ["Jobs", "/org/acme/projects/proj_1/jobs"],
       ["Queries", "/org/acme/projects/proj_1/issue-sheet"],
@@ -307,6 +308,7 @@ describe("path builders", () => {
       "Branches",
       "Screenshots",
       "QA",
+      "Releases",
       "Guideline",
       "Jobs",
       "Queries",
@@ -314,6 +316,14 @@ describe("path builders", () => {
       "Reports",
     ]);
     expect(groups[3]?.items.map((item) => item.label)).toEqual(["Settings"]);
+  });
+
+  it("keeps Releases out of external TMS project navigation", () => {
+    const labels = buildProjectNavigationItems("acme", "ext:crowdin:1", intl).map(
+      (item) => item.label,
+    );
+
+    expect(labels).not.toContain("Releases");
   });
 
   it("builds domain navigation items scoped to the linked domain", () => {
