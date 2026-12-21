@@ -422,10 +422,11 @@ export function useContentEditorMutations(input: {
         );
       }
 
-      const identity = saveFileIdentity(mutationInput);
+      // A variant names its occurrence's file, which the queue may not hold: look the
+      // string's file up only when it is needed.
       const { sourcePath, externalResourceId } = mutationInput.variant
         ? { sourcePath: mutationInput.variant.sourcePath, externalResourceId: undefined }
-        : identity;
+        : saveFileIdentity(mutationInput);
       const fallback = intl.formatMessage(
         useContentEditorMutationsMessages.failedToSaveTranslation,
       );
@@ -437,9 +438,7 @@ export function useContentEditorMutations(input: {
         : {
             organizationSlug: input.organizationSlug,
             projectId: input.projectId,
-            sourcePath: identity.sourcePath,
-            externalResourceId: identity.externalResourceId,
-            resourceType: identity.resourceType,
+            ...saveFileIdentity(mutationInput),
             targetLocale: mutationInput.targetLocale ?? input.targetLocale,
             externalStringId: mutationInput.externalStringId,
           };

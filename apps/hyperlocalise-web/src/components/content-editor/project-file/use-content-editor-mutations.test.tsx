@@ -670,6 +670,48 @@ describe("useContentEditorMutations", () => {
     expect(settled).toBe(true);
   });
 
+  it("saves an All Files variant whose first occurrence is not the queue's row", async () => {
+    const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    const allFilesQueue = {
+      ...createCatFileResponse({ provider: undefined }).contentEditorFile,
+      sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+      segments: [
+        createCatSegment({
+          externalStringId: "segment-1",
+          sourcePath: "locales/en.json",
+          occurrenceCount: 2,
+        }),
+      ],
+    };
+    const { result } = renderHook(
+      () =>
+        useContentEditorMutations({
+          ...contentEditorApiTestContext,
+          sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+          contentEditorFile: allFilesQueue,
+          queueSync: queueSyncFake.sync,
+          goSvcClient,
+          groupScope: { sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH },
+        }),
+      { wrapper: ContentEditorTestProviders },
+    );
+
+    // segment-9 is another file's copy: the queue only holds segment-1, its row.
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-9",
+        text: "Bảng giá",
+        variant: { sourcePath: "locales/other.json", occurrenceIds: ["segment-9"] },
+      });
+    });
+    expect(saveTranslation).toHaveBeenCalledTimes(1);
+    expect(saveTranslation.mock.calls[0]![2]).toMatchObject({
+      sourcePath: "locales/other.json",
+      externalStringId: "segment-9",
+    });
+  });
+
   it("does not read the queue again for a write in a bulk operation", async () => {
     contentEditorTranslationsPostMock.mockResolvedValue(
       jsonResponse({ translation: createCatTranslation() }),
