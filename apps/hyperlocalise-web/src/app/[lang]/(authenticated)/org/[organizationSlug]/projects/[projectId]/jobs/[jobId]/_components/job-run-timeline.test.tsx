@@ -1,0 +1,178 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { IntlProvider } from "react-intl";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { buildJobActivity } from "./build-job-activity";
+import { JobActivityView } from "./job-activity-view";
+import {
+  jobEventsFixture,
+  timedOutJobEvents,
+  failedThenRetriedJobEvents,
+} from "./job-activity.fixture";
+import { timelineEvents } from "./job-run-timeline";
+
+function activity(events: typeof timedOutJobEvents) {
+  return (
+    <IntlProvider locale="en">
+      <JobActivityView
+        items={buildJobActivity(events, { jobStatus: "failed" })}
+        createdAt={events[0]!.createdAt}
+        createdByName="Alex"
+        resolveActorName={() => null}
+        buildJobHref={() => null}
+        loadFailed={false}
+        now={Date.parse(events.at(-1)!.createdAt)}
+      />
+    </IntlProvider>
+  );
+}
+
+describe("Agent timeline", () => {
+  it("keeps progress per locale, selected checkpoints and the last update before a retry", () => {
+    const progress = (count: number, locale = "de-DE") => ({
+      type: "locale_progress" as const,
+      locale,
+      payload: { translatedCount: count, totalCount: 84 },
+    });
+    const steps = jobEventsFixture([
+      progress(1),
+      progress(2),
+      progress(3, "fr-FR"),
+      progress(4),
+      { type: "locale_retrying", locale: "de-DE", payload: {} },
+      progress(5),
+    ]);
+    expect(timelineEvents(steps, steps[0]!.id)).toEqual([steps[0], ...steps.slice(2)]);
+  });
+  it("shows a failure with its last progress and retry, copies diagnostics and restores focus", async () => {
+    const user = userEvent.setup();
+    render(activity(timedOutJobEvents));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    const failure = await screen.findByRole("button", { name: /The run failed/ });
+    await user.click(failure);
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    expect(details.getByText("None")).toBeVisible();
+    expect(details.getByText("timeout")).toBeVisible();
+    expect(details.getByText(/37 strings remaining/)).toBeVisible();
+    expect(details.getByText(/Last retry/)).toBeVisible();
+    await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
+    const data = JSON.parse(await navigator.clipboard.readText());
+    expect(data.event.id).toBe(timedOutJobEvents.at(-1)!.id);
+    expect(data.progress).toMatchObject([{ locale: "de-DE", payload: { translatedCount: 47 } }]);
+    expect(data.retries).toMatchObject([{ type: "locale_retrying", locale: "de-DE" }]);
+    expect(data.event).not.toHaveProperty("actorUserId");
+    await user.click(details.getByRole("button", { name: "Close event details" }));
+    expect(failure).toHaveFocus();
+    expect(screen.queryByRole("region", { name: "Failure details" })).toBeNull();
+  });
+  it("keeps the selected event during polling, isolates later attempts and handles clipboard denial", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(activity(failedThenRetriedJobEvents.slice(0, 3)));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /The run failed/ }));
+    rerender(activity(failedThenRetriedJobEvents));
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    expect(details.getByText("run-1")).toBeVisible();
+    expect(details.queryByText("run-2")).toBeNull();
+    const write = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValueOnce(new Error("denied"));
+    await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
+    expect(await details.findByText(/Couldn’t copy/)).toBeVisible();
+    write.mockRestore();
+    await user.click(screen.getByRole("button", { name: /Run timeline/ }));
+    expect(screen.queryByRole("region", { name: "Failure details" })).toBeNull();
+  });
+
+  it("keeps an inspected event open after polling drops it from the response", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(activity(timedOutJobEvents));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /Guidelines and glossary/ }));
+    rerender(activity(timedOutJobEvents.slice(6)));
+    const panel = within(screen.getByRole("region", { name: "Translation context" }));
+    expect(panel.getByText("Checkout terminology")).toBeVisible();
+    await user.click(panel.getByRole("button", { name: "Close event details" }));
+    expect(screen.queryByRole("region", { name: "Translation context" })).toBeNull();
+  });
+  it("uses unfinished locales for a failure that names none", async () => {
+    const user = userEvent.setup();
+    render(
+      activity(
+        jobEventsFixture([
+          { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+          { type: "locale_retrying", locale: "fr-FR", payload: {} },
+          {
+            type: "job_failed",
+            payload: { code: "file_translation_failed", failedLocales: [], followUpJobId: null },
+          },
+        ]),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /The run failed/ }));
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    expect(details.getByText(/Last retry/)).toBeVisible();
+    await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
+    const data = JSON.parse(await navigator.clipboard.readText());
+    expect(data.retries).toMatchObject([{ type: "locale_retrying", locale: "fr-FR" }]);
+  });
+  it("keeps the failure reason next to the progress of the one unfinished locale", () => {
+    render(activity(timedOutJobEvents));
+    expect(
+      screen.getByText(/timed out\. Retrying usually works\. 1 of 2 locales saved/),
+    ).toBeVisible();
+  });
+
+  it("groups guideline events and keeps their titles and retrieval counts inspectable", async () => {
+    const user = userEvent.setup();
+    render(activity(timedOutJobEvents));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /Guidelines and glossary/ }));
+    const panel = within(screen.getByRole("region", { name: "Translation context" }));
+    expect(panel.getByText("Checkout terminology")).toBeVisible();
+    expect(panel.getByText(/3 search passages/)).toBeVisible();
+    expect(panel.getByText("Loaded 4 glossary terms")).toBeVisible();
+  });
+  it("switches from the grouped reuse payload to a clean progress inspector", async () => {
+    const user = userEvent.setup();
+    render(activity(timedOutJobEvents));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /Reused 30 translations/ }));
+    const reuse = within(screen.getByRole("region", { name: "Event details" }));
+    expect(reuse.getByText(/Reused 18 existing translations/)).toBeVisible();
+    expect(reuse.getByText(/Reused 12 existing translations/)).toBeVisible();
+    await user.click(reuse.getByText("Event payload"));
+    await user.click(screen.getByRole("button", { name: /47 of 84 strings translated/ }));
+    expect(screen.getByText("Event payload").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("locale_progress")).toBeVisible();
+  });
+  it("does not invent a run start or workflow ID for truncated history", async () => {
+    const user = userEvent.setup();
+    render(
+      activity(
+        jobEventsFixture([
+          { type: "locale_failed", locale: "fr-FR", workflowRunId: null, payload: {} },
+        ]),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    expect(screen.getByText("Run start not recorded")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /translate fr-FR/ }));
+    expect(screen.getByText("Not recorded")).toBeVisible();
+  });
+});

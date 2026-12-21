@@ -165,16 +165,6 @@ export const jobActivityViewMessages = defineMessages({
     id: "kFw7vBBxbz",
     description: "Accessible label for a locale that failed to translate",
   },
-  showSteps: {
-    defaultMessage: "Show {count, plural, one {# step} other {# steps}}",
-    id: "QFuRk2UQbi",
-    description: "Toggle that expands the detailed steps of a job run",
-  },
-  hideSteps: {
-    defaultMessage: "Hide steps",
-    id: "ytWb/Sb+rS",
-    description: "Toggle that collapses the detailed steps of a job run",
-  },
   followUpLink: {
     defaultMessage: "Remaining locales continue in a follow-up job",
     id: "p1yyW8sfHI",
@@ -331,9 +321,236 @@ export const jobActivityViewMessages = defineMessages({
     id: "zo/6a3CRQX",
     description: "Link from a failed run card to the job that retries every locale",
   },
-  elapsed: {
-    defaultMessage: "+{duration}",
-    id: "u5Y4u/n9Hk",
-    description: "Run step time since the first step, for example +1m 12s",
+  noFollowUp: {
+    defaultMessage: "None",
+    id: "0LnRDw2BQT",
+    description: "Translation run timeline · noFollowUp",
+  },
+  retryGap: {
+    defaultMessage: "The run ended {duration} after the retry began.",
+    id: "tACgPabqM9",
+    description: "Translation run timeline · retryGap",
+  },
+  runTimeout: {
+    defaultMessage: "The run failed with a timeout",
+    id: "56E97cy0qO",
+    description: "Translation run timeline · runTimeout",
+  },
+  passageCount: {
+    defaultMessage: "{count, plural, one {# matching passage} other {# matching passages}}",
+    id: "Io07NlmKAC",
+    description: "Translation run timeline · passageCount",
+  },
+  retrieval: {
+    defaultMessage: "Retrieval",
+    id: "vDxOWASSen",
+    description: "Translation run timeline · retrieval",
+  },
+  mandatory: {
+    defaultMessage: "Mandatory",
+    id: "MUFypIwI2n",
+    description: "Translation run timeline · mandatory",
+  },
+  search: {
+    defaultMessage: "Search",
+    id: "Quft0vHl2+",
+    description: "Translation run timeline · search",
+  },
+  included: {
+    defaultMessage: "Guidelines included",
+    id: "v/fk4JGZp1",
+    description: "Translation run timeline · included",
+  },
+  retrieved: {
+    defaultMessage: "Succeeded",
+    id: "Pl2QpNnYm8",
+    description: "Translation run timeline · retrieved",
+  },
+  reuseTotal: {
+    defaultMessage: "Reused {count, plural, one {# translation} other {# translations}}",
+    id: "r0JQeIMz24",
+    description: "Translation run timeline · reuseTotal",
+  },
+  volume: {
+    defaultMessage: "{count, plural, one {# translation} other {# translations}}",
+    id: "NwkHm8aAEP",
+    description: "Translation run timeline · volume",
+  },
+  lastCheckpoint: {
+    defaultMessage: "Last progress",
+    id: "JAr/Zs56hq",
+    description: "Translation run timeline · lastCheckpoint",
+  },
+  retryStarted: {
+    defaultMessage: "Retry started",
+    id: "VWJ/yMGkfE",
+    description: "Translation run timeline · retryStarted",
+  },
+  savedLocale: {
+    defaultMessage: "Saved {locale}",
+    id: "k05QHdPsCO",
+    description: "Translation run timeline · savedLocale",
+  },
+  retryFinished: {
+    defaultMessage: "Retried {locale} separately",
+    id: "25B3nQ3xqU",
+    description: "Translation run timeline · retryFinished",
+  },
+  expandedStart: {
+    defaultMessage: "{agent} started at {time}",
+    id: "ITHIAy+eyV",
+    description: "Translation run timeline · expandedStart",
+  },
+  showTimeline: {
+    defaultMessage: "Show timeline",
+    id: "tEx8YggUD2",
+    description: "Job activity timeline · showTimeline",
+  },
+  timeline: {
+    defaultMessage: "Run timeline",
+    id: "Ppt9i7ivg/",
+    description: "Job activity timeline · timeline",
+  },
+  guidelineCount: {
+    defaultMessage: "{count, plural, one {# guideline included} other {# guidelines included}}",
+    description: "Number of guidelines supplied to the translation agent",
+    id: "0R57nXs8F+",
+  },
+  progressSummary: {
+    defaultMessage:
+      "{done} of {total, plural, one {# locale} other {# locales}} saved. {locale} · {remaining}",
+    description: "Agent run summary when only one locale has unfinished strings",
+    id: "F7TemCpC4S",
+  },
+  progressUpdate: {
+    defaultMessage:
+      "{locale} · {done} of {total, plural, one {# string} other {# strings}} translated",
+    id: "2cEZCsuHxS",
+    description: "Job activity timeline · progressUpdate",
+  },
+  lastProgress: {
+    defaultMessage: "Last recorded progress",
+    id: "XcwBcCkk6w",
+    description: "Job activity timeline · lastProgress",
+  },
+  details: {
+    defaultMessage: "Event details",
+    id: "w/p7ASUbfG",
+    description: "Job activity timeline · details",
+  },
+  failureDetails: {
+    defaultMessage: "Failure details",
+    id: "J6PE6slXZc",
+    description: "Job activity timeline · failureDetails",
+  },
+  contextDetails: {
+    defaultMessage: "Translation context",
+    id: "4E5sIZJVGk",
+    description: "Job activity timeline · contextDetails",
+  },
+  event: {
+    defaultMessage: "Event",
+    id: "SwI0wxnFBw",
+    description: "Job activity timeline · event",
+  },
+  recorded: {
+    defaultMessage: "Recorded",
+    id: "KEjQR1yzl6",
+    description: "Job activity timeline · recorded",
+  },
+  runId: {
+    defaultMessage: "Run ID",
+    id: "Q0Rc+pNwt8",
+    description: "Job activity timeline · runId",
+  },
+  eventId: {
+    defaultMessage: "Event ID",
+    id: "D/tWspena8",
+    description: "Job activity timeline · eventId",
+  },
+  code: {
+    defaultMessage: "Error code",
+    id: "2YaR0gsGlK",
+    description: "Job activity timeline · code",
+  },
+  failedLocales: {
+    defaultMessage: "Failed locales",
+    id: "cBW8lC5+lb",
+    description: "Job activity timeline · failedLocales",
+  },
+  locale: {
+    defaultMessage: "Locale",
+    id: "Jag3ObFWEg",
+    description: "Job activity timeline · locale",
+  },
+  followUp: {
+    defaultMessage: "Follow-up job",
+    id: "A0LxEEFxrf",
+    description: "Job activity timeline · followUp",
+  },
+  payload: {
+    defaultMessage: "Event payload",
+    id: "reX2Dytudm",
+    description: "Job activity timeline · payload",
+  },
+  copy: {
+    defaultMessage: "Copy diagnostics",
+    id: "kOlZ7l0Hag",
+    description: "Job activity timeline · copy",
+  },
+  copied: {
+    defaultMessage: "Diagnostics copied",
+    id: "J/e9de4vFg",
+    description: "Job activity timeline · copied",
+  },
+  copyFailed: {
+    defaultMessage: "Couldn’t copy diagnostics. Select the event data to copy it manually.",
+    id: "beOwaFXMos",
+    description: "Job activity timeline · copyFailed",
+  },
+  close: {
+    defaultMessage: "Close event details",
+    id: "O+GkueeKIs",
+    description: "Job activity timeline · close",
+  },
+  remaining: {
+    defaultMessage: "{count, plural, one {# string remaining} other {# strings remaining}}",
+    id: "uSXpyX1sfi",
+    description: "Job activity timeline · remaining",
+  },
+  elapsedTime: {
+    defaultMessage: "{duration} elapsed",
+    id: "MpNbYDpn/0",
+    description: "Job activity timeline · elapsedTime",
+  },
+  duration: {
+    defaultMessage: "{duration} total",
+    id: "d+1R56n+df",
+    description: "Job activity timeline · duration",
+  },
+  retryAt: {
+    defaultMessage: "Last retry",
+    id: "WgWEfD2jiH",
+    description: "Job activity timeline · retryAt",
+  },
+  sourceCounts: {
+    defaultMessage: "{count, plural, one {# target locale} other {# target locales}}",
+    id: "U1B7FxiItZ",
+    description: "Job activity timeline · sourceCounts",
+  },
+  context: {
+    defaultMessage: "Guidelines and glossary",
+    id: "cQnYKBgGAs",
+    description: "Job activity timeline · context",
+  },
+  noRunId: {
+    defaultMessage: "Not recorded",
+    id: "ZKKG8D3E9p",
+    description: "Job activity timeline · noRunId",
+  },
+  unavailable: {
+    defaultMessage: "Run start not recorded",
+    id: "n66B9P/C+D",
+    description: "Job activity timeline · unavailable",
   },
 });

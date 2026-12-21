@@ -13,6 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
@@ -22,6 +23,9 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
+  claim: vi.fn(),
+  release: vi.fn(),
+  listEvents: vi.fn(),
   assignableOwners: vi.fn(),
   handOut: vi.fn(),
   markDone: vi.fn(),
@@ -35,6 +39,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       job: {
         get: mocks.getJob,
+        claim: mocks.claim,
+        release: mocks.release,
+        listEvents: mocks.listEvents,
         assignableOwners: mocks.assignableOwners,
         handOut: mocks.handOut,
         markDone: mocks.markDone,
@@ -59,6 +66,7 @@ vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
 }));
 vi.mock("@/components/reports/task-report", () => ({ TaskReport: () => <div>Report</div> }));
 
+import { timedOutJobEvents } from "./job-activity.fixture";
 import { NativeJobDetailContent } from "./native-job-detail-content";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
 
@@ -326,5 +334,90 @@ describe("the task page for someone here through a task they own", () => {
     expect(mocks.toastInfo).toHaveBeenCalledWith(
       "This task is finished or was given to someone else.",
     );
+  });
+});
+
+describe("agent job detail", () => {
+  const agent = {
+    ...task,
+    workflowRunId: "run-1",
+    assigneeType: "agent",
+    kind: "translation",
+    ownerUserId: null,
+    ownerType: null,
+    inputPayload: {
+      ...task.inputPayload,
+      targetLocales: ["fr-FR", "de-DE"],
+      metadata: { title: "Checkout", workflowTaskStep: "translate" },
+    },
+  };
+  it("shows the matching attempt in the timeout notice and keeps retry next to it", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: {
+        ...agent,
+        status: "failed",
+        outcomePayload: { code: "timeout", failedLocales: ["de-DE"] },
+      },
+    });
+    mocks.listEvents.mockResolvedValue({ events: timedOutJobEvents });
+    renderPage({});
+    expect(await screen.findByText(/Last progress/)).toHaveTextContent("Retry started");
+    expect(screen.getByRole("button", { name: "Retry job" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Report" })).toBeVisible();
+  });
+  it("opens and dismisses the mark-failed confirmation while inspecting live context", async () => {
+    const user = userEvent.setup();
+    mocks.getJob.mockResolvedValue({ job: { ...agent, status: "running" } });
+    mocks.listEvents.mockResolvedValue({ events: timedOutJobEvents.slice(0, -3) });
+    renderPage({});
+    await user.click(await screen.findByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /Guidelines and glossary/ }));
+    await user.click(screen.getByRole("button", { name: "More job actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Cancel job" })).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Mark as failed" }));
+    expect(await screen.findByText("Mark job as failed?")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByText("Mark job as failed?")).toBeNull());
+    expect(screen.getByRole("region", { name: "Translation context" })).toBeVisible();
+  });
+});
+
+describe("claimable tasks", () => {
+  const available = { ...task, assignmentMode: "claim", ownerUserId: null, claimableByMe: true };
+  const claimed = { ...task, assignmentMode: "claim", claimableByMe: false };
+  it("switches between Claim and Give back after the job refreshes", async () => {
+    let job = available as typeof available | typeof claimed;
+    mocks.getJob.mockImplementation(async () => ({ job }));
+    mocks.claim.mockImplementation(async () => {
+      job = claimed;
+    });
+    mocks.release.mockImplementation(async () => {
+      job = available;
+    });
+    renderPage({ taskOwnerOnly: true, canMarkOwnTaskDone: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Claim" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Give back" }));
+    expect(await screen.findByRole("button", { name: "Claim" })).toBeVisible();
+    expect(mocks.release).toHaveBeenCalledWith("acme", "job_1");
+  });
+  it("removes Claim when another teammate wins the race", async () => {
+    mocks.getJob
+      .mockResolvedValueOnce({ job: available })
+      .mockResolvedValue({ job: { ...claimed, ownerUserId: "user_2" } });
+    mocks.claim.mockRejectedValueOnce(
+      new GoSvcClientError({
+        code: "task_already_claimed",
+        message: "Already claimed",
+        status: 409,
+      }),
+    );
+    renderPage({ taskOwnerOnly: true, canMarkOwnTaskDone: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Claim" }));
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith("Someone else claimed this task first"),
+    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Claim" })).toBeNull());
+    expect(screen.queryByRole("button", { name: "Give back" })).toBeNull();
   });
 });

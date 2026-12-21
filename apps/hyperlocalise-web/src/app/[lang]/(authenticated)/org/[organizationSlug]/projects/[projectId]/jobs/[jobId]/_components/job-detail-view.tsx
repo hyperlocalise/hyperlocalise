@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState, type ReactNode } from "react";
+import { createContext, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -42,6 +42,9 @@ export type JobDetailViewProperty = {
   label: string;
   value: ReactNode;
 };
+
+// Run details render beside the task on wide screens and beside the selected event otherwise.
+export const JobInspectorHost = createContext<HTMLDivElement | null>(null);
 
 function MetricItem({ icon, label }: JobDetailViewMetric) {
   return (
@@ -77,13 +80,13 @@ function PropertiesCard({
   const intl = useIntl();
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">
-      <TypographyH4>
+    <section className="rounded-lg border border-border bg-card p-4">
+      <TypographyH4 tagName="h2">
         <FormattedMessage {...messages.propertiesHeading} />
       </TypographyH4>
       {hasSecondary ? (
         <Collapsible open={showMore} onOpenChange={setShowMore}>
-          <dl className="mt-5">
+          <dl className="mt-3">
             {properties.map((property) => (
               <CompactPropertyRow key={property.label} {...property} />
             ))}
@@ -112,7 +115,7 @@ function PropertiesCard({
           </CollapsibleTrigger>
         </Collapsible>
       ) : (
-        <dl className="mt-5">
+        <dl className="mt-3">
           {properties.map((property) => (
             <CompactPropertyRow key={property.label} {...property} />
           ))}
@@ -153,6 +156,16 @@ export function JobDetailView({
   secondaryProperties?: JobDetailViewProperty[];
   title?: ReactNode;
 }) {
+  const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!host.current || !window.matchMedia) return;
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const syncHost = () => setInspectorHost(wide.matches ? host.current : null);
+    syncHost();
+    wide.addEventListener("change", syncHost);
+    return () => wide.removeEventListener("change", syncHost);
+  }, [isLoading, error]);
   const jobsListHref = buildJobsListHrefProp(organizationSlug, projectId);
   const intl = useIntl();
 
@@ -192,9 +205,12 @@ export function JobDetailView({
 
       {!error ? (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="flex min-w-0 flex-col gap-5">{renderMain?.()}</div>
-          <aside className="flex min-w-0 flex-col gap-5">
+          <JobInspectorHost.Provider value={inspectorHost}>
+            <div className="flex min-w-0 flex-col gap-5">{renderMain?.()}</div>
+          </JobInspectorHost.Provider>
+          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
             <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
+            <div ref={host} className="empty:hidden" />
           </aside>
         </div>
       ) : null}

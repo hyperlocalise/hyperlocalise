@@ -211,7 +211,7 @@ export function JobSourceFilesPanel({
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
-      <TypographyH4>
+      <TypographyH4 tagName="h2">
         <FormattedMessage {...messages.sourceFilesHeading} />
       </TypographyH4>
 

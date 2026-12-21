@@ -118,11 +118,11 @@ export function JobDetailTaskView({
 
   const descriptionSection =
     showDescriptionSection && renderDescriptionField ? (
-      <section>
-        <TypographyH4>
+      <section className="rounded-lg border bg-card p-4">
+        <TypographyH4 tagName="h2">
           <FormattedMessage {...messages.descriptionHeading} />
         </TypographyH4>
-        <div className="mt-4">
+        <div className="mt-2">
           {renderDescriptionField({
             description,
             editable: canEditDescription,
@@ -163,27 +163,27 @@ export function JobDetailTaskView({
       className="gap-4"
     >
       <TabsList variant="line" className="w-full justify-start">
-        <TabsTrigger value="overview" className="flex-none px-3">
+        <TabsTrigger value="overview" className="flex-none px-3 after:bg-primary">
           <FormattedMessage {...messages.overviewTab} />
         </TabsTrigger>
         {hasFilesTab ? (
-          <TabsTrigger value="files" className="flex-none px-3">
+          <TabsTrigger value="files" className="flex-none px-3 after:bg-primary">
             <FormattedMessage {...messages.filesTab} />
           </TabsTrigger>
         ) : null}
         {hasCommentsTab ? (
-          <TabsTrigger value="comments" className="flex-none px-3">
+          <TabsTrigger value="comments" className="flex-none px-3 after:bg-primary">
             <FormattedMessage {...messages.commentsTab} />
           </TabsTrigger>
         ) : null}
         {hasReportTab ? (
-          <TabsTrigger value="report" className="flex-none px-3">
+          <TabsTrigger value="report" className="flex-none px-3 after:bg-primary">
             <FormattedMessage {...messages.reportTab} />
           </TabsTrigger>
         ) : null}
       </TabsList>
 
-      <TabsContent value="overview" className="space-y-8">
+      <TabsContent value="overview" className="space-y-4">
         {descriptionSection}
         {renderExtraMain?.()}
       </TabsContent>

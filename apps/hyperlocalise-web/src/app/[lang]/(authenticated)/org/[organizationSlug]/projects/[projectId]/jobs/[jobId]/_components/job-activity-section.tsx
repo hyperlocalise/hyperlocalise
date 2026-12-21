@@ -13,13 +13,14 @@
  * Version 2.0 or later.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type ComponentProps } from "react";
 
 import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 import { buildJobActivity, hasTerminalJobEvent, shouldPollJobEvents } from "./build-job-activity";
+import { JobFailureNotice } from "./job-failure-notice";
 import { JobActivityView } from "./job-activity-view";
 import { isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
 import { isNativeFileTranslationJob } from "./native-job-detail-helpers";
@@ -40,7 +41,9 @@ export function JobActivitySection({
   organizationSlug,
   projectId,
   job,
+  failureNotice,
 }: {
+  failureNotice?: ComponentProps<typeof JobFailureNotice> | null;
   organizationSlug: string;
   projectId: string;
   job: Pick<JobDetailRecord, "id" | "status" | "workflowRunId" | "createdAt" | "createdByUserId">;
@@ -88,15 +91,26 @@ export function JobActivitySection({
   const resolveActorName = (userId: string | null) =>
     userId ? (memberNames.get(userId) ?? null) : null;
 
+  const latest = items?.at(-1);
+  const failedRun =
+    !eventsQuery.isPlaceholderData &&
+    latest?.kind === "run" &&
+    latest.stage === "failed" &&
+    (!job.workflowRunId || job.workflowRunId === latest.id)
+      ? latest
+      : undefined;
   return (
-    <JobActivityView
-      items={items}
-      createdAt={job.createdAt}
-      createdByName={resolveActorName(job.createdByUserId)}
-      resolveActorName={resolveActorName}
-      buildJobHref={(jobId) => buildJobDetailHref(organizationSlug, projectId, jobId)}
-      loadFailed={eventsQuery.isError && !events}
-      now={eventsQuery.dataUpdatedAt || Date.now()}
-    />
+    <>
+      {failureNotice && <JobFailureNotice {...failureNotice} run={failedRun} />}
+      <JobActivityView
+        items={items}
+        createdAt={job.createdAt}
+        createdByName={resolveActorName(job.createdByUserId)}
+        resolveActorName={resolveActorName}
+        buildJobHref={(jobId) => buildJobDetailHref(organizationSlug, projectId, jobId)}
+        loadFailed={eventsQuery.isError && !events}
+        now={eventsQuery.dataUpdatedAt || Date.now()}
+      />
+    </>
   );
 }
