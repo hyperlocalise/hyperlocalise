@@ -271,7 +271,12 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 		}
 		checkRows := make([]mustFixRow, len(keys))
 		for i, key := range keys {
-			checkRows[i] = mustFixRow{keyID: key.id, locale: input.Locale, text: texts[[2]string{key.path, key.key}]}
+			checkRows[i] = mustFixRow{
+				keyID:           key.id,
+				locale:          input.Locale,
+				text:            texts[[2]string{key.path, key.key}],
+				ignoreMaxLength: input.AllowExceedMaxLength,
+			}
 		}
 		mustFix, err := mustFixFailures(ctx, tx, actor.OrganizationID, scope.ID, checkRows)
 		if err != nil {
