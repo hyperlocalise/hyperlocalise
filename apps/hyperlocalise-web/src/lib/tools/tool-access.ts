@@ -16,7 +16,7 @@ export {
   toolCanAccessGlossary,
   toolCanAccessMemory,
   toolCanAccessProject,
-  toolCanAccessStoredFileProject,
+  toolCanAccessStoredFile,
   toolGetAccessibleGlossary,
   toolGetAccessibleMemory,
   toolGlossaryOrgMutationWhere,

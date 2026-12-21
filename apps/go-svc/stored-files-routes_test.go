@@ -16,7 +16,7 @@ import (
 )
 
 func storedFileRow(projectID, createdBy any, provider, key string) dbStep {
-	return dbStep{op: opQueryRow, scan: []any{projectID, createdBy, provider, key, "object://" + provider + "/" + key, nil, "a.json", "application/json", int64(4), "abcd"}}
+	return dbStep{op: opQueryRow, scan: []any{projectID, createdBy, nil, provider, key, "object://" + provider + "/" + key, nil, "a.json", "application/json", int64(4), "abcd"}}
 }
 
 func newStoredFileRouteTest(t *testing.T, steps ...dbStep) (*http.ServeMux, *scriptPool, *storedFileService) {

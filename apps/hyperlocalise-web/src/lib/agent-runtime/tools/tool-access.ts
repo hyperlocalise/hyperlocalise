@@ -21,6 +21,7 @@ import {
   canAccessMemory,
   canAccessProject,
   canAccessStoredFile,
+  type StoredFileAccessInput,
 } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import * as schema from "@/lib/database/schema";
@@ -136,14 +137,22 @@ export function toolMemoryOrgMutationWhere(ctx: ToolContext, memoryId: string) {
   );
 }
 
-export async function toolCanAccessStoredFileProject(
-  ctx: ToolContext,
-  projectId: string | null,
-  createdByUserId?: string | null,
-) {
-  return canAccessStoredFile(apiAuthContextFromToolContext(ctx), {
-    organizationId: ctx.organizationId,
-    projectId,
-    createdByUserId,
-  });
+export async function toolCanAccessStoredFile(ctx: ToolContext, file: StoredFileAccessInput) {
+  const auth = apiAuthContextFromToolContext(ctx);
+
+  // A file of the conversation the agent is answering in: the person is already in it.
+  if (!file.sourceInteractionId || file.sourceInteractionId === ctx.conversationId) {
+    return canAccessStoredFile(auth, { ...file, sourceInteractionId: null });
+  }
+
+  // Chat ownership goes by email, which the tool context does not carry.
+  const [user] = await ctx.db
+    .select({ email: schema.users.email })
+    .from(schema.users)
+    .where(eq(schema.users.id, ctx.localUserId))
+    .limit(1);
+  return canAccessStoredFile(
+    { ...auth, user: { ...auth.user, email: user?.email ?? auth.user.email } },
+    file,
+  );
 }

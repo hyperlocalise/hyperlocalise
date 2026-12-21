@@ -70,6 +70,7 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
           organizationId: schema.storedFiles.organizationId,
           projectId: schema.storedFiles.projectId,
           createdByUserId: schema.storedFiles.createdByUserId,
+          sourceInteractionId: schema.storedFiles.sourceInteractionId,
           storageKey: schema.storedFiles.storageKey,
           filename: schema.storedFiles.filename,
           contentType: schema.storedFiles.contentType,
@@ -88,9 +89,8 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
         (file.projectId !== null && file.projectId !== params.projectId) ||
         (access.kind === "team" &&
           !(await canAccessStoredFile(c.var.auth, {
-            organizationId: file.organizationId,
-            projectId: file.projectId ?? params.projectId,
-            createdByUserId: file.createdByUserId,
+            ...file,
+            viaProjectId: params.projectId,
           })))
       ) {
         return fileNotFoundResponse(c);

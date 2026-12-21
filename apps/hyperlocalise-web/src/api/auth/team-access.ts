@@ -406,20 +406,93 @@ export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string
   return glossary ?? null;
 }
 
-export async function canAccessStoredFile(
+export type StoredFileAccessInput = {
+  id: string;
+  organizationId: string;
+  projectId: string | null;
+  createdByUserId: string | null;
+  sourceInteractionId: string | null;
+  /** The project a route serves a file of no project through. Its rules then apply to the file. */
+  viaProjectId?: string;
+};
+
+/**
+ * What the conversation a stored file came from says about opening the file: `open` when the
+ * user can read the conversation, `hidden` when they cannot, and `none` when the project and
+ * uploader rules decide.
+ *
+ * Three cases they cannot read are still left to those rules: a file someone made a source file
+ * of its project, which is project content from then on (the people working on its tasks need
+ * it); a file of a Slack, email or other shared conversation in a project; and the user's own
+ * upload to a shared conversation outside any project. go-svc applies the same rule in
+ * `storedFileConversationHiddenSQL` (`stored-files-conversation-access.go`).
+ */
+export async function storedFileConversationAccess(
   auth: ApiAuthContext,
-  input: {
-    organizationId: string;
-    projectId: string | null;
-    createdByUserId?: string | null;
-  },
-) {
+  file: StoredFileAccessInput,
+): Promise<"open" | "hidden" | "none"> {
+  if (!file.sourceInteractionId) {
+    return "none";
+  }
+
+  const inOrganization = and(
+    eq(schema.interactions.id, file.sourceInteractionId),
+    eq(schema.interactions.organizationId, auth.organization.localOrganizationId),
+  );
+  const [interaction] = await db
+    .select({ source: schema.interactions.source })
+    .from(schema.interactions)
+    .where(inOrganization)
+    .limit(1);
+  if (!interaction) {
+    return "none";
+  }
+
+  const [readable] = await db
+    .select({ id: schema.interactions.id })
+    .from(schema.interactions)
+    .where(and(inOrganization, await buildAccessibleInteractionsWhere(auth)))
+    .limit(1);
+  if (readable) {
+    return "open";
+  }
+
+  const sourceOfProjectId = file.projectId ?? file.viaProjectId;
+  if (sourceOfProjectId) {
+    const [sourceVersion] = await db
+      .select({ id: schema.repositorySourceFileVersions.id })
+      .from(schema.repositorySourceFileVersions)
+      .where(
+        and(
+          eq(schema.repositorySourceFileVersions.storedFileId, file.id),
+          eq(schema.repositorySourceFileVersions.projectId, sourceOfProjectId),
+        ),
+      )
+      .limit(1);
+    if (sourceVersion) {
+      return "none";
+    }
+  }
+
+  const isPrivate =
+    interaction.source === "chat_ui" ||
+    (!file.projectId && file.createdByUserId !== auth.user.localUserId);
+  return isPrivate ? "hidden" : "none";
+}
+
+export async function canAccessStoredFile(auth: ApiAuthContext, input: StoredFileAccessInput) {
   if (input.organizationId !== auth.organization.localOrganizationId) {
     return false;
   }
 
-  if (input.projectId) {
-    const project = await canAccessProject(auth, input.projectId);
+  const conversationAccess = await storedFileConversationAccess(auth, input);
+  if (conversationAccess !== "none") {
+    return conversationAccess === "open";
+  }
+
+  const projectId = input.projectId ?? input.viaProjectId;
+  if (projectId) {
+    const project = await canAccessProject(auth, projectId);
     return Boolean(project);
   }
 

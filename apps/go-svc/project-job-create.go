@@ -479,7 +479,8 @@ func (q jobCreateRequest) fileTask(sourceLocale string, file *nativejob.SourceSt
 }
 
 // loadJobFiles finds the picked files, each named by its stored file ID or by its path in the
-// project: files of the project, or files in no project that the actor or nobody uploaded.
+// project: files of the project, or files in no project that the actor or nobody uploaded. A file
+// from a conversation the actor cannot read is not found: a job would show them its content.
 func (api *projectAPI) loadJobFiles(ctx context.Context, actor projectActor, projectID string, names []string, branch string) ([]nativejob.SourceStoredFile, error) {
 	notFound := projectFailure(http.StatusNotFound, "source_file_not_found", sourceFileNotFoundMessage)
 	if branch == "" {
@@ -510,9 +511,13 @@ func (api *projectAPI) loadJobFiles(ctx context.Context, actor projectActor, pro
             select f.id, f.project_id, f.created_by_user_id::text, f.filename, f.source_kind, f.sha256,
                 `+text("sourcePath")+`, `+text("sourceHash")+`, `+text("commitSha")+`, `+text("workflowRunId")+`, `+text("uploadSurface")+`
             from stored_files f
-            where f.id = $1 and f.organization_id = $2 and (f.project_id = $3
-                or (f.project_id is null and (f.created_by_user_id is null or f.created_by_user_id = $4::uuid)))`,
-			fileID, actor.organizationID, projectID, actor.userID).Scan(&file.ID, &file.ProjectID, &file.CreatedBy, &file.Filename,
+            where f.id = $4 and f.organization_id = $1 and (f.project_id = $5
+                or (f.project_id is null and (f.created_by_user_id is null or f.created_by_user_id = $3::uuid)))
+                and not exists (
+                    select 1 from interactions i
+                    where i.id = f.source_interaction_id and `+storedFileConversationHiddenSQL+`
+                )`,
+			actor.organizationID, actor.canReadAllTeams(), actor.userID, fileID, projectID).Scan(&file.ID, &file.ProjectID, &file.CreatedBy, &file.Filename,
 			&file.SourceKind, &file.SHA256, &file.SourcePath, &file.SourceHash, &file.CommitSHA, &file.WorkflowRun, &file.Surface)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, notFound

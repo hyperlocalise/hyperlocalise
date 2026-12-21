@@ -385,6 +385,103 @@ describe("file download route", () => {
 });
 
 describe("file upload route", () => {
+  it("keeps a chat's files to the people who can open the chat", async () => {
+    const admin = createWorkosIdentityWithRole("admin");
+    const owner = createWorkosIdentityForOrganization(admin.organization, "member");
+    const teammate = createWorkosIdentityForOrganization(admin.organization, "member");
+    await authHeadersFor(admin);
+    const organizationId = globalThis.__testApiAuthContext!.activeOrganization.localOrganizationId;
+    await authHeadersFor(teammate);
+    await authHeadersFor(owner);
+    const ownerEmail = globalThis.__testApiAuthContext!.user.email;
+
+    const team = (await (
+      await teamFixture.createTeamViaApi(admin, { name: "Chat Team" })
+    ).json()) as TeamResponse;
+    const { project } = (await (
+      await projectFixture.createProjectViaApi(admin, {
+        name: "Chat Project",
+        teamId: team.team.id,
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      })
+    ).json()) as ProjectResponse;
+    await db.insert(schema.teamMemberships).values(
+      await Promise.all(
+        [owner, teammate].map(async (identity) => ({
+          teamId: team.team.id,
+          userId: await getLocalUserId(identity.user.workosUserId),
+          role: "member" as const,
+        })),
+      ),
+    );
+
+    const createFile = async (source: "chat_ui" | "slack_agent", projectId: string | null) => {
+      const [chat] = await db
+        .insert(schema.interactions)
+        .values({ organizationId, projectId, source, title: "Chat" })
+        .returning();
+      await db.insert(schema.interactionMessages).values({
+        interactionId: chat!.id,
+        senderType: "user",
+        senderEmail: ownerEmail,
+        text: "hi",
+      });
+      return createStoredFile({
+        organizationId,
+        projectId,
+        createdByUserId: null,
+        role: "output",
+        sourceKind: "chat_upload",
+        sourceInteractionId: chat!.id,
+        filename: "answer.json",
+        contentType: "application/json",
+        content: Buffer.from("{}"),
+        adapter: fileStorageAdapter,
+      });
+    };
+    const statusFor = async (identity: typeof admin, path: string) => {
+      const response = await app.request(`/api/orgs/${admin.organization.slug}/${path}`, {
+        method: "GET",
+        headers: await authHeadersFor(identity),
+      });
+      return response.status;
+    };
+
+    const projectFile = await createFile("chat_ui", project.id);
+    const looseFile = await createFile("chat_ui", null);
+    for (const file of [projectFile, looseFile]) {
+      expect(await statusFor(owner, `files/${file.id}`)).toBe(200);
+      expect(await statusFor(admin, `files/${file.id}`)).toBe(200);
+      expect(await statusFor(teammate, `files/${file.id}`)).toBe(404);
+      // The project asset route serves the same bytes.
+      expect(await statusFor(teammate, `projects/${project.id}/assets/${file.id}`)).toBe(404);
+    }
+
+    // A Slack thread in a project is shared with the project; one outside any project is not.
+    const slackFile = await createFile("slack_agent", project.id);
+    expect(await statusFor(teammate, `files/${slackFile.id}`)).toBe(200);
+    const looseSlackFile = await createFile("slack_agent", null);
+    expect(await statusFor(teammate, `files/${looseSlackFile.id}`)).toBe(404);
+    expect(await statusFor(teammate, `projects/${project.id}/assets/${looseSlackFile.id}`)).toBe(
+      404,
+    );
+
+    // Made a source file of the project, the chat file is project content.
+    const [sourceFile] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ organizationId, projectId: project.id, sourcePath: "answer.json" })
+      .returning();
+    await db.insert(schema.repositorySourceFileVersions).values({
+      repositorySourceFileId: sourceFile!.id,
+      organizationId,
+      projectId: project.id,
+      sourcePath: "answer.json",
+      storedFileId: projectFile.id,
+    });
+    expect(await statusFor(teammate, `files/${projectFile.id}`)).toBe(200);
+  });
+
   it("allows multipart request overhead above the file byte cap", () => {
     expect(maxEditorImageUploadRequestBytes).toBeGreaterThan(maxEditorImageUploadBytes);
   });

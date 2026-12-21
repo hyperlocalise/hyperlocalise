@@ -371,7 +371,7 @@ func (s untypedStore) Get(ctx context.Context, key string) (io.ReadCloser, objec
 func TestStoredFileReadRouteFallsBackToTheRowsContentType(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", strings.Repeat("a", 32))
 	untyped := storedFileRow(nil, nil, "primary", "k")
-	untyped.scan[7] = ""
+	untyped.scan[8] = ""
 	objects := memory.New()
 	putStoredFileTestObject(t, objects, "k", "data")
 	h := newHandler()
