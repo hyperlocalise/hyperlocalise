@@ -346,7 +346,8 @@ func jobInputPayload(input jobCreate, scope projectScope) (map[string]any, strin
 }
 
 // loadJobSourceFile follows getStoredFileForJobScope and canAccessStoredFileWithProjectScope: a
-// file of the project, or one in no project that the token's owner may read.
+// file of the project, or one in no project that the token's owner may read. A file from a
+// conversation they cannot read is not found.
 func loadJobSourceFile(ctx context.Context, db queryRower, actor principal, projectID, fileID string) (nativejob.SourceStoredFile, error) {
 	var file nativejob.SourceStoredFile
 	text := func(key string) string {
@@ -355,8 +356,9 @@ func loadJobSourceFile(ctx context.Context, db queryRower, actor principal, proj
 	err := db.QueryRow(ctx, `SELECT f.id, f.project_id, f.created_by_user_id::text, f.filename, f.source_kind, f.sha256,
 			`+text("sourcePath")+`, `+text("sourceHash")+`, `+text("commitSha")+`, `+text("workflowRunId")+`, `+text("uploadSurface")+`
 		FROM stored_files f
-		WHERE f.id = $1 AND f.organization_id = $2 AND (f.project_id = $3 OR f.project_id IS NULL)
-		LIMIT 1`, fileID, actor.OrganizationID, projectID).Scan(&file.ID, &file.ProjectID, &file.CreatedBy, &file.Filename,
+		WHERE f.id = $3 AND f.organization_id = $1 AND (f.project_id = $4 OR f.project_id IS NULL)
+			AND NOT `+storedFileConversationHiddenPredicate(actor)+`
+		LIMIT 1`, actor.OrganizationID, actor.UserID, fileID, projectID).Scan(&file.ID, &file.ProjectID, &file.CreatedBy, &file.Filename,
 		&file.SourceKind, &file.SHA256, &file.SourcePath, &file.SourceHash, &file.CommitSHA, &file.WorkflowRun, &file.Surface)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nativejob.SourceStoredFile{}, errJobSourceFileNotFound

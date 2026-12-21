@@ -30,7 +30,11 @@ import {
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { isPretranslationApprovalOverrideAllowed } from "@/api/auth/capability-guards";
-import { getAccessibleProjectIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
+import {
+  getAccessibleProjectIds,
+  hasOrganizationWideProjectAccess,
+  storedFileConversationAccess,
+} from "@/api/auth/team-access";
 import { badRequestResponse, conflictResponse } from "@/api/response.schema";
 import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
@@ -605,7 +609,8 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                 organizationId: sourceFile.organizationId,
                 projectId: sourceFile.projectId,
                 createdByUserId: sourceFile.createdByUserId,
-              })
+              }) ||
+              (await storedFileConversationAccess(c.var.auth.teamAccess, sourceFile)) === "hidden"
             ) {
               return sourceFileNotFoundResponse(c);
             }

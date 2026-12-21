@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Thread } from "chat";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { addInteractionMessage } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
@@ -86,6 +86,41 @@ function getPostFiles(content: unknown): PostableFile[] {
   });
 }
 
+/**
+ * The member who started the conversation: the sender of its first user message, the same owner
+ * chat access uses. Null when that is not someone in the workspace.
+ */
+async function findConversationOwnerUserId(interactionId: string, organizationId: string) {
+  const [firstMessage] = await db
+    .select({ senderEmail: schema.interactionMessages.senderEmail })
+    .from(schema.interactionMessages)
+    .where(
+      and(
+        eq(schema.interactionMessages.interactionId, interactionId),
+        eq(schema.interactionMessages.senderType, "user"),
+      ),
+    )
+    .orderBy(schema.interactionMessages.createdAt, schema.interactionMessages.id)
+    .limit(1);
+  if (!firstMessage?.senderEmail) {
+    return null;
+  }
+
+  const [owner] = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .innerJoin(
+      schema.organizationMemberships,
+      and(
+        eq(schema.organizationMemberships.userId, schema.users.id),
+        eq(schema.organizationMemberships.organizationId, organizationId),
+      ),
+    )
+    .where(sql`lower(${schema.users.email}) = lower(${firstMessage.senderEmail})`)
+    .limit(1);
+  return owner?.id ?? null;
+}
+
 async function persistPostFiles(interactionId: string, files: PostableFile[]) {
   if (files.length === 0) {
     return [];
@@ -104,12 +139,16 @@ async function persistPostFiles(interactionId: string, files: PostableFile[]) {
     return [];
   }
 
+  const createdByUserId = await findConversationOwnerUserId(
+    interactionId,
+    interaction.organizationId,
+  );
   const uploadResults = await Promise.allSettled(
     files.map(async (file) =>
       createStoredFile({
         organizationId: interaction.organizationId,
         projectId: interaction.projectId,
-        createdByUserId: null,
+        createdByUserId,
         role: "output",
         sourceKind: "chat_upload",
         sourceInteractionId: interactionId,

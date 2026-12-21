@@ -532,14 +532,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           fileId: payload.fileInput.sourceFileId,
         });
 
-        if (
-          !sourceFile ||
-          !(await canAccessStoredFile(c.var.auth, {
-            organizationId: sourceFile.organizationId,
-            projectId: sourceFile.projectId,
-            createdByUserId: sourceFile.createdByUserId,
-          }))
-        ) {
+        if (!sourceFile || !(await canAccessStoredFile(c.var.auth, sourceFile))) {
           return notFoundResponse(c, "source_file_not_found", "Source file not found");
         }
 

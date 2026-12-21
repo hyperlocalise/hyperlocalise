@@ -146,6 +146,7 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
           organizationId: schema.storedFiles.organizationId,
           projectId: schema.storedFiles.projectId,
           createdByUserId: schema.storedFiles.createdByUserId,
+          sourceInteractionId: schema.storedFiles.sourceInteractionId,
           storageProvider: schema.storedFiles.storageProvider,
           storageKey: schema.storedFiles.storageKey,
           filename: schema.storedFiles.filename,
@@ -155,14 +156,7 @@ export function createFileRoutes(options: CreateFileRoutesOptions = {}) {
         .where(and(eq(schema.storedFiles.id, fileId), eq(schema.storedFiles.organizationId, orgId)))
         .limit(1);
 
-      if (
-        !file ||
-        !(await canAccessStoredFile(c.var.auth, {
-          organizationId: file.organizationId,
-          projectId: file.projectId,
-          createdByUserId: file.createdByUserId,
-        }))
-      ) {
+      if (!file || !(await canAccessStoredFile(c.var.auth, file))) {
         return fileNotFoundResponse(c);
       }
 

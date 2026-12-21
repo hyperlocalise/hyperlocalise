@@ -48,7 +48,7 @@ import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 
 import {
   toolAccessibleJobsWhere,
-  toolCanAccessStoredFileProject,
+  toolCanAccessStoredFile,
   toolCanAccessProject,
 } from "@/lib/agent-runtime/tools/tool-access";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
@@ -512,9 +512,7 @@ async function prepareTranslationJobInput(
       });
     }
 
-    if (
-      !(await toolCanAccessStoredFileProject(ctx, sourceFile.projectId, sourceFile.createdByUserId))
-    ) {
+    if (!(await toolCanAccessStoredFile(ctx, sourceFile))) {
       return err({
         code: "translation_job_source_file_missing",
         message: "Source file was not found for this organization or project.",
