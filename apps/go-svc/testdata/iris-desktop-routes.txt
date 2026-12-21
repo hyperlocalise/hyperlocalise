@@ -125,6 +125,7 @@ GET /v1/orgs/{}/jobs/{}/events
 POST /v1/orgs/{}/jobs/{}/mark-done
 POST /v1/orgs/{}/jobs/{}/mark-failed
 POST /v1/orgs/{}/jobs/{}/release
+POST /v1/orgs/{}/jobs/{}/reopen
 POST /v1/orgs/{}/jobs/{}/retry
 GET /v1/orgs/{}/members
 POST /v1/orgs/{}/members
