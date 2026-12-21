@@ -335,9 +335,11 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
       )
       .limit(limit);
 
-    const dbMatches =
-      exactMatches.length > 0
-        ? exactMatches
+    // Fuzzy matches follow an exact one too, so a translator sees the near variants beside it.
+    // The full-text search finds the exact entries again, so it asks for that many more.
+    const fuzzyMatches =
+      exactMatches.length >= limit
+        ? []
         : await (async () => {
             const tsQuery = buildTranslationMemoryTsQuery(query.sourceText);
             if (!tsQuery) {
@@ -371,8 +373,13 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
                 ),
               )
               .orderBy(desc(sql`rank`))
-              .limit(limit);
+              .limit(limit + exactMatches.length);
           })();
+    const exactIds = new Set(exactMatches.map((entry) => entry.id));
+    const dbMatches = [
+      ...exactMatches,
+      ...fuzzyMatches.filter((entry) => !exactIds.has(entry.id)),
+    ].slice(0, limit);
 
     // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
     // same scale pre-translation and Reports use, not the entry's stored quality hint.
@@ -383,9 +390,11 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         ? IN_CONTEXT_MEMORY_MATCH_SCORE
         : score;
     };
-    // Equal scores rank an approved entry above one pending review.
+    // Equal scores rank an approved entry above one pending review. Beside an exact match, an
+    // entry that shares words but scores under the lowest band (0) is only noise.
     const scored = dbMatches
       .map((entry) => ({ ...entry, matchScore: scoreOf(entry) }))
+      .filter((entry) => exactIds.size === 0 || exactIds.has(entry.id) || entry.matchScore > 0)
       .toSorted(
         (left, right) =>
           right.matchScore - left.matchScore ||

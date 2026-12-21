@@ -1059,6 +1059,11 @@ export type ProjectContentEditorBehavior = {
   canEditSourceText: boolean;
   /** Whether this person may edit strings' tags and design links in the content editor. */
   canEditKeyDetails: boolean;
+  /**
+   * Whether this person may find and replace across strings. Translators may not. Older
+   * go-svc builds leave it out; treat that as allowed, as they were.
+   */
+  canFindReplace?: boolean;
   /** How translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
 };

@@ -29,6 +29,10 @@ import {
 } from "@/lib/visual-context/html-preview-bundle";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
+import {
+  concordanceFailedCheckId,
+  contextLookupFailedCheckId,
+} from "./content-editor-lookup-failure-checks";
 import type { ContentEditorViewId } from "../views/content-editor-view-registry";
 
 /** What the controller fetches for a string, keyed by the views that show it. */
@@ -242,11 +246,12 @@ export class ContentEditorIntelligenceController {
         }
         this.loadedSegmentIds.add(segmentId);
         this.workspace.mergeSegmentIntelligence(segmentId, concordance);
+        this.workspace.removeFormatCheck(segmentId, concordanceFailedCheckId(segmentId));
         return concordance;
       } catch (error) {
         if (!this.disposed && this.isCurrentConcordanceGeneration(segmentId, generation)) {
           this.workspace.upsertFormatCheck(segmentId, {
-            id: `concordance-failed-${segmentId}`,
+            id: concordanceFailedCheckId(segmentId),
             label: this.ports.intl.formatMessage(
               contentEditorWorkspaceContainerMessages.concordanceSearchLabel,
             ),
@@ -325,7 +330,7 @@ export class ContentEditorIntelligenceController {
         }
         this.workspace.mergeSegmentIntelligence(segmentId, { agentContext });
         this.workspace.revealAgentContext(segmentId);
-        this.workspace.removeFormatCheck(segmentId, `context-lookup-failed-${segmentId}`);
+        this.workspace.removeFormatCheck(segmentId, contextLookupFailedCheckId(segmentId));
       })
       .catch(() => undefined);
   }
@@ -443,13 +448,13 @@ export class ContentEditorIntelligenceController {
       if (this.disposed || contextGeneration !== this.contextGeneration) {
         return false;
       }
-      this.workspace.removeFormatCheck(segmentId, `context-lookup-failed-${segmentId}`);
+      this.workspace.removeFormatCheck(segmentId, contextLookupFailedCheckId(segmentId));
       this.workspace.mergeSegmentIntelligence(segmentId, { agentContext });
       return Boolean(agentContext?.trim());
     } catch (error) {
       if (!this.disposed && contextGeneration === this.contextGeneration) {
         this.workspace.upsertFormatCheck(segmentId, {
-          id: `context-lookup-failed-${segmentId}`,
+          id: contextLookupFailedCheckId(segmentId),
           label: this.ports.intl.formatMessage(
             contentEditorWorkspaceContainerMessages.contextLookupLabel,
           ),

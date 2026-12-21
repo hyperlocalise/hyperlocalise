@@ -240,6 +240,21 @@ describe("projectHtmlTranslationDownloadPath", () => {
       "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=emails%2Fwelcome.html&locale=zh-CN",
     );
   });
+
+  it("keeps a version branch other than main, so the preview shows that branch's file", () => {
+    const base = {
+      organizationSlug: "acme",
+      projectId: "project_1",
+      sourcePath: "guide.md",
+      targetLocale: "fr-FR",
+    };
+    expect(projectHtmlTranslationDownloadPath({ ...base, branchName: "main" })).toBe(
+      projectHtmlTranslationDownloadPath(base),
+    );
+    expect(projectHtmlTranslationDownloadPath({ ...base, branchName: "release/2.0" })).toBe(
+      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=guide.md&locale=fr-FR&branch=release%2F2.0",
+    );
+  });
 });
 
 describe("htmlTranslationDownloadFailure", () => {

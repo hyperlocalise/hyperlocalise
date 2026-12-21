@@ -909,6 +909,9 @@ export class ContentEditorWorkspaceOrchestrator {
   removeFormatCheck(segmentId: string, checkId: string) {
     const currentChecks =
       this.intelligenceState.segmentFormatChecks[segmentId] ?? this.intelligenceState.formatChecks;
+    if (!currentChecks.some((check) => check.id === checkId)) {
+      return;
+    }
     const nextChecks = currentChecks.filter((check) => check.id !== checkId);
     this.setFormatChecks(segmentId, nextChecks, this.queue.selectedSegmentId === segmentId);
   }

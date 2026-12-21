@@ -40,6 +40,11 @@ import type {
   NormalizedGlossaryMatch,
 } from "@/lib/providers/contracts/glossary-match";
 import { hasGlossaryExpectedTarget } from "@/lib/providers/contracts/glossary-match";
+import {
+  loadForbiddenGlossaryTargetTerms,
+  type GlossaryForbiddenTargetTerm,
+} from "@/lib/glossary/glossary-concordance";
+import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
 import {
@@ -171,6 +176,81 @@ function resolveCatGlossaryNavigationUrls(
 
 function toCatGlossaryTermsForAi(matches: NormalizedGlossaryMatch[]): ContentEditorGlossaryTerm[] {
   return matches.filter(hasGlossaryExpectedTarget).map(toCatGlossaryTerm);
+}
+
+function sameGlossaryText(left: string, right: string) {
+  return left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase();
+}
+
+/**
+ * The terms a matched concept bans in the target language besides the one its match carries,
+ * such as an obsolete term kept beside the preferred one. The checks name each when it is used.
+ */
+function toCatForbiddenConceptTerms(
+  matches: NormalizedGlossaryMatch[],
+  targetLocale: string,
+): ContentEditorGlossaryTerm[] {
+  const terms = new Map<string, ContentEditorGlossaryTerm>();
+  for (const match of matches) {
+    const targetTerms = match.concept?.targetTerms ?? [];
+    for (const term of filterByGlossaryLocale(targetTerms, targetLocale, (item) => item.locale)) {
+      if (!term.forbidden || !term.text.trim() || terms.has(term.id)) {
+        continue;
+      }
+      if (match.termStatus.forbidden && sameGlossaryText(match.targetTerm, term.text)) {
+        continue;
+      }
+      terms.set(term.id, {
+        id: `forbidden:${term.id}`,
+        source: match.sourceTerm,
+        target: term.text.trim(),
+        approved: false,
+        forbidden: true,
+      });
+    }
+  }
+  return [...terms.values()];
+}
+
+/**
+ * Banned terms of the project's glossaries whose concept is not in this string's source. Terms
+ * the string's own matches already carry are left out.
+ */
+function toCatOutsideSourceForbiddenTerms(
+  forbidden: GlossaryForbiddenTargetTerm[],
+  known: ContentEditorGlossaryTerm[],
+): ContentEditorGlossaryTerm[] {
+  const terms = new Map<string, ContentEditorGlossaryTerm>();
+  for (const term of forbidden) {
+    const key = term.term.toLocaleLowerCase();
+    if (
+      terms.has(key) ||
+      known.some((existing) => existing.forbidden && sameGlossaryText(existing.target, term.term))
+    ) {
+      continue;
+    }
+    terms.set(key, {
+      id: `forbidden:${term.id}`,
+      source: "",
+      target: term.term,
+      approved: false,
+      forbidden: true,
+      outsideSource: true,
+    });
+  }
+  return [...terms.values()];
+}
+
+function toCatSegmentGlossaryTerms(
+  matches: NormalizedGlossaryMatch[],
+  targetLocale: string,
+  forbidden: GlossaryForbiddenTargetTerm[] = [],
+): ContentEditorGlossaryTerm[] {
+  const terms = [
+    ...toCatGlossaryTermsForAi(matches),
+    ...toCatForbiddenConceptTerms(matches, targetLocale),
+  ];
+  return [...terms, ...toCatOutsideSourceForbiddenTerms(forbidden, terms)];
 }
 
 function toCatGlossaryConcept(
@@ -472,7 +552,7 @@ export class ContentEditorConcordanceService {
 
         if (liveMatches) {
           return {
-            glossaryTerms: toCatGlossaryTermsForAi(liveMatches.glossaryTerms),
+            glossaryTerms: toCatSegmentGlossaryTerms(liveMatches.glossaryTerms, input.targetLocale),
             glossaryConcepts: toCatGlossaryConcepts(
               liveMatches.glossaryTerms,
               input.organizationSlug,
@@ -485,7 +565,7 @@ export class ContentEditorConcordanceService {
       }
     }
 
-    const [glossaryMatches, translationMemoryMatches] = await Promise.all([
+    const [glossaryMatches, forbiddenTargetTerms, translationMemoryMatches] = await Promise.all([
       this.glossaryService.searchForContext({
         projectId: input.projectId,
         organizationId: input.organizationId,
@@ -495,6 +575,11 @@ export class ContentEditorConcordanceService {
         targetLocales: [input.targetLocale],
         sourceText: input.sourceText,
         glossaryMatchResolution: defaultGlossaryMatchResolution,
+      }),
+      loadForbiddenGlossaryTargetTerms({
+        projectId: input.projectId,
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
       }),
       this.memoryService.searchForContext({
         projectId: input.projectId,
@@ -510,7 +595,11 @@ export class ContentEditorConcordanceService {
     ]);
 
     return {
-      glossaryTerms: toCatGlossaryTermsForAi(glossaryMatches),
+      glossaryTerms: toCatSegmentGlossaryTerms(
+        glossaryMatches,
+        input.targetLocale,
+        forbiddenTargetTerms,
+      ),
       glossaryConcepts: toCatGlossaryConcepts(glossaryMatches, input.organizationSlug),
       translationMemoryMatches: translationMemoryMatches.map((match) =>
         toCatTranslationMemoryMatch(match, input.sourceText),

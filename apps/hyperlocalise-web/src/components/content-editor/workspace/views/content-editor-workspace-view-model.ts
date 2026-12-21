@@ -27,6 +27,7 @@ import {
 } from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
+import { concordanceFailedCheckId } from "../controllers/content-editor-lookup-failure-checks";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
@@ -226,6 +227,18 @@ export function selectIsCheckingFormat(store: Workspace, segmentId: string) {
     : store.intelligenceState.isRunningFormatChecks || store.intelligenceState.isValidating;
 }
 
+/**
+ * Whether the string's last TM and glossary lookup failed. A followed Multilingual cell shows
+ * another language, whose lookup reports its own failures.
+ */
+export function selectIsConcordanceFailed(store: Workspace, segmentId: string) {
+  if (selectPanelLocaleFocus(store, segmentId)) {
+    return false;
+  }
+  const checks = store.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  return checks.some((check) => check.id === concordanceFailedCheckId(segmentId));
+}
+
 /** Fetches the string's TM and glossary again, for the language the tools show. */
 export function selectReloadConcordance(store: Workspace, segmentId: string) {
   const inputs = readViewInputs(store);
@@ -372,6 +385,8 @@ export function selectDetailsPanelProps(
     projectId: inputs.projectId,
     isLookingUpContext,
     isConcordanceLoading: store.isLoadingConcordance,
+    isConcordanceFailed: selectIsConcordanceFailed(store, segment.id),
+    onRetryConcordance: selectReloadConcordance(store, segment.id),
     isVisualContextLoading: store.intelligenceState.isLoadingVisualContext,
     showAgentContext: store.intelligenceState.revealedAgentContextSegmentIds.has(
       store.queue.selectedSegmentId,

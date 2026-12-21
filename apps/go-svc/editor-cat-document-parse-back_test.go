@@ -140,3 +140,17 @@ func TestIsEditorCatParseBackPathAcceptsDocumentAliases(t *testing.T) {
 		}
 	}
 }
+
+func TestIsEditorCatMarkdownMatchesMarkdownAndMDX(t *testing.T) {
+	for path, want := range map[string]bool{
+		"docs/guide.md":    true,
+		"docs/GUIDE.MDX":   true,
+		"docs/page.html":   false,
+		"docs/notes.txt":   false,
+		"docs/readme.adoc": false,
+	} {
+		if got := isEditorCatMarkdown(path); got != want {
+			t.Errorf("isEditorCatMarkdown(%q) = %v, want %v", path, got, want)
+		}
+	}
+}

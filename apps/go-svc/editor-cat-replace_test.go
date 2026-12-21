@@ -81,7 +81,8 @@ type editorCatReplaceApplyResponse struct {
 }
 
 func TestEditorCatReplacePreviewAndApply(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	// A developer edits but does not approve, so the approved string is left alone.
+	api, scope := editorCatTestAPI(t, "developer")
 	fileA := mustEditorCatSourceFile(t, scope, "a.json")
 	fileB := mustEditorCatSourceFile(t, scope, "b.json")
 	plain := mustEditorCatKey(t, scope, fileA, "plain", "Acme app")
@@ -139,7 +140,6 @@ func TestEditorCatReplacePreviewAndApply(t *testing.T) {
 	// A string outside the scope is not written, even when named.
 	body := `{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["` +
 		plain + `","` + twice + `","` + locked + `","` + hidden + `","` + approved + `","` + other + `"]}`
-	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, replacePath, body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var applied editorCatReplaceApplyResponse
@@ -179,13 +179,12 @@ func TestEditorCatReplacePreviewAndApply(t *testing.T) {
 }
 
 func TestEditorCatReplaceKeepsPlaceholders(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	file := mustEditorCatSourceFile(t, scope, "a.json")
 	key := mustEditorCatKey(t, scope, file, "greeting", "Hello {name}")
 	mustEditorCatTranslation(t, scope, key, "fr", "Bonjour {name}", "draft")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","find":"name","replace":"nom","externalStringIds":["` + key + `"]}`
-	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var applied editorCatReplaceApplyResponse
@@ -211,4 +210,33 @@ func TestEditorCatReplaceRequiresEditRole(t *testing.T) {
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
 		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+key+`"]}`)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatReplaceRefusesTranslators(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	key := mustEditorCatKey(t, scope, file, "plain", "Acme")
+	mustEditorCatTranslation(t, scope, key, "fr", "Acme", "draft")
+	// An open task on the string does not open find and replace to a translator.
+	editorCatGiveTask(t, scope, "fr")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+key+`"]}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+
+	var text string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`select text from project_translations where translation_key_id=$1 and target_locale='fr'`, key).Scan(&text))
+	require.Equal(t, "Acme", text)
+}
+
+func TestRoleCanFindReplace(t *testing.T) {
+	for _, role := range []string{"admin", "localization_manager", "developer", "reviewer", "member"} {
+		require.True(t, roleCanFindReplace(role), role)
+	}
+	require.False(t, roleCanFindReplace("translator"))
 }

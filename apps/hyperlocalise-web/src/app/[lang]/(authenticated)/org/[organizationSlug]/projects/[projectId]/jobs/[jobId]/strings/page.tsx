@@ -118,6 +118,8 @@ async function ProjectJobStringsPageLoader({
       return (
         <TaskJobContentEditor
           aiSuggestionAllowed={isAiActionAllowed(auth.membership.role)}
+          // Translators change strings one at a time; reviewers and managers keep find and replace.
+          canFindReplace={auth.membership.role !== "translator"}
           organizationSlug={organizationSlug}
           projectId={task.projectId}
           jobId={jobId}
