@@ -78,3 +78,12 @@ export function buildLocaleEditorHref(input: {
   url.searchParams.set("queueFilter", input.queueFilter);
   return `${url.pathname}${url.search}`;
 }
+
+/** Adds `?branch=` so a project page opens on that branch; the default branch needs none. */
+export function withBranchParam(href: string, branch: string | null | undefined) {
+  const trimmed = branch?.trim();
+  if (!trimmed) return href;
+  const url = new URL(href, "https://hyperlocalise.local");
+  url.searchParams.set("branch", trimmed);
+  return `${url.pathname}${url.search}`;
+}

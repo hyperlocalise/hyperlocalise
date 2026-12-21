@@ -183,3 +183,93 @@ export const projectOverviewJobsFixture: ApiJob[] = [
     externalSyncState: null,
   },
 ];
+
+export const projectOverviewBranchesFixture = [
+  { name: "main", title: null },
+  { name: "release/holiday", title: "Holiday release" },
+];
+
+export const projectOverviewSetupFixture: ProjectListRow = {
+  ...projectOverviewFixture,
+  targetLocales: [],
+  openJobCount: 0,
+};
+
+export const projectOverviewApprovedLocaleProgressFixture: ProjectLocaleProgressRow[] =
+  projectOverviewLocaleProgressFixture.map((row) => ({
+    ...row,
+    translationProgress: 100,
+    approvalProgress: 100,
+    words: { total: row.words.total, translated: row.words.total, approved: row.words.total },
+    phrases: {
+      total: row.phrases.total,
+      translated: row.phrases.total,
+      approved: row.phrases.total,
+    },
+  }));
+
+const MANY_LOCALES = [
+  "ar-SA",
+  "bg-BG",
+  "cs-CZ",
+  "da-DK",
+  "de-DE",
+  "el-GR",
+  "es-ES",
+  "es-MX",
+  "et-EE",
+  "fi-FI",
+  "fr-CA",
+  "fr-FR",
+  "he-IL",
+  "hi-IN",
+  "hr-HR",
+  "hu-HU",
+  "id-ID",
+  "it-IT",
+  "ja-JP",
+  "ko-KR",
+  "lt-LT",
+  "lv-LV",
+  "nb-NO",
+  "nl-NL",
+  "pl-PL",
+  "pt-BR",
+  "pt-PT",
+  "ro-RO",
+  "ru-RU",
+  "sk-SK",
+  "sv-SE",
+  "tr-TR",
+];
+
+export const projectOverviewManyLocaleProgressFixture: ProjectLocaleProgressRow[] =
+  MANY_LOCALES.map((locale, index) => {
+    const translated = (index * 37) % 121;
+    const approved = Math.min(translated, (index * 23) % 121);
+    return {
+      locale,
+      translationProgress: Math.round((translated / 120) * 100),
+      approvalProgress: Math.round((approved / 120) * 100),
+      words: { total: 120, translated, approved },
+      phrases: {
+        total: 40,
+        translated: Math.round(translated / 3),
+        approved: Math.round(approved / 3),
+      },
+      lastActivityAt: null,
+    };
+  });
+
+export const projectOverviewAgentJobsFixture: ApiJob[] = [
+  {
+    ...projectOverviewJobsFixture[0]!,
+    id: "job_agent_homepage",
+    status: "running",
+    assigneeType: "agent",
+    lastError: null,
+    sourceFilename: "homepage.json",
+    externalTargetLocales: ["de-DE", "es-ES"],
+    updatedAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
+  },
+];

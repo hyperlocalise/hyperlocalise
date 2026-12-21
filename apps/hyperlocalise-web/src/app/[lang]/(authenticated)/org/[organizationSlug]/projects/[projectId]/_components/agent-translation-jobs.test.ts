@@ -18,7 +18,7 @@ import {
   fetchAllProjectFiles,
   queueAgentTranslationJobs,
   selectAgentTranslatableFiles,
-} from "./translate-locale-with-agent-dialog";
+} from "./agent-translation-jobs";
 
 function projectFile(overrides: Partial<ProjectFileRecord>): ProjectFileRecord {
   return {

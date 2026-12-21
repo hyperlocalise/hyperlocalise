@@ -1,0 +1,137 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+
+import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+
+import {
+  buildLanguageRows,
+  countLanguagesByFilter,
+  deriveLanguageStatus,
+  filterLanguageRows,
+  paginate,
+  selectedWordCount,
+  wordProgressTotals,
+} from "./project-overview-languages-model";
+import { projectOverviewJobsFixture } from "./project-overview.fixture";
+
+function row(
+  locale: string,
+  words: { total: number; translated: number; approved: number },
+): ProjectLocaleProgressRow {
+  return {
+    locale,
+    translationProgress: 0,
+    approvalProgress: 0,
+    words,
+    phrases: { total: 1, translated: 0, approved: 0 },
+    lastActivityAt: null,
+  };
+}
+
+function job(overrides: Partial<ApiJob>): ApiJob {
+  return { ...projectOverviewJobsFixture[0]!, ...overrides };
+}
+
+describe("deriveLanguageStatus", () => {
+  it("reads word counts when no job is open", () => {
+    expect(deriveLanguageStatus(row("fr", { total: 10, translated: 10, approved: 10 })).kind).toBe(
+      "approved",
+    );
+    expect(deriveLanguageStatus(row("fr", { total: 10, translated: 6, approved: 2 })).kind).toBe(
+      "needs-review",
+    );
+    expect(deriveLanguageStatus(row("fr", { total: 10, translated: 0, approved: 0 })).kind).toBe(
+      "not-started",
+    );
+    expect(deriveLanguageStatus(row("fr", { total: 10, translated: 4, approved: 4 }))).toEqual({
+      kind: "words-left",
+      words: 6,
+    });
+  });
+
+  it("puts a failed job first, even when another job is queued", () => {
+    const failed = job({ id: "a", status: "failed", updatedAt: "2026-01-01T00:00:00Z" });
+    const queued = job({ id: "b", status: "queued", updatedAt: "2026-01-02T00:00:00Z" });
+    const words = row("de", { total: 10, translated: 0, approved: 0 });
+    expect(deriveLanguageStatus(words, [failed]).kind).toBe("failed");
+    expect(deriveLanguageStatus(words, [queued, failed]).kind).toBe("failed");
+    expect(deriveLanguageStatus(words, [queued]).kind).toBe("translating");
+  });
+
+  it("shows a retried job as queued for retry", () => {
+    const retried = { ...job({ id: "a", status: "queued" }), retried: true };
+    const words = row("de", { total: 10, translated: 0, approved: 0 });
+    expect(deriveLanguageStatus(words, [retried])).toEqual({ kind: "retry-queued", job: retried });
+  });
+});
+
+describe("language rows", () => {
+  const rows = buildLanguageRows({
+    locales: [
+      row("fr-FR", { total: 10, translated: 10, approved: 10 }),
+      row("de-DE", { total: 10, translated: 5, approved: 0 }),
+      row("es-ES", { total: 10, translated: 0, approved: 0 }),
+    ],
+    jobs: [],
+    getLabel: (locale) => ({ "fr-FR": "French", "de-DE": "German", "es-ES": "Spanish" })[locale]!,
+  });
+
+  it("counts each status filter", () => {
+    expect(countLanguagesByFilter(rows)).toMatchObject({
+      all: 3,
+      approved: 1,
+      "needs-review": 1,
+      "not-started": 1,
+    });
+  });
+
+  it("filters by status and search, then sorts", () => {
+    expect(
+      filterLanguageRows(rows, { query: "", filter: "all", sort: "za" }).map((item) => item.label),
+    ).toEqual(["Spanish", "German", "French"]);
+    expect(
+      filterLanguageRows(rows, { query: "ger", filter: "needs-review", sort: "az" }),
+    ).toHaveLength(1);
+    expect(filterLanguageRows(rows, { query: "ger", filter: "approved", sort: "az" })).toEqual([]);
+  });
+
+  it("sums untranslated words of the selected languages", () => {
+    expect(selectedWordCount(rows, new Set(["de-DE", "es-ES"]))).toBe(15);
+  });
+});
+
+describe("paginate", () => {
+  it("clamps the page and reports the visible range", () => {
+    const items = Array.from({ length: 32 }, (_, index) => index);
+    expect(paginate(items, 1, 6)).toMatchObject({ page: 1, pageCount: 6, first: 1, last: 6 });
+    expect(paginate(items, 9, 6)).toMatchObject({ page: 6, first: 31, last: 32 });
+    expect(paginate([], 1, 6)).toMatchObject({ page: 1, pageCount: 1, first: 0, last: 0 });
+  });
+});
+
+describe("wordProgressTotals", () => {
+  it("never shows 100% until every word is translated", () => {
+    const totals = wordProgressTotals([row("fr", { total: 1000, translated: 999, approved: 500 })]);
+    expect(totals).toMatchObject({
+      total: 1000,
+      approved: 500,
+      awaitingReview: 499,
+      untranslated: 1,
+      translatedPercent: 99,
+      approvedPercent: 50,
+    });
+  });
+});
