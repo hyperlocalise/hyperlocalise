@@ -80,7 +80,7 @@
     "verify:storybook": "node scripts/verify-storybook.mjs"
   },
   "devDependencies": {
-    "playwright": "1.63.0",
+    "playwright": "1.66.1",
     "typescript": "5.9.3",
     "vite-plus": "catalog:"
   },
