@@ -437,7 +437,11 @@ export async function applyProjectSourceTextStep(input: {
       }
     }
   }
-  const content = Buffer.from(input.content.buffer, input.content.byteOffset, input.content.byteLength);
+  const content = Buffer.from(
+    input.content.buffer,
+    input.content.byteOffset,
+    input.content.byteLength,
+  );
   return (await applyProjectSourceText({ ...input, content, repositorySourceFileId })).content;
 }
 
