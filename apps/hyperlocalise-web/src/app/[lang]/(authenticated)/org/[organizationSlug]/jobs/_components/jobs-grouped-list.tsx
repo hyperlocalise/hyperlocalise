@@ -58,13 +58,21 @@ function useListTime(now?: number) {
   return now ?? clock;
 }
 
-function groupJobsByDate(jobs: JobRow[], now: number) {
-  // Local calendar boundaries keep short and long daylight-saving days intact.
-  const start = new Date(now);
-  const today = start.setHours(0, 0, 0, 0);
-  const yesterday = start.setDate(start.getDate() - 1);
-  const weekAgo = new Date(today);
-  weekAgo.setDate(weekAgo.getDate() - 7);
+function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
+  const calendar = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  });
+  // Compare calendar dates, not elapsed hours across daylight-saving changes.
+  function dayNumber(time: number) {
+    const parts = calendar.formatToParts(time);
+    const value = (type: "year" | "month" | "day") =>
+      Number(parts.find((part) => part.type === type)?.value);
+    return Date.UTC(value("year"), value("month") - 1, value("day")) / 86_400_000;
+  }
+  const today = dayNumber(now);
   const groups = new Map<DateGroup, JobRow[]>();
   const sorted = jobs
     .map((job) => {
@@ -73,14 +81,8 @@ function groupJobsByDate(jobs: JobRow[], now: number) {
     })
     .sort((a, b) => b.time - a.time);
   for (const { job, time } of sorted) {
-    const key =
-      time >= today
-        ? "today"
-        : time >= yesterday
-          ? "yesterday"
-          : time >= weekAgo.getTime()
-            ? "previousWeek"
-            : "older";
+    const age = Number.isFinite(time) ? today - dayNumber(time) : Infinity;
+    const key = age <= 0 ? "today" : age === 1 ? "yesterday" : age <= 7 ? "previousWeek" : "older";
     const group = groups.get(key);
     if (group) group.push(job);
     else groups.set(key, [job]);
@@ -167,10 +169,10 @@ function DateGroupHeader({
 }
 
 function jobFailureSummary(job: JobRow, intl: ReturnType<typeof useIntl>) {
-  if (job.status !== "failed") return "";
+  if (job.status !== "failed" && job.status !== "succeeded") return "";
   const details = readJobFailureDetails(job);
   return [
-    details.reason ? formatJobFailureReason(details.reason) : null,
+    job.status === "failed" && details.reason ? formatJobFailureReason(details.reason) : null,
     details.failedLocales.length > 0
       ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
           locales: details.failedLocales.join(", "),
@@ -315,7 +317,10 @@ function JobListRow({
                   day: "numeric",
                   month: "short",
                   year:
-                    updated.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
+                    intl.formatDate(updated, { year: "numeric" }) ===
+                    intl.formatDate(now, { year: "numeric" })
+                      ? undefined
+                      : "numeric",
                 })}
           </time>
         )}
@@ -357,7 +362,10 @@ export function JobsGroupedList({
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const clock = useListTime(now);
-  const groups = useMemo(() => groupJobsByDate(jobs, clock), [jobs, clock]);
+  const groups = useMemo(
+    () => groupJobsByDate(jobs, clock, intl.timeZone),
+    [jobs, clock, intl.timeZone],
+  );
   const showProject = !projectId;
 
   if (isLoading) {

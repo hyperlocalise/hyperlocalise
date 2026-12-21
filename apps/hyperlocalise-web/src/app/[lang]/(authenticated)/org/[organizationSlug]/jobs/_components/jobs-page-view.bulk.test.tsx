@@ -59,21 +59,25 @@ function renderJobs({
   canManageJobs,
   tmsJobs,
   nativeJobs,
+  timeZone,
+  now = new Date(2026, 10, 20, 18).getTime(),
 }: {
   canManageJobs: boolean;
   tmsJobs?: JobRow[];
   nativeJobs?: JobRow[];
+  timeZone?: string;
+  now?: number;
 }) {
   const store = new JobsPageStore(undefined, new URLSearchParams());
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <IntlProvider locale="en" messages={{}}>
+      <IntlProvider locale="en" messages={{}} timeZone={timeZone}>
         <JobsPageView
           organizationSlug="acme"
           canManageJobs={canManageJobs}
           isNativeLoading={false}
-          now={new Date(2026, 10, 20, 18).getTime()}
+          now={now}
           hasActiveTmsConnection={Boolean(tmsJobs)}
           tmsJobs={tmsJobs}
           nativeJobs={nativeJobs ?? [job("job_queued", "queued"), job("job_running", "running")]}
@@ -161,6 +165,40 @@ describe("jobs list bulk actions", () => {
     expect(screen.queryByRole("button", { name: "Collapse Today" })).toBeNull();
     expect(container.querySelector('[data-board-column="queued"]')).toHaveTextContent("Copy one");
     expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");
+  });
+
+  it("shows unfinished locales alongside a successful file job's deadline", () => {
+    renderJobs({
+      canManageJobs: false,
+      nativeJobs: [
+        {
+          ...job("partial", "succeeded"),
+          type: "file",
+          assigneeType: "agent",
+          dueAt: new Date(2026, 10, 21, 18).toISOString(),
+          outcomePayload: { failedLocales: ["ja-JP", "it-IT"], outputFiles: [{ locale: "de-DE" }] },
+        },
+      ],
+    });
+    expect(screen.getByText("Unfinished: ja-JP, it-IT")).toBeVisible();
+    expect(screen.getByTitle(/^Due /)).toBeVisible();
+  });
+
+  it.each([
+    ["America/Los_Angeles", "Today", "Dec 20"],
+    ["Asia/Tokyo", "Yesterday", "Dec 20, 2025"],
+  ])("uses the saved zone %s for day groups and the displayed year", (timeZone, group, date) => {
+    renderJobs({
+      canManageJobs: false,
+      timeZone,
+      now: Date.parse("2026-01-01T02:00:00Z"),
+      nativeJobs: [
+        { ...job("recent", "running"), updatedAt: "2025-12-31T14:00:00Z" },
+        { ...job("older", "queued"), updatedAt: "2025-12-20T12:00:00Z" },
+      ],
+    });
+    expect(screen.getByRole("button", { name: "Collapse " + group })).toBeVisible();
+    expect(screen.getByText(date)).toBeVisible();
   });
 
   it("orders by update time and uses local calendar boundaries even across statuses", async () => {
