@@ -1,0 +1,13 @@
+<pasted_content id="dc98">
+### Issue 1
+apps/hyperlocalise-web/src/e2e/flows/job-template.e2e.ts:326
+`firstJobs` comes from `readJobs`, which sorts only by `createdAt`, but line 364 compares it with jobs sorted by `afterJobId`. Both human tasks are inserted in one transaction and share the same creation time. Their database order can differ, making this test fail even when the chain is correct. Compare snapshots by job ID, or build both snapshots in chain order.
+
+### Issue 2
+apps/hyperlocalise-web/src/e2e/flows/job-template.e2e.ts:441-445
+The removed-assignee test checks the error in the HTTP responses but never checks that the user sees a reason. It still passes if the preview error or the submit error disappears from the page. Assert the visible preview error and the error toast after submitting.
+
+---
+
+For each issue above, determine whether it is valid and should be fixed. If so, fix it directly.
+</pasted_content id="dc98">
