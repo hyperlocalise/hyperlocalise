@@ -42,7 +42,7 @@ autumn_arn="$(create_secret e2e/autumn API_KEY "$E2E_AUTUMN_API_KEY")"
 ai_gateway_arn="$(create_secret e2e/ai-gateway API_KEY "$E2E_AI_GATEWAY_API_KEY")"
 blob_arn="$(create_secret e2e/blob TOKEN "$E2E_BLOB_READ_WRITE_TOKEN")"
 cookie_password_arn="$(create_secret e2e/workos-cookie PASSWORD "$WORKOS_COOKIE_PASSWORD")"
-turbopuffer_arn="$(create_secret e2e/turbopuffer API_KEY "${TURBOPUFFER_API_KEY:-unset}")"
+turbopuffer_arn="$(create_secret e2e/turbopuffer API_KEY "$TURBOPUFFER_API_KEY")"
 
 # Environment of the functions, as members of a JSON object.
 database_env='"DATABASE_URL_SECRET_ARN": "'"$database_arn"'",
@@ -54,7 +54,8 @@ storage_env="$database_env"',
 guideline_env="$storage_env"',
   "TURBOPUFFER_ARN": "'"$turbopuffer_arn"'",
   "TURBOPUFFER_KEY": "API_KEY",
-  "TURBOPUFFER_REGION": "'"${TURBOPUFFER_REGION:-}"'",
+  "TURBOPUFFER_REGION": "'"$TURBOPUFFER_REGION"'",
+  "TURBOPUFFER_BASE_URL": "'"$TURBOPUFFER_BASE_URL"'",
   "TURBOPUFFER_GUIDELINES_PREFIX": "'"$TURBOPUFFER_GUIDELINES_PREFIX"'"'
 
 # The file translation pipeline: prepare, chunk and finish send to each other's queues, and the

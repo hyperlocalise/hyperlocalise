@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4100, 4566, 8080, 8081 and 55432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4100, 4566, 8080, 8081 and 55432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock turbopuffer-mock go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -101,6 +101,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:8081` | public-api, with its docs at `/docs` |
 | `http://localhost:4020` | Autumn mock |
 | `http://localhost:4030` | Vercel Blob mock |
+| `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
@@ -147,8 +148,9 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
+| turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
 
-Postgres and Valkey are the real software. Turbopuffer has no stand-in: the flows that use it, such as guideline documents, need a real key. An AI provider key that you add to a workspace in the UI calls the real provider.
+Postgres and Valkey are the real software. An AI provider key that you add to a workspace in the UI calls the real provider.
 
 The AI mock works out each reply from the request:
 
@@ -242,7 +244,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn and Vercel Blob, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -333,6 +335,7 @@ Start from these helpers:
 - **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.
 - **A new Autumn call:** add it to `docker/autumn-mock-e2e/server.mjs`, then rebuild `autumn-mock`. Until then the mock answers 404 and logs the call.
+- **A new turbopuffer option:** add it to `docker/turbopuffer-mock-e2e/server.mjs`, then rebuild `turbopuffer-mock`. Until then the mock answers 400 and logs the option.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
 
 <Warning>
