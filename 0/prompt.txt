@@ -1,0 +1,23 @@
+the app differs from the tickets: are these buigs?
+
+---
+
+update the wording in HL-1539 and HL-1540
+
+---
+
+yes, remove that section from the PR
+
+---
+
+<pasted_content id="154b">
+### Issue 1
+apps/hyperlocalise-web/src/lib/projects/jobs/job-notifications.ts:320-323
+If a claim and release share a millisecond, `wasAssignedSince` can suppress the final availability notice. PostgreSQL keeps microseconds, but `event.occurredAt` is a JavaScript `Date`. For a claim at `.123100` and release at `.123900`, the release is compared against `.123000`, so the earlier claim counts as later. Excluding the release's own ID does not prevent this.
+
+Compare against the event's full timestamp in the database, and add a test with both changes in one millisecond.
+
+---
+
+For each issue above, determine whether it is valid and should be fixed. If so, fix it directly.
+</pasted_content id="154b">

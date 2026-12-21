@@ -1,0 +1,41 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MADAYEWPHFCJZEWJDNNV90FM",
+  "strategy": "manual-commit",
+  "branch": "cungminh2710/hl-1539-hl-1540-test-team-tasks-and-job-notifications",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/lib/projects/jobs/job-notifications.ts",
+    "apps/hyperlocalise-web/src/lib/projects/jobs/task-audience.test.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 24,
+    "cache_creation_tokens": 19034,
+    "cache_read_tokens": 3730008,
+    "output_tokens": 6779,
+    "api_call_count": 11
+  },
+  "redaction": {
+    "replacements": 75,
+    "layers": {
+      "betterleaks": 66,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 9,
+      "entropy": 13,
+      "key_context": 5,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
