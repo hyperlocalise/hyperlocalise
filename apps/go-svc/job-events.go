@@ -10,6 +10,11 @@ import (
 
 const jobEventsLimit = 500
 
+// jobDetailsChangedEvent records a person changing a job's title, description, due date or
+// assignee (the web app's update-native-job.ts). Installed Iris copies read every type they do not
+// know as a workflow run, so the list leaves these out unless asked with `include=details`.
+const jobDetailsChangedEvent = "job_details_changed"
+
 type jobEventRecord struct {
 	ID            string          `json:"id"`
 	JobID         string          `json:"jobId"`
@@ -22,7 +27,8 @@ type jobEventRecord struct {
 }
 
 // orgJobEventsHandler returns a job's progress log oldest first. Past the cap
-// it keeps the newest events so terminal outcomes stay visible.
+// it keeps the newest events so terminal outcomes stay visible. Field changes are
+// included only with `include=details`.
 func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) (any, int, error) {
 	jobID, ok := jobIDParam(r.PathValue("jobId"))
 	if !ok {
@@ -42,13 +48,14 @@ func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) 
 		return nil, 0, projectJobNotFound()
 	}
 
+	includeDetails := r.URL.Query().Get("include") == "details"
 	rows, err := api.pool.Query(r.Context(), `
         select id::text, job_id, workflow_run_id, actor_user_id::text, type, locale, payload, created_at
         from job_events
-        where organization_id = $1 and job_id = $2
+        where organization_id = $1 and job_id = $2 and ($4 or type <> $5)
         order by created_at desc, id desc
         limit $3`,
-		actor.organizationID, jobID, jobEventsLimit,
+		actor.organizationID, jobID, jobEventsLimit, includeDetails, jobDetailsChangedEvent,
 	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list job events: %w", err)

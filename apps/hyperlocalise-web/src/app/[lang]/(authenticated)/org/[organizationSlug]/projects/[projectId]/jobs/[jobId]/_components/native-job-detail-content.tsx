@@ -132,6 +132,14 @@ function jobActionError(error: unknown, fallback: string) {
   return new Error(`${fallback}${detail}`, { cause: error });
 }
 
+/**
+ * go-svc refuses retry, cancel and mark failed with `job_action_unavailable` once the job is no
+ * longer in a state for it, which on an open page means someone else finished or cancelled it.
+ */
+function isJobAlreadyClosed(error: unknown) {
+  return error instanceof GoSvcClientError && error.code === "job_action_unavailable";
+}
+
 function errorCount(error: GoSvcClientError) {
   const { count } = (error.details ?? {}) as { count?: number };
   return count ?? 1;
@@ -264,6 +272,9 @@ export function NativeJobDetailContent({
         const body = await goSvcClient.job.retry<JobDetailRecord>(organizationSlug, jobId);
         return body.job;
       } catch (error) {
+        if (isJobAlreadyClosed(error)) {
+          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+        }
         throw jobActionError(error, intl.formatMessage(messages.failedToRetryJob));
       }
     },
@@ -272,10 +283,12 @@ export function NativeJobDetailContent({
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       toast.success(intl.formatMessage(messages.jobQueuedForRetry));
     },
-    onError: (error) => {
+    onError: async (error) => {
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.failedToRetryJob),
       );
+      // Show the job as it is now, in case someone else changed it.
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
@@ -285,6 +298,9 @@ export function NativeJobDetailContent({
         const body = await goSvcClient.job.markFailed<JobDetailRecord>(organizationSlug, jobId);
         return body.job;
       } catch (error) {
+        if (isJobAlreadyClosed(error)) {
+          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+        }
         throw jobActionError(error, intl.formatMessage(messages.failedToMarkJobFailed));
       }
     },
@@ -294,10 +310,12 @@ export function NativeJobDetailContent({
       setMarkFailedDialogOpen(false);
       toast.success(intl.formatMessage(messages.jobMarkedAsFailed));
     },
-    onError: (error) => {
+    onError: async (error) => {
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkJobFailed),
       );
+      setMarkFailedDialogOpen(false);
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
@@ -306,6 +324,9 @@ export function NativeJobDetailContent({
       try {
         return await goSvcClient.job.cancel<JobDetailRecord>(organizationSlug, jobId, { cascade });
       } catch (error) {
+        if (isJobAlreadyClosed(error)) {
+          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+        }
         throw jobActionError(error, intl.formatMessage(messages.failedToCancelJob));
       }
     },
@@ -321,10 +342,12 @@ export function NativeJobDetailContent({
           : intl.formatMessage(messages.jobCancelled),
       );
     },
-    onError: (error) => {
+    onError: async (error) => {
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.failedToCancelJob),
       );
+      setCancelDialogOpen(false);
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
@@ -739,16 +762,18 @@ export function NativeJobDetailContent({
   });
 
   const isFailed = job?.status === "failed";
-  // A task owner outside the project's team gets Mark done and the editor, nothing else.
-  const showRetry = Boolean(job && !taskOwnerOnly && canRetryJob(job));
-  const showCancel = Boolean(job && !taskOwnerOnly && canCancelJob(job));
-  const showMarkFailed = Boolean(job && !taskOwnerOnly && canMarkJobFailed(job));
-  const showReopen = Boolean(
+  // Retry, cancel, mark failed and reopen are for managers and the job's creator, as go-svc's
+  // `mayManageJob`. A task owner outside the project's team gets Mark done and the editor only.
+  const canManageThisJob = Boolean(
     job &&
+    !taskOwnerOnly &&
     canEditJobFields &&
-    canReopenTask(job) &&
     (canManageAnyJobs || (currentUserId !== undefined && job.createdByUserId === currentUserId)),
   );
+  const showRetry = Boolean(job && canManageThisJob && canRetryJob(job));
+  const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
+  const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
+  const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
   const retryInNotice = isFailed && showRetry && showFailureNotice;
   const retryInHeader = showRetry && !retryInNotice;

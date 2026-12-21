@@ -11,6 +11,9 @@
  * Version 2.0 or later.
  */
 
+/** A job field a person can change on the job page (`update-native-job.ts`). */
+export type JobDetailField = "title" | "description" | "due_date" | "assignee";
+
 /**
  * Payloads hold counts, locale codes, error codes, IDs, and guideline titles.
  * Never store source text, translations, passage text, or filenames here.
@@ -66,6 +69,11 @@ export type JobEventPayloads = {
   job_marked_done: Record<string, never>;
   /** A manager put a task that was marked done back to open. */
   job_reopened: Record<string, never>;
+  /**
+   * A person changed one of the job's fields. go-svc lists these only when asked with
+   * `include=details`: Iris reads every other type as a workflow run.
+   */
+  job_details_changed: { field: JobDetailField };
 };
 
 export type JobEventType = keyof JobEventPayloads;
@@ -87,6 +95,7 @@ export const JOB_EVENT_TYPES = [
   "job_marked_failed",
   "job_marked_done",
   "job_reopened",
+  "job_details_changed",
 ] as const satisfies readonly JobEventType[];
 
 export type JobEventInput = {

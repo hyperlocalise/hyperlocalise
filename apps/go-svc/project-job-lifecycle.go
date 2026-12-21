@@ -126,7 +126,7 @@ func (a projectActor) canManageAnyJob() bool {
 	return !a.isVendor() && authz.HasCapability(a.role, "integrations:write")
 }
 
-// mayManageJob reports whether the actor may reassign, re-date or cancel a job.
+// mayManageJob reports whether the actor may reassign, re-date, cancel, retry or mark failed a job.
 func (a projectActor) mayManageJob(createdByUserID *string) bool {
 	return a.canManageAnyJob() || (!a.isVendor() && createdByUserID != nil && *createdByUserID == a.userID)
 }
@@ -716,6 +716,9 @@ func (api *projectAPI) markJobFailed(ctx context.Context, actor projectActor, sc
 	if err := holdJobActionToGrants(ctx, tx, actor, job, false); err != nil {
 		return err
 	}
+	if !actor.mayManageJob(job.CreatedBy) {
+		return projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can mark it failed")
+	}
 	if job.External || !job.assignedToAgent() || !slices.Contains(nativejob.OpenStatuses, job.Status) {
 		return jobActionUnavailable()
 	}
@@ -779,6 +782,9 @@ func (api *projectAPI) requeueJob(ctx context.Context, actor projectActor, scope
 	}
 	if err := holdJobActionToGrants(ctx, tx, actor, job, false); err != nil {
 		return actionJob{}, err
+	}
+	if !actor.mayManageJob(job.CreatedBy) {
+		return actionJob{}, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can retry it")
 	}
 	if job.External || job.Kind != "translation" || (job.Status != "queued" && job.Status != "failed") ||
 		job.ProjectID == nil || job.DetailsType == nil {

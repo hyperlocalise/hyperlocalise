@@ -65,6 +65,26 @@ export const jobActivityViewMessages = defineMessages({
     id: "m6B0ttYPwh",
     description: "Job activity row when a manager reopens a task that was marked done",
   },
+  jobTitleChanged: {
+    defaultMessage: "{name} changed the title",
+    id: "aTYbSl2QCD",
+    description: "Job activity row when a person changes the job's title",
+  },
+  jobDescriptionChanged: {
+    defaultMessage: "{name} changed the description",
+    id: "+C5fZfy5lS",
+    description: "Job activity row when a person changes the job's description",
+  },
+  jobDueDateChanged: {
+    defaultMessage: "{name} changed the due date",
+    id: "jKarrFf4x8",
+    description: "Job activity row when a person changes the job's due date",
+  },
+  jobAssigneeChanged: {
+    defaultMessage: "{name} changed the assignee",
+    id: "unFFFoFQY8",
+    description: "Job activity row when a person changes the job's assignee",
+  },
   agentName: {
     defaultMessage: "Hyperlocalise agent",
     id: "dQxtOIUn2A",

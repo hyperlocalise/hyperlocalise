@@ -1738,6 +1738,36 @@ describe("workspace job update", () => {
       organizationId: organization.id,
       projectId: project.id,
     });
+
+    // The job's Activity lists each change and who made it.
+    const readDetailEvents = () =>
+      db
+        .select({ actorUserId: schema.jobEvents.actorUserId, payload: schema.jobEvents.payload })
+        .from(schema.jobEvents)
+        .where(
+          and(eq(schema.jobEvents.jobId, job.id), eq(schema.jobEvents.type, "job_details_changed")),
+        );
+    const events = await readDetailEvents();
+    expect(events).toEqual(
+      expect.arrayContaining([
+        { actorUserId: user.id, payload: { field: "title" } },
+        { actorUserId: user.id, payload: { field: "description" } },
+      ]),
+    );
+
+    // Saving the same title again changes nothing, so Activity gets no new row.
+    const unchanged = await client.api.orgs[":organizationSlug"].jobs[":jobId"].$patch(
+      {
+        param: {
+          organizationSlug: identity.organization.slug ?? "missing-slug",
+          jobId: job.id,
+        },
+        json: { title: "Updated launch copy" },
+      },
+      { headers },
+    );
+    expect(unchanged.status).toBe(200);
+    expect(await readDetailEvents()).toHaveLength(events.length);
   });
 
   it("persists and clears a native job due date", async () => {
