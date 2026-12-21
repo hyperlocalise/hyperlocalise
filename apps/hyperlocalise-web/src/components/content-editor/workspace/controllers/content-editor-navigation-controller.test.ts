@@ -16,7 +16,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   ContentEditorNavigationController,
+  NEXT_UNTRANSLATED_MAX_ROWS,
+  type ContentEditorNavigationControllerPorts,
   type ContentEditorNavigationWorkspace,
+  type NextUntranslatedLookup,
 } from "./content-editor-navigation-controller";
 
 /** A queue of `pages` pages of `pageSize` rows; `untranslated` ids count as untranslated. */
@@ -126,6 +129,143 @@ describe("ContentEditorNavigationController.nextUntranslated", () => {
     release();
 
     expect(queue.state.selectedSegmentId).toBe("seg-2");
+    controller.dispose();
+  });
+
+  /** A loader that serves pages at once, and a controller over it. */
+  function setUp(
+    input: Parameters<typeof fakeQueue>[0],
+    findNextUntranslated?: ContentEditorNavigationControllerPorts["findNextUntranslated"],
+  ) {
+    const queue = fakeQueue(input);
+    const onNextUntranslatedMissed = vi.fn();
+    const ports = () => ({
+      hasMoreQueue: queue.hasMore(),
+      onLoadMoreQueue,
+      findNextUntranslated,
+      onNextUntranslatedMissed,
+    });
+    const onLoadMoreQueue = vi.fn(() => {
+      setTimeout(() => {
+        queue.loadNextPage();
+        controller.configure(ports());
+      });
+      return true;
+    });
+    const controller = new ContentEditorNavigationController(queue.workspace, ports());
+    controller.start();
+    return { queue, controller, onLoadMoreQueue, onNextUntranslatedMissed };
+  }
+
+  it("loads up to the string the server found", async () => {
+    // The page rows do not say the string is untranslated: the server's answer is enough.
+    const { queue, controller, onLoadMoreQueue } = setUp(
+      { pageSize: 3, pages: 10, untranslated: [] },
+      async () => ({ segmentId: "seg-8", rowsAhead: 5 }),
+    );
+
+    controller.nextUntranslated();
+    await vi.waitFor(() => expect(queue.state.selectedSegmentId).toBe("seg-8"));
+
+    expect(onLoadMoreQueue).toHaveBeenCalledTimes(2);
+    controller.dispose();
+  });
+
+  it("loads nothing when the server finds none, or finds one too far down", async () => {
+    const lookup =
+      vi.fn<NonNullable<ContentEditorNavigationControllerPorts["findNextUntranslated"]>>();
+    const { queue, controller, onLoadMoreQueue, onNextUntranslatedMissed } = setUp(
+      { pageSize: 3, pages: 1_000, untranslated: [] },
+      lookup,
+    );
+
+    lookup.mockResolvedValueOnce(null);
+    controller.nextUntranslated();
+    // Held down, the shortcut asks once.
+    controller.nextUntranslated();
+    await vi.waitFor(() =>
+      expect(onNextUntranslatedMissed).toHaveBeenLastCalledWith({ reason: "none" }),
+    );
+    expect(lookup).toHaveBeenCalledTimes(1);
+
+    const rowsAhead = NEXT_UNTRANSLATED_MAX_ROWS + 1;
+    lookup.mockResolvedValueOnce({ segmentId: "seg-1004", rowsAhead });
+    controller.nextUntranslated();
+    await vi.waitFor(() =>
+      expect(onNextUntranslatedMissed).toHaveBeenLastCalledWith({ reason: "too_far", rowsAhead }),
+    );
+
+    expect(onLoadMoreQueue).not.toHaveBeenCalled();
+    expect(queue.state.selectedSegmentId).toBe("seg-1");
+    controller.dispose();
+  });
+
+  it.each([
+    ["cannot be asked", undefined],
+    ["fails", () => Promise.reject(new Error("offline"))],
+  ])("stops reading pages after the limit when the lookup %s", async (_, lookup) => {
+    const { queue, controller, onLoadMoreQueue, onNextUntranslatedMissed } = setUp(
+      { pageSize: 500, pages: 10, untranslated: ["seg-4000"] },
+      lookup,
+    );
+
+    controller.nextUntranslated();
+    await vi.waitFor(() =>
+      expect(onNextUntranslatedMissed).toHaveBeenCalledWith({
+        reason: "not_reached",
+        rowsRead: NEXT_UNTRANSLATED_MAX_ROWS,
+      }),
+    );
+
+    expect(onLoadMoreQueue).toHaveBeenCalledTimes(2);
+    expect(queue.state.selectedSegmentId).toBe("seg-1");
+    controller.dispose();
+  });
+
+  it.each([
+    ["none", null],
+    ["a string", { segmentId: "seg-5", rowsAhead: 2 }],
+  ])("ignores an answer of %s once the queue is sorted or searched anew", async (_, found) => {
+    const queue = fakeQueue({ pageSize: 3, pages: 4, untranslated: [] });
+    let answer: (found: NextUntranslatedLookup | null) => void = () => {};
+    const onLoadMoreQueue = vi.fn();
+    const onNextUntranslatedMissed = vi.fn();
+    const ports: ContentEditorNavigationControllerPorts = {
+      hasMoreQueue: true,
+      onLoadMoreQueue,
+      onNextUntranslatedMissed,
+      queueIdentity: "file_order",
+      findNextUntranslated: () => new Promise((resolve) => (answer = resolve)),
+    };
+    const controller = new ContentEditorNavigationController(queue.workspace, ports);
+
+    controller.nextUntranslated();
+    // The selected string stays the same.
+    controller.configure({ ...ports, queueIdentity: "file_order_desc" });
+    answer(found);
+    await Promise.resolve();
+
+    expect(onNextUntranslatedMissed).not.toHaveBeenCalled();
+    expect(onLoadMoreQueue).not.toHaveBeenCalled();
+    expect(queue.state.selectedSegmentId).toBe("seg-1");
+    controller.dispose();
+  });
+
+  it("ignores the server's answer once the person opens another string", async () => {
+    let answer: (found: NextUntranslatedLookup | null) => void = () => {};
+    const { queue, controller, onLoadMoreQueue, onNextUntranslatedMissed } = setUp(
+      { pageSize: 3, pages: 4, untranslated: [] },
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+
+    controller.nextUntranslated();
+    controller.selectSegment("seg-2");
+    answer({ segmentId: "seg-5", rowsAhead: 2 });
+    await Promise.resolve();
+
+    expect(queue.state.selectedSegmentId).toBe("seg-2");
+    expect(onLoadMoreQueue).not.toHaveBeenCalled();
+    expect(onNextUntranslatedMissed).not.toHaveBeenCalled();
     controller.dispose();
   });
 });

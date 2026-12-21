@@ -308,6 +308,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 		registerAuthenticated(mux, verifier, pattern, api.handleWithBodyLimit(editorCatImageBodyLimit, fn, editorScopeClosed))
 	}
 	taskRoute("GET "+cat+"/queue", editorScopeQuery, api.getQueue)
+	taskRoute("GET "+cat+"/queue/next-untranslated", editorScopeQuery, api.getNextUntranslated)
 	taskRoute("POST "+cat+"/targets", editorScopeTargets, api.getSegmentTargets)
 	route("GET "+cat+"/activity-logs", api.listActivityLogs)
 	taskRoute("GET "+cat, editorScopeQuery, api.getFile)

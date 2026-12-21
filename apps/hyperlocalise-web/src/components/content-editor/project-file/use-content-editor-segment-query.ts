@@ -17,7 +17,12 @@ import { canUseGoSvcCat } from "@/components/content-editor/shared/content-edito
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import {
+  hashKey,
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { reaction } from "mobx";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -32,6 +37,7 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { NextUntranslatedLookup } from "@/components/content-editor/workspace/controllers/content-editor-navigation-controller";
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
 import {
   clampContentEditorSearch,
@@ -255,29 +261,47 @@ export function useContentEditorSegmentQuery(input: {
     ],
   );
 
+  /** The queue's go-svc parameters, for the page or the lookup that starts at `offset`. */
+  const queueQueryAt = useCallback(
+    (offset: number) => ({
+      sourcePath: input.sourcePath,
+      targetLocale: input.targetLocale,
+      // A search longer than the server accepts would fail the read; send the part it takes.
+      search: clampContentEditorSearch(debouncedSearch),
+      queueFilter: serverQueueFilter,
+      queueSort,
+      ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
+      ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
+      // go-svc counts the filter's days in this zone, as the download does.
+      ...advancedQueueTimeZoneParam(serializedQueueAdvanced),
+      limit,
+      offset,
+      ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
+      ...(input.grouped ? { grouped: "true" as const } : {}),
+      ...(input.branch ? { branch: input.branch } : {}),
+    }),
+    [
+      debouncedSearch,
+      input.branch,
+      input.grouped,
+      input.sourcePath,
+      input.sourcePaths,
+      input.targetLocale,
+      limit,
+      queueFilterQualifier,
+      queueSort,
+      serializedQueueAdvanced,
+      serverQueueFilter,
+    ],
+  );
+
   const fetchQueuePage = useCallback(
     async (
       pageParam: ProjectFileContentEditorQueuePageParam,
       signal?: AbortSignal,
       options?: { withoutTargets?: boolean },
     ): Promise<ProjectFileContentEditorQueuePage> => {
-      const query = {
-        sourcePath: input.sourcePath,
-        targetLocale: input.targetLocale,
-        // A search longer than the server accepts would fail the read; send the part it takes.
-        search: clampContentEditorSearch(debouncedSearch),
-        queueFilter: serverQueueFilter,
-        queueSort,
-        ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
-        ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
-        // go-svc counts the filter's days in this zone, as the download does.
-        ...advancedQueueTimeZoneParam(serializedQueueAdvanced),
-        limit,
-        offset: pageParam.offset,
-        ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
-        ...(input.grouped ? { grouped: "true" as const } : {}),
-        ...(input.branch ? { branch: input.branch } : {}),
-      };
+      const query = queueQueryAt(pageParam.offset);
       if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
         try {
           // A page read only to find a linked string skips the translations and QA read.
@@ -327,7 +351,6 @@ export function useContentEditorSegmentQuery(input: {
       input.branch,
       input.goSvcClient,
       input.onQueueTargets,
-      input.grouped,
       input.organizationSlug,
       input.projectId,
       input.resourceType,
@@ -337,6 +360,7 @@ export function useContentEditorSegmentQuery(input: {
       intl,
       limit,
       queueFilterQualifier,
+      queueQueryAt,
       queueSort,
       resolveExternalResourceId,
       serializedQueueAdvanced,
@@ -499,6 +523,58 @@ export function useContentEditorSegmentQuery(input: {
     return started;
   }, [contentEditorQuery.data?.pages, loadNextPage]);
 
+  /**
+   * Asks go-svc where the next untranslated string below the loaded rows is, so Next
+   * untranslated need not read every page to find out. Undefined for a connected TMS, whose
+   * queue go-svc does not hold, and while the rows shown are still the previous list's: their
+   * count is not a place in the new one.
+   */
+  const { goSvcClient, organizationSlug, projectId } = input;
+  const queueIdentity = useMemo(() => hashKey(baseQueryKey), [baseQueryKey]);
+  const showsPreviousList = contentEditorQuery.isPlaceholderData;
+  const lastPagination = contentEditorQuery.data?.pages.at(-1)?.pagination;
+  const nextOffset = lastPagination ? lastPagination.offset + lastPagination.returnedCount : null;
+  const findNextUntranslated = useCallback(():
+    | Promise<NextUntranslatedLookup | null>
+    | undefined => {
+    if (
+      !goSvcClient ||
+      !useGoSvcCat ||
+      nextOffset === null ||
+      showsPreviousList ||
+      providerFallback.current.has(projectId)
+    ) {
+      return undefined;
+    }
+    if (!isServerQueueFilter(queueFilter)) {
+      // Unsaved and skipped strings are known to this browser alone, and all are loaded.
+      return Promise.resolve(null);
+    }
+    // Start where the next page would, given rows that left the list since it loaded.
+    const { offset } = queueSync.prepareFetch(baseQueryKey, { offset: nextOffset }).param;
+    return goSvcClient.cat
+      .nextUntranslated(organizationSlug, projectId, queueQueryAt(offset))
+      .then(({ nextUntranslated }) =>
+        nextUntranslated
+          ? {
+              segmentId: nextUntranslated.externalStringId,
+              rowsAhead: nextUntranslated.position - offset + 1,
+            }
+          : null,
+      );
+  }, [
+    baseQueryKey,
+    goSvcClient,
+    nextOffset,
+    organizationSlug,
+    projectId,
+    queueFilter,
+    queueQueryAt,
+    queueSync,
+    showsPreviousList,
+    useGoSvcCat,
+  ]);
+
   const queryKey = useMemo(
     () =>
       projectFileCatQueryKey({
@@ -556,6 +632,8 @@ export function useContentEditorSegmentQuery(input: {
     pagination,
     loadNextPage,
     loadNextSeekPage,
+    findNextUntranslated,
+    queueIdentity,
     isFetchingPage,
     queueSync,
     queryKey,

@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import { toast } from "sonner";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -904,6 +905,32 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
     expect(onLoadMoreQueue).not.toHaveBeenCalled();
     expect(store.queue.selectedSegmentId).toBe("seg-03");
+  });
+
+  it("offers the untranslated list when the next untranslated string is too far down", async () => {
+    const info = vi.spyOn(toast, "info");
+    const onQueueFilterChange = vi.fn();
+    const { result, store } = renderController(undefined, {
+      hasMoreQueue: true,
+      onLoadMoreQueue: vi.fn(),
+      findNextUntranslated: async () => ({ segmentId: "seg-far", rowsAhead: 52_000 }),
+      onQueueFilterChange,
+    });
+    const lastId = store.filteredQueueSegments.at(-1)!.id;
+
+    await act(async () => {
+      result.current.dependencies.navigation.onSelectSegment(lastId);
+      result.current.dependencies.navigation.onNextUntranslatedSegment?.();
+    });
+
+    expect(info).toHaveBeenCalledWith(
+      "The next untranslated string is 52,000 strings further down",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Show untranslated" }) }),
+    );
+    const { action } = info.mock.lastCall![1] as unknown as { action: { onClick: () => void } };
+    action.onClick();
+    expect(onQueueFilterChange).toHaveBeenCalledWith("untranslated");
+    info.mockRestore();
   });
 
   it("does not re-select when focusing the current dirty segment", () => {

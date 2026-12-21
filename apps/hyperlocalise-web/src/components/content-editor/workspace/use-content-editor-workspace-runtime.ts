@@ -15,6 +15,7 @@
 import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
@@ -31,6 +32,7 @@ import type {
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 
+import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import {
   ContentEditorIntelligenceController,
@@ -43,6 +45,7 @@ import {
 import {
   ContentEditorNavigationController,
   type ContentEditorNavigationControllerPorts,
+  type NextUntranslatedMiss,
 } from "./controllers/content-editor-navigation-controller";
 import {
   ContentEditorReviewController,
@@ -52,6 +55,8 @@ import {
   getAiSuggestionForSegment,
   glossaryTermsForSegment,
 } from "./store/content-editor-workspace-store-utils";
+
+const NEXT_UNTRANSLATED_TOAST_ID = "content-editor-next-untranslated";
 
 export interface UseCatWorkspaceRuntimeInput {
   store: ContentEditorWorkspaceOrchestrator;
@@ -67,6 +72,10 @@ export interface UseCatWorkspaceRuntimeInput {
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
+  /** Names the queue's file, sort, search and filters; see the navigation controller. */
+  queueIdentity?: string;
+  /** Finds the next untranslated string below the loaded rows. */
+  findNextUntranslated?: ContentEditorNavigationControllerPorts["findNextUntranslated"];
   /** Saves layouts to the signed-in account; without it they stay in this browser. */
   layoutServer?: ContentEditorLayoutServer | null;
 }
@@ -84,6 +93,8 @@ export function useContentEditorWorkspaceRuntime({
   canLookupFreshContext = true,
   hasMoreQueue = false,
   onLoadMoreQueue,
+  queueIdentity,
+  findNextUntranslated,
   layoutServer = null,
 }: UseCatWorkspaceRuntimeInput) {
   const intl = useIntl();
@@ -145,13 +156,66 @@ export function useContentEditorWorkspaceRuntime({
     [store],
   );
 
+  const onNextUntranslatedMissed = useCallback(
+    (miss: NextUntranslatedMiss) => {
+      // One toast: pressing the shortcut again replaces it.
+      const options = { id: NEXT_UNTRANSLATED_TOAST_ID, action: undefined };
+      switch (miss.reason) {
+        case "none":
+          toast.info(
+            intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNone),
+            options,
+          );
+          return;
+        case "not_reached":
+          toast.info(
+            intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNotReached, {
+              count: miss.rowsRead,
+            }),
+            options,
+          );
+          return;
+        case "too_far":
+          toast.info(
+            intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
+              count: miss.rowsAhead,
+            }),
+            onQueueFilterChange
+              ? {
+                  ...options,
+                  action: {
+                    label: intl.formatMessage(
+                      contentEditorWorkspaceViewMessages.nextUntranslatedShowAll,
+                    ),
+                    onClick: () => onQueueFilterChange("untranslated"),
+                  },
+                }
+              : options,
+          );
+      }
+    },
+    [intl, onQueueFilterChange],
+  );
+
   const navigationPorts = useMemo<ContentEditorNavigationControllerPorts>(
     () => ({
       hasMoreQueue,
       onLoadMoreQueue,
+      queueIdentity,
+      findNextUntranslated,
+      onNextUntranslatedMissed,
       navigation: { onSelectSegment, onPreviousSegment, onNextSegment },
     }),
-    [hasMoreQueue, onLoadMoreQueue, onNextSegment, onPreviousSegment, onSelectSegment],
+    [
+      findNextUntranslated,
+      hasMoreQueue,
+      onLoadMoreQueue,
+      onNextSegment,
+      onNextUntranslatedMissed,
+      onPreviousSegment,
+      onSelectSegment,
+      queueIdentity,
+    ],
   );
   const navigationController = useMemo(
     () => new ContentEditorNavigationController(store, navigationPorts),

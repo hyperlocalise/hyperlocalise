@@ -70,7 +70,10 @@ import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-worksp
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
 import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
-import { useContentEditorWorkspaceRuntime } from "./use-content-editor-workspace-runtime";
+import {
+  useContentEditorWorkspaceRuntime,
+  type UseCatWorkspaceRuntimeInput,
+} from "./use-content-editor-workspace-runtime";
 import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
@@ -126,6 +129,8 @@ export interface ContentEditorWorkspaceContainerProps {
   queuePagination?: ContentEditorWorkspaceViewProps["queuePagination"];
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
+  queueIdentity?: string;
+  findNextUntranslated?: UseCatWorkspaceRuntimeInput["findNextUntranslated"];
   initialSegmentKeyOrId?: string | null;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   canLookupFreshContext?: boolean;
@@ -179,6 +184,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
     queuePagination,
     hasMoreQueue,
     onLoadMoreQueue,
+    queueIdentity,
+    findNextUntranslated,
     buildSegmentShareUrl,
     canLookupFreshContext,
     onPageLimitChange,
@@ -204,6 +211,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
       canLookupFreshContext,
       hasMoreQueue,
       onLoadMoreQueue,
+      queueIdentity,
+      findNextUntranslated,
       layoutServer: userPreferences?.editorLayouts ?? null,
     });
 

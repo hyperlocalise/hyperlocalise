@@ -60,10 +60,55 @@ export function findAdjacentSegmentIdMatching(
   return undefined;
 }
 
+/**
+ * How many rows past the loaded ones Next untranslated reads to reach its string. Rows load a
+ * page at a time and stay in the browser, so a string further down than this is reported.
+ */
+export const NEXT_UNTRANSLATED_MAX_ROWS = 1_000;
+
+/** The next untranslated string below the loaded rows, as the server found it. */
+export interface NextUntranslatedLookup {
+  segmentId: string;
+  /** How many rows to load to reach it, itself included. */
+  rowsAhead: number;
+}
+
+/** Why Next untranslated did not move. */
+export type NextUntranslatedMiss =
+  | { reason: "none" }
+  | { reason: "too_far"; rowsAhead: number }
+  /** The server could not say where the next one is, and none was in the rows read. */
+  | { reason: "not_reached"; rowsRead: number };
+
+/** A Next untranslated that found none among the loaded rows. */
+interface PendingUntranslated {
+  fromSegmentId: string;
+  /** Waiting for the server to say where the next untranslated string is. */
+  isLookingUp: boolean;
+  foundSegmentId: string | null;
+  startCount: number;
+  /**
+   * The loaded row count when it asked for the page it is waiting for; null when it has not
+   * asked yet, or the loader was busy and it must ask again.
+   */
+  requestedAtCount: number | null;
+}
+
 export interface ContentEditorNavigationControllerPorts {
+  /**
+   * Names the queue's file, sort, search and filters. When it changes, a pending Next or Next
+   * untranslated is dropped: what it waits for is about another list.
+   */
+  queueIdentity?: string;
   /** When true, Next at the loaded-page boundary should fetch more queue rows. */
   hasMoreQueue: boolean;
   onLoadMoreQueue?: () => boolean | void;
+  /**
+   * Finds the next untranslated string below the loaded rows without loading them; null when
+   * there is none. Returns undefined when the queue's server cannot look it up.
+   */
+  findNextUntranslated?: () => Promise<NextUntranslatedLookup | null> | undefined;
+  onNextUntranslatedMissed?: (miss: NextUntranslatedMiss) => void;
   /** Host callbacks run after the workspace moved the selection. */
   navigation?: Partial<ContentEditorWorkspaceNavigation>;
 }
@@ -85,13 +130,7 @@ export type ContentEditorNavigationWorkspace = Pick<
 export class ContentEditorNavigationController {
   private ports: ContentEditorNavigationControllerPorts;
   private pendingAdvanceFromSegmentId: string | null = null;
-  /**
-   * A Next untranslated that found none among the loaded rows: the string it started from, and
-   * the loaded row count when it asked for the page it is waiting for (null when it has not
-   * asked yet, or the loader was busy and it must ask again).
-   */
-  private pendingUntranslated: { fromSegmentId: string; requestedAtCount: number | null } | null =
-    null;
+  private pendingUntranslated: PendingUntranslated | null = null;
   private visibleSegmentsDisposer?: IReactionDisposer;
 
   constructor(
@@ -102,6 +141,9 @@ export class ContentEditorNavigationController {
   }
 
   configure(ports: ContentEditorNavigationControllerPorts) {
+    if (ports.queueIdentity !== this.ports.queueIdentity) {
+      this.clearPending();
+    }
     this.ports = ports;
     this.resolvePendingAdvance();
     this.resolvePendingUntranslated();
@@ -193,14 +235,20 @@ export class ContentEditorNavigationController {
   }
 
   private selectAdjacentUntranslated(direction: -1 | 1) {
-    this.clearPending();
     const fromId = this.workspace.queue.selectedSegmentId;
+    if (
+      direction === 1 &&
+      this.pendingUntranslated?.isLookingUp &&
+      this.pendingUntranslated.fromSegmentId === fromId
+    ) {
+      return; // A held or repeated shortcut waits for the lookup already running.
+    }
+    this.clearPending();
     const targetId = this.findUntranslated(fromId, direction);
     if (!targetId) {
-      // None among the loaded rows: going down, read further pages until one turns up.
+      // None among the loaded rows: going down, look for one further on.
       if (direction === 1) {
-        this.pendingUntranslated = { fromSegmentId: fromId, requestedAtCount: null };
-        this.resolvePendingUntranslated();
+        this.startPendingUntranslated(fromId);
       }
       return;
     }
@@ -219,22 +267,78 @@ export class ContentEditorNavigationController {
     );
   }
 
+  private startPendingUntranslated(fromSegmentId: string) {
+    const { hasMoreQueue, onLoadMoreQueue, findNextUntranslated } = this.ports;
+    if (!hasMoreQueue || !onLoadMoreQueue) {
+      this.ports.onNextUntranslatedMissed?.({ reason: "none" });
+      return;
+    }
+
+    const lookup = findNextUntranslated?.();
+    const pending: PendingUntranslated = {
+      fromSegmentId,
+      isLookingUp: Boolean(lookup),
+      foundSegmentId: null,
+      startCount: this.visibleSegments().length,
+      requestedAtCount: null,
+    };
+    this.pendingUntranslated = pending;
+    if (!lookup) {
+      this.resolvePendingUntranslated();
+      return;
+    }
+
+    void lookup.then(
+      (found) => this.applyUntranslatedLookup(pending, found),
+      // Without an answer, read pages to look for one, up to the limit.
+      () => this.applyUntranslatedLookup(pending, undefined),
+    );
+  }
+
+  private applyUntranslatedLookup(
+    pending: PendingUntranslated,
+    found: NextUntranslatedLookup | null | undefined,
+  ) {
+    if (this.pendingUntranslated !== pending) {
+      return;
+    }
+    pending.isLookingUp = false;
+    if (this.hasLeft(pending.fromSegmentId)) {
+      this.pendingUntranslated = null;
+      return;
+    }
+    if (found === null) {
+      this.missUntranslated({ reason: "none" });
+      return;
+    }
+    if (found && found.rowsAhead > NEXT_UNTRANSLATED_MAX_ROWS) {
+      this.missUntranslated({ reason: "too_far", rowsAhead: found.rowsAhead });
+      return;
+    }
+    pending.foundSegmentId = found?.segmentId ?? null;
+    this.resolvePendingUntranslated();
+  }
+
   /**
    * Moves a pending Next untranslated once a loaded page holds an untranslated string, or asks
-   * for the next page. It gives up at the end of the queue, or when the person moved on.
+   * for the next page. It gives up at the end of the queue, after NEXT_UNTRANSLATED_MAX_ROWS
+   * rows, or when the person moved on.
    */
   private resolvePendingUntranslated() {
     const pending = this.pendingUntranslated;
-    if (!pending) {
+    if (!pending || pending.isLookingUp) {
       return;
     }
-    const { fromSegmentId } = pending;
-    if (this.resolve(this.workspace.queue.selectedSegmentId) !== this.resolve(fromSegmentId)) {
+    const { fromSegmentId, foundSegmentId } = pending;
+    if (this.hasLeft(fromSegmentId)) {
       this.pendingUntranslated = null;
       return;
     }
 
-    const targetId = this.findUntranslated(fromSegmentId, 1);
+    const visibleSegments = this.visibleSegments();
+    const targetId =
+      this.findUntranslated(fromSegmentId, 1) ??
+      visibleSegments.find((segment) => segment.id === foundSegmentId)?.id;
     if (targetId) {
       this.pendingUntranslated = null;
       this.workspace.setSelectedSegmentId(targetId);
@@ -244,18 +348,32 @@ export class ContentEditorNavigationController {
 
     const { hasMoreQueue, onLoadMoreQueue } = this.ports;
     if (!hasMoreQueue || !onLoadMoreQueue) {
-      this.pendingUntranslated = null;
+      this.missUntranslated({ reason: "none" });
       return;
     }
-    const loadedCount = this.visibleSegments().length;
+    const loadedCount = visibleSegments.length;
     if (pending.requestedAtCount === loadedCount) {
       return; // The page asked for has not arrived yet.
+    }
+    const rowsRead = loadedCount - pending.startCount;
+    if (rowsRead >= NEXT_UNTRANSLATED_MAX_ROWS) {
+      this.missUntranslated({ reason: "not_reached", rowsRead });
+      return;
     }
     // A loader that is already busy answers false: ask again when the ports or rows change.
     const started = onLoadMoreQueue() !== false;
     if (this.pendingUntranslated === pending) {
       pending.requestedAtCount = started ? loadedCount : null;
     }
+  }
+
+  private missUntranslated(miss: NextUntranslatedMiss) {
+    this.pendingUntranslated = null;
+    this.ports.onNextUntranslatedMissed?.(miss);
+  }
+
+  private hasLeft(segmentId: string) {
+    return this.resolve(this.workspace.queue.selectedSegmentId) !== this.resolve(segmentId);
   }
 
   private resolvePendingAdvance() {

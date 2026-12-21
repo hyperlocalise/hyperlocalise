@@ -991,6 +991,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// The editor, held to the file and languages of an open task the person owns.
 		"GET cat",
 		"GET cat/queue",
+		// Where the next untranslated string of that queue is.
+		"GET cat/queue/next-untranslated",
 		"GET cat/segments/{externalStringId}/comments",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
