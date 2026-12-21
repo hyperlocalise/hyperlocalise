@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
@@ -118,10 +119,10 @@ func (api *editorCatAPI) buildEditorCatTranslationDownload(
 	return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 }
 
-// buildEditorCatMarkdownTranslationDownload writes a Markdown or MDX file's ready
-// translations into its source, as the web app's download does: untranslated paragraphs
-// keep their source text. A file with no strings yet gets the translated copy saved for
-// the language, if there is one. The editor's preview of the file loads this route.
+// buildEditorCatMarkdownTranslationDownload follows the web app's download of a Markdown or
+// MDX file. The translated copy saved for the language wins until strings change after it
+// and translate the whole document; then the strings are written into the source, and
+// untranslated paragraphs keep their source text. The editor's preview loads this route.
 func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 	ctx context.Context,
 	actor editorCatActor,
@@ -136,16 +137,28 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 	}
 	filename := path.Base(sourcePath)
+	saved, err := api.loadEditorCatSavedTargetFile(ctx, actor, project, sourcePath, targetLocale)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	if saved != nil {
+		stringsWin, err := api.editorCatDocumentStringsWin(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale, saved.savedAt)
+		if err != nil {
+			return nil, "", "", nil, err
+		}
+		if !stringsWin {
+			return saved.content, editorCatMarkdownContentType, filename, nil, nil
+		}
+	}
 	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
 	if loaded == 0 {
-		saved, err := api.loadEditorCatSavedTargetFile(ctx, actor, project, sourcePath, targetLocale)
-		if err != nil || saved == nil {
-			return nil, "", "", nil, err
+		if saved == nil {
+			return nil, "", "", nil, nil
 		}
-		return saved, editorCatMarkdownContentType, filename, nil, nil
+		return saved.content, editorCatMarkdownContentType, filename, nil, nil
 	}
 	var storedFileID string
 	err = api.pool.QueryRow(ctx, `
@@ -185,6 +198,12 @@ func renderEditorCatMarkdown(filename string, template []byte, values map[string
 	return out, nil
 }
 
+// editorCatSavedTargetFile is the translated copy of a whole file saved for a language.
+type editorCatSavedTargetFile struct {
+	content []byte
+	savedAt time.Time
+}
+
 // loadEditorCatSavedTargetFile reads the translated copy of a whole file saved for a
 // language, or nil when there is none.
 func (api *editorCatAPI) loadEditorCatSavedTargetFile(
@@ -192,20 +211,57 @@ func (api *editorCatAPI) loadEditorCatSavedTargetFile(
 	actor editorCatActor,
 	project editorCatProject,
 	sourcePath, targetLocale string,
-) ([]byte, error) {
-	var storedFileID *string
+) (*editorCatSavedTargetFile, error) {
+	var storedFileID string
+	var savedAt time.Time
 	err := api.pool.QueryRow(ctx, `
-        select stored_file_id from project_image_variants
-        where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, sourcePath, targetLocale).Scan(&storedFileID)
-	if errors.Is(err, pgx.ErrNoRows) || storedFileID == nil || *storedFileID == "" {
+        select v.stored_file_id, f.created_at
+        from project_image_variants v
+        join stored_files f on f.id=v.stored_file_id and f.organization_id=v.organization_id
+        where v.organization_id=$1 and v.project_id=$2 and v.source_path=$3 and v.target_locale=$4
+        limit 1`, actor.organizationID, project.ID, sourcePath, targetLocale).Scan(&storedFileID, &savedAt)
+	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	content, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, *storedFileID)
-	return content, err
+	content, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	if err != nil {
+		return nil, err
+	}
+	return &editorCatSavedTargetFile{content: content, savedAt: savedAt}, nil
+}
+
+// editorCatDocumentStringsWin reports whether a document's strings should replace the copy
+// saved at savedAt, as in the web download (documentStringsChangedSince and
+// documentStringsCoverDocument): a string changed after it, and every visible string has a
+// translation that is not rejected. A copy translated as a whole leaves strings untranslated,
+// and a page written from them would put the source back there.
+func (api *editorCatAPI) editorCatDocumentStringsWin(ctx context.Context, organizationID, projectID, sourceFileID, targetLocale string, savedAt time.Time) (bool, error) {
+	var changed bool
+	var keyCount, translatedCount int
+	err := api.pool.QueryRow(ctx, `
+        select
+          exists (
+            select 1 from project_translations t
+            join project_translation_keys k on k.id=t.translation_key_id
+            where t.organization_id=$1 and t.project_id=$2 and t.target_locale=$4
+              and k.repository_source_file_id=$3
+              and date_trunc('milliseconds', t.updated_at) > date_trunc('milliseconds', $5::timestamptz)
+          ),
+          count(k.id)::int,
+          count(t.id)::int
+        from project_translation_keys k
+        left join project_translations t
+          on t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$4
+          and btrim(t.text) <> '' and t.status is distinct from 'rejected'
+        where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3
+          and k.is_hidden=false`, organizationID, projectID, sourceFileID, targetLocale, savedAt).Scan(&changed, &keyCount, &translatedCount)
+	if err != nil {
+		return false, err
+	}
+	return changed && keyCount > 0 && translatedCount == keyCount, nil
 }
 
 func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(
