@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -29,12 +28,7 @@ import {
 } from "@/components/ui/select";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
-import {
-  useHyperlabClient,
-  hyperlabQueryKeys,
-  readHyperlabJson,
-  type HyperlabAudience,
-} from "./hyperlab-api";
+import { useHyperlabAudiencesQuery } from "./hyperlab-queries";
 
 export function HyperlabAudienceSelector({
   organizationSlug,
@@ -50,18 +44,7 @@ export function HyperlabAudienceSelector({
   hint?: string;
 }) {
   const intl = useIntl();
-  const client = useHyperlabClient();
-  const audiencesQuery = useQuery({
-    queryKey: hyperlabQueryKeys.audiences(organizationSlug),
-    queryFn: async () => {
-      const response = await client.audiences.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ audiences: HyperlabAudience[] }>(
-        response,
-        intl.formatMessage(messages.loadError),
-      );
-      return body.audiences;
-    },
-  });
+  const audiencesQuery = useHyperlabAudiencesQuery(organizationSlug);
   const audiences = audiencesQuery.data ?? [];
   const items = [
     { value: "none", label: intl.formatMessage(messages.audienceEveryone) },

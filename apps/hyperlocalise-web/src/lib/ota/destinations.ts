@@ -10,11 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OrganizationCdnDestination } from "@/lib/database/types";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {
   decryptProviderCredential,
@@ -23,11 +24,15 @@ import {
 } from "@/lib/security/provider-credential-crypto";
 import { validatePublicHttpUrl } from "@/lib/security/ssrf-guard";
 
+import { isOtaReleasePublic } from "./public-check";
 import { probeS3Location, type OtaS3Credentials, type OtaS3Location } from "./s3-store";
 
 const logger = createLogger("ota-destinations");
 
 const DESTINATION_NAME_MAX_LENGTH = 120;
+const LIVE_CHECK_CONCURRENCY = 4;
+/** Leaves time to answer within the request limit when a URL hangs. */
+const LIVE_CHECK_BUDGET_MS = 60_000;
 const AWS_BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const AWS_REGION_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;
 
@@ -40,6 +45,12 @@ export type CdnDestinationWriterError =
   | { code: "invalid_credentials" }
   | { code: "destination_not_found" }
   | { code: "destination_name_taken" }
+  /** Another edit landed while this one was being checked. */
+  | { code: "destination_changed" }
+  /** The files of live distributions are in the current bucket; moving them is a migration. */
+  | { code: "destination_location_in_use"; distributions: string[] }
+  /** Live distributions whose release the proposed public URL does not serve. */
+  | { code: "public_url_unverified"; distributions: string[] }
   | { code: "destination_probe_failed"; message: string }
   | { code: "crypto_failed" };
 
@@ -274,8 +285,15 @@ export async function getCdnDestination(
   },
   /** Pass the open transaction when there is one, so the read does not take another connection. */
   client: DatabaseClient = db,
+  options: {
+    /**
+     * Holds the row until the transaction ends, so its bucket and public URL cannot change under
+     * a publish or a move that is writing to them.
+     */
+    lock?: boolean;
+  } = {},
 ): Promise<OrganizationCdnDestination | null> {
-  const [row] = await client
+  const query = client
     .select()
     .from(schema.organizationCdnDestinations)
     .where(
@@ -285,7 +303,136 @@ export async function getCdnDestination(
       ),
     )
     .limit(1);
+  const [row] = await (options.lock ? query.for("share") : query);
   return row ?? null;
+}
+
+type OtaStorage = Pick<OrganizationCdnDestination, "bucket" | "endpoint">;
+
+const AWS_S3_HOST_PATTERN = /^(?:.+\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com(\.cn)?$/;
+
+/** AWS answers for a bucket at many hosts, and bucket names are unique across them. */
+function storageService(endpoint: string | null): string {
+  if (!endpoint) {
+    return "aws";
+  }
+  const url = new URL(endpoint);
+  const aws = AWS_S3_HOST_PATTERN.exec(url.hostname);
+  return aws ? `aws${aws[1] ?? ""}` : `${url.host}${url.pathname.replace(/\/+$/, "")}`;
+}
+
+/** Whether two destinations keep their files in the same bucket. */
+export function sameOtaStorage(left: OtaStorage, right: OtaStorage): boolean {
+  return (
+    left.bucket === right.bucket && storageService(left.endpoint) === storageService(right.endpoint)
+  );
+}
+
+/** Unrevoked distributions with a live release at this destination, with that release's manifest. */
+async function loadLiveDistributionsAt(destinationId: string, client: DatabaseClient) {
+  return client
+    .selectDistinctOn([schema.otaDistributions.id], {
+      id: schema.otaDistributions.id,
+      name: schema.otaDistributions.name,
+      publicHash: schema.otaDistributions.publicHash,
+      releaseId: schema.otaReleases.id,
+      manifest: schema.otaReleases.manifest,
+    })
+    .from(schema.otaDistributions)
+    .innerJoin(
+      schema.otaReleases,
+      and(
+        eq(schema.otaReleases.distributionId, schema.otaDistributions.id),
+        eq(schema.otaReleases.status, "success"),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.otaDistributions.destinationId, destinationId),
+        isNull(schema.otaDistributions.revokedAt),
+      ),
+    )
+    .orderBy(schema.otaDistributions.id, desc(schema.otaReleases.sequence));
+}
+
+/** Names of distributions whose old files at this destination are still to be deleted. */
+async function loadLeftoverNamesAt(
+  destinationId: string,
+  client: DatabaseClient,
+): Promise<string[]> {
+  const rows = await client
+    .selectDistinct({ name: schema.otaDistributions.name })
+    .from(schema.otaRetiredLocations)
+    .innerJoin(
+      schema.otaDistributions,
+      eq(schema.otaDistributions.id, schema.otaRetiredLocations.distributionId),
+    )
+    .where(
+      and(
+        eq(schema.otaRetiredLocations.destinationId, destinationId),
+        isNull(schema.otaRetiredLocations.cleanedAt),
+      ),
+    );
+  return rows.map((row) => row.name);
+}
+
+type LiveDistribution = Awaited<ReturnType<typeof loadLiveDistributionsAt>>[number];
+
+const liveVersion = (live: Pick<LiveDistribution, "id" | "publicHash" | "releaseId">) =>
+  [live.id, live.publicHash, live.releaseId].join(":");
+
+/** Checks every live release at a new public URL. Slow, so it runs before any lock is taken. */
+async function verifyPublicUrl(
+  destinationId: string,
+  publicBaseUrl: string,
+): Promise<Result<ReadonlySet<string>, CdnDestinationWriterError>> {
+  const live = await loadLiveDistributionsAt(destinationId, db);
+  const deadline = Date.now() + LIVE_CHECK_BUDGET_MS;
+  const served = await mapWithConcurrency(
+    live,
+    LIVE_CHECK_CONCURRENCY,
+    async (distribution) =>
+      Date.now() < deadline &&
+      (await isOtaReleasePublic({
+        publicBaseUrl,
+        hash: distribution.publicHash,
+        manifest: distribution.manifest,
+      })),
+  );
+  const broken = live.filter((_, index) => !served[index]).map((distribution) => distribution.name);
+  return broken.length > 0
+    ? err({ code: "public_url_unverified", distributions: broken })
+    : ok(new Set(live.map(liveVersion)));
+}
+
+/**
+ * Refuses an edit that would break a URL apps read now, with the destination locked. A new bucket
+ * or endpoint does not have the files, and cleanup could no longer reach the ones left behind, so
+ * it is refused outright. A new public URL is fine once `verified` holds every live release.
+ */
+async function checkLiveDistributions(
+  current: OrganizationCdnDestination,
+  next: { bucket: string; endpoint: string | null; publicBaseUrl: string },
+  verified: ReadonlySet<string>,
+  client: DatabaseClient,
+): Promise<Result<void, CdnDestinationWriterError>> {
+  const moved = !sameOtaStorage(current, next);
+  if (!moved && next.publicBaseUrl === current.publicBaseUrl) {
+    return ok(undefined);
+  }
+  const live = await loadLiveDistributionsAt(current.id, client);
+  if (moved) {
+    const names = new Set([
+      ...live.map((distribution) => distribution.name),
+      ...(await loadLeftoverNamesAt(current.id, client)),
+    ]);
+    if (names.size > 0) {
+      return err({ code: "destination_location_in_use", distributions: [...names] });
+    }
+  }
+  return live.every((distribution) => verified.has(liveVersion(distribution)))
+    ? ok(undefined)
+    : err({ code: "destination_changed" });
 }
 
 async function runProbe(
@@ -410,7 +557,11 @@ export async function updateCdnDestination(
   }
 
   let secret: CdnDestinationSecret | null = null;
-  if (input.accessKeyId !== undefined || input.secretAccessKey !== undefined) {
+  if (
+    input.accessKeyId !== undefined ||
+    input.secretAccessKey !== undefined ||
+    input.sessionToken !== undefined
+  ) {
     const decrypted = decryptCdnDestinationSecret(existing);
     if (!decrypted.ok) return decrypted;
     const next = normalizeCredentials({
@@ -433,7 +584,8 @@ export async function updateCdnDestination(
   const location: OtaS3Location = {
     bucket: (patch.bucket as string | undefined) ?? existing.bucket,
     region: (patch.region as string | undefined) ?? existing.region,
-    endpoint: (patch.endpoint as string | null | undefined) ?? existing.endpoint,
+    // Null clears the endpoint, so only a field left out keeps the saved one.
+    endpoint: patch.endpoint === undefined ? existing.endpoint : patch.endpoint,
     usePathStyle:
       typeof patch.usePathStyle === "boolean" ? patch.usePathStyle : existing.usePathStyle,
     credentials: secret,
@@ -444,17 +596,48 @@ export async function updateCdnDestination(
   patch.validationMessage = null;
   patch.lastValidatedAt = new Date();
 
-  try {
-    const [updated] = await db
-      .update(schema.organizationCdnDestinations)
-      .set(patch)
-      .where(eq(schema.organizationCdnDestinations.id, existing.id))
-      .returning();
+  const next = {
+    bucket: location.bucket,
+    endpoint: location.endpoint ?? null,
+    publicBaseUrl: patch.publicBaseUrl ?? existing.publicBaseUrl,
+  };
+  let verified: ReadonlySet<string> = new Set();
+  // A new bucket with live files is refused below, so there is nothing to verify for it.
+  if (next.publicBaseUrl !== existing.publicBaseUrl && sameOtaStorage(existing, next)) {
+    const checked = await verifyPublicUrl(existing.id, next.publicBaseUrl);
+    if (!checked.ok) return checked;
+    verified = checked.value;
+  }
 
-    if (!updated) {
-      return err({ code: "destination_not_found" });
-    }
-    return ok(summarize(updated));
+  try {
+    const updated = await db.transaction(
+      async (tx): Promise<Result<OrganizationCdnDestination, CdnDestinationWriterError>> => {
+        const [locked] = await tx
+          .select()
+          .from(schema.organizationCdnDestinations)
+          .where(eq(schema.organizationCdnDestinations.id, existing.id))
+          .for("update")
+          .limit(1);
+        if (!locked) {
+          return err({ code: "destination_not_found" });
+        }
+        // The bucket was probed with what `existing` had, so a newer edit needs a new probe.
+        if (locked.updatedAt.getTime() !== existing.updatedAt.getTime()) {
+          return err({ code: "destination_changed" });
+        }
+        const safe = await checkLiveDistributions(locked, next, verified, tx);
+        if (!safe.ok) {
+          return safe;
+        }
+        const [row] = await tx
+          .update(schema.organizationCdnDestinations)
+          .set(patch)
+          .where(eq(schema.organizationCdnDestinations.id, existing.id))
+          .returning();
+        return row ? ok(row) : err({ code: "destination_not_found" });
+      },
+    );
+    return updated.ok ? ok(summarize(updated.value)) : updated;
   } catch (error) {
     if (isUniqueViolation(error)) {
       return err({ code: "destination_name_taken" });

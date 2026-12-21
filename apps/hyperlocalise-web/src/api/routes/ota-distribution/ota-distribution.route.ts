@@ -34,14 +34,26 @@ import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
 import { getCdnDestination, listCdnDestinations } from "@/lib/ota/destinations";
 import { exportPathFromSourcePath } from "@/lib/ota/export-path";
 import { toOtaPublicFormat } from "@/lib/ota/formats";
+import { compareOtaPacks } from "@/lib/ota/pack-comparison";
 import {
+  cleanUpOtaLocations,
+  deleteMovedOtaFiles,
+  loadOtaDistributionImpact,
   loadOtaLiveReleaseReceipt,
+  moveOtaDistribution,
   publishOtaDistributionRelease,
   revokeOtaDistributionAndPurge,
   rotateOtaDistributionHash,
   type OtaPublishError,
 } from "@/lib/ota/release";
 import { prepareOtaRelease } from "@/lib/ota/release-review";
+import { findOtaResourceNameCollisions } from "@/lib/ota/snapshot";
+import {
+  loadRetiredOtaLocations,
+  toRetiredLocationView,
+  type OtaRetiredLocation,
+  type OtaRetiredLocationView,
+} from "@/lib/ota/retired-locations";
 import { hostedOtaPublicBaseUrl, otaManifestUrl } from "@/lib/ota/urls";
 import { otaDistributionWriter, type OtaDistributionWriterError } from "@/lib/ota/writer";
 import {
@@ -53,10 +65,15 @@ import { isErr } from "@/lib/primitives/result/results";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 
 import {
+  checkOtaDistributionBodySchema,
   createOtaDistributionBodySchema,
+  moveOtaDistributionBodySchema,
+  otaDistributionCompareParamsSchema,
+  otaDistributionLocationParamsSchema,
   otaDistributionParamsSchema,
   otaDistributionProjectParamsSchema,
   releaseOtaDistributionBodySchema,
+  rotateOtaDistributionBodySchema,
   updateOtaDistributionBodySchema,
 } from "./ota-distribution.schema";
 
@@ -95,7 +112,15 @@ type OtaDistributionView = {
    * successful release, and after a release that delivers the saved settings.
    */
   unreleasedChanges: OtaUnreleasedChange[];
+  /** Addresses this distribution was served from before a move, a rotation or a revoke. */
+  retiredLocations: OtaRetiredLocationView[];
 };
+
+/** A release without its file bodies, which can be many megabytes. */
+type OtaReleaseSummary = Pick<
+  OtaRelease,
+  "id" | "distributionId" | "sequence" | "status" | "releasedAt" | "manifest"
+>;
 
 const PUBLIC_FORMAT_TO_DISTRIBUTION_FORMAT = {
   json: "json",
@@ -116,7 +141,7 @@ function sameMembers(left: readonly string[], right: readonly string[]) {
  */
 function unreleasedChangesFor(
   distribution: Pick<OtaDistribution, "format" | "locales" | "fileIds">,
-  latestRelease: Pick<OtaRelease, "status" | "manifest"> | null,
+  latestRelease: Pick<OtaReleaseSummary, "status" | "manifest"> | null,
   sourcePathById: ReadonlyMap<string, string>,
 ): OtaUnreleasedChange[] {
   if (!latestRelease || latestRelease.status !== "success") {
@@ -191,6 +216,19 @@ const validateCreateBody = validator("json", (value, c) => {
   return parsed.data;
 });
 
+const validateCheckBody = validator("json", (value, c) => {
+  const parsed = checkOtaDistributionBodySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_distribution_payload",
+      "Invalid distribution",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
 const validateUpdateBody = validator("json", (value, c) => {
   const parsed = updateOtaDistributionBodySchema.safeParse(value);
   if (!parsed.success) {
@@ -218,6 +256,43 @@ const validateReleaseBody = validator("json", (value, c) => {
   return parsed.data;
 });
 
+const validateMoveBody = validator("json", (value, c) => {
+  const parsed = moveOtaDistributionBodySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_distribution_payload",
+      "Invalid move",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+// No body (older clients) reads as `{}`: rotate whatever hash is current.
+const validateRotateBody = validator("json", (value, c) => {
+  const parsed = rotateOtaDistributionBodySchema.safeParse(value ?? {});
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_distribution_payload",
+      "Invalid rotation",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+const validateLocationParams = validator("param", (value, c) => {
+  const parsed = otaDistributionLocationParamsSchema.safeParse(value);
+  return parsed.success ? parsed.data : notFoundResponse(c, "location_not_found");
+});
+
+const validateCompareParams = validator("param", (value, c) => {
+  const parsed = otaDistributionCompareParamsSchema.safeParse(value);
+  return parsed.success ? parsed.data : notFoundResponse(c, "distribution_not_found");
+});
+
 async function requireNativeProject(c: {
   var: AuthVariables;
   req: { valid: (target: "param") => { projectId: string } };
@@ -243,50 +318,61 @@ async function requireNativeProject(c: {
   return { project };
 }
 
-async function extrasFor(
-  distribution: OtaDistribution,
-  latestRelease?: OtaRelease | null,
-): Promise<{
+type OtaDistributionExtras = {
   destinationName: string | null;
-  publicBaseUrl: string;
-  latestRelease: OtaRelease | null;
-  sourcePathById: Map<string, string>;
-}> {
-  const sourcePathById = await loadSourcePaths(distribution.fileIds);
-  const latest =
-    latestRelease === undefined
-      ? ((await loadLatestReleases([distribution.id])).get(distribution.id) ?? null)
-      : latestRelease;
-  if (!distribution.destinationId) {
-    return {
-      destinationName: "Hyperlocalise CDN",
-      publicBaseUrl: hostedOtaPublicBaseUrl(),
-      latestRelease: latest,
-      sourcePathById,
-    };
-  }
+  /** Null when the destination's connection was removed: there is no URL to show. */
+  publicBaseUrl: string | null;
+  latestRelease: OtaReleaseSummary | null;
+  sourcePathById: ReadonlyMap<string, string>;
+  retiredLocations: OtaRetiredLocation[];
+};
 
-  const destination = await getCdnDestination({
-    organizationId: distribution.organizationId,
-    destinationId: distribution.destinationId,
-  });
+const HOSTED_DESTINATION_NAME = "Hyperlocalise CDN";
+
+/**
+ * The destination a distribution shows. Removing a saved connection clears `destinationId` on the
+ * revoked distributions that used it, so their last address says where they were published.
+ */
+function shownDestination(
+  distribution: Pick<OtaDistribution, "destinationId" | "revokedAt">,
+  destination: { name: string; publicBaseUrl: string } | null,
+  retiredLocations: readonly OtaRetiredLocation[],
+): { destinationName: string | null; publicBaseUrl: string | null } {
+  if (destination) {
+    return { destinationName: destination.name, publicBaseUrl: destination.publicBaseUrl };
+  }
+  if (distribution.destinationId) {
+    return { destinationName: null, publicBaseUrl: null };
+  }
+  const last = distribution.revokedAt
+    ? retiredLocations.find((location) => location.reason === "revoked")
+    : undefined;
+  return last && !last.hosted
+    ? { destinationName: last.destinationName, publicBaseUrl: null }
+    : { destinationName: HOSTED_DESTINATION_NAME, publicBaseUrl: hostedOtaPublicBaseUrl() };
+}
+
+async function extrasFor(distribution: OtaDistribution): Promise<OtaDistributionExtras> {
+  const [sourcePathById, latestReleases, retiredLocations, destination] = await Promise.all([
+    loadSourcePaths(distribution.fileIds),
+    loadLatestReleases([distribution.id]),
+    loadRetiredOtaLocations([distribution.id]),
+    distribution.destinationId
+      ? getCdnDestination({
+          organizationId: distribution.organizationId,
+          destinationId: distribution.destinationId,
+        })
+      : null,
+  ]);
   return {
-    destinationName: destination?.name ?? null,
-    publicBaseUrl: destination?.publicBaseUrl ?? hostedOtaPublicBaseUrl(),
-    latestRelease: latest,
+    ...shownDestination(distribution, destination, retiredLocations),
+    latestRelease: latestReleases.get(distribution.id) ?? null,
     sourcePathById,
+    retiredLocations,
   };
 }
 
-function toView(
-  distribution: OtaDistribution,
-  extras: {
-    destinationName: string | null;
-    publicBaseUrl: string;
-    latestRelease: OtaRelease | null;
-    sourcePathById: ReadonlyMap<string, string>;
-  },
-): OtaDistributionView {
+function toView(distribution: OtaDistribution, extras: OtaDistributionExtras): OtaDistributionView {
   return {
     id: distribution.id,
     name: distribution.name,
@@ -298,7 +384,9 @@ function toView(
     destinationId: distribution.destinationId,
     destinationName: extras.destinationName,
     manifestUrl:
-      distribution.revokedAt || extras.latestRelease?.status !== "success"
+      distribution.revokedAt ||
+      extras.latestRelease?.status !== "success" ||
+      extras.publicBaseUrl === null
         ? null
         : otaManifestUrl(extras.publicBaseUrl, distribution.publicHash),
     revokedAt: distribution.revokedAt?.toISOString() ?? null,
@@ -323,26 +411,29 @@ function toView(
       extras.latestRelease,
       extras.sourcePathById,
     ),
+    retiredLocations: extras.retiredLocations.map(toRetiredLocationView),
   };
 }
 
-async function loadLatestReleases(distributionIds: string[]): Promise<Map<string, OtaRelease>> {
+async function loadLatestReleases(
+  distributionIds: string[],
+): Promise<Map<string, OtaReleaseSummary>> {
   if (distributionIds.length === 0) {
     return new Map();
   }
   const rows = await db
-    .select()
+    .selectDistinctOn([schema.otaReleases.distributionId], {
+      id: schema.otaReleases.id,
+      distributionId: schema.otaReleases.distributionId,
+      sequence: schema.otaReleases.sequence,
+      status: schema.otaReleases.status,
+      releasedAt: schema.otaReleases.releasedAt,
+      manifest: schema.otaReleases.manifest,
+    })
     .from(schema.otaReleases)
     .where(inArray(schema.otaReleases.distributionId, distributionIds))
-    .orderBy(desc(schema.otaReleases.sequence));
-
-  const latest = new Map<string, OtaRelease>();
-  for (const row of rows) {
-    if (!latest.has(row.distributionId)) {
-      latest.set(row.distributionId, row);
-    }
-  }
-  return latest;
+    .orderBy(schema.otaReleases.distributionId, desc(schema.otaReleases.sequence));
+  return new Map(rows.map((row) => [row.distributionId, row]));
 }
 
 async function loadOwnedDistribution(
@@ -452,6 +543,35 @@ function publishErrorResponse(c: JsonContext, error: OtaPublishError) {
         error.code,
         "Could not write the CDN snapshot. Check the destination bucket and try again.",
       );
+    case "nothing_released":
+      return conflictResponse(
+        c,
+        error.code,
+        "Nothing is published yet. Change the destination in settings instead.",
+      );
+    case "destination_unchanged":
+      return conflictResponse(c, error.code, "This distribution is already at that destination.");
+    case "move_copy_failed":
+      return serviceUnavailableResponse(
+        c,
+        error.code,
+        "Could not copy every file to the new destination. Apps still use the current one.",
+      );
+    case "move_public_url_unverified":
+      return conflictResponse(
+        c,
+        error.code,
+        "The new destination's public URL does not serve the files. Apps still use the current one.",
+        { manifestUrl: error.manifestUrl },
+      );
+    case "location_not_found":
+      return notFoundResponse(c, error.code);
+    case "location_still_served":
+      return conflictResponse(
+        c,
+        error.code,
+        "Apps still get translations from this address. Rotate the hash or revoke to stop it.",
+      );
     case "no_selection":
       return conflictResponse(
         c,
@@ -508,46 +628,60 @@ export function createOtaDistributionRoutes() {
           return resolved.error;
         }
 
-        const distributions = await db
-          .select()
-          .from(schema.otaDistributions)
-          .where(eq(schema.otaDistributions.projectId, resolved.project.id))
-          .orderBy(asc(schema.otaDistributions.createdAt));
-
-        const files = await db
-          .select({
-            id: schema.repositorySourceFiles.id,
-            sourcePath: schema.repositorySourceFiles.sourcePath,
-            branchName: schema.repositorySourceFiles.branchName,
-          })
-          .from(schema.repositorySourceFiles)
-          .where(eq(schema.repositorySourceFiles.projectId, resolved.project.id))
-          .orderBy(asc(schema.repositorySourceFiles.sourcePath));
-
-        await projectBranchService.ensureDefaultBranch({
-          organizationId: resolved.project.organizationId,
-          projectId: resolved.project.id,
-          createdByUserId: resolved.project.createdByUserId,
-        });
-        const branches = await projectBranchService.list(resolved.project.id);
-
-        const latestReleases = await loadLatestReleases(distributions.map((row) => row.id));
-        const destinations = await listCdnDestinations(resolved.project.organizationId);
+        const loadBranches = async () => {
+          await projectBranchService.ensureDefaultBranch({
+            organizationId: resolved.project.organizationId,
+            projectId: resolved.project.id,
+            createdByUserId: resolved.project.createdByUserId,
+          });
+          return projectBranchService.list(resolved.project.id);
+        };
+        const [distributions, files, branches, destinations] = await Promise.all([
+          db
+            .select()
+            .from(schema.otaDistributions)
+            .where(eq(schema.otaDistributions.projectId, resolved.project.id))
+            .orderBy(asc(schema.otaDistributions.createdAt)),
+          db
+            .select({
+              id: schema.repositorySourceFiles.id,
+              sourcePath: schema.repositorySourceFiles.sourcePath,
+              branchName: schema.repositorySourceFiles.branchName,
+            })
+            .from(schema.repositorySourceFiles)
+            .where(eq(schema.repositorySourceFiles.projectId, resolved.project.id))
+            .orderBy(asc(schema.repositorySourceFiles.sourcePath)),
+          loadBranches(),
+          listCdnDestinations(resolved.project.organizationId),
+        ]);
+        const distributionIds = distributions.map((row) => row.id);
+        const [latestReleases, retiredLocations] = await Promise.all([
+          loadLatestReleases(distributionIds),
+          loadRetiredOtaLocations(distributionIds),
+        ]);
+        const retiredByDistribution = new Map<string, OtaRetiredLocation[]>();
+        for (const location of retiredLocations) {
+          const known = retiredByDistribution.get(location.distributionId);
+          if (known) {
+            known.push(location);
+          } else {
+            retiredByDistribution.set(location.distributionId, [location]);
+          }
+        }
         const destinationById = new Map(
           destinations.map((destination) => [destination.id, destination]),
         );
-        const hostedBaseUrl = hostedOtaPublicBaseUrl();
         const sourcePathById = new Map(files.map((file) => [file.id, file.sourcePath]));
         const views: OtaDistributionView[] = distributions.map((distribution) => {
           const destination = distribution.destinationId
             ? destinationById.get(distribution.destinationId)
             : undefined;
+          const retired = retiredByDistribution.get(distribution.id) ?? [];
           return toView(distribution, {
-            destinationName:
-              destination?.name ?? (distribution.destinationId ? null : "Hyperlocalise CDN"),
-            publicBaseUrl: destination?.publicBaseUrl ?? hostedBaseUrl,
+            ...shownDestination(distribution, destination ?? null, retired),
             latestRelease: latestReleases.get(distribution.id) ?? null,
             sourcePathById,
+            retiredLocations: retired,
           });
         });
 
@@ -558,8 +692,11 @@ export function createOtaDistributionRoutes() {
               id: destination.id,
               name: destination.name,
               publicBaseUrl: destination.publicBaseUrl,
+              bucket: destination.bucket,
+              region: destination.region,
               validationStatus: destination.validationStatus,
             })),
+            hostedPublicBaseUrl: hostedOtaPublicBaseUrl(),
             files,
             branches: branches.map((branch) => ({
               name: branch.name,
@@ -612,6 +749,21 @@ export function createOtaDistributionRoutes() {
           },
           201,
         );
+      })
+      // Keys an Android release of the chosen files would merge into one resource name.
+      .post("/check", validateProjectParams, validateCheckBody, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const body = c.req.valid("json");
+        const resourceNameCollisions = await findOtaResourceNameCollisions({
+          organizationId: resolved.project.organizationId,
+          projectId: resolved.project.id,
+          fileIds: body.fileIds,
+          branchName: body.branchName,
+        });
+        return c.json({ check: { resourceNameCollisions } }, 200);
       })
       .patch("/:distributionId", validateDistributionParams, validateUpdateBody, async (c) => {
         if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
@@ -692,6 +844,136 @@ export function createOtaDistributionRoutes() {
         }
         return c.json({ liveRelease: await loadOtaLiveReleaseReceipt(existing) }, 200);
       })
+      // Who a move, rotation or revoke would reach: the live release and its experiments.
+      .get("/:distributionId/impact", validateDistributionParams, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        return c.json({ impact: await loadOtaDistributionImpact(existing) }, 200);
+      })
+      // What two experiment variants deliver, string by string.
+      .get("/:distributionId/compare/:otherDistributionId", validateCompareParams, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId, otherDistributionId } = c.req.valid("param");
+        const [existing, [other]] = await Promise.all([
+          loadOwnedDistribution(resolved.project.id, distributionId),
+          db
+            .select()
+            .from(schema.otaDistributions)
+            .where(
+              and(
+                eq(schema.otaDistributions.id, otherDistributionId),
+                eq(schema.otaDistributions.organizationId, resolved.project.organizationId),
+              ),
+            )
+            .limit(1),
+        ]);
+        if (!existing || !other) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        // An experiment can test packs of two projects; the member must be able to open both.
+        if (
+          other.projectId !== existing.projectId &&
+          !(await getOwnedProjectRecord(c.var.auth, other.projectId))
+        ) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        return c.json({ comparison: await compareOtaPacks(existing.id, other.id) }, 200);
+      })
+      .post("/:distributionId/move", validateDistributionParams, validateMoveBody, async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        const body = c.req.valid("json");
+        const moved = await moveOtaDistribution({
+          distributionId: existing.id,
+          destinationId: body.destinationId,
+          expectedReleaseId: body.releaseId,
+          actorUserId: c.var.auth.user.localUserId,
+        });
+        if (isErr(moved)) {
+          return publishErrorResponse(c, moved.error);
+        }
+        await enqueueConfigurationActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          eventType: "ota_distribution_moved",
+          organizationId: c.var.auth.organization.localOrganizationId,
+          payload: {
+            name: existing.name,
+            projectId: resolved.project.id,
+            resourceId: existing.id,
+          },
+          targetId: existing.id,
+          targetKind: "ota_distribution",
+        });
+        return c.json(
+          {
+            distribution: toView(
+              moved.value.distribution,
+              await extrasFor(moved.value.distribution),
+            ),
+            receipt: moved.value.receipt,
+            previousManifestUrl: moved.value.previousManifestUrl,
+            cachePurge: moved.value.cachePurge,
+          },
+          200,
+        );
+      })
+      // Deletes what a move left behind, once every app reads the new address.
+      .delete("/:distributionId/locations/:locationId", validateLocationParams, async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId, locationId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        const deleted = await deleteMovedOtaFiles({ distributionId: existing.id, locationId });
+        if (isErr(deleted)) {
+          return publishErrorResponse(c, deleted.error);
+        }
+        return c.json({ distribution: toView(existing, await extrasFor(existing)) }, 200);
+      })
+      // Tries again to delete files a rotation or revoke could not.
+      .post("/:distributionId/cleanup", validateDistributionParams, async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        const cleanup = await cleanUpOtaLocations(existing.id);
+        return c.json({ distribution: toView(existing, await extrasFor(existing)), cleanup }, 200);
+      })
       .post(
         "/:distributionId/release",
         validateDistributionParams,
@@ -746,51 +1028,65 @@ export function createOtaDistributionRoutes() {
           );
         },
       )
-      .post("/:distributionId/rotate", validateDistributionParams, async (c) => {
-        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-        const resolved = await requireNativeProject(c);
-        if ("error" in resolved) {
-          return resolved.error;
-        }
-        const { distributionId } = c.req.valid("param");
-        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
-        if (!existing) {
-          return notFoundResponse(c, "distribution_not_found");
-        }
+      .post(
+        "/:distributionId/rotate",
+        validateDistributionParams,
+        validateRotateBody,
+        async (c) => {
+          if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+            return projectForbiddenResponse(c);
+          }
+          const resolved = await requireNativeProject(c);
+          if ("error" in resolved) {
+            return resolved.error;
+          }
+          const { distributionId } = c.req.valid("param");
+          const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+          if (!existing) {
+            return notFoundResponse(c, "distribution_not_found");
+          }
 
-        const rotated = await rotateOtaDistributionHash({
-          distributionId: existing.id,
-          actorUserId: c.var.auth.user.localUserId,
-        });
-        if (isErr(rotated)) {
-          return publishErrorResponse(c, rotated.error);
-        }
-        await enqueueConfigurationActivity({
-          ...sessionActivityActor(c.var.auth.user.localUserId),
-          eventType: "ota_distribution_rotated",
-          organizationId: c.var.auth.organization.localOrganizationId,
-          payload: {
-            name: existing.name,
-            projectId: resolved.project.id,
-            resourceId: existing.id,
-          },
-          targetId: existing.id,
-          targetKind: "ota_distribution",
-        });
-        return c.json(
-          {
-            distribution: toView(
-              rotated.value.distribution,
-              await extrasFor(rotated.value.distribution),
-            ),
-            previousHash: rotated.value.previousHash,
-            cachePurge: rotated.value.cachePurge,
-          },
-          200,
-        );
-      })
+          const rotated = await rotateOtaDistributionHash({
+            distributionId: existing.id,
+            actorUserId: c.var.auth.user.localUserId,
+            expectedHash: c.req.valid("json").expectedHash,
+          });
+          if (isErr(rotated)) {
+            if (rotated.error.code === "live_release_changed") {
+              return conflictResponse(
+                c,
+                "hash_already_rotated",
+                "This hash was already rotated. Reload to see the current one.",
+              );
+            }
+            return publishErrorResponse(c, rotated.error);
+          }
+          await enqueueConfigurationActivity({
+            ...sessionActivityActor(c.var.auth.user.localUserId),
+            eventType: "ota_distribution_rotated",
+            organizationId: c.var.auth.organization.localOrganizationId,
+            payload: {
+              name: existing.name,
+              projectId: resolved.project.id,
+              resourceId: existing.id,
+            },
+            targetId: existing.id,
+            targetKind: "ota_distribution",
+          });
+          return c.json(
+            {
+              distribution: toView(
+                rotated.value.distribution,
+                await extrasFor(rotated.value.distribution),
+              ),
+              previousHash: rotated.value.previousHash,
+              cachePurge: rotated.value.cachePurge,
+              cleanup: rotated.value.cleanup,
+            },
+            200,
+          );
+        },
+      )
       .post("/:distributionId/revoke", validateDistributionParams, async (c) => {
         if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
           return projectForbiddenResponse(c);
@@ -812,18 +1108,20 @@ export function createOtaDistributionRoutes() {
         if (isErr(revoked)) {
           return publishErrorResponse(c, revoked.error);
         }
-        await enqueueConfigurationActivity({
-          ...sessionActivityActor(c.var.auth.user.localUserId),
-          eventType: "ota_distribution_revoked",
-          organizationId: c.var.auth.organization.localOrganizationId,
-          payload: {
-            name: existing.name,
-            projectId: resolved.project.id,
-            resourceId: existing.id,
-          },
-          targetId: existing.id,
-          targetKind: "ota_distribution",
-        });
+        if (!revoked.value.alreadyRevoked) {
+          await enqueueConfigurationActivity({
+            ...sessionActivityActor(c.var.auth.user.localUserId),
+            eventType: "ota_distribution_revoked",
+            organizationId: c.var.auth.organization.localOrganizationId,
+            payload: {
+              name: existing.name,
+              projectId: resolved.project.id,
+              resourceId: existing.id,
+            },
+            targetId: existing.id,
+            targetKind: "ota_distribution",
+          });
+        }
         return c.json(
           {
             distribution: toView(
@@ -831,6 +1129,7 @@ export function createOtaDistributionRoutes() {
               await extrasFor(revoked.value.distribution),
             ),
             cachePurge: revoked.value.cachePurge,
+            cleanup: revoked.value.cleanup,
           },
           200,
         );

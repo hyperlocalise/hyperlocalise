@@ -14,17 +14,14 @@
  */
 import { useState } from "react";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { TypographyP } from "@/components/ui/typography";
 
-import { isReleasesAccessDenied, useOtaDistributionsQuery } from "./release-distributions-tab";
+import { RELEASE_ACTIVITY_MESSAGES } from "./distribution-detail";
+import { isReleasesAccessDenied, useOtaDistributionsQuery } from "./distributions-api";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
-import {
-  buildReleaseActivity,
-  paginate,
-  type ReleaseActivityKind,
-} from "./releases-overview-model";
+import { buildReleaseActivity, paginate } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
@@ -32,13 +29,6 @@ import {
   ReleasesLoadingRows,
   ReleasesPagination,
 } from "./releases-states";
-
-const ACTIVITY_MESSAGES = {
-  created: messages.activityCreated,
-  released: messages.activityReleased,
-  release_failed: messages.activityReleaseFailed,
-  revoked: messages.activityRevoked,
-} as const satisfies Record<ReleaseActivityKind, MessageDescriptor>;
 
 export function ReleasesActivityTab({
   organizationSlug,
@@ -87,7 +77,7 @@ export function ReleasesActivityTab({
           >
             <TypographyP size="small" className="min-w-0 break-words">
               <FormattedMessage
-                {...ACTIVITY_MESSAGES[entry.kind]}
+                {...RELEASE_ACTIVITY_MESSAGES[entry.kind]}
                 values={{ name: <span className="font-medium">{entry.distributionName}</span> }}
               />
             </TypographyP>

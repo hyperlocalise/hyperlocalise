@@ -54,6 +54,7 @@ export type OtaDistributionView = {
   createdAt?: string;
   updatedAt?: string;
   latestRelease: {
+    sequence?: number;
     releasedAt: string;
     status: string;
     /** The latest release's manifest: what apps get until the next release. */
@@ -61,6 +62,24 @@ export type OtaDistributionView = {
   } | null;
   /** Saved settings that differ from the live release. */
   unreleasedChanges?: OtaUnreleasedChange[];
+  /** Where it was served from before a move, a rotation or a revoke, newest first. */
+  retiredLocations?: OtaRetiredLocationView[];
+};
+
+/** See `OtaRetiredLocationView` in `lib/ota/retired-locations`. */
+export type OtaRetiredLocationView = {
+  id: string;
+  hosted: boolean;
+  destinationName: string | null;
+  bucket: string | null;
+  publicHash: string;
+  manifestUrl: string;
+  reason: "moved" | "rotated" | "revoked";
+  retiredAt: string;
+  /** Null while files may still be there. */
+  cleanedAt: string | null;
+  /** The saved connection is gone, so only the bucket's owner can delete what is left. */
+  connectionRemoved: boolean;
 };
 
 export type OtaUnreleasedChange = "format" | "locales" | "files";
@@ -150,7 +169,13 @@ export function truncateHash(hash: string, head = 6, tail = 4) {
   return `${hash.slice(0, head)}…${hash.slice(-tail)}`;
 }
 
-export type ReleaseActivityKind = "created" | "released" | "release_failed" | "revoked";
+export type ReleaseActivityKind =
+  | "created"
+  | "released"
+  | "release_failed"
+  | "moved"
+  | "rotated"
+  | "revoked";
 
 export type ReleaseActivityEntry = {
   id: string;
@@ -182,6 +207,17 @@ export function buildReleaseActivity(
         kind: distribution.latestRelease.status === "success" ? "released" : "release_failed",
         at: distribution.latestRelease.releasedAt,
       });
+    }
+    // A revoke retires every address in use, so `revokedAt` below stands for those rows.
+    for (const location of distribution.retiredLocations ?? []) {
+      if (location.reason !== "revoked") {
+        entries.push({
+          ...base,
+          id: `${distribution.id}:${location.id}`,
+          kind: location.reason,
+          at: location.retiredAt,
+        });
+      }
     }
     if (distribution.revokedAt) {
       entries.push({

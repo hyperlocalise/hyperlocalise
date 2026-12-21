@@ -38,9 +38,6 @@ export class HyperlabWorkspaceOrchestrator {
 
   ingestExperiment(experiment: HyperlabExperiment, variants: HyperlabVariant[]) {
     this.experiment.applyServer(experiment, variants);
-    for (const variant of variants) {
-      this.ui.applyVariantAudience(variant.id, variant.audienceId);
-    }
   }
 
   clear() {

@@ -43,6 +43,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "hyperlabAudienceDetail",
   "hyperlabAudiences",
   "hyperlabExperimentDetail",
+  "hyperlabExperimentNew",
   "hyperlabExperiments",
   "hyperlabFlagDetail",
   "hyperlabFlags",
@@ -472,6 +473,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "A Hyperlab experiment.",
       id: "BR6NT9CK3v",
       description: "Document description for a Hyperlab experiment page",
+    },
+  },
+  hyperlabExperimentNew: {
+    title: {
+      defaultMessage: "New experiment",
+      id: "zhlnew1",
+      description: "Document title for the page that creates a Hyperlab experiment",
+    },
+    description: {
+      defaultMessage: "Create a Hyperlab experiment.",
+      id: "zhlnew2",
+      description: "Document description for the page that creates a Hyperlab experiment",
     },
   },
   hyperlabExperiments: {

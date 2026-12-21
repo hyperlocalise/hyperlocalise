@@ -238,3 +238,48 @@ export const otaExperimentBindings = pgTable(
     index("idx_ota_experiment_bindings_distribution_id").on(table.distributionId),
   ],
 );
+
+export const OTA_RETIRED_LOCATION_REASONS = ["moved", "rotated", "revoked"] as const;
+export type OtaRetiredLocationReason = (typeof OTA_RETIRED_LOCATION_REASONS)[number];
+
+/**
+ * A place a distribution's files used to be served from: its old destination after a move, its old
+ * hash after a rotation, or its last address after a revoke. The destination's name, bucket and
+ * public URL are copied here, so the record stays readable after the saved connection is removed.
+ *
+ * `cleaned_at` is null while files may still be there: on purpose after a move (apps on the old URL
+ * keep the last release they had), or because deleting them failed.
+ */
+export const otaRetiredLocations = pgTable(
+  "ota_retired_locations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    distributionId: uuid("distribution_id")
+      .notNull()
+      .references(() => otaDistributions.id, { onDelete: "cascade" }),
+    /** Null for the hosted CDN, and for a custom destination whose connection was removed. */
+    destinationId: uuid("destination_id").references(() => organizationCdnDestinations.id, {
+      onDelete: "set null",
+    }),
+    hosted: boolean("hosted").notNull(),
+    destinationName: text("destination_name"),
+    bucket: text("bucket"),
+    publicBaseUrl: text("public_base_url").notNull(),
+    publicHash: text("public_hash").notNull(),
+    reason: text("reason").$type<OtaRetiredLocationReason>().notNull(),
+    retiredAt: timestamp("retired_at", { withTimezone: true }).notNull().defaultNow(),
+    cleanedAt: timestamp("cleaned_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_ota_retired_locations_distribution").on(table.distributionId, table.retiredAt),
+    index("idx_ota_retired_locations_org").on(table.organizationId),
+    index("idx_ota_retired_locations_destination").on(table.destinationId),
+    check(
+      "ota_retired_locations_reason_check",
+      sql`${table.reason} in ('moved', 'rotated', 'revoked')`,
+    ),
+  ],
+);

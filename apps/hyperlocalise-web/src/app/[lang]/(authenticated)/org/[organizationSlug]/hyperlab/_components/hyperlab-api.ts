@@ -34,19 +34,43 @@ export const hyperlabQueryKeys = {
   audiences: (organizationSlug: string) => ["hyperlab-audiences", organizationSlug] as const,
   audience: (organizationSlug: string, audienceId: string) =>
     ["hyperlab-audience", organizationSlug, audienceId] as const,
+  /** Every experiment's readiness, so a shared change can refresh them together. */
+  readiness: (organizationSlug: string, experimentId: string) =>
+    ["hyperlab-readiness", organizationSlug, experimentId] as const,
+  activity: (organizationSlug: string, experimentId: string) =>
+    ["hyperlab-experiment-activity", organizationSlug, experimentId] as const,
   assignments: (organizationSlug: string) => ["hyperlab-assignments", organizationSlug] as const,
   keys: (organizationSlug: string) => ["hyperlab-keys", organizationSlug] as const,
   otaDistributions: (organizationSlug: string) =>
     ["hyperlab-ota-distributions", organizationSlug] as const,
 };
 
+/** A refused request. `code` is the API's stable error code; `details` its structured context. */
+export class HyperlabRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null,
+    readonly details: unknown,
+  ) {
+    super(message);
+    this.name = "HyperlabRequestError";
+  }
+}
+
 export async function readHyperlabJson<T>(response: Response, fallbackMessage: string): Promise<T> {
   const body = (await response.json().catch(() => ({}))) as T & {
     message?: string;
     error?: string;
+    details?: unknown;
   };
   if (!response.ok) {
-    throw new Error(body.message || body.error || fallbackMessage);
+    throw new HyperlabRequestError(
+      body.message || body.error || fallbackMessage,
+      response.status,
+      body.error ?? null,
+      body.details,
+    );
   }
   return body;
 }
@@ -88,12 +112,77 @@ export type HyperlabExperiment = {
   updatedAt: string;
 };
 
+/** What the list adds, so it can show and filter experiments without loading each one. */
+export type HyperlabExperimentListItem = HyperlabExperiment & {
+  /** Projects whose distributions the variants link. Empty for a flag-only experiment. */
+  projectIds: string[];
+  audienceName: string | null;
+  controlDistributionName: string | null;
+  variants: { key: string; isControl: boolean; rolloutPercentage: number }[];
+};
+
+export type HyperlabIssueCode =
+  | "no_control"
+  | "split_total"
+  | "ended_schedule"
+  | "no_enabled_flag"
+  | "variant_without_flag"
+  | "pack_without_flag"
+  | "pack_revoked"
+  | "pack_unpublished"
+  | "pack_format_mismatch"
+  | "pack_locale_limited"
+  | "flag_conflict";
+
+/** Something that stops an experiment from running (`blocking`) or that changes its results. */
+export type HyperlabIssue = {
+  code: HyperlabIssueCode;
+  blocking: boolean;
+  variantId?: string;
+  variantKey?: string;
+  distributionName?: string;
+  locales?: string[];
+  flagKey?: string;
+  experimentId?: string;
+  experimentName?: string;
+};
+
+export type HyperlabReadiness = { ready: boolean; issues: HyperlabIssue[] };
+
+export type HyperlabVisitorResult = {
+  outcome: "matched" | "outside_audience" | "outside_traffic";
+  delivery: "draft" | "archived" | "scheduled" | "running" | "ended";
+  variant: { id: string; key: string } | null;
+  flags: {
+    key: string;
+    enabled: boolean;
+    value: unknown;
+    answeredBy: { id: string; name: string } | null;
+  }[];
+  pack: {
+    status: "served" | "locale_missing" | "unpublished" | "revoked" | "flag_off";
+    distributionId: string;
+    name: string;
+    hash: string;
+    baseUrl: string | null;
+    format: string;
+    sequence: number | null;
+    locale: string | null;
+    locales: string[];
+  } | null;
+};
+
 export type HyperlabVariantOta = {
   distributionId: string;
   hash: string;
   branch: string;
   format: string;
   name: string;
+  projectId: string;
+  revoked: boolean;
+  /** Null until the distribution has a release. */
+  releaseSequence: number | null;
+  locales: string[];
 };
 
 export type HyperlabOtaDistribution = {
@@ -104,6 +193,9 @@ export type HyperlabOtaDistribution = {
   format: string;
   projectId: string;
   projectName: string;
+  destinationName: string | null;
+  releaseSequence: number | null;
+  locales: string[];
 };
 
 export type HyperlabVariant = {

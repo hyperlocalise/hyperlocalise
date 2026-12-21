@@ -1,5 +1,5 @@
 {
-  "id": "31f7c0a7-dba0-4c10-97a8-087990538338",
+  "id": "4c7e2a16-e904-495d-b3dc-32473891bc75",
   "prevId": "e67456da-15a2-47cd-9510-17eb19725e41",
   "version": "7",
   "dialect": "postgresql",
@@ -9124,13 +9124,6 @@
           "notNull": true,
           "default": 1
         },
-        "shared_locales": {
-          "name": "shared_locales",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9286,13 +9279,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'manual'"
-        },
-        "match_case": {
-          "name": "match_case",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -41917,6 +41903,190 @@
         "ota_releases_sequence_check": {
           "name": "ota_releases_sequence_check",
           "value": "\"ota_releases\".\"sequence\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ota_retired_locations": {
+      "name": "ota_retired_locations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "distribution_id": {
+          "name": "distribution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destination_id": {
+          "name": "destination_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hosted": {
+          "name": "hosted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destination_name": {
+          "name": "destination_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bucket": {
+          "name": "bucket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "public_base_url": {
+          "name": "public_base_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "public_hash": {
+          "name": "public_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "cleaned_at": {
+          "name": "cleaned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_ota_retired_locations_distribution": {
+          "name": "idx_ota_retired_locations_distribution",
+          "columns": [
+            {
+              "expression": "distribution_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "retired_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_ota_retired_locations_org": {
+          "name": "idx_ota_retired_locations_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_ota_retired_locations_destination": {
+          "name": "idx_ota_retired_locations_destination",
+          "columns": [
+            {
+              "expression": "destination_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ota_retired_locations_organization_id_organizations_id_fk": {
+          "name": "ota_retired_locations_organization_id_organizations_id_fk",
+          "tableFrom": "ota_retired_locations",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ota_retired_locations_distribution_id_ota_distributions_id_fk": {
+          "name": "ota_retired_locations_distribution_id_ota_distributions_id_fk",
+          "tableFrom": "ota_retired_locations",
+          "tableTo": "ota_distributions",
+          "columnsFrom": [
+            "distribution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ota_retired_locations_destination_id_organization_cdn_destinations_id_fk": {
+          "name": "ota_retired_locations_destination_id_organization_cdn_destinations_id_fk",
+          "tableFrom": "ota_retired_locations",
+          "tableTo": "organization_cdn_destinations",
+          "columnsFrom": [
+            "destination_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ota_retired_locations_reason_check": {
+          "name": "ota_retired_locations_reason_check",
+          "value": "\"ota_retired_locations\".\"reason\" in ('moved', 'rotated', 'revoked')"
         }
       },
       "isRLSEnabled": false

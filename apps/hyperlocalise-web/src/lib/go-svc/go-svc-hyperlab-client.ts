@@ -43,6 +43,8 @@ export type HyperlabGoSvcClient = {
     [":experimentId"]: RpcResource & {
       rollouts: { $put: (args: RpcArgs) => Promise<Response> };
       variants: { $post: (args: RpcArgs) => Promise<Response> };
+      readiness: { $get: (args: RpcArgs) => Promise<Response> };
+      "test-visitor": { $post: (args: RpcArgs) => Promise<Response> };
     };
   };
   assignments: RpcCollection & {
@@ -151,6 +153,21 @@ export function createHyperlabGoSvcClient(request: GoSvcRequest): HyperlabGoSvcC
             invoke(
               request,
               hyperPath(param.organizationSlug, "experiments", param.experimentId!, "variants"),
+              { method: "POST", body: json },
+            ),
+        },
+        readiness: {
+          $get: ({ param }: RpcArgs) =>
+            invoke(
+              request,
+              hyperPath(param.organizationSlug, "experiments", param.experimentId!, "readiness"),
+            ),
+        },
+        "test-visitor": {
+          $post: ({ param, json }: RpcArgs) =>
+            invoke(
+              request,
+              hyperPath(param.organizationSlug, "experiments", param.experimentId!, "test-visitor"),
               { method: "POST", body: json },
             ),
         },

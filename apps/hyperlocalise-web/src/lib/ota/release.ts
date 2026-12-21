@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
-import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
+import type { OrganizationCdnDestination, OtaDistribution, OtaRelease } from "@/lib/database/types";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -21,15 +21,21 @@ import {
   cdnDestinationToS3Location,
   decryptCdnDestinationSecret,
   getCdnDestination,
+  sameOtaStorage,
 } from "./destinations";
+import { isOtaReleasePublic } from "./public-check";
 import {
   copyOtaPrefix,
   deleteOtaPrefix,
   deleteOtaStaging,
+  findOtaReleaseMismatches,
   manifestArtifactPointer,
   publishOtaSnapshot,
   restoreOtaRelease,
   stageOtaSnapshot,
+  readOtaFiles,
+  writeOtaFiles,
+  type OtaSavedFile,
 } from "./publisher";
 import {
   createS3OtaObjectStore,
@@ -46,6 +52,11 @@ import {
   type OtaDestinationSettings,
   type OtaReviewBlocker,
 } from "./release-review";
+import {
+  loadLeftoverOtaLocations,
+  retireOtaLocation,
+  type OtaRetiredLocation,
+} from "./retired-locations";
 import { otaSnapshotContents, type OtaSnapshotError } from "./snapshot";
 import type { OtaObjectStore } from "./store";
 import { hostedOtaPublicBaseUrl, otaContentUrl, otaManifestUrl } from "./urls";
@@ -59,6 +70,16 @@ export type OtaPublishError =
   | { code: "hosted_cdn_not_configured" }
   | { code: "destination_credentials_invalid" }
   | { code: "publish_failed"; message: string }
+  /** Settings can still change the destination: nothing has been published to move. */
+  | { code: "nothing_released" }
+  | { code: "destination_unchanged" }
+  /** The files could not be written to, or read back from, the new destination. */
+  | { code: "move_copy_failed" }
+  /** The files are in the new bucket, but its public URL does not serve them. */
+  | { code: "move_public_url_unverified"; manifestUrl: string }
+  | { code: "location_not_found" }
+  /** Apps still get translations from this address. */
+  | { code: "location_still_served" }
   | { code: OtaReviewBlocker }
   /** The content changed after the reviewer saw it. */
   | { code: "preview_stale"; previewId: string }
@@ -73,7 +94,7 @@ export type OtaResolvedTarget = {
   publicBaseUrl: string;
   destination: OtaReleaseDestination;
   /** The workspace destination row; absent for the hosted CDN. */
-  destinationSettings?: OtaDestinationSettings;
+  destinationSettings?: OtaDestinationSettings & Pick<OrganizationCdnDestination, "name">;
   /** See `otaDestinationFingerprint`. */
   fingerprint: string;
 };
@@ -136,6 +157,7 @@ export async function resolveOtaPublishTarget(
   distribution: OtaDistribution,
   /** Pass the open transaction when there is one, so the read does not take another connection. */
   client: DatabaseClient = db,
+  options: { lock?: boolean } = {},
 ): Promise<Result<OtaResolvedTarget, OtaPublishError>> {
   if (!distribution.destinationId) {
     return ok({
@@ -152,6 +174,7 @@ export async function resolveOtaPublishTarget(
       destinationId: distribution.destinationId,
     },
     client,
+    options,
   );
   if (!destination) {
     return err({ code: "destination_not_found" });
@@ -261,6 +284,10 @@ export function otaReleaseReceipt(input: {
 export async function loadOtaLiveReleaseReceipt(
   distribution: OtaDistribution,
 ): Promise<OtaReleaseReceipt | null> {
+  // Its last release stays in the history, but no URL serves it.
+  if (distribution.revokedAt) {
+    return null;
+  }
   const release = await loadLiveRelease(distribution.id);
   if (!release) {
     return null;
@@ -278,11 +305,15 @@ export async function loadOtaLiveReleaseReceipt(
     organizationId: distribution.organizationId,
     destinationId: distribution.destinationId,
   });
+  if (!destination) {
+    // The foreign key makes this a lost race with a revoke and removal: nothing is live any more.
+    return null;
+  }
   return otaReleaseReceipt({
     distribution,
     release,
-    publicBaseUrl: destination?.publicBaseUrl ?? hostedOtaPublicBaseUrl(),
-    destination: { kind: "custom", name: destination?.name ?? null },
+    publicBaseUrl: destination.publicBaseUrl,
+    destination: { kind: "custom", name: destination.name },
     destinationFingerprint: otaDestinationFingerprint(distribution.destinationId, destination),
   });
 }
@@ -319,7 +350,14 @@ async function restoreRecordedLiveFiles(
       const hash = locked?.publicHash ?? distribution.publicHash;
       const servedFromStore =
         locked && !locked.revokedAt && locked.destinationId === distribution.destinationId;
-      const live = servedFromStore ? await loadLiveRelease(distribution.id, tx) : null;
+      // Moved away since: apps on the old URL still read the files the move left there.
+      const kept =
+        locked &&
+        !locked.revokedAt &&
+        (await loadKeptLocations(locked, tx)).some(
+          (location) => location.destinationId === distribution.destinationId,
+        );
+      const live = servedFromStore || kept ? await loadLiveRelease(distribution.id, tx) : null;
       if (live) {
         await restoreOtaRelease({
           store,
@@ -457,6 +495,7 @@ export async function publishOtaDistributionRelease(input: {
             destinationId: distribution.destinationId,
           },
           tx,
+          { lock: true },
         );
         if (otaDestinationFingerprint(distribution.destinationId, current) !== fingerprint) {
           return err({ code: "live_release_changed" });
@@ -590,12 +629,191 @@ async function settleFailedRotation(rotation: OtaRotation): Promise<OtaRotation 
   }
 }
 
+/**
+ * What became of files that should no longer be served:
+ * - `done`: every one was deleted.
+ * - `incomplete`: some may still be in a bucket; `cleanUpOtaLocations` tries again.
+ * - `not_needed`: there were none.
+ */
+export type OtaCleanupStatus = "done" | "incomplete" | "not_needed";
+
+async function storeAtLocation(
+  location: OtaRetiredLocation,
+  client: DatabaseClient,
+): Promise<{
+  store: OtaObjectStore | null;
+  destination: OrganizationCdnDestination | null;
+} | null> {
+  if (location.hosted) {
+    return { store: hostedOtaObjectStore(), destination: null };
+  }
+  if (!location.destinationId) {
+    return null;
+  }
+  const destination = await getCdnDestination(
+    { organizationId: location.organizationId, destinationId: location.destinationId },
+    client,
+  );
+  if (!destination) {
+    return null;
+  }
+  const secret = decryptCdnDestinationSecret(destination);
+  if (isErr(secret)) {
+    return null;
+  }
+  return {
+    store: objectStoreFor(cdnDestinationToS3Location(destination, secret.value)),
+    destination,
+  };
+}
+
+/**
+ * Deletes the files at the addresses a distribution has left. Runs under the distribution lock, so
+ * a move back to one of them cannot land while its files are being deleted. Never throws: a
+ * rotation or revoke that has landed must be reported as such, with what is left to clean up.
+ */
+export async function cleanUpOtaLocations(distributionId: string): Promise<OtaCleanupStatus> {
+  // Moved off the hosted CDN earlier: its cache is not the one the caller purges.
+  const hostedHashes: string[] = [];
+  try {
+    const status = await db.transaction(async (tx): Promise<OtaCleanupStatus> => {
+      const locked = await lockDistribution(distributionId, tx);
+      if (!locked) {
+        return "not_needed";
+      }
+      const leftovers = await loadLeftoverOtaLocations(locked, tx);
+      if (leftovers.length === 0) {
+        return "not_needed";
+      }
+      const cleaned: string[] = [];
+      for (const location of leftovers) {
+        const target = await storeAtLocation(location, tx);
+        if (!target) {
+          continue;
+        }
+        try {
+          // The hosted CDN without a bucket serves from the database, which already stopped.
+          if (target.store) {
+            await deleteOtaPrefix(target.store, location.publicHash);
+          }
+          cleaned.push(location.id);
+          if (location.hosted && location.reason === "moved") {
+            hostedHashes.push(location.publicHash);
+          }
+        } catch (error) {
+          logger.error("ota_location_cleanup_failed", {
+            distributionId,
+            locationId: location.id,
+            error: serializeErrorForLog(error),
+          });
+        }
+      }
+      if (cleaned.length > 0) {
+        await tx
+          .update(schema.otaRetiredLocations)
+          .set({ cleanedAt: new Date() })
+          .where(inArray(schema.otaRetiredLocations.id, cleaned));
+      }
+      return cleaned.length === leftovers.length ? "done" : "incomplete";
+    });
+    if (hostedHashes.length > 0) {
+      await invalidateOtaCloudFront(hostedHashes);
+    }
+    return status;
+  } catch (error) {
+    logger.error("ota_location_cleanup_failed", {
+      distributionId,
+      error: serializeErrorForLog(error),
+    });
+    return "incomplete";
+  }
+}
+
+/**
+ * Deletes the files a move left at the old destination, once the app team says every app reads the
+ * new URL. Refused where the address still serves apps: the hosted CDN answers for any live hash,
+ * and two saved destinations can be the same bucket.
+ */
+export async function deleteMovedOtaFiles(input: {
+  distributionId: string;
+  locationId: string;
+}): Promise<Result<void, OtaPublishError>> {
+  return db.transaction(async (tx): Promise<Result<void, OtaPublishError>> => {
+    const locked = await lockDistribution(input.distributionId, tx);
+    if (!locked) {
+      return err({ code: "distribution_not_found" });
+    }
+    const [location] = await tx
+      .select()
+      .from(schema.otaRetiredLocations)
+      .where(
+        and(
+          eq(schema.otaRetiredLocations.id, input.locationId),
+          eq(schema.otaRetiredLocations.distributionId, locked.id),
+        ),
+      )
+      .limit(1);
+    if (!location) {
+      return err({ code: "location_not_found" });
+    }
+    if (location.cleanedAt) {
+      return ok(undefined);
+    }
+    const target = await storeAtLocation(location, tx);
+    if (!target) {
+      return err({ code: "destination_credentials_invalid" });
+    }
+    if (!locked.revokedAt && location.publicHash === locked.publicHash) {
+      const current = locked.destinationId
+        ? await getCdnDestination(
+            { organizationId: locked.organizationId, destinationId: locked.destinationId },
+            tx,
+          )
+        : null;
+      if (
+        location.hosted ||
+        location.destinationId === locked.destinationId ||
+        (target.destination && current && sameOtaStorage(target.destination, current))
+      ) {
+        return err({ code: "location_still_served" });
+      }
+    }
+    try {
+      if (target.store) {
+        await deleteOtaPrefix(target.store, location.publicHash);
+      }
+    } catch (error) {
+      logger.error("ota_location_cleanup_failed", {
+        distributionId: locked.id,
+        locationId: location.id,
+        error: serializeErrorForLog(error),
+      });
+      return err({ code: "publish_failed", message: "Could not delete the old files." });
+    }
+    await tx
+      .update(schema.otaRetiredLocations)
+      .set({ cleanedAt: new Date() })
+      .where(eq(schema.otaRetiredLocations.id, location.id));
+    return ok(undefined);
+  });
+}
+
 export async function rotateOtaDistributionHash(input: {
   distributionId: string;
   actorUserId: string;
+  /**
+   * The hash the member saw when they confirmed. When it is no longer the current one, a second
+   * click or another member already rotated it, and rotating again would break the new hash.
+   */
+  expectedHash?: string;
 }): Promise<
   Result<
-    { distribution: OtaDistribution; previousHash: string; cachePurge: OtaCachePurgeStatus },
+    {
+      distribution: OtaDistribution;
+      previousHash: string;
+      cachePurge: OtaCachePurgeStatus;
+      cleanup: OtaCleanupStatus;
+    },
     OtaPublishError
   >
 > {
@@ -614,7 +832,10 @@ export async function rotateOtaDistributionHash(input: {
       if (locked.revokedAt) {
         return err({ code: "revoked" });
       }
-      const target = await resolveOtaPublishTarget(locked, tx);
+      if (input.expectedHash !== undefined && input.expectedHash !== locked.publicHash) {
+        return err({ code: "live_release_changed" });
+      }
+      const target = await resolveOtaPublishTarget(locked, tx, { lock: true });
       if (!target.ok) {
         return target;
       }
@@ -647,6 +868,16 @@ export async function rotateOtaDistributionHash(input: {
           throw new OtaRotateCopyError(error);
         }
       }
+      await retireOtaLocation(
+        {
+          distribution,
+          destination: target.value.destinationSettings ?? null,
+          publicHash: previousHash,
+          reason: "rotated",
+          hasFiles: live !== null,
+        },
+        tx,
+      );
       pending.rotation = { distribution, previousHash, store };
       return ok(pending.rotation);
     });
@@ -667,60 +898,501 @@ export async function rotateOtaDistributionHash(input: {
 
   // Only after the commit: until then apps still read the old hash. Nothing writes to it again,
   // because publish checks the hash under the lock.
-  const { distribution, previousHash, store } = rotated.value;
-  if (store) {
-    try {
-      await deleteOtaPrefix(store, previousHash);
-    } catch (error) {
-      logger.error("ota_rotate_delete_failed", { error: serializeErrorForLog(error) });
-    }
-  }
+  const { distribution, previousHash } = rotated.value;
+  const cleanup = await cleanUpOtaLocations(distribution.id);
   const cachePurge = await invalidateHostedPrefix(distribution, [
     previousHash,
     distribution.publicHash,
   ]);
-  return ok({ distribution, previousHash, cachePurge });
+  return ok({ distribution, previousHash, cachePurge, cleanup });
 }
 
+/** Rolls a move back when the release cannot be copied to, or read from, the new destination. */
+class OtaMoveError extends Error {
+  constructor(
+    readonly failure: OtaPublishError,
+    cause?: unknown,
+  ) {
+    super("Could not move the published release.", { cause });
+    this.name = "OtaMoveError";
+  }
+}
+
+export type OtaMovedDistribution = {
+  distribution: OtaDistribution;
+  receipt: OtaReleaseReceipt;
+  previousManifestUrl: string;
+  cachePurge: OtaCachePurgeStatus;
+};
+
+/**
+ * Settles a move that failed after writing to the new destination. The commit may have landed with
+ * only its answer lost, so a fresh lock decides: true when the distribution is there now. Otherwise
+ * the copied files are deleted. If apps still read that address from before an earlier move, the
+ * files they had are put back instead.
+ */
+async function settleFailedMove(input: {
+  distribution: OtaDistribution;
+  destinationId: string | null;
+  target: OtaResolvedTarget;
+  replaced: OtaReplacedCopy | null;
+}): Promise<boolean> {
+  const { destinationId, distribution, replaced, target } = input;
+  try {
+    return await db.transaction(async (tx) => {
+      const locked = await lockDistribution(distribution.id, tx);
+      const serving = locked && !locked.revokedAt && locked.publicHash === distribution.publicHash;
+      if (serving && locked.destinationId === destinationId) {
+        return true;
+      }
+      if (!target.store) {
+        return false;
+      }
+      if (serving) {
+        const current = locked.destinationId
+          ? await getCdnDestination(
+              { organizationId: locked.organizationId, destinationId: locked.destinationId },
+              tx,
+            )
+          : null;
+        if (
+          current &&
+          target.destinationSettings &&
+          sameOtaStorage(current, target.destinationSettings)
+        ) {
+          return false;
+        }
+        const kept = findKeptLocation(await loadKeptLocations(locked, tx), destinationId, target);
+        if (kept) {
+          // A different row means the address was live again since, with files newer than these.
+          if (kept.id === replaced?.locationId) {
+            await writeOtaFiles(target.store, distribution.publicHash, replaced.files);
+          }
+          return false;
+        }
+      }
+      await deleteOtaPrefix(target.store, distribution.publicHash);
+      return false;
+    });
+  } catch (error) {
+    logger.error("ota_move_settle_failed", {
+      distributionId: distribution.id,
+      error: serializeErrorForLog(error),
+    });
+    return false;
+  }
+}
+
+/** What a kept address served before a move back to it wrote over the files. */
+type OtaReplacedCopy = { locationId: string; files: OtaSavedFile[] };
+
+/** The kept address that a move to this destination writes to, if any. */
+function findKeptLocation(
+  kept: readonly OtaRetiredLocation[],
+  destinationId: string | null,
+  target: OtaResolvedTarget,
+): OtaRetiredLocation | undefined {
+  // By bucket name too: two saved destinations can be the same bucket.
+  return kept.find(
+    (location) =>
+      (location.destinationId === destinationId && location.hosted === (destinationId === null)) ||
+      (location.bucket !== null && location.bucket === target.destinationSettings?.bucket),
+  );
+}
+
+/** Old destinations that still hold this distribution's files at its current hash. */
+async function loadKeptLocations(
+  distribution: Pick<OtaDistribution, "id" | "publicHash">,
+  client: DatabaseClient,
+): Promise<OtaRetiredLocation[]> {
+  return client
+    .select()
+    .from(schema.otaRetiredLocations)
+    .where(
+      and(
+        eq(schema.otaRetiredLocations.distributionId, distribution.id),
+        eq(schema.otaRetiredLocations.publicHash, distribution.publicHash),
+        isNull(schema.otaRetiredLocations.cleanedAt),
+      ),
+    )
+    .orderBy(schema.otaRetiredLocations.id);
+}
+
+/**
+ * Moves a live distribution to another destination. The cutover policy
+ * (docs/adr/2026-12-22-ota-distribution-moves-design.md):
+ *
+ * 1. The live release is copied from the database, not rebuilt, so approvals made since stay out.
+ * 2. Every file is read back from the new bucket, and the manifest and one file per locale through
+ *    its public URL, before the distribution points there. Any failure leaves it where it was.
+ * 3. The hash stays the same; only the origin in front of it changes.
+ * 4. The old files stay, so apps on the old URL keep working until they update. A move back to
+ *    such an address saves its files first, and puts them back if the move fails.
+ */
+export async function moveOtaDistribution(input: {
+  distributionId: string;
+  destinationId: string | null;
+  actorUserId: string;
+  /** The live release the member saw when they confirmed. */
+  expectedReleaseId?: string;
+}): Promise<Result<OtaMovedDistribution, OtaPublishError>> {
+  type Move = {
+    distribution: OtaDistribution;
+    release: OtaRelease;
+    source: OtaResolvedSource;
+    target: OtaResolvedTarget;
+  };
+  const touched: {
+    distribution: OtaDistribution;
+    target: OtaResolvedTarget;
+    replaced: OtaReplacedCopy | null;
+    move?: Move;
+  }[] = [];
+
+  let moved: Result<Move, OtaPublishError>;
+  try {
+    // Under the lock publish, rotate and revoke take, so the release that is copied is still the
+    // live one, at the same hash, when the destination changes.
+    moved = await db.transaction(async (tx): Promise<Result<Move, OtaPublishError>> => {
+      const locked = await lockDistribution(input.distributionId, tx);
+      if (!locked) {
+        return err({ code: "distribution_not_found" });
+      }
+      if (locked.revokedAt) {
+        return err({ code: "revoked" });
+      }
+      if (locked.destinationId === input.destinationId) {
+        return err({ code: "destination_unchanged" });
+      }
+      const release = await loadLiveRelease(locked.id, tx);
+      if (!release) {
+        return err({ code: "nothing_released" });
+      }
+      if (input.expectedReleaseId !== undefined && input.expectedReleaseId !== release.id) {
+        return err({ code: "live_release_changed" });
+      }
+      const target = await resolveOtaPublishTarget(
+        { ...locked, destinationId: input.destinationId },
+        tx,
+        { lock: true },
+      );
+      if (!target.ok) {
+        return target;
+      }
+      const source = await resolveOtaSource(locked, tx);
+      const { store, publicBaseUrl } = target.value;
+      const files = {
+        hash: locked.publicHash,
+        manifest: release.manifest,
+        contents: release.contents,
+      };
+      if (store) {
+        const kept = findKeptLocation(
+          await loadKeptLocations(locked, tx),
+          input.destinationId,
+          target.value,
+        );
+        let replaced: OtaReplacedCopy | null = null;
+        if (kept) {
+          try {
+            replaced = { locationId: kept.id, files: await readOtaFiles(store, locked.publicHash) };
+          } catch (error) {
+            throw new OtaMoveError({ code: "move_copy_failed" }, error);
+          }
+        }
+        touched.push({ distribution: locked, target: target.value, replaced });
+        let mismatches: string[];
+        try {
+          await restoreOtaRelease({ store, ...files });
+          mismatches = await findOtaReleaseMismatches({ store, ...files });
+        } catch (error) {
+          throw new OtaMoveError({ code: "move_copy_failed" }, error);
+        }
+        if (mismatches.length > 0) {
+          throw new OtaMoveError({ code: "move_copy_failed" });
+        }
+      }
+      // The hosted CDN is ours and serves the saved release itself, so there is nothing to probe.
+      if (input.destinationId && !(await isOtaReleasePublic({ publicBaseUrl, ...files }))) {
+        throw new OtaMoveError({
+          code: "move_public_url_unverified",
+          manifestUrl: otaManifestUrl(publicBaseUrl, locked.publicHash),
+        });
+      }
+
+      // Moving back to an address apps already read makes it live again, not retired.
+      for (const kept of await loadKeptLocations(locked, tx)) {
+        if (kept.destinationId === input.destinationId && kept.hosted === !input.destinationId) {
+          await tx
+            .delete(schema.otaRetiredLocations)
+            .where(eq(schema.otaRetiredLocations.id, kept.id));
+        }
+      }
+      await retireOtaLocation(
+        {
+          distribution: locked,
+          destination: source.destination,
+          publicHash: locked.publicHash,
+          reason: "moved",
+          hasFiles: true,
+        },
+        tx,
+      );
+      const [distribution] = await tx
+        .update(schema.otaDistributions)
+        .set({
+          destinationId: input.destinationId,
+          updatedByUserId: input.actorUserId,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.otaDistributions.id, locked.id))
+        .returning();
+      if (!distribution) {
+        throw new Error("Failed to move the OTA distribution: no row returned.");
+      }
+      const move = { distribution, release, source, target: target.value };
+      if (touched[0]) {
+        touched[0].move = move;
+      }
+      return ok(move);
+    });
+  } catch (error) {
+    const [attempt] = touched;
+    const landed = attempt
+      ? await settleFailedMove({ ...attempt, destinationId: input.destinationId })
+      : false;
+    if (error instanceof OtaMoveError) {
+      logger.error("ota_move_failed", {
+        distributionId: input.distributionId,
+        code: error.failure.code,
+        ...(error.cause ? { error: serializeErrorForLog(error.cause) } : {}),
+      });
+      return err(error.failure);
+    }
+    if (!landed || !attempt?.move) {
+      throw error;
+    }
+    moved = ok(attempt.move);
+  }
+  if (!moved.ok) {
+    return moved;
+  }
+
+  const { distribution, release, source, target } = moved.value;
+  // Edges may hold a "not found" for the hosted URL from before it had this release.
+  const cachePurge = target.destinationSettings
+    ? ("customer_cdn" as const)
+    : await invalidateOtaCloudFront([distribution.publicHash]);
+  return ok({
+    distribution,
+    receipt: otaReleaseReceipt({
+      distribution,
+      release,
+      publicBaseUrl: target.publicBaseUrl,
+      destination: target.destination,
+      destinationFingerprint: target.fingerprint,
+    }),
+    previousManifestUrl: otaManifestUrl(source.publicBaseUrl, distribution.publicHash),
+    cachePurge,
+  });
+}
+
+type OtaResolvedSource = {
+  destination: OrganizationCdnDestination | null;
+  publicBaseUrl: string;
+};
+
+/** Where a distribution is read from now. Needs no credentials, so bad keys do not block a move. */
+async function resolveOtaSource(
+  distribution: Pick<OtaDistribution, "organizationId" | "destinationId">,
+  client: DatabaseClient,
+): Promise<OtaResolvedSource> {
+  const destination = distribution.destinationId
+    ? await getCdnDestination(
+        {
+          organizationId: distribution.organizationId,
+          destinationId: distribution.destinationId,
+        },
+        client,
+      )
+    : null;
+  return { destination, publicBaseUrl: destination?.publicBaseUrl ?? hostedOtaPublicBaseUrl() };
+}
+
+export type OtaDistributionImpact = {
+  /** What apps get now, or null while nothing is live. */
+  live: { receipt: OtaReleaseReceipt; format: OtaRelease["manifest"]["format"] } | null;
+  /** Experiments that deliver this distribution: drafts, scheduled and running ones. */
+  experiments: OtaLinkedExperiment[];
+};
+
+export type OtaLinkedExperiment = {
+  id: string;
+  name: string;
+  status: "draft" | "active";
+  startAt: string;
+  endAt: string;
+  variantKeys: string[];
+};
+
+/** Experiments a move, rotation or revoke of this distribution would reach. */
+async function loadLinkedExperiments(distributionId: string): Promise<OtaLinkedExperiment[]> {
+  const rows = await db
+    .select({
+      id: schema.experiments.id,
+      name: schema.experiments.name,
+      status: schema.experiments.status,
+      startAt: schema.experiments.startAt,
+      endAt: schema.experiments.endAt,
+      variantKey: schema.experimentVariants.key,
+    })
+    .from(schema.otaExperimentBindings)
+    .innerJoin(
+      schema.experimentVariants,
+      eq(schema.experimentVariants.id, schema.otaExperimentBindings.variantId),
+    )
+    .innerJoin(
+      schema.experiments,
+      eq(schema.experiments.id, schema.experimentVariants.experimentId),
+    )
+    .where(
+      and(
+        eq(schema.otaExperimentBindings.distributionId, distributionId),
+        inArray(schema.experiments.status, ["draft", "active"]),
+        gt(schema.experiments.endAt, new Date()),
+      ),
+    )
+    .orderBy(schema.experiments.name, schema.experimentVariants.key);
+  const byId = new Map<string, OtaLinkedExperiment>();
+  for (const row of rows) {
+    const known = byId.get(row.id);
+    if (known) {
+      known.variantKeys.push(row.variantKey);
+      continue;
+    }
+    byId.set(row.id, {
+      id: row.id,
+      name: row.name,
+      status: row.status === "active" ? "active" : "draft",
+      startAt: row.startAt.toISOString(),
+      endAt: row.endAt.toISOString(),
+      variantKeys: [row.variantKey],
+    });
+  }
+  return [...byId.values()];
+}
+
+export async function loadOtaDistributionImpact(
+  distribution: OtaDistribution,
+): Promise<OtaDistributionImpact> {
+  const [release, source, experiments] = await Promise.all([
+    distribution.revokedAt ? null : loadLiveRelease(distribution.id),
+    resolveOtaSource(distribution, db),
+    loadLinkedExperiments(distribution.id),
+  ]);
+  return {
+    live: release
+      ? {
+          format: release.manifest.format,
+          receipt: otaReleaseReceipt({
+            distribution,
+            release,
+            publicBaseUrl: source.publicBaseUrl,
+            destination: source.destination
+              ? { kind: "custom", name: source.destination.name }
+              : { kind: "hosted" },
+            destinationFingerprint: otaDestinationFingerprint(
+              distribution.destinationId,
+              source.destination,
+            ),
+          }),
+        }
+      : null,
+    experiments,
+  };
+}
+
+/**
+ * Revokes a distribution, then deletes its files wherever they are. The revoke comes first and
+ * does not need the bucket: broken credentials must not keep a leaked hash alive. Files that could
+ * not be deleted are reported as `cleanup: "incomplete"`; revoking again retries them.
+ */
 export async function revokeOtaDistributionAndPurge(input: {
   distributionId: string;
   actorUserId: string;
 }): Promise<
   Result<
-    // `cachePurge` is null when nothing was published to purge (already revoked, or no store).
-    { distribution: OtaDistribution; cachePurge: OtaCachePurgeStatus | null },
+    {
+      distribution: OtaDistribution;
+      /** Null when nothing was published to purge. */
+      cachePurge: OtaCachePurgeStatus | null;
+      cleanup: OtaCleanupStatus;
+      /** It was revoked before this request, which only retried the cleanup. */
+      alreadyRevoked: boolean;
+    },
     OtaPublishError
   >
 > {
-  const existing = await loadDistribution(input.distributionId);
-  if (!existing) {
-    return err({ code: "distribution_not_found" });
-  }
-
-  const target = existing.revokedAt ? null : await resolveOtaPublishTarget(existing);
-  if (target && !target.ok && target.error.code !== "hosted_cdn_not_configured") {
-    return target;
-  }
-
-  const revoked = await otaDistributionWriter.revoke({
-    distributionId: existing.id,
-    actorUserId: input.actorUserId,
-  });
+  const revoked = await db.transaction(
+    async (
+      tx,
+    ): Promise<
+      Result<
+        { distribution: OtaDistribution; alreadyRevoked: boolean; hadFiles: boolean },
+        OtaPublishError
+      >
+    > => {
+      const locked = await lockDistribution(input.distributionId, tx);
+      if (!locked) {
+        return err({ code: "distribution_not_found" });
+      }
+      if (locked.revokedAt) {
+        return ok({ distribution: locked, alreadyRevoked: true, hadFiles: false });
+      }
+      const [live] = await tx
+        .select({ id: schema.otaReleases.id })
+        .from(schema.otaReleases)
+        .where(
+          and(
+            eq(schema.otaReleases.distributionId, locked.id),
+            eq(schema.otaReleases.status, "success"),
+          ),
+        )
+        .limit(1);
+      const source = await resolveOtaSource(locked, tx);
+      const updated = await otaDistributionWriter.revoke({
+        distributionId: locked.id,
+        actorUserId: input.actorUserId,
+        db: tx,
+      });
+      if (!updated.ok) {
+        return updated;
+      }
+      await retireOtaLocation(
+        {
+          distribution: locked,
+          destination: source.destination,
+          publicHash: locked.publicHash,
+          reason: "revoked",
+          hasFiles: live !== undefined,
+        },
+        tx,
+      );
+      return ok({
+        distribution: updated.value,
+        alreadyRevoked: false,
+        hadFiles: live !== undefined,
+      });
+    },
+  );
   if (!revoked.ok) {
     return revoked;
   }
 
-  // The hash at the moment of revoking: a rotation may have changed it since `existing` was read.
-  const { publicHash } = revoked.value;
-  let cachePurge: OtaCachePurgeStatus | null = null;
-  if (target?.ok && target.value.store) {
-    try {
-      await deleteOtaPrefix(target.value.store, publicHash);
-    } catch (error) {
-      logger.error("ota_revoke_delete_failed", { error: serializeErrorForLog(error) });
-    }
-    cachePurge = await invalidateHostedPrefix(existing, [publicHash]);
-  }
-
-  return ok({ distribution: revoked.value, cachePurge });
+  const { alreadyRevoked, distribution, hadFiles } = revoked.value;
+  const cleanup = await cleanUpOtaLocations(distribution.id);
+  const cachePurge = hadFiles
+    ? await invalidateHostedPrefix(distribution, [distribution.publicHash])
+    : null;
+  return ok({ distribution, cachePurge, cleanup, alreadyRevoked });
 }

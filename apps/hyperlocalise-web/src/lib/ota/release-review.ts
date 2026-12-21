@@ -93,6 +93,8 @@ export type OtaReviewLocale = {
   emptied: boolean;
   /** Live, but no longer in the distribution's locales. */
   removedFromRelease: boolean;
+  /** Keys left out of this locale, live before or not, by why. */
+  excluded: Record<OtaExclusionReason, number>;
 };
 
 export type OtaReviewBlocker = "no_selection" | "no_changes" | "empty_release";
@@ -333,6 +335,7 @@ export function diffOtaRelease(input: {
         empty: false,
         emptied: false,
         removedFromRelease: !proposedLocales.has(locale),
+        excluded: { untranslated: 0, not_approved: 0, source_outdated: 0 },
       };
       localeStats.set(locale, stat);
     }
@@ -373,7 +376,11 @@ export function diffOtaRelease(input: {
     const stat = fileStat(file.exportPath);
     stat.sourcePath = file.sourcePath;
     stat.fileId = file.fileId;
-    localeStat(file.locale).publishedEntries += file.entries.length;
+    const locale = localeStat(file.locale);
+    locale.publishedEntries += file.entries.length;
+    for (const { reason } of file.excluded) {
+      locale.excluded[reason] += 1;
+    }
 
     const liveBody = baseline?.contents[file.locale]?.[file.exportPath.replace(/^\//, "")];
     const live: Map<string, string> =

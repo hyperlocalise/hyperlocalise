@@ -1,0 +1,665 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { ArrowLeftIcon, GearSixIcon, WarningIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { toast } from "sonner";
+
+import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TypographyP } from "@/components/ui/typography";
+import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
+
+import { CopyableValue } from "./copyable-value";
+import {
+  MoveDistributionDialog,
+  RevokeDistributionDialog,
+  RotateHashDialog,
+} from "./distribution-change-dialogs";
+import { distributionChangeDialogsMessages as changeMessages } from "./distribution-change-dialogs.messages";
+import { distributionDetailMessages as messages } from "./distribution-detail.messages";
+import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-settings-dialog";
+import {
+  distributionsApi,
+  requireOk,
+  useDistributionImpactQuery,
+  type CleanupStatus,
+  type DistributionsScope,
+  type OtaDistributionsData,
+} from "./distributions-api";
+import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
+import { DistributionStatusBadge } from "./distribution-status-badge";
+import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
+import { releaseReviewQueryKey } from "./release-review-dialog";
+import { releaseReviewDialogMessages as reviewMessages } from "./release-review-dialog.messages";
+import type { ReleaseReview } from "./release-review-model";
+import { releasesOverviewMessages as overviewMessages } from "./releases-overview.messages";
+import {
+  buildReleaseActivity,
+  distributionStatus,
+  type OtaDistributionView,
+  type OtaRetiredLocationView,
+  type ReleaseActivityKind,
+} from "./releases-overview-model";
+
+export const RELEASE_ACTIVITY_MESSAGES = {
+  created: overviewMessages.activityCreated,
+  released: overviewMessages.activityReleased,
+  release_failed: overviewMessages.activityReleaseFailed,
+  moved: overviewMessages.activityMoved,
+  rotated: overviewMessages.activityRotated,
+  revoked: overviewMessages.activityRevoked,
+} as const satisfies Record<ReleaseActivityKind, MessageDescriptor>;
+
+type OpenDialog = "move" | "rotate" | "revoke" | null;
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: MessageDescriptor;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  const intl = useIntl();
+  const titleText = intl.formatMessage(title);
+  return (
+    <section className="grid gap-3" aria-label={titleText}>
+      <div className="grid gap-1">
+        <h3 className="text-sm font-medium">{titleText}</h3>
+        {description ? (
+          <TypographyP size="small" tone="subtle">
+            {description}
+          </TypographyP>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** One distribution: what is live, what stops its first release, and where apps read it. */
+export function DistributionDetail({
+  scope,
+  distribution,
+  data,
+  canManage,
+  onBack,
+  onOpenSettings,
+  onReview,
+  onChanged,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  data: OtaDistributionsData;
+  canManage: boolean;
+  onBack: () => void;
+  onOpenSettings: () => void;
+  onReview: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const status = distributionStatus(distribution);
+  const isRevoked = status === "revoked";
+  const isEditable = canManage && !isRevoked;
+  const isUnreleased = !isRevoked && distribution.latestRelease === null;
+  const isLive = distribution.manifestUrl !== null;
+  const pathById = new Map(data.files.map((file) => [file.id, file.sourcePath]));
+  const sourcePaths = distribution.fileIds
+    .map((fileId) => pathById.get(fileId))
+    .filter((path): path is string => path !== undefined);
+  const history = buildReleaseActivity([distribution]);
+  const dialogProps = {
+    scope,
+    distribution,
+    onClose: () => setDialog(null),
+    onChanged,
+  };
+
+  return (
+    <article className="flex flex-col gap-6" data-testid="distribution-detail">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <Button type="button" size="sm" variant="ghost" onClick={onBack}>
+            <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+            <FormattedMessage {...messages.back} />
+          </Button>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 className="min-w-0 text-lg font-medium break-words">{distribution.name}</h2>
+            <DistributionStatusBadge status={status} />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
+            <GearSixIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.settings} />
+          </Button>
+          {isRevoked ? null : (
+            <Button type="button" size="sm" onClick={onReview}>
+              <FormattedMessage
+                {...(!canManage
+                  ? reviewMessages.openReviewReadOnly
+                  : isUnreleased
+                    ? messages.reviewFirst
+                    : reviewMessages.openReview)}
+              />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isRevoked ? (
+        <Alert announce="static" intent="neutral">
+          <AlertTitle>
+            <FormattedMessage
+              {...messages.revokedTitle}
+              values={{ date: intl.formatDate(distribution.revokedAt!, { dateStyle: "medium" }) }}
+            />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage {...messages.revokedDescription} />
+          </AlertDescription>
+        </Alert>
+      ) : isUnreleased ? (
+        <>
+          <Alert announce="static" intent="info">
+            <AlertTitle>
+              <FormattedMessage {...messages.unreleasedTitle} />
+            </AlertTitle>
+            <AlertDescription>
+              <FormattedMessage {...messages.unreleasedDescription} />
+            </AlertDescription>
+          </Alert>
+          <TranslationReadiness
+            scope={scope}
+            distribution={distribution}
+            firstSourcePath={sourcePaths[0] ?? null}
+          />
+        </>
+      ) : null}
+
+      {distribution.manifestUrl ? (
+        <Section title={messages.publicAccess}>
+          <CopyableValue label={messages.manifestUrl} value={distribution.manifestUrl} />
+          <CopyableValue label={messages.publicHash} value={distribution.publicHash} />
+        </Section>
+      ) : null}
+
+      <Section title={messages.configuration}>
+        <dl className="grid gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm sm:grid-cols-[10rem_1fr]">
+          <dt className="text-muted-foreground">
+            <FormattedMessage {...tabMessages.columnFormat} />
+          </dt>
+          <dd>
+            <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
+          </dd>
+          <dt className="text-muted-foreground">
+            <FormattedMessage {...tabMessages.columnBranch} />
+          </dt>
+          <dd>{distribution.branchName}</dd>
+          <dt className="text-muted-foreground">
+            <FormattedMessage {...tabMessages.filesLabel} />
+          </dt>
+          <dd className="font-mono text-xs break-all">
+            {sourcePaths.length > 0 ? intl.formatList(sourcePaths, { type: "unit" }) : "—"}
+          </dd>
+          <dt className="text-muted-foreground">
+            <FormattedMessage {...tabMessages.localesLabel} />
+          </dt>
+          <dd>{intl.formatList(distribution.locales, { type: "unit" })}</dd>
+          <dt className="text-muted-foreground">
+            <FormattedMessage {...tabMessages.destinationLabel} />
+          </dt>
+          <dd className="flex flex-wrap items-center gap-2">
+            {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
+            {isEditable && isLive ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => setDialog("move")}>
+                <FormattedMessage {...messages.move} />
+              </Button>
+            ) : null}
+          </dd>
+        </dl>
+      </Section>
+
+      <LinkedExperiments scope={scope} distributionId={distribution.id} />
+
+      {(distribution.retiredLocations?.length ?? 0) > 0 ? (
+        <PreviousAddresses
+          scope={scope}
+          distribution={distribution}
+          canManage={canManage}
+          onChanged={onChanged}
+        />
+      ) : null}
+
+      <Section title={messages.history}>
+        <ol className="divide-y rounded-lg border">
+          {history.map((entry) => (
+            <li
+              key={entry.id}
+              className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2 text-sm"
+            >
+              <span>
+                <FormattedMessage
+                  {...RELEASE_ACTIVITY_MESSAGES[entry.kind]}
+                  values={{ name: entry.distributionName }}
+                />
+              </span>
+              <time dateTime={entry.at} className="text-xs text-muted-foreground">
+                {intl.formatDate(entry.at, { dateStyle: "medium", timeStyle: "short" })}
+              </time>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      {isEditable ? (
+        <Section
+          title={messages.dangerZone}
+          description={<FormattedMessage {...messages.dangerDescription} />}
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setDialog("rotate")}>
+              <FormattedMessage {...tabMessages.rotate} />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={() => setDialog("revoke")}
+            >
+              <FormattedMessage {...tabMessages.revoke} />
+            </Button>
+          </div>
+        </Section>
+      ) : null}
+
+      {dialog === "move" ? (
+        <MoveDistributionDialog
+          {...dialogProps}
+          destinations={data.destinations}
+          hostedPublicBaseUrl={data.hostedPublicBaseUrl}
+        />
+      ) : dialog === "rotate" ? (
+        <RotateHashDialog {...dialogProps} />
+      ) : dialog === "revoke" ? (
+        <RevokeDistributionDialog {...dialogProps} />
+      ) : null}
+    </article>
+  );
+}
+
+function LinkedExperiments({
+  scope,
+  distributionId,
+}: {
+  scope: DistributionsScope;
+  distributionId: string;
+}) {
+  const impact = useDistributionImpactQuery(scope, distributionId);
+  if (impact.isError) {
+    return (
+      <Section title={messages.experiments}>
+        <Alert announce="polite" intent="destructive">
+          <AlertTitle>
+            <FormattedMessage {...changeMessages.impactFailed} />
+          </AlertTitle>
+          <AlertDescription>
+            <Button type="button" size="sm" variant="outline" onClick={() => void impact.refetch()}>
+              <FormattedMessage {...messages.retry} />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </Section>
+    );
+  }
+  const experiments = impact.data?.experiments ?? [];
+  if (experiments.length === 0) {
+    return null;
+  }
+  return (
+    <Section title={messages.experiments}>
+      <ul className="divide-y rounded-lg border text-sm">
+        {experiments.map((experiment) => (
+          <li key={experiment.id} className="flex items-center justify-between gap-2 px-4 py-2">
+            <Link
+              className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
+              href={buildHyperlabPath(scope.organizationSlug, `experiments/${experiment.id}`)}
+            >
+              {experiment.name}
+            </Link>
+            <HyperlabStatusBadge experiment={experiment} />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** Per locale, what a first release would publish and what still needs work. */
+function TranslationReadiness({
+  scope,
+  distribution,
+  firstSourcePath,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  firstSourcePath: string | null;
+}) {
+  const intl = useIntl();
+  const reviewQuery = useQuery({
+    queryKey: releaseReviewQueryKey(scope.organizationSlug, scope.projectId, distribution.id),
+    staleTime: 0,
+    queryFn: async (): Promise<ReleaseReview> => {
+      const response = await requireOk(
+        await distributionsApi()[":distributionId"].review.$get({
+          param: { ...scope, distributionId: distribution.id },
+        }),
+        intl.formatMessage(messages.readinessFailed),
+      );
+      return ((await response.json()) as { review: ReleaseReview }).review;
+    },
+  });
+
+  let body;
+  if (reviewQuery.isPending) {
+    body = (
+      <div aria-busy="true">
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  } else if (reviewQuery.isError) {
+    body = (
+      <Alert announce="urgent" intent="destructive">
+        <AlertTitle>
+          <FormattedMessage {...messages.readinessFailed} />
+        </AlertTitle>
+        <AlertDescription className="flex flex-col items-start gap-2">
+          {reviewQuery.error.message}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void reviewQuery.refetch()}
+          >
+            <FormattedMessage {...messages.retry} />
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  } else {
+    body = (
+      <ul className="divide-y rounded-lg border text-sm">
+        {reviewQuery.data.locales.map((locale) => {
+          const missing = locale.excluded.untranslated;
+          const needReview = locale.excluded.not_approved + locale.excluded.source_outdated;
+          return (
+            <li
+              key={locale.locale}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+            >
+              <span className="font-medium">{locale.locale}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
+                  <FormattedMessage
+                    {...messages.approvedCount}
+                    values={{ count: locale.publishedEntries }}
+                  />
+                </Badge>
+                {needReview > 0 ? (
+                  <Badge intent="warning">
+                    <FormattedMessage
+                      {...messages.needReviewCount}
+                      values={{ count: needReview }}
+                    />
+                  </Badge>
+                ) : null}
+                {missing > 0 ? (
+                  <Badge intent="warning">
+                    <FormattedMessage {...messages.missingCount} values={{ count: missing }} />
+                  </Badge>
+                ) : null}
+                {(needReview > 0 || missing > 0) && firstSourcePath ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    aria-label={intl.formatMessage(messages.openEditorLabel, {
+                      locale: locale.locale,
+                    })}
+                    render={
+                      <Link
+                        href={buildProjectSourceFileContentEditorHref(
+                          scope.organizationSlug,
+                          scope.projectId,
+                          firstSourcePath,
+                          locale.locale,
+                          distribution.branchName,
+                        )}
+                      />
+                    }
+                  >
+                    <FormattedMessage {...messages.openEditor} />
+                  </Button>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  return (
+    <Section
+      title={messages.readiness}
+      description={<FormattedMessage {...messages.readinessDescription} />}
+    >
+      {body}
+    </Section>
+  );
+}
+
+const LOCATION_REASON_MESSAGES = {
+  moved: messages.reasonMoved,
+  rotated: messages.reasonRotated,
+  revoked: messages.reasonRevoked,
+} as const satisfies Record<OtaRetiredLocationView["reason"], MessageDescriptor>;
+
+/** Addresses apps may still use, and the files left there. */
+function PreviousAddresses({
+  scope,
+  distribution,
+  canManage,
+  onChanged,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  canManage: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const [deleting, setDeleting] = useState<OtaRetiredLocationView | null>(null);
+  const locations = distribution.retiredLocations ?? [];
+  const param = { ...scope, distributionId: distribution.id };
+  const actionFailed = intl.formatMessage(tabMessages.actionFailed);
+
+  const deleteFiles = useMutation({
+    mutationFn: async (locationId: string) => {
+      await requireOk(
+        await distributionsApi()[":distributionId"].locations[":locationId"].$delete({
+          param: { ...param, locationId },
+        }),
+        actionFailed,
+      );
+    },
+    onSuccess: async () => {
+      setDeleting(null);
+      toast.success(intl.formatMessage(messages.filesDeleted));
+      await onChanged();
+    },
+  });
+  const cleanUp = useMutation({
+    mutationFn: async () => {
+      const response = await requireOk(
+        await distributionsApi()[":distributionId"].cleanup.$post({ param }),
+        actionFailed,
+      );
+      return ((await response.json()) as { cleanup: CleanupStatus }).cleanup;
+    },
+    onSuccess: async (cleanup) => {
+      if (cleanup === "incomplete") {
+        toast.warning(intl.formatMessage(messages.cleanupIncomplete));
+      } else {
+        toast.success(intl.formatMessage(messages.filesDeleted));
+      }
+      await onChanged();
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  // Rotating or revoking deletes the old files; what is left is a failure to try again.
+  const canCleanUp = locations.some(
+    (location) =>
+      location.reason !== "moved" && location.cleanedAt === null && !location.connectionRemoved,
+  );
+
+  return (
+    <Section
+      title={messages.previousAddresses}
+      description={<FormattedMessage {...messages.previousAddressesDescription} />}
+    >
+      <ul className="divide-y rounded-lg border">
+        {locations.map((location) => (
+          <li key={location.id} className="grid gap-1 px-4 py-3 text-sm">
+            <span className="font-mono text-xs break-all">{location.manifestUrl}</span>
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <FormattedMessage
+                {...LOCATION_REASON_MESSAGES[location.reason]}
+                values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
+              />
+              {location.cleanedAt ? (
+                <Badge variant="outline">
+                  <FormattedMessage {...messages.cleaned} />
+                </Badge>
+              ) : location.connectionRemoved ? (
+                <Badge variant="outline">
+                  <FormattedMessage
+                    {...messages.connectionRemoved}
+                    values={{ bucket: location.bucket ?? "" }}
+                  />
+                </Badge>
+              ) : (
+                <Badge intent="warning">
+                  <FormattedMessage
+                    {...(location.reason === "moved" ? messages.stillServed : messages.leftOver)}
+                  />
+                </Badge>
+              )}
+              {canManage &&
+              location.reason === "moved" &&
+              location.cleanedAt === null &&
+              !location.connectionRemoved &&
+              // The hosted address answers for every live hash, so only a rotation or revoke ends it.
+              (!location.hosted || distribution.revokedAt !== null) ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="ms-auto"
+                  onClick={() => {
+                    deleteFiles.reset();
+                    setDeleting(location);
+                  }}
+                >
+                  <FormattedMessage {...messages.deleteFiles} />
+                </Button>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {canManage && canCleanUp ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="justify-self-start"
+          disabled={cleanUp.isPending}
+          onClick={() => cleanUp.mutate()}
+        >
+          <FormattedMessage {...messages.cleanUp} />
+        </Button>
+      ) : null}
+
+      <AlertDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteFiles.isPending) {
+            setDeleting(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...messages.deleteFilesTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage {...messages.deleteFilesDescription} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteFiles.isError ? (
+            <Alert announce="urgent" intent="destructive">
+              <WarningIcon />
+              <AlertDescription>{deleteFiles.error.message}</AlertDescription>
+            </Alert>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteFiles.isPending}>
+              <FormattedMessage {...tabMessages.cancel} />
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteFiles.isPending}
+              onClick={() => {
+                if (deleting) {
+                  deleteFiles.mutate(deleting.id);
+                }
+              }}
+            >
+              <FormattedMessage {...messages.deleteFiles} />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Section>
+  );
+}

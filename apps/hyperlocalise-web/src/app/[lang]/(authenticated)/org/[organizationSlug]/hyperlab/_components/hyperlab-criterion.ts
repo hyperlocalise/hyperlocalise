@@ -170,3 +170,17 @@ function summarizeCriterionNode(node: ExperimentCriterionNode): string {
     .map((part) => (part.includes(" and ") || part.includes(" or ") ? `(${part})` : part))
     .join(joiner);
 }
+
+/** Every visitor detail the rules read, nested groups included. */
+export function criterionAttributeNames(criterion: unknown): string[] {
+  if (!criterion || typeof criterion !== "object") {
+    return [];
+  }
+  const node = criterion as ExperimentCriterionNode;
+  if (node.type === "attribute") {
+    return [node.name];
+  }
+  return Array.isArray(node.children)
+    ? [...new Set(node.children.flatMap((child) => criterionAttributeNames(child)))]
+    : [];
+}

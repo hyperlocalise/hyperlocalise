@@ -91,7 +91,7 @@ export function HyperlabTable({
         <thead className="bg-muted/60 text-muted-foreground">
           <tr>
             {headers.map((header, index) => (
-              <th key={index} className="px-4 py-2.5 font-medium">
+              <th key={index} className="px-4 py-2.5 text-start font-medium">
                 {header}
               </th>
             ))}

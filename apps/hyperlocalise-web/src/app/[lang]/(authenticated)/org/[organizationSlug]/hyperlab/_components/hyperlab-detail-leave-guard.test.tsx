@@ -119,8 +119,12 @@ beforeEach(() => {
     assignments: { $get: async () => mocks.json({ assignments: hyperlabAssignmentsFixture }) },
     experiments: {
       $get: async () => mocks.json({ experiments: hyperlabExperimentsFixture }),
-      ":experimentId": { $get: async () => mocks.json(hyperlabAbExperimentDetail) },
+      ":experimentId": {
+        $get: async () => mocks.json(hyperlabAbExperimentDetail),
+        readiness: { $get: async () => mocks.json({ readiness: { ready: true, issues: [] } }) },
+      },
     },
+    "ota-distributions": { $get: async () => mocks.json({ distributions: [] }) },
     audiences: {
       $get: async () => mocks.json({ audiences: hyperlabAudiencesFixture }),
       ":audienceId": { $get: async () => mocks.json({ audience: hyperlabJapanAudience }) },
@@ -196,6 +200,7 @@ describe("HyperlabExperimentDetail leave guard", () => {
 
   it("does not interrupt leaving while nothing is changed", async () => {
     renderExperiment();
+    fireEvent.click(await screen.findByRole("tab", { name: "Audience and traffic" }));
     await findField("hyperlab-experiment-name");
 
     expect(clickInboxLink()).toBe(true);
@@ -205,6 +210,7 @@ describe("HyperlabExperimentDetail leave guard", () => {
   it("asks before leaving with unsaved details", async () => {
     const user = userEvent.setup();
     renderExperiment();
+    fireEvent.click(await screen.findByRole("tab", { name: "Audience and traffic" }));
 
     await user.type(await findField("hyperlab-experiment-name"), " v2");
 

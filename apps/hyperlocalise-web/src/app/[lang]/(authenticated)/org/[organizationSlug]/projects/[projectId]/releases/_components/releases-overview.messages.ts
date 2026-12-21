@@ -214,21 +214,6 @@ export const releasesOverviewMessages = defineMessages({
     id: "U3+gkc/N5d",
     description: "Rollout percentage of an experiment on the Releases page",
   },
-  experimentStatusDraft: {
-    defaultMessage: "Draft",
-    id: "dE0rMA1ICY",
-    description: "Status of a Hyperlab experiment that has not started",
-  },
-  experimentStatusActive: {
-    defaultMessage: "Active",
-    id: "5y/t94b8mC",
-    description: "Status of a running Hyperlab experiment",
-  },
-  experimentStatusArchived: {
-    defaultMessage: "Archived",
-    id: "nz1hX8w/yt",
-    description: "Status of an archived Hyperlab experiment",
-  },
   experimentKindToggle: {
     defaultMessage: "Toggle",
     id: "J5DqYBMwem",
@@ -296,13 +281,14 @@ export const releasesOverviewMessages = defineMessages({
     description: "First-use title on the Releases page activity tab",
   },
   activityEmptyDescription: {
-    defaultMessage: "Creating, releasing and revoking distributions will show up here.",
-    id: "4EwzfAhaiF",
+    defaultMessage: "Creating, releasing, moving and revoking distributions will show up here.",
+    id: "Y3wCvMEa1j",
     description: "First-use guidance on the Releases page activity tab",
   },
   activityLatestOnly: {
-    defaultMessage: "Shows when each distribution was created, last released and revoked.",
-    id: "25JsE7/EVa",
+    defaultMessage:
+      "Shows when each distribution was created, last released, moved, rotated and revoked.",
+    id: "pDWsLzy2hH",
     description: "Note on the Releases page activity tab about which events are listed",
   },
   activityCreated: {
@@ -324,5 +310,30 @@ export const releasesOverviewMessages = defineMessages({
     defaultMessage: "{name} was revoked",
     id: "rawGR3qzR1",
     description: "Releases activity entry when a distribution was revoked",
+  },
+  activityMoved: {
+    defaultMessage: "{name} moved to another destination",
+    id: "jBI6kw4nRd",
+    description: "Releases activity entry when a distribution moved to another destination",
+  },
+  activityRotated: {
+    defaultMessage: "The hash of {name} was rotated",
+    id: "ljoXkGCA2x",
+    description: "Releases activity entry when a distribution's public hash was rotated",
+  },
+  experimentScopeLabel: {
+    defaultMessage: "Show experiments of",
+    id: "kO58YkAGgC",
+    description: "Label of the select that limits experiments to this project",
+  },
+  experimentScopeProject: {
+    defaultMessage: "This project",
+    id: "1CHaHb6Qd8",
+    description: "Option: experiments whose versions link one of this project's distributions",
+  },
+  experimentScopeWorkspace: {
+    defaultMessage: "All workspace experiments",
+    id: "oHrGHHIO+U",
+    description: "Option: every experiment in the workspace, flag-only ones included",
   },
 });

@@ -16,8 +16,10 @@ import type {
   HyperlabAudience,
   HyperlabClientKey,
   HyperlabExperiment,
+  HyperlabExperimentListItem,
   HyperlabFlag,
   HyperlabFlagConfig,
+  HyperlabOtaDistribution,
   HyperlabVariant,
 } from "./hyperlab-api";
 
@@ -160,7 +162,50 @@ export const hyperlabProductionKey: HyperlabClientKey = {
 
 export const hyperlabAudiencesFixture = [hyperlabJapanAudience, hyperlabPaidAudience];
 export const hyperlabFlagsFixture = [hyperlabCheckoutFlag, hyperlabThemeFlag];
-export const hyperlabExperimentsFixture = [hyperlabAbExperiment, hyperlabToggleExperiment];
+export const hyperlabCheckoutPack: HyperlabOtaDistribution = {
+  id: "cdcdcdcd-0001-4000-8000-000000000001",
+  name: "Checkout strings",
+  hash: "a".repeat(32),
+  branch: "main",
+  format: "json",
+  projectId: "prj_store",
+  projectName: "Store",
+  destinationName: null,
+  releaseSequence: 4,
+  locales: ["fr-FR", "ja-JP"],
+};
+
+export const hyperlabTrialPack: HyperlabOtaDistribution = {
+  ...hyperlabCheckoutPack,
+  id: "cdcdcdcd-0002-4000-8000-000000000002",
+  name: "Checkout trial strings",
+  hash: "b".repeat(32),
+  branch: "trial",
+  releaseSequence: 1,
+  locales: ["ja-JP"],
+};
+
+export const hyperlabDistributionsFixture = [hyperlabCheckoutPack, hyperlabTrialPack];
+
+export const hyperlabExperimentsFixture: HyperlabExperimentListItem[] = [
+  {
+    ...hyperlabAbExperiment,
+    projectIds: [hyperlabCheckoutPack.projectId],
+    audienceName: hyperlabJapanAudience.name,
+    controlDistributionName: hyperlabCheckoutPack.name,
+    variants: [
+      { key: "control", isControl: true, rolloutPercentage: 5000 },
+      { key: "new-headline", isControl: false, rolloutPercentage: 5000 },
+    ],
+  },
+  {
+    ...hyperlabToggleExperiment,
+    projectIds: [],
+    audienceName: null,
+    controlDistributionName: null,
+    variants: [{ key: "control", isControl: true, rolloutPercentage: 10000 }],
+  },
+];
 export const hyperlabAssignmentsFixture = [hyperlabCheckoutAssignment];
 export const hyperlabKeysFixture = [hyperlabProductionKey];
 

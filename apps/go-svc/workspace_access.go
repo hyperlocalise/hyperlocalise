@@ -47,12 +47,17 @@ type pipeTokenSource interface {
 type workspaceError struct {
 	status        int
 	code, message string
+	details       any
 }
 
 func (e *workspaceError) Error() string { return e.code }
 
 func workspaceFailure(status int, code, message string) error {
-	return &workspaceError{status, code, message}
+	return &workspaceError{status: status, code: code, message: message}
+}
+
+func workspaceFailureDetails(status int, code, message string, details any) error {
+	return &workspaceError{status: status, code: code, message: message, details: details}
 }
 
 func (a workspaceActor) canReadProjects() bool {
@@ -165,11 +170,15 @@ func writeWorkspaceError(w http.ResponseWriter, r *http.Request, err error) {
 	var failure *workspaceError
 	if !errors.As(err, &failure) {
 		logRequestFailure(r, "workspace_request_failed", "handle", err)
-		failure = &workspaceError{500, "internal_error", "Internal server error"}
+		failure = &workspaceError{status: 500, code: "internal_error", message: "Internal server error"}
 	} else {
 		logRequestFailure(r, "workspace_request_failed", "handle", err, "status", failure.status, "code", failure.code)
 	}
-	writeJSON(w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
+	body := map[string]any{"error": failure.code, "message": failure.message}
+	if failure.details != nil {
+		body["details"] = failure.details
+	}
+	writeJSON(w, failure.status, body)
 }
 
 func decodeWorkspaceBody(r *http.Request, dest any) error {

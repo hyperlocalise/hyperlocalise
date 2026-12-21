@@ -52,20 +52,20 @@ export const AbTest: Story = {
       },
     },
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(
       await canvas.findByRole("heading", { name: "Japan checkout headline" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Name and schedule")).toBeInTheDocument();
-    await expect(canvas.getByText("Who sees it, and how many")).toBeInTheDocument();
-    await expect(canvas.getByText("How traffic is split")).toBeInTheDocument();
-    await expect(canvas.getByDisplayValue("Japan checkout headline")).toBeInTheDocument();
-    await expect(await canvas.findByText("Visitors in Japan")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Original").length).toBeGreaterThan(0);
     await expect(canvas.getAllByText("new-headline").length).toBeGreaterThan(0);
     await expect(canvas.getByText("japan-checkout-cta")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add version" })).toBeInTheDocument();
     await expect(canvas.getAllByRole("button", { name: "Add flag" }).length).toBeGreaterThan(0);
+    await userEvent.click(canvas.getByRole("tab", { name: "Audience and traffic" }));
+    await expect(await canvas.findByText("Name and schedule")).toBeInTheDocument();
+    await expect(canvas.getByText("Who sees it, and how many")).toBeInTheDocument();
+    await expect(canvas.getByText("How traffic is split")).toBeInTheDocument();
+    await expect(canvas.getByDisplayValue("Japan checkout headline")).toBeInTheDocument();
+    await expect(await canvas.findByText("Visitors in Japan")).toBeInTheDocument();
   },
 };
 
@@ -85,9 +85,7 @@ export const Toggle: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "France homepage banner" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByDisplayValue("France homepage banner")).toBeInTheDocument();
     await expect(canvas.getAllByText("Draft").length).toBeGreaterThan(0);
-    await expect(canvas.getAllByText("Original").length).toBeGreaterThan(0);
     await expect(canvas.queryByText("How traffic is split")).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add version" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Delete" })).toBeInTheDocument();

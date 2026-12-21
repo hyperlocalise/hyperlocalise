@@ -12,11 +12,12 @@ A distribution selects files, locales, and one format. A release writes `manifes
 
 1. Open a **native** project → **Releases** → **Distributions**.
 2. Click **New distribution**.
-3. Name it, pick a version branch, source files, locales, and a format (`JSON`, `Android XML`, or `iOS strings`).
-4. Choose **Hyperlocalise CDN** or a [workspace S3 destination](#custom-s3-buckets).
-5. Click **Create**, then **Review and release**.
+3. **Content**: name it and pick a version branch, source files, locales, and a format (`JSON`, `Android XML`, or `iOS strings`).
+4. **Delivery**: choose **Hyperlocalise CDN** or a [workspace S3 destination](#custom-s3-buckets). You can add a destination here without losing your choices.
+5. Create it. The distribution opens and shows how many strings are approved for each locale. Nothing is live, so there is no manifest URL yet.
+6. Approve what is missing, then click **Review and release**.
 
-Selected files must have unique basenames. `locales/en/messages.json` and `locales/fr/messages.json` cannot share a distribution because both export as `/messages.json`.
+Selected files must have unique basenames. `locales/en/messages.json` and `locales/fr/messages.json` cannot share a distribution because both export as `/messages.json`. In `Android XML`, two keys such as `a.b` and `a_b` become the same resource name; the dialog lists them so you can rename them or pick another format.
 
 ## Public URLs
 
@@ -60,6 +61,8 @@ POST https://api.hyperlocalise.com/ofrep/v1/evaluate/flags/{key}
 
 Use a Hyperlab client key (`hlk_...`), not a PAT. Concatenate the public origin, `/ota/`, the hash, and a path from the manifest.
 
+When the distribution is on your own S3 destination, `metadata.ota` also has `baseUrl`, the destination's public base URL. Read the manifest from `{baseUrl}/{hash}/manifest.json`. Without `baseUrl`, use the Hyperlocalise origin.
+
 ## Manifest
 
 ```json
@@ -88,7 +91,7 @@ Click **Settings** on a distribution to change its name, files, locales, or form
 - The branch can't be changed. To deliver another branch, create a new distribution on it.
 - Removing a file or locale stops apps getting it after the next release.
 - Changing the format changes what apps download after the next release. Update their SDK settings first.
-- Once a distribution has been released, its destination can't be changed in settings, because apps already read it from there.
+- Once a distribution has been released, its destination can't be changed in settings, because apps already read it from there. [Move it](#move-to-another-destination) instead.
 - A revoked distribution's settings are read-only.
 
 ## Review a release
@@ -99,7 +102,7 @@ Click **Review and release** to compare what the next release publishes with wha
 - **Removed** says why a live string goes: it **lost approval** (still in the project, but its translation is no longer approved, or its source changed and the project needs a new review), its key was deleted or hidden, or its file or locale left the distribution. When the project keeps translations approved after a source change, those strings keep shipping.
 - **Never published** lists strings that stay out of this release and have never been live, such as drafts.
 - Each string links to the Content Editor. Going back returns to the review with the same filters.
-- Running Hyperlab experiments that serve this distribution are listed, because the release changes what their visitors see.
+- Running Hyperlab experiments that serve this distribution are listed, because the release changes what their visitors see. The review also warns when those visitors would lose a locale or get another file format.
 
 Publishing is refused when no file or locale is selected, when nothing in the release is approved yet (apps would get only empty files), or when apps already have exactly this content. If a locale that has strings live would ship an empty file, you must confirm it first. If the content, the settings, the destination or that destination's bucket or public URL change while you review, publishing stops and the comparison reloads.
 
@@ -114,11 +117,27 @@ Publishing is refused when no file or locale is selected, when nothing in the re
 
 Publishing the same review twice, for example after a double click or a retry, creates one release.
 
+## Move to another destination
+
+Open a published distribution and click **Move** to change between the Hyperlocalise CDN and an S3 destination, or between two S3 destinations. The dialog shows the current and new manifest URLs and the experiments that serve this distribution.
+
+1. Hyperlocalise copies the live release to the new destination under the **same hash**. It does not publish newer edits.
+2. It reads every file back, then checks that the new public URL serves them.
+3. Only then does the new address become the live one. If any step fails, nothing changes: apps keep using the current address and the copied files are removed.
+
+After a move, change the base URL in your app. Apps that still use the old address keep getting the release that was live when you moved. Once every app reads the new address, delete the old files from the distribution's page. The Hyperlocalise CDN answers for any live hash, so a distribution moved away from it stays readable there until you rotate or revoke it.
+
+Editing the public base URL of an S3 destination changes the address of every distribution on it. The dialog lists them, with their experiments, before you save.
+
 ## Rotate and revoke
 
-**Rotate hash** mints a new 32-character hash, copies the frozen snapshot to the new prefix, and deletes the old prefix. It does not pick up later CAT edits. Apps that still embed the old URL fall back to bundled strings until they ship the new hash.
+**Rotate hash** mints a new 32-character hash, copies the frozen snapshot to the new prefix, and deletes the old prefix. It does not pick up later CAT edits. The dialog lists the affected experiments first. Afterwards it shows the new hash and manifest URL to put in your app. Apps that still embed the old hash fall back to bundled strings. Hyperlab returns the new hash on its own.
 
-**Revoke** deletes the current prefix. The distribution row remains. The old URL returns `404`. The hash is never reused.
+**Revoke** deletes the current prefix. The old URL returns `404`, and the hash is never reused. The distribution stays readable, with its history: choose **Revoked** in the status filter. It can't be edited, released, moved, or rotated.
+
+- If the rotation fails, the old hash stays live.
+- If the rotation or revoke worked but some old files could not be deleted, the page says so and offers to try again.
+- CDN caches and apps can keep files they already downloaded. On your own CDN, purge its cache.
 
 ## Custom S3 buckets
 
@@ -129,7 +148,11 @@ Some customers want releases written to their own infrastructure. Open **Setting
 - Optional HTTPS S3-compatible endpoint and path-style addressing
 - Access key ID and secret access key
 
-Hyperlocalise encrypts the keys, then probes `HeadBucket` plus a short Put/Delete before saving. The IAM user needs `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on that bucket. You cannot delete a destination while a distribution still points at it.
+Hyperlocalise encrypts the keys, then probes `HeadBucket` plus a short Put/Delete before saving. The IAM user needs `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on that bucket.
+
+### Remove a destination
+
+Select **Remove** on a destination to see what uses it. Distributions that are still active block the removal: move or revoke them first. Revoked distributions do not block it. They are detached and keep their history. Old files that could not be deleted stay in your bucket, because Hyperlocalise no longer has the keys to delete them.
 
 Custom destinations are **not** served from the Hyperlocalise origin. Point the public base URL at the customer's CDN. The object keys are `{hash}/manifest.json` and `{hash}/content/{locale}/{exportPath}`.
 
