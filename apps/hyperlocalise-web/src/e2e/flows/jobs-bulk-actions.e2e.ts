@@ -15,8 +15,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobsBulkActionBarMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-bulk-action-bar.messages";
 
-import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { organizationPath } from "../constants";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  openPage,
+  useE2eBrowser,
+  waitForSettledPage,
+} from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import {
@@ -119,9 +125,12 @@ describe("bulk actions on the jobs list", () => {
       // The changed rows are unticked, so the bar goes away.
       await bulkBar(page).waitFor({ state: "hidden" });
 
-      await runCron("job-change-events");
+      // Another run of the job may have claimed these events, so run it until the notices are in.
+      await vi.waitFor(async () => {
+        await runCron("job-change-events");
+        expect(await readAssignedNotices([...ticked, untouched])).toHaveLength(3);
+      }, SAVED);
       const notices = await readAssignedNotices([...ticked, untouched]);
-      expect(notices).toHaveLength(3);
       expect(new Set(notices.map((notice) => notice.jobId))).toEqual(
         new Set(ticked.map((task) => task.id)),
       );
@@ -351,15 +360,19 @@ describe("bulk actions on the jobs list", () => {
       });
       const vendorTask = await seedTask(fixture, "Vendor task", { ownerUserId: vendor.userId });
 
-      for (const [person, task] of [
-        [translator, translatorTask],
-        [vendor, vendorTask],
+      // A vendor is sent from the Jobs list to their own tasks, on My jobs.
+      for (const [person, task, landingTestId] of [
+        [translator, translatorTask, "page-jobs"],
+        [vendor, vendorTask, "page-my-jobs"],
       ] as const) {
         await switchTo(page, person);
-        await page.goto(e2eUrl(organizationPath(fixture.organizationSlug, "/jobs")), {
-          waitUntil: "domcontentloaded",
-        });
+        await openPage(page, organizationPath(fixture.organizationSlug, "/jobs"), landingTestId);
         await waitForSettledPage(page);
+        if (person === translator) {
+          // Their task is listed, so the checks below look at a loaded list. A vendor sees only
+          // tasks on a file, and this one is on chosen strings.
+          await page.getByText(task.title).first().waitFor({ state: "visible", timeout: 30_000 });
+        }
         expect(await jobCheckbox(page, task).count()).toBe(0);
         expect(await bulkBar(page).count()).toBe(0);
 
