@@ -63,7 +63,7 @@ export function ProviderJobDescriptionFieldView({
       return <p className="text-sm text-muted-foreground">{noDescription}</p>;
     }
 
-    return <MarkdownPreview value={description} className="border-border bg-transparent" />;
+    return <MarkdownPreview value={description} chrome="minimal" />;
   }
 
   if (!isEditing) {
@@ -72,14 +72,15 @@ export function ProviderJobDescriptionFieldView({
         <MarkdownPreview
           value={description}
           emptyMessage={noDescription}
-          className="border-border bg-transparent pr-12"
+          chrome="minimal"
+          className="min-h-8 pe-10"
         />
         <Button
           type="button"
           size="icon-sm"
           variant="ghost"
           aria-label={intl.formatMessage(providerJobDescriptionFieldMessages.editAriaLabel)}
-          className="absolute top-2 right-2 text-muted-foreground hover:text-foreground"
+          className="absolute top-0 end-0 text-muted-foreground hover:text-foreground"
           onClick={() => {
             setDraftState({ baseDescription: description, draft: description });
             setIsEditing(true);

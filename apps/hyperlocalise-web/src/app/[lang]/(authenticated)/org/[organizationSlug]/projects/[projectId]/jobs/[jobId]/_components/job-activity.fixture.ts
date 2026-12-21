@@ -83,3 +83,42 @@ export const failedThenRetriedJobEvents = jobEventsFixture([
     payload: { stringCount: 42, localeCount: 1 },
   },
 ]);
+
+export const timedOutJobEvents = jobEventsFixture([
+  { type: "job_started", payload: { targetLocales: ["fr-FR", "de-DE"] } },
+  { type: "context_ready", payload: { glossaryTermCount: 4 } },
+  {
+    type: "guideline_context",
+    payload: {
+      step: "result",
+      status: "ok",
+      code: null,
+      titles: ["Checkout terminology", "Payment confirmation tone"],
+    },
+  },
+  {
+    type: "guideline_context",
+    payload: { step: "mandatory", status: "recorded", includedCount: 2, omittedCount: 0 },
+  },
+  {
+    type: "guideline_context",
+    payload: {
+      step: "passages",
+      status: "recorded",
+      passageCount: 3,
+      documentCount: 2,
+      searchAvailable: true,
+    },
+  },
+  { type: "strings_extracted", payload: { stringCount: 84, localeCount: 2 } },
+  { type: "translations_reused", locale: "fr-FR", payload: { reusedCount: 18, totalCount: 84 } },
+  { type: "translations_reused", locale: "de-DE", payload: { reusedCount: 12, totalCount: 84 } },
+  { type: "locale_completed", locale: "fr-FR", payload: { fileId: "fr-output" } },
+  { type: "locale_progress", locale: "de-DE", payload: { translatedCount: 47, totalCount: 84 } },
+  { type: "locale_retrying", locale: "de-DE", payload: {} },
+  { type: "locale_failed", locale: "de-DE", payload: {} },
+  {
+    type: "job_failed",
+    payload: { code: "timeout", failedLocales: ["de-DE"], followUpJobId: null },
+  },
+]);

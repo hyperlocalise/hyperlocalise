@@ -21,13 +21,13 @@ export const jobDetailViewMessages = defineMessages({
     description: "Heading for the job detail properties sidebar card",
   },
   hideSecondaryPropertiesAriaLabel: {
-    defaultMessage: "Hide secondary task properties",
-    id: "8ZSRxiImW7",
+    defaultMessage: "Show less information about this task",
+    id: "hJtYUqysjC",
     description: "Accessible label when secondary job properties are expanded",
   },
   showSecondaryPropertiesAriaLabel: {
-    defaultMessage: "Show secondary task properties",
-    id: "uRizX81sIF",
+    defaultMessage: "Show more task properties",
+    id: "/IjPeBnKdl",
     description: "Accessible label when secondary job properties are collapsed",
   },
   showLess: {

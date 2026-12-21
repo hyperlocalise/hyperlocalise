@@ -13,10 +13,9 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowClockwiseIcon,
-  CaretRightIcon,
   CheckCircleIcon,
   CircleDashedIcon,
   ProhibitIcon,
@@ -28,12 +27,11 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyH4 } from "@/components/ui/typography";
-import type { JobEventPayloads, JobEventRecord } from "@/lib/job-events/job-events-contract";
+
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 
@@ -46,6 +44,7 @@ import type {
 } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { jobFailureCodeMessage } from "./job-failure-code";
+import { JobRunTimeline } from "./job-run-timeline";
 
 export type JobActivityViewProps = {
   /** `null` while the first load is in flight. */
@@ -171,8 +170,34 @@ function isRunActive(stage: JobActivityRunStage) {
 }
 
 function RunSummary({ run }: { run: JobActivityRun }) {
+  const intl = useIntl();
   const total = run.locales.length;
   const done = run.locales.filter((locale) => locale.status === "completed").length;
+  if (run.stage === "translating" || run.stage === "failed") {
+    const unfinished = run.locales.filter((locale) => locale.status !== "completed");
+    const locale = unfinished[0];
+    if (
+      unfinished.length === 1 &&
+      locale &&
+      locale.totalCount !== null &&
+      locale.translatedCount !== null &&
+      locale.translatedCount < locale.totalCount
+    ) {
+      return (
+        <FormattedMessage
+          {...messages.progressSummary}
+          values={{
+            done,
+            total,
+            locale: locale.locale,
+            remaining: intl.formatMessage(messages.remaining, {
+              count: locale.totalCount - locale.translatedCount,
+            }),
+          }}
+        />
+      );
+    }
+  }
   switch (run.stage) {
     case "preparing":
       return run.stringCount == null ? (
@@ -305,242 +330,22 @@ function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive
   );
 }
 
-function stepMessage(step: JobEventRecord): ReactNode | null {
-  const locale = step.locale ?? "";
-  switch (step.type) {
-    case "job_started":
-      return (
-        <FormattedMessage
-          {...messages.stepStarted}
-          values={{ count: step.payload.targetLocales.length }}
-        />
-      );
-    case "context_ready":
-      return (
-        <FormattedMessage
-          {...messages.stepContextReady}
-          values={{ count: step.payload.glossaryTermCount }}
-        />
-      );
-    case "strings_extracted":
-      return (
-        <FormattedMessage
-          {...messages.stepStringsExtracted}
-          values={{ count: step.payload.stringCount }}
-        />
-      );
-    case "translations_reused":
-      return (
-        <FormattedMessage
-          {...messages.stepTranslationsReused}
-          values={{ count: step.payload.reusedCount, locale }}
-        />
-      );
-    case "locale_retrying":
-      return <FormattedMessage {...messages.stepLocaleRetrying} values={{ locale }} />;
-    case "locale_completed":
-      return <FormattedMessage {...messages.stepLocaleCompleted} values={{ locale }} />;
-    case "locale_failed":
-      return <FormattedMessage {...messages.stepLocaleFailed} values={{ locale }} />;
-    case "job_succeeded":
-      return <FormattedMessage {...messages.stepSucceeded} />;
-    case "job_failed":
-      return <FormattedMessage {...messages.stepFailed} />;
-    case "guideline_context":
-      return guidelineStepMessage(step.payload);
-    // Progress ticks are shown by the locale bars, not as steps.
-    case "locale_progress":
-    case "job_cancelled":
-    case "job_retried":
-    case "job_marked_failed":
-    case "job_marked_done":
-      return null;
-    default:
-      return assertNever(step);
-  }
-}
-
-function guidelineStepMessage(payload: JobEventPayloads["guideline_context"]): ReactNode {
-  switch (payload.step) {
-    case "flag":
-      return (
-        <FormattedMessage
-          {...(payload.enabled ? messages.stepGuidelinesOn : messages.stepGuidelinesOff)}
-        />
-      );
-    case "retrieve":
-      return payload.status === "called" ? (
-        <FormattedMessage
-          {...messages.stepGuidelinesRetrieveCalled}
-          values={{ count: payload.localeCount }}
-        />
-      ) : (
-        <FormattedMessage {...messages.stepGuidelinesRetrieveSkipped} />
-      );
-    case "result":
-      if (payload.status === "ok") {
-        return <GuidelineResultMessage payload={payload} />;
-      }
-      if (payload.status === "timeout") {
-        return <FormattedMessage {...messages.stepGuidelinesResultTimeout} />;
-      }
-      if (payload.status === "failed") {
-        return payload.code ? (
-          <FormattedMessage
-            {...messages.stepGuidelinesResultFailedCode}
-            values={{ code: payload.code }}
-          />
-        ) : (
-          <FormattedMessage {...messages.stepGuidelinesResultFailed} />
-        );
-      }
-      return <FormattedMessage {...messages.stepGuidelinesResultSkipped} />;
-    case "mandatory":
-      return payload.status === "recorded" ? (
-        <FormattedMessage
-          {...messages.stepGuidelinesMandatory}
-          values={{ count: payload.includedCount, omitted: payload.omittedCount }}
-        />
-      ) : (
-        <FormattedMessage {...messages.stepGuidelinesMandatorySkipped} />
-      );
-    case "passages":
-      if (payload.status === "skipped") {
-        return <FormattedMessage {...messages.stepGuidelinesPassagesSkipped} />;
-      }
-      if (!payload.searchAvailable) {
-        return <FormattedMessage {...messages.stepGuidelinesSearchUnavailable} />;
-      }
-      return (
-        <>
-          <FormattedMessage
-            {...messages.stepGuidelinesPassages}
-            values={{ count: payload.passageCount }}
-          />{" "}
-          <FormattedMessage
-            {...messages.stepGuidelinesPassageSources}
-            values={{ count: payload.documentCount }}
-          />
-        </>
-      );
-    default:
-      return assertNever(payload);
-  }
-}
-
-function GuidelineResultMessage({
-  payload,
-}: {
-  payload: Extract<JobEventPayloads["guideline_context"], { step: "result" }>;
-}) {
-  const intl = useIntl();
-  if (!payload.titles) {
-    return <FormattedMessage {...messages.stepGuidelinesResultOk} />;
-  }
-  const titles = payload.titles.map((title) => title.trim()).filter(Boolean);
-  if (titles.length === 0) {
-    return <FormattedMessage {...messages.stepGuidelinesResultNone} />;
-  }
-  const names = new Intl.ListFormat(intl.locale, { type: "conjunction", style: "long" }).format(
-    titles,
-  );
-  return <FormattedMessage {...messages.stepGuidelinesResultIncluded} values={{ names }} />;
-}
-
-function isFailureStep(step: JobEventRecord) {
-  return step.type === "locale_failed" || step.type === "job_failed";
-}
-
-/** Time since the run's first step, so the list shows how long each part took. */
-function formatElapsed(intl: IntlShape, from: string, to: string) {
-  const seconds = Math.max(
-    0,
-    Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000),
-  );
-  const unit = (value: number, name: "hour" | "minute" | "second") =>
-    intl.formatNumber(value, { style: "unit", unit: name, unitDisplay: "narrow" });
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const parts =
-    hours > 0
-      ? [unit(hours, "hour"), unit(minutes, "minute")]
-      : minutes > 0
-        ? [unit(minutes, "minute"), unit(seconds % 60, "second")]
-        : [unit(seconds, "second")];
-  return intl.formatMessage(messages.elapsed, { duration: parts.join(" ") });
-}
-
-function RunSteps({ run }: { run: JobActivityRun }) {
-  const intl = useIntl();
-  const steps = run.steps.flatMap((step) => {
-    const message = stepMessage(step);
-    return message ? [{ step, message }] : [];
-  });
-  if (steps.length === 0) return null;
-
-  return (
-    <Collapsible>
-      <CollapsibleTrigger className="group/steps flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-        <CaretRightIcon className="size-3 transition-transform group-data-[panel-open]/steps:rotate-90" />
-        <span className="group-data-[panel-open]/steps:hidden">
-          <FormattedMessage {...messages.showSteps} values={{ count: steps.length }} />
-        </span>
-        <span className="hidden group-data-[panel-open]/steps:inline">
-          <FormattedMessage {...messages.hideSteps} />
-        </span>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ol className="mt-2 space-y-1.5 border-s ps-3 text-xs text-muted-foreground">
-          {steps.map(({ step, message }, index) => (
-            <li
-              key={step.id}
-              className={cn(
-                "flex justify-between gap-3",
-                isFailureStep(step) && "font-medium text-destructive",
-              )}
-            >
-              <span className="min-w-0">{message}</span>
-              <span className="shrink-0 tabular-nums">
-                {index === 0 ? (
-                  <time
-                    dateTime={step.createdAt}
-                    title={intl.formatDate(step.createdAt, {
-                      dateStyle: "medium",
-                      timeStyle: "medium",
-                    })}
-                  >
-                    {intl.formatDate(step.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-                  </time>
-                ) : (
-                  <time
-                    dateTime={step.createdAt}
-                    title={intl.formatDate(step.createdAt, {
-                      dateStyle: "medium",
-                      timeStyle: "medium",
-                    })}
-                  >
-                    {formatElapsed(intl, steps[0]!.step.createdAt, step.createdAt)}
-                  </time>
-                )}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
 function RunCard({
   run,
+  selectedId,
+  onSelect,
   buildJobHref,
   now,
 }: {
   run: JobActivityRun;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
   buildJobHref: (jobId: string) => string | null;
   now: number;
 }) {
   const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const showStart = open && run.steps.some((event) => event.type === "job_started");
   const runActive = isRunActive(run.stage);
   const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
 
@@ -550,24 +355,33 @@ function RunCard({
         <RobotIcon className="size-4 text-muted-foreground" />
       </span>
       <section
-        aria-label={intl.formatMessage(messages.agentName)}
+        aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}
         className="min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-3"
       >
         <header className="flex items-center justify-between gap-3">
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             <FormattedMessage
-              {...messages.runStarted}
+              {...(showStart ? messages.expandedStart : messages.runStarted)}
               values={{
                 agent: (
                   <span className="font-medium text-foreground">
                     {intl.formatMessage(messages.agentName)}
                   </span>
                 ),
-                time: formatRelative(intl, run.startedAt, now),
+                time: showStart
+                  ? intl.formatTime(run.startedAt, {
+                      timeZone: "UTC",
+                      timeStyle: "medium",
+                      hour12: false,
+                    })
+                  : formatRelative(intl, run.startedAt, now),
               }}
             />
           </p>
-          <Badge variant={STAGE_BADGE_VARIANT[run.stage]}>
+          <Badge
+            variant={STAGE_BADGE_VARIANT[run.stage]}
+            className={runActive ? "bg-primary-muted text-primary" : undefined}
+          >
             {runActive ? <Spinner aria-hidden className="size-3" /> : null}
             <FormattedMessage {...STAGE_LABEL[run.stage]} />
           </Badge>
@@ -597,7 +411,14 @@ function RunCard({
           </p>
         ) : null}
 
-        <RunSteps run={run} />
+        <JobRunTimeline
+          open={open}
+          setOpen={setOpen}
+          now={now}
+          run={run}
+          selectedId={selectedId}
+          onSelect={onSelect}
+        />
       </section>
     </li>
   );
@@ -613,11 +434,12 @@ export function JobActivityView({
   now,
 }: JobActivityViewProps) {
   const intl = useIntl();
+  const [selectedId, onSelect] = useState<string | null>(null);
   const fallbackName = intl.formatMessage(messages.someone);
 
   return (
     <section className="space-y-4">
-      <TypographyH4>
+      <TypographyH4 tagName="h2">
         <FormattedMessage {...messages.heading} />
       </TypographyH4>
 
@@ -643,7 +465,14 @@ export function JobActivityView({
 
         {items?.map((item) =>
           item.kind === "run" ? (
-            <RunCard key={item.id} run={item} buildJobHref={buildJobHref} now={now} />
+            <RunCard
+              selectedId={selectedId}
+              onSelect={onSelect}
+              key={item.id}
+              run={item}
+              buildJobHref={buildJobHref}
+              now={now}
+            />
           ) : (
             <ActionRow
               key={item.id}

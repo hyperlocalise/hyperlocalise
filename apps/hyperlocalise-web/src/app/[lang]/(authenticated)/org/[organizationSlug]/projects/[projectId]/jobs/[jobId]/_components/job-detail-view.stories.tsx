@@ -12,10 +12,12 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { TaskReport } from "@/components/reports/task-report";
+import { reportsMswHandlers } from "@/components/reports/reports-msw-handlers";
 import { Button } from "@/components/ui/button";
 import type { IntlShape } from "react-intl";
 
@@ -37,6 +39,9 @@ import {
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
+import { buildJobActivity } from "./build-job-activity";
+import { JobActivityView } from "./job-activity-view";
+import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
 import { JobDetailTaskView } from "./job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "./job-failure-notice";
@@ -49,6 +54,8 @@ const meta = {
   component: JobDetailTaskView,
   parameters: {
     layout: "fullscreen",
+    nextjs: { appDirectory: true },
+    msw: { handlers: reportsMswHandlers },
   },
 } satisfies Meta<typeof JobDetailTaskView>;
 
@@ -239,7 +246,11 @@ export const RunningFileTranslation: Story = {
     await expect(canvas.getByText("Task type")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
-    await expect(canvas.getByText("home.json")).toBeInTheDocument();
+    await expect(
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
+        "marketing/home.json",
+      ),
+    ).toBeInTheDocument();
   },
 };
 
@@ -354,11 +365,15 @@ export const LiveCrowdinTask: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Open Editor" })).toBeInTheDocument();
-    await expect(canvas.getByText("68%")).toBeInTheDocument();
+    await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
-    await expect(canvas.getByText("home.json")).toBeInTheDocument();
+    await expect(
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
+        "marketing/home.json",
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Comments" }));
-    await expect(canvas.getByText(/Preserve product name casing/)).toBeInTheDocument();
+    await expect(canvas.getByText(/preserve the product name casing/i)).toBeInTheDocument();
   },
 };
 
@@ -436,5 +451,107 @@ export const LoadError: Story = {
     isLoading: false,
     error: "Failed to load job (404)",
     properties: [],
+  },
+};
+
+const timeoutJob = createNativeJobDetail({
+  assigneeType: "agent",
+  ownerUserId: null,
+  status: "failed",
+  externalAssignedUsers: ["Agent"],
+  sourcePath: "checkout.json",
+  workflowRunId: "run-1",
+  inputPayload: {
+    targetLocales: ["fr-FR", "de-DE"],
+    sourceLocale: "en",
+    fileFormat: "json",
+    sourceFileId: "checkout.json",
+  },
+  externalTitle: "Checkout UI · FR + DE",
+  outcomePayload: { code: "timeout", failedLocales: ["de-DE"] },
+  updatedAt: timedOutJobEvents.at(-1)!.createdAt,
+});
+
+const timedOutActivity = buildJobActivity(timedOutJobEvents, { jobStatus: "failed" });
+const failedRun = timedOutActivity.at(-1);
+export const AgentTimeline: Story = {
+  args: {
+    ...taskViewArgsFromRecord(timeoutJob),
+    renderReportSection: () => (
+      <TaskReport
+        organizationSlug={organizationSlug}
+        jobId={timeoutJob.id}
+        defaultStep="translation"
+      />
+    ),
+    headerActions: (
+      <Button size="sm" variant="outline">
+        Open Editor
+      </Button>
+    ),
+    description:
+      "Translate the checkout copy into French and German. Keep {amount} and {currency} unchanged.",
+    renderDescriptionField: ({ description }) => (
+      <ProviderJobDescriptionFieldView description={description} editable />
+    ),
+    renderFilesSection: () => (
+      <NativeJobSourceFilesSection
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        job={timeoutJob}
+      />
+    ),
+    renderExtraMain: () => (
+      <>
+        <JobFailureNotice
+          details={readJobFailureDetails(timeoutJob)}
+          run={failedRun?.kind === "run" ? failedRun : undefined}
+          variant="failed"
+          action={<Button size="sm">Retry job</Button>}
+        />
+        <JobActivityView
+          items={timedOutActivity}
+          createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
+          createdByName="Alex Morgan"
+          resolveActorName={() => null}
+          buildJobHref={() => null}
+          loadFailed={false}
+          now={JOB_ACTIVITY_FIXTURE_START + 240000}
+        />
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
+    await userEvent.click(await canvas.findByRole("button", { name: /The run failed/ }));
+    await expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible();
+    await userEvent.click(canvas.getByText("Event payload"));
+  },
+};
+
+export const AgentRunning: Story = {
+  args: {
+    ...AgentTimeline.args,
+    ...taskViewArgsFromRecord({ ...timeoutJob, status: "running", outcomePayload: null }),
+    headerActions: <Button size="sm">Open Editor</Button>,
+    renderExtraMain: () => (
+      <JobActivityView
+        items={buildJobActivity(timedOutJobEvents.slice(0, -3), { jobStatus: "running" })}
+        createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
+        createdByName="Alex Morgan"
+        resolveActorName={() => null}
+        buildJobHref={() => null}
+        loadFailed={false}
+        now={JOB_ACTIVITY_FIXTURE_START + 190000}
+      />
+    ),
+  },
+};
+export const AgentContext: Story = {
+  args: AgentRunning.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
+    await userEvent.click(await canvas.findByRole("button", { name: /Guidelines and glossary/ }));
+    await expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible();
   },
 };
