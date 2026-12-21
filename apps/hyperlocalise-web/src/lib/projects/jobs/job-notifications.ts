@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
@@ -317,6 +317,10 @@ export async function notifyForJobChangeEvent(
   }
 
   if (isTaskNewlyAvailable(event, job)) {
+    // Claimed and given back since: the give back has its own event, which tells everyone once.
+    if (await wasAssignedSince(event, database)) {
+      return [];
+    }
     const recipients = await withAvailableTaskNotices(
       (
         await listEligibleTaskOwnerIds({
@@ -391,7 +395,7 @@ export async function notifyForJobChangeEvent(
 
 /** Whether the job was given to someone, or taken off them, after this event. */
 async function wasAssignedSince(
-  event: Pick<JobChangeEventRecord, "jobId" | "organizationId" | "occurredAt">,
+  event: Pick<JobChangeEventRecord, "id" | "jobId" | "organizationId" | "occurredAt">,
   database: DatabaseClient,
 ) {
   const [later] = await database
@@ -402,6 +406,8 @@ async function wasAssignedSince(
         eq(schema.jobChangeEvents.organizationId, event.organizationId),
         eq(schema.jobChangeEvents.jobId, event.jobId),
         eq(schema.jobChangeEvents.type, "job.assignee_changed"),
+        // The column is finer than a JavaScript date, so the event can look later than itself.
+        ne(schema.jobChangeEvents.id, event.id),
         gt(schema.jobChangeEvents.occurredAt, event.occurredAt),
       ),
     )

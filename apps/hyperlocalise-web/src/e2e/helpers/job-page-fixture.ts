@@ -159,7 +159,8 @@ export async function openStaleJobPage(page: Page, project: NativeProjectFixture
     const response = await route.fetch();
     await route.fulfill({ response, json: stale });
   });
-  return () => page.unroute(isJobRead);
+  // Waits for an answer still on its way: unrouting under it makes its handler throw.
+  return () => page.unrouteAll({ behavior: "wait" });
 }
 
 export function jobButton(page: Page, message: MessageDescriptor) {

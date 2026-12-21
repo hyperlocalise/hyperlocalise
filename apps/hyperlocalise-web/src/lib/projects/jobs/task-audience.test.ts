@@ -320,6 +320,35 @@ describe("task audiences", () => {
     expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
   });
 
+  it("tells people once about a task claimed and given back before its changes were handled", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }]);
+    for (const ownerUserId of [ana, null]) {
+      await updateJobs(db, {
+        set: { ownerUserId, assigneeType: ownerUserId ? "user" : null },
+        where: eq(schema.jobs.id, jobId),
+        actorUserId: ana,
+      });
+    }
+
+    const events = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId))
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    expect(events.map((event) => event.type)).toEqual([
+      "job.assignee_changed",
+      "job.assignee_changed",
+    ]);
+    for (const event of events) {
+      await notifyForJobChangeEvent(event);
+    }
+
+    expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
+  });
+
   it("lets only people who can work in the project claim a translate task with no file", async () => {
     const t = await setup();
     const inTeam = await t.member("translator");

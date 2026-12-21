@@ -49,6 +49,9 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/jobs-bulk-actions.e2e.ts",
   // Runs job-change-events to open a task that comes after another.
   "src/e2e/flows/public-jobs.e2e.ts",
+  // Both run the global job-change-events and reminder jobs, and count the notices they send.
+  "src/e2e/flows/team-tasks.e2e.ts",
+  "src/e2e/flows/job-notifications.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);
