@@ -64,6 +64,24 @@ export type GoSvcTaskAudienceBody = {
   claimWithinHours?: number | null;
 };
 
+/** A task after a manager set, or cleared, the task it comes after. */
+export type GoSvcTaskAfter = {
+  id: string;
+  afterJobId: string | null;
+  /** `queued` while it waits for an unfinished task, `waiting_for_review` once open. */
+  status: "queued" | "waiting_for_review";
+};
+
+/** An open job of the task's project the task may come after. */
+export type GoSvcTaskAfterCandidate = {
+  id: string;
+  kind: string;
+  status: string;
+  title: string | null;
+  taskStep: string | null;
+  targetLocales: string[];
+};
+
 export type GoSvcAgentRunReviewBody = {
   updates?: Array<{ itemId: string; reviewState: "accepted" | "rejected" }>;
   bulk?: {
@@ -212,6 +230,37 @@ export class GoSvcJobApi {
     return this.request.json<{ job: GoSvcTaskOwner }>(
       orgPath(organizationSlug, "jobs", jobId, "audience"),
       { method: "PUT", body, ...options },
+    );
+  }
+
+  /**
+   * Sets the task a task comes after, or clears it with null. The task waits while that task is
+   * unfinished and is open otherwise. Refused with `after_job_cycle` when that task already comes
+   * after this one, `after_job_not_open` when it is failed or cancelled, and
+   * `after_job_unsupported` for a task that cannot wait (only proofread and edit tasks can).
+   */
+  setAfter(
+    organizationSlug: string,
+    jobId: string,
+    body: { afterJobId: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: GoSvcTaskAfter }>(
+      orgPath(organizationSlug, "jobs", jobId, "after"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** The open jobs of the task's project it may come after, without loops. */
+  afterCandidates(
+    organizationSlug: string,
+    jobId: string,
+    query: { q?: string; limit?: number } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ jobs: GoSvcTaskAfterCandidate[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "after-candidates"),
+      { query, ...options },
     );
   }
 

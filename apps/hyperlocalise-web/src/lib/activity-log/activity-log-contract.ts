@@ -526,7 +526,7 @@ export type ActivityPayloadByEventType = {
     status: "failed";
   };
   job_updated: {
-    changedFields: readonly ("title" | "description" | "dueAt" | "owner" | "audience")[];
+    changedFields: readonly ("title" | "description" | "dueAt" | "owner" | "audience" | "afterJobId")[];
     jobId: string;
     kind: string;
     projectId?: string;

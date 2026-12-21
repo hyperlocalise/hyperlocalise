@@ -659,24 +659,40 @@ export function NativeJobDetailContent({
       ]
     : [];
   const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
-  const properties = job?.afterJobId
-    ? [
-        ...withAudience,
-        {
-          id: "comes-after",
-          label: intl.formatMessage(jobComesAfterFieldMessages.label),
-          value: (
-            <JobComesAfterField
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              afterJobId={job.afterJobId}
-              waiting={isWaitingTask(job)}
-              linkOnlyWhenReadable={taskOwnerOnly}
-            />
-          ),
-        },
-      ]
-    : withAudience;
+  // A manager may make an open or waiting proofread or edit task wait for another task of the
+  // project, or stop it waiting (`waiting-task.ts`: only those tasks can wait).
+  const canEditComesAfter = Boolean(
+    job &&
+    isNativeEditable &&
+    !taskOwnerOnly &&
+    job.kind === "proofread" &&
+    job.assigneeType !== "agent" &&
+    (job.status === "queued" || job.status === "waiting_for_review"),
+  );
+  const properties =
+    job && (job.afterJobId || canEditComesAfter)
+      ? [
+          ...withAudience,
+          {
+            id: "comes-after",
+            label: intl.formatMessage(jobComesAfterFieldMessages.label),
+            value: (
+              <JobComesAfterField
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                afterJobId={job.afterJobId ?? null}
+                waiting={isWaitingTask(job)}
+                linkOnlyWhenReadable={taskOwnerOnly}
+                editing={
+                  canEditComesAfter
+                    ? { jobId, queryKey: jobQueryKey, disabled: propertyEditDisabled }
+                    : undefined
+                }
+              />
+            ),
+          },
+        ]
+      : withAudience;
 
   useAppShellBreadcrumbAppend({
     id: "job-detail",
