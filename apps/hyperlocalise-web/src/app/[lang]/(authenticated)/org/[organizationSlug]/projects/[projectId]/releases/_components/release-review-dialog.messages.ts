@@ -20,6 +20,12 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "6Cy68wX+wF",
     description: "Button that opens the side-by-side review of a CDN distribution's next release",
   },
+  openReviewReadOnly: {
+    defaultMessage: "Review changes",
+    id: "bPAv6mHpLY",
+    description:
+      "Button that opens the side-by-side review of a CDN distribution's next release, for members who can't release",
+  },
   title: {
     defaultMessage: "Review release of {name}",
     id: "bGGvLBirpU",

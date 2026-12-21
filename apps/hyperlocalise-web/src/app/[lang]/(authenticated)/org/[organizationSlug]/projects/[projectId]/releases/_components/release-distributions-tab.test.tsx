@@ -644,4 +644,18 @@ describe("release review", () => {
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(window.location.search).toBe("");
   });
+
+  it("lets read-only members review changes without publishing", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    const user = userEvent.setup();
+    renderPanel({ canManage: false });
+
+    await user.click(await screen.findByRole("button", { name: "Review changes" }));
+    const review = await screen.findByRole("dialog");
+    expect(await within(review).findByText("greeting")).toBeTruthy();
+    expect(within(review).getByText("Publishes 2 strings in 1 file")).toBeTruthy();
+    expect(within(review).queryByRole("button", { name: /^Publish/ })).toBeNull();
+    expect(releaseMock).not.toHaveBeenCalled();
+  });
 });

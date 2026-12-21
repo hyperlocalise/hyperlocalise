@@ -561,15 +561,22 @@ export function ReleaseDistributionsTab({
                           <GearSixIcon data-icon="inline-start" />
                           <FormattedMessage {...settingsMessages.openSettings} />
                         </Button>
+                        {status !== "revoked" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={canManage ? "default" : "outline"}
+                            onClick={() => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
+                          >
+                            <FormattedMessage
+                              {...(canManage
+                                ? reviewMessages.openReview
+                                : reviewMessages.openReviewReadOnly)}
+                            />
+                          </Button>
+                        ) : null}
                         {canManage && status !== "revoked" ? (
                           <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
-                            >
-                              <FormattedMessage {...reviewMessages.openReview} />
-                            </Button>
                             <Button
                               type="button"
                               size="sm"

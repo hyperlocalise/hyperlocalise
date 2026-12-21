@@ -706,4 +706,65 @@ describe("otaDistributionRoutes", () => {
     expect(empty.status).toBe(409);
     expect(await empty.json()).toMatchObject({ error: "empty_release" });
   });
+
+  it("lets members who can't release read the review but not publish it", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const projectResponse = await fixture.createProjectViaApi(admin);
+    const projectBody = (await projectResponse.json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const projectId = projectBody.project.id;
+    const organizationId = projectBody.project.organizationId;
+    const routeParam = param(admin, projectId);
+
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ organizationId, projectId, sourcePath: "messages.json" })
+      .returning();
+    if (!file) {
+      throw new Error("expected source file");
+    }
+    await seedApprovedString({ organizationId, projectId, fileId: file.id });
+    const created = await distributionsApi.$post(
+      {
+        param: routeParam,
+        json: { name: "Web", fileIds: [file.id], locales: ["fr-FR"], format: "json" },
+      },
+      await headers(admin),
+    );
+    const { distribution } = (await created.json()) as { distribution: { id: string } };
+    const distributionParam = { ...routeParam, distributionId: distribution.id };
+
+    const reader = {
+      ...fixture.createWorkosIdentityWithRole("member"),
+      organization: admin.organization,
+    };
+    const readerAuth = await headers(reader);
+    // Members see native projects through their team.
+    const [project] = await db
+      .select({ teamId: schema.projects.teamId })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, projectId));
+    if (!project?.teamId) {
+      throw new Error("expected a team-scoped project");
+    }
+    await db.insert(schema.teamMemberships).values({
+      teamId: project.teamId,
+      userId: await fixture.getLocalUserId(reader.user.workosUserId),
+      role: "member",
+    });
+    const reviewed = await distributionsApi[":distributionId"].review.$get(
+      { param: distributionParam },
+      readerAuth,
+    );
+    expect(reviewed.status).toBe(200);
+    expect(await reviewed.json()).toMatchObject({ review: { totals: { added: 1 } } });
+
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    const released = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: {} },
+      readerAuth,
+    );
+    expect(released.status).toBe(403);
+  });
 });
