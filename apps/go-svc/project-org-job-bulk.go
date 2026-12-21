@@ -363,8 +363,8 @@ func assignableJobOwnerByWorkosID(ctx context.Context, tx pgx.Tx, actor projectA
 }
 
 // accessibleJobIDs keeps the ids of jobs the member may work on.
-func (api *projectAPI) accessibleJobIDs(ctx context.Context, actor projectActor, jobIDs []string) (map[string]bool, error) {
-	rows, err := api.pool.Query(ctx, `select j.id from jobs j where j.id = any($4::text[]) and `+accessibleJobSQL(),
+func accessibleJobIDs(ctx context.Context, db dictionaryDB, actor projectActor, jobIDs []string) (map[string]bool, error) {
+	rows, err := db.Query(ctx, `select j.id from jobs j where j.id = any($4::text[]) and `+accessibleJobSQL(),
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobIDs)
 	if err != nil {
 		return nil, fmt.Errorf("resolve accessible jobs: %w", err)
@@ -384,7 +384,7 @@ func (api *projectAPI) accessibleJobIDs(ctx context.Context, actor projectActor,
 // bulkCancelJobs cancels the jobs the member may work on through the web app, which records the
 // cancel's events and Reports progress. A job out of reach fails as not found.
 func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, jobIDs []string, cascade bool) ([]bulkJobResult, error) {
-	accessible, err := api.accessibleJobIDs(ctx, actor, jobIDs)
+	accessible, err := accessibleJobIDs(ctx, api.pool, actor, jobIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -502,18 +502,13 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 			return nil, fmt.Errorf("delete jobs: %w", err)
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("commit job delete: %w", err)
-	}
-
 	deletedIDs := map[string]bool{}
 	for _, job := range deleted {
 		deletedIDs[job.id] = true
-		api.publishJobActivity(ctx, actor, "job_deleted", job.id, job.kind, job.projectID, nil)
 	}
 	// A job that is gone or out of reach fails as not found, as a cancel does, so a caller learns
 	// nothing about jobs they cannot see. A running job or a provider mirror they can see stays,
-	// as unavailable.
+	// as unavailable. This is looked up before the commit, so a failed lookup deletes nothing.
 	remaining := []string{}
 	for _, id := range jobIDs {
 		if !deletedIDs[id] {
@@ -522,10 +517,17 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 	}
 	accessible := map[string]bool{}
 	if len(remaining) > 0 {
-		accessible, err = api.accessibleJobIDs(ctx, actor, remaining)
+		accessible, err = accessibleJobIDs(ctx, tx, actor, remaining)
 		if err != nil {
 			return nil, err
 		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit job delete: %w", err)
+	}
+
+	for _, job := range deleted {
+		api.publishJobActivity(ctx, actor, "job_deleted", job.id, job.kind, job.projectID, nil)
 	}
 	results := make([]bulkJobResult, 0, len(jobIDs))
 	for _, id := range jobIDs {
