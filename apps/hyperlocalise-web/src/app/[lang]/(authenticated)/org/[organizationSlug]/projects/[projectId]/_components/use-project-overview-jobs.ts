@@ -24,7 +24,11 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 
 import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
 
-import { PROJECT_OVERVIEW_JOBS_LIMIT } from "./project-overview-view-model";
+/**
+ * Language status and the focus panel read open jobs from this list, so it fetches more than
+ * the five recent activity shows.
+ */
+export const PROJECT_OVERVIEW_JOBS_FETCH_LIMIT = 50;
 
 export function useProjectOverviewJobsQuery(
   organizationSlug: string,
@@ -49,11 +53,11 @@ export function useProjectOverviewJobsQuery(
           parsedProviderProject.externalProjectId,
           { recent: true },
         );
-        return selectRecentProjectJobs(jobs, PROJECT_OVERVIEW_JOBS_LIMIT) as ApiJob[];
+        return selectRecentProjectJobs(jobs, PROJECT_OVERVIEW_JOBS_FETCH_LIMIT) as ApiJob[];
       }
 
       return (await fetchNativeProjectJobs(goSvcClient.job, organizationSlug, projectId, {
-        limit: PROJECT_OVERVIEW_JOBS_LIMIT,
+        limit: PROJECT_OVERVIEW_JOBS_FETCH_LIMIT,
       })) as ApiJob[];
     },
   });

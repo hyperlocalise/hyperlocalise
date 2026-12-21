@@ -1,0 +1,235 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
+
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ProjectListRow } from "../../_components/project-list";
+
+import { untranslatedWords, wordProgressTotals } from "./project-overview-languages-model";
+
+/** A sync that recovered this recently still says so on the overview. */
+export const SYNC_RECOVERED_NOTICE_MS = 24 * 60 * 60 * 1000;
+
+export type QaAttention = {
+  errorCount: number;
+  /** Locales with QA errors, most issues first. */
+  locales: readonly string[];
+  /** The check type with the most findings, such as `placeholders`. */
+  topCheckType: string | null;
+};
+
+export type AttentionItem =
+  | { kind: "failed"; job: ApiJob }
+  | { kind: "retry-queued"; job: ApiJob }
+  | { kind: "review"; job: ApiJob }
+  | { kind: "qa"; qa: QaAttention };
+
+export type TmsStatus = "connected" | "delayed" | "disconnected" | "reconnected";
+
+export type ProjectOverviewFocus =
+  | { kind: "setup" }
+  | { kind: "tms"; status: TmsStatus }
+  | { kind: "attention"; items: AttentionItem[]; heading: "needs-attention" | "updates" }
+  | { kind: "agent-running"; jobs: ApiJob[] }
+  | { kind: "agent-review"; jobs: ApiJob[] }
+  | { kind: "work-to-translate"; words: number; locales: string[] }
+  | { kind: "caught-up" };
+
+export function isAgentJob(job: ApiJob) {
+  return job.assigneeType === "agent";
+}
+
+/** Failures, retries and reviews that someone should act on, newest first. */
+export function buildAttentionItems(
+  jobs: readonly ApiJob[],
+  qa: QaAttention | null,
+): AttentionItem[] {
+  const sorted = jobs.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  // A failure that a later queued job on the same languages retries no longer needs anyone.
+  const retried = new Set<string>();
+  const items: AttentionItem[] = [];
+  for (const job of sorted) {
+    if (job.status !== "queued") continue;
+    const locales = getJobTargetLocaleIds(job).join(",");
+    const failure = sorted.find(
+      (other) =>
+        other.status === "failed" &&
+        other.updatedAt <= job.updatedAt &&
+        getJobTargetLocaleIds(other).join(",") === locales,
+    );
+    if (failure) {
+      retried.add(failure.id);
+      items.push({ kind: "retry-queued", job });
+    }
+  }
+  for (const job of sorted) {
+    if (job.status === "failed" && !retried.has(job.id)) items.push({ kind: "failed", job });
+  }
+  for (const job of sorted) {
+    if (job.status === "waiting_for_review") items.push({ kind: "review", job });
+  }
+  if (qa && qa.errorCount > 0) items.push({ kind: "qa", qa });
+
+  const rank = { failed: 0, "retry-queued": 1, review: 2, qa: 3 } as const;
+  return items.toSorted((left, right) => rank[left.kind] - rank[right.kind]);
+}
+
+export function deriveTmsStatus(
+  project: Pick<ProjectListRow, "lastSyncedAt" | "lastSyncErrorAt">,
+  input: { needsReconnect: boolean; now?: number },
+): TmsStatus {
+  if (input.needsReconnect) return "disconnected";
+  const syncedAt = project.lastSyncedAt ? Date.parse(project.lastSyncedAt) : Number.NaN;
+  const errorAt = project.lastSyncErrorAt ? Date.parse(project.lastSyncErrorAt) : Number.NaN;
+  if (!Number.isNaN(errorAt) && (Number.isNaN(syncedAt) || errorAt >= syncedAt)) return "delayed";
+  if (
+    !Number.isNaN(errorAt) &&
+    !Number.isNaN(syncedAt) &&
+    (input.now ?? Date.now()) - syncedAt < SYNC_RECOVERED_NOTICE_MS
+  ) {
+    return "reconnected";
+  }
+  return "connected";
+}
+
+/** A native project with no languages, or nothing imported and nothing run yet. */
+export function needsProjectSetup(input: {
+  project: Pick<ProjectListRow, "source" | "targetLocales" | "sourceLocaleLocked">;
+  locales: readonly ProjectLocaleProgressRow[];
+  localesLoaded: boolean;
+  jobs: readonly ApiJob[];
+}) {
+  if (input.project.source !== "native") return false;
+  if (input.project.targetLocales.length === 0) return true;
+  if (input.project.sourceLocaleLocked) return false;
+  return (
+    input.localesLoaded &&
+    input.jobs.length === 0 &&
+    wordProgressTotals(input.locales).total === 0 &&
+    input.locales.every((row) => row.phrases.total === 0)
+  );
+}
+
+export function deriveProjectOverviewFocus(input: {
+  project: ProjectListRow;
+  jobs: readonly ApiJob[];
+  locales: readonly ProjectLocaleProgressRow[];
+  localesLoaded: boolean;
+  qa: QaAttention | null;
+  needsTmsReconnect: boolean;
+  now?: number;
+}): ProjectOverviewFocus {
+  const { project, jobs, locales } = input;
+  if (project.source === "external_tms") {
+    return {
+      kind: "tms",
+      status: deriveTmsStatus(project, { needsReconnect: input.needsTmsReconnect, now: input.now }),
+    };
+  }
+  if (needsProjectSetup(input)) return { kind: "setup" };
+
+  const agentReviews = jobs.filter((job) => job.status === "waiting_for_review" && isAgentJob(job));
+  const attention = buildAttentionItems(
+    // Agent proposals have their own panel unless something else also needs someone.
+    jobs,
+    input.qa,
+  );
+  const blocking = attention.filter(
+    (item) =>
+      item.kind === "failed" ||
+      item.kind === "qa" ||
+      (item.kind === "review" && !isAgentJob(item.job)),
+  );
+  if (blocking.length > 0) {
+    return { kind: "attention", items: attention, heading: "needs-attention" };
+  }
+  const running = jobs.filter(
+    (job) => isAgentJob(job) && (job.status === "running" || job.status === "queued"),
+  );
+  if (attention.some((item) => item.kind === "retry-queued")) {
+    return { kind: "attention", items: attention, heading: "updates" };
+  }
+  if (running.length > 0) return { kind: "agent-running", jobs: running };
+  if (agentReviews.length > 0) return { kind: "agent-review", jobs: agentReviews };
+
+  const remaining = locales.filter((row) => untranslatedWords(row) > 0);
+  if (remaining.length > 0) {
+    return {
+      kind: "work-to-translate",
+      words: remaining.reduce((sum, row) => sum + untranslatedWords(row), 0),
+      locales: remaining.map((row) => row.locale),
+    };
+  }
+  return { kind: "caught-up" };
+}
+
+export type JobProgressSummary = {
+  translated: number;
+  total: number;
+  /** Per locale, from the latest `locale_progress` event of the latest run. */
+  byLocale: ReadonlyMap<string, { translated: number; total: number }>;
+};
+
+/** Sums the latest `locale_progress` per job and locale. Events of older runs are ignored. */
+export function summarizeJobProgress(
+  eventsByJob: ReadonlyArray<readonly JobEventRecord[]>,
+): JobProgressSummary {
+  const byLocale = new Map<string, { translated: number; total: number }>();
+  for (const events of eventsByJob) {
+    const latestRun = events
+      .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt))
+      .find((event) => event.workflowRunId)?.workflowRunId;
+    const latestByLocale = new Map<string, { translated: number; total: number; at: string }>();
+    for (const event of events) {
+      if (event.type !== "locale_progress" || !event.locale) continue;
+      if (latestRun && event.workflowRunId && event.workflowRunId !== latestRun) continue;
+      const current = latestByLocale.get(event.locale);
+      if (!current || event.createdAt > current.at) {
+        latestByLocale.set(event.locale, {
+          translated: event.payload.translatedCount,
+          total: event.payload.totalCount,
+          at: event.createdAt,
+        });
+      }
+    }
+    for (const [locale, progress] of latestByLocale) {
+      const sum = byLocale.get(locale) ?? { translated: 0, total: 0 };
+      byLocale.set(locale, {
+        translated: sum.translated + progress.translated,
+        total: sum.total + progress.total,
+      });
+    }
+  }
+  let translated = 0;
+  let total = 0;
+  for (const value of byLocale.values()) {
+    translated += value.translated;
+    total += value.total;
+  }
+  return { translated, total, byLocale };
+}
+
+/** Distinct source files the jobs work on, for "3 files". */
+export function jobSourceFiles(jobs: readonly ApiJob[]): string[] {
+  const files = new Set<string>();
+  for (const job of jobs) {
+    const name = job.sourceFilename ?? job.sourcePath;
+    if (name) files.add(name);
+  }
+  return [...files];
+}
+
+export function jobLocales(jobs: readonly ApiJob[]): string[] {
+  return [...new Set(jobs.flatMap((job) => getJobTargetLocaleIds(job)))];
+}

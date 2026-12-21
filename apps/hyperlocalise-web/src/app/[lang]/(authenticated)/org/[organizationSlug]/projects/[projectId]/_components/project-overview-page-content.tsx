@@ -12,325 +12,95 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { PlusIcon, ArrowRightIcon, CaretRightIcon, TranslateIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type ReactNode } from "react";
 
+import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { AiFeatureAction } from "@/components/billing/ai-feature-action";
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
-import { QaAttentionCard } from "@/components/qa/qa-attention-card";
-import { ContextCoverageCard } from "@/components/visual-context/context-coverage-card";
-import { Button } from "@/components/ui/button";
+import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
-import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
+import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
-import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-
-import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
-import {
-  getJobName,
-  getJobTargetLocaleIds,
-  type ApiJob,
-} from "../../../jobs/_components/jobs-page-view";
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
-import type { ProjectListRow } from "../../_components/project-list";
-import { ProjectLocaleProgressList } from "./project-locale-progress-list";
-import { projectOverviewPageContentMessages as messages } from "./project-overview-page-content.messages";
-import { ProjectPageShell, useProjectPageQuery } from "./project-page-shell";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
-import { TranslateLocaleWithAgentDialog } from "./translate-locale-with-agent-dialog";
-import { useProjectOverviewJobsQuery } from "./use-project-overview-jobs";
+import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
+
+import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
+import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ProjectListRow } from "../../_components/project-list";
+import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
+
+import { buildLocaleEditorHref } from "./project-locale-progress-list-model";
 import {
-  buildProjectOverviewJobItems,
-  formatProjectLocaleRoute,
-  PROJECT_OVERVIEW_INLINE_LOCALES,
-  stripTrailingJobTimestamp,
-  type ProjectOverviewJobItem,
-  type ProjectOverviewJobKind,
-} from "./project-overview-view-model";
+  ProjectOverviewActivity,
+  ProjectOverviewMobileActivity,
+} from "./project-overview-activity";
+import {
+  NoCreditsDialog,
+  ReconnectTmsDialog,
+  TranslateConfirmDialog,
+  type TranslateTarget,
+} from "./project-overview-dialogs";
+import {
+  ProjectOverviewFocusPanel,
+  ProjectOverviewSetup,
+  type AttentionAction,
+} from "./project-overview-focus";
+import {
+  deriveProjectOverviewFocus,
+  isAgentJob,
+  type JobProgressSummary,
+  type ProjectOverviewFocus,
+  type QaAttention,
+} from "./project-overview-focus-model";
+import {
+  ProjectOverviewHeader,
+  resolveCurrentBranch,
+  useProjectBranchOptions,
+  type ProjectOverviewHeaderMode,
+} from "./project-overview-header";
+import {
+  languageRowAction,
+  ProjectOverviewLanguages,
+  type LanguageRowAction,
+  type LanguagesMode,
+} from "./project-overview-languages";
+import {
+  untranslatedWords,
+  wordProgressTotals,
+  type LanguageRowModel,
+} from "./project-overview-languages-model";
+import {
+  FailedJobSheet,
+  LanguageRowDetails,
+  LanguageSheet,
+  ReviewSheet,
+} from "./project-overview-sheets";
+import {
+  ProjectOverviewWordProgress,
+  ProjectOverviewWordProgressBar,
+  type WordProgressState,
+} from "./project-overview-word-progress";
+import { ProjectPageShell, useProjectPageQuery } from "./project-page-shell";
+import {
+  useAgentJobProgress,
+  useAiCreditMeter,
+  useLocaleFileProgress,
+  useProjectFiles,
+  useProjectQaAttention,
+} from "./use-project-overview-data";
+import { useProjectOverviewJobsQuery } from "./use-project-overview-jobs";
 
-function buildProjectJobHref(organizationSlug: string, projectId: string, jobId: string) {
-  return `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
-}
-
-/** "fr-FR, ja-JP" for a few locales, "10 locales" past that; the full list goes in the tooltip. */
-function resolveJobLocaleSummary(
-  job: ApiJob | undefined,
-  intl: ReturnType<typeof useIntl>,
-): { label: string; full: string } | null {
-  if (!job) return null;
-  const locales = getJobTargetLocaleIds(job);
-  if (locales.length === 0) return null;
-  const full = locales.join(", ");
-  const label =
-    locales.length <= PROJECT_OVERVIEW_INLINE_LOCALES
-      ? full
-      : intl.formatMessage(messages.localeCount, { count: locales.length });
-  return { label, full };
-}
-
-function jobStatusLabel(kind: ProjectOverviewJobKind, intl: ReturnType<typeof useIntl>) {
-  switch (kind) {
-    case "review":
-      return intl.formatMessage(messages.statusReview);
-    case "failed":
-      return intl.formatMessage(messages.statusFailed);
-    case "running":
-      return intl.formatMessage(messages.statusRunning);
-    case "queued":
-      return intl.formatMessage(messages.statusQueued);
-    case "succeeded":
-      return intl.formatMessage(messages.statusSucceeded);
-    case "cancelled":
-      return intl.formatMessage(messages.statusCancelled);
-    case "guidance":
-      return intl.formatMessage(messages.statusGuidance);
-    default:
-      return assertNever(kind);
-  }
-}
-
-/** The dot carries the status; a ring means nothing has happened yet. */
-function jobStatusDotClassName(kind: ProjectOverviewJobKind) {
-  switch (kind) {
-    case "review":
-      return "bg-warning-solid";
-    case "failed":
-      return "bg-destructive-solid";
-    case "running":
-      return "bg-primary-solid animate-pulse";
-    case "queued":
-      return "border-[1.5px] border-primary";
-    case "succeeded":
-      return "bg-success-solid";
-    case "cancelled":
-      return "bg-muted-foreground/40";
-    case "guidance":
-      return "border-[1.5px] border-dashed border-muted-foreground";
-    default:
-      return assertNever(kind);
-  }
-}
-
-/** Only rows someone has to act on spell their status out. */
-function jobStatusCalloutClassName(kind: ProjectOverviewJobKind): string | null {
-  switch (kind) {
-    case "review":
-      return "text-warning";
-    case "failed":
-      return "text-destructive";
-    case "running":
-    case "queued":
-    case "succeeded":
-    case "cancelled":
-    case "guidance":
-      return null;
-    default:
-      return assertNever(kind);
-  }
-}
-
-type JobRowCopy = {
-  title: string;
-  fullTitle: string;
-  locales: { label: string; full: string } | null;
-  trailing: string | null;
-  trailingTitle: string | null;
-  cta: string | null;
+export type LanguageSelection = {
+  active: boolean;
+  selected: ReadonlySet<string>;
 };
-
-function resolveJobRowCopy(
-  item: ProjectOverviewJobItem,
-  intl: ReturnType<typeof useIntl>,
-): JobRowCopy {
-  switch (item.kind) {
-    case "review":
-    case "failed":
-    case "running":
-    case "queued":
-    case "succeeded":
-    case "cancelled": {
-      const job = item.job!;
-      const fullTitle = getJobName(job, intl);
-      return {
-        title: stripTrailingJobTimestamp(fullTitle),
-        fullTitle,
-        locales: resolveJobLocaleSummary(job, intl),
-        trailing: job.updatedAt ? formatRelativeTimestamp(job.updatedAt) : null,
-        trailingTitle: job.updatedAt
-          ? intl.formatDate(job.updatedAt, { dateStyle: "medium", timeStyle: "short" })
-          : null,
-        cta: item.kind === "review" ? intl.formatMessage(messages.reviewCta) : null,
-      };
-    }
-    case "guidance": {
-      const title = intl.formatMessage(messages.triageGuidanceTitle);
-      return {
-        title,
-        fullTitle: `${title} — ${intl.formatMessage(messages.triageGuidanceDescription)}`,
-        locales: null,
-        trailing: null,
-        trailingTitle: null,
-        cta: intl.formatMessage(messages.addGuidanceCta),
-      };
-    }
-    default: {
-      const _exhaustive: never = item.kind;
-      return _exhaustive;
-    }
-  }
-}
-
-function ProjectOverviewSectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="text-xs font-medium tracking-wider text-foreground uppercase">{children}</span>
-  );
-}
-
-function ProjectOverviewTriageRow({
-  href,
-  kind,
-  statusLabel,
-  copy,
-  highlighted = false,
-  onHighlightEnd,
-}: {
-  href: string;
-  kind: ProjectOverviewJobKind;
-  statusLabel: string;
-  copy: JobRowCopy;
-  /** Flash once, for a job just created from this page. */
-  highlighted?: boolean;
-  onHighlightEnd?: () => void;
-}) {
-  const calloutClassName = jobStatusCalloutClassName(kind);
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "group -mx-2 flex h-9 min-w-0 items-center gap-3 rounded-md px-2 text-sm transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none",
-        highlighted && "animate-suggestion-flash motion-reduce:animate-none",
-      )}
-      onAnimationEnd={(event) => {
-        // The running dot's pulse never ends, but other child animations would bubble here.
-        if (highlighted && event.target === event.currentTarget) onHighlightEnd?.();
-      }}
-    >
-      <span
-        role="img"
-        aria-label={statusLabel}
-        title={statusLabel}
-        className={`size-2 shrink-0 rounded-full ${jobStatusDotClassName(kind)}`}
-      />
-      <span className="min-w-0 flex-1 truncate text-foreground" title={copy.fullTitle}>
-        {copy.title}
-      </span>
-      {calloutClassName && !copy.cta ? (
-        <span className={`shrink-0 text-xs font-medium ${calloutClassName}`} aria-hidden>
-          {statusLabel}
-        </span>
-      ) : null}
-      {copy.locales ? (
-        <span
-          className="hidden shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:inline"
-          title={copy.locales.full}
-        >
-          {copy.locales.label}
-        </span>
-      ) : null}
-      {copy.cta ? (
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium whitespace-nowrap text-warning">
-          {copy.cta}
-          <CaretRightIcon className="size-3 transition-transform group-hover:translate-x-0.5" />
-        </span>
-      ) : null}
-      {copy.trailing ? (
-        <span
-          className="min-w-24 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-          title={copy.trailingTitle ?? undefined}
-        >
-          {copy.trailing}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-function ProjectOverviewSidebar({
-  project,
-  isNative,
-  hasTranslationGuidance,
-  localeRoute,
-  settingsHref,
-}: {
-  project: ProjectListRow;
-  isNative: boolean;
-  hasTranslationGuidance: boolean;
-  localeRoute: string;
-  settingsHref: string;
-}) {
-  return (
-    <Rows spacing="4u">
-      {isNative ? (
-        <Rows spacing="1.5u">
-          <Row spacing="1.5u" align="spaceBetween" alignY="baseline">
-            <ProjectOverviewSectionLabel>
-              <FormattedMessage {...messages.guidanceTitle} />
-            </ProjectOverviewSectionLabel>
-            <Link
-              href={settingsHref}
-              className="text-[13px] leading-4 font-medium text-muted-foreground hover:text-foreground"
-            >
-              <FormattedMessage {...messages.guidanceEdit} />
-            </Link>
-          </Row>
-          {hasTranslationGuidance ? (
-            <MarkdownPreview
-              value={project.translationContextValue}
-              chrome="minimal"
-              className="line-clamp-4"
-              contentClassName="text-sm leading-snug text-pretty text-muted-foreground"
-            />
-          ) : (
-            <TypographyP wrapStyle="pretty" size="small" tone="subtle">
-              <FormattedMessage {...messages.guidanceMissingDescription} />
-            </TypographyP>
-          )}
-        </Rows>
-      ) : null}
-
-      <Rows spacing="1.5u">
-        {isNative ? <Separator /> : null}
-        <ProjectOverviewSectionLabel>
-          <FormattedMessage {...messages.signalsLocales} />
-        </ProjectOverviewSectionLabel>
-        <span className="font-mono text-[13px] leading-5 text-foreground">
-          {project.targetLocales.length > 0 ? (
-            localeRoute
-          ) : (
-            <FormattedMessage {...messages.signalsNoLocales} />
-          )}
-        </span>
-        {project.targetLocales.length === 0 ? (
-          <Link href={settingsHref} className="text-sm font-medium text-primary hover:underline">
-            <FormattedMessage {...messages.viewSettings} />
-          </Link>
-        ) : null}
-      </Rows>
-    </Rows>
-  );
-}
 
 export type ProjectOverviewPageContentViewProps = {
   organizationSlug: string;
@@ -338,20 +108,87 @@ export type ProjectOverviewPageContentViewProps = {
   project: ProjectListRow | null;
   isProjectLoading: boolean;
   isProjectError: boolean;
+  isProjectRetrying?: boolean;
+  onRetryProject?: () => void;
+  /** Members without `projects:write` see the read-only overview. */
+  canEdit?: boolean;
   jobs: readonly ApiJob[];
   isJobsLoading: boolean;
   isJobsError: boolean;
   locales: readonly ProjectLocaleProgressRow[];
   isLocaleProgressLoading: boolean;
   isLocaleProgressError: boolean;
+  isLocaleProgressRetrying?: boolean;
+  onRetryLocaleProgress?: () => void;
+  branches?: readonly { name: string; title: string | null }[];
+  selectedBranch?: string | null;
+  onSelectedBranchChange?: (branch: string | null) => void;
+  qa?: QaAttention | null;
+  agentProgress?: JobProgressSummary | null;
+  aiAccess?: "allowed" | "denied" | "loading";
+  /** The TMS asks this person to sign in again. */
+  needsTmsReconnect?: boolean;
+  tmsProviderLabel?: string | null;
+  changedFiles?: readonly { name: string; count?: number }[];
+  selection?: LanguageSelection;
+  onSelectionChange?: (selection: LanguageSelection) => void;
   onCreateJob?: () => void;
-  qaAttentionCard?: ReactNode;
-  contextCoverageCard?: ReactNode;
-  renderLocaleAgentAction?: (row: ProjectLocaleProgressRow) => ReactNode;
+  onAttentionAction?: (action: AttentionAction) => void;
+  onLanguageAction?: (action: LanguageRowAction) => void;
+  onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
+  onTranslate?: (targets: TranslateTarget[], fromSelection: boolean) => void;
+  onReviewJob?: (job: ApiJob) => void;
+  onDownloadTranslations?: () => void;
+  onRetrySync?: () => void;
+  isRetryingSync?: boolean;
+  onReconnect?: () => void;
+  renderLanguageDetails?: (model: LanguageRowModel, collapse: () => void) => ReactNode;
   /** Jobs just created from this page; their rows flash once. */
   highlightedJobIds?: ReadonlySet<string>;
   onJobHighlightEnd?: (jobId: string) => void;
 };
+
+const NO_SELECTION: LanguageSelection = { active: false, selected: new Set() };
+
+function noop() {}
+
+function headerMode(input: {
+  project: ProjectListRow | null;
+  focus: ProjectOverviewFocus | null;
+  canEdit: boolean;
+  needsTmsReconnect: boolean;
+}): ProjectOverviewHeaderMode {
+  if (!input.project) return "edit";
+  if (input.project.source === "external_tms") {
+    return input.needsTmsReconnect ? "tms-disconnected" : "tms";
+  }
+  if (!input.canEdit) return "view-only";
+  return input.focus?.kind === "setup" ? "setup" : "edit";
+}
+
+function languagesMode(project: ProjectListRow, canEdit: boolean): LanguagesMode {
+  if (project.source === "external_tms") return "external";
+  return canEdit ? "edit" : "view-only";
+}
+
+function wordProgressState(input: {
+  isLoading: boolean;
+  isError: boolean;
+  isRetrying: boolean;
+}): WordProgressState {
+  if (input.isLoading) return "loading";
+  if (input.isError) return input.isRetrying ? "refreshing" : "unavailable";
+  return "ready";
+}
+
+export function translateTargets(
+  locales: readonly ProjectLocaleProgressRow[],
+  pick?: ReadonlySet<string>,
+): TranslateTarget[] {
+  return locales
+    .filter((row) => (pick ? pick.has(row.locale) : untranslatedWords(row) > 0))
+    .map((row) => ({ locale: row.locale, words: untranslatedWords(row) }));
+}
 
 export function ProjectOverviewPageContentView({
   organizationSlug,
@@ -359,295 +196,463 @@ export function ProjectOverviewPageContentView({
   project,
   isProjectLoading,
   isProjectError,
+  isProjectRetrying = false,
+  onRetryProject = noop,
+  canEdit = true,
   jobs,
   isJobsLoading,
   isJobsError,
   locales,
   isLocaleProgressLoading,
   isLocaleProgressError,
-  onCreateJob,
-  qaAttentionCard,
-  contextCoverageCard,
-  renderLocaleAgentAction,
+  isLocaleProgressRetrying = false,
+  onRetryLocaleProgress = noop,
+  branches = [],
+  selectedBranch = null,
+  onSelectedBranchChange = noop,
+  qa = null,
+  agentProgress = null,
+  aiAccess = "allowed",
+  needsTmsReconnect = false,
+  tmsProviderLabel = null,
+  changedFiles = [],
+  selection = NO_SELECTION,
+  onSelectionChange = noop,
+  onCreateJob = noop,
+  onAttentionAction = noop,
+  onLanguageAction = noop,
+  onOpenLanguage = noop,
+  onTranslate = noop,
+  onReviewJob = noop,
+  onDownloadTranslations = noop,
+  onRetrySync,
+  isRetryingSync = false,
+  onReconnect = noop,
+  renderLanguageDetails,
   highlightedJobIds,
   onJobHighlightEnd,
 }: ProjectOverviewPageContentViewProps) {
-  const intl = useIntl();
-  const isNative = project?.source === "native";
-  const hasTranslationGuidance = Boolean(project?.translationContextValue?.trim());
-  const showViewStrings = supportsContentEditorAllFilesProvider(
+  const isTms = project?.source === "external_tms";
+  const providerLabel = isTms
+    ? (tmsProviderLabel ?? getTmsProviderBranding(project?.externalProviderKind).name)
+    : null;
+  const stringsHref = supportsContentEditorAllFilesProvider(
     parseProviderProjectId(projectId)?.providerKind,
+  )
+    ? buildProjectPath(organizationSlug, projectId, "strings")
+    : null;
+
+  const focus = useMemo(
+    () =>
+      project
+        ? deriveProjectOverviewFocus({
+            project,
+            jobs,
+            locales,
+            localesLoaded: !isLocaleProgressLoading && !isLocaleProgressError,
+            qa,
+            needsTmsReconnect,
+          })
+        : null,
+    [isLocaleProgressError, isLocaleProgressLoading, jobs, locales, needsTmsReconnect, project, qa],
+  );
+  const totals = useMemo(() => wordProgressTotals(locales), [locales]);
+  const currentBranch = resolveCurrentBranch(branches, selectedBranch);
+  const isDefaultBranch = !selectedBranch || selectedBranch === branches[0]?.name;
+  const mode = headerMode({ project, focus, canEdit, needsTmsReconnect });
+  const viewOnly = mode === "view-only";
+  const reportHref = buildProjectPath(organizationSlug, projectId, "reports");
+  const firstRemaining = focus?.kind === "work-to-translate" ? (focus.locales[0] ?? null) : null;
+  const untranslatedHref =
+    stringsHref && firstRemaining
+      ? buildLocaleEditorHref({ stringsHref, locale: firstRemaining, queueFilter: "untranslated" })
+      : stringsHref;
+  const wordState = wordProgressState({
+    isLoading: isLocaleProgressLoading,
+    isError: isLocaleProgressError,
+    isRetrying: isLocaleProgressRetrying,
+  });
+
+  const header = (
+    <ProjectOverviewHeader
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      project={project}
+      isLoading={isProjectLoading}
+      isError={isProjectError}
+      isRetrying={isProjectRetrying}
+      onRetry={onRetryProject}
+      mode={mode}
+      showOpenEditor={Boolean(stringsHref)}
+      branches={branches}
+      currentBranch={currentBranch}
+      onBranchChange={onSelectedBranchChange}
+      onCreateJob={onCreateJob}
+    />
   );
 
-  const recentJobItems = project
-    ? buildProjectOverviewJobItems({
-        jobs,
-        isNative: isNative ?? false,
-        hasTranslationGuidance,
-      })
-    : [];
+  if (isProjectLoading || !project || !focus) {
+    return (
+      <ProjectPageShell>
+        <Box paddingX="2u" paddingTop="1u" paddingBottom="4u">
+          <Rows spacing="4u">
+            {header}
+            {isProjectLoading ? (
+              <Rows spacing="3u" aria-busy>
+                <Skeleton className="h-40 w-full" />
+                <Skeleton className="h-64 w-full" />
+              </Rows>
+            ) : null}
+          </Rows>
+        </Box>
+      </ProjectPageShell>
+    );
+  }
 
-  const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
-  const filesHref = buildProjectPath(organizationSlug, projectId, "files");
-  const jobsHref = buildProjectPath(organizationSlug, projectId, "jobs");
-  const showHeaderActions = Boolean(project) && !isProjectLoading && !isProjectError;
-  const localeRoute = project
-    ? formatProjectLocaleRoute(project.sourceLocale, project.targetLocales)
-    : "";
-  const showSidebar = Boolean(project) && !isProjectLoading;
+  const focusPanel = (
+    <ProjectOverviewFocusPanel
+      focus={focus}
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      project={project}
+      viewOnly={viewOnly}
+      providerLabel={providerLabel ?? ""}
+      branch={currentBranch}
+      isDefaultBranch={isDefaultBranch}
+      languageCount={project.targetLocales.length}
+      editorHref={stringsHref}
+      untranslatedHref={untranslatedHref}
+      changedFiles={changedFiles}
+      agentProgress={agentProgress}
+      aiAccess={aiAccess}
+      selectingLanguages={selection.active}
+      upgradeAction={<UpgradePlanButton organizationSlug={organizationSlug} size="default" />}
+      onAttentionAction={onAttentionAction}
+      onTranslateAll={() => onTranslate(translateTargets(locales), false)}
+      onChooseLanguages={() => onSelectionChange({ active: true, selected: new Set() })}
+      onReviewJob={onReviewJob}
+      onDownloadTranslations={onDownloadTranslations}
+      onRetrySync={onRetrySync ?? onRetryLocaleProgress}
+      isRetryingSync={isRetryingSync}
+      onReconnect={onReconnect}
+    />
+  );
 
   return (
     <ProjectPageShell>
       <Box paddingX="2u" paddingTop="1u" paddingBottom="4u">
-        <Rows spacing="3u">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-            <h1 className="sr-only">
-              {isProjectError
-                ? intl.formatMessage(messages.projectOverviewFallbackTitle)
-                : (project?.name ?? intl.formatMessage(messages.projectFallbackName))}
-            </h1>
-            {isProjectLoading ? <Skeleton className="h-9 w-40 shrink-0" /> : null}
-            {isProjectError ? (
-              <TypographyP wrapStyle="pretty" size="small" tone="subtle">
-                <FormattedMessage {...messages.loadProjectError} />
-              </TypographyP>
-            ) : null}
-            {showHeaderActions ? (
-              <Row spacing="1u" alignY="center">
-                {showViewStrings ? (
-                  <Button
-                    nativeButton={false}
-                    render={
-                      <Link href={buildProjectPath(organizationSlug, projectId, "strings")} />
-                    }
-                    size="sm"
-                    variant="outline"
-                  >
-                    <TranslateIcon />
-                    <FormattedMessage {...messages.openEditor} />
-                  </Button>
-                ) : null}
-                <Button
-                  nativeButton={false}
-                  render={<Link href={filesHref} />}
-                  size="sm"
-                  variant="outline"
-                >
-                  <FormattedMessage {...messages.viewFiles} />
-                </Button>
-                <Button type="button" size="sm" onClick={onCreateJob}>
-                  <PlusIcon />
-                  <FormattedMessage {...messages.createJob} />
-                </Button>
-              </Row>
-            ) : null}
-          </div>
-
-          {isProjectLoading ? (
-            <Skeleton className="min-h-56 w-full" />
-          ) : project ? (
+        <Rows spacing="4u">
+          {header}
+          {focus.kind === "setup" ? (
+            <ProjectOverviewSetup
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              project={project}
+            />
+          ) : (
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <div className="fade-in-on-mount">
               <Rows spacing="4u">
-                {qaAttentionCard}
-                {contextCoverageCard}
-                <ProjectLocaleProgressList
+                <div className="hidden md:block">
+                  <Columns spacing="4u" collapseBelow="large" alignY="start">
+                    <Column width="fluid">{focusPanel}</Column>
+                    <Column width="content">
+                      <div className="hidden self-stretch lg:block">
+                        <Separator orientation="vertical" />
+                      </div>
+                    </Column>
+                    <Column width="1/3">
+                      <ProjectOverviewWordProgress
+                        totals={totals}
+                        state={wordState}
+                        reportHref={reportHref}
+                      />
+                    </Column>
+                  </Columns>
+                </div>
+                <div className="md:hidden">
+                  <Rows spacing="3u">
+                    {focusPanel}
+                    {wordState === "ready" && totals.total > 0 ? (
+                      <ProjectOverviewWordProgressBar totals={totals} reportHref={reportHref} />
+                    ) : null}
+                  </Rows>
+                </div>
+                <ProjectOverviewLanguages
                   locales={locales}
+                  jobs={jobs}
+                  mode={languagesMode(project, canEdit)}
                   expectedLocaleCount={project.targetLocales.length}
                   isLoading={isLocaleProgressLoading}
                   isError={isLocaleProgressError}
-                  settingsHref={settingsHref}
-                  stringsHref={
-                    showViewStrings
-                      ? buildProjectPath(organizationSlug, projectId, "strings")
+                  isRetrying={isLocaleProgressRetrying}
+                  onRetry={onRetryLocaleProgress}
+                  onAction={onLanguageAction}
+                  onOpenLanguage={onOpenLanguage}
+                  renderDetails={renderLanguageDetails}
+                  selection={
+                    selection.active
+                      ? {
+                          selected: selection.selected,
+                          onSelectedChange: (selected) =>
+                            onSelectionChange({ active: true, selected }),
+                          onCancel: () => onSelectionChange(NO_SELECTION),
+                          onConfirm: () =>
+                            onTranslate(translateTargets(locales, selection.selected), true),
+                        }
                       : null
                   }
-                  renderAgentAction={renderLocaleAgentAction}
                 />
-                <Box paddingTop="1u">
-                  <Columns spacing="4u" collapseBelow="large" alignY="start">
-                    <Column width="fluid">
-                      <Rows spacing="0">
-                        <Box paddingBottom="1.5u">
-                          <Row spacing="0" align="spaceBetween" alignY="baseline">
-                            <ProjectOverviewSectionLabel>
-                              <FormattedMessage {...messages.recentJobsTitle} />
-                            </ProjectOverviewSectionLabel>
-                            <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase tabular-nums">
-                              {recentJobItems.length}
-                            </span>
-                          </Row>
-                        </Box>
-                        <Separator />
-
-                        {isJobsLoading ? (
-                          <Box paddingTop="3u">
-                            <Skeleton className="h-24 w-full" />
-                          </Box>
-                        ) : recentJobItems.length > 0 ? (
-                          <>
-                            <ul className="fade-in-on-mount py-1">
-                              {recentJobItems.map((item) => {
-                                const copy = resolveJobRowCopy(item, intl);
-                                const href =
-                                  item.kind === "guidance"
-                                    ? settingsHref
-                                    : item.job
-                                      ? buildProjectJobHref(
-                                          organizationSlug,
-                                          projectId,
-                                          item.job.id,
-                                        )
-                                      : jobsHref;
-
-                                return (
-                                  <li key={item.id}>
-                                    <ProjectOverviewTriageRow
-                                      href={href}
-                                      kind={item.kind}
-                                      statusLabel={jobStatusLabel(item.kind, intl)}
-                                      copy={copy}
-                                      highlighted={Boolean(
-                                        item.job && highlightedJobIds?.has(item.job.id),
-                                      )}
-                                      onHighlightEnd={
-                                        item.job
-                                          ? () => onJobHighlightEnd?.(item.job!.id)
-                                          : undefined
-                                      }
-                                    />
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                            <Box paddingTop="1u">
-                              <Link
-                                href={jobsHref}
-                                className="inline-flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                              >
-                                <FormattedMessage {...messages.viewAllJobs} />
-                                <ArrowRightIcon className="size-4" />
-                              </Link>
-                            </Box>
-                          </>
-                        ) : isJobsError ? (
-                          <Box paddingTop="3u">
-                            <Rows spacing="1u">
-                              <TypographyP weight="medium" tone="content">
-                                <FormattedMessage {...messages.jobsUnavailable} />
-                              </TypographyP>
-                              <TypographyP wrapStyle="pretty" size="small" tone="subtle">
-                                <FormattedMessage {...messages.jobsUnavailableDescription} />
-                              </TypographyP>
-                              <Button
-                                nativeButton={false}
-                                render={<Link href={jobsHref} />}
-                                variant="outline"
-                                size="sm"
-                              >
-                                <FormattedMessage {...messages.viewJobs} />
-                              </Button>
-                            </Rows>
-                          </Box>
-                        ) : (
-                          <Box paddingTop="3u" paddingBottom="1u">
-                            <Rows spacing="1u">
-                              <TypographyP weight="medium" tone="content">
-                                <FormattedMessage {...messages.triageEmptyTitle} />
-                              </TypographyP>
-                              <TypographyP
-                                className="max-w-md leading-snug"
-                                wrapStyle="pretty"
-                                size="small"
-                                tone="subtle"
-                              >
-                                <FormattedMessage {...messages.triageEmptyDescription} />
-                              </TypographyP>
-                            </Rows>
-                          </Box>
-                        )}
-                      </Rows>
-                    </Column>
-
-                    {showSidebar ? (
-                      <>
-                        <Column width="content">
-                          <div className="hidden self-stretch lg:block">
-                            <Separator orientation="vertical" />
-                          </div>
-                        </Column>
-                        <Column width="1/4">
-                          <Box paddingTop="0.5u">
-                            <ProjectOverviewSidebar
-                              project={project}
-                              isNative={isNative ?? false}
-                              hasTranslationGuidance={hasTranslationGuidance}
-                              localeRoute={localeRoute}
-                              settingsHref={settingsHref}
-                            />
-                          </Box>
-                        </Column>
-                      </>
-                    ) : null}
-                  </Columns>
-                </Box>
+                <div className="hidden md:block">
+                  <ProjectOverviewActivity
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    project={project}
+                    jobs={jobs}
+                    isLoading={isJobsLoading}
+                    isError={isJobsError}
+                    providerLabel={providerLabel}
+                    highlightedJobIds={highlightedJobIds}
+                    onHighlightEnd={onJobHighlightEnd}
+                  />
+                </div>
+                <div className="md:hidden">
+                  <ProjectOverviewMobileActivity
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    project={project}
+                    jobs={jobs}
+                    isLoading={isJobsLoading}
+                    isError={isJobsError}
+                    providerLabel={providerLabel}
+                  />
+                </div>
               </Rows>
             </div>
-          ) : null}
+          )}
         </Rows>
       </Box>
     </ProjectPageShell>
   );
 }
 
+type TranslateRequest = { targets: TranslateTarget[]; fromSelection: boolean };
+
 export function ProjectOverviewPageContent({
   organizationSlug,
   projectId,
+  canEdit = true,
 }: {
   organizationSlug: string;
   projectId: string;
+  canEdit?: boolean;
 }) {
+  const router = useRouter();
   const [createJobOpen, setCreateJobOpen] = useState(false);
-  const [agentDialogOpen, setAgentDialogOpen] = useState(false);
-  const [agentLocale, setAgentLocale] = useState<string | null>(null);
   const [createdJobIds, setCreatedJobIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
+  const [selection, setSelection] = useState<LanguageSelection>(NO_SELECTION);
+  const [failedJob, setFailedJob] = useState<ApiJob | null>(null);
+  const [review, setReview] = useState<{ job: ApiJob; locale: string | null } | null>(null);
+  const [languageRow, setLanguageRow] = useState<ProjectLocaleProgressRow | null>(null);
+  const [translateRequest, setTranslateRequest] = useState<TranslateRequest | null>(null);
+  const [noCredits, setNoCredits] = useState<TranslateTarget[] | null>(null);
+  const [reconnectOpen, setReconnectOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
+  const project = projectQuery.data ?? null;
+  const isTms = project?.source === "external_tms";
+  const isNative = project?.source === "native";
   const jobsQuery = useProjectOverviewJobsQuery(organizationSlug, projectId, {
     enabled: projectQuery.isSuccess,
   });
   const localeProgressQuery = useProjectLocaleProgressQuery(organizationSlug, projectId, {
     enabled: projectQuery.isSuccess,
+    branch: selectedBranch,
   });
+  const branchesQuery = useProjectBranchOptions(
+    organizationSlug,
+    projectId,
+    projectQuery.isSuccess,
+  );
+  const tmsCtaQuery = useTmsUserConnectCta(organizationSlug, { enabled: isTms });
+  const tmsCta = isTms ? tmsCtaQuery.data : undefined;
+  const qa = useProjectQaAttention(organizationSlug, projectId, { enabled: isNative });
+  const { status: aiAccess } = useAiFeaturesAccess();
+  const creditMeter = useAiCreditMeter();
 
-  const sourceLocale = projectQuery.data?.sourceLocale?.trim() || "en";
-  const targetLocales = projectQuery.data?.targetLocales ?? [];
-  const isNative = projectQuery.data?.source === "native";
+  const jobs = useMemo(() => jobsQuery.data ?? [], [jobsQuery.data]);
+  const locales = useMemo(() => localeProgressQuery.data ?? [], [localeProgressQuery.data]);
+  const agentJobs = useMemo(
+    () =>
+      jobs.filter(
+        (job) =>
+          isAgentJob(job) &&
+          (job.status === "running" ||
+            job.status === "queued" ||
+            job.status === "waiting_for_review"),
+      ),
+    [jobs],
+  );
+  const agentProgress = useAgentJobProgress(organizationSlug, agentJobs);
+  const firstRemaining = locales.find((row) => untranslatedWords(row) > 0)?.locale ?? null;
+  const fileProgressQuery = useLocaleFileProgress(organizationSlug, projectId, firstRemaining, {
+    enabled: isNative,
+    branch: selectedBranch,
+  });
+  const changedFiles = useMemo(
+    () =>
+      (fileProgressQuery.data ?? [])
+        .filter((file) => file.phrases.translated < file.phrases.total)
+        .slice(0, 4)
+        .map((file) => ({
+          name: (file.sourcePath ?? file.externalResourceId ?? "").split("/").at(-1) ?? "",
+          count: file.phrases.total - file.phrases.translated,
+        })),
+    [fileProgressQuery.data],
+  );
+  const filesQuery = useProjectFiles(organizationSlug, projectId, { enabled: downloadOpen });
+  const sourcePaths = useMemo(
+    () => [...new Set((filesQuery.data ?? []).map((file) => file.sourcePath))],
+    [filesQuery.data],
+  );
+
+  const sourceLocale = project?.sourceLocale?.trim() || "en";
+  const targetLocales = project?.targetLocales ?? [];
+  const jobsHref = buildProjectPath(organizationSlug, projectId, "jobs");
+  const stringsHref = supportsContentEditorAllFilesProvider(
+    parseProviderProjectId(projectId)?.providerKind,
+  )
+    ? buildProjectPath(organizationSlug, projectId, "strings")
+    : null;
+  const localeHref = (locale: string, queueFilter: "untranslated" | "needs_review") =>
+    stringsHref ? buildLocaleEditorHref({ stringsHref, locale, queueFilter }) : null;
+  const jobHref = (job: ApiJob) => `${jobsHref}/${encodeURIComponent(job.id)}`;
+  const mode: LanguagesMode = project ? languagesMode(project, canEdit) : "edit";
+
+  const requestTranslation = (targets: TranslateTarget[], fromSelection: boolean) => {
+    if (targets.length === 0) return;
+    if (creditMeter && !creditMeter.unlimited && creditMeter.remaining <= 0) {
+      setNoCredits(targets);
+      return;
+    }
+    setTranslateRequest({ targets, fromSelection });
+  };
+
+  const handleLanguageAction = (action: LanguageRowAction) => {
+    switch (action.kind) {
+      case "inspect-job":
+        setFailedJob(action.job);
+        return;
+      case "view-run":
+        router.push(jobHref(action.job));
+        return;
+      case "review": {
+        if (action.job) {
+          setReview({ job: action.job, locale: action.locale });
+          return;
+        }
+        router.push(localeHref(action.locale, "needs_review") ?? jobsHref);
+        return;
+      }
+      case "open-editor":
+        router.push(localeHref(action.locale, "untranslated") ?? jobsHref);
+        return;
+      case "translate": {
+        const row = locales.find((item) => item.locale === action.locale);
+        if (row) requestTranslation(translateTargets([row]), false);
+        return;
+      }
+      case "view-files":
+        router.push(buildProjectPath(organizationSlug, projectId, "files"));
+        return;
+      default: {
+        const exhaustive: never = action;
+        return exhaustive;
+      }
+    }
+  };
+
+  const handleAttentionAction = (action: AttentionAction) => {
+    switch (action.kind) {
+      case "inspect-job":
+        setFailedJob(action.job);
+        return;
+      case "view-run":
+        router.push(jobHref(action.job));
+        return;
+      case "review-job":
+        setReview({ job: action.job, locale: null });
+        return;
+      case "open-qa":
+        router.push(buildProjectPath(organizationSlug, projectId, "qa"));
+        return;
+      default: {
+        const exhaustive: never = action;
+        return exhaustive;
+      }
+    }
+  };
 
   return (
     <>
       <ProjectOverviewPageContentView
         organizationSlug={organizationSlug}
         projectId={projectId}
-        project={projectQuery.data ?? null}
+        project={project}
         isProjectLoading={projectQuery.isLoading}
         isProjectError={projectQuery.isError}
-        jobs={jobsQuery.data ?? []}
+        isProjectRetrying={projectQuery.isFetching}
+        onRetryProject={() => void projectQuery.refetch()}
+        canEdit={canEdit}
+        jobs={jobs}
         isJobsLoading={jobsQuery.isLoading}
         isJobsError={jobsQuery.isError}
-        locales={localeProgressQuery.data ?? []}
+        locales={locales}
         isLocaleProgressLoading={localeProgressQuery.isLoading}
         isLocaleProgressError={localeProgressQuery.isError}
+        isLocaleProgressRetrying={localeProgressQuery.isFetching}
+        onRetryLocaleProgress={() => void localeProgressQuery.refetch()}
+        branches={branchesQuery.data ?? []}
+        selectedBranch={selectedBranch}
+        onSelectedBranchChange={setSelectedBranch}
+        qa={qa}
+        agentProgress={agentProgress}
+        aiAccess={aiAccess}
+        needsTmsReconnect={Boolean(tmsCta?.showConnectCta)}
+        tmsProviderLabel={tmsCta?.showConnectCta ? tmsCta.providerDisplayName : null}
+        changedFiles={changedFiles}
+        selection={selection}
+        onSelectionChange={setSelection}
         onCreateJob={() => setCreateJobOpen(true)}
-        qaAttentionCard={
-          isNative ? (
-            <QaAttentionCard organizationSlug={organizationSlug} projectId={projectId} />
-          ) : null
-        }
-        contextCoverageCard={
-          isNative ? (
-            <ContextCoverageCard organizationSlug={organizationSlug} projectId={projectId} />
-          ) : null
-        }
+        onAttentionAction={handleAttentionAction}
+        onLanguageAction={handleLanguageAction}
+        onOpenLanguage={setLanguageRow}
+        onTranslate={requestTranslation}
+        onReviewJob={(job) => setReview({ job, locale: null })}
+        onDownloadTranslations={() => setDownloadOpen(true)}
+        onRetrySync={() => {
+          void projectQuery.refetch();
+          void localeProgressQuery.refetch();
+        }}
+        isRetryingSync={projectQuery.isFetching}
+        onReconnect={() => setReconnectOpen(true)}
+        renderLanguageDetails={(model, collapse) => (
+          <LanguageRowDetails
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            row={model.row}
+            branch={selectedBranch}
+            mode={mode}
+            action={languageRowAction(model.status, model.row.locale, mode)}
+            onAction={handleLanguageAction}
+            stringsHref={localeHref(model.row.locale, "untranslated")}
+            jobsHref={jobsHref}
+            statusJob={"job" in model.status ? model.status.job : null}
+            onCollapse={collapse}
+          />
+        )}
         highlightedJobIds={createdJobIds}
         onJobHighlightEnd={(jobId) =>
           setCreatedJobIds((current) => {
@@ -656,34 +661,92 @@ export function ProjectOverviewPageContent({
             return next;
           })
         }
-        renderLocaleAgentAction={
-          isNative
-            ? (row) => (
-                <AiFeatureAction organizationSlug={organizationSlug} size="sm">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setAgentLocale(row.locale);
-                      setAgentDialogOpen(true);
-                    }}
-                  >
-                    <TranslateIcon />
-                    <FormattedMessage {...messages.translateLocaleWithAgent} />
-                  </Button>
-                </AiFeatureAction>
-              )
-            : undefined
-        }
       />
-      <TranslateLocaleWithAgentDialog
-        open={agentDialogOpen}
-        onOpenChange={setAgentDialogOpen}
+      <FailedJobSheet
+        open={failedJob !== null}
+        onOpenChange={(open) => !open && setFailedJob(null)}
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        job={failedJob}
+        viewOnly={!canEdit}
+      />
+      <ReviewSheet
+        open={review !== null}
+        onOpenChange={(open) => !open && setReview(null)}
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        job={review?.job ?? null}
+        locale={review?.locale ?? null}
+        reviewHref={
+          review
+            ? localeHref(
+                review.locale ?? getJobTargetLocaleIds(review.job)[0] ?? "",
+                "needs_review",
+              )
+            : null
+        }
+        viewOnly={!canEdit}
+      />
+      <LanguageSheet
+        open={languageRow !== null}
+        onOpenChange={(open) => !open && setLanguageRow(null)}
+        row={languageRow}
+        jobs={jobs}
+        mode={mode}
+        onAction={(action) => {
+          setLanguageRow(null);
+          handleLanguageAction(action);
+        }}
+        stringsHref={languageRow ? localeHref(languageRow.locale, "untranslated") : null}
+        jobsHref={jobsHref}
+      />
+      <TranslateConfirmDialog
+        open={translateRequest !== null}
+        onOpenChange={(open) => !open && setTranslateRequest(null)}
         organizationSlug={organizationSlug}
         projectId={projectId}
         sourceLocale={sourceLocale}
-        locale={agentLocale}
+        branch={selectedBranch}
+        targets={translateRequest?.targets ?? []}
+        fromSelection={translateRequest?.fromSelection ?? false}
+        onBack={() => setTranslateRequest(null)}
+        onStarted={() => {
+          setTranslateRequest(null);
+          setSelection(NO_SELECTION);
+        }}
       />
+      <NoCreditsDialog
+        open={noCredits !== null}
+        onOpenChange={(open) => !open && setNoCredits(null)}
+        organizationSlug={organizationSlug}
+        meter={creditMeter}
+        targets={noCredits ?? []}
+        editorHref={noCredits?.[0] ? localeHref(noCredits[0].locale, "untranslated") : stringsHref}
+      />
+      {project && tmsCta?.showConnectCta ? (
+        <ReconnectTmsDialog
+          open={reconnectOpen}
+          onOpenChange={setReconnectOpen}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          project={project}
+          providerKind={tmsCta.providerKind}
+          providerLabel={tmsCta.providerDisplayName}
+          connectMethod={tmsCta.connectMethod}
+        />
+      ) : null}
+      {sourcePaths.length > 0 ? (
+        <DownloadTranslationsDialog
+          open={downloadOpen}
+          onOpenChange={setDownloadOpen}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          sourcePaths={sourcePaths}
+          initialSourcePath={sourcePaths[0]!}
+          targetLocales={targetLocales}
+          branch={selectedBranch}
+        />
+      ) : null}
       <CreateJobDialog
         open={createJobOpen}
         onOpenChange={setCreateJobOpen}
@@ -691,7 +754,7 @@ export function ProjectOverviewPageContent({
         projectId={projectId}
         sourceLocale={sourceLocale}
         targetLocales={targetLocales}
-        defaultJobTemplateId={projectQuery.data?.defaultJobTemplateId ?? null}
+        defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));
           await jobsQuery.refetch();

@@ -28,6 +28,38 @@ import {
 
 import { tmsUserConnectButtonMessages } from "./tms-user-connect-button.messages";
 
+/** Starts a person's OAuth sign-in to their TMS and returns the page to send them to. */
+export async function startTmsUserOAuth({
+  organizationSlug,
+  providerKind,
+  fallbackMessage,
+}: {
+  organizationSlug: string;
+  providerKind: TmsUserConnectProviderKind;
+  fallbackMessage: string;
+}): Promise<string> {
+  const returnTo = `${window.location.pathname}${window.location.search}`;
+  const route =
+    providerKind === "phrase"
+      ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].phrase.user
+          .oauth.start
+      : providerKind === "lokalise"
+        ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].lokalise.user
+            .oauth.start
+        : apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].crowdin.user
+            .oauth.start;
+  const response = await route.$post({ param: { organizationSlug }, json: { returnTo } });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      message?: string;
+    } | null;
+    throw new Error(body?.message ?? body?.error ?? fallbackMessage);
+  }
+  const body = (await response.json()) as { authorizationUrl: string };
+  return body.authorizationUrl;
+}
+
 export function TmsUserConnectButton({
   organizationSlug,
   providerKind,
@@ -51,35 +83,15 @@ export function TmsUserConnectButton({
 
     setIsPending(true);
     try {
-      const returnTo = `${window.location.pathname}${window.location.search}`;
-      const route =
-        providerKind === "phrase"
-          ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].phrase.user
-              .oauth.start
-          : providerKind === "lokalise"
-            ? apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].lokalise
-                .user.oauth.start
-            : apiClient.api.orgs[":organizationSlug"]["external-tms-provider-credential"].crowdin
-                .user.oauth.start;
-      const response = await route.$post({
-        param: { organizationSlug },
-        json: { returnTo },
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          message?: string;
-        } | null;
-        throw new Error(
-          body?.message ??
-            body?.error ??
-            intl.formatMessage(tmsUserConnectButtonMessages.startFailed, { provider: label }),
-        );
-      }
-
-      const body = (await response.json()) as { authorizationUrl: string };
-      window.location.assign(body.authorizationUrl);
+      window.location.assign(
+        await startTmsUserOAuth({
+          organizationSlug,
+          providerKind,
+          fallbackMessage: intl.formatMessage(tmsUserConnectButtonMessages.startFailed, {
+            provider: label,
+          }),
+        }),
+      );
     } catch (error) {
       setIsPending(false);
       toast.error(
