@@ -221,7 +221,11 @@ describe("Guideline assignment", () => {
       const page = getE2ePage();
       const world = await provisionWorld(page);
 
-      await openPage(page, organizationPath(world.slug, "/knowledge/upload"), "page-guideline-upload");
+      await openPage(
+        page,
+        organizationPath(world.slug, "/knowledge/upload"),
+        "page-guideline-upload",
+      );
       await dismissUpdateAnnouncer(page, 1_000);
       const upload = page.getByTestId("page-guideline-upload");
       await upload.locator('input[type="file"]').setInputFiles({
