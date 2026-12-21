@@ -341,6 +341,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       projectId: input.projectId,
       sourcePath: input.sourcePath,
       targetLocale: input.targetLocale,
+      branchName: input.branchName,
     });
     const loadKeyedFileDocumentView = async () =>
       isHtml
@@ -852,6 +853,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
           projectId: input.input.projectId,
           sourcePath: input.input.sourcePath,
           targetLocale: input.input.targetLocale,
+          branchName: input.input.branchName,
         }),
       imageVariantId: null,
     };

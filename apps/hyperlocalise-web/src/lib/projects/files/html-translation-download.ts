@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
@@ -40,8 +41,14 @@ export function projectHtmlTranslationDownloadPath(input: {
   projectId: string;
   sourcePath: string;
   targetLocale: string;
+  /** The version branch. Another than the default goes in the query, or the route writes main's file. */
+  branchName?: string | null;
 }) {
   const params = new URLSearchParams({ sourcePath: input.sourcePath, locale: input.targetLocale });
+  const branch = input.branchName?.trim();
+  if (branch && branch !== DEFAULT_PROJECT_BRANCH_NAME) {
+    params.set("branch", branch);
+  }
   return `/api/orgs/${encodeURIComponent(input.organizationSlug)}/projects/${encodeURIComponent(input.projectId)}/files/translations/download?${params.toString()}`;
 }
 
