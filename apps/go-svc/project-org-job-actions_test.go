@@ -463,6 +463,22 @@ func TestReopenJob(t *testing.T) {
 		}
 	})
 
+	t.Run("another open task given the same strings since stops the reopen", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		done := f.mustTask(t, taskSeed{status: "succeeded"})
+		someone := mustJobPerson(t, f.scope)
+		since := f.mustTask(t, taskSeed{owner: &someone})
+		_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(done, ""), orgActor(f.scope, "admin"))
+		requireWorkflowFailure(t, err, http.StatusConflict, "strings_in_active_task")
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, done))
+		require.Empty(t, jobEventsOf(t, f.scope, done))
+
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set status = 'cancelled' where id = $1`, since)
+		require.NoError(t, err)
+		_, _, err = f.jobs.orgJobReopenHandler(orgJobRequest(done, ""), orgActor(f.scope, "admin"))
+		require.NoError(t, err)
+	})
+
 	t.Run("a translator can't reopen their own task", func(t *testing.T) {
 		f := newTaskFixture(t, "translator")
 		task := f.mustTask(t, taskSeed{step: "translate", kind: "translation", status: "succeeded"})

@@ -499,8 +499,10 @@ func (j actionJob) isReopenable() bool {
 // reopenJob puts a task that was marked done back to open, so its owner can work on it and mark
 // it done again. Only a manager or the job's creator may. A step that came after it and already
 // opened waits again, and opens at the next Mark done; one that already finished, or was
-// cancelled, stops the reopen, as its work rests on the task as it was. Reports keep the task's
-// fixed fee, which is recognized once, and Master TMs keep what an earlier Mark done promoted.
+// cancelled, stops the reopen, as its work rests on the task as it was. So does another unfinished
+// task given the same strings since, for the same step and language (strings_in_active_task).
+// Reports keep the task's fixed fee, which is recognized once, and count its strings as open
+// again; Master TMs keep what an earlier Mark done promoted.
 func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope jobScope) ([]string, error) {
 	tx, err := api.beginJobTx(ctx)
 	if err != nil {
@@ -542,6 +544,11 @@ func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope 
 		`j.id = $1 and j.organization_id = $2`, job.ID, actor.organizationID); err != nil {
 		return nil, err
 	}
+	if job.ProjectID != nil {
+		if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.organizationID, *job.ProjectID, job.ID); err != nil {
+			return nil, mapJobCreateError(err)
+		}
+	}
 	if err := insertJobEvent(ctx, tx, actor, job.ID, "job_reopened"); err != nil {
 		return nil, err
 	}
@@ -555,10 +562,13 @@ func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope 
 			return nil, err
 		}
 	}
+	// The daily summary counted the task's unfinished strings as dropped when it ended.
+	if err := nativejob.MarkTaskDays(ctx, tx, actor.organizationID, job.ID); err != nil {
+		return nil, fmt.Errorf("mark reopened task days: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit job reopen: %w", err)
 	}
-	api.captureJobStatus(ctx, actor, job.ID, "waiting_for_review")
 	return waitingIDs, nil
 }
 
