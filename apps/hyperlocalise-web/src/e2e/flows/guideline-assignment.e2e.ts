@@ -167,8 +167,9 @@ async function waitUntilIndexed(documentId: string, content: string) {
       .from(documents)
       .where(eq(documents.id, documentId));
     expect(document?.status).toBe("ready");
+    // The worker marks the row ready before it writes the index, so wait for both.
+    expect((await indexedRows(documentId)).map((row) => row.text)).toEqual([content]);
   }, INDEXED);
-  expect((await indexedRows(documentId)).map((row) => row.text)).toEqual([content]);
 }
 
 /** Translates the world's string in a project through the public API; returns the job id. */
