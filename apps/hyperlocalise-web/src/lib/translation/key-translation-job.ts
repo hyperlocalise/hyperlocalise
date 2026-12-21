@@ -33,6 +33,7 @@ import {
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
+import { changedSinceJobStarted } from "@/lib/projects/translations/project-translation-job-guard";
 import {
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
@@ -438,10 +439,10 @@ export async function persistKeyJobTranslations(input: {
       const plannedAt = new Date(input.plannedAt);
       const writable = candidates.filter((translation) => {
         const existing = current.get(translation.locale);
-        const changedSincePlan =
-          existing !== undefined &&
-          existing.sourceJobId !== input.jobId &&
-          existing.updatedAt > plannedAt;
+        const changedSincePlan = changedSinceJobStarted(existing, {
+          jobId: input.jobId,
+          startedAt: plannedAt,
+        });
         return (
           !changedSincePlan &&
           !locked.has(lockKey(input.translationKeyId, translation.locale)) &&

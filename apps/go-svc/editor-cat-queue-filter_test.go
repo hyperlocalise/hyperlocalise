@@ -224,9 +224,9 @@ func TestAppendEditorCatQueueFilterSQL(t *testing.T) {
 		},
 	}, 1, 2)
 	// The zone comes before the dates it applies to; UTC when the request names none.
-	require.Equal(t, []any{"org", "proj", "fr-FR", "UTC", "2026-01-01"}, args)
+	require.Equal(t, []any{"org", "proj", "fr-FR", time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}, args)
 	require.Contains(t, where, "t.target_locale=$3")
-	require.Contains(t, where, "k.created_at >= (CAST($5 AS date)::timestamp AT TIME ZONE $4::text)")
+	require.Contains(t, where, "k.created_at >= $4::timestamptz")
 	require.Contains(t, where, "k.type in ('text', 'plain', 'string')")
 	require.Contains(t, where, "k.is_hidden = false")
 
@@ -297,13 +297,27 @@ func TestEditorCatDateBoundSQL(t *testing.T) {
 	require.Equal(t, []any{"org"}, args)
 
 	sql := editorCatDateBoundSQL("k.updated_at", "2026-01-01", "2026-01-31", "Pacific/Auckland", &args)
-	require.Equal(t, []any{"org", "Pacific/Auckland", "2026-01-01", "2026-01-31"}, args)
-	require.Contains(t, sql, "k.updated_at >= (CAST($3 AS date)::timestamp AT TIME ZONE $2::text)")
-	require.Contains(t, sql, "k.updated_at < ((CAST($4 AS date) + 1)::timestamp AT TIME ZONE $2::text)")
+	require.Equal(t, " and k.updated_at >= $2::timestamptz and k.updated_at < $3::timestamptz", sql)
+	require.Equal(t, []any{
+		"org",
+		time.Date(2025, 12, 31, 11, 0, 0, 0, time.UTC), // Auckland is UTC+13 in January
+		time.Date(2026, 1, 31, 11, 0, 0, 0, time.UTC),
+	}, args)
+	require.NotContains(t, sql, "TIME ZONE", "PostgreSQL never reads the zone's name")
 
 	utc := []any{}
-	require.Contains(t, editorCatDateBoundSQL("k.created_at", "", "2026-01-31", "", &utc), "AT TIME ZONE $1::text")
-	require.Equal(t, []any{"UTC", "2026-01-31"}, utc, "no zone counts UTC days, as before")
+	require.Equal(t, " and k.created_at < $1::timestamptz", editorCatDateBoundSQL("k.created_at", "", "2026-01-31", "", &utc))
+	require.Equal(t, []any{time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)}, utc, "no zone counts UTC days, as before")
+}
+
+func TestEditorCatDateBoundSQLAcceptsOldZoneNames(t *testing.T) {
+	// Browsers still report some zones by their old names, which PostgreSQL may not know.
+	oldName, currentName := []any{}, []any{}
+	sql := editorCatDateBoundSQL("k.created_at", "2026-03-01", "2026-03-02", "Asia/Saigon", &oldName)
+	editorCatDateBoundSQL("k.created_at", "2026-03-01", "2026-03-02", "Asia/Ho_Chi_Minh", &currentName)
+	require.Equal(t, currentName, oldName)
+	require.Equal(t, time.Date(2026, 2, 28, 17, 0, 0, 0, time.UTC), oldName[0])
+	require.NotContains(t, sql, "Saigon")
 }
 
 func TestParseEditorCatTimeZone(t *testing.T) {
@@ -431,12 +445,17 @@ func TestEditorCatAdvancedFilterSQLBranches(t *testing.T) {
 		Comments:          "with",
 		Visibility:        "hidden",
 	}, 1, 2, 3, &args)
-	require.Equal(t, []any{"org", "proj", "fr", "UTC", "2026-02-01", "2026-02-28", "spelling"}, args)
-	require.Contains(t, sql, "k.updated_at >= (CAST($5 AS date)::timestamp AT TIME ZONE $4::text)")
+	require.Equal(t, []any{
+		"org", "proj", "fr",
+		time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC),
+		"spelling",
+	}, args)
+	require.Contains(t, sql, "k.updated_at >= $4::timestamptz and k.updated_at < $5::timestamptz")
 	require.Contains(t, sql, "k.type in ('asset', 'image', 'video')")
 	require.Contains(t, sql, "exists (select 1 from project_translations t where")
 	require.Contains(t, sql, "t.status='approved'")
-	require.Contains(t, sql, "q.check_type=$7")
+	require.Contains(t, sql, "q.check_type=$6")
 	require.Contains(t, sql, "jsonb_array_elements_text(p.target_locales)", "partly translated looks at every language")
 	require.Contains(t, sql, "from project_translation_comments c")
 	require.Contains(t, sql, "k.is_hidden = true")

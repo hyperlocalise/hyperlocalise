@@ -213,8 +213,14 @@ export async function publishOtaDistributionRelease(input: {
     artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
     manifest: snapshot.manifest,
     contents: otaSnapshotContents(snapshot),
+    expectedDestinationId: distribution.destinationId,
   });
   if (!released.ok) {
+    // On `destination_changed`, settings moved this draft while its files were being written.
+    // The files stay where they were: object keys are only `{hash}/...`, so another destination
+    // on the same bucket may already hold a newer successful release at this prefix, and deleting
+    // it here would take that release's files away. Nothing references the leftovers: the draft
+    // was never released at the old destination, so no release row or manifest URL points there.
     return released;
   }
 

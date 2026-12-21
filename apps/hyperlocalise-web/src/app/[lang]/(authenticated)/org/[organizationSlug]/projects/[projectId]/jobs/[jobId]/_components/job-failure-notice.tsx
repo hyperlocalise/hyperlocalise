@@ -23,6 +23,8 @@ import {
   type JobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
+import type { JobActivityRun } from "./build-job-activity";
+import { jobActivityViewMessages as timeline } from "./job-activity-view.messages";
 import { jobFailureCodeMessage } from "./job-failure-code";
 import { jobFailureCodeMessages } from "./job-failure-code.messages";
 import { jobFailureNoticeMessages as messages } from "./job-failure-notice.messages";
@@ -36,7 +38,9 @@ export function JobFailureNotice({
   followUpHref,
   variant,
   action,
+  run,
 }: {
+  run?: JobActivityRun;
   details: JobFailureDetails;
   followUpHref?: string | null;
   variant: "failed" | "partial";
@@ -48,21 +52,71 @@ export function JobFailureNotice({
   const codeMessage = jobFailureCodeMessage(details.code);
   const headline = recorded ?? intl.formatMessage(codeMessage ?? jobFailureCodeMessages.noReason);
 
+  const utc = (date: string) =>
+    intl.formatTime(date, { timeZone: "UTC", timeStyle: "medium", hour12: false }) + " UTC";
+  const checkpoints = (run?.locales ?? []).flatMap(({ locale, status }) => {
+    if (status !== "failed" || !run) return [];
+    const progress = run.steps.findLast(
+      (event) => event.type === "locale_progress" && event.locale === locale,
+    );
+    if (progress?.type !== "locale_progress") return [];
+    const retry = run.steps.findLast(
+      (event) => event.type === "locale_retrying" && event.locale === locale,
+    );
+    return [{ locale, progress, retry }];
+  });
+  const unreported = details.failedLocales.filter(
+    (locale) => !checkpoints.some((item) => item.locale === locale),
+  );
   return (
-    <Alert variant={variant === "failed" ? "destructive" : "default"}>
+    <Alert intent={variant === "failed" ? "destructive" : "neutral"} announce="static">
       <WarningCircleIcon />
       <AlertTitle>
         <FormattedMessage
           {...(variant === "failed" ? messages.failedTitle : messages.partialTitle)}
         />
       </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
+      <AlertDescription className="flex flex-col gap-2 [&_p:not(:last-child)]:mb-0">
         <p className="text-foreground">{headline}</p>
-        {details.failedLocales.length > 0 ? (
+        {checkpoints.map(({ locale, progress, retry }) => {
+          return (
+            <div key={locale} className="text-foreground">
+              <p>
+                <FormattedMessage
+                  {...timeline.progressUpdate}
+                  values={{
+                    locale,
+                    done: progress.payload.translatedCount,
+                    total: progress.payload.totalCount,
+                  }}
+                />
+              </p>
+              <p className="text-xs tabular-nums">
+                <FormattedMessage {...timeline.lastCheckpoint} /> {utc(progress.createdAt)}
+                {retry && (
+                  <>
+                    {" "}
+                    · <FormattedMessage {...timeline.retryStarted} /> {utc(retry.createdAt)}
+                  </>
+                )}
+              </p>
+            </div>
+          );
+        })}
+        {checkpoints.length > 0
+          ? run?.locales
+              .filter((item) => item.status === "completed")
+              .map((item) => (
+                <p className="text-foreground" key={item.locale}>
+                  <FormattedMessage {...timeline.savedLocale} values={{ locale: item.locale }} />
+                </p>
+              ))
+          : null}
+        {unreported.length > 0 ? (
           <p>
             <FormattedMessage
               {...messages.failedLocales}
-              values={{ locales: details.failedLocales.join(", ") }}
+              values={{ locales: unreported.join(", ") }}
             />
           </p>
         ) : null}

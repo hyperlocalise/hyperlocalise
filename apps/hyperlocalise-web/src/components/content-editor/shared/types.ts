@@ -88,6 +88,9 @@ export interface ContentEditorSegmentComment {
 }
 
 /** Queue list identity — no locale, target, or editor metadata. */
+/** A queue row's translation state, as its page reported it. */
+export type ContentEditorQueueTargetStatus = "untranslated" | "translated" | "approved";
+
 export interface ContentEditorQueueSegment {
   id: string;
   index: number;
@@ -127,6 +130,11 @@ export interface ContentEditorQueueSegment {
   occurrenceCount?: number;
   /** Grouped queues: least complete status among the occurrences in the queue locale. */
   groupStatus?: "pending" | "needs_review" | "reviewed";
+  /**
+   * The string's translation in the queue language when its page was read. The editor goes by
+   * it until the row's own translation loads, such as to find the next untranslated string.
+   */
+  targetStatus?: ContentEditorQueueTargetStatus;
   /** Grouped queues: locales whose occurrences do not share one translation. */
   divergentLocales?: string[];
   /** Individual queues: strings in scope that repeat this one's source, including it. */
@@ -213,6 +221,11 @@ export interface ContentEditorSegment {
   occurrenceCount?: number;
   /** Grouped queues: least complete status among the occurrences in the queue locale. */
   groupStatus?: "pending" | "needs_review" | "reviewed";
+  /**
+   * The string's translation in the queue language when its page was read. The editor goes by
+   * it until the row's own translation loads, such as to find the next untranslated string.
+   */
+  targetStatus?: ContentEditorQueueTargetStatus;
   /** Grouped queues: locales whose occurrences do not share one translation. */
   divergentLocales?: string[];
   /** Individual queues: strings in scope that repeat this one's source, including it. */

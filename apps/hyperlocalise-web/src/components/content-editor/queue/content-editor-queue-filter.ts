@@ -15,7 +15,10 @@ import type {
   ProjectFileContentEditorQueueSort,
 } from "@/api/routes/project/project.schema";
 
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type {
+  ContentEditorQueueTargetStatus,
+  ContentEditorSegment,
+} from "@/components/content-editor/shared/types";
 
 export type ContentEditorQueueFilter = ProjectFileContentEditorQueueFilter | "skipped" | "unsaved";
 export type ContentEditorQueueSort = ProjectFileContentEditorQueueSort;
@@ -288,4 +291,18 @@ export function resolveSelectedSegmentId(
   }
 
   return findSegmentIdByKeyOrId(segments, preferredSegmentIdOrKey) ?? fallbackSegmentId;
+}
+
+/**
+ * The editor status of a row whose translation has not loaded, from what its queue page said,
+ * as `segmentStatusFromTarget` reads a loaded translation: approved is reviewed, a translation or
+ * an open issue needs review, and anything else is untranslated.
+ */
+export function statusFromQueueTargetStatus(
+  targetStatus: ContentEditorQueueTargetStatus,
+  hasOpenIssues: boolean,
+): ContentEditorSegment["status"] {
+  if (targetStatus === "approved") return "reviewed";
+  if (hasOpenIssues || targetStatus === "translated") return "needs_review";
+  return "pending";
 }

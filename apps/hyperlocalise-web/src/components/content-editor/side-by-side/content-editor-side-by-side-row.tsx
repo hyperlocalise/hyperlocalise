@@ -99,6 +99,7 @@ import { ContentEditorSegmentTags } from "@/components/content-editor/segment/co
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
 import { useContentEditorSegmentEditing } from "@/components/content-editor/segment/content-editor-segment-edits";
 import { useContentEditorSegmentEditHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
+import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorSegmentLockToggle } from "@/components/content-editor/segment/content-editor-segment-lock-toggle";
 import {
   contentEditorEditorPanelMessages,
@@ -601,6 +602,28 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       preventDefault: true,
     },
     [canTriggerApprove, isFocused, onApprove],
+  );
+
+  // ⌘S / Ctrl+S saves the open row as a draft, as its Save draft button does.
+  useHotkeys(
+    getCatShortcutHotkey("saveDraft"),
+    (event) => {
+      if (isCommentInputFocused()) {
+        return;
+      }
+      event.preventDefault();
+      if (canTriggerReview) {
+        onSaveDraft?.();
+      }
+    },
+    {
+      // Swallow ⌘S even when saving is unavailable, so the browser's save dialog never opens.
+      enabled: isFocused && Boolean(onSaveDraft) && !isAssetSegment,
+      enableOnFormTags: true,
+      enableOnContentEditable: true,
+      preventDefault: true,
+    },
+    [canTriggerReview, isAssetSegment, isFocused, onSaveDraft],
   );
 
   const primaryActions = showReviewActions ? (

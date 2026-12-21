@@ -12,7 +12,7 @@
  */
 import { and, eq, inArray, isNull, max } from "drizzle-orm";
 
-import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import type { OtaDistribution, OtaDistributionFormat, OtaRelease } from "@/lib/database/types";
 import type { OtaManifestSnapshot, OtaReleaseContents } from "@/lib/database/schema/ota";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
@@ -50,6 +50,8 @@ export type OtaDistributionWriterError =
   | { code: "export_path_collision"; exportPaths: string[] }
   | { code: "invalid_branch_name" }
   | { code: "destination_not_found" }
+  | { code: "destination_change_requires_migration" }
+  | { code: "destination_changed" }
   | { code: "hash_collision" };
 
 export type CreateOtaDistributionInput = {
@@ -83,6 +85,12 @@ export type ReleaseOtaDistributionInput = {
   artifactPointer?: string | null;
   manifest?: OtaManifestSnapshotOverride;
   contents?: OtaReleaseContents;
+  /**
+   * The destination the snapshot was written to. When set, the release is
+   * refused if the distribution has moved since, so a release row never
+   * points at files that live somewhere else.
+   */
+  expectedDestinationId?: string | null;
   db?: DatabaseClient;
 };
 
@@ -463,12 +471,19 @@ export async function createOtaDistribution(
 export async function updateOtaDistribution(
   input: UpdateOtaDistributionInput,
 ): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
-  const client = input.db ?? db;
+  return (input.db ?? db).transaction((tx) => updateOtaDistributionLocked(input, tx));
+}
 
+async function updateOtaDistributionLocked(
+  input: UpdateOtaDistributionInput,
+  client: DatabaseTransaction,
+): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
+  // Locked so a destination change and a first release cannot interleave.
   const [distribution] = await client
     .select()
     .from(schema.otaDistributions)
     .where(eq(schema.otaDistributions.id, input.distributionId))
+    .for("update")
     .limit(1);
 
   if (!distribution) {
@@ -534,6 +549,26 @@ export async function updateOtaDistribution(
       return uniqueExportPaths;
     }
     patch.fileIds = fileIds.value;
+  }
+
+  if (
+    input.destinationId !== undefined &&
+    (input.destinationId || null) !== distribution.destinationId
+  ) {
+    // Apps already read a released distribution from its destination; moving it is a migration.
+    const [released] = await client
+      .select({ id: schema.otaReleases.id })
+      .from(schema.otaReleases)
+      .where(
+        and(
+          eq(schema.otaReleases.distributionId, distribution.id),
+          eq(schema.otaReleases.status, "success"),
+        ),
+      )
+      .limit(1);
+    if (released) {
+      return err({ code: "destination_change_requires_migration" });
+    }
   }
 
   if (input.destinationId !== undefined) {
@@ -647,6 +682,13 @@ export async function releaseOtaDistribution(
 
     if (distribution.revokedAt) {
       return err({ code: "revoked" });
+    }
+
+    if (
+      input.expectedDestinationId !== undefined &&
+      distribution.destinationId !== input.expectedDestinationId
+    ) {
+      return err({ code: "destination_changed" });
     }
 
     const fileRows = await tx

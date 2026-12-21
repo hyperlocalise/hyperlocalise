@@ -29,6 +29,7 @@ import {
   isServerQueueFilter,
   orderCatQueueSegmentsSkippedLast,
   segmentMatchesQueueFilterFromInput,
+  statusFromQueueTargetStatus,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
@@ -393,11 +394,18 @@ export class ContentEditorWorkspaceOrchestrator {
 
   matchesQueueFilter(segmentId: string, filter: ContentEditorQueueFilter) {
     const draft = this.targetState(segmentId);
+    const meta = this.queue.segmentMeta.get(segmentId);
+    const hasOpenIssues = this.segmentHasOpenIssues(segmentId);
     return segmentMatchesQueueFilterFromInput(
       {
-        status: draft?.status ?? "pending",
-        hasOpenIssues: this.segmentHasOpenIssues(segmentId),
-        isHidden: this.queue.segmentMeta.get(segmentId)?.isHidden,
+        // A row whose translation has not loaded goes by the status its page reported.
+        status:
+          draft?.status ??
+          (meta?.targetStatus
+            ? statusFromQueueTargetStatus(meta.targetStatus, hasOpenIssues)
+            : "pending"),
+        hasOpenIssues,
+        isHidden: meta?.isHidden,
         isDirty: draft?.isDirty,
       },
       filter,

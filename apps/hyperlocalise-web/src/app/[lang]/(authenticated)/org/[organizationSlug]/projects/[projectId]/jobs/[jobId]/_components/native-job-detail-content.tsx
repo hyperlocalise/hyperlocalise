@@ -723,6 +723,16 @@ export function NativeJobDetailContent({
     </Button>
   );
 
+  const failureNotice =
+    showFailureNotice && failureDetails
+      ? {
+          details: failureDetails,
+          followUpHref,
+          variant: isFailed ? ("failed" as const) : ("partial" as const),
+          action: retryInNotice ? retryButton : null,
+        }
+      : null;
+
   // One filled button per status: Retry on a failed job, the editor otherwise.
   // Destructive and rare actions sit in the overflow menu.
   const headerActions = job ? (
@@ -784,7 +794,7 @@ export function NativeJobDetailContent({
       {showCatAction && contentEditorHref ? (
         <Button
           size="sm"
-          variant={(isFailed && retryInHeader) || job.claimableByMe ? "outline" : "default"}
+          variant={(isFailed && showRetry) || job.claimableByMe ? "outline" : "default"}
           nativeButton={false}
           render={<Link href={contentEditorHref} />}
         >
@@ -866,7 +876,7 @@ export function NativeJobDetailContent({
               )
             : description.trim().length > 0
               ? ({ description: fieldDescription }) => (
-                  <MarkdownPreview value={fieldDescription} className="border-border bg-card" />
+                  <MarkdownPreview value={fieldDescription} chrome="minimal" />
                 )
               : undefined
         }
@@ -909,20 +919,15 @@ export function NativeJobDetailContent({
                       targetLocales={openQueryLocales}
                     />
                   ) : null}
-                  {showFailureNotice && failureDetails ? (
-                    <JobFailureNotice
-                      details={failureDetails}
-                      followUpHref={followUpHref}
-                      variant={job?.status === "failed" ? "failed" : "partial"}
-                      action={retryInNotice ? retryButton : null}
-                    />
-                  ) : null}
                   {job && !taskOwnerOnly && hasJobActivityFeed(job) ? (
                     <JobActivitySection
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       job={job}
+                      failureNotice={failureNotice}
                     />
+                  ) : failureNotice ? (
+                    <JobFailureNotice {...failureNotice} />
                   ) : null}
                   {job && isProviderBackedJob(job) ? (
                     <JobProviderDetailSection

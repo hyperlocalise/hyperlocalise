@@ -37,7 +37,12 @@ import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { translationKeysQueueOrderBy } from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
+  changedSinceJobStarted,
+  findTranslationSnapshot,
+} from "@/lib/projects/translations/project-translation-job-guard";
+import {
   listLockedSegments,
+  loadJobStartedAt,
   lockedSegmentId,
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
@@ -1409,8 +1414,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
           translationKeyIds: [key.id],
           targetLocales: translationValues.map((translation) => translation.targetLocale),
         });
+        // Nor does a translation someone changed after the job started.
+        const startedAt = await loadJobStartedAt(tx, input);
         const writable = translationValues.filter(
-          (translation) => !locked.has(lockedSegmentId(key.id, translation.targetLocale)),
+          (translation) =>
+            !locked.has(lockedSegmentId(key.id, translation.targetLocale)) &&
+            !changedSinceJobStarted(
+              findTranslationSnapshot(before, key.id, translation.targetLocale),
+              { jobId: input.jobId, startedAt },
+            ),
         );
         if (writable.length === 0) {
           return;
@@ -1598,12 +1610,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
             translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
             targetLocales: [input.targetLocale],
           });
+          const startedAt = await loadJobStartedAt(tx, input);
           const written = translationBatch.filter((translation) => {
-            if (!locked.has(lockedSegmentId(translation.translationKeyId, input.targetLocale))) {
-              return true;
+            if (locked.has(lockedSegmentId(translation.translationKeyId, input.targetLocale))) {
+              lockedKeyIds.add(translation.translationKeyId);
+              return false;
             }
-            lockedKeyIds.add(translation.translationKeyId);
-            return false;
+            // A translation someone changed after the job started keeps their text.
+            return !changedSinceJobStarted(
+              findTranslationSnapshot(before, translation.translationKeyId, input.targetLocale),
+              { jobId: input.jobId, startedAt },
+            );
           });
           if (written.length === 0) {
             return { changes: [], written };

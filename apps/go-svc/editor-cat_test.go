@@ -1458,7 +1458,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 		TranslationStatus: "untranslated",
 		Visibility:        "visible",
 	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
-	require.Contains(t, advancedSQL, "k.created_at >= (CAST($5 AS date)::timestamp AT TIME ZONE $4::text)")
+	require.Contains(t, advancedSQL, "k.created_at >= $4::timestamptz")
 	require.Contains(t, advancedSQL, "k.type = 'icu'")
 	require.Contains(t, advancedSQL, "k.is_hidden = false")
 	require.Contains(t, advancedSQL, "not exists (select 1 from project_translations t where")
@@ -1692,4 +1692,37 @@ func TestEditorCatSetDesignURL(t *testing.T) {
 	rec = editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","designUrl":null}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"designUrl":null`)
+}
+
+func TestEditorCatQueueSendsEachRowsTargetStatus(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "locales/en.json")
+	mustEditorCatKey(t, scope, fileID, "a.missing", "Missing")
+	blankID := mustEditorCatKey(t, scope, fileID, "b.blank", "Blank")
+	draftID := mustEditorCatKey(t, scope, fileID, "c.draft", "Draft")
+	approvedID := mustEditorCatKey(t, scope, fileID, "d.approved", "Approved")
+	otherID := mustEditorCatKey(t, scope, fileID, "e.other", "Other language")
+	mustEditorCatTranslation(t, scope, blankID, "fr", "  ", "draft")
+	mustEditorCatTranslation(t, scope, draftID, "fr", "Brouillon", "draft")
+	mustEditorCatTranslation(t, scope, approvedID, "fr", "Approuvé", "approved")
+	mustEditorCatTranslation(t, scope, otherID, "de", "Andere", "approved")
+
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=locales/en.json&targetLocale=fr"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	statuses := map[string]string{}
+	for _, segment := range body.ContentEditorQueue.Segments {
+		require.NotNil(t, segment.TargetStatus, segment.Key)
+		statuses[segment.Key] = *segment.TargetStatus
+	}
+	require.Equal(t, map[string]string{
+		"a.missing":  "untranslated",
+		"b.blank":    "untranslated",
+		"c.draft":    "translated",
+		"d.approved": "approved",
+		"e.other":    "untranslated",
+	}, statuses)
 }

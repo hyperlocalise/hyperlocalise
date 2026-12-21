@@ -18,6 +18,7 @@ import {
   BroadcastIcon,
   CopyIcon,
   PlusIcon,
+  GearSixIcon,
   ProhibitIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -69,6 +70,8 @@ import {
   HyperlabTableCell,
   HyperlabTableRow,
 } from "../../../../hyperlab/_components/hyperlab-ui";
+import { DistributionSettingsDialog } from "./distribution-settings-dialog";
+import { distributionSettingsDialogMessages as settingsMessages } from "./distribution-settings-dialog.messages";
 import { releaseDistributionsTabMessages as messages } from "./release-distributions-tab.messages";
 import {
   EMPTY_DISTRIBUTION_FILTERS,
@@ -257,6 +260,7 @@ export function ReleaseDistributionsTab({
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [revokeId, setRevokeId] = useState<string | null>(null);
+  const [settingsId, setSettingsId] = useState<string | null>(null);
   const [filters, setFilters] = useState<DistributionFilters>(EMPTY_DISTRIBUTION_FILTERS);
   const [page, setPage] = useState(1);
   const api = distributionsApi();
@@ -352,6 +356,10 @@ export function ReleaseDistributionsTab({
   ];
 
   const distributions = listQuery.data?.distributions ?? [];
+  const settingsDistribution =
+    settingsId === null
+      ? undefined
+      : distributions.find((distribution) => distribution.id === settingsId);
   const filtered = filterDistributions(distributions, filters);
   const current = paginate(filtered, page);
 
@@ -487,9 +495,17 @@ export function ReleaseDistributionsTab({
                       )}
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <Badge variant={STATUS_BADGE_VARIANT[status]}>
-                        <FormattedMessage {...STATUS_MESSAGES[status]} />
-                      </Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge variant={STATUS_BADGE_VARIANT[status]}>
+                          <FormattedMessage {...STATUS_MESSAGES[status]} />
+                        </Badge>
+                        {status !== "revoked" &&
+                        (distribution.unreleasedChanges?.length ?? 0) > 0 ? (
+                          <Badge variant="outline">
+                            <FormattedMessage {...settingsMessages.unreleasedBadge} />
+                          </Badge>
+                        ) : null}
+                      </div>
                     </HyperlabTableCell>
                     <HyperlabTableCell className="px-4 py-3 text-end align-middle">
                       <div className="flex flex-wrap justify-end gap-2">
@@ -504,6 +520,18 @@ export function ReleaseDistributionsTab({
                             <FormattedMessage {...messages.copyUrl} />
                           </Button>
                         ) : null}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          aria-label={intl.formatMessage(settingsMessages.openSettingsLabel, {
+                            name: distribution.name,
+                          })}
+                          onClick={() => setSettingsId(distribution.id)}
+                        >
+                          <GearSixIcon data-icon="inline-start" />
+                          <FormattedMessage {...settingsMessages.openSettings} />
+                        </Button>
                         {canManage && status !== "revoked" ? (
                           <>
                             <Button
@@ -603,6 +631,42 @@ export function ReleaseDistributionsTab({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {settingsDistribution ? (
+        <DistributionSettingsDialog
+          key={settingsDistribution.id}
+          open
+          distribution={settingsDistribution}
+          files={listQuery.data?.files ?? []}
+          locales={listQuery.data?.locales ?? []}
+          destinations={listQuery.data?.destinations ?? []}
+          canManage={canManage}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSettingsId(null);
+            }
+          }}
+          onCopy={(value) => void copyText(value)}
+          onSave={async (patch) => {
+            const response = await api[":distributionId"].$patch({
+              param: { ...param, distributionId: settingsDistribution.id },
+              json: patch,
+            });
+            if (!response.ok) {
+              throw new Error(await readError(response, intl.formatMessage(messages.actionFailed)));
+            }
+            toast.success(
+              intl.formatMessage(
+                settingsDistribution.latestRelease?.status === "success"
+                  ? settingsMessages.savedPendingToast
+                  : settingsMessages.savedToast,
+              ),
+            );
+            setSettingsId(null);
+            await invalidate();
+          }}
+        />
+      ) : null}
 
       {canManage ? (
         <CreateDistributionDialog

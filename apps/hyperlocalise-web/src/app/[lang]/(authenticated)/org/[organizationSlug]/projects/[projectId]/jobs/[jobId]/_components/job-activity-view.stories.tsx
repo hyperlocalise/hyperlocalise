@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import {
   guidelineContextEvents,
@@ -71,7 +71,7 @@ export const InProgress: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("220 / 340")).toBeVisible();
     await expect(canvas.getByText("80 reused")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: /Show 4 steps/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Show timeline/ }));
     await expect(canvas.getByText("Found 340 strings in the file")).toBeVisible();
   },
 };
@@ -168,10 +168,14 @@ async function expectGuidelineSteps(
   },
   lines: string[],
 ) {
-  await userEvent.click(canvas.getByRole("button", { name: /Show 11 steps/ }));
-  await expect(canvas.getByText("Loaded no glossary terms")).toBeVisible();
+  await userEvent.click(canvas.getByRole("button", { name: /Show timeline/ }));
+  await userEvent.click(canvas.getByRole("button", { name: /Guidelines and glossary/ }));
+  const context = within(
+    canvas.getByRole("region", { name: /Translation context|Failure details/ }),
+  );
+  await expect(context.getByText("Loaded no glossary terms")).toBeVisible();
   for (const line of lines) {
-    await expect(canvas.getByText(line)).toBeVisible();
+    await expect(context.getByText(line)).toBeVisible();
   }
 }
 
@@ -183,7 +187,8 @@ export const GuidelinesIncluded: Story = {
     await expectGuidelineSteps(canvas, [
       "Guidelines are turned on for this workspace.",
       "Requested guidelines for 2 locales.",
-      "Included Brand guide and French style.",
+      "Brand guide",
+      "French style",
       "Included 1 always-applied guideline. 0 did not fit.",
       "Included 3 search passages. They come from 1 guideline.",
     ]);

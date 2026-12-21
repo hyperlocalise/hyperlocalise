@@ -169,6 +169,7 @@ export function toQueueSegment(
     | "outsideTask"
     | "occurrenceCount"
     | "groupStatus"
+    | "targetStatus"
     | "divergentLocales"
     | "repetitionCount"
     | "pluralCategory"
@@ -201,6 +202,7 @@ export function toQueueSegment(
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
+    ...(segment.targetStatus ? { targetStatus: segment.targetStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
     ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
     ...(segment.pluralCategory && segment.pluralBase
