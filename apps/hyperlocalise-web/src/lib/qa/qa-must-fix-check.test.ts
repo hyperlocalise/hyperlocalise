@@ -98,7 +98,11 @@ describe("findMustFixViolations", () => {
       checks: [{ id: "length", category: "length", status: "fail", message: "too long" }],
     }));
     const violations = await findMustFixViolations(
-      { mustFixTypes: new Set(["length"]), targetLocale: "fr-FR", rows: [{ ...row, maxLength: 4 }] },
+      {
+        mustFixTypes: new Set(["length"]),
+        targetLocale: "fr-FR",
+        rows: [{ ...row, maxLength: 4 }],
+      },
       validate,
     );
     expect(violations.get(0)).toEqual({ checkType: "length", message: "too long" });

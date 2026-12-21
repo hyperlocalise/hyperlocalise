@@ -162,8 +162,7 @@ function JobComesAfterPicker({
 
   const save = useMutation({
     mutationFn: async (nextAfterJobId: string | null) =>
-      (await goSvcClient.job.setAfter(organizationSlug, jobId, { afterJobId: nextAfterJobId }))
-        .job,
+      (await goSvcClient.job.setAfter(organizationSlug, jobId, { afterJobId: nextAfterJobId })).job,
     onSuccess: async (job: GoSvcTaskAfter) => {
       queryClient.setQueryData(queryKey, (current: unknown) =>
         current && typeof current === "object" && !Array.isArray(current)

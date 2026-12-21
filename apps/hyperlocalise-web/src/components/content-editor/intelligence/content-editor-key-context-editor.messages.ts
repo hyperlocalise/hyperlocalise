@@ -63,7 +63,8 @@ export const contentEditorKeyContextEditorMessages = defineMessages({
   cancel: {
     defaultMessage: "Cancel",
     id: "4FIF0GxuD8",
-    description: "Button that closes the field for the string's note for translators without saving",
+    description:
+      "Button that closes the field for the string's note for translators without saving",
   },
   removeContext: {
     defaultMessage: "Remove context",

@@ -127,7 +127,9 @@ function applyToOneRow(
         ? row
         : { ...row, designUrl: mutation.designUrl };
     case "set_context":
-      return (row.context ?? null) === mutation.context ? row : { ...row, context: mutation.context };
+      return (row.context ?? null) === mutation.context
+        ? row
+        : { ...row, context: mutation.context };
     case "set_tags": {
       const tags = nextTags(row.tags, mutation.addTags, mutation.removeTags);
       return sameStrings(row.tags, tags) ? row : { ...row, tags };

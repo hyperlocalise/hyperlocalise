@@ -95,9 +95,7 @@ export function ContentEditorKeyContextEditor({
   function submit() {
     const trimmed = draft.trim();
     if (countRunes(trimmed) > KEY_CONTEXT_MAX_LENGTH) {
-      setError(
-        intl.formatMessage(messages.contextTooLong, { max: KEY_CONTEXT_MAX_LENGTH }),
-      );
+      setError(intl.formatMessage(messages.contextTooLong, { max: KEY_CONTEXT_MAX_LENGTH }));
       return;
     }
     if (trimmed === current) {
