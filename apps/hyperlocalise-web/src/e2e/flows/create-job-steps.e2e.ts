@@ -104,9 +104,7 @@ async function moveFile(page: Page, project: NativeProjectFixture, from: string,
     name: uiPattern(projectFileMoveDialogMessages.title),
   });
   await dialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(to);
-  await dialog
-    .getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) })
-    .click();
+  await dialog.getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await fileRow(page, to).waitFor({ state: "visible", timeout: 30_000 });
 }
@@ -356,18 +354,22 @@ describe("creating a job from files with steps picked by hand", () => {
       // Each AI job ends by itself; the scheduled job then opens the proofread and tells its owner.
       await vi.waitFor(async () => {
         const jobs = await readJobs(projectId);
-        expect(jobs.filter((job) => job.kind === "translation").map((job) => job.status)).toEqual(
-          ["succeeded", "succeeded", "succeeded"],
-        );
+        expect(jobs.filter((job) => job.kind === "translation").map((job) => job.status)).toEqual([
+          "succeeded",
+          "succeeded",
+          "succeeded",
+        ]);
       }, BACKGROUND_WORK);
       expect(await readOpenedNotices(projectId)).toEqual([]);
       await runCron("job-change-events");
 
       const reviews = [...pairs.values()].map(({ review }) => review.id).sort();
       const opened = await readJobs(projectId);
-      expect(
-        opened.filter((job) => reviews.includes(job.id)).map((job) => job.status),
-      ).toEqual(["waiting_for_review", "waiting_for_review", "waiting_for_review"]);
+      expect(opened.filter((job) => reviews.includes(job.id)).map((job) => job.status)).toEqual([
+        "waiting_for_review",
+        "waiting_for_review",
+        "waiting_for_review",
+      ]);
       const notices = await readOpenedNotices(projectId);
       expect(notices.map(({ jobId }) => jobId).sort()).toEqual(reviews);
       expect(new Set(notices.map(({ recipientUserId }) => recipientUserId))).toEqual(
@@ -443,7 +445,10 @@ describe("creating a job from files with steps picked by hand", () => {
       await switchTo(page, member);
       await openJob(page, project, review!.id);
       await page
-        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.claimTask), exact: true })
+        .getByRole("button", {
+          name: uiText(nativeJobDetailContentMessages.claimTask),
+          exact: true,
+        })
         .click({ timeout: 30_000 });
       await vi.waitFor(async () => {
         expect((await readJobs(projectId)).find((job) => job.id === review!.id)).toMatchObject({
