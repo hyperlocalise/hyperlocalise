@@ -400,6 +400,8 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `invalid_idempotency_key` | Empty, too long, or not printable ASCII |
 | 422 | `idempotency_key_reused` | Key already used with a different body |
 | 400 | `no_strings_matched` | A key job's selection matches no visible string |
+| 400 | `unknown_keys` | A key job names `keys` that are not visible strings in the project's files on its branch. `details.keys` lists them, at most 50, and no job is created |
+| 400 | `mixed_branches` | A key job's `stringIds` are on more than one branch |
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
 | 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |

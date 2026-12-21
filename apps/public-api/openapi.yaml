@@ -3306,7 +3306,7 @@ paths:
                   type: object
                   additionalProperties: false
                   required: [sourceLocale, targetLocales]
-                  description: For `type` keys. Pick strings with exactly one of `stringIds`, `keys`, or `tags`. Only visible strings in the project's files are included, at most 5,000.
+                  description: For `type` keys. Pick strings with exactly one of `stringIds`, `keys`, or `tags`. Only visible strings in the project's files are included, at most 5,000. A key in `keys` that is not one of them fails the request with `400 unknown_keys`, whose `details.keys` lists the missing keys.
                   properties:
                     sourceLocale: { type: string, minLength: 1, maxLength: 32 }
                     targetLocales: { type: array, minItems: 1, maxItems: 40, items: { type: string, minLength: 1, maxLength: 32 } }
@@ -3314,6 +3314,7 @@ paths:
                     stringIds: { type: array, minItems: 1, maxItems: 5000, items: { type: string, format: uuid } }
                     keys: { type: array, minItems: 1, maxItems: 5000, items: { type: string, minLength: 1, maxLength: 1000 } }
                     tags: { type: array, minItems: 1, maxItems: 10, items: { $ref: "#/components/schemas/Tag" } }
+                    branch: { type: string, minLength: 1, maxLength: 128, description: "The version branch whose strings `keys` and `tags` match; `main` when left out. Picked `stringIds` must all be on one branch, or the request fails with `400 mixed_branches`." }
                 stringInput:
                   type: object
                   additionalProperties: false
