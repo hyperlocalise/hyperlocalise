@@ -94,6 +94,7 @@ vi.mock("@/lib/database/client", () => ({
 }));
 
 vi.mock("./project-translation-revisions", () => ({
+  loadJobStartedAt: vi.fn(async () => null),
   listLockedSegments: vi.fn(async () => new Set<string>()),
   lockedSegmentId: vi.fn((keyId: string, locale: string) => `${keyId}:${locale}`),
   translationSegmentNotLocked: vi.fn(() => ({ sql: "not locked" })),
@@ -115,7 +116,11 @@ vi.mock("@/lib/activity-log/file-segment-events", () => ({
 import { inArray } from "drizzle-orm";
 
 import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
-import { listLockedSegments, writeProjectTranslations } from "./project-translation-revisions";
+import {
+  listLockedSegments,
+  loadJobStartedAt,
+  writeProjectTranslations,
+} from "./project-translation-revisions";
 
 import {
   persistFileJobTranslations,
@@ -402,6 +407,62 @@ describe("persistFileJobTranslations", () => {
     });
 
     expect(enqueueFileJobAgentTranslationActivities).not.toHaveBeenCalled();
+  });
+
+  it("leaves a translation someone changed after the job started", async () => {
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(
+        () =>
+          Promise.resolve([
+            { id: "key_edited", key: "greeting", isHidden: false },
+            { id: "key_old", key: "farewell", isHidden: false },
+          ]) as unknown as { limit: typeof limitMock },
+      );
+    limitMock.mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }]).mockResolvedValueOnce([
+      {
+        repositorySourceFileId: "repo_file_1",
+        organizationId: "org_1",
+        projectId: "project_1",
+      },
+    ]);
+    const startedAt = new Date("2026-12-21T10:00:00Z");
+    vi.mocked(loadJobStartedAt).mockResolvedValueOnce(startedAt);
+    const row = (id: string, translationKeyId: string, updatedAt: string) => ({
+      id,
+      translationKeyId,
+      targetLocale: "fr",
+      text: "Typed by hand",
+      status: "draft",
+      provenance: "manual",
+      sourceJobId: null,
+      updatedAt: new Date(updatedAt),
+    });
+    vi.mocked(writeProjectTranslations).mockImplementationOnce(async (database, _scope, write) =>
+      write(
+        database as never,
+        new Map([
+          ["t_edited", row("t_edited", "key_edited", "2026-12-21T11:00:00Z")],
+          ["t_old", row("t_old", "key_old", "2026-12-21T09:00:00Z")],
+        ]) as never,
+      ),
+    );
+
+    await persistFileJobTranslations({
+      organizationId: "org_1",
+      projectId: "project_1",
+      jobId: "job_1",
+      sourcePath: "locales/en.json",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      sourceEntries: { greeting: "Hello", farewell: "Bye" },
+      targetEntries: { greeting: "Bonjour", farewell: "Au revoir" },
+    });
+
+    expect(valuesMock).toHaveBeenCalledWith([
+      expect.objectContaining({ translationKeyId: "key_old", text: "Au revoir" }),
+    ]);
   });
 });
 

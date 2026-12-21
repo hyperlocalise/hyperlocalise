@@ -258,6 +258,35 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onApprove).not.toHaveBeenCalled();
   });
 
+  it("saves a draft with Ctrl+S while the target editor is focused", async () => {
+    const user = userEvent.setup();
+    const onSaveDraft = vi.fn();
+
+    renderRow({ onSaveDraft });
+
+    const targetEditor = await waitFor(() => {
+      const editor = document.querySelector(
+        '[aria-label="Target translation"][contenteditable="true"]',
+      );
+      expect(editor).toBeTruthy();
+      return editor as HTMLElement;
+    });
+    await user.click(targetEditor);
+    await user.keyboard("{Control>}s{/Control}");
+
+    expect(onSaveDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not save with Ctrl+S when the row is not open", async () => {
+    const user = userEvent.setup();
+    const onSaveDraft = vi.fn();
+
+    renderRow({ onSaveDraft, isFocused: false });
+    await user.keyboard("{Control>}s{/Control}");
+
+    expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
   it("calls onSaveDraft when Draft is clicked", async () => {
     const user = userEvent.setup();
     const onSaveDraft = vi.fn();

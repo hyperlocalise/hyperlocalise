@@ -27,6 +27,19 @@ export const useContentEditorMutationsMessages = defineMessages({
     description:
       "Error when a save or approval is refused because another person changed the translation since the editor loaded it; the editor then shows their text",
   },
+  sessionExpired: {
+    defaultMessage:
+      "Your session has ended, so this wasn't saved. Your text is still here: sign in again, then save.",
+    id: "I4xWDiLVmB",
+    description:
+      "Error shown when a save fails because the person's sign-in session ended; the typed text stays in the editor",
+  },
+  signInAgain: {
+    defaultMessage: "Sign in",
+    id: "AmQxZ/id0S",
+    description:
+      "Button on the session-ended message that opens the sign-in page in a new tab, keeping the editor and its unsaved text open",
+  },
   failedToSaveTranslation: {
     defaultMessage: "Failed to save translation",
     id: "Shd5zCFQ4K",

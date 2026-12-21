@@ -104,6 +104,22 @@ func addTranslation(t *testing.T, pool *pgxpool.Pool, s seeded, key, text, statu
 	require.NoError(t, tx.Commit(ctx))
 }
 
+// backdateTranslations dates every translation of the project but the except key two hours back.
+func backdateTranslations(t *testing.T, pool *pgxpool.Pool, s seeded, except string) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, `select set_config('sync.actor_kind', 'system', true)`)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, `
+		update project_translations set updated_at = now() - interval '2 hours'
+		where project_id = $1 and translation_key_id <> $2`, s.projectID, s.keyIDs[except])
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit(ctx))
+}
+
 func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
@@ -174,11 +190,16 @@ func TestPersistProjectTranslations(t *testing.T) {
 	ctx := context.Background()
 	s := seedProject(t, pool, map[string]string{
 		"a": "A text", "b": "B text", "kept": "Kept text", "locked": "Locked text", "hidden.x": "Hidden",
-		"blank": "Blank",
+		"blank": "Blank", "edited": "Edited text",
 	})
 	addTranslation(t, pool, s, "b", "ancien B", "needs_review")
 	addTranslation(t, pool, s, "kept", "Approuvé", "approved")
 	addTranslation(t, pool, s, "locked", "Verrouillé", "needs_review")
+	addTranslation(t, pool, s, "edited", "Tapé à la main", "draft")
+	// The job started an hour ago. Every translation but "edited" is older: someone typed
+	// "edited" while the job ran, so the job leaves it.
+	mustExec(t, pool, `update jobs set created_at = now() - interval '1 hour' where id = $1`, s.jobID)
+	backdateTranslations(t, pool, s, "edited")
 	mustExec(t, pool, `insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id) values ($1, $2, 'fr-FR', $3)`, s.orgID, s.projectID, s.keyIDs["locked"])
 
 	in := PersistInput{
@@ -191,6 +212,7 @@ func TestPersistProjectTranslations(t *testing.T) {
 			{"hidden.x", "Caché"},
 			{"blank", "  "},
 			{"unknown", "Inconnu"},
+			{"edited", "Écrasé"},
 		},
 		ApprovedKeys: []string{"a", "locked"},
 		LockKeys:     []string{"a", "b", "locked"},
@@ -199,7 +221,7 @@ func TestPersistProjectTranslations(t *testing.T) {
 	result, err := PersistProjectTranslations(ctx, pool, in)
 	require.NoError(t, err)
 	require.True(t, result.FileFound)
-	require.Equal(t, 6, result.MatchedKeyCount)
+	require.Equal(t, 7, result.MatchedKeyCount)
 	require.Equal(t, 2, result.SavedCount)
 	require.Equal(t, 1, result.LockedCount)
 
@@ -213,6 +235,7 @@ func TestPersistProjectTranslations(t *testing.T) {
 	require.Equal(t, row{"Texte B", "needs_review", "machine", "translation_job"}, read("b"))
 	require.Equal(t, row{"Approuvé", "approved", "unknown", "manual"}, read("kept"))
 	require.Equal(t, row{"Verrouillé", "needs_review", "unknown", "manual"}, read("locked"))
+	require.Equal(t, row{"Tapé à la main", "draft", "unknown", "manual"}, read("edited"))
 
 	var revisions, baselines int
 	require.NoError(t, pool.QueryRow(ctx, `select count(*) filter (where operation_id = $2), count(*) filter (where operation_id is null) from project_translation_revisions where project_id = $1`, s.projectID, "job:"+s.jobID).Scan(&revisions, &baselines))

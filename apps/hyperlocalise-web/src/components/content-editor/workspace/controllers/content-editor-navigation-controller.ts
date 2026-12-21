@@ -85,6 +85,13 @@ export type ContentEditorNavigationWorkspace = Pick<
 export class ContentEditorNavigationController {
   private ports: ContentEditorNavigationControllerPorts;
   private pendingAdvanceFromSegmentId: string | null = null;
+  /**
+   * A Next untranslated that found none among the loaded rows: the string it started from, and
+   * the loaded row count when it asked for the page it is waiting for (null when it has not
+   * asked yet, or the loader was busy and it must ask again).
+   */
+  private pendingUntranslated: { fromSegmentId: string; requestedAtCount: number | null } | null =
+    null;
   private visibleSegmentsDisposer?: IReactionDisposer;
 
   constructor(
@@ -97,29 +104,38 @@ export class ContentEditorNavigationController {
   configure(ports: ContentEditorNavigationControllerPorts) {
     this.ports = ports;
     this.resolvePendingAdvance();
+    this.resolvePendingUntranslated();
   }
 
   start() {
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = reaction(
       () => this.visibleSegments(),
-      () => this.resolvePendingAdvance(),
+      () => {
+        this.resolvePendingAdvance();
+        this.resolvePendingUntranslated();
+      },
     );
   }
 
   dispose() {
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = undefined;
-    this.pendingAdvanceFromSegmentId = null;
+    this.clearPending();
   }
 
   invalidateFileScope() {
-    this.pendingAdvanceFromSegmentId = null;
+    this.clearPending();
   }
 
   /** A filter change re-orders the queue, so a pending Next no longer has a meaningful target. */
   cancelPendingAdvance() {
+    this.clearPending();
+  }
+
+  private clearPending() {
     this.pendingAdvanceFromSegmentId = null;
+    this.pendingUntranslated = null;
   }
 
   selectSegment(segmentIdOrKey: string) {
@@ -128,13 +144,13 @@ export class ContentEditorNavigationController {
       return;
     }
 
-    this.pendingAdvanceFromSegmentId = null;
+    this.clearPending();
     this.workspace.setSelectedSegmentId(segmentId);
     this.ports.navigation?.onSelectSegment?.(segmentIdOrKey);
   }
 
   previous() {
-    this.pendingAdvanceFromSegmentId = null;
+    this.clearPending();
     const previousId = getAdjacentSegmentId(
       this.visibleSegments(),
       this.workspace.queue.selectedSegmentId,
@@ -149,6 +165,7 @@ export class ContentEditorNavigationController {
   next() {
     const currentId = this.workspace.queue.selectedSegmentId;
     const nextId = getAdjacentSegmentId(this.visibleSegments(), currentId, 1);
+    this.pendingUntranslated = null;
     if (nextId) {
       this.pendingAdvanceFromSegmentId = null;
       this.workspace.setSelectedSegmentId(nextId);
@@ -176,22 +193,68 @@ export class ContentEditorNavigationController {
   }
 
   private selectAdjacentUntranslated(direction: -1 | 1) {
-    const targetId = findAdjacentSegmentIdMatching(
-      this.visibleSegments(),
-      this.workspace.queue.selectedSegmentId,
-      direction,
-      (segmentId) => this.workspace.matchesQueueFilter(segmentId, "untranslated"),
-    );
+    this.clearPending();
+    const fromId = this.workspace.queue.selectedSegmentId;
+    const targetId = this.findUntranslated(fromId, direction);
     if (!targetId) {
+      // None among the loaded rows: going down, read further pages until one turns up.
+      if (direction === 1) {
+        this.pendingUntranslated = { fromSegmentId: fromId, requestedAtCount: null };
+        this.resolvePendingUntranslated();
+      }
       return;
     }
 
-    this.pendingAdvanceFromSegmentId = null;
     this.workspace.setSelectedSegmentId(targetId);
     if (direction === 1) {
       this.ports.navigation?.onNextSegment?.();
     } else {
       this.ports.navigation?.onPreviousSegment?.();
+    }
+  }
+
+  private findUntranslated(fromId: string, direction: -1 | 1) {
+    return findAdjacentSegmentIdMatching(this.visibleSegments(), fromId, direction, (segmentId) =>
+      this.workspace.matchesQueueFilter(segmentId, "untranslated"),
+    );
+  }
+
+  /**
+   * Moves a pending Next untranslated once a loaded page holds an untranslated string, or asks
+   * for the next page. It gives up at the end of the queue, or when the person moved on.
+   */
+  private resolvePendingUntranslated() {
+    const pending = this.pendingUntranslated;
+    if (!pending) {
+      return;
+    }
+    const { fromSegmentId } = pending;
+    if (this.resolve(this.workspace.queue.selectedSegmentId) !== this.resolve(fromSegmentId)) {
+      this.pendingUntranslated = null;
+      return;
+    }
+
+    const targetId = this.findUntranslated(fromSegmentId, 1);
+    if (targetId) {
+      this.pendingUntranslated = null;
+      this.workspace.setSelectedSegmentId(targetId);
+      this.ports.navigation?.onNextSegment?.();
+      return;
+    }
+
+    const { hasMoreQueue, onLoadMoreQueue } = this.ports;
+    if (!hasMoreQueue || !onLoadMoreQueue) {
+      this.pendingUntranslated = null;
+      return;
+    }
+    const loadedCount = this.visibleSegments().length;
+    if (pending.requestedAtCount === loadedCount) {
+      return; // The page asked for has not arrived yet.
+    }
+    // A loader that is already busy answers false: ask again when the ports or rows change.
+    const started = onLoadMoreQueue() !== false;
+    if (this.pendingUntranslated === pending) {
+      pending.requestedAtCount = started ? loadedCount : null;
     }
   }
 

@@ -444,27 +444,39 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 }
 
 // editorCatDateBoundSQL keeps the rows whose column falls on the days from..to, both
-// included, as counted in timeZone. The bounds are turned into instants, so an index on the
-// column still applies.
+// included, as counted in timeZone. The bounds are worked out here as instants, with Go's zone
+// data, so PostgreSQL never reads the zone's name: it does not know every name a browser sends,
+// such as the old Asia/Saigon. Comparing the column with instants keeps an index on it usable.
 func editorCatDateBoundSQL(column, from, to, timeZone string, args *[]any) string {
 	if from == "" && to == "" {
 		return ""
 	}
-	if timeZone == "" {
-		timeZone = editorCatDefaultTimeZone
-	}
-	*args = append(*args, timeZone)
-	zoneN := strconv.Itoa(len(*args))
+	_, location := parseEditorCatTimeZone(timeZone)
 	parts := make([]string, 0, 2)
-	if from != "" {
-		*args = append(*args, from)
-		parts = append(parts, column+` >= (CAST($`+strconv.Itoa(len(*args))+` AS date)::timestamp AT TIME ZONE $`+zoneN+`::text)`)
+	if start, ok := editorCatDayStart(from, location, 0); ok {
+		*args = append(*args, start)
+		parts = append(parts, column+` >= $`+strconv.Itoa(len(*args))+`::timestamptz`)
 	}
-	if to != "" {
-		*args = append(*args, to)
-		parts = append(parts, column+` < ((CAST($`+strconv.Itoa(len(*args))+` AS date) + 1)::timestamp AT TIME ZONE $`+zoneN+`::text)`)
+	if end, ok := editorCatDayStart(to, location, 1); ok {
+		*args = append(*args, end)
+		parts = append(parts, column+` < $`+strconv.Itoa(len(*args))+`::timestamptz`)
+	}
+	if len(parts) == 0 {
+		return ""
 	}
 	return ` and ` + strings.Join(parts, " and ")
+}
+
+// editorCatDayStart is the instant the day `days` after date starts in location, in UTC.
+func editorCatDayStart(date string, location *time.Location, days int) (time.Time, bool) {
+	if date == "" {
+		return time.Time{}, false
+	}
+	day, err := time.ParseInLocation(time.DateOnly, date, location)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return day.AddDate(0, 0, days).UTC(), true
 }
 
 func editorCatStringTypeSQL(stringType string) string {

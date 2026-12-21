@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
@@ -75,7 +76,17 @@ export function selectEditorNavigation(store: Workspace) {
       : selectedSegmentIndex >= 0
         ? selectedSegmentIndex + 1
         : 1);
-  const totalSegments = hasMoreQueue ? null : (queuePagination?.totalCount ?? queueSegments.length);
+  // The server counts every string its filter matches, loaded or not, when the host filters on
+  // the server and the filter is one the server knows. A filter only this browser applies
+  // (Skipped, Unsaved) reaches the server as All, so it is counted from the loaded rows.
+  const { filter, usesServerFilter } = store.queue;
+  const serverCountsQueue = filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+  const totalSegments =
+    queuePagination && serverCountsQueue
+      ? queuePagination.totalCount
+      : hasMoreQueue
+        ? null
+        : queueSegments.length;
   const hasPreviousSegment = segmentPosition > 1;
   const hasNextSegment =
     Boolean(hasMoreQueue) ||

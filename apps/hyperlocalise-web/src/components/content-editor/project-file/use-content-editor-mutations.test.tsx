@@ -30,6 +30,7 @@ import { ContentEditorTestProviders } from "@/components/content-editor/shared/c
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 
 const {
@@ -114,9 +115,13 @@ vi.mock("@/lib/api-client-instance", () => ({
 }));
 
 const toastWarningMock = vi.hoisted(() => vi.fn());
+const toastErrorMock = vi.hoisted(() => vi.fn());
 vi.mock("sonner", async (importOriginal) => {
   const actual = await importOriginal<typeof import("sonner")>();
-  return { ...actual, toast: Object.assign(actual.toast, { warning: toastWarningMock }) };
+  return {
+    ...actual,
+    toast: Object.assign(actual.toast, { warning: toastWarningMock, error: toastErrorMock }),
+  };
 });
 
 vi.mock("./use-content-editor-segment-target", async (importOriginal) => ({
@@ -424,6 +429,42 @@ describe("useContentEditorMutations", () => {
       expect.stringContaining("Someone changed this translation after you opened it."),
       expect.objectContaining({ id: expect.any(String) }),
     );
+  });
+
+  it("asks the person to sign in again when the session has ended, in a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const saveTranslation = vi
+      .fn()
+      .mockRejectedValue(
+        new GoSvcClientError({ code: "unauthorized", message: "Unauthorized", status: 401 }),
+      );
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      goSvcClient,
+      new QueryClient(),
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Salut" }),
+      ).rejects.toBeInstanceOf(ContentEditorSessionExpiredError);
+    });
+
+    expect(toastErrorMock).toHaveBeenCalledTimes(1);
+    const [message, options] = toastErrorMock.mock.calls[0]!;
+    expect(message).toContain("Your session has ended");
+    expect(options).toMatchObject({
+      duration: Number.POSITIVE_INFINITY,
+      action: { label: "Sign in" },
+    });
+    options.action.onClick();
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/auth\/sign-in\?returnTo=/),
+      "_blank",
+      "noopener",
+    );
+    open.mockRestore();
   });
 
   it("sends the open version branch on native translation saves", async () => {

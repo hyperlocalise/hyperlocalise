@@ -16,7 +16,10 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
 import { ContentEditorQueueStore } from "../store/content-editor-queue-store";
-import { selectPreviewStringLookup } from "./content-editor-workspace-view-model";
+import {
+  selectEditorNavigation,
+  selectPreviewStringLookup,
+} from "./content-editor-workspace-view-model";
 
 const segments = [
   { id: "seg-cta", key: "checkout.cta", sourceText: "Buy now", index: 0 },
@@ -70,5 +73,40 @@ describe("selectPreviewStringLookup", () => {
   it("gives another locale no target, so the preview shows the source", () => {
     const lookup = selectPreviewStringLookup(fakeWorkspace(), "de");
     expect(lookup("checkout.cta")).toEqual({ sourceText: "Buy now", targetText: "" });
+  });
+});
+
+/** A workspace with the first page of a 5,000-string file loaded and its first string open. */
+function pagedWorkspace(filter: "all" | "skipped" | "untranslated" = "all") {
+  const queue = new ContentEditorQueueStore();
+  queue.replace(segments);
+  queue.setFilter(filter);
+  // The project editor always filters on the server, Skipped and Unsaved included.
+  queue.setUsesServerFilter(true);
+  const inputs = {
+    shell: { selectedSegmentId: "seg-cta" },
+    queueSegments: segments,
+    selectedSegment: undefined,
+    queuePagination: { offset: 0, limit: 50, returnedCount: 50, totalCount: 5000, hasMore: true },
+    hasMoreQueue: true,
+  };
+  return { queue, viewInputs: { inputs } } as unknown as ContentEditorWorkspaceOrchestrator;
+}
+
+describe("selectEditorNavigation", () => {
+  it("counts every string in the file, not only the loaded page", () => {
+    expect(selectEditorNavigation(pagedWorkspace())).toMatchObject({
+      segmentPosition: 1,
+      totalSegments: 5000,
+      hasNextSegment: true,
+    });
+  });
+
+  it("leaves the total unknown while a filter only the browser applies has rows left to load", () => {
+    expect(selectEditorNavigation(pagedWorkspace("skipped")).totalSegments).toBeNull();
+  });
+
+  it("counts every string a filter the server applies matches", () => {
+    expect(selectEditorNavigation(pagedWorkspace("untranslated")).totalSegments).toBe(5000);
   });
 });

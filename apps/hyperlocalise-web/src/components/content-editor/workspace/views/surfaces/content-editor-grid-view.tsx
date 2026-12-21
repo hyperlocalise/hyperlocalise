@@ -13,8 +13,10 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
@@ -222,8 +224,54 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
       />
+      <ContentEditorGridUntranslatedHotkeys
+        onPreviousUntranslated={navigation.onPreviousUntranslatedSegment}
+        onNextUntranslated={navigation.onNextUntranslatedSegment}
+      />
     </ContentEditorPanelErrorBoundary>
   );
 });
+
+/**
+ * ⌘⇧↑ / ⌘⇧↓ move to the previous or next untranslated string from the grid. The Edit string
+ * panel binds them itself, so they stay off while it is on screen and never fire twice. Like
+ * the panel's, they do not fire while typing.
+ */
+const ContentEditorGridUntranslatedHotkeys = observer(
+  function ContentEditorGridUntranslatedHotkeys({
+    onPreviousUntranslated,
+    onNextUntranslated,
+  }: {
+    onPreviousUntranslated?: () => void;
+    onNextUntranslated?: () => void;
+  }) {
+    const store = useContentEditorWorkspace();
+    const segmentPanelShown = store.visibleViews.has("segment");
+
+    useHotkeys(
+      getCatShortcutHotkey("previousUntranslated"),
+      () => onPreviousUntranslated?.(),
+      {
+        enabled: !segmentPanelShown && Boolean(onPreviousUntranslated),
+        enableOnFormTags: false,
+        preventDefault: true,
+      },
+      [onPreviousUntranslated, segmentPanelShown],
+    );
+
+    useHotkeys(
+      getCatShortcutHotkey("nextUntranslated"),
+      () => onNextUntranslated?.(),
+      {
+        enabled: !segmentPanelShown && Boolean(onNextUntranslated),
+        enableOnFormTags: false,
+        preventDefault: true,
+      },
+      [onNextUntranslated, segmentPanelShown],
+    );
+
+    return null;
+  },
+);
 
 export default ContentEditorGridView;

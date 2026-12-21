@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, eq } from "drizzle-orm";
-import type { Page, Request, Route } from "playwright";
+import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
@@ -59,11 +59,14 @@ import {
   contentEditorUrl,
   editorRow,
   forgetEditorTips,
+  isSave,
+  isSaveUrl,
   openContentEditor,
   openContentEditorFirstVisit,
   openRow,
   provisionEditorFixture,
   readTranslations,
+  recordSaves,
   SAVED,
   saveDraft,
   seedSourceFile,
@@ -84,7 +87,6 @@ const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 /** Long enough for a key press to have reached the server, had it sent anything. */
 const NOTHING_SENT_MS = 2_000;
-const SAVE_PATH = "/files/detail/cat/translations";
 const QUEUE_PATH = "/files/detail/cat/queue";
 const FRENCH = "fr-FR";
 const GERMAN = "de-DE";
@@ -253,20 +255,6 @@ function focusedRow(page: Page) {
 // ---------------------------------------------------------------------------------------------
 // Saves
 // ---------------------------------------------------------------------------------------------
-
-function isSave(request: Request) {
-  return request.method() === "POST" && new URL(request.url()).pathname.endsWith(SAVE_PATH);
-}
-
-/** Records every save the page sends from now on, including those a route answers. */
-function recordSaves(page: Page) {
-  const saves: Request[] = [];
-  const onRequest = (request: Request) => {
-    if (isSave(request)) saves.push(request);
-  };
-  page.on("request", onRequest);
-  return { saves, stop: () => page.off("request", onRequest) };
-}
 
 /** Every translation row of one string in French, with its origin. */
 async function readTranslationRows(projectId: string, key: string) {
@@ -845,7 +833,6 @@ describe("a translator's everyday loop in the content editor", () => {
             json: { error: "internal_error" },
           });
         };
-        const isSaveUrl = (url: URL) => url.pathname.endsWith(SAVE_PATH);
         await page.route(isSaveUrl, failOnce);
         const { saves, stop } = recordSaves(page);
         try {

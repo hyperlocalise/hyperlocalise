@@ -62,6 +62,10 @@ type editorCatSegment struct {
 	// Set on grouped rows with several occurrences. The least complete status among the
 	// occurrences in the queue locale, so a row is approved only when every copy is.
 	GroupStatus *string `json:"groupStatus,omitempty"`
+	// TargetStatus is the string's translation in the queue language, read with the page:
+	// untranslated, translated or approved. The editor uses it before the row's own translation
+	// loads, such as to find the next untranslated string past the rows on screen.
+	TargetStatus *string `json:"targetStatus,omitempty"`
 	// Set on grouped rows with several occurrences: locales whose copies do not share one
 	// translation, including partly untranslated groups.
 	DivergentLocales []string `json:"divergentLocales,omitempty"`
@@ -1018,6 +1022,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	} else if err := api.attachRepetitionCounts(r, segments, join, scopeWhere, scopeArgs); err != nil {
 		return nil, 0, err
 	}
+	if err := api.attachTargetStatuses(r, segments, actor.organizationID, project.ID, query.targetLocale); err != nil {
+		return nil, 0, err
+	}
 	return segments, total, nil
 }
 
@@ -1065,6 +1072,68 @@ func (api *editorCatAPI) attachRepetitionCounts(r *http.Request, segments []edit
 		}
 	}
 	return rows.Err()
+}
+
+// attachTargetStatuses reads, for the rows on one queue page, whether each has a translation in
+// the queue language and whether it is approved. Grouped rows that stand for several strings
+// carry groupStatus instead.
+func (api *editorCatAPI) attachTargetStatuses(r *http.Request, segments []editorCatSegment, organizationID, projectID, targetLocale string) error {
+	byID := map[string]int{}
+	ids := make([]string, 0, len(segments))
+	for i, segment := range segments {
+		if segment.GroupStatus != nil {
+			continue
+		}
+		byID[strings.ToLower(segment.ExternalStringID)] = i
+		ids = append(ids, segment.ExternalStringID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := api.pool.Query(r.Context(), `
+        select translation_key_id::text, trim(text) != '', status = 'approved'
+        from project_translations
+        where organization_id = $1 and project_id = $2 and target_locale = $3
+            and translation_key_id = any($4::text[]::uuid[])`,
+		organizationID, projectID, targetLocale, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var translated, approved bool
+		if err := rows.Scan(&id, &translated, &approved); err != nil {
+			return err
+		}
+		if i, ok := byID[strings.ToLower(id)]; ok {
+			status := editorCatTargetStatus(translated, approved)
+			segments[i].TargetStatus = &status
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, i := range byID {
+		if segments[i].TargetStatus == nil {
+			status := editorCatTargetStatus(false, false)
+			segments[i].TargetStatus = &status
+		}
+	}
+	return nil
+}
+
+// editorCatTargetStatus names a string's translation state for targetStatus. An approved blank
+// translation still counts as approved, as the editor shows it.
+func editorCatTargetStatus(translated, approved bool) string {
+	switch {
+	case approved:
+		return "approved"
+	case translated:
+		return "translated"
+	default:
+		return "untranslated"
+	}
 }
 
 // attachGroupSummaries reads translation agreement for the grouped rows on one queue page.
