@@ -19,9 +19,12 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
+import { jobComesAfterFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-comes-after-field.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorKeyContextEditorMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
+import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
@@ -58,7 +61,7 @@ const PAGE_TIMEOUT_MS = 60_000;
 function button(
   scope: Page | Locator,
   message: MessageDescriptor,
-  values?: Record<string, unknown>,
+  values?: Record<string, string | number>,
 ) {
   return scope.getByRole("button", { name: uiText(message, values), exact: true });
 }
@@ -110,7 +113,7 @@ export async function leaveSelection(page: Page) {
 export async function chooseBulkAction(
   page: Page,
   item: MessageDescriptor,
-  values?: Record<string, unknown>,
+  values?: Record<string, string | number>,
 ) {
   await button(page.getByRole("toolbar"), contentEditorBulkBarMessages.more).click();
   await page.getByRole("menuitem", { name: uiText(item, values) }).click();
@@ -288,6 +291,17 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await input.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
+/** Writes the open row's context note for translators from Key details, as a manager does. */
+export async function writeContextNote(page: Page, row: Locator, note: string) {
+  await openRow(row);
+  await openPanelByTitle(page, "key");
+  await button(page, contextMessages.addContext).click({ timeout: UI_TIMEOUT_MS });
+  const field = page.getByRole("textbox", { name: uiText(contextMessages.contextLabel) });
+  await field.fill(note);
+  await button(page, contextMessages.save).click();
+  await field.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
 /** Opens a panel by its tab's title, as `openPanel` does by its id. */
 async function openPanelByTitle(page: Page, title: keyof typeof contentEditorViewTitleMessages) {
   const open = await page.evaluate((id) => {
@@ -401,6 +415,17 @@ export async function skipRow(page: Page, sourceText: string) {
   await leaveSelection(page);
 }
 
+/** Sends a translated string back to its translator with a reason, from the string's menu. */
+export async function sendBackString(page: Page, row: Locator, reason: string) {
+  await chooseStringAction(page, row, sendBackMessages.sendBackAction);
+  const dialog = page.getByTestId("content-editor-send-back-dialog");
+  await dialog
+    .getByRole("textbox", { name: uiText(sendBackMessages.reasonLabel) })
+    .fill(reason, { timeout: UI_TIMEOUT_MS });
+  await button(dialog, sendBackMessages.confirm).click();
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
 /** Approves the ticked strings and waits for the toast that counts them. */
 export async function bulkApprove(page: Page, toast: string) {
   await button(page, contentEditorQueuePanelMessages.bulkApprove).click();
@@ -490,6 +515,28 @@ export async function handTaskTo(
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: UI_TIMEOUT_MS });
   await page.getByRole("option").filter({ hasText: email }).click({ timeout: UI_TIMEOUT_MS });
+}
+
+/** Opens a task's page and sets the task it comes after, picked by its title. */
+export async function setComesAfter(
+  page: Page,
+  task: { organizationSlug: string; projectId: string; taskId: string },
+  earlierTitle: string,
+) {
+  await page.goto(e2eUrl(taskPath(task.organizationSlug, task.projectId, task.taskId)), {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT_MS,
+  });
+  await page
+    .getByRole("button", { name: uiText(jobComesAfterFieldMessages.pickerAria) })
+    .click({ timeout: UI_TIMEOUT_MS });
+  const picker = page.getByTestId("job-comes-after-picker");
+  await picker
+    .getByPlaceholder(uiText(jobComesAfterFieldMessages.searchPlaceholder))
+    .fill(earlierTitle);
+  await picker
+    .getByRole("option", { name: new RegExp(escapeRegExp(earlierTitle)) })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 /** Opens a task from My jobs by its title, then its editor. */

@@ -16,21 +16,14 @@
  * in the order a team uses them. Each step is its own test, named after the step, and a failed step
  * skips the ones after it, so a failure names the step it happened in.
  *
- * Where the app works differently from the ticket, the step checks what the app does:
- * - Two saves of one string at once: the second is refused as stale, not last-write-wins.
- * - Mark done tells the next task's owner. A task made in the editor cannot be put after another
- *   in the UI, so the reviewer's task is seeded with `afterJobId`, as a job template would make it.
- * - "Send back" is a comment that mentions the translator; there is no reject action.
- * - The context note has no editor control yet (HL-1378), so it is set in the database.
- * - Over the limit, a save asks Save with QA errors?; a dropped placeholder is Must fix here.
- * - Find and replace sends approved strings back to draft, and restoring one version leaves it
- *   needs review, so the manager approves again before the download.
- * - A session that expires mid-task is covered by HL-1355's flow, which adds the message it needs.
+ * Two people saving one string at once follow the app's rule: the second save is refused as stale
+ * and goes in after a reload, so both are in the history
+ * (docs/adr/2026-12-21-content-editor-concurrent-saves-design.md).
  */
 import { randomUUID } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
-import type { Page, Response } from "playwright";
+import type { Page, Request, Response, Route } from "playwright";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
@@ -45,7 +38,6 @@ import {
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -78,7 +70,6 @@ import {
   applyAdvancedFilter,
   bulkApprove,
   chooseBulkAction,
-  commentThread,
   createTask,
   editSourceText,
   expectQueueRows,
@@ -95,13 +86,15 @@ import {
   replyAndResolve,
   resetAdvancedFilter,
   saveAndExpectMustFix,
-  saveAndKeepEditing,
+  sendBackString,
   setCharacterLimit,
+  setComesAfter,
   skipRow,
   startAiTranslation,
   tickAllLoaded,
   typeAnyTranslation,
   waitForBlockingFinding,
+  writeContextNote,
 } from "../helpers/editor-actions";
 import {
   openEditorTool,
@@ -219,9 +212,19 @@ const LEGAL = {
   legal_privacy: "We process your data as the privacy notice describes.",
 } as const;
 
-/** Imported with a French translation that drops its placeholder: a Must fix row. */
-const PROMO = { key: "promo", source: "Save {percent} on Acme Pro today" } as const;
-const PROMO_BROKEN_FR = "Économisez sur Acme Pro aujourd'hui";
+/**
+ * A plural with a placeholder. Its French comes from before the release, written when the
+ * placeholder check was not Must fix, and drops `{percent}`: the release's Must fix row. Uploads
+ * and editor saves are now held to Must fix checks, so the test writes that old row itself.
+ */
+const PROMO = {
+  key: "promo",
+  source: "{count, plural, one {Save {percent} on # seat} other {Save {percent} on # seats}}",
+} as const;
+const PROMO_BROKEN_FR = "{count, plural, one {Économisez sur # poste} other {Économisez sur # postes}}";
+/** What the manager's Untranslated + Plural filter finds, and tags for the release. */
+const TAGGED_KEYS = [...PLURAL_KEYS, PROMO.key] as const;
+const CONTEXT_NOTE = "Shown on the dashboard after sign-in.";
 
 /** Plain strings the AI translates. Several name the product, for find and replace. */
 const PLAIN_STRINGS = Object.fromEntries(
@@ -333,6 +336,9 @@ function w() {
   if (!world) throw new Error("The workspace was not set up");
   return world;
 }
+
+/** DE's work, started in step 4 and checked in step 7, so it runs while FR works. */
+let germanWork: Promise<unknown> | undefined;
 
 const taskRef = (locale: typeof FRENCH | typeof GERMAN) => ({
   organizationSlug: w().project.organizationSlug,
@@ -460,8 +466,13 @@ async function approveRemaining(
     uiText(contentEditorQueuePanelMessages.filterNeedsReview),
   );
   if (options.tag) await filterByTag(page, options.tag);
+  const tagged = new Set<string>(TAGGED_KEYS);
   const waiting = Object.entries(await readTexts(locale)).filter(
-    ([key, row]) => isFileKey(file, key) && row.status !== "approved" && row.text.trim() !== "",
+    ([key, row]) =>
+      isFileKey(file, key) &&
+      (!options.tag || tagged.has(key)) &&
+      row.status !== "approved" &&
+      row.text.trim() !== "",
   );
   await vi.waitFor(
     async () => expect(await page.locator("[data-segment-row]").count()).toBe(waiting.length),
@@ -538,7 +549,8 @@ describe("one release from upload to approved download", () => {
       .set({
         sourceTextEditable: true,
         approvedTranslationsOnSourceChange: "needs_review",
-        // A dropped placeholder is Must fix. Over the character limit stays an error to confirm.
+        // The QA check set: a dropped placeholder is Must fix, as is going over a character
+        // limit, which every project refuses by default.
         qaCheckPolicy: {
           ...DEFAULT_QA_POLICY,
           placeholder_mismatch: { enabled: true, severity: "error", dismissible: false },
@@ -612,17 +624,10 @@ describe("one release from upload to approved download", () => {
     const { page } = manager;
     await openRelease(page);
 
-    // Uploaded ICU plurals are plurals to the filter (fixed alongside this flow).
+    // Untranslated + Plural finds the release's plurals, which get the release tag.
     await applyAdvancedFilter(page, { stringType: "plural", translationStatus: "untranslated" });
     await vi.waitFor(
-      async () => expect(await page.locator("[data-segment-row]").count()).toBe(PLURAL_KEYS.length),
-      SAVED,
-    );
-    await resetAdvancedFilter(page);
-
-    await applyAdvancedFilter(page, { translationStatus: "untranslated" });
-    await vi.waitFor(
-      async () => expect(await page.locator("[data-segment-row]").count()).toBe(STRING_COUNT),
+      async () => expect(await page.locator("[data-segment-row]").count()).toBe(TAGGED_KEYS.length),
       SAVED,
     );
     await tickAllLoaded(page);
@@ -631,9 +636,8 @@ describe("one release from upload to approved download", () => {
     await resetAdvancedFilter(page);
     await vi.waitFor(async () => {
       const rows = await readKeys(project.projectId);
-      for (const row of rows.filter((r) => !r.key.startsWith("md."))) {
-        expect(row.tags, row.key).toContain(TAG);
-      }
+      const tagged = rows.filter((row) => row.tags?.includes(TAG)).map((row) => row.key);
+      expect(tagged.sort()).toEqual([...TAGGED_KEYS].sort());
     }, SAVED);
 
     for (const key of BUTTON_KEYS) {
@@ -657,12 +661,14 @@ describe("one release from upload to approved download", () => {
       SAVED,
     );
 
-    // Context is imported, with no editor write control yet (HL-1378).
-    await db
-      .update(schema.projectTranslationKeys)
-      .set({ context: "Shown on the dashboard after sign-in." })
-      .where(eq(schema.projectTranslationKeys.id, keyIds.greeting!));
-    await openRow(editorRow(page, TYPO));
+    // A context note and a screenshot on the greeting.
+    const greeting = editorRow(page, TYPO);
+    await writeContextNote(page, greeting, CONTEXT_NOTE);
+    await vi.waitFor(async () => {
+      const row = (await readKeys(project.projectId)).find((key) => key.key === "greeting");
+      expect(row?.context).toBe(CONTEXT_NOTE);
+    }, SAVED);
+    await openRow(greeting);
     await addScreenshot(page, "dashboard.png");
     await vi.waitFor(async () => {
       const shots = await db
@@ -743,202 +749,251 @@ describe("one release from upload to approved download", () => {
       );
     }
 
-    // The editor cannot put a task after another, so the reviewer's step is seeded behind the
-    // French task, as a job template makes it.
-    const reviewTaskId = `job_${randomUUID()}`;
-    await insertJobs(db, {
-      values: {
-        id: reviewTaskId,
-        organizationId: project.organizationId,
-        projectId: project.projectId,
-        ownerUserId: reviewer.userId,
-        assigneeType: "user",
-        kind: "proofread",
-        status: "queued",
-        afterJobId: w().tasks[FRENCH].taskId,
-        inputPayload: {
-          sourceLocale: "en-US",
-          targetLocales: [FRENCH],
-          metadata: { title: `Review release 12 ${run}`, workflowTaskStep: "proofread" },
-        },
-      },
+    // The reviewer's task: the AI's French, reviewed once the French task is done.
+    const reviewTitle = `Review release 12 ${run}`;
+    await openRelease(page);
+    await tickRows(page, plain);
+    await createTask(page, {
+      title: reviewTitle,
+      languages: { all: LANGUAGES, wanted: [FRENCH] },
+      dueDate,
     });
-    await db.insert(schema.translationJobDetails).values({ jobId: reviewTaskId, type: "keys" });
-    w().reviewTaskId = reviewTaskId;
+    await leaveSelection(page);
+    const [reviewJob] = await db
+      .select({ id: schema.jobs.id })
+      .from(schema.jobs)
+      .where(
+        and(
+          eq(schema.jobs.projectId, project.projectId),
+          sql`${schema.jobs.inputPayload}->'metadata'->>'title' = ${reviewTitle}`,
+        ),
+      );
+    expect(reviewJob, reviewTitle).toBeDefined();
+    w().reviewTaskId = reviewJob!.id;
+    const reviewRef = { ...taskRef(FRENCH), taskId: reviewJob!.id };
+    await handTaskTo(page, reviewRef, reviewer.identity.email);
+    await vi.waitFor(
+      async () => expect((await readJob(reviewJob!.id))?.ownerUserId).toBe(reviewer.userId),
+      SAVED,
+    );
+    await setComesAfter(page, reviewRef, w().tasks[FRENCH].title);
+    // It waits for the French task.
+    await vi.waitFor(async () => {
+      expect(await readJob(reviewJob!.id)).toMatchObject({
+        afterJobId: w().tasks[FRENCH].taskId,
+        status: "queued",
+      });
+    }, SAVED);
   });
 
-  step(
-    "4 and 7. translator FR works the task while translator DE works the same file at once",
-    async () => {
-      const { project, manager, fr, de, keyIds } = w();
+  step("4. translator FR works the task with the keyboard, memory and glossary", async () => {
+    const { project, manager, fr, de, keyIds } = w();
 
-      for (const [person, locale] of [
-        [fr, FRENCH],
-        [de, GERMAN],
-      ] as const) {
-        await openTask(person, locale);
-        await editorRow(person.page, TASK_STRINGS.button_save.source).waitFor({
-          timeout: UI_TIMEOUT,
-        });
-      }
-
-      const frenchWork = async () => {
-        const { page } = fr;
-        // A memory match, taken with the keyboard.
-        const invoice = editorRow(page, TASK_STRINGS.invoice_due.source);
-        await openRow(invoice);
-        await openEditorTool(page, "tm");
-        await waitForTmMatch(page, TASK_STRINGS.invoice_due.fr);
-        await targetBox(invoice).click();
-        await page.keyboard.press("Alt+Digit1");
-        await vi.waitFor(
-          async () => expect(await targetText(invoice)).toBe(TASK_STRINGS.invoice_due.fr),
-          SAVED,
-        );
-        await saveWithKeyboard(page, FRENCH, "invoice_due", TASK_STRINGS.invoice_due.fr);
-
-        // A glossary term, inserted from the Details search.
-        const seats = editorRow(page, TASK_STRINGS.seat_count.source);
-        await openRow(seats);
-        await targetBox(seats).click();
-        await searchTranslationMemory(page, "seat count");
-        await tmSearchResult(page, TASK_STRINGS.seat_count.fr)
-          .first()
-          .getByRole("button", { name: uiText(contentEditorTmSearchMessages.insert), exact: true })
-          .click({ timeout: UI_TIMEOUT });
-        await vi.waitFor(
-          async () => expect(await targetText(seats)).toBe(TASK_STRINGS.seat_count.fr),
-          SAVED,
-        );
-        await targetBox(seats).click();
-        await saveWithKeyboard(page, FRENCH, "seat_count", TASK_STRINGS.seat_count.fr);
-
-        // Over the character limit: caught, then fixed.
-        const upgrade = editorRow(page, TASK_STRINGS.button_upgrade.source);
-        await typeTranslation(page, upgrade, "Mettre à niveau le forfait");
-        await waitForBlockingFinding(upgrade);
-        await saveAndKeepEditing(page, upgrade);
-        await typeTranslation(page, upgrade, TASK_STRINGS.button_upgrade.fr);
-        await saveWithKeyboard(page, FRENCH, "button_upgrade", TASK_STRINGS.button_upgrade.fr);
-
-        // A dropped placeholder: Must fix, then fixed.
-        const licences = editorRow(page, TASK_STRINGS.licences_used.source);
-        await typeTranslation(page, licences, "{used} licences utilisées");
-        await waitForBlockingFinding(licences);
-        await saveAndExpectMustFix(page, licences);
-        expect((await readTexts(FRENCH)).licences_used).toBeUndefined();
-        await typeTranslation(page, licences, TASK_STRINGS.licences_used.fr);
-        await saveWithKeyboard(page, FRENCH, "licences_used", TASK_STRINGS.licences_used.fr);
-
-        // A draft of the greeting, then a question to the manager about it, then on to the next.
-        const greeting = editorRow(page, TYPO);
-        await typeTranslation(page, greeting, TASK_STRINGS.greeting.fr);
-        await saveWithKeyboard(page, FRENCH, "greeting", TASK_STRINGS.greeting.fr);
-        await postComment(page, greeting, QUESTION, MANAGER);
-        await skipRow(page, TYPO);
-      };
-
-      const germanWork = async () => {
-        for (const key of TASK_KEYS) await translateTaskString(de, GERMAN, key);
-      };
-
-      await Promise.all([frenchWork(), germanWork()]);
-
-      // German and French never clashed: each language kept its own text.
-      const german = await readTexts(GERMAN);
-      for (const key of TASK_KEYS) {
-        expect(german[key], key).toEqual({ text: TASK_STRINGS[key].de, status: "draft" });
-      }
-
-      // The question reached the manager.
-      const [question] = await db
-        .select()
-        .from(schema.projectTranslationComments)
-        .where(eq(schema.projectTranslationComments.translationKeyId, keyIds.greeting!));
-      expect(question).toMatchObject({
-        authorUserId: fr.userId,
-        mentionedUserIds: [manager.userId],
-        targetLocale: FRENCH,
+    for (const [person, locale] of [
+      [fr, FRENCH],
+      [de, GERMAN],
+    ] as const) {
+      await openTask(person, locale);
+      await editorRow(person.page, TASK_STRINGS.button_save.source).waitFor({
+        timeout: UI_TIMEOUT,
       });
-      await vi.waitFor(async () => {
-        expect(await readNotifications(project.projectId)).toContainEqual(
-          expect.objectContaining({
-            type: "mentioned",
-            recipientUserId: manager.userId,
-            actorUserId: fr.userId,
-            translationCommentId: question!.id,
-          }),
-        );
-      }, SAVED);
+    }
 
-      // Bad turn: the manager locks the string FR is typing in. The save is refused and the
-      // draft kept; after the unlock the same draft saves.
-      const { page } = fr;
-      const cancel = editorRow(page, TASK_STRINGS.button_cancel.source);
-      await typeTranslation(page, cancel, TASK_STRINGS.button_cancel.fr);
-      await openRelease(manager.page);
-      const managerRow = editorRow(manager.page, TASK_STRINGS.button_cancel.source);
-      await chooseStringAction(manager.page, managerRow, contentEditorLockedStringMessages.lock);
-      await vi.waitFor(
-        async () =>
-          expect(await readLockedKeyIds(project.projectId, FRENCH)).toContain(keyIds.button_cancel),
-        SAVED,
-      );
-      const [refusal] = await Promise.all([
+    // DE works the same file at the same time, in their own browser (checked in step 7). The
+    // greeting comes first, so it is translated before the manager changes its source in step 5.
+    germanWork = (async () => {
+      for (const key of ["greeting", ...TASK_KEYS.filter((key) => key !== "greeting")] as const) {
+        await translateTaskString(de, GERMAN, key);
+      }
+    })().then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+
+    const { page } = fr;
+    // A memory match, taken with the keyboard.
+    const invoice = editorRow(page, TASK_STRINGS.invoice_due.source);
+    await openRow(invoice);
+    await openEditorTool(page, "tm");
+    await waitForTmMatch(page, TASK_STRINGS.invoice_due.fr);
+    await targetBox(invoice).click();
+    await page.keyboard.press("Alt+Digit1");
+    await vi.waitFor(
+      async () => expect(await targetText(invoice)).toBe(TASK_STRINGS.invoice_due.fr),
+      SAVED,
+    );
+    await saveWithKeyboard(page, FRENCH, "invoice_due", TASK_STRINGS.invoice_due.fr);
+
+    // A glossary term, inserted from the Details search.
+    const seats = editorRow(page, TASK_STRINGS.seat_count.source);
+    await openRow(seats);
+    await targetBox(seats).click();
+    await searchTranslationMemory(page, "seat count");
+    await tmSearchResult(page, TASK_STRINGS.seat_count.fr)
+      .first()
+      .getByRole("button", { name: uiText(contentEditorTmSearchMessages.insert), exact: true })
+      .click({ timeout: UI_TIMEOUT });
+    await vi.waitFor(
+      async () => expect(await targetText(seats)).toBe(TASK_STRINGS.seat_count.fr),
+      SAVED,
+    );
+    await targetBox(seats).click();
+    await saveWithKeyboard(page, FRENCH, "seat_count", TASK_STRINGS.seat_count.fr);
+
+    // Over the character limit: caught as Must fix, then fixed.
+    const upgrade = editorRow(page, TASK_STRINGS.button_upgrade.source);
+    await typeTranslation(page, upgrade, "Mettre à niveau le forfait");
+    await waitForBlockingFinding(upgrade);
+    await saveAndExpectMustFix(page, upgrade);
+    expect((await readTexts(FRENCH)).button_upgrade).toBeUndefined();
+    await typeTranslation(page, upgrade, TASK_STRINGS.button_upgrade.fr);
+    await saveWithKeyboard(page, FRENCH, "button_upgrade", TASK_STRINGS.button_upgrade.fr);
+
+    // A dropped placeholder: Must fix, then fixed.
+    const licences = editorRow(page, TASK_STRINGS.licences_used.source);
+    await typeTranslation(page, licences, "{used} licences utilisées");
+    await waitForBlockingFinding(licences);
+    await saveAndExpectMustFix(page, licences);
+    expect((await readTexts(FRENCH)).licences_used).toBeUndefined();
+    await typeTranslation(page, licences, TASK_STRINGS.licences_used.fr);
+    await saveWithKeyboard(page, FRENCH, "licences_used", TASK_STRINGS.licences_used.fr);
+
+    // Bad turn: FR's session expires while they type. The editor's token is held in memory, so
+    // the save route answers 401 as go-svc does for an expired session. FR signs in again in the
+    // tab the editor opens, keeps the text, and loses nothing saved.
+    const savedBefore = await readTexts(FRENCH);
+    const saveButton = editorRow(page, TASK_STRINGS.button_save.source);
+    await typeTranslation(page, saveButton, TASK_STRINGS.button_save.fr);
+    await page.context().clearCookies();
+    const isSave = (url: URL) => url.pathname.endsWith("/cat/translations");
+    const expired = (route: Route) =>
+      route.fulfill({
+        status: 401,
+        headers: { "access-control-allow-origin": "*" },
+        json: { error: "unauthorized", message: "Session expired" },
+      });
+    await page.route(isSave, expired);
+    let signInPage: Page | undefined;
+    try {
+      const [refused] = await Promise.all([
         page.waitForResponse(isTranslationSave),
         page.keyboard.press("ControlOrMeta+KeyS"),
       ]);
-      expect(refusal.status()).toBe(409);
-      expect(await refusal.json()).toMatchObject({ error: "cat_segment_locked" });
-      expect(await targetText(cancel)).toBe(TASK_STRINGS.button_cancel.fr);
-      expect((await readTexts(FRENCH)).button_cancel).toBeUndefined();
-      await managerRow
-        .getByRole("button", { name: uiText(contentEditorLockedStringMessages.unlockTooltip) })
-        .click();
-      await vi.waitFor(
-        async () =>
-          expect(await readLockedKeyIds(project.projectId, FRENCH)).not.toContain(
-            keyIds.button_cancel,
-          ),
-        SAVED,
-      );
-      await targetBox(cancel).click();
-      await saveWithKeyboard(page, FRENCH, "button_cancel", TASK_STRINGS.button_cancel.fr);
+      expect(refused.status()).toBe(401);
+      const prompt = page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: uiText(useContentEditorMutationsMessages.sessionExpired) });
+      await prompt.waitFor({ state: "visible", timeout: UI_TIMEOUT });
+      expect(await targetText(saveButton)).toBe(TASK_STRINGS.button_save.fr);
+      const isSignIn = (request: Request) => new URL(request.url()).pathname === "/auth/sign-in";
+      [signInPage] = await Promise.all([
+        page.context().waitForEvent("page", { timeout: UI_TIMEOUT }),
+        page.context().waitForEvent("request", { predicate: isSignIn, timeout: UI_TIMEOUT }),
+        prompt
+          .getByRole("button", { name: uiText(useContentEditorMutationsMessages.signInAgain) })
+          .click(),
+      ]);
+    } finally {
+      await page.unroute(isSave, expired);
+    }
+    await loginAsIdentity(signInPage!, fr.identity);
+    await signInPage!.close();
+    expect(await readTexts(FRENCH)).toEqual(savedBefore);
+    await targetBox(saveButton).click();
+    await saveWithKeyboard(page, FRENCH, "button_save", TASK_STRINGS.button_save.fr);
 
-      // The rest of the task.
-      for (const key of [
-        "button_save",
-        "files_count",
-        "members_count",
-        "days_left",
-        "role_label",
-        "status_notice",
-      ] as const) {
-        await translateTaskString(fr, FRENCH, key);
-      }
+    // A draft of the greeting, then a question to the manager about it, then on to the next.
+    const greeting = editorRow(page, TYPO);
+    await typeTranslation(page, greeting, TASK_STRINGS.greeting.fr);
+    await saveWithKeyboard(page, FRENCH, "greeting", TASK_STRINGS.greeting.fr);
+    await postComment(page, greeting, QUESTION, MANAGER);
+    await skipRow(page, TYPO);
 
-      const french = await readTexts(FRENCH);
-      for (const key of TASK_KEYS) {
-        expect(french[key], key).toEqual({ text: TASK_STRINGS[key].fr, status: "draft" });
-      }
-      // Each save is the translator's, written by hand.
-      for (const key of TASK_KEYS) {
-        const revisions = await readLocaleRevisions(keyIds[key]!, FRENCH);
-        expect(revisions.at(-1), key).toMatchObject({
+    // The question reached the manager.
+    const [question] = await db
+      .select()
+      .from(schema.projectTranslationComments)
+      .where(eq(schema.projectTranslationComments.translationKeyId, keyIds.greeting!));
+    expect(question).toMatchObject({
+      authorUserId: fr.userId,
+      mentionedUserIds: [manager.userId],
+      targetLocale: FRENCH,
+    });
+    await vi.waitFor(async () => {
+      expect(await readNotifications(project.projectId)).toContainEqual(
+        expect.objectContaining({
+          type: "mentioned",
+          recipientUserId: manager.userId,
           actorUserId: fr.userId,
-          actorKind: "user",
-          provenance: "manual",
-          text: TASK_STRINGS[key].fr,
-        });
-      }
-    },
-  );
+          translationCommentId: question!.id,
+        }),
+      );
+    }, SAVED);
+
+    // Bad turn: the manager locks the string FR is typing in. The save is refused and the draft
+    // kept; after the unlock the same draft saves.
+    const cancel = editorRow(page, TASK_STRINGS.button_cancel.source);
+    await typeTranslation(page, cancel, TASK_STRINGS.button_cancel.fr);
+    await openRelease(manager.page);
+    const managerRow = editorRow(manager.page, TASK_STRINGS.button_cancel.source);
+    await chooseStringAction(manager.page, managerRow, contentEditorLockedStringMessages.lock);
+    await vi.waitFor(
+      async () =>
+        expect(await readLockedKeyIds(project.projectId, FRENCH)).toContain(keyIds.button_cancel),
+      SAVED,
+    );
+    const [refusal] = await Promise.all([
+      page.waitForResponse(isTranslationSave),
+      page.keyboard.press("ControlOrMeta+KeyS"),
+    ]);
+    expect(refusal.status()).toBe(409);
+    expect(await refusal.json()).toMatchObject({ error: "cat_segment_locked" });
+    expect(await targetText(cancel)).toBe(TASK_STRINGS.button_cancel.fr);
+    expect((await readTexts(FRENCH)).button_cancel).toBeUndefined();
+    await managerRow
+      .getByRole("button", { name: uiText(contentEditorLockedStringMessages.unlockTooltip) })
+      .click();
+    await vi.waitFor(
+      async () =>
+        expect(await readLockedKeyIds(project.projectId, FRENCH)).not.toContain(
+          keyIds.button_cancel,
+        ),
+      SAVED,
+    );
+    await targetBox(cancel).click();
+    await saveWithKeyboard(page, FRENCH, "button_cancel", TASK_STRINGS.button_cancel.fr);
+
+    // The rest of the task.
+    for (const key of ["files_count", "members_count", "days_left", "role_label", "status_notice"] as const) {
+      await translateTaskString(fr, FRENCH, key);
+    }
+
+    const french = await readTexts(FRENCH);
+    for (const key of TASK_KEYS) {
+      expect(french[key], key).toEqual({ text: TASK_STRINGS[key].fr, status: "draft" });
+    }
+    // Each save is the translator's, written by hand.
+    for (const key of TASK_KEYS) {
+      const revisions = await readLocaleRevisions(keyIds[key]!, FRENCH);
+      expect(revisions.at(-1), key).toMatchObject({
+        actorUserId: fr.userId,
+        actorKind: "user",
+        provenance: "manual",
+        text: TASK_STRINGS[key].fr,
+      });
+    }
+  });
 
   step(
     "5. the manager answers, fixes the source typo, and FR's row shows source changed",
     async () => {
       const { project, manager, fr } = w();
       const { page } = manager;
+      // DE, still working, translated the greeting first: its German draft is flagged too.
+      await vi.waitFor(
+        async () => expect((await readTexts(GERMAN)).greeting?.status).toBe("draft"),
+        BACKGROUND_WORK,
+      );
       await openRelease(page);
       await openRow(editorRow(page, TYPO));
       await replyAndResolve(page, QUESTION, ANSWER);
@@ -1020,11 +1075,32 @@ describe("one release from upload to approved download", () => {
     );
   });
 
-  step("8. the reviewer edits, sends back, races DE, and bulk-approves the rest", async () => {
-    const { project, reviewer, fr, de, keyIds } = w();
-    const { page } = reviewer;
+  step("7. translator DE worked the same file at the same time, with no clash", async () => {
+    const { de, fr, keyIds } = w();
+    const error = await germanWork;
+    if (error) throw error;
 
-    // An imported French translation that drops its placeholder: Must fix.
+    // Each language kept its own text, written by its own translator.
+    const german = await readTexts(GERMAN);
+    for (const key of TASK_KEYS) {
+      expect(german[key], key).toEqual({ text: TASK_STRINGS[key].de, status: "draft" });
+      const revisions = await readLocaleRevisions(keyIds[key]!, GERMAN);
+      expect(revisions.map((revision) => revision.actorUserId)).toEqual([de.userId]);
+    }
+    const french = await readTexts(FRENCH);
+    for (const key of TASK_KEYS) {
+      const revisions = await readLocaleRevisions(keyIds[key]!, FRENCH);
+      expect(revisions.every((revision) => revision.actorUserId === fr.userId), key).toBe(true);
+      expect(french[key]?.text, key).not.toBe(TASK_STRINGS[key].de);
+    }
+  });
+
+  step("8. the reviewer edits one, sends one back, and bulk-approves the rest", async () => {
+    const { project, reviewer, fr, keyIds } = w();
+    const { page } = reviewer;
+    const frenchTask = w().tasks[FRENCH].taskId;
+
+    // The French promo from before the release, which drops its placeholder: Must fix.
     await db.insert(schema.projectTranslations).values({
       organizationId: project.organizationId,
       projectId: project.projectId,
@@ -1034,7 +1110,7 @@ describe("one release from upload to approved download", () => {
       status: "needs_review",
     });
 
-    // Not approved and tagged for the release.
+    // Needs review and tagged for the release.
     await openRelease(page);
     await filterQueue(
       page,
@@ -1042,66 +1118,70 @@ describe("one release from upload to approved download", () => {
       uiText(contentEditorQueuePanelMessages.filterNeedsReview),
     );
     await filterByTag(page, TAG);
-    const notApproved = Object.entries(await readTexts(FRENCH)).filter(
-      ([key, row]) => key in SOURCE_JSON && row.status !== "approved" && row.text.trim() !== "",
-    );
-    await vi.waitFor(
-      async () => expect(await page.locator("[data-segment-row]").count()).toBe(notApproved.length),
-      SAVED,
-    );
+    await expectQueueRows(page, [
+      ...PLURAL_KEYS.map((key) => TASK_STRINGS[key].source),
+      PROMO.source,
+    ]);
 
     // Edits one and approves it.
-    const upgrade = editorRow(page, TASK_STRINGS.button_upgrade.source);
-    const edited = "Passer au Pro";
-    await typeTranslation(page, upgrade, edited);
-    await approveButton(upgrade).click();
+    const members = editorRow(page, TASK_STRINGS.members_count.source);
+    const edited = "{count, plural, one {# membre actif} other {# membres actifs}}";
+    await typeAnyTranslation(page, members, edited, true);
+    await approveButton(members).click();
     await vi.waitFor(async () => {
       expect(
-        (await readLocaleTranslations(project.projectId, FRENCH)).button_upgrade,
+        (await readLocaleTranslations(project.projectId, FRENCH)).members_count,
       ).toMatchObject({ text: edited, status: "approved", reviewedByUserId: reviewer.userId });
     }, SAVED);
-    const upgradeAuthors = (await readLocaleRevisions(keyIds.button_upgrade!, FRENCH))
+    const memberAuthors = (await readLocaleRevisions(keyIds.members_count!, FRENCH))
       .map((revision) => revision.actorUserId)
       .filter(Boolean);
-    expect(upgradeAuthors).toContain(fr.userId);
-    expect(upgradeAuthors.at(-1)).toBe(reviewer.userId);
+    expect(memberAuthors[0]).toBe(fr.userId);
+    expect(memberAuthors.at(-1)).toBe(reviewer.userId);
 
-    // Sends one back: a comment that mentions FR. There is no reject action; the status stays.
-    const sendBack = "Please use the longer label here.";
-    await postComment(
-      page,
-      editorRow(page, TASK_STRINGS.button_save.source),
-      sendBack,
-      TRANSLATOR_FR,
-    );
-    await commentThread(page, sendBack).waitFor({ timeout: UI_TIMEOUT });
+    // Sends one back to FR with a comment. The text stays; FR is told, and their task reopens.
+    const sentBack = TASK_STRINGS.days_left;
+    const reason = "Please say “remaining” rather than “left” here.";
+    await sendBackString(page, editorRow(page, sentBack.source), reason);
+    await vi.waitFor(async () => {
+      expect((await readTexts(FRENCH)).days_left).toEqual({ text: sentBack.fr, status: "rejected" });
+    }, SAVED);
+    const [comment] = await db
+      .select()
+      .from(schema.projectTranslationComments)
+      .where(
+        and(
+          eq(schema.projectTranslationComments.translationKeyId, keyIds.days_left!),
+          eq(schema.projectTranslationComments.targetLocale, FRENCH),
+        ),
+      );
+    expect(comment).toMatchObject({ authorUserId: reviewer.userId, text: reason });
     await vi.waitFor(async () => {
       expect(await readNotifications(project.projectId)).toContainEqual(
         expect.objectContaining({
-          type: "mentioned",
+          type: "sent_back",
           recipientUserId: fr.userId,
           actorUserId: reviewer.userId,
+          translationCommentId: comment!.id,
         }),
       );
     }, SAVED);
-    expect((await readTexts(FRENCH)).button_save?.status).toBe("draft");
+    expect((await readJob(frenchTask))?.status).not.toBe("succeeded");
 
-    // Bulk-approves the rest in French, leaving out the string sent back. The Must fix row is
-    // refused and counted as failed.
+    // Bulk-approves the rest. The Must fix row is refused and counted as failed.
     const approved = await approveRemaining(page, "json", FRENCH, {
       tag: TAG,
-      leaveOut: [TASK_STRINGS.button_save.source],
+      leaveOut: [sentBack.source],
     });
+    expect([...(approved ?? [])].sort()).toEqual(["files_count", PROMO.key].sort());
     await vi.waitFor(async () => {
       const french = await readLocaleTranslations(project.projectId, FRENCH);
-      for (const key of approved ?? []) {
-        expect(french[key]?.status, key).toBe(key === PROMO.key ? "needs_review" : "approved");
-      }
-      expect(french.button_save?.status).toBe("draft");
-      expect(french[PROMO.key]?.text).toBe(PROMO_BROKEN_FR);
+      expect(french.files_count?.status).toBe("approved");
+      expect(french[PROMO.key]).toMatchObject({ text: PROMO_BROKEN_FR, status: "needs_review" });
+      expect(french.days_left?.status).toBe("rejected");
     }, SAVED);
 
-    // Bad turn: a string whose source changed is approved, in German; the flag clears.
+    // Bad turn: a string whose source changed in step 5 is approved, in German; the flag clears.
     await openRelease(page, "json", GERMAN);
     const germanGreeting = editorRow(page, FIXED);
     await openRow(germanGreeting);
@@ -1114,44 +1194,54 @@ describe("one release from upload to approved download", () => {
       });
     }, SAVED);
 
-    // Bad turn: the reviewer and a translator save the same string at once. French's task is done,
-    // so the translator is DE, whose task is open. The first save wins; the second is refused as
-    // stale, with a message. After a reload the second person saves again: both are in the
-    // history, and the last save wins.
-    const raceKey = "role_label";
-    const racing = TASK_STRINGS[raceKey].source;
-    const reviewerText = "{role, select, admin {Admin} other {Mitglied}}";
-    const deText = "{role, select, admin {Verwaltung} other {Mitglied}}";
-    await openTask(de, GERMAN);
-    await typeTranslation(page, editorRow(page, racing), reviewerText);
-    await typeTranslation(de.page, editorRow(de.page, racing), deText);
+    // Bad turn: FR fixes the string sent back while the reviewer edits it too. The first save
+    // wins; the second is refused as stale, with a message. After a reload the second person
+    // saves again: both are in the history, and the last save is the text.
+    const frText = "{count, plural, one {# jour restant} other {# jours restants encore}}";
+    const reviewerText = "{count, plural, one {Encore # jour} other {Encore # jours}}";
+    await openTask(fr, FRENCH);
+    await openRelease(page);
+    await typeAnyTranslation(page, editorRow(page, sentBack.source), reviewerText, true);
+    await typeAnyTranslation(fr.page, editorRow(fr.page, sentBack.source), frText, true);
     const [first, second] = await Promise.all([
       page.waitForResponse(isTranslationSave),
-      de.page.waitForResponse(isTranslationSave),
+      fr.page.waitForResponse(isTranslationSave),
       page.keyboard.press("ControlOrMeta+KeyS"),
-      de.page.keyboard.press("ControlOrMeta+KeyS"),
+      fr.page.keyboard.press("ControlOrMeta+KeyS"),
     ]);
     expect([first.status(), second.status()].sort()).toEqual([200, 409]);
     const reviewerWon = first.status() === 200;
-    const [winner, loser] = reviewerWon ? [reviewer, de] : [de, reviewer];
-    const [winnerText, loserText] = reviewerWon ? [reviewerText, deText] : [deText, reviewerText];
+    const [winner, loser] = reviewerWon ? [reviewer, fr] : [fr, reviewer];
+    const [winnerText, loserText] = reviewerWon ? [reviewerText, frText] : [frText, reviewerText];
     expect(await (reviewerWon ? second : first).json()).toMatchObject({ error: "stale_base" });
     await loser.page
       .getByText(uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded))
       .first()
       .waitFor({ timeout: UI_TIMEOUT });
-    expect((await readTexts(GERMAN))[raceKey]?.text).toBe(winnerText);
-    if (loser === de) await openTask(de, GERMAN);
-    else await openRelease(page, "json", GERMAN);
-    await typeTranslation(loser.page, editorRow(loser.page, racing), loserText);
-    await saveWithKeyboard(loser.page, GERMAN, raceKey, loserText);
-    const raceAuthors = (await readLocaleRevisions(keyIds[raceKey]!, GERMAN))
+    expect((await readTexts(FRENCH)).days_left?.text).toBe(winnerText);
+    if (loser === fr) await openTask(fr, FRENCH);
+    else await openRelease(page);
+    await typeAnyTranslation(loser.page, editorRow(loser.page, sentBack.source), loserText, true);
+    await saveWithKeyboard(loser.page, FRENCH, "days_left", loserText);
+    const raceAuthors = (await readLocaleRevisions(keyIds.days_left!, FRENCH))
       .filter((revision) => revision.text === winnerText || revision.text === loserText)
       .map((revision) => [revision.actorUserId, revision.text]);
     expect(raceAuthors).toEqual([
       [winner.userId, winnerText],
       [loser.userId, loserText],
     ]);
+
+    // FR marks the task done again. The reviewer's task is already open: nobody is told twice.
+    await markTaskDone(fr.page, taskRef(FRENCH));
+    await vi.waitFor(
+      async () => expect((await readJob(frenchTask))?.status).toBe("succeeded"),
+      SAVED,
+    );
+    await runCron("job-change-events");
+    const opened = (await readNotifications(project.projectId)).filter(
+      (notice) => notice.type === "job_opened" && notice.jobId === w().reviewTaskId,
+    );
+    expect(opened).toHaveLength(1);
   });
 
   step(
@@ -1188,8 +1278,10 @@ describe("one release from upload to approved download", () => {
       const frenchAfter = await readTexts(FRENCH);
       for (const [key, before] of Object.entries(frenchBefore)) {
         if (!before.text.includes(PRODUCT) || !matchedKeys.has(key)) continue;
-        // A changed translation waits for review again, approved or not.
-        expect(frenchAfter[key], key).toMatchObject({ status: "draft" });
+        // The manager can approve: an approved string stays approved, the others are drafts.
+        expect(frenchAfter[key], key).toMatchObject({
+          status: before.status === "approved" ? "approved" : "draft",
+        });
         expect(frenchAfter[key]?.text, key).toContain(RENAMED);
       }
       // German is left alone.
@@ -1203,8 +1295,6 @@ describe("one release from upload to approved download", () => {
         .getByRole("listitem")
         .filter({ hasText: TASK_STRINGS.status_notice.fr })
         .filter({ hasNotText: RENAMED })
-        // The list shows a version's stored status: the reviewer's approved one.
-        .filter({ hasText: "approved" })
         .first()
         .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
         .click({ timeout: UI_TIMEOUT });
@@ -1218,22 +1308,20 @@ describe("one release from upload to approved download", () => {
         });
       }, SAVED);
 
-      // The manager approves the release again, in both files and both languages. The string sent
-      // back and the Must fix row stay out.
+      // The manager approves what is left of the release, in both files and both languages. The
+      // Must fix row is refused.
       for (const [file, locale] of [
         ["json", FRENCH],
         ["doc", FRENCH],
         ["json", GERMAN],
         ["doc", GERMAN],
       ] as const) {
-        await approveRemaining(page, file, locale, {
-          leaveOut: file === "json" && locale === FRENCH ? [TASK_STRINGS.button_save.source] : [],
-        });
+        await approveRemaining(page, file, locale);
       }
       await vi.waitFor(async () => {
         for (const locale of LANGUAGES) {
           for (const [key, row] of Object.entries(await readTexts(locale))) {
-            const waiting = locale === FRENCH && (key === "button_save" || key === PROMO.key);
+            const waiting = locale === FRENCH && key === PROMO.key;
             if (waiting) expect(row.status, `${locale} ${key}`).not.toBe("approved");
             else expect(row.status, `${locale} ${key}`).toBe("approved");
           }
