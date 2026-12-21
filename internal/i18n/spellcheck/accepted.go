@@ -56,6 +56,23 @@ func NewAcceptedWords(words []string) AcceptedWords {
 		unique = capped
 	}
 
+	return indexAcceptedWords(unique)
+}
+
+// NewPolicyWords accepts every entry of a hand-written policy, with no length
+// or count limit. It keeps entries NormalizeWord refuses, such as Persian and
+// Indic words with a zero-width joiner, which Tokenize returns whole.
+func NewPolicyWords(words []string) AcceptedWords {
+	unique := make(map[string]struct{}, len(words))
+	for _, word := range words {
+		if folded := FoldWord(strings.Join(strings.Fields(word), " ")); folded != "" {
+			unique[folded] = struct{}{}
+		}
+	}
+	return indexAcceptedWords(unique)
+}
+
+func indexAcceptedWords(unique map[string]struct{}) AcceptedWords {
 	var phrases map[string][]string
 	for entry := range unique {
 		if !isPhrase(entry) {

@@ -110,7 +110,7 @@ func TestStripMarkup(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := strings.ReplaceAll(stripMarkup(tt.in), string(placeholderGap), " ")
+			got := strings.NewReplacer(string(placeholderGap), " ", string(inlineTagGap), " ").Replace(stripMarkup(tt.in))
 			if got != tt.want {
 				t.Errorf("stripMarkup(%q) = %q, want %q", tt.in, got, tt.want)
 			}

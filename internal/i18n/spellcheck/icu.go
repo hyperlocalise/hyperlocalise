@@ -259,7 +259,7 @@ func scanArgumentName(s string, start int) int {
 }
 
 func skipSpaces(s string, i int) int {
-	for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r') {
+	for i < len(s) && strings.IndexByte(" \t\n\r\v\f", s[i]) >= 0 {
 		i++
 	}
 	return i

@@ -1,6 +1,7 @@
 package spellcheck
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -37,12 +38,26 @@ type phraseWord struct {
 	accepted   bool
 }
 
-// markPhrases marks the words covered by an accepted phrase.
+// markPhrases marks the words covered by an accepted phrase. Formatting tags
+// match both as a space and as nothing: "<b>Hyper</b><i>Localise</i>" is
+// "Hyper Localise", and "Node.<b>js</b>" is "Node.js".
 func (a AcceptedWords) markPhrases(fragment string, words []phraseWord) {
 	if len(a.phrases) == 0 || len(words) == 0 {
 		return
 	}
-	text := foldFragment(fragment, words)
+	a.markFoldedPhrases(fragment, words, false)
+	if strings.IndexByte(fragment, inlineTagGap) >= 0 {
+		a.markFoldedPhrases(fragment, words, true)
+	}
+}
+
+func (a AcceptedWords) markFoldedPhrases(fragment string, source []phraseWord, joinTags bool) {
+	text, words := foldFragment(fragment, source, joinTags)
+	defer func() {
+		for i := range words {
+			source[i].accepted = words[i].accepted
+		}
+	}()
 
 	first := 0
 	prev := rune(' ')
@@ -86,28 +101,30 @@ func markPhraseWords(text string, words []phraseWord, end int) {
 	}
 }
 
-// foldFragment returns fragment in the form phrases are stored in, and moves
-// each word's range to its place in the result.
-func foldFragment(fragment string, words []phraseWord) string {
+// foldFragment returns fragment in the form phrases are stored in, and a copy
+// of words with each range moved to its place in the result. joinTags drops
+// formatting tags instead of making them spaces.
+func foldFragment(fragment string, source []phraseWord, joinTags bool) (string, []phraseWord) {
+	words := slices.Clone(source)
 	var b strings.Builder
 	b.Grow(len(fragment))
 	from := 0
 	for i := range words {
 		word := &words[i]
-		foldGap(&b, fragment[from:word.start])
+		foldGap(&b, fragment[from:word.start], joinTags)
 		from = word.end
 		word.start = b.Len()
 		b.WriteString(FoldWord(word.text))
 		word.end = b.Len()
 	}
-	foldGap(&b, fragment[from:])
-	return b.String()
+	foldGap(&b, fragment[from:], joinTags)
+	return b.String(), words
 }
 
 // foldGap writes the text between two words: entities are decoded, spaces
 // collapse to one, and the rest is folded. A placeholderGap is kept, so no
 // phrase matches across it.
-func foldGap(b *strings.Builder, gap string) {
+func foldGap(b *strings.Builder, gap string, joinTags bool) {
 	if gap == " " {
 		b.WriteByte(' ')
 		return
@@ -120,6 +137,7 @@ func foldGap(b *strings.Builder, gap string) {
 			case r == placeholderGap:
 				space = false
 				raw.WriteRune(r)
+			case r == inlineTagGap && joinTags:
 			case unicode.IsSpace(r):
 				if !space {
 					raw.WriteByte(' ')

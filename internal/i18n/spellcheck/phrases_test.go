@@ -1,6 +1,8 @@
 package spellcheck
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -39,6 +41,14 @@ func TestUnacceptedWordsMatchesPhrases(t *testing.T) {
 		{"ampersand entity", []string{"AT&T"}, "AT&amp;T AT&#38;T", nil},
 		{"longer ampersand word", []string{"AT&T"}, "AT&Two", []string{"AT", "Two"}},
 
+		{"tag inside a dotted name", []string{"Node.js"}, "Node.<b>js</b> <i>Node</i>.js Node<b>.js</b>", nil},
+		{"tag inside an ampersand name", []string{"AT&T"}, "AT&<b>T</b> <b>AT</b>&amp;T A<b>T&T</b>", nil},
+		{"custom tag inside a name", []string{"Node.js"}, "Node.<link href=\"/a>b\">js</link>", nil},
+		{"tags instead of a space", []string{"Hyper Localise"}, "<b>Hyper</b><i>Localise</i> Hyper<br>Localise", nil},
+		{"block tag inside a name", []string{"Node.js"}, "<p>Node.</p><p>js</p>", []string{"Node", "js"}},
+		{"object inside a name", []string{"Node.js"}, "Node.<icon/>js", []string{"Node", "js"}},
+		{"tag before a longer word", []string{"AT&T"}, "AT&<b>T</b>wo", []string{"AT", "T", "wo"}},
+
 		{"digits", []string{"Windows 11", "3M Pro", "Product-1"}, "Windows 11, 3M Pro, Product-1", nil},
 		{"longer number", []string{"Windows 11"}, "Windows 110", []string{"Windows"}},
 		{"typographic apostrophe", []string{"Levi's Store"}, "Levi\u2019s Store", nil},
@@ -52,7 +62,20 @@ func TestUnacceptedWordsMatchesPhrases(t *testing.T) {
 	}
 }
 
+func TestNewPolicyWordsKeepsEveryEntry(t *testing.T) {
+	long := strings.Repeat("a", MaxWordLength+1)
+	words := []string{"می\u200cخواهم", "क्\u200dष", long, "Hyper  Localise", " "}
+	for i := range MaxResolvedWords {
+		words = append(words, "w"+strconv.Itoa(i))
+	}
+	accepted := NewPolicyWords(words)
+
+	require.Equal(t, MaxResolvedWords+4, accepted.Len())
+	require.Empty(t, UnacceptedWords("می\u200cخواهم क्\u200dष "+long+" Hyper Localise", accepted))
+}
+
 func FuzzUnacceptedWords(f *testing.F) {
+	f.Add("Node.<b>js</b> A<i>T</i>&T", "AT&T")
 	f.Add("Hyper&nbsp;Localise Node.js AT&amp;T \xff .NET", "Hyper Localise")
 	f.Fuzz(func(t *testing.T, text, entry string) {
 		// Accepting entries only ever removes words from what Tokenize returns.

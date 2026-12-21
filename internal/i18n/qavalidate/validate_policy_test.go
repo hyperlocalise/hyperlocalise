@@ -304,10 +304,10 @@ func TestValidateBatchSpellingSkipsAcceptedPhrases(t *testing.T) {
 	installFakeHunspell(t)
 
 	policy := DefaultPolicy()
-	policy.AcceptedWordsByLocale = map[string][]string{"en-US": {"Hyper Localise", "Node.js"}}
+	policy.AcceptedWordsByLocale = map[string][]string{"en-US": {"Hyper Localise", "Node.js", "می\u200cخواهم"}}
 
 	report, err := ValidateBatch(context.Background(), []Segment{
-		{ID: "phrase", SourceText: "src", TargetText: "Hyper Localise Node.js", TargetLocale: "en-US"},
+		{ID: "phrase", SourceText: "src", TargetText: "Hyper Localise Node.<b>js</b> می\u200cخواهم", TargetLocale: "en-US"},
 		{ID: "alone", SourceText: "src", TargetText: "Hyper", TargetLocale: "en-US"},
 	}, policy)
 	if err != nil {

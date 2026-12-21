@@ -395,7 +395,7 @@ func acceptedLocaleKey(locale string) string {
 func acceptedWordsByLocale(policy Policy) map[string]spellcheck.AcceptedWords {
 	accepted := make(map[string]spellcheck.AcceptedWords, len(policy.AcceptedWordsByLocale))
 	for locale, words := range policy.AcceptedWordsByLocale {
-		accepted[acceptedLocaleKey(locale)] = spellcheck.NewAcceptedWords(words)
+		accepted[acceptedLocaleKey(locale)] = spellcheck.NewPolicyWords(words)
 	}
 	return accepted
 }
