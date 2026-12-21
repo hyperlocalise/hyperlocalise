@@ -77,6 +77,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectQa",
   "projectQueries",
   "projectQueryDetail",
+  "projectReleases",
   "projectReports",
   "projectSettings",
   "projectStrings",
@@ -856,6 +857,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Translation quality reports for this project.",
       id: "FV2RX5GO9z",
       description: "Document description for the project QA page",
+    },
+  },
+  projectReleases: {
+    title: {
+      defaultMessage: "Releases",
+      id: "T9Sgv07Zjj",
+      description: "Document title for the project Releases page",
+    },
+    description: {
+      defaultMessage: "Distributions, experiments and release activity for this project.",
+      id: "m1hMER7n8U",
+      description: "Document description for the project Releases page",
     },
   },
   projectQueries: {

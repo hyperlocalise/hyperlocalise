@@ -90,11 +90,6 @@ export const projectSettingsNavMessages = defineMessages({
     id: "uivTCczaoF",
     description: "Project settings nav item for the project's translation memories and their roles",
   },
-  cdn: {
-    defaultMessage: "CDN",
-    id: "H4+1o+HDkH",
-    description: "Project settings nav item for over-the-air CDN distributions",
-  },
   unsavedChanges: {
     defaultMessage: "Unsaved changes",
     id: "TQazCG74CN",

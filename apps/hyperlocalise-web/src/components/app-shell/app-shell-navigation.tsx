@@ -223,28 +223,15 @@ function GlobalNavigation({
           />
         );
 
-        if (group.label && group.collapsible === false) {
-          return (
-            <SidebarGroup key={group.label} className={cn("p-0", groupIndex > 0 && "mt-2")}>
-              <SidebarGroupLabel className="h-7 text-xs tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
-                <span className="truncate">{group.label}</span>
-              </SidebarGroupLabel>
-              {content}
-            </SidebarGroup>
-          );
-        }
-        if (!group.label) {
-          return (
-            <SidebarGroup key={`promoted-${groupIndex}`} className="p-0">
-              {content}
-            </SidebarGroup>
-          );
-        }
-
         return (
-          <LabeledNavigationSection key={group.label} label={group.label} offset={groupIndex > 0}>
+          <NavigationGroupSection
+            key={group.label ?? `promoted-${groupIndex}`}
+            label={group.label}
+            collapsible={group.collapsible}
+            offset={groupIndex > 0}
+          >
             {content}
-          </LabeledNavigationSection>
+          </NavigationGroupSection>
         );
       })}
     </div>
@@ -329,18 +316,15 @@ function ProjectNavigation({
           />
         );
 
-        if (!group.label) {
-          return (
-            <SidebarGroup key={`project-group-${groupIndex}`} className="p-0">
-              {content}
-            </SidebarGroup>
-          );
-        }
-
         return (
-          <LabeledNavigationSection key={group.label} label={group.label} offset={groupIndex > 0}>
+          <NavigationGroupSection
+            key={group.label ?? `project-group-${groupIndex}`}
+            label={group.label}
+            collapsible={group.collapsible}
+            offset={groupIndex > 0}
+          >
             {content}
-          </LabeledNavigationSection>
+          </NavigationGroupSection>
         );
       })}
     </div>
@@ -530,6 +514,41 @@ function HyperlabNavigation({
         />
       </SidebarGroup>
     </div>
+  );
+}
+
+/**
+ * One navigation group: unlabeled groups render bare, `collapsible: false` groups keep a static
+ * label, and the rest get a collapsible section.
+ */
+function NavigationGroupSection({
+  label,
+  collapsible,
+  offset,
+  children,
+}: {
+  label?: string;
+  collapsible?: boolean;
+  offset: boolean;
+  children: ReactNode;
+}) {
+  if (!label) {
+    return <SidebarGroup className="p-0">{children}</SidebarGroup>;
+  }
+  if (collapsible === false) {
+    return (
+      <SidebarGroup className={cn("p-0", offset && "mt-2")}>
+        <SidebarGroupLabel className="h-7 text-xs tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
+          <span className="truncate">{label}</span>
+        </SidebarGroupLabel>
+        {children}
+      </SidebarGroup>
+    );
+  }
+  return (
+    <LabeledNavigationSection label={label} offset={offset}>
+      {children}
+    </LabeledNavigationSection>
   );
 }
 

@@ -274,12 +274,13 @@ describe("path builders", () => {
       ["Files", "/org/acme/projects/proj_1/files"],
       ["Content Editor", "/org/acme/projects/proj_1/strings"],
       ["Branches", "/org/acme/projects/proj_1/branches"],
-      ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
+      ["Releases", "/org/acme/projects/proj_1/releases"],
+      ["Automations", "/org/acme/projects/proj_1/automations"],
       ["QA", "/org/acme/projects/proj_1/qa"],
+      ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
       ["Guideline", "/org/acme/projects/proj_1/knowledge"],
       ["Jobs", "/org/acme/projects/proj_1/jobs"],
       ["Queries", "/org/acme/projects/proj_1/issue-sheet"],
-      ["Automations", "/org/acme/projects/proj_1/automations"],
       ["Reports", "/org/acme/projects/proj_1/reports"],
       ["Settings", "/org/acme/projects/proj_1/settings"],
     ]);
@@ -295,25 +296,43 @@ describe("path builders", () => {
   it("builds project navigation groups scoped to the project", () => {
     const groups = buildProjectNavigationGroups("acme", "proj_1", intl);
 
-    expect(groups.map((group) => group.label)).toEqual([
-      undefined,
-      "Content Studio",
-      "Workspace",
-      undefined,
+    expect(groups.map((group) => [group.label, group.collapsible])).toEqual([
+      [undefined, undefined],
+      ["Content Studio", false],
+      ["Delivery", undefined],
+      ["Review", undefined],
+      ["Management", undefined],
+      [undefined, undefined],
     ]);
-    expect(groups[0]?.items.map((item) => item.label)).toEqual(["Overview"]);
-    expect(groups[1]?.items.map((item) => item.label)).toEqual(["Files", "Content Editor"]);
-    expect(groups[2]?.items.map((item) => item.label)).toEqual([
-      "Branches",
-      "Screenshots",
-      "QA",
-      "Guideline",
-      "Jobs",
-      "Queries",
-      "Automations",
-      "Reports",
+    expect(groups.map((group) => group.items.map((item) => item.label))).toEqual([
+      ["Overview"],
+      ["Files", "Content Editor"],
+      ["Branches", "Releases", "Automations"],
+      ["QA", "Screenshots", "Guideline"],
+      ["Jobs", "Queries", "Reports"],
+      ["Settings"],
     ]);
-    expect(groups[3]?.items.map((item) => item.label)).toEqual(["Settings"]);
+  });
+
+  it("keeps native-only items out of external TMS project groups", () => {
+    const groups = buildProjectNavigationGroups("acme", "ext:crowdin:1", intl);
+
+    expect(groups.map((group) => [group.label, group.items.map((item) => item.label)])).toEqual([
+      [undefined, ["Overview"]],
+      ["Content Studio", ["Files", "Content Editor"]],
+      ["Delivery", ["Automations"]],
+      ["Review", ["Guideline"]],
+      ["Management", ["Jobs", "Queries"]],
+      [undefined, ["Settings"]],
+    ]);
+  });
+
+  it("keeps Releases out of external TMS project navigation", () => {
+    const labels = buildProjectNavigationItems("acme", "ext:crowdin:1", intl).map(
+      (item) => item.label,
+    );
+
+    expect(labels).not.toContain("Releases");
   });
 
   it("builds domain navigation items scoped to the linked domain", () => {

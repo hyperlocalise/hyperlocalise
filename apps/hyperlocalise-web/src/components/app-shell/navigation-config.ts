@@ -30,6 +30,7 @@ import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-ed
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
   BookOpenTextIcon,
+  BroadcastIcon,
   ChartBarIcon,
   ChatTextIcon,
   ClipboardTextIcon,
@@ -322,127 +323,121 @@ export function buildProjectNavigationGroups(
   const project = (section: string) => buildProjectPath(organizationSlug, projectId, section);
   const providerKind = parseProviderProjectId(projectId)?.providerKind ?? null;
   const showContentEditor = supportsContentEditorAllFilesProvider(providerKind);
+  // Branches, Releases, Screenshots, QA and Reports need native project data.
+  const isNative = !providerKind;
+  const native = (item: NavigationItem) => (isNative ? [item] : []);
 
-  const contentStudioItems: NavigationItem[] = [
-    {
-      label: intl.formatMessage({
-        defaultMessage: "Files",
-        id: "IMr6sfD/7/",
-        description: "Project sidebar navigation item for project files",
-      }),
-      href: project("files"),
-      icon: FileTextIcon,
-    },
-  ];
+  const files: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Files",
+      id: "IMr6sfD/7/",
+      description: "Project sidebar navigation item for project files",
+    }),
+    href: project("files"),
+    icon: FileTextIcon,
+  };
+  const contentEditor: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Content Editor",
+      id: "1XfD1U3TWk",
+      description: "Project sidebar navigation item for the Content Editor",
+    }),
+    href: project("strings"),
+    icon: NotePencilIcon,
+    featureFlagKey: RELEASE_CAT_ALL_FILES_FLAG,
+  };
+  const branches: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Branches",
+      id: "u/XC3md7V9",
+      description: "Project sidebar navigation item for native version branches",
+    }),
+    href: project("branches"),
+    icon: GitBranchIcon,
+  };
+  const releases: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Releases",
+      id: "2+azzvwwBt",
+      description:
+        "Project sidebar navigation item for over-the-air distributions, experiments and release activity",
+    }),
+    href: project("releases"),
+    icon: BroadcastIcon,
+  };
+  const automations: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Automations",
+      id: "Weqt7PXrnL",
+      description: "Project sidebar navigation item for project automations",
+    }),
+    href: project("automations"),
+    icon: LightningIcon,
+    featureFlagKey: WORKSPACE_AUTOMATIONS_FLAG,
+  };
+  const qa: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "QA",
+      id: "jDgpB2Pv9x",
+      description: "Project sidebar navigation item for translation QA reports",
+    }),
+    href: project("qa"),
+    icon: SealCheckIcon,
+  };
+  const screenshots: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Screenshots",
+      id: "MIqkWiDFln",
+      description: "Project sidebar navigation item for project screenshots",
+    }),
+    href: project("screenshots"),
+    icon: ImagesIcon,
+  };
+  const guideline: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Guideline",
+      id: "6dq9jGfioL",
+      description: "Project sidebar navigation item for project guideline",
+    }),
+    href: project("knowledge"),
+    icon: ScrollIcon,
+    description: intl.formatMessage({
+      defaultMessage: "Project guidance for agents and teams",
+      id: "+RGsVNsQWz",
+      description: "Sidebar description for the project Guideline navigation item",
+    }),
+    featureFlagKey: WORKSPACE_KNOWLEDGE_FLAG,
+  };
+  const jobs: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Jobs",
+      id: "8HNfmSDv7C",
+      description: "Project sidebar navigation item for project jobs",
+    }),
+    href: project("jobs"),
+    icon: ListChecksIcon,
+  };
+  const queries: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Queries",
+      id: "j3S46APZAg",
+      description: "Project sidebar navigation item for project Queries",
+    }),
+    href: project("issue-sheet"),
+    icon: QuestionIcon,
+    featureFlagKey: WORKSPACE_QUERIES_BOARD_FLAG,
+  };
+  const reports: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Reports",
+      id: "/IWIHpUnhW",
+      description: "Project sidebar navigation item for the project's Reports page",
+    }),
+    href: project("reports"),
+    icon: ChartBarIcon,
+  };
 
-  if (showContentEditor) {
-    contentStudioItems.push({
-      label: intl.formatMessage({
-        defaultMessage: "Content Editor",
-        id: "1XfD1U3TWk",
-        description: "Project sidebar navigation item for the Content Editor",
-      }),
-      href: project("strings"),
-      icon: NotePencilIcon,
-      featureFlagKey: RELEASE_CAT_ALL_FILES_FLAG,
-    });
-  }
-
-  const workspaceItems: NavigationItem[] = [];
-
-  if (!providerKind) {
-    workspaceItems.push(
-      {
-        label: intl.formatMessage({
-          defaultMessage: "Branches",
-          id: "u/XC3md7V9",
-          description: "Project sidebar navigation item for native version branches",
-        }),
-        href: project("branches"),
-        icon: GitBranchIcon,
-      },
-      {
-        label: intl.formatMessage({
-          defaultMessage: "Screenshots",
-          id: "MIqkWiDFln",
-          description: "Project sidebar navigation item for project screenshots",
-        }),
-        href: project("screenshots"),
-        icon: ImagesIcon,
-      },
-      {
-        label: intl.formatMessage({
-          defaultMessage: "QA",
-          id: "jDgpB2Pv9x",
-          description: "Project sidebar navigation item for translation QA reports",
-        }),
-        href: project("qa"),
-        icon: SealCheckIcon,
-      },
-    );
-  }
-
-  workspaceItems.push(
-    {
-      label: intl.formatMessage({
-        defaultMessage: "Guideline",
-        id: "6dq9jGfioL",
-        description: "Project sidebar navigation item for project guideline",
-      }),
-      href: project("knowledge"),
-      icon: ScrollIcon,
-      description: intl.formatMessage({
-        defaultMessage: "Project guidance for agents and teams",
-        id: "+RGsVNsQWz",
-        description: "Sidebar description for the project Guideline navigation item",
-      }),
-      featureFlagKey: WORKSPACE_KNOWLEDGE_FLAG,
-    },
-    {
-      label: intl.formatMessage({
-        defaultMessage: "Jobs",
-        id: "8HNfmSDv7C",
-        description: "Project sidebar navigation item for project jobs",
-      }),
-      href: project("jobs"),
-      icon: ListChecksIcon,
-    },
-    {
-      label: intl.formatMessage({
-        defaultMessage: "Queries",
-        id: "j3S46APZAg",
-        description: "Project sidebar navigation item for project Queries",
-      }),
-      href: project("issue-sheet"),
-      icon: QuestionIcon,
-      featureFlagKey: WORKSPACE_QUERIES_BOARD_FLAG,
-    },
-    {
-      label: intl.formatMessage({
-        defaultMessage: "Automations",
-        id: "Weqt7PXrnL",
-        description: "Project sidebar navigation item for project automations",
-      }),
-      href: project("automations"),
-      icon: LightningIcon,
-      featureFlagKey: WORKSPACE_AUTOMATIONS_FLAG,
-    },
-  );
-
-  // Reports records work in native projects only.
-  if (!providerKind) {
-    workspaceItems.push({
-      label: intl.formatMessage({
-        defaultMessage: "Reports",
-        id: "/IWIHpUnhW",
-        description: "Project sidebar navigation item for the project's Reports page",
-      }),
-      href: project("reports"),
-      icon: ChartBarIcon,
-    });
-  }
-
-  return [
+  const groups: NavigationGroup[] = [
     {
       items: [
         {
@@ -457,20 +452,38 @@ export function buildProjectNavigationGroups(
       ],
     },
     {
+      collapsible: false,
       label: intl.formatMessage({
         defaultMessage: "Content Studio",
         id: "GCOyt/P/VO",
         description: "Sidebar group label for content studio navigation items",
       }),
-      items: contentStudioItems,
+      items: [files, ...(showContentEditor ? [contentEditor] : [])],
     },
     {
       label: intl.formatMessage({
-        defaultMessage: "Workspace",
-        id: "hQ6AUqX0CM",
-        description: "Project sidebar group label for workspace-level navigation items",
+        defaultMessage: "Delivery",
+        id: "ARyrFhIF9K",
+        description:
+          "Project sidebar group label for branches, releases and automations that deliver translations",
       }),
-      items: workspaceItems,
+      items: [...native(branches), ...native(releases), automations],
+    },
+    {
+      label: intl.formatMessage({
+        defaultMessage: "Review",
+        id: "/iuxI1vy1W",
+        description: "Project sidebar group label for QA, screenshots and guideline",
+      }),
+      items: [...native(qa), ...native(screenshots), guideline],
+    },
+    {
+      label: intl.formatMessage({
+        defaultMessage: "Management",
+        id: "/REDiqG6z7",
+        description: "Project sidebar group label for jobs, queries and reports",
+      }),
+      items: [jobs, queries, ...native(reports)],
     },
     {
       items: [
@@ -485,7 +498,9 @@ export function buildProjectNavigationGroups(
         },
       ],
     },
-  ] as const;
+  ];
+
+  return groups.filter((group) => group.items.length > 0);
 }
 
 export function buildProjectNavigationItems(
