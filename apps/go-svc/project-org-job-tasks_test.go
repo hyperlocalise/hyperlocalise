@@ -476,6 +476,31 @@ func TestOrgJobsBulk(t *testing.T) {
 		}
 	})
 
+	t.Run("leaves finished jobs as they are", func(t *testing.T) {
+		api, scope := adminAPI(t)
+		open := mustProjectJob(t, scope, projectJobSeed{})
+		finished := map[string]string{}
+		for _, status := range []string{"succeeded", "failed", "cancelled"} {
+			finished[status] = mustProjectJob(t, scope, projectJobSeed{status: status})
+		}
+		results := decode(t, bulk(api, scope, map[string]any{
+			"action":  "update",
+			"jobIds":  []string{open, finished["succeeded"], finished["failed"], finished["cancelled"]},
+			"changes": map[string]any{"dueAt": "2027-01-15T10:00:00Z"},
+		}))
+		require.Equal(t, []result{
+			{ID: open, Outcome: "updated"},
+			{ID: finished["succeeded"], Outcome: "failed", Error: "job_finished"},
+			{ID: finished["failed"], Outcome: "failed", Error: "job_finished"},
+			{ID: finished["cancelled"], Outcome: "failed", Error: "job_finished"},
+		}, results)
+		for _, id := range finished {
+			var dueAt *time.Time
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select due_at from jobs where id = $1`, id).Scan(&dueAt))
+			require.Nil(t, dueAt)
+		}
+	})
+
 	t.Run("deletes what it can and says what it could not", func(t *testing.T) {
 		api, scope := adminAPI(t)
 		queued := mustProjectJob(t, scope, projectJobSeed{})
@@ -490,7 +515,7 @@ func TestOrgJobsBulk(t *testing.T) {
 		require.Equal(t, []result{
 			{ID: queued, Outcome: "deleted"},
 			{ID: running, Outcome: "failed", Error: "job_action_unavailable"},
-			{ID: foreignJob, Outcome: "failed", Error: "job_action_unavailable"},
+			{ID: foreignJob, Outcome: "failed", Error: "job_not_found"},
 		}, results)
 		var left int
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from jobs where id = any($1)`,
@@ -516,6 +541,31 @@ func TestOrgJobsBulk(t *testing.T) {
 		require.Len(t, got, 1)
 		require.Equal(t, "jobs_bulk_cancel", got[0]["action"])
 		require.Equal(t, []any{job}, jobActionPayload(t, got[0])["jobIds"])
+	})
+
+	t.Run("names the later jobs a cascading cancel took with it", func(t *testing.T) {
+		api, scope := adminAPI(t)
+		job := mustProjectJob(t, scope, projectJobSeed{})
+		calls := captureJobActions(t, map[string]any{
+			"jobs_bulk_cancel": map[string]any{"jobs": []map[string]any{
+				{"id": job, "outcome": "cancelled", "cancelledLaterJobIds": []string{"job_later"}},
+			}},
+		})
+
+		rec := bulk(api, scope, map[string]any{"action": "cancel", "jobIds": []string{job}, "cascade": true})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Jobs []struct {
+				ID                   string   `json:"id"`
+				Outcome              string   `json:"outcome"`
+				CancelledLaterJobIDs []string `json:"cancelledLaterJobIds"`
+			} `json:"jobs"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Len(t, body.Jobs, 1)
+		require.Equal(t, "cancelled", body.Jobs[0].Outcome)
+		require.Equal(t, []string{"job_later"}, body.Jobs[0].CancelledLaterJobIDs)
+		require.Equal(t, true, jobActionPayload(t, calls.all()[0])["cascade"])
 	})
 
 	t.Run("refuses an invalid request", func(t *testing.T) {

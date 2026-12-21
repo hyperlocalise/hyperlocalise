@@ -47,6 +47,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -58,6 +59,59 @@ type BulkAction =
   | { action: "delete" };
 
 type ConfirmKind = "cancel" | "delete";
+
+type SkippedMessage =
+  | typeof messages.notFoundSkippedToast
+  | typeof messages.cancelSkippedToast
+  | typeof messages.ownerSkippedToast
+  | typeof messages.tmsSkippedToast
+  | typeof messages.updateSkippedToast
+  | typeof messages.deleteSkippedToast;
+
+const OWNER_FAILURES = new Set([
+  "owner_not_found",
+  "vendor_owner_not_allowed",
+  "assignee_not_in_task_audience",
+  "assignee_not_assignable",
+  "team_not_assignable",
+]);
+
+/** Why one job could not take a bulk action, in words for the person who ran it. */
+function skippedMessage(action: BulkAction["action"], error: string | undefined): SkippedMessage {
+  if (error === "job_not_found") return messages.notFoundSkippedToast;
+  if (error === "job_finished") return messages.cancelSkippedToast;
+  if (error === "provider_job_not_updatable") return messages.tmsSkippedToast;
+  if (error && OWNER_FAILURES.has(error)) return messages.ownerSkippedToast;
+  if (error === "job_action_unavailable") {
+    // A cancel refuses a job that is not open; a delete one that is running or from a TMS.
+    if (action === "cancel") return messages.cancelSkippedToast;
+    if (action === "delete") return messages.deleteSkippedToast;
+  }
+  return messages.updateSkippedToast;
+}
+
+/**
+ * Sums up a bulk action's results: the ticked jobs it changed, the later tasks a cascading cancel
+ * took with them (ticked ones are counted once, as ticked), and the failures by reason, so each
+ * reason gets its own message.
+ */
+export function summarizeBulkJobResults(
+  action: BulkAction["action"],
+  jobs: readonly GoSvcBulkJobActionResult[],
+) {
+  const changedIds = jobs.filter((job) => job.outcome !== "failed").map((job) => job.id);
+  const selected = new Set(jobs.map((job) => job.id));
+  const laterIds = new Set(
+    jobs.flatMap((job) => job.cancelledLaterJobIds ?? []).filter((id) => !selected.has(id)),
+  );
+  const skipped = new Map<SkippedMessage, number>();
+  for (const job of jobs) {
+    if (job.outcome !== "failed") continue;
+    const message = skippedMessage(action, job.error);
+    skipped.set(message, (skipped.get(message) ?? 0) + 1);
+  }
+  return { changedIds, laterCount: laterIds.size, skipped: [...skipped] };
+}
 
 /** A picked day means "due by the end of that day" in the viewer's time zone. */
 function endOfDayIso(value: string) {
@@ -126,27 +180,25 @@ export function JobsBulkActionBar({
       }
     },
     onSuccess: async ({ action, jobs }) => {
-      const changed = jobs.filter((job) => job.outcome !== "failed").map((job) => job.id);
-      const failedCount = jobs.length - changed.length;
-      if (changed.length > 0) {
+      const { changedIds, laterCount, skipped } = summarizeBulkJobResults(action, jobs);
+      if (changedIds.length > 0) {
         const successMessage =
           action === "delete"
             ? messages.deletedToast
             : action === "cancel"
-              ? messages.cancelledToast
+              ? laterCount > 0
+                ? messages.cancelledWithLaterToast
+                : messages.cancelledToast
               : messages.updatedToast;
-        toast.success(intl.formatMessage(successMessage, { count: changed.length }));
+        // A cascade's count includes the later tasks it cancelled.
+        toast.success(
+          intl.formatMessage(successMessage, { count: changedIds.length + laterCount }),
+        );
       }
-      if (failedCount > 0) {
-        const failedMessage =
-          action === "delete"
-            ? messages.deleteSkippedToast
-            : action === "cancel"
-              ? messages.cancelSkippedToast
-              : messages.updateSkippedToast;
-        toast.warning(intl.formatMessage(failedMessage, { count: failedCount }));
+      for (const [message, count] of skipped) {
+        toast.warning(intl.formatMessage(message, { count }));
       }
-      onJobsSettled(changed);
+      onJobsSettled(changedIds);
       setConfirm(null);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },

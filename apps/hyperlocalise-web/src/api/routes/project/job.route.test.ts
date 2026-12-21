@@ -2100,6 +2100,36 @@ describe("bulk cancel through the job action bridge", () => {
       .where(eq(schema.jobs.id, open.id));
     expect(stored?.status).toBe("cancelled");
   });
+
+  it("counts a selected job that an earlier one's cascade cancelled as cancelled", async () => {
+    const { organization, project } = await projectFixture.createStoredProjectFixture();
+    const [first] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const [second] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    await db.update(schema.jobs).set({ afterJobId: first.id }).where(eq(schema.jobs.id, second.id));
+
+    const response = await postGoSvcJobAction(app, "jobs_bulk_cancel", {
+      organizationId: organization.id,
+      userId: randomUUID(),
+      jobIds: [first.id, second.id],
+      cascade: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      result: {
+        jobs: [
+          { id: first.id, outcome: "cancelled", cancelledLaterJobIds: [second.id] },
+          { id: second.id, outcome: "cancelled", cancelledLaterJobIds: [] },
+        ],
+      },
+    });
+  });
 });
 
 describe("the job action bridge", () => {

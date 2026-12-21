@@ -42,6 +42,8 @@ export type GoSvcBulkJobActionResult = {
   id: string;
   outcome: "updated" | "cancelled" | "deleted" | "failed";
   error?: string;
+  /** With a cascading cancel: the later jobs cancelled with this one. */
+  cancelledLaterJobIds?: string[];
 };
 
 /** A task after it was claimed, given back, handed out or given to an audience. */

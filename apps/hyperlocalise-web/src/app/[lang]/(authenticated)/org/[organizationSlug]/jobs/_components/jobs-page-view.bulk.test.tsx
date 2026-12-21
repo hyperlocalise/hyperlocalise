@@ -127,7 +127,9 @@ describe("jobs list bulk actions", () => {
     );
     await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running"]));
     expect(mocks.toastSuccess).toHaveBeenCalledWith("1 job deleted");
-    expect(mocks.toastWarning).toHaveBeenCalled();
+    expect(mocks.toastWarning).toHaveBeenCalledWith(
+      "1 job is running or from a connected TMS and is still selected",
+    );
   });
 
   it("selects across statuses within a date group and clears selection on the TMS tab", async () => {
