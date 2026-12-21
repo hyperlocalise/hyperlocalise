@@ -79,6 +79,9 @@ type finishStore interface {
 
 type postgresStore struct {
 	pool *pgxpool.Pool
+	// lockPool holds finish locks. It is a direct connection when pool goes through PgBouncer;
+	// nil uses pool.
+	lockPool *pgxpool.Pool
 }
 
 const finishLockPrefix = "file_translation_finish:"
@@ -87,7 +90,11 @@ const finishLockPrefix = "file_translation_finish:"
 // same finish message never work at once. A Lambda that dies drops its connection and the lock
 // with it.
 func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, error) {
-	conn, err := s.pool.Acquire(ctx)
+	lockPool := s.lockPool
+	if lockPool == nil {
+		lockPool = s.pool
+	}
+	conn, err := lockPool.Acquire(ctx)
 	if err != nil {
 		return nil, false, fmt.Errorf("acquire lock connection: %w", err)
 	}

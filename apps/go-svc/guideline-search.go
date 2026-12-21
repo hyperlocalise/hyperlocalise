@@ -67,9 +67,6 @@ func configureGuidelineSearch(pool *pgxpool.Pool) (*guidelines.Service, func(), 
 	if indexKey == "" {
 		return nil, func() {}, nil
 	}
-	if os.Getenv("DATABASE_URL") == "" {
-		return nil, nil, errors.New("DATABASE_URL is required for guideline retrieval")
-	}
 	index, err := guidelineindex.New(indexKey, os.Getenv("TURBOPUFFER_REGION"), os.Getenv("TURBOPUFFER_GUIDELINES_PREFIX"))
 	if err != nil {
 		return nil, nil, errors.New("invalid turbopuffer configuration")

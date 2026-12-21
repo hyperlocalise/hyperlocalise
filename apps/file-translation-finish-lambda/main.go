@@ -41,6 +41,9 @@ const (
 	// One connection holds the job's finish lock; the rest cover a transaction and the reads and
 	// writes made beside it.
 	databaseMaxConns = 4
+	// lockDatabaseMaxConns sizes the direct pool that holds finish locks when queries go through
+	// PgBouncer.
+	lockDatabaseMaxConns = 2
 )
 
 func main() {
@@ -54,11 +57,29 @@ func main() {
 	}
 	secrets := awssecretsmanager.NewFromConfig(awsConfig)
 
-	pool, err := openDatabase(ctx, secrets)
+	secretConfig, err := secretstore.ConfigFromEnv()
+	if err != nil {
+		lambdalog.Fatal("load_secret_configuration", err)
+	}
+	pool, err := openDatabase(ctx, secrets, secretConfig, databaseMaxConns)
 	if err != nil {
 		lambdalog.Fatal("connect_database", err)
 	}
 	defer pool.Close()
+	// The finish lock is a session advisory lock. PgBouncer in transaction pooling mode may run
+	// the lock and unlock on different server connections, so the lock takes its own direct pool.
+	lockPool := pool
+	if secretConfig.Pooled {
+		directConfig, err := secretstore.DirectConfigFromEnv()
+		if err != nil {
+			lambdalog.Fatal("load_secret_configuration", err)
+		}
+		lockPool, err = openDatabase(ctx, secrets, directConfig, lockDatabaseMaxConns)
+		if err != nil {
+			lambdalog.Fatal("connect_lock_database", err)
+		}
+		defer lockPool.Close()
+	}
 
 	objects, err := storedFileRegistry(ctx, secrets)
 	if err != nil {
@@ -88,7 +109,7 @@ func main() {
 
 	handler := &finishHandler{
 		logger:      logger,
-		store:       &postgresStore{pool: pool},
+		store:       &postgresStore{pool: pool, lockPool: lockPool},
 		results:     &postgresResults{pool: pool},
 		files:       &storedFiles{service: &storedfile.Service{DB: pool, Objects: objects}},
 		jobs:        lifecycleJobs{Store: lifecycle},
@@ -100,11 +121,7 @@ func main() {
 	lambda.Start(handler.Handle)
 }
 
-func openDatabase(ctx context.Context, secrets secretstore.API) (*pgxpool.Pool, error) {
-	secretConfig, err := secretstore.ConfigFromEnv()
-	if err != nil {
-		return nil, err
-	}
+func openDatabase(ctx context.Context, secrets secretstore.API, secretConfig secretstore.Config, maxConns int32) (*pgxpool.Pool, error) {
 	loader, err := secretstore.NewLoader(secrets, secretConfig)
 	if err != nil {
 		return nil, err
@@ -117,7 +134,7 @@ func openDatabase(ctx context.Context, secrets secretstore.API) (*pgxpool.Pool, 
 	if err != nil {
 		return nil, errors.New("invalid database URL")
 	}
-	poolConfig.MaxConns = databaseMaxConns
+	poolConfig.MaxConns = maxConns
 	poolConfig.ConnConfig.ConnectTimeout = databaseConnectionTimeout
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {

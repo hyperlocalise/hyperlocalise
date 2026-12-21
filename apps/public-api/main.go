@@ -14,6 +14,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
@@ -39,9 +40,12 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	databaseURL := os.Getenv("DATABASE_URL")
+	databaseURL, err := postgres.RuntimeURLFromEnv()
+	if err != nil {
+		return fmt.Errorf("configure database: %w", err)
+	}
 	if databaseURL == "" {
-		return errors.New("DATABASE_URL is required")
+		return errors.New("DATABASE_URL or DATABASE_POOLER_URL is required")
 	}
 	pool, err := openServiceDatabase(ctx, databaseURL)
 	if err != nil {

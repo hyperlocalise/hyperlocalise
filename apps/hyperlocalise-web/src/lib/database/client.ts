@@ -27,7 +27,9 @@ const POOL_IDLE_TIMEOUT_MS = 5_000;
 
 function createDatabase() {
   const pool = new Pool({
-    connectionString: env.DATABASE_URL,
+    // PgBouncer when configured; node-postgres sends unnamed statements, which transaction
+    // pooling supports. Migrations (drizzle.config.ts) stay on the direct DATABASE_URL.
+    connectionString: env.DATABASE_POOLER_URL ?? env.DATABASE_URL,
     max: POOL_MAX_CONNECTIONS,
     connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
     idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
