@@ -53,8 +53,17 @@ export type OtaDistributionView = {
   revokedAt: string | null;
   createdAt?: string;
   updatedAt?: string;
-  latestRelease: { releasedAt: string; status: string } | null;
+  latestRelease: {
+    releasedAt: string;
+    status: string;
+    /** The latest release's manifest: what apps get until the next release. */
+    published?: { format: OtaDistributionFormat; locales: string[]; files: string[] };
+  } | null;
+  /** Saved settings that differ from the live release. */
+  unreleasedChanges?: OtaUnreleasedChange[];
 };
+
+export type OtaUnreleasedChange = "format" | "locales" | "files";
 
 export type DistributionStatus = "live" | "failed" | "draft" | "revoked";
 

@@ -32,6 +32,8 @@ import {
 import { db, schema } from "@/lib/database/client";
 import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
 import { getCdnDestination, listCdnDestinations } from "@/lib/ota/destinations";
+import { exportPathFromSourcePath } from "@/lib/ota/export-path";
+import { toOtaPublicFormat } from "@/lib/ota/formats";
 import {
   publishOtaDistributionRelease,
   revokeOtaDistributionAndPurge,
@@ -55,6 +57,9 @@ import {
   updateOtaDistributionBodySchema,
 } from "./ota-distribution.schema";
 
+/** Settings that change what the next release delivers, compared with the live release. */
+type OtaUnreleasedChange = "format" | "locales" | "files";
+
 type OtaDistributionView = {
   id: string;
   name: string;
@@ -75,8 +80,79 @@ type OtaDistributionView = {
     status: OtaRelease["status"];
     releasedAt: string;
     timestamp: number;
+    /** What apps get now: the latest release's manifest, kept apart from saved settings. */
+    published: {
+      format: OtaDistribution["format"];
+      locales: string[];
+      files: string[];
+    };
   } | null;
+  /**
+   * Saved settings that differ from the live release. Empty until the first
+   * successful release, and after a release that delivers the saved settings.
+   */
+  unreleasedChanges: OtaUnreleasedChange[];
 };
+
+const PUBLIC_FORMAT_TO_DISTRIBUTION_FORMAT = {
+  json: "json",
+  "android-xml": "android_xml",
+  "ios-strings": "ios_strings",
+} as const satisfies Record<OtaRelease["manifest"]["format"], OtaDistribution["format"]>;
+
+function sameMembers(left: readonly string[], right: readonly string[]) {
+  const a = new Set(left);
+  const b = new Set(right);
+  return a.size === b.size && [...a].every((value) => b.has(value));
+}
+
+/**
+ * Compares saved settings with the live release's manifest. `sourcePathById`
+ * maps the distribution's file ids to source paths; a missing id counts as a
+ * change because the next release cannot deliver it.
+ */
+function unreleasedChangesFor(
+  distribution: Pick<OtaDistribution, "format" | "locales" | "fileIds">,
+  latestRelease: Pick<OtaRelease, "status" | "manifest"> | null,
+  sourcePathById: ReadonlyMap<string, string>,
+): OtaUnreleasedChange[] {
+  if (!latestRelease || latestRelease.status !== "success") {
+    return [];
+  }
+  const { manifest } = latestRelease;
+  const changes: OtaUnreleasedChange[] = [];
+  if (manifest.format !== toOtaPublicFormat(distribution.format)) {
+    changes.push("format");
+  }
+  if (!sameMembers(manifest.languages, distribution.locales)) {
+    changes.push("locales");
+  }
+  const savedPaths = distribution.fileIds.map((fileId) => sourcePathById.get(fileId));
+  if (
+    savedPaths.some((path) => path === undefined) ||
+    !sameMembers(
+      manifest.files,
+      savedPaths.map((path) => exportPathFromSourcePath(path!)),
+    )
+  ) {
+    changes.push("files");
+  }
+  return changes;
+}
+
+async function loadSourcePaths(fileIds: readonly string[]): Promise<Map<string, string>> {
+  if (fileIds.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select({
+      id: schema.repositorySourceFiles.id,
+      sourcePath: schema.repositorySourceFiles.sourcePath,
+    })
+    .from(schema.repositorySourceFiles)
+    .where(inArray(schema.repositorySourceFiles.id, [...fileIds]));
+  return new Map(rows.map((row) => [row.id, row.sourcePath]));
+}
 
 const validateProjectParams = validator("param", (value, c) => {
   const parsed = otaDistributionProjectParamsSchema.safeParse(value);
@@ -157,7 +233,9 @@ async function extrasFor(
   destinationName: string | null;
   publicBaseUrl: string;
   latestRelease: OtaRelease | null;
+  sourcePathById: Map<string, string>;
 }> {
+  const sourcePathById = await loadSourcePaths(distribution.fileIds);
   const latest =
     latestRelease === undefined
       ? ((await loadLatestReleases([distribution.id])).get(distribution.id) ?? null)
@@ -167,6 +245,7 @@ async function extrasFor(
       destinationName: "Hyperlocalise CDN",
       publicBaseUrl: hostedOtaPublicBaseUrl(),
       latestRelease: latest,
+      sourcePathById,
     };
   }
 
@@ -178,6 +257,7 @@ async function extrasFor(
     destinationName: destination?.name ?? null,
     publicBaseUrl: destination?.publicBaseUrl ?? hostedOtaPublicBaseUrl(),
     latestRelease: latest,
+    sourcePathById,
   };
 }
 
@@ -187,6 +267,7 @@ function toView(
     destinationName: string | null;
     publicBaseUrl: string;
     latestRelease: OtaRelease | null;
+    sourcePathById: ReadonlyMap<string, string>;
   },
 ): OtaDistributionView {
   return {
@@ -213,8 +294,18 @@ function toView(
           status: extras.latestRelease.status,
           releasedAt: extras.latestRelease.releasedAt.toISOString(),
           timestamp: extras.latestRelease.manifest.timestamp,
+          published: {
+            format: PUBLIC_FORMAT_TO_DISTRIBUTION_FORMAT[extras.latestRelease.manifest.format],
+            locales: [...extras.latestRelease.manifest.languages],
+            files: [...extras.latestRelease.manifest.files],
+          },
         }
       : null,
+    unreleasedChanges: unreleasedChangesFor(
+      distribution,
+      extras.latestRelease,
+      extras.sourcePathById,
+    ),
   };
 }
 
@@ -381,6 +472,7 @@ export function createOtaDistributionRoutes() {
         destinations.map((destination) => [destination.id, destination]),
       );
       const hostedBaseUrl = hostedOtaPublicBaseUrl();
+      const sourcePathById = new Map(files.map((file) => [file.id, file.sourcePath]));
       const views: OtaDistributionView[] = distributions.map((distribution) => {
         const destination = distribution.destinationId
           ? destinationById.get(distribution.destinationId)
@@ -390,6 +482,7 @@ export function createOtaDistributionRoutes() {
             destination?.name ?? (distribution.destinationId ? null : "Hyperlocalise CDN"),
           publicBaseUrl: destination?.publicBaseUrl ?? hostedBaseUrl,
           latestRelease: latestReleases.get(distribution.id) ?? null,
+          sourcePathById,
         });
       });
 
@@ -470,6 +563,18 @@ export function createOtaDistributionRoutes() {
       }
 
       const body = c.req.valid("json");
+      if (
+        body.destinationId !== undefined &&
+        (body.destinationId ?? null) !== existing.destinationId &&
+        (await loadLatestReleases([existing.id])).get(existing.id)?.status === "success"
+      ) {
+        // Apps already read this distribution's URL; moving it is the migration flow's job.
+        return conflictResponse(
+          c,
+          "destination_change_requires_migration",
+          "This distribution is live. Move it to another destination with a migration instead.",
+        );
+      }
       const updated = await otaDistributionWriter.update({
         distributionId: existing.id,
         actorUserId: c.var.auth.user.localUserId,
