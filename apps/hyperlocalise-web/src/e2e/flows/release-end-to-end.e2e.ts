@@ -228,7 +228,8 @@ const PROMO = {
   key: "promo",
   source: "{count, plural, one {Save {percent} on # seat} other {Save {percent} on # seats}}",
 } as const;
-const PROMO_BROKEN_FR = "{count, plural, one {Économisez sur # poste} other {Économisez sur # postes}}";
+const PROMO_BROKEN_FR =
+  "{count, plural, one {Économisez sur # poste} other {Économisez sur # postes}}";
 /** What the manager's Untranslated + Plural filter finds, and tags for the release. */
 const TAGGED_KEYS = [...PLURAL_KEYS, PROMO.key] as const;
 const CONTEXT_NOTE = "Shown on the dashboard after sign-in.";
@@ -580,7 +581,9 @@ function step(name: string, run: () => Promise<void>) {
   );
 }
 
-describe("one release from upload to approved download", () => {
+// Each step works on what the step before left, so a step cannot run again on its own: E2E_RETRY
+// would only meet the skip below. No retries here; a failed run starts the flow again.
+describe("one release from upload to approved download", { retry: 0 }, () => {
   useE2eBrowser();
 
   afterAll(async () => {
@@ -1014,7 +1017,13 @@ describe("one release from upload to approved download", () => {
     await saveRow(page, cancel, FRENCH, "button_cancel", TASK_STRINGS.button_cancel.fr);
 
     // The rest of the task.
-    for (const key of ["files_count", "members_count", "days_left", "role_label", "status_notice"] as const) {
+    for (const key of [
+      "files_count",
+      "members_count",
+      "days_left",
+      "role_label",
+      "status_notice",
+    ] as const) {
       await translateTaskString(fr, FRENCH, key);
     }
 
@@ -1140,7 +1149,10 @@ describe("one release from upload to approved download", () => {
     const french = await readTexts(FRENCH);
     for (const key of TASK_KEYS) {
       const revisions = await readLocaleRevisions(keyIds[key]!, FRENCH);
-      expect(revisions.every((revision) => revision.actorUserId === fr.userId), key).toBe(true);
+      expect(
+        revisions.every((revision) => revision.actorUserId === fr.userId),
+        key,
+      ).toBe(true);
       expect(french[key]?.text, key).not.toBe(TASK_STRINGS[key].de);
     }
   });
@@ -1179,9 +1191,9 @@ describe("one release from upload to approved download", () => {
     await typeAnyTranslation(page, members, edited, true);
     await approveButton(members).click();
     await vi.waitFor(async () => {
-      expect(
-        (await readLocaleTranslations(project.projectId, FRENCH)).members_count,
-      ).toMatchObject({ text: edited, status: "approved", reviewedByUserId: reviewer.userId });
+      expect((await readLocaleTranslations(project.projectId, FRENCH)).members_count).toMatchObject(
+        { text: edited, status: "approved", reviewedByUserId: reviewer.userId },
+      );
     }, SAVED);
     const memberAuthors = (await readLocaleRevisions(keyIds.members_count!, FRENCH))
       .map((revision) => revision.actorUserId)
@@ -1194,7 +1206,10 @@ describe("one release from upload to approved download", () => {
     const reason = "Please say “remaining” rather than “left” here.";
     await sendBackString(page, keyRow(page, "days_left"), reason);
     await vi.waitFor(async () => {
-      expect((await readTexts(FRENCH)).days_left).toEqual({ text: sentBack.fr, status: "rejected" });
+      expect((await readTexts(FRENCH)).days_left).toEqual({
+        text: sentBack.fr,
+        status: "rejected",
+      });
     }, SAVED);
     const [comment] = await db
       .select()

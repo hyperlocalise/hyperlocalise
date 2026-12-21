@@ -62,6 +62,8 @@ describe("nativeQueueFilterCondition", () => {
     expect(plural).toContain("= 'plural' or");
     expect(plural).toContain("~*");
     expect(plural).toContain("(plural|selectordinal)");
+    // Argument names as icuparser reads them, such as `item-count` or `$count`.
+    expect(plural).toContain("{\\s*[^[:space:],{}]+\\s*,");
 
     const icu = filterSql({ ...scope, advancedFilter: { stringType: "icu" } });
     expect(icu).toContain("= 'icu' or");

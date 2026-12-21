@@ -470,11 +470,12 @@ func editorCatDateBoundSQL(column, from, to, timeZone string, args *[]any) strin
 // JSON and other key-value files keep a plural inside one ICU message, and their ingestion
 // stores every entry as type "string". So a string is also a plural, or an ICU message, when
 // its source text has such an argument: "{count, plural, ...}" or "{gender, select, ...}".
-// A simple "{name}" placeholder does not make a string ICU. The text of the native
-// TypeScript filter (native-content-editor-queue-filter.ts) is the same.
+// A simple "{name}" placeholder does not make a string ICU. An argument name is what icuparser
+// reads as one: anything up to a space, comma or brace, such as "item-count" or "$count". The
+// text of the native TypeScript filter (native-content-editor-queue-filter.ts) is the same.
 const (
-	editorCatICUPluralSourceSQL  = `k.source_text ~* '\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal)\s*,'`
-	editorCatICUMessageSourceSQL = `k.source_text ~* '\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal|select|number|date|time)\s*[,}]'`
+	editorCatICUPluralSourceSQL  = `k.source_text ~* '\{\s*[^[:space:],{}]+\s*,\s*(plural|selectordinal)\s*,'`
+	editorCatICUMessageSourceSQL = `k.source_text ~* '\{\s*[^[:space:],{}]+\s*,\s*(plural|selectordinal|select|number|date|time)\s*[,}]'`
 )
 
 // editorCatDayStart is the instant the day `days` after date starts in location, in UTC.

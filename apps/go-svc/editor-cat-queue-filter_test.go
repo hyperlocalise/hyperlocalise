@@ -370,6 +370,8 @@ func TestEditorCatICUSourcePatterns(t *testing.T) {
 		"You have {itemCount,plural,=0{no items} other{# items}}",
 		"{place, selectordinal, one {#st} other {#th}}",
 		"{ cart.count , PLURAL , other {#} }",
+		"{item-count, plural, one {# file} other {# files}}",
+		"{$count, plural, other {#}}",
 	} {
 		require.True(t, plural.MatchString(text), text)
 		require.True(t, message.MatchString(text), text)

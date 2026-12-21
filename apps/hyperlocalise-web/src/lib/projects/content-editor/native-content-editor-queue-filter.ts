@@ -310,8 +310,8 @@ function nativeDateBoundSql(
  * "{name}" placeholder does not make a string ICU. go-svc's `editorCatStringTypeSQL` uses the
  * same patterns.
  */
-const ICU_PLURAL_SOURCE_PATTERN = String.raw`\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal)\s*,`;
-const ICU_MESSAGE_SOURCE_PATTERN = String.raw`\{\s*[[:alnum:]_.]+\s*,\s*(plural|selectordinal|select|number|date|time)\s*[,}]`;
+const ICU_PLURAL_SOURCE_PATTERN = String.raw`\{\s*[^[:space:],{}]+\s*,\s*(plural|selectordinal)\s*,`;
+const ICU_MESSAGE_SOURCE_PATTERN = String.raw`\{\s*[^[:space:],{}]+\s*,\s*(plural|selectordinal|select|number|date|time)\s*[,}]`;
 
 function nativeStringTypeSql(stringType: ContentEditorAdvancedQueueFilter["stringType"]) {
   const sourceText = schema.projectTranslationKeys.sourceText;
