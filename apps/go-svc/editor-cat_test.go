@@ -1457,7 +1457,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 		TranslationStatus: "untranslated",
 		Visibility:        "visible",
 	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
-	require.Contains(t, advancedSQL, "k.created_at >= (CAST($5 AS date)::timestamp AT TIME ZONE $4::text)")
+	require.Contains(t, advancedSQL, "k.created_at >= $4::timestamptz")
 	require.Contains(t, advancedSQL, "k.type = 'icu'")
 	require.Contains(t, advancedSQL, "k.is_hidden = false")
 	require.Contains(t, advancedSQL, "not exists (select 1 from project_translations t where")

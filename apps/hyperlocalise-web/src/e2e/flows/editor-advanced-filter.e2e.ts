@@ -1171,9 +1171,27 @@ describe("advanced filter in the editor", () => {
         name: uiText(contentEditorTagSearchMessages.removeTag, { tag: gone }),
       });
       await chip.waitFor();
+      // Every string is back: one more than the editor's first page of fifty holds. The editor
+      // reads the next page when the list nears its end, which these rows may not reach, so the
+      // last one can wait behind Load more.
+      const all = seed.map((string) => string.key).sort();
       const cleared = waitForQueue(page, {});
+      const rest = waitForQueue(page, { offset: limit });
       await chip.click();
-      await expectShown(page, await cleared, seed.map((string) => string.key).sort());
+      const shown = await readWholeQueue(page, await cleared);
+      expect(keysOf(shown)).toEqual(all);
+      expect(shown.pagination?.totalCount).toBe(all.length);
+      const loadMore = page.getByRole("button", {
+        name: uiText(contentEditorQueuePanelMessages.loadMore),
+      });
+      const allLoaded = page.getByText(
+        uiText(contentEditorQueuePanelMessages.paginationSummary, { count: all.length, more: "" }),
+        { exact: true },
+      );
+      await loadMore.or(allLoaded).first().waitFor({ timeout: UI_TIMEOUT });
+      if (await loadMore.isVisible()) await loadMore.click();
+      await readQueue(await rest);
+      await expectLoadedCount(page, all.length);
     },
     TIMEOUT,
   );
