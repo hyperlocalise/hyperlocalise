@@ -148,15 +148,20 @@ async function uploadSources(page: Page, project: NativeProjectFixture, files: S
   }, BACKGROUND_WORK);
 }
 
-/** What a job is and who has it: the parts an edit or archive of its template must not change. */
+/**
+ * What a job is and who has it: the parts an edit or archive of its template must not change.
+ * Sorted by id: one apply makes its tasks in one transaction, so they share a creation time.
+ */
 function ownership(jobs: Awaited<ReturnType<typeof readJobs>>) {
-  return jobs.map(({ id, kind, assigneeType, ownerUserId, afterJobId }) => ({
-    id,
-    kind,
-    assigneeType,
-    ownerUserId,
-    afterJobId,
-  }));
+  return jobs
+    .map(({ id, kind, assigneeType, ownerUserId, afterJobId }) => ({
+      id,
+      kind,
+      assigneeType,
+      ownerUserId,
+      afterJobId,
+    }))
+    .sort((left, right) => left.id.localeCompare(right.id));
 }
 
 /** The next answer go-svc gives to applying the template, or to previewing it with `dryRun`. */
@@ -433,13 +438,28 @@ describe("job templates", () => {
       await chooseOption(page, templatePicker(createDialog), TEMPLATE_NAME);
       const previewResponse = await preview;
       expect(previewResponse.status()).toBe(400);
-      expect(await previewResponse.json()).toMatchObject({ error: "assignee_not_found" });
+      const previewBody = (await previewResponse.json()) as { error: string; message: string };
+      expect(previewBody).toMatchObject({ error: "assignee_not_found" });
+      // The preview shows go-svc's reason, so the person can tell why before submitting.
+      await createDialog
+        .getByRole("status", {
+          name: uiText(createJobHumanStepsSectionMessages.previewLabel),
+          exact: true,
+        })
+        .getByText(previewBody.message, { exact: true })
+        .waitFor({ state: "visible", timeout: 30_000 });
 
       const applied = nextApplyResponse(page, template.id, false);
       await submitCreateJob(createDialog);
       const appliedResponse = await applied;
       expect(appliedResponse.status()).toBe(400);
-      expect(await appliedResponse.json()).toMatchObject({ error: "assignee_not_found" });
+      const appliedBody = (await appliedResponse.json()) as { error: string; message: string };
+      expect(appliedBody).toMatchObject({ error: "assignee_not_found" });
+      // Submitting anyway says why in a toast.
+      await page
+        .locator("[data-sonner-toast]")
+        .getByText(appliedBody.message, { exact: true })
+        .waitFor({ state: "visible", timeout: 30_000 });
 
       // Nothing was made, so the removed person was given nothing, and the dialog stays open.
       expect(await createDialog.isVisible()).toBe(true);
