@@ -133,6 +133,11 @@ async function waitForTranslation(
 }
 
 /** The inline QA line under an open row's translation. */
+/** Text as an Office part writes it between tags. */
+function escapeXmlText(text: string) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
 function inlineQa(row: Locator) {
   return row.getByTestId("content-editor-inline-qa");
 }
@@ -355,7 +360,7 @@ describe("document preview, grid and All languages views", () => {
         const xml = await zip.file(part)?.async("string");
         expect(xml, part).toBeDefined();
         expect(xml).toContain(text);
-        expect(xml).not.toContain(`>${source.replace("&", "&amp;")}<`);
+        expect(xml).not.toContain(`>${escapeXmlText(source)}<`);
       }
     },
     TEST_TIMEOUT_MS,
