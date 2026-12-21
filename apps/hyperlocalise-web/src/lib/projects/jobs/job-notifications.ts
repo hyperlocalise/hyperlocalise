@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
@@ -406,9 +406,15 @@ async function wasAssignedSince(
         eq(schema.jobChangeEvents.organizationId, event.organizationId),
         eq(schema.jobChangeEvents.jobId, event.jobId),
         eq(schema.jobChangeEvents.type, "job.assignee_changed"),
-        // The column is finer than a JavaScript date, so the event can look later than itself.
-        ne(schema.jobChangeEvents.id, event.id),
-        gt(schema.jobChangeEvents.occurredAt, event.occurredAt),
+        // The event's own time as stored: a JavaScript date drops the microseconds, so a change
+        // earlier in the same millisecond, or the event itself, would look later.
+        gt(
+          schema.jobChangeEvents.occurredAt,
+          sql`coalesce(
+            (select self.occurred_at from job_change_events self where self.id = ${event.id}),
+            ${event.occurredAt.toISOString()}::timestamptz
+          )`,
+        ),
       ),
     )
     .limit(1);
