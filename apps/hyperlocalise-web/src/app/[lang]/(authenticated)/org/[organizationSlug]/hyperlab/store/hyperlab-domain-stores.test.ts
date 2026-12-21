@@ -198,13 +198,11 @@ describe("HyperlabUiStore", () => {
     store.setCreatedSecret("hlk_secret_value");
     store.setAddVariantOpen(true);
     store.setVariantKey("variant-c");
-    store.setVariantAudienceDraft("variant-b", "audience-2");
     store.setVariantSheetOpen("variant-b", true);
 
     expect(store.createdSecret).toBe("hlk_secret_value");
     expect(store.addVariantOpen).toBe(true);
     expect(store.variantKey).toBe("variant-c");
-    expect(store.getVariantAudienceDraft("variant-b")).toBe("audience-2");
     expect(store.isVariantSheetOpen("variant-b")).toBe(true);
 
     store.resetAddVariantDialog();
@@ -215,8 +213,6 @@ describe("HyperlabUiStore", () => {
   it("tracks create-dialog open state and drafts", () => {
     const store = new HyperlabUiStore();
 
-    store.setCreateExperimentOpen(true);
-    store.patchCreateExperimentDraft({ name: "Homepage hero", kind: "ab" });
     store.setCreateFlagOpen(true);
     store.patchCreateFlagDraft({ key: "checkout-cta", kind: "config" });
     store.setCreateAudienceOpen(true);
@@ -224,39 +220,19 @@ describe("HyperlabUiStore", () => {
     store.setCreateKeyOpen(true);
     store.setCreateKeyName("CI bot");
 
-    expect(store.createExperimentOpen).toBe(true);
-    expect(store.createExperimentDraft).toMatchObject({ name: "Homepage hero", kind: "ab" });
     expect(store.createFlagDraft).toMatchObject({ key: "checkout-cta", kind: "config" });
     expect(store.createAudienceDraft.name).toBe("Pro customers");
     expect(store.createKeyName).toBe("CI bot");
 
-    store.resetCreateExperimentDialog();
     store.setCreateFlagOpen(false);
     store.resetCreateAudienceDialog();
     store.resetCreateKeyDialog();
 
-    expect(store.createExperimentOpen).toBe(false);
-    expect(store.createExperimentDraft.name).toBe("");
     expect(store.createFlagOpen).toBe(false);
     expect(store.createFlagDraft.key).toBe("");
     expect(store.createAudienceOpen).toBe(false);
     expect(store.createKeyOpen).toBe(false);
     expect(store.createKeyName).toBe("");
-  });
-
-  it("preserves pending variant audience drafts on refresh", () => {
-    const store = new HyperlabUiStore();
-
-    store.applyVariantAudience("variant-b", null);
-    store.setVariantAudienceDraft("variant-b", "audience-2");
-
-    store.applyVariantAudience("variant-b", null);
-
-    expect(store.getVariantAudienceDraft("variant-b")).toBe("audience-2");
-
-    store.applyVariantAudience("variant-b", "audience-2");
-
-    expect(store.getVariantAudienceDraft("variant-b")).toBe("audience-2");
   });
 });
 
@@ -271,7 +247,6 @@ describe("HyperlabWorkspaceOrchestrator", () => {
     expect(workspace.flag.description).toBe("Checkout CTA copy");
     expect(workspace.audience.name).toBe("Pro customers");
     expect(workspace.experiment.name).toBe("Homepage hero");
-    expect(workspace.ui.getVariantAudienceDraft("variant-control")).toBe("");
 
     workspace.clear();
     expect(workspace.flag.isDirty).toBe(false);
@@ -280,14 +255,36 @@ describe("HyperlabWorkspaceOrchestrator", () => {
     expect(workspace.ui.createdSecret).toBeNull();
   });
 
-  it("preserves pending variant audience drafts during experiment refresh", () => {
-    const workspace = createHyperlabWorkspace();
+  it("keeps variant audience and flag value edits through a refresh until discarded", () => {
+    const { experiment } = createHyperlabWorkspace();
+    experiment.applyServer(sampleExperiment, sampleVariants);
+    const variant = experiment.serverVariants.find((item) => item.id === "variant-b")!;
 
-    workspace.ingestExperiment(sampleExperiment, sampleVariants);
-    workspace.ui.setVariantAudienceDraft("variant-b", "audience-2");
+    experiment.setVariantAudience("variant-b", "audience-2");
+    experiment.applyServer(sampleExperiment, sampleVariants);
+    expect(experiment.variantAudience(variant)).toBe("audience-2");
+    expect(experiment.isDirty).toBe(true);
+    experiment.discardChanges();
+    expect(experiment.isDirty).toBe(false);
 
-    workspace.ingestExperiment(sampleExperiment, sampleVariants);
+    experiment.setFlagValueDraft("assignment-1", "tru");
+    expect(experiment.isDirty).toBe(true);
+    // Edited again while the first value was being saved.
+    experiment.markFlagValueSaved("assignment-1", "true");
+    expect(experiment.isDirty).toBe(true);
+    experiment.markFlagValueSaved("assignment-1", "tru");
+    expect(experiment.isDirty).toBe(false);
+  });
 
-    expect(workspace.ui.getVariantAudienceDraft("variant-b")).toBe("audience-2");
+  it("keeps what was typed while a save was running", () => {
+    const { experiment } = createHyperlabWorkspace();
+    experiment.applyServer(sampleExperiment, sampleVariants);
+    experiment.setName("Sent");
+    const sent = experiment.detailsDraft;
+    experiment.setName("Sent and more");
+    experiment.markDetailsSaved(sent);
+    experiment.applyServer({ ...sampleExperiment, name: "Sent" }, sampleVariants);
+    expect(experiment.name).toBe("Sent and more");
+    expect(experiment.detailsDirty).toBe(true);
   });
 });

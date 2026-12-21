@@ -22,14 +22,19 @@ import { isOk } from "@/lib/primitives/result/results";
 import { createMemoryOtaObjectStore } from "./memory-store";
 import { createCdnDestination } from "./destinations";
 import {
+  cleanUpOtaLocations,
+  deleteMovedOtaFiles,
   loadOtaLiveReleaseReceipt,
+  moveOtaDistribution,
   publishOtaDistributionRelease,
   revokeOtaDistributionAndPurge,
   rotateOtaDistributionHash,
   setHostedOtaObjectStoreForTests,
   setOtaObjectStoreFactoryForTests,
 } from "./release";
+import { setOtaPublicReaderForTests } from "./public-check";
 import { prepareOtaRelease } from "./release-review";
+import { loadRetiredOtaLocations } from "./retired-locations";
 import type { OtaObjectStore } from "./store";
 import { hostedOtaPublicBaseUrl } from "./urls";
 import { otaDistributionWriter } from "./writer";
@@ -44,6 +49,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   setHostedOtaObjectStoreForTests(null);
   setOtaObjectStoreFactoryForTests(null);
+  setOtaPublicReaderForTests(null);
   await fixture.cleanup();
 });
 
@@ -359,7 +365,15 @@ describe("publishing a reviewed release", () => {
         .where(eq(schema.otaDistributions.id, distribution.id));
       return loadOtaLiveReleaseReceipt(row!);
     }
-    return { user, distribution, previewId, editTranslation, releaseCount, liveReceipt };
+    return {
+      organization,
+      user,
+      distribution,
+      previewId,
+      editTranslation,
+      releaseCount,
+      liveReceipt,
+    };
   }
 
   function failingStore(): OtaObjectStore {
@@ -779,6 +793,270 @@ describe("publishing a reviewed release", () => {
       await expect(publishReviewed(seeded)).rejects.toThrow("connection reset");
       expect(await seeded.releaseCount()).toBe(1);
       expect(await liveGreeting(store, seeded.distribution.publicHash)).toBe("Bonjour");
+    });
+  });
+
+  describe("moving to another destination", () => {
+    async function addDestination(
+      seeded: Awaited<ReturnType<typeof seed>>,
+      name: string,
+      bucket: string,
+    ) {
+      const created = await createCdnDestination({
+        organizationId: seeded.organization.id,
+        actorUserId: seeded.user.id,
+        name,
+        bucket,
+        region: "eu-west-1",
+        publicBaseUrl: `https://${bucket}.test`,
+        accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        probe: async () => undefined,
+      });
+      if (!isOk(created)) {
+        throw new Error("expected destination");
+      }
+      return created.value;
+    }
+
+    /** One store per bucket, with every public URL serving its own bucket. */
+    function buckets() {
+      const stores = new Map<string, ReturnType<typeof createMemoryOtaObjectStore>>();
+      const storeOf = (bucket: string) => {
+        const known = stores.get(bucket) ?? createMemoryOtaObjectStore();
+        stores.set(bucket, known);
+        return known;
+      };
+      setHostedOtaObjectStoreForTests(storeOf("hosted"));
+      setOtaObjectStoreFactoryForTests((location) => storeOf(location.bucket));
+      setOtaPublicReaderForTests(async (url) => {
+        const { hostname, pathname } = new URL(url);
+        const stored = await storeOf(hostname.replace(/\.test$/, "")).get(pathname.slice(1));
+        return stored?.body ?? null;
+      });
+      return storeOf;
+    }
+
+    async function publishedSeed(options: { custom?: boolean } = {}) {
+      const seeded = await seed(options);
+      const ids = { distributionId: seeded.distribution.id, actorUserId: seeded.user.id };
+      expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
+      return { seeded, ids, hash: seeded.distribution.publicHash };
+    }
+
+    async function currentDestination(distributionId: string) {
+      const [row] = await db
+        .select({ destinationId: schema.otaDistributions.destinationId })
+        .from(schema.otaDistributions)
+        .where(eq(schema.otaDistributions.id, distributionId));
+      return row?.destinationId;
+    }
+
+    it("moves hosted to S3 under the same hash and keeps the old copy", async () => {
+      const storeOf = buckets();
+      const { seeded, ids, hash } = await publishedSeed();
+      const target = await addDestination(seeded, "Acme", "acme-one");
+      // Approved after the release: a move copies what is live, not this.
+      await seeded.editTranslation("Salut");
+
+      const moved = await moveOtaDistribution({ ...ids, destinationId: target.id });
+      if (!isOk(moved)) {
+        throw new Error(`expected a move, got ${moved.error.code}`);
+      }
+      expect(moved.value.receipt).toMatchObject({
+        publicHash: hash,
+        manifestUrl: `https://acme-one.test/${hash}/manifest.json`,
+        destination: { kind: "custom", name: "Acme" },
+      });
+      expect(moved.value.previousManifestUrl).toBe(
+        `${hostedOtaPublicBaseUrl()}/${hash}/manifest.json`,
+      );
+      const content = await storeOf("acme-one").get(`${hash}/content/fr-FR/messages.json`);
+      expect(JSON.parse(content!.body.toString("utf8"))).toEqual({ greeting: "Bonjour" });
+      expect(await storeOf("hosted").get(`${hash}/manifest.json`)).not.toBeNull();
+      const retired = await loadRetiredOtaLocations([ids.distributionId]);
+      expect(retired).toMatchObject([{ hosted: true, reason: "moved", cleanedAt: null }]);
+
+      // The hosted address answers for any live hash, so its files cannot be retired on their own.
+      expect(
+        await deleteMovedOtaFiles({
+          distributionId: ids.distributionId,
+          locationId: retired[0]!.id,
+        }),
+      ).toMatchObject({ ok: false, error: { code: "location_still_served" } });
+
+      // Moving back makes the old address current again instead of leaving it marked as retired.
+      expect(isOk(await moveOtaDistribution({ ...ids, destinationId: null }))).toBe(true);
+      expect(await loadRetiredOtaLocations([ids.distributionId])).toMatchObject([
+        { hosted: false, destinationName: "Acme", reason: "moved" },
+      ]);
+    });
+
+    it("moves S3 to S3, then deletes the old copy on request", async () => {
+      const storeOf = buckets();
+      const { seeded, ids, hash } = await publishedSeed({ custom: true });
+      const target = await addDestination(seeded, "Second", "acme-two");
+      expect(isOk(await moveOtaDistribution({ ...ids, destinationId: target.id }))).toBe(true);
+      expect(await storeOf("acme-ota-prod").get(`${hash}/manifest.json`)).not.toBeNull();
+
+      const [old] = await loadRetiredOtaLocations([ids.distributionId]);
+      const deletion = { distributionId: ids.distributionId, locationId: old!.id };
+      expect(isOk(await deleteMovedOtaFiles(deletion))).toBe(true);
+      expect(await storeOf("acme-ota-prod").get(`${hash}/manifest.json`)).toBeNull();
+      expect(await storeOf("acme-two").get(`${hash}/manifest.json`)).not.toBeNull();
+    });
+
+    it("stays put when the new public URL does not serve the files", async () => {
+      const storeOf = buckets();
+      const { seeded, ids, hash } = await publishedSeed();
+      const target = await addDestination(seeded, "Acme", "acme-one");
+      setOtaPublicReaderForTests(async () => null);
+
+      expect(await moveOtaDistribution({ ...ids, destinationId: target.id })).toMatchObject({
+        ok: false,
+        error: {
+          code: "move_public_url_unverified",
+          manifestUrl: `https://acme-one.test/${hash}/manifest.json`,
+        },
+      });
+      expect(await currentDestination(ids.distributionId)).toBeNull();
+      expect((await seeded.liveReceipt())?.destination).toEqual({ kind: "hosted" });
+      expect(storeOf("acme-one").snapshot().size).toBe(0);
+      expect(await loadRetiredOtaLocations([ids.distributionId])).toEqual([]);
+    });
+
+    it("cleans up a copy that stops part way", async () => {
+      const storeOf = buckets();
+      const { seeded, ids } = await publishedSeed();
+      const target = await addDestination(seeded, "Acme", "acme-one");
+      setOtaObjectStoreFactoryForTests(() => ({
+        ...storeOf("acme-one"),
+        async put(input) {
+          if (input.key.endsWith("manifest.json")) {
+            throw new Error("SlowDown");
+          }
+          return storeOf("acme-one").put(input);
+        },
+      }));
+      expect(await moveOtaDistribution({ ...ids, destinationId: target.id })).toMatchObject({
+        ok: false,
+        error: { code: "move_copy_failed" },
+      });
+      expect(await currentDestination(ids.distributionId)).toBeNull();
+      expect(storeOf("acme-one").snapshot().size).toBe(0);
+    });
+
+    it("never deletes live files when two destinations share a bucket", async () => {
+      const storeOf = buckets();
+      const { seeded, ids, hash } = await publishedSeed({ custom: true });
+      const alias = await addDestination(seeded, "Alias", "acme-ota-prod");
+      setOtaPublicReaderForTests(async () => null);
+      expect(await moveOtaDistribution({ ...ids, destinationId: alias.id })).toMatchObject({
+        ok: false,
+      });
+      expect(await storeOf("acme-ota-prod").get(`${hash}/manifest.json`)).not.toBeNull();
+    });
+
+    it("restores the old copy when a publish fails after the distribution moved away", async () => {
+      const storeOf = buckets();
+      const { seeded, ids, hash } = await publishedSeed({ custom: true });
+      const target = await addDestination(seeded, "Second", "acme-two");
+      await seeded.editTranslation("Salut");
+      vi.spyOn(otaDistributionWriter, "release").mockImplementationOnce(async (input) => {
+        const lost = await input
+          .db!.execute(sql`select pg_terminate_backend(pg_backend_pid())`)
+          .then(() => null)
+          .catch((error: unknown) => error);
+        expect(isOk(await moveOtaDistribution({ ...ids, destinationId: target.id }))).toBe(true);
+        throw lost;
+      });
+      await expect(publishOtaDistributionRelease(ids)).rejects.toThrow();
+      for (const bucket of ["acme-ota-prod", "acme-two"]) {
+        const stored = await storeOf(bucket).get(`${hash}/content/fr-FR/messages.json`);
+        expect(JSON.parse(stored!.body.toString("utf8"))).toEqual({ greeting: "Bonjour" });
+      }
+    });
+
+    it("refuses a move without a release or to where it already is", async () => {
+      buckets();
+      const seeded = await seed();
+      const ids = { distributionId: seeded.distribution.id, actorUserId: seeded.user.id };
+      expect(await moveOtaDistribution({ ...ids, destinationId: null })).toMatchObject({
+        error: { code: "destination_unchanged" },
+      });
+      const target = await addDestination(seeded, "Acme", "acme-one");
+      expect(await moveOtaDistribution({ ...ids, destinationId: target.id })).toMatchObject({
+        error: { code: "nothing_released" },
+      });
+    });
+  });
+
+  describe("cleaning up after a rotation or revoke", () => {
+    /** A store whose deletes fail until `allow` is called. */
+    function stickyStore() {
+      const store = createMemoryOtaObjectStore();
+      let blocked = true;
+      const sticky: OtaObjectStore = {
+        ...store,
+        async deletePrefix(prefix) {
+          if (blocked) {
+            throw new Error("AccessDenied");
+          }
+          return store.deletePrefix(prefix);
+        },
+      };
+      return { store, sticky, allow: () => (blocked = false) };
+    }
+
+    it("reports files a rotation could not delete, then deletes them on retry", async () => {
+      const { store, sticky, allow } = stickyStore();
+      setHostedOtaObjectStoreForTests(sticky);
+      const seeded = await seed();
+      const ids = { distributionId: seeded.distribution.id, actorUserId: seeded.user.id };
+      expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
+
+      const oldHash = seeded.distribution.publicHash;
+      const rotated = await rotateOtaDistributionHash({ ...ids, expectedHash: oldHash });
+      if (!isOk(rotated)) {
+        throw new Error("expected a rotation");
+      }
+      expect(rotated.value.cleanup).toBe("incomplete");
+      expect((await seeded.liveReceipt())?.publicHash).toBe(rotated.value.distribution.publicHash);
+      // The same confirmation sent twice must not rotate the new hash away.
+      expect(await rotateOtaDistributionHash({ ...ids, expectedHash: oldHash })).toMatchObject({
+        ok: false,
+        error: { code: "live_release_changed" },
+      });
+
+      allow();
+      expect(await cleanUpOtaLocations(ids.distributionId)).toBe("done");
+      expect(await store.get(`${oldHash}/manifest.json`)).toBeNull();
+      expect(
+        await store.get(`${rotated.value.distribution.publicHash}/manifest.json`),
+      ).not.toBeNull();
+      expect(await cleanUpOtaLocations(ids.distributionId)).toBe("not_needed");
+    });
+
+    it("revokes even when the bucket cannot be reached", async () => {
+      const { store, sticky, allow } = stickyStore();
+      setOtaObjectStoreFactoryForTests(() => sticky);
+      const seeded = await seed({ custom: true });
+      const ids = { distributionId: seeded.distribution.id, actorUserId: seeded.user.id };
+      expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
+      expect(await revokeOtaDistributionAndPurge(ids)).toMatchObject({
+        ok: true,
+        value: { cleanup: "incomplete", alreadyRevoked: false },
+      });
+      expect(await seeded.liveReceipt()).toBeNull();
+      expect(await moveOtaDistribution({ ...ids, destinationId: null })).toMatchObject({
+        error: { code: "revoked" },
+      });
+      allow();
+      expect(await revokeOtaDistributionAndPurge(ids)).toMatchObject({
+        value: { cleanup: "done", alreadyRevoked: true },
+      });
+      const { publicHash } = seeded.distribution;
+      expect(await store.get(`${publicHash}/manifest.json`)).toBeNull();
     });
   });
 

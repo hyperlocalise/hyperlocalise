@@ -83,7 +83,9 @@ function wallTimeInstants(date: string, time: string, timeZone: string): Date[] 
   }
   const wallTime = `${pad(hour)}:${pad(minute)}`;
   const offsets = new Set<number>();
-  for (const probeHour of [0, 3, 6, 9, 12, 15, 18, 21]) {
+  // The local day can start 14 hours before this UTC date and end 12 hours after it, and a clock
+  // change matters to the hours on both sides of it.
+  for (const probeHour of [-24, -12, 0, 12, 24, 36]) {
     offsets.add(
       offsetMinutesForInstant(new Date(Date.UTC(year, month - 1, day, probeHour, 0, 0)), timeZone),
     );
@@ -104,7 +106,15 @@ function wallTimeInstants(date: string, time: string, timeZone: string): Date[] 
   return instants.sort((left, right) => left.getTime() - right.getTime());
 }
 
-export function inspectWallTime(date: string, time: string, timeZone: string): WallTimeResult {
+/** Which of the two instants a clock time means when clocks go back over it. */
+export type WallTimeOccurrence = "earlier" | "later";
+
+export function inspectWallTime(
+  date: string,
+  time: string,
+  timeZone: string,
+  occurrence: WallTimeOccurrence = "earlier",
+): WallTimeResult {
   if (!date || !time || !timeZone) {
     return { status: "invalid", iso: null };
   }
@@ -114,8 +124,19 @@ export function inspectWallTime(date: string, time: string, timeZone: string): W
   }
   return {
     status: instants.length > 1 ? "ambiguous" : "ok",
-    iso: instants[0].toISOString(),
+    iso: (occurrence === "later" ? instants[instants.length - 1] : instants[0]).toISOString(),
   };
+}
+
+/** The occurrence a saved instant stands for, so editing around it does not move it an hour. */
+export function wallTimeOccurrence(iso: string, timeZone: string): WallTimeOccurrence {
+  const wall = isoToWallTime(iso, timeZone);
+  const instants = wallTimeInstants(wall.date, wall.time, timeZone);
+  const minute = 60_000;
+  const saved = Math.floor(new Date(iso).getTime() / minute);
+  return instants.length > 1 && Math.floor(instants[1].getTime() / minute) === saved
+    ? "later"
+    : "earlier";
 }
 
 export function wallTimeToIso(date: string, time: string, timeZone: string): string {

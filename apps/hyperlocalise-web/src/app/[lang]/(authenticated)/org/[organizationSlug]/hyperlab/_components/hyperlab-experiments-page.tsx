@@ -12,26 +12,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
-
-import { hyperlabMessages as messages } from "./hyperlab.messages";
 import {
-  useHyperlabClient,
-  hyperlabQueryKeys,
-  readHyperlabJson,
-  type HyperlabExperiment,
-} from "./hyperlab-api";
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TypographyP } from "@/components/ui/typography";
+import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 
-import { HyperlabCreateExperimentDialog } from "./hyperlab-create-dialogs";
+import type { HyperlabExperimentListItem, HyperlabOtaDistribution } from "./hyperlab-api";
+import { hyperlabMessages as messages } from "./hyperlab.messages";
+import { hyperlabExperimentMessages as experimentMessages } from "./hyperlab-experiment.messages";
+import {
+  EXPERIMENT_STATES,
+  filterExperiments,
+  type ExperimentListFilters,
+} from "./hyperlab-experiment-state";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
-import { formatScheduleRange } from "./hyperlab-schedule";
-import { HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { useHyperlabDistributionsQuery, useHyperlabExperimentsQuery } from "./hyperlab-queries";
+import { formatScheduleRange, rolloutToPercent } from "./hyperlab-schedule";
+import { EXPERIMENT_STATE_MESSAGES, HyperlabStatusBadge } from "./hyperlab-status-badge";
 import {
   HyperlabEmptyState,
   HyperlabLoadError,
@@ -41,6 +50,18 @@ import {
   HyperlabTableRow,
 } from "./hyperlab-ui";
 
+const WORKSPACE_SCOPE = "workspace";
+const EMPTY_DISTRIBUTIONS: HyperlabOtaDistribution[] = [];
+
+function readFilters(): ExperimentListFilters {
+  const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  const view = params.get("view");
+  return {
+    state: EXPERIMENT_STATES.find((state) => state === view) ?? "all",
+    projectId: params.get("project"),
+  };
+}
+
 export function HyperlabExperimentsPage({
   organizationSlug,
   canWrite,
@@ -48,36 +69,39 @@ export function HyperlabExperimentsPage({
   organizationSlug: string;
   canWrite: boolean;
 }) {
-  return (
-    <HyperlabWorkspaceProvider>
-      <HyperlabExperimentsPageView organizationSlug={organizationSlug} canWrite={canWrite} />
-    </HyperlabWorkspaceProvider>
-  );
-}
-
-function HyperlabExperimentsPageView({
-  organizationSlug,
-  canWrite,
-}: {
-  organizationSlug: string;
-  canWrite: boolean;
-}) {
   const intl = useIntl();
-  const client = useHyperlabClient();
-  const experimentsQuery = useQuery({
-    queryKey: hyperlabQueryKeys.experiments(organizationSlug),
-    queryFn: async () => {
-      const response = await client.experiments.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ experiments: HyperlabExperiment[] }>(
-        response,
-        intl.formatMessage(messages.loadError),
-      );
-      return body.experiments;
-    },
-  });
+  // In the URL too, so the chosen view survives opening an experiment and coming back. The toolbar
+  // only shows once the list has loaded, which never happens on the server.
+  const [filters, setFilters] = useState(readFilters);
+  const experimentsQuery = useHyperlabExperimentsQuery(organizationSlug);
+  const distributions = useHyperlabDistributionsQuery(organizationSlug).data ?? EMPTY_DISTRIBUTIONS;
   const experiments = experimentsQuery.data ?? [];
+  const visible = filterExperiments(experiments, filters);
+
+  function updateFilters(next: ExperimentListFilters) {
+    setFilters(next);
+    const url = new URL(window.location.href);
+    for (const [name, value] of [
+      ["view", next.state === "all" ? null : next.state],
+      ["project", next.projectId],
+    ] as const) {
+      if (value) {
+        url.searchParams.set(name, value);
+      } else {
+        url.searchParams.delete(name);
+      }
+    }
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   const createAction = canWrite ? (
-    <HyperlabCreateExperimentDialog organizationSlug={organizationSlug} />
+    <Button
+      nativeButton={false}
+      render={<Link href={`/org/${organizationSlug}/hyperlab/experiments/new`} />}
+    >
+      <PlusIcon data-icon="inline-start" />
+      <FormattedMessage {...messages.createExperiment} />
+    </Button>
   ) : null;
 
   return (
@@ -88,8 +112,8 @@ function HyperlabExperimentsPageView({
           onRetry={() => void experimentsQuery.refetch()}
         />
       ) : null}
-      {experimentsQuery.isLoading ? <HyperlabLoadingRows /> : null}
-      {!experimentsQuery.isLoading && experiments.length === 0 ? (
+      {experimentsQuery.isPending ? <HyperlabLoadingRows /> : null}
+      {experimentsQuery.isSuccess && experiments.length === 0 ? (
         <HyperlabEmptyState
           title={<FormattedMessage {...messages.experimentsEmptyTitle} />}
           description={<FormattedMessage {...messages.experimentsEmpty} />}
@@ -97,61 +121,187 @@ function HyperlabExperimentsPageView({
         />
       ) : null}
       {experiments.length > 0 ? (
-        <HyperlabTable
-          headers={[
-            intl.formatMessage(messages.experimentNameLabel),
-            intl.formatMessage(messages.experimentStatusLabel),
-            intl.formatMessage(messages.experimentKindLabel),
-            intl.formatMessage(messages.scheduleColumn),
-            "",
-          ]}
-        >
-          {experiments.map((experiment) => (
-            <HyperlabTableRow key={experiment.id}>
-              <HyperlabTableCell>
-                <Link
-                  href={`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`}
-                  className="font-medium underline-offset-4 hover:underline"
-                >
-                  {experiment.name}
-                </Link>
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <HyperlabStatusBadge status={experiment.status} endAt={experiment.endAt} />
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <TypographyP size="small" tone="subtle">
-                  {experiment.kind === "toggle"
-                    ? intl.formatMessage(messages.experimentKindToggle)
-                    : intl.formatMessage(messages.experimentKindAb)}
-                </TypographyP>
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <TypographyP size="small" tone="subtle">
-                  {formatScheduleRange(
-                    experiment.startAt,
-                    experiment.endAt,
-                    experiment.timezone || "UTC",
-                    intl.locale,
-                  )}
-                </TypographyP>
-              </HyperlabTableCell>
-              <HyperlabTableCell>
+        <>
+          <ViewToolbar className="px-0">
+            <ViewToolbarViews
+              views={[
+                {
+                  id: "all",
+                  kind: "system",
+                  label: intl.formatMessage(experimentMessages.viewAll),
+                },
+                ...EXPERIMENT_STATES.map((state) => ({
+                  id: state,
+                  kind: "system" as const,
+                  label: intl.formatMessage(EXPERIMENT_STATE_MESSAGES[state]),
+                })),
+              ]}
+              selectedViewId={filters.state}
+              onSelectView={(view) =>
+                updateFilters({
+                  ...filters,
+                  state: EXPERIMENT_STATES.find((state) => state === view) ?? "all",
+                })
+              }
+            />
+            <ScopeSelect
+              experiments={experiments}
+              distributions={distributions}
+              projectId={filters.projectId}
+              onChange={(projectId) => updateFilters({ ...filters, projectId })}
+            />
+          </ViewToolbar>
+          {visible.length === 0 ? (
+            <HyperlabEmptyState
+              title={<FormattedMessage {...experimentMessages.noMatchesTitle} />}
+              description={<FormattedMessage {...experimentMessages.noMatchesBody} />}
+              action={
                 <Button
+                  type="button"
                   variant="secondary"
-                  size="sm"
-                  nativeButton={false}
-                  render={
-                    <Link href={`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`} />
-                  }
+                  onClick={() => updateFilters({ state: "all", projectId: null })}
                 >
-                  <FormattedMessage {...messages.view} />
+                  <FormattedMessage {...experimentMessages.showAll} />
                 </Button>
-              </HyperlabTableCell>
-            </HyperlabTableRow>
-          ))}
-        </HyperlabTable>
+              }
+            />
+          ) : (
+            <ExperimentsTable organizationSlug={organizationSlug} experiments={visible} />
+          )}
+        </>
       ) : null}
     </HyperlabPageShell>
+  );
+}
+
+function ScopeSelect({
+  experiments,
+  distributions,
+  projectId,
+  onChange,
+}: {
+  experiments: readonly HyperlabExperimentListItem[];
+  distributions: readonly HyperlabOtaDistribution[];
+  projectId: string | null;
+  onChange: (projectId: string | null) => void;
+}) {
+  const intl = useIntl();
+  const used = new Set(experiments.flatMap((experiment) => experiment.projectIds));
+  const names = new Map(
+    distributions
+      .filter((distribution) => used.has(distribution.projectId))
+      .map((distribution) => [distribution.projectId, distribution.projectName]),
+  );
+  // Keeps a project from a link selectable even when none of its experiments can be named.
+  if (projectId && !names.has(projectId)) {
+    names.set(projectId, projectId);
+  }
+  if (names.size === 0) {
+    return null;
+  }
+  const items = [
+    { value: WORKSPACE_SCOPE, label: intl.formatMessage(experimentMessages.scopeWorkspace) },
+    ...[...names].map(([value, label]) => ({ value, label })),
+  ];
+  return (
+    <Select
+      value={projectId ?? WORKSPACE_SCOPE}
+      items={items}
+      onValueChange={(next) => onChange(!next || next === WORKSPACE_SCOPE ? null : next)}
+    >
+      <SelectTrigger
+        className="w-60"
+        aria-label={intl.formatMessage(experimentMessages.scopeLabel)}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value} label={item.label}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+function ExperimentsTable({
+  organizationSlug,
+  experiments,
+}: {
+  organizationSlug: string;
+  experiments: readonly HyperlabExperimentListItem[];
+}) {
+  const intl = useIntl();
+  return (
+    <HyperlabTable
+      headers={[
+        intl.formatMessage(messages.experimentNameLabel),
+        intl.formatMessage(experimentMessages.columnControl),
+        intl.formatMessage(experimentMessages.columnAudience),
+        intl.formatMessage(experimentMessages.columnSplit),
+        intl.formatMessage(messages.experimentStatusLabel),
+      ]}
+    >
+      {experiments.map((experiment) => (
+        <HyperlabTableRow key={experiment.id}>
+          <HyperlabTableCell>
+            <Link
+              href={`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`}
+              className="font-medium underline-offset-4 hover:underline"
+            >
+              {experiment.name}
+            </Link>
+            <TypographyP size="xsmall" tone="subtle">
+              <FormattedMessage
+                {...(experiment.kind === "toggle"
+                  ? messages.experimentKindToggle
+                  : messages.experimentKindAb)}
+              />
+              {" · "}
+              {formatScheduleRange(
+                experiment.startAt,
+                experiment.endAt,
+                experiment.timezone || "UTC",
+                intl.locale,
+              )}
+            </TypographyP>
+          </HyperlabTableCell>
+          <HyperlabTableCell>
+            {experiment.controlDistributionName ??
+              (experiment.projectIds.length === 0 ? (
+                <span className="text-muted-foreground">
+                  <FormattedMessage {...experimentMessages.flagOnly} />
+                </span>
+              ) : (
+                "–"
+              ))}
+          </HyperlabTableCell>
+          <HyperlabTableCell>
+            {experiment.audienceName ?? <FormattedMessage {...messages.audienceEveryone} />}
+          </HyperlabTableCell>
+          <HyperlabTableCell>
+            <span className="tabular-nums">
+              {(experiment.kind === "toggle"
+                ? [experiment.rolloutPercentage]
+                : experiment.variants.map((variant) => variant.rolloutPercentage)
+              )
+                .map((share) =>
+                  intl.formatMessage(experimentMessages.percent, {
+                    value: rolloutToPercent(share),
+                  }),
+                )
+                .join(" / ")}
+            </span>
+          </HyperlabTableCell>
+          <HyperlabTableCell>
+            <HyperlabStatusBadge experiment={experiment} />
+          </HyperlabTableCell>
+        </HyperlabTableRow>
+      ))}
+    </HyperlabTable>
   );
 }

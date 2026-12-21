@@ -13,31 +13,24 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import type { CdnDestinationCreateInput } from "@/lib/go-svc/go-svc-settings-api";
+import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { CdnDestinationFormDialog } from "./cdn-destination-form-dialog";
+import {
+  CdnDestinationEditImpact,
+  RemoveCdnDestinationDialog,
+} from "./cdn-destination-usage-dialogs";
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 
@@ -50,7 +43,8 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<CdnDestination | null>(null);
+  const [editing, setEditing] = useState<CdnDestination | null>(null);
 
   const listQuery = useQuery({
     queryKey: queryKey(organizationSlug),
@@ -59,18 +53,6 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKey(organizationSlug) });
-
-  const deleteDestination = useMutation({
-    mutationFn: (destinationId: string) =>
-      client.settings.deleteCdnDestination(organizationSlug, destinationId),
-    onSuccess: async () => {
-      setDeletingId(null);
-      toast.success(intl.formatMessage(messages.deleted));
-      await invalidate();
-    },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
-  });
 
   const destinations = listQuery.data ?? [];
 
@@ -96,9 +78,19 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
               <FormattedMessage {...messages.loading} />
             </TypographyP>
           ) : listQuery.isError ? (
-            <TypographyP size="small" weight="medium" tone="critical">
-              <FormattedMessage {...messages.loadFailed} />
-            </TypographyP>
+            <div className="flex flex-wrap items-center gap-3">
+              <TypographyP size="small" weight="medium" tone="critical">
+                <FormattedMessage {...messages.loadFailed} />
+              </TypographyP>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void listQuery.refetch()}
+              >
+                <FormattedMessage {...messages.retry} />
+              </Button>
+            </div>
           ) : destinations.length === 0 ? (
             <Rows spacing="1u">
               <TypographyP size="small" weight="medium" tone="content">
@@ -127,16 +119,32 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant="outline">…{destination.maskedSecretSuffix}</Badge>
                         <Badge variant="outline">{destination.validationStatus}</Badge>
+                        <DestinationUsageBadges destination={destination} />
                       </div>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => setDeletingId(destination.id)}
-                    >
-                      <FormattedMessage {...messages.delete} />
-                    </Button>
+                    <div className="flex shrink-0 gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditing(destination)}
+                      >
+                        <PencilSimpleIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.edit} />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={destination.activeDistributionCount ? "outline" : "destructive"}
+                        onClick={() => setRemoving(destination)}
+                      >
+                        <FormattedMessage
+                          {...(destination.activeDistributionCount
+                            ? messages.usage
+                            : messages.remove)}
+                        />
+                      </Button>
+                    </div>
                   </div>
                 </li>
               ))}
@@ -145,209 +153,78 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
         </section>
       </Rows>
 
-      <CreateDestinationDialog
-        open={isCreateOpen}
-        onOpenChange={setIsCreateOpen}
-        onSubmit={async (payload) => {
-          await client.settings.createCdnDestination(organizationSlug, payload);
-          toast.success(intl.formatMessage(messages.created));
-          setIsCreateOpen(false);
-          await invalidate();
-        }}
-      />
+      {isCreateOpen ? (
+        <CdnDestinationFormDialog
+          onClose={() => setIsCreateOpen(false)}
+          onSubmit={async (input) => {
+            await client.settings.createCdnDestination(organizationSlug, input);
+            toast.success(intl.formatMessage(messages.created));
+            setIsCreateOpen(false);
+            await invalidate();
+          }}
+        />
+      ) : null}
 
-      <Dialog open={Boolean(deletingId)} onOpenChange={(open) => !open && setDeletingId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.deleteDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDeletingId(null)}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!deletingId || deleteDestination.isPending}
-              onClick={() => deletingId && deleteDestination.mutate(deletingId)}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.delete} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {editing ? (
+        <CdnDestinationFormDialog
+          key={editing.id}
+          destination={editing}
+          onClose={() => setEditing(null)}
+          renderImpact={(change) => (
+            <CdnDestinationEditImpact
+              organizationSlug={organizationSlug}
+              destination={editing}
+              change={change}
+            />
+          )}
+          onSubmit={async (input) => {
+            await client.settings.updateCdnDestination(organizationSlug, editing.id, input);
+            toast.success(intl.formatMessage(messages.updated));
+            setEditing(null);
+            await invalidate();
+          }}
+        />
+      ) : null}
+
+      {removing ? (
+        <RemoveCdnDestinationDialog
+          key={removing.id}
+          organizationSlug={organizationSlug}
+          destination={removing}
+          onClose={() => setRemoving(null)}
+          onRemoved={async () => {
+            setRemoving(null);
+            toast.success(intl.formatMessage(messages.deleted));
+            await invalidate();
+          }}
+        />
+      ) : null}
     </SettingsPageBody>
   );
 }
 
-function CreateDestinationDialog({
-  open,
-  onOpenChange,
-  onSubmit,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (payload: CdnDestinationCreateInput) => Promise<void>;
-}) {
-  const intl = useIntl();
-  const [name, setName] = useState("");
-  const [bucket, setBucket] = useState("");
-  const [region, setRegion] = useState("us-east-1");
-  const [endpoint, setEndpoint] = useState("");
-  const [publicBaseUrl, setPublicBaseUrl] = useState("");
-  const [usePathStyle, setUsePathStyle] = useState(false);
-  const [accessKeyId, setAccessKeyId] = useState("");
-  const [secretAccessKey, setSecretAccessKey] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  async function handleSubmit() {
-    setIsSubmitting(true);
-    try {
-      await onSubmit({
-        name,
-        bucket,
-        region,
-        endpoint: endpoint.trim() || null,
-        publicBaseUrl,
-        usePathStyle,
-        accessKeyId,
-        secretAccessKey,
-      });
-      setName("");
-      setBucket("");
-      setRegion("us-east-1");
-      setEndpoint("");
-      setPublicBaseUrl("");
-      setUsePathStyle(false);
-      setAccessKeyId("");
-      setSecretAccessKey("");
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)));
-    } finally {
-      setIsSubmitting(false);
-    }
+function DestinationUsageBadges({ destination }: { destination: CdnDestination }) {
+  const active = destination.activeDistributionCount ?? 0;
+  const revoked = destination.revokedDistributionCount ?? 0;
+  if (active === 0 && revoked === 0) {
+    return (
+      <Badge variant="outline">
+        <FormattedMessage {...messages.notUsed} />
+      </Badge>
+    );
   }
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.dialogTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.dialogDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3">
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-name">
-              <FormattedMessage {...messages.nameLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-bucket">
-              <FormattedMessage {...messages.bucketLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-bucket"
-              value={bucket}
-              onChange={(event) => setBucket(event.target.value)}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-region">
-              <FormattedMessage {...messages.regionLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-region"
-              value={region}
-              onChange={(event) => setRegion(event.target.value)}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-endpoint">
-              <FormattedMessage {...messages.endpointLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-endpoint"
-              value={endpoint}
-              onChange={(event) => setEndpoint(event.target.value)}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-public-url">
-              <FormattedMessage {...messages.publicBaseUrlLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-public-url"
-              value={publicBaseUrl}
-              onChange={(event) => setPublicBaseUrl(event.target.value)}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-access-key">
-              <FormattedMessage {...messages.accessKeyLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-access-key"
-              value={accessKeyId}
-              autoComplete="off"
-              onChange={(event) => setAccessKeyId(event.target.value)}
-            />
-          </Field>
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="cdn-destination-secret">
-              <FormattedMessage {...messages.secretKeyLabel} />
-            </FieldLabel>
-            <Input
-              id="cdn-destination-secret"
-              type="password"
-              value={secretAccessKey}
-              autoComplete="new-password"
-              onChange={(event) => setSecretAccessKey(event.target.value)}
-            />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={usePathStyle}
-              onCheckedChange={(checked) => setUsePathStyle(checked === true)}
-            />
-            <FormattedMessage {...messages.pathStyleLabel} />
-          </label>
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            disabled={
-              isSubmitting ||
-              name.trim().length === 0 ||
-              bucket.trim().length === 0 ||
-              publicBaseUrl.trim().length === 0 ||
-              accessKeyId.length < 16 ||
-              secretAccessKey.length < 16
-            }
-            onClick={() => void handleSubmit()}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.create} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      {active > 0 ? (
+        <Badge variant="secondary">
+          <FormattedMessage {...messages.usedByActive} values={{ count: active }} />
+        </Badge>
+      ) : null}
+      {revoked > 0 ? (
+        <Badge variant="outline">
+          <FormattedMessage {...messages.usedByRevoked} values={{ count: revoked }} />
+        </Badge>
+      ) : null}
+    </>
   );
 }

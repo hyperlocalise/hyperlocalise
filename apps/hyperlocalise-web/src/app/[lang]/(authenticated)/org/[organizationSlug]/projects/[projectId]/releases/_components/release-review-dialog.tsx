@@ -22,7 +22,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -53,6 +53,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
+import { copyToClipboard } from "./copyable-value";
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
   ALL_REVIEW_LOCALES,
@@ -578,15 +579,6 @@ function CacheNote({ cachePurge }: { cachePurge: ReleaseCachePurge }) {
   }
 }
 
-async function copyToClipboard(intl: IntlShape, value: string) {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success(intl.formatMessage(messages.copied));
-  } catch {
-    toast.error(intl.formatMessage(messages.copyFailed));
-  }
-}
-
 function ReceiptRow({
   label,
   value,
@@ -717,6 +709,9 @@ function ReviewBody({
 }) {
   const intl = useIntl();
   const emptied = emptiedLocales(review);
+  const lostLocales = review.locales
+    .filter((locale) => locale.removedFromRelease || locale.emptied)
+    .map((locale) => locale.locale);
   const emptyNotEmptied = review.locales
     .filter((locale) => locale.empty && !locale.emptied)
     .map((locale) => locale.locale);
@@ -848,7 +843,7 @@ function ReviewBody({
           <AlertTitle>
             <FormattedMessage {...messages.experimentsTitle} />
           </AlertTitle>
-          <AlertDescription>
+          <AlertDescription className="flex flex-col gap-1">
             <FormattedMessage
               {...messages.experimentsDescription}
               values={{
@@ -862,6 +857,19 @@ function ReviewBody({
                 ),
               }}
             />
+            {lostLocales.length > 0 ? (
+              <span>
+                <FormattedMessage
+                  {...messages.experimentsLosingLocales}
+                  values={{ locales: listFormat(lostLocales) }}
+                />
+              </span>
+            ) : null}
+            {review.baseline && review.baseline.format !== review.format ? (
+              <span>
+                <FormattedMessage {...messages.experimentsFormatChange} />
+              </span>
+            ) : null}
           </AlertDescription>
         </Alert>
       ) : null}

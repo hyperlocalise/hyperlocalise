@@ -20,6 +20,7 @@ import {
   percentToRollout,
   rolloutToPercent,
   timezoneSelectItems,
+  wallTimeOccurrence,
   wallTimeToIso,
 } from "./hyperlab-schedule";
 
@@ -72,4 +73,24 @@ test("uses the earlier occurrence for an ambiguous fall-back time", () => {
 test("splits traffic evenly across versions", () => {
   expect(equalVariantRollouts(2)).toEqual([5000, 5000]);
   expect(equalVariantRollouts(3)).toEqual([3333, 3333, 3334]);
+});
+
+test("reads back which occurrence of a repeated time was saved", () => {
+  const later = inspectWallTime("2026-11-01", "01:30", "America/Los_Angeles", "later");
+  expect(later.iso).toBe("2026-11-01T09:30:00.000Z");
+  expect(wallTimeOccurrence("2026-11-01T09:30:00.000Z", "America/Los_Angeles")).toBe("later");
+  expect(wallTimeOccurrence("2026-11-01T08:30:00.000Z", "America/Los_Angeles")).toBe("earlier");
+});
+
+test("finds clock changes that fall on the previous UTC day", () => {
+  const status = (date: string, time: string, zone: string) =>
+    inspectWallTime(date, time, zone).status;
+  expect(status("2027-10-03", "01:00", "Australia/Sydney")).toBe("ok");
+  expect(status("2027-10-03", "02:30", "Australia/Sydney")).toBe("nonexistent");
+  expect(status("2027-04-04", "01:00", "Australia/Sydney")).toBe("ok");
+  expect(status("2027-04-04", "02:30", "Australia/Sydney")).toBe("ambiguous");
+  expect(status("2027-04-04", "02:30", "Pacific/Auckland")).toBe("ambiguous");
+  expect(status("2026-11-01", "01:30", "America/Los_Angeles")).toBe("ambiguous");
+  expect(wallTimeOccurrence("2027-04-03T15:30:00.000Z", "Australia/Sydney")).toBe("earlier");
+  expect(wallTimeOccurrence("2027-04-03T16:30:00.000Z", "Australia/Sydney")).toBe("later");
 });

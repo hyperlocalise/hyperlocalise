@@ -23,6 +23,12 @@ export const otaDistributionParamsSchema = otaDistributionProjectParamsSchema.ex
   distributionId: z.string().uuid(),
 });
 
+/** The files a new distribution would release, checked before it exists. */
+export const checkOtaDistributionBodySchema = z.object({
+  fileIds: z.array(z.uuid()).min(1).max(200),
+  branchName: z.string().trim().min(1).max(200),
+});
+
 export const createOtaDistributionBodySchema = z.object({
   name: z.string().trim().min(1).max(120),
   fileIds: z.array(z.string().uuid()).min(1),
@@ -55,4 +61,27 @@ export const releaseOtaDistributionBodySchema = z.object({
   previewId: z.string().min(1).max(128).optional(),
   /** Publish even though locales with live strings would ship empty files. */
   acknowledgeEmptiedLocales: z.boolean().optional(),
+});
+
+export const otaDistributionLocationParamsSchema = otaDistributionParamsSchema.extend({
+  locationId: z.string().uuid(),
+});
+
+export const otaDistributionCompareParamsSchema = otaDistributionParamsSchema.extend({
+  otherDistributionId: z.string().uuid(),
+});
+
+export const moveOtaDistributionBodySchema = z.object({
+  /** Null moves to the Hyperlocalise CDN. */
+  destinationId: z.string().uuid().nullable(),
+  /** The live release shown when the member confirmed; the move is refused once it is replaced. */
+  releaseId: z.string().uuid().optional(),
+});
+
+export const rotateOtaDistributionBodySchema = z.object({
+  /** The hash shown when the member confirmed, so a repeated request cannot rotate twice. */
+  expectedHash: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional(),
 });

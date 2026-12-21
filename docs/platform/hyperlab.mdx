@@ -45,21 +45,49 @@ Save the audience once and reuse it in any experiment.
 
 ## Create an experiment
 
-Open **Hyperlab** → **Experiments** and select **New experiment**.
+Open **Hyperlab** → **Experiments** and select **New experiment**. There are three steps, and you can go back without losing anything.
 
-1. **Name and schedule.** Enter a name, such as `Japan checkout headline`, and pick a type:
+1. **Content.** Enter a name, such as `Japan checkout headline`, and pick a type:
    - **On or off**: show a change to some visitors; everyone else stays on the current site.
-   - **A/B test**: show two or more versions and keep the one that works.
+   - **A/B test**: show two or more versions and keep the one that works. One version is the **control**: what visitors get today.
 
-   Set the start and end date, time, and timezone.
-2. **Who sees it, and how many.** Leave the audience on **Everyone**, or pick a saved audience. Set **Share of visitors**: 100% means everyone in the audience can enter the test.
-3. **Versions.** Add each version, give it a short name such as `new-headline`, and attach the flags it should turn on. Set **How traffic is split**; the shares must add up to 100%. 50% and 50% is an even A/B test.
-4. **String distribution.** Optionally bind a version to a [CDN distribution](/platform/developers/cdn-distributions#hyperlab), so visitors in that version load a different set of translations.
-5. Select **Turn on**.
+   Give each version a short name such as `new-headline`, and attach the flags it should turn on. A flag can have its own value for each version. You can also link a version to a [CDN distribution](/platform/developers/cdn-distributions#hyperlab), so its visitors load a different set of translations. Your site finds the translations through a flag, so a version that links one needs a flag turned on.
+2. **Audience and traffic.** Leave the audience on **Everyone**, or pick a saved audience. Without a shared audience, each version can have its own. Set **Share of visitors**: 100% means everyone in the audience can enter the test. Set how traffic is split; the shares must add up to 100%. Then set the start, end, and timezone. When clocks go back, some times happen twice; choose which one you mean.
+3. **Review.** Check the summary, the translation differences, and the languages each version has. An experiment that only uses flags does not need any translations.
 
-An experiment moves through **Draft**, **On**, **Ended**, and **Archived**.
+Select **Save draft** to finish later, or **Start experiment** (**Schedule experiment** when it starts later).
 
 Each visitor is placed by their ID, so they keep seeing the same version on every visit as long as you do not change the split.
+
+### Find an experiment
+
+The list shows every experiment in the workspace. Filter it by state or by project. A test that links distributions from two projects is listed under both. Experiments that only use flags belong to no project.
+
+## Run an experiment
+
+| State | What visitors get |
+| --- | --- |
+| **Draft** | Nothing yet. |
+| **Scheduled** | Nothing until the start time. |
+| **Running** | Their version. |
+| **Ended** | Nothing more. The flags turn off for everyone, so your site shows its default content. |
+| **Archived** | Nothing. The experiment can't be changed. Restore it as a draft to use it again. |
+
+Before an experiment starts, Hyperlab checks it. It can't start when the control is missing, no flag is on, or a linked distribution has no release, was revoked, or uses another file format than the others. A missing language is only a warning: those visitors see your app's built-in text.
+
+- **End experiment** ends it now. To keep the version that works, ship it in your site.
+- **Return to draft** stops it so you can change it. Visitors get the same version when you turn it on again.
+- You can also edit a running experiment. A change that would break it is refused, with the reason.
+- A version added to a running experiment starts with no visitors. Attach its flags, then give it a share.
+- When you remove a version, its visitors move to the control. Visitors of the other versions stay where they are.
+- You cannot delete a flag or an audience that a running experiment uses.
+- If a linked distribution is revoked or loses a language while the experiment runs, its page says so.
+
+When two running experiments use the same flag, the newer one answers first. A visitor it does not include gets the older one.
+
+### Test a visitor
+
+Select **Test visitor** on an experiment and enter a visitor ID, a language, and the details your audience rules read. You see whether the visitor is in the audience and in the test, which version and flag values they get, and which translations load. Nothing is recorded, and you can use it on a draft.
 
 ## For developers
 
@@ -81,7 +109,7 @@ Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`.
 - `targetingKey` is required. Use a stable visitor or user ID. Hyperlab uses it to keep each visitor in the same version.
 - Every other `context` field is an attribute your audience rules can match, such as `country` or `plan`.
 
-When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
+When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. If the pack is on your own CDN, `metadata.ota.baseUrl` has its address. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
 
 ## Related
 

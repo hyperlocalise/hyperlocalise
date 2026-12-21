@@ -12,47 +12,42 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
 
-import { hyperlabMessages as messages } from "./hyperlab.messages";
 import type { HyperlabExperiment } from "./hyperlab-api";
-import { isScheduleExpired } from "./hyperlab-schedule";
+import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
+import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
+import { experimentState, type ExperimentState } from "./hyperlab-experiment-state";
 
-const STATUS_MESSAGE = {
-  draft: messages.statusDraft,
-  active: messages.statusActive,
-  archived: messages.statusArchived,
-} as const;
+export const EXPERIMENT_STATE_MESSAGES: Record<ExperimentState, MessageDescriptor> = {
+  draft: sharedMessages.statusDraft,
+  scheduled: messages.stateScheduled,
+  running: messages.stateRunning,
+  ended: messages.stateEnded,
+  archived: sharedMessages.statusArchived,
+};
 
+/** What visitors get now, not the saved status: an "active" experiment may not have started. */
 export function HyperlabStatusBadge({
-  status,
-  endAt,
+  experiment,
 }: {
-  status: HyperlabExperiment["status"];
-  endAt?: string;
+  experiment: Pick<HyperlabExperiment, "status" | "startAt" | "endAt">;
 }) {
-  const expired = endAt ? isScheduleExpired(endAt) && status !== "archived" : false;
+  const state = experimentState(experiment);
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <Badge
-        variant="outline"
-        className={cn(
-          status === "active" && "border-success-border bg-success-muted text-success",
-          status === "draft" && "bg-muted text-subtle-foreground",
-          status === "archived" &&
-            "border-destructive-border bg-destructive-muted text-destructive",
-        )}
-      >
-        <FormattedMessage {...STATUS_MESSAGE[status]} />
-      </Badge>
-      {expired ? (
-        <Badge variant="destructive">
-          <FormattedMessage {...messages.statusExpired} />
-        </Badge>
-      ) : null}
-    </span>
+    <Badge
+      variant="outline"
+      className={cn(
+        state === "running" && "border-success-border bg-success-muted text-success",
+        state === "scheduled" && "border-primary-border bg-primary-muted text-primary",
+        (state === "draft" || state === "ended" || state === "archived") &&
+          "bg-muted text-subtle-foreground",
+      )}
+    >
+      <FormattedMessage {...EXPERIMENT_STATE_MESSAGES[state]} />
+    </Badge>
   );
 }

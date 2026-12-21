@@ -518,4 +518,17 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "0is63ND3S8",
     description: "Toast when copying a value from the release receipt fails",
   },
+  experimentsLosingLocales: {
+    defaultMessage:
+      "Visitors using {locales} lose these translations and see the app's built-in text.",
+    id: "zJA2RZxH7r",
+    description:
+      "Added to the running-experiments alert when the release drops languages. locales is a list",
+  },
+  experimentsFormatChange: {
+    defaultMessage:
+      "The file format changes. Apps that read the live format cannot read this release, and versions of one experiment must share a format.",
+    id: "a/MC1U5M4g",
+    description: "Added to the running-experiments alert when the release changes the file format",
+  },
 });

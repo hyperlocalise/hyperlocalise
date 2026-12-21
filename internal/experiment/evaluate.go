@@ -3,6 +3,7 @@ package experiment
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -10,6 +11,8 @@ type OtaMetadata struct {
 	Hash   string `json:"hash"`
 	Branch string `json:"branch"`
 	Format string `json:"format"`
+	// BaseURL is set only when the pack is on a customer's own CDN.
+	BaseURL string `json:"baseUrl,omitempty"`
 }
 
 type Resolution struct {
@@ -20,6 +23,8 @@ type Resolution struct {
 	Error        string
 	ErrorDetails string
 	Ota          *OtaMetadata
+	// variantID finds the pack: variant keys repeat across experiments.
+	variantID string
 }
 
 func evaluateFlags(ctx context.Context, store Store, organizationID string, flags []FlagRecord, targetingKey string, attributes map[string]any) ([]Resolution, error) {
@@ -54,36 +59,33 @@ func evaluateFlags(ctx context.Context, store Store, organizationID string, flag
 }
 
 func attachOta(ctx context.Context, store Store, organizationID string, resolutions []Resolution) error {
-	need := false
+	var variantIDs []string
 	for _, resolution := range resolutions {
-		if resolution.Variant != "" && resolution.Error == "" {
-			need = true
-			break
+		if resolution.variantID != "" && !slices.Contains(variantIDs, resolution.variantID) {
+			variantIDs = append(variantIDs, resolution.variantID)
 		}
 	}
-	if !need {
+	if len(variantIDs) == 0 {
 		return nil
 	}
-	bindings, err := store.LoadOtaBindings(ctx, organizationID)
+	bindings, err := store.LoadOtaBindings(ctx, organizationID, variantIDs)
 	if err != nil {
 		return err
 	}
-	byFlagVariant := make(map[string]OtaBinding, len(bindings))
+	byVariant := make(map[string]OtaBinding, len(bindings))
 	for _, binding := range bindings {
-		byFlagVariant[binding.FlagKey+"\x00"+binding.VariantKey] = binding
+		byVariant[binding.VariantID] = binding
 	}
 	for i, resolution := range resolutions {
-		if resolution.Variant == "" {
-			continue
-		}
-		binding, ok := byFlagVariant[resolution.Key+"\x00"+resolution.Variant]
+		binding, ok := byVariant[resolution.variantID]
 		if !ok {
 			continue
 		}
 		resolutions[i].Ota = &OtaMetadata{
-			Hash:   binding.Hash,
-			Branch: binding.Branch,
-			Format: publicOtaFormat(binding.Format),
+			Hash:    binding.Hash,
+			Branch:  binding.Branch,
+			Format:  publicOtaFormat(binding.Format),
+			BaseURL: binding.BaseURL,
 		}
 	}
 	return nil
@@ -121,41 +123,57 @@ func resolveConfig(flag FlagRecord) Resolution {
 	return Resolution{Key: flag.Key, Value: value, Reason: "STATIC"}
 }
 
-func resolveExperiment(flag FlagRecord, rows []EvalRow, targetingKey string, attributes map[string]any) Resolution {
-	for _, row := range rows {
+// MatchVisitor returns the first row whose traffic and audience include the visitor. inTraffic
+// tells a visitor the audience turned away from one the traffic share never reached.
+func MatchVisitor(rows []EvalRow, targetingKey string, attributes map[string]any) (match *EvalRow, inTraffic bool) {
+	for i := range rows {
+		row := &rows[i]
 		bucket := calculateBucket(row.ExperimentID, targetingKey, row.Seed)
 		if bucket < row.AllocStart || bucket > row.AllocEnd {
 			continue
 		}
-		ok, err := evaluateCriterion(row.Criterion, attributes)
-		if err != nil || !ok {
-			continue
-		}
-		if !row.Enabled {
-			return Resolution{
-				Key:     flag.Key,
-				Value:   false,
-				Reason:  "DISABLED",
-				Variant: row.VariantKey,
-			}
-		}
-		value := any(true)
-		if len(row.Payload) > 0 {
-			var payload any
-			if err := json.Unmarshal(row.Payload, &payload); err == nil {
-				value = payload
-			}
-		}
-		reason := "SPLIT"
-		if len(row.Criterion) > 0 && string(row.Criterion) != "null" {
-			reason = "TARGETING_MATCH"
-		}
-		return Resolution{
-			Key:     flag.Key,
-			Value:   value,
-			Reason:  reason,
-			Variant: row.VariantKey,
+		inTraffic = true
+		if ok, err := evaluateCriterion(row.Criterion, attributes); err == nil && ok {
+			return row, true
 		}
 	}
-	return Resolution{Key: flag.Key, Value: false, Reason: "STATIC"}
+	return nil, inTraffic
+}
+
+// AssignmentValue is what an app reads for a flag on a matched variant.
+func AssignmentValue(enabled bool, payload json.RawMessage) any {
+	if !enabled {
+		return false
+	}
+	if len(payload) > 0 {
+		var value any
+		if err := json.Unmarshal(payload, &value); err == nil {
+			return value
+		}
+	}
+	return true
+}
+
+func resolveExperiment(flag FlagRecord, rows []EvalRow, targetingKey string, attributes map[string]any) Resolution {
+	row, _ := MatchVisitor(rows, targetingKey, attributes)
+	if row == nil {
+		return Resolution{Key: flag.Key, Value: false, Reason: "STATIC"}
+	}
+	resolution := Resolution{
+		Key:     flag.Key,
+		Value:   AssignmentValue(row.Enabled, row.Payload),
+		Variant: row.VariantKey,
+	}
+	switch {
+	case !row.Enabled:
+		// No pack either: a variant whose flag is off keeps what the app ships with.
+		resolution.Reason = "DISABLED"
+		return resolution
+	case len(row.Criterion) > 0 && string(row.Criterion) != "null":
+		resolution.Reason = "TARGETING_MATCH"
+	default:
+		resolution.Reason = "SPLIT"
+	}
+	resolution.variantID = row.VariantID
+	return resolution
 }

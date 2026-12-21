@@ -22,8 +22,13 @@ import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import { createCdnDestination } from "@/lib/ota/destinations";
 import { createMemoryOtaObjectStore } from "@/lib/ota/memory-store";
-import { setHostedOtaObjectStoreForTests } from "@/lib/ota/release";
+import { setOtaPublicReaderForTests } from "@/lib/ota/public-check";
+import {
+  setHostedOtaObjectStoreForTests,
+  setOtaObjectStoreFactoryForTests,
+} from "@/lib/ota/release";
 
 const { enqueueConfigurationActivityMock, resolveApiAuthContextFromSessionMock } = vi.hoisted(
   () => ({
@@ -117,6 +122,8 @@ describe("otaDistributionRoutes", () => {
 
   afterEach(async () => {
     setHostedOtaObjectStoreForTests(null);
+    setOtaObjectStoreFactoryForTests(null);
+    setOtaPublicReaderForTests(null);
     vi.clearAllMocks();
     await fixture.cleanup();
   });
@@ -345,7 +352,7 @@ describe("otaDistributionRoutes", () => {
       distributionId: createdBody.distribution.id,
     };
     const rotated = await distributionsApi[":distributionId"].rotate.$post(
-      { param: foreignParam },
+      { param: foreignParam, json: {} },
       auth,
     );
     expect(rotated.status).toBe(404);
@@ -777,6 +784,185 @@ describe("otaDistributionRoutes", () => {
     );
     expect(empty.status).toBe(409);
     expect(await empty.json()).toMatchObject({ error: "empty_release" });
+  });
+
+  it("moves a live distribution, rotates it once, and keeps a revoked one readable", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const projectResponse = await fixture.createProjectViaApi(identity);
+    const { project } = (await projectResponse.json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const auth = await headers(identity);
+    const routeParam = param(identity, project.id);
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        sourcePath: "messages.json",
+      })
+      .returning();
+    const { key } = await seedApprovedString({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      fileId: file!.id,
+    });
+    const [member] = await db
+      .select({ userId: schema.organizationMemberships.userId })
+      .from(schema.organizationMemberships)
+      .where(eq(schema.organizationMemberships.organizationId, project.organizationId));
+    const destination = await createCdnDestination({
+      organizationId: project.organizationId,
+      actorUserId: member!.userId,
+      name: "Own bucket",
+      bucket: "own-bucket",
+      region: "eu-west-1",
+      publicBaseUrl: "https://cdn.test",
+      accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+      secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      probe: async () => undefined,
+    });
+    if (!destination.ok) {
+      throw new Error("expected destination");
+    }
+    const hosted = createMemoryOtaObjectStore();
+    const custom = createMemoryOtaObjectStore();
+    setHostedOtaObjectStoreForTests(hosted);
+    setOtaObjectStoreFactoryForTests(() => custom);
+    let servesPublicly = false;
+    setOtaPublicReaderForTests(async (url) =>
+      servesPublicly ? ((await custom.get(new URL(url).pathname.slice(1)))?.body ?? null) : null,
+    );
+
+    const create = async (name: string) => {
+      const response = await distributionsApi.$post(
+        {
+          param: routeParam,
+          json: { name, fileIds: [file!.id], locales: ["fr-FR"], format: "json" },
+        },
+        auth,
+      );
+      return ((await response.json()) as { distribution: { id: string; publicHash: string } })
+        .distribution;
+    };
+    const release = (distributionId: string) =>
+      distributionsApi[":distributionId"].release.$post(
+        { param: { ...routeParam, distributionId }, json: {} },
+        auth,
+      );
+    const first = await create("Control");
+    const second = await create("Variant");
+    const target = { ...routeParam, distributionId: first.id };
+    expect((await release(first.id)).status).toBe(201);
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Salut" })
+      .where(eq(schema.projectTranslations.translationKeyId, key.id));
+    expect((await release(second.id)).status).toBe(201);
+
+    const compared = await distributionsApi[":distributionId"].compare[":otherDistributionId"].$get(
+      { param: { ...target, otherDistributionId: second.id } },
+      auth,
+    );
+    expect(await compared.json()).toMatchObject({
+      comparison: {
+        differences: [{ locale: "fr-FR", key: "greeting", base: "Bonjour", other: "Salut" }],
+      },
+    });
+
+    // A bucket that is written but not public changes nothing for apps.
+    const move = () =>
+      distributionsApi[":distributionId"].move.$post(
+        { param: target, json: { destinationId: destination.value.id } },
+        auth,
+      );
+    const refused = await move();
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: "move_public_url_unverified" });
+    servesPublicly = true;
+    const moved = await move();
+    expect(moved.status).toBe(200);
+    expect(await moved.json()).toMatchObject({
+      receipt: { manifestUrl: `https://cdn.test/${first.publicHash}/manifest.json` },
+    });
+
+    const impact = await distributionsApi[":distributionId"].impact.$get({ param: target }, auth);
+    expect(await impact.json()).toMatchObject({
+      impact: { live: { receipt: { publicHash: first.publicHash } }, experiments: [] },
+    });
+
+    const rotate = () =>
+      distributionsApi[":distributionId"].rotate.$post(
+        { param: target, json: { expectedHash: first.publicHash } },
+        auth,
+      );
+    expect((await rotate()).status).toBe(200);
+    const repeated = await rotate();
+    expect(repeated.status).toBe(409);
+    expect(await repeated.json()).toMatchObject({ error: "hash_already_rotated" });
+
+    expect(
+      (await distributionsApi[":distributionId"].revoke.$post({ param: target }, auth)).ok,
+    ).toBe(true);
+    const listed = (await (await distributionsApi.$get({ param: routeParam }, auth)).json()) as {
+      distributions: { id: string; revokedAt: string | null; latestRelease: unknown }[];
+    };
+    const revoked = listed.distributions.find((item) => item.id === first.id);
+    expect(revoked?.revokedAt).not.toBeNull();
+    expect(revoked?.latestRelease).not.toBeNull();
+    for (const response of [await move(), await rotate(), await release(first.id)]) {
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ error: "revoked" });
+    }
+    const live = await distributionsApi[":distributionId"]["live-release"].$get(
+      { param: target },
+      auth,
+    );
+    expect(await live.json()).toEqual({ liveRelease: null });
+    expect(
+      (await distributionsApi[":distributionId"].cleanup.$post({ param: target }, auth)).status,
+    ).toBe(200);
+  });
+
+  it("hides another project's distribution and unknown old addresses", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const first = (await (await fixture.createProjectViaApi(admin)).json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const second = (await (await fixture.createProjectViaApi(admin)).json()) as {
+      project: { id: string };
+    };
+    const [row] = await db
+      .insert(schema.otaDistributions)
+      .values({
+        organizationId: first.project.organizationId,
+        projectId: first.project.id,
+        name: "Web",
+        publicHash: "c".repeat(32),
+        format: "json",
+      })
+      .returning();
+    const elsewhere = { ...param(admin, second.project.id), distributionId: row!.id };
+    const auth = await headers(admin);
+    const item = distributionsApi[":distributionId"];
+    for (const response of [
+      await item.impact.$get({ param: elsewhere }, auth),
+      await item.move.$post({ param: elsewhere, json: { destinationId: null } }, auth),
+      await item.cleanup.$post({ param: elsewhere }, auth),
+    ]) {
+      expect(response.status).toBe(404);
+    }
+    const missing = await item.locations[":locationId"].$delete(
+      {
+        param: {
+          ...param(admin, first.project.id),
+          distributionId: row!.id,
+          locationId: "00000000-0000-4000-8000-000000000000",
+        },
+      },
+      auth,
+    );
+    expect(missing.status).toBe(404);
   });
 
   it("lets members who can't release read the review but not publish it", async () => {

@@ -53,6 +53,7 @@ export const ACTIVITY_TARGET_KINDS = [
   "webhook_endpoint",
   "cdn_destination",
   "ota_distribution",
+  "hyperlab_experiment",
   "team",
   "guideline_document",
   "project_template",
@@ -195,7 +196,12 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "ota_distribution_updated",
   "ota_distribution_released",
   "ota_distribution_rotated",
+  "ota_distribution_moved",
   "ota_distribution_revoked",
+  "hyperlab_experiment_created",
+  "hyperlab_experiment_updated",
+  "hyperlab_experiment_status_changed",
+  "hyperlab_experiment_deleted",
   "tms_agent_automation_updated",
   "tms_agent_automation_removed",
   "team_created",
@@ -308,6 +314,15 @@ type OtaDistributionPayload = {
   name?: string;
   projectId: string;
   resourceId: string;
+};
+
+type HyperlabExperimentPayload = {
+  changedFields?: readonly string[];
+  /** What part of the experiment changed, when it was not the experiment's own settings. */
+  part?: "variants" | "traffic" | "flags" | "packs";
+  resourceId: string;
+  status?: string;
+  previousStatus?: string;
 };
 
 type TmsAgentAutomationPayload = {
@@ -799,7 +814,12 @@ export type ActivityPayloadByEventType = {
   ota_distribution_updated: OtaDistributionPayload;
   ota_distribution_released: OtaDistributionPayload;
   ota_distribution_rotated: OtaDistributionPayload;
+  ota_distribution_moved: OtaDistributionPayload;
   ota_distribution_revoked: OtaDistributionPayload;
+  hyperlab_experiment_created: HyperlabExperimentPayload;
+  hyperlab_experiment_updated: HyperlabExperimentPayload;
+  hyperlab_experiment_status_changed: HyperlabExperimentPayload;
+  hyperlab_experiment_deleted: HyperlabExperimentPayload;
   tms_agent_automation_updated: TmsAgentAutomationPayload;
   tms_agent_automation_removed: TmsAgentAutomationPayload;
   team_created: TeamPayload;
@@ -930,7 +950,12 @@ export type ActivityTargetKindByEventType = {
   ota_distribution_updated: "ota_distribution";
   ota_distribution_released: "ota_distribution";
   ota_distribution_rotated: "ota_distribution";
+  ota_distribution_moved: "ota_distribution";
   ota_distribution_revoked: "ota_distribution";
+  hyperlab_experiment_created: "hyperlab_experiment";
+  hyperlab_experiment_updated: "hyperlab_experiment";
+  hyperlab_experiment_status_changed: "hyperlab_experiment";
+  hyperlab_experiment_deleted: "hyperlab_experiment";
   tms_agent_automation_updated: "organization";
   tms_agent_automation_removed: "organization";
   team_created: "team";

@@ -58,6 +58,27 @@ export type CdnDestination = {
   lastValidatedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Distributions that publish here now. They block removal. Absent from create and update. */
+  activeDistributionCount?: number;
+  /** Revoked distributions. Removal detaches them and keeps their history. */
+  revokedDistributionCount?: number;
+};
+
+export type CdnDestinationUsage = {
+  distributions: {
+    id: string;
+    name: string;
+    projectId: string;
+    projectName: string;
+    revokedAt: string | null;
+    lastReleaseSequence: number | null;
+    lastReleasedAt: string | null;
+    publicHash: string;
+    /** Draft and active experiments that deliver this distribution. */
+    experimentNames: string[];
+  }[];
+  /** Old copies in the bucket that only this saved connection can delete. */
+  leftoverLocationCount: number;
 };
 
 export type CdnDestinationCreateInput = {
@@ -71,6 +92,9 @@ export type CdnDestinationCreateInput = {
   secretAccessKey: string;
   sessionToken?: string | null;
 };
+
+/** Only the fields to change. Keys left out stay as they are. */
+export type CdnDestinationUpdateInput = Partial<CdnDestinationCreateInput>;
 
 /** Webhook endpoints (`apps/go-svc/settings-webhooks.go`) and CDN buckets (`settings-cdn.go`). */
 export class GoSvcSettingsApi {
@@ -190,6 +214,31 @@ export class GoSvcSettingsApi {
       { ...options, method: "POST", body: input },
     );
     return body.destination;
+  }
+
+  async updateCdnDestination(
+    organizationSlug: string,
+    destinationId: string,
+    input: CdnDestinationUpdateInput,
+    options: GoSvcRequestOptions = {},
+  ): Promise<CdnDestination> {
+    const body = await this.request.json<{ destination: CdnDestination }>(
+      orgPath(organizationSlug, "cdn-destinations", destinationId),
+      { ...options, method: "PATCH", body: input },
+    );
+    return body.destination;
+  }
+
+  async getCdnDestinationUsage(
+    organizationSlug: string,
+    destinationId: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<CdnDestinationUsage> {
+    const body = await this.request.json<{ usage: CdnDestinationUsage }>(
+      orgPath(organizationSlug, "cdn-destinations", destinationId, "usage"),
+      options,
+    );
+    return body.usage;
   }
 
   deleteCdnDestination(

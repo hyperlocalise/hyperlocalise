@@ -13,30 +13,30 @@
 import { makeAutoObservable } from "mobx";
 
 import type { HyperlabExperiment, HyperlabVariant } from "../_components/hyperlab-api";
-import { inspectWallTime, isoToWallTime } from "../_components/hyperlab-schedule";
+import {
+  inspectWallTime,
+  isoToWallTime,
+  wallTimeOccurrence,
+  type WallTimeOccurrence,
+} from "../_components/hyperlab-schedule";
+import type { ExperimentScheduleValue } from "../_components/hyperlab-schedule-fields";
 
-type ExperimentDetailsDraft = {
-  name: string;
-  timezone: string;
-  startDate: string;
-  startTime: string;
-  endDate: string;
-  endTime: string;
-};
+type ExperimentDetailsDraft = ExperimentScheduleValue & { name: string };
 
 type ExperimentRolloutDraft = {
   audienceId: string;
   rolloutPercentage: number;
 };
 
-function detailsEqual(left: ExperimentDetailsDraft, right: ExperimentDetailsDraft) {
+function scheduleEqual(left: ExperimentScheduleValue, right: ExperimentScheduleValue) {
   return (
-    left.name === right.name &&
     left.timezone === right.timezone &&
     left.startDate === right.startDate &&
     left.startTime === right.startTime &&
+    left.startOccurrence === right.startOccurrence &&
     left.endDate === right.endDate &&
-    left.endTime === right.endTime
+    left.endTime === right.endTime &&
+    left.endOccurrence === right.endOccurrence
   );
 }
 
@@ -52,8 +52,10 @@ export class HyperlabExperimentStore {
   name = "";
   startDate = "";
   startTime = "09:00";
+  startOccurrence: WallTimeOccurrence = "earlier";
   endDate = "";
   endTime = "17:00";
+  endOccurrence: WallTimeOccurrence = "earlier";
   timezone = "UTC";
   audienceId = "";
   rolloutPercentage = 10000;
@@ -64,14 +66,20 @@ export class HyperlabExperimentStore {
     timezone: "UTC",
     startDate: "",
     startTime: "09:00",
+    startOccurrence: "earlier",
     endDate: "",
     endTime: "17:00",
+    endOccurrence: "earlier",
   };
   savedRollout: ExperimentRolloutDraft = {
     audienceId: "",
     rolloutPercentage: 10000,
   };
   serverVariants: HyperlabVariant[] = [];
+  /** Edited audiences by variant id. */
+  variantAudienceDrafts: Record<string, string> = {};
+  /** Edited flag values by assignment id; one is here only while it differs from the saved value. */
+  flagValueDrafts: Record<string, string> = {};
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -83,8 +91,10 @@ export class HyperlabExperimentStore {
       timezone: this.timezone,
       startDate: this.startDate,
       startTime: this.startTime,
+      startOccurrence: this.startOccurrence,
       endDate: this.endDate,
       endTime: this.endTime,
+      endOccurrence: this.endOccurrence,
     };
   }
 
@@ -96,7 +106,49 @@ export class HyperlabExperimentStore {
   }
 
   get detailsDirty() {
-    return !detailsEqual(this.detailsDraft, this.savedDetails);
+    return this.name !== this.savedDetails.name || this.scheduleDirty;
+  }
+
+  /** Apart from the name: saving a rename must not rewrite a saved time that has seconds. */
+  get scheduleDirty() {
+    return !scheduleEqual(this.detailsDraft, this.savedDetails);
+  }
+
+  get isDirty() {
+    return (
+      this.detailsDirty ||
+      this.rolloutDirty ||
+      this.splitDirty ||
+      this.variantAudienceDirty ||
+      Object.keys(this.flagValueDrafts).length > 0
+    );
+  }
+
+  get variantAudienceDirty() {
+    return this.serverVariants.some(
+      (variant) => this.variantAudience(variant) !== (variant.audienceId ?? ""),
+    );
+  }
+
+  variantAudience(variant: HyperlabVariant) {
+    return this.variantAudienceDrafts[variant.id] ?? variant.audienceId ?? "";
+  }
+
+  setVariantAudience(variantId: string, audienceId: string) {
+    this.variantAudienceDrafts = { ...this.variantAudienceDrafts, [variantId]: audienceId };
+  }
+
+  /** `null` when the value is the saved one again. */
+  setFlagValueDraft(assignmentId: string, text: string | null) {
+    const { [assignmentId]: _previous, ...others } = this.flagValueDrafts;
+    this.flagValueDrafts = text === null ? others : { ...others, [assignmentId]: text };
+  }
+
+  /** Forgets a saved value, unless it was edited again while it was being saved. */
+  markFlagValueSaved(assignmentId: string, sent: string) {
+    if (this.flagValueDrafts[assignmentId] === sent) {
+      this.setFlagValueDraft(assignmentId, null);
+    }
   }
 
   get rolloutDirty() {
@@ -117,39 +169,32 @@ export class HyperlabExperimentStore {
   }
 
   get startWall() {
-    return inspectWallTime(this.startDate, this.startTime, this.timezone);
+    return inspectWallTime(this.startDate, this.startTime, this.timezone, this.startOccurrence);
   }
 
   get endWall() {
-    return inspectWallTime(this.endDate, this.endTime, this.timezone);
+    return inspectWallTime(this.endDate, this.endTime, this.timezone, this.endOccurrence);
   }
 
   get scheduleReady() {
-    return Boolean(this.startWall.iso && this.endWall.iso);
+    return Boolean(this.startWall.iso && this.endWall.iso && this.startWall.iso < this.endWall.iso);
   }
 
   setName(value: string) {
     this.name = value;
   }
 
-  setStartDate(value: string) {
-    this.startDate = value;
+  patchSchedule(patch: Partial<ExperimentScheduleValue>) {
+    Object.assign(this, patch);
   }
 
-  setStartTime(value: string) {
-    this.startTime = value;
-  }
-
-  setEndDate(value: string) {
-    this.endDate = value;
-  }
-
-  setEndTime(value: string) {
-    this.endTime = value;
-  }
-
-  setTimezone(value: string) {
-    this.timezone = value;
+  discardChanges() {
+    Object.assign(this, this.savedDetails, this.savedRollout);
+    this.variantAudienceDrafts = {};
+    this.flagValueDrafts = {};
+    this.variantSplits = Object.fromEntries(
+      this.serverVariants.map((variant) => [variant.id, variant.rolloutPercentage]),
+    );
   }
 
   setAudienceId(value: string) {
@@ -176,8 +221,10 @@ export class HyperlabExperimentStore {
       timezone: zone,
       startDate: start.date,
       startTime: start.time,
+      startOccurrence: wallTimeOccurrence(experiment.startAt, zone),
       endDate: end.date,
       endTime: end.time,
+      endOccurrence: wallTimeOccurrence(experiment.endAt, zone),
     };
     const nextRollout: ExperimentRolloutDraft = {
       audienceId: experiment.audienceId ?? "",
@@ -192,12 +239,7 @@ export class HyperlabExperimentStore {
     const preserveSplits = this.splitDirty;
 
     if (!preserveDetails) {
-      this.name = nextDetails.name;
-      this.timezone = nextDetails.timezone;
-      this.startDate = nextDetails.startDate;
-      this.startTime = nextDetails.startTime;
-      this.endDate = nextDetails.endDate;
-      this.endTime = nextDetails.endTime;
+      Object.assign(this, nextDetails);
       this.savedDetails = { ...nextDetails };
     }
 
@@ -207,27 +249,32 @@ export class HyperlabExperimentStore {
       this.savedRollout = { ...nextRollout };
     }
 
+    // A split edited for other variants no longer adds up, so a changed set starts again.
+    const sameVariants =
+      this.serverVariants.length === variants.length &&
+      variants.every((variant) => variant.id in this.variantSplits);
     this.serverVariants = variants;
 
-    if (!preserveSplits) {
+    if (!preserveSplits || !sameVariants) {
       this.variantSplits = cloneVariantSplits(nextSplits);
       this.savedVariantSplits = cloneVariantSplits(nextSplits);
     }
   }
 
-  markDetailsSaved() {
-    this.savedDetails = { ...this.detailsDraft };
+  // Each takes what was sent, so an edit made while it was being saved stays unsaved.
+  markDetailsSaved(sent: ExperimentDetailsDraft = this.detailsDraft) {
+    this.savedDetails = { ...sent };
   }
 
-  markRolloutSaved() {
-    this.savedRollout = { ...this.rolloutDraft };
+  markRolloutSaved(sent: ExperimentRolloutDraft = this.rolloutDraft) {
+    this.savedRollout = { ...sent };
   }
 
-  markSplitsSaved() {
-    this.savedVariantSplits = cloneVariantSplits(this.variantSplits);
+  markSplitsSaved(sent: Record<string, number> = this.variantSplits) {
+    this.savedVariantSplits = cloneVariantSplits(sent);
     this.serverVariants = this.serverVariants.map((variant) => ({
       ...variant,
-      rolloutPercentage: this.variantSplits[variant.id] ?? variant.rolloutPercentage,
+      rolloutPercentage: sent[variant.id] ?? variant.rolloutPercentage,
     }));
   }
 
@@ -235,8 +282,10 @@ export class HyperlabExperimentStore {
     this.name = "";
     this.startDate = "";
     this.startTime = "09:00";
+    this.startOccurrence = "earlier";
     this.endDate = "";
     this.endTime = "17:00";
+    this.endOccurrence = "earlier";
     this.timezone = "UTC";
     this.audienceId = "";
     this.rolloutPercentage = 10000;
@@ -247,13 +296,17 @@ export class HyperlabExperimentStore {
       timezone: "UTC",
       startDate: "",
       startTime: "09:00",
+      startOccurrence: "earlier",
       endDate: "",
       endTime: "17:00",
+      endOccurrence: "earlier",
     };
     this.savedRollout = {
       audienceId: "",
       rolloutPercentage: 10000,
     };
     this.serverVariants = [];
+    this.variantAudienceDrafts = {};
+    this.flagValueDrafts = {};
   }
 }

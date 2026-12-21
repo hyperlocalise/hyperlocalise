@@ -473,6 +473,12 @@ export const hyperlabMessages = defineMessages({
     id: "gKJKlsBj8H",
     description: "Dialog description for adding a variant",
   },
+  addVariantRunningHint: {
+    defaultMessage:
+      "This experiment is running, so the new version starts with no visitors. Attach its changes, then give it a share.",
+    id: "YMX02CqP2H",
+    description: "Dialog hint when adding a variant to a running experiment",
+  },
   variantKeyLabel: {
     defaultMessage: "Version name",
     id: "NC5w4Oo8H0",
@@ -525,8 +531,8 @@ export const hyperlabMessages = defineMessages({
     description: "Error when a scheduled wall time is skipped by DST",
   },
   scheduleAmbiguous: {
-    defaultMessage: "Clocks fall back at this time. Hyperlab uses the earlier occurrence.",
-    id: "BBccZIFnh+",
+    defaultMessage: "Clocks go back at this time, so it happens twice. Choose which one you mean.",
+    id: "gsDC4GaMOp",
     description: "Hint when a scheduled wall time happens twice during DST fallback",
   },
   control: {
@@ -550,9 +556,8 @@ export const hyperlabMessages = defineMessages({
     description: "Heading for the OTA distribution bound to a Hyperlab variant",
   },
   variantOtaHint: {
-    defaultMessage:
-      "When this version wins, OFREP includes the bound CDN hash so the app can fetch the matching string pack.",
-    id: "SaFqFJmakB",
+    defaultMessage: "Visitors who get this version see the translations from this distribution.",
+    id: "3LSg6aFxNr",
     description: "Hint for binding a CDN distribution to a Hyperlab variant",
   },
   variantOtaNone: {

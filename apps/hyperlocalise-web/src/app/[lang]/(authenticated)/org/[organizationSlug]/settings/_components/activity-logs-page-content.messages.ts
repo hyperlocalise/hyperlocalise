@@ -1421,6 +1421,56 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "wPR0dVkwxh",
     description: "Activity log action for ota distribution revoked",
   },
+  otaDistributionMovedEventType: {
+    defaultMessage: "OTA Distribution Moved",
+    id: "38sVlapWO+",
+    description: "Activity log event type label for ota distribution moved",
+  },
+  otaDistributionMovedAction: {
+    defaultMessage: "moved an over-the-air distribution to another destination",
+    id: "RVLz82jEyu",
+    description: "Activity log action for ota distribution moved",
+  },
+  hyperlabExperimentCreatedEventType: {
+    defaultMessage: "Experiment Created",
+    id: "UmennLR9Dz",
+    description: "Activity log event type label for hyperlab experiment created",
+  },
+  hyperlabExperimentCreatedAction: {
+    defaultMessage: "created an experiment",
+    id: "Bi+H8aUJ3Q",
+    description: "Activity log action for hyperlab experiment created",
+  },
+  hyperlabExperimentUpdatedEventType: {
+    defaultMessage: "Experiment Updated",
+    id: "S4QTS0LF2z",
+    description: "Activity log event type label for hyperlab experiment updated",
+  },
+  hyperlabExperimentUpdatedAction: {
+    defaultMessage: "updated an experiment",
+    id: "rHC3tf156T",
+    description: "Activity log action for hyperlab experiment updated",
+  },
+  hyperlabExperimentStatusChangedEventType: {
+    defaultMessage: "Experiment Status Changed",
+    id: "GT0aXOzI+v",
+    description: "Activity log event type label for hyperlab experiment status changed",
+  },
+  hyperlabExperimentStatusChangedAction: {
+    defaultMessage: "changed the status of an experiment",
+    id: "yMTgvlq5Lr",
+    description: "Activity log action for hyperlab experiment status changed",
+  },
+  hyperlabExperimentDeletedEventType: {
+    defaultMessage: "Experiment Deleted",
+    id: "4rGo4ImPcJ",
+    description: "Activity log event type label for hyperlab experiment deleted",
+  },
+  hyperlabExperimentDeletedAction: {
+    defaultMessage: "deleted an experiment",
+    id: "5fAb62awfF",
+    description: "Activity log action for hyperlab experiment deleted",
+  },
   tmsAgentAutomationUpdatedEventType: {
     defaultMessage: "TMS Agent Automation Updated",
     id: "Swdop++JgF",

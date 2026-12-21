@@ -19,23 +19,33 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import {
   hyperlabQueryKeys,
   useHyperlabClient,
   type HyperlabAudience,
   type HyperlabExperiment,
+  type HyperlabExperimentListItem,
   type HyperlabFlag,
 } from "../../../../hyperlab/_components/hyperlab-api";
+import { rolloutToPercent } from "../../../../hyperlab/_components/hyperlab-schedule";
+import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
 import {
   HyperlabTable,
   HyperlabTableCell,
   HyperlabTableRow,
 } from "../../../../hyperlab/_components/hyperlab-ui";
-import { ReleasesLoadFailure, isReleasesAccessDenied } from "./release-distributions-tab";
+import { ReleasesLoadFailure, isReleasesAccessDenied } from "./distributions-api";
 import type { ReleasesHyperlabAccess } from "./releases-access";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
 import { paginate } from "./releases-overview-model";
@@ -49,12 +59,6 @@ import {
 } from "./releases-states";
 
 type WorkspaceResource = "experiments" | "audiences" | "flags";
-
-const EXPERIMENT_STATUS_MESSAGES = {
-  draft: messages.experimentStatusDraft,
-  active: messages.experimentStatusActive,
-  archived: messages.experimentStatusArchived,
-} as const satisfies Record<HyperlabExperiment["status"], MessageDescriptor>;
 
 const EXPERIMENT_KIND_MESSAGES = {
   toggle: messages.experimentKindToggle,
@@ -102,6 +106,8 @@ function WorkspaceResourceList<T extends { id: string }>({
   matches,
   headers,
   renderRow,
+  filter,
+  controls,
 }: {
   organizationSlug: string;
   resource: WorkspaceResource;
@@ -114,6 +120,10 @@ function WorkspaceResourceList<T extends { id: string }>({
   matches: (item: T, query: string) => boolean;
   headers: ReactNode[];
   renderRow: (item: T) => ReactNode;
+  /** Narrows the list before the search, such as to one project. */
+  filter?: { matches: (item: T) => boolean; onClear: () => void };
+  /** Shown beside the search box. */
+  controls?: ReactNode;
 }) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
@@ -173,7 +183,9 @@ function WorkspaceResourceList<T extends { id: string }>({
   }
 
   const normalized = query.trim().toLocaleLowerCase();
-  const filtered = normalized ? items.filter((item) => matches(item, normalized)) : items;
+  const filtered = items.filter(
+    (item) => (!filter || filter.matches(item)) && (normalized === "" || matches(item, normalized)),
+  );
   const current = paginate(filtered, page);
 
   return (
@@ -190,6 +202,7 @@ function WorkspaceResourceList<T extends { id: string }>({
             setPage(1);
           }}
         />
+        {controls}
         <Button
           size="sm"
           variant="outline"
@@ -204,6 +217,7 @@ function WorkspaceResourceList<T extends { id: string }>({
           onClear={() => {
             setQuery("");
             setPage(1);
+            filter?.onClear();
           }}
         />
       ) : (
@@ -239,10 +253,22 @@ type WorkspaceTabProps = {
   canCreate: boolean;
 };
 
-export function ReleasesExperimentsTab({ organizationSlug, access, canCreate }: WorkspaceTabProps) {
+type ExperimentScope = "project" | "workspace";
+
+export function ReleasesExperimentsTab({
+  organizationSlug,
+  projectId,
+  access,
+  canCreate,
+}: WorkspaceTabProps & { projectId: string }) {
   const intl = useIntl();
+  const [scope, setScope] = useState<ExperimentScope>("workspace");
+  const scopes = [
+    { value: "workspace", label: intl.formatMessage(messages.experimentScopeWorkspace) },
+    { value: "project", label: intl.formatMessage(messages.experimentScopeProject) },
+  ];
   return (
-    <WorkspaceResourceList<HyperlabExperiment>
+    <WorkspaceResourceList<HyperlabExperimentListItem>
       organizationSlug={organizationSlug}
       resource="experiments"
       access={access}
@@ -251,6 +277,33 @@ export function ReleasesExperimentsTab({ organizationSlug, access, canCreate }: 
       searchLabel={messages.searchExperiments}
       emptyTitle={messages.experimentsEmptyTitle}
       emptyDescription={messages.experimentsEmptyDescription}
+      filter={{
+        matches: (experiment) => scope === "workspace" || experiment.projectIds.includes(projectId),
+        onClear: () => setScope("workspace"),
+      }}
+      controls={
+        <Select
+          value={scope}
+          items={scopes}
+          onValueChange={(next) => setScope(next === "project" ? "project" : "workspace")}
+        >
+          <SelectTrigger
+            className="w-60 sm:me-auto"
+            aria-label={intl.formatMessage(messages.experimentScopeLabel)}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {scopes.map((item) => (
+                <SelectItem key={item.value} value={item.value} label={item.label}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      }
       matches={(experiment, query) => experiment.name.toLocaleLowerCase().includes(query)}
       headers={[
         <FormattedMessage key="name" {...messages.columnName} />,
@@ -275,12 +328,12 @@ export function ReleasesExperimentsTab({ organizationSlug, access, canCreate }: 
             <FormattedMessage {...EXPERIMENT_KIND_MESSAGES[experiment.kind]} />
           </HyperlabTableCell>
           <HyperlabTableCell>
-            <Badge variant={experiment.status === "active" ? "default" : "outline"}>
-              <FormattedMessage {...EXPERIMENT_STATUS_MESSAGES[experiment.status]} />
-            </Badge>
+            <HyperlabStatusBadge experiment={experiment} />
           </HyperlabTableCell>
           <HyperlabTableCell>
-            {intl.formatMessage(messages.rolloutValue, { value: experiment.rolloutPercentage })}
+            {intl.formatMessage(messages.rolloutValue, {
+              value: rolloutToPercent(experiment.rolloutPercentage),
+            })}
           </HyperlabTableCell>
           <UpdatedCell value={experiment.updatedAt} />
         </HyperlabTableRow>

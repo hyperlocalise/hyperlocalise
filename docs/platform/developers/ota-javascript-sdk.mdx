@@ -220,6 +220,8 @@ Pass the destination's public base URL. The SDK requests `{baseUrl}/{hash}/manif
 createOtaClient({ hash, baseUrl: "https://cdn.example.com" });
 ```
 
+When a Hyperlab flag returns the distribution, pass `metadata.ota.hash` and `metadata.ota.baseUrl`. `baseUrl` is missing for the Hyperlocalise CDN, and the SDK then uses its default.
+
 On the Hyperlocalise CDN, the SDK tries `api.hyperlocalise.com` when `public-api.hyperlocalise.com` is unreachable.
 
 ## Other formats
