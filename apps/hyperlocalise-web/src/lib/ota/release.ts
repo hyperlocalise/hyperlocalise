@@ -35,7 +35,8 @@ import {
   type OtaCachePurgeStatus,
   type OtaS3Location,
 } from "./s3-store";
-import { buildOtaReleaseSnapshot, otaSnapshotContents, type OtaSnapshotError } from "./snapshot";
+import { prepareOtaRelease, type OtaReviewBlocker } from "./release-review";
+import { otaSnapshotContents, type OtaSnapshotError } from "./snapshot";
 import type { OtaObjectStore } from "./store";
 import { hostedOtaPublicBaseUrl, otaManifestUrl } from "./urls";
 import { otaDistributionWriter, type OtaDistributionWriterError } from "./writer";
@@ -47,7 +48,12 @@ export type OtaPublishError =
   | OtaSnapshotError
   | { code: "hosted_cdn_not_configured" }
   | { code: "destination_credentials_invalid" }
-  | { code: "publish_failed"; message: string };
+  | { code: "publish_failed"; message: string }
+  | { code: OtaReviewBlocker }
+  /** The content changed after the reviewer saw it. */
+  | { code: "preview_stale"; previewId: string }
+  /** Locales that have strings live and would ship empty files, unacknowledged. */
+  | { code: "emptied_locales"; locales: string[] };
 
 export type OtaResolvedTarget = {
   store: OtaObjectStore | null;
@@ -141,6 +147,10 @@ async function loadLatestRelease(distributionId: string): Promise<OtaRelease | n
 export async function publishOtaDistributionRelease(input: {
   distributionId: string;
   actorUserId: string;
+  /** The review's `previewId`. When set, publishing fails if the content has changed since. */
+  expectedPreviewId?: string;
+  /** Publish even though some locales that have strings live would ship empty files. */
+  acknowledgeEmptiedLocales?: boolean;
 }): Promise<
   Result<
     { release: OtaRelease; manifestUrl: string; cachePurge: OtaCachePurgeStatus },
@@ -155,15 +165,6 @@ export async function publishOtaDistributionRelease(input: {
     return err({ code: "revoked" });
   }
 
-  const [project] = await db
-    .select({
-      sourceLocale: schema.projects.sourceLocale,
-      approvedTranslationsOnSourceChange: schema.projects.approvedTranslationsOnSourceChange,
-    })
-    .from(schema.projects)
-    .where(eq(schema.projects.id, distribution.projectId))
-    .limit(1);
-
   let publicBaseUrl = hostedOtaPublicBaseUrl();
   let store: OtaObjectStore | null = null;
   if (distribution.destinationId) {
@@ -177,21 +178,23 @@ export async function publishOtaDistributionRelease(input: {
     store = hostedOtaObjectStore();
   }
 
-  const snapshotResult = await buildOtaReleaseSnapshot({
-    organizationId: distribution.organizationId,
-    projectId: distribution.projectId,
-    fileIds: distribution.fileIds,
-    locales: distribution.locales,
-    format: distribution.format,
-    sourceLocale: project?.sourceLocale ?? null,
-    approvedTranslationsOnSourceChange:
-      project?.approvedTranslationsOnSourceChange ?? "needs_review",
-    branchName: distribution.branchName,
-  });
-  if (!snapshotResult.ok) {
-    return snapshotResult;
+  const prepared = await prepareOtaRelease(distribution);
+  if (!prepared.ok) {
+    return prepared;
   }
-  const snapshot = snapshotResult.value;
+  const { snapshot, review } = prepared.value;
+  // Guards against destructive exports: nothing selected, nothing to ship, nothing new.
+  const [blocker] = review.blockers;
+  if (blocker) {
+    return err({ code: blocker });
+  }
+  if (input.expectedPreviewId !== undefined && input.expectedPreviewId !== review.previewId) {
+    return err({ code: "preview_stale", previewId: review.previewId });
+  }
+  const emptied = review.locales.filter((locale) => locale.emptied).map((locale) => locale.locale);
+  if (emptied.length > 0 && !input.acknowledgeEmptiedLocales) {
+    return err({ code: "emptied_locales", locales: emptied });
+  }
 
   if (store) {
     try {

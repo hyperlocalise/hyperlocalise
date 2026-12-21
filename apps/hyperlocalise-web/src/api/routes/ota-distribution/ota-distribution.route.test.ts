@@ -63,6 +63,47 @@ async function headers(identity: WorkosAuthIdentity) {
   return { headers: await fixture.authHeadersFor(identity) };
 }
 
+/** One key with an approved French translation, so a release of `fileId` has content. */
+async function seedApprovedString(input: {
+  organizationId: string;
+  projectId: string;
+  fileId: string;
+  key?: string;
+  sourceText?: string;
+  text?: string;
+}) {
+  const [key] = await db
+    .insert(schema.projectTranslationKeys)
+    .values({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      repositorySourceFileId: input.fileId,
+      key: input.key ?? "greeting",
+      sourceText: input.sourceText ?? "Hello",
+      normalizedSourceText: (input.sourceText ?? "Hello").toLowerCase(),
+    })
+    .returning();
+  if (!key) {
+    throw new Error("expected key");
+  }
+  const [translation] = await db
+    .insert(schema.projectTranslations)
+    .values({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      translationKeyId: key.id,
+      targetLocale: "fr-FR",
+      text: input.text ?? "Bonjour",
+      status: "approved",
+      provenance: "manual",
+    })
+    .returning();
+  if (!translation) {
+    throw new Error("expected translation");
+  }
+  return { key, translation };
+}
+
 describe("otaDistributionRoutes", () => {
   beforeAll(async () => {
     await db.$client.query("select 1");
@@ -153,7 +194,7 @@ describe("otaDistributionRoutes", () => {
     setHostedOtaObjectStoreForTests(store);
 
     const released = await distributionsApi[":distributionId"].release.$post(
-      { param: { ...routeParam, distributionId: createdBody.distribution.id } },
+      { param: { ...routeParam, distributionId: createdBody.distribution.id }, json: {} },
       auth,
     );
     expect(released.status).toBe(201);
@@ -211,6 +252,7 @@ describe("otaDistributionRoutes", () => {
     if (!file) {
       throw new Error("expected source file");
     }
+    await seedApprovedString({ organizationId, projectId, fileId: file.id });
 
     const created = await distributionsApi.$post(
       {
@@ -235,6 +277,7 @@ describe("otaDistributionRoutes", () => {
           ...param(identity, projectId),
           distributionId: createdBody.distribution.id,
         },
+        json: {},
       },
       auth,
     );
@@ -345,6 +388,7 @@ describe("otaDistributionRoutes", () => {
     if (!messagesFile || !checkoutFile) {
       throw new Error("expected source files");
     }
+    await seedApprovedString({ organizationId, projectId, fileId: messagesFile.id });
 
     const created = await distributionsApi.$post(
       {
@@ -363,7 +407,7 @@ describe("otaDistributionRoutes", () => {
     const store = createMemoryOtaObjectStore();
     setHostedOtaObjectStoreForTests(store);
     const released = await distributionsApi[":distributionId"].release.$post(
-      { param: distributionParam },
+      { param: distributionParam, json: {} },
       auth,
     );
     expect(released.status).toBe(201);
@@ -460,6 +504,7 @@ describe("otaDistributionRoutes", () => {
     if (!file) {
       throw new Error("expected source file");
     }
+    await seedApprovedString({ organizationId, projectId, fileId: file.id });
     const created = await distributionsApi.$post(
       {
         param: routeParam,
@@ -472,7 +517,7 @@ describe("otaDistributionRoutes", () => {
 
     setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
     const released = await distributionsApi[":distributionId"].release.$post(
-      { param: distributionParam },
+      { param: distributionParam, json: {} },
       auth,
     );
     expect(released.status).toBe(201);
@@ -492,5 +537,173 @@ describe("otaDistributionRoutes", () => {
       auth,
     );
     expect(unchanged.status).toBe(200);
+  });
+  it("reviews the release against the live snapshot and guards destructive publishes", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const projectResponse = await fixture.createProjectViaApi(identity);
+    const projectBody = (await projectResponse.json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const projectId = projectBody.project.id;
+    const organizationId = projectBody.project.organizationId;
+    const auth = await headers(identity);
+    const routeParam = param(identity, projectId);
+
+    const files = await db
+      .insert(schema.repositorySourceFiles)
+      .values([
+        { organizationId, projectId, sourcePath: "messages.json" },
+        { organizationId, projectId, sourcePath: "empty.json" },
+      ])
+      .returning();
+    const [file, emptyFile] = files;
+    if (!file || !emptyFile) {
+      throw new Error("expected source files");
+    }
+    const greeting = await seedApprovedString({ organizationId, projectId, fileId: file.id });
+    const cta = await seedApprovedString({
+      organizationId,
+      projectId,
+      fileId: file.id,
+      key: "cta",
+      sourceText: "Buy",
+      text: "Acheter",
+    });
+    const draft = await seedApprovedString({
+      organizationId,
+      projectId,
+      fileId: file.id,
+      key: "farewell",
+      sourceText: "Bye",
+      text: "Au revoir",
+    });
+    await db
+      .update(schema.projectTranslations)
+      .set({ status: "draft" })
+      .where(eq(schema.projectTranslations.id, draft.translation.id));
+
+    type Review = {
+      previewId: string;
+      baseline: { sequence: number } | null;
+      totals: {
+        publishedEntries: number;
+        added: number;
+        updated: number;
+        removed: number;
+        lostApproval: number;
+        excludedNeverPublished: number;
+      };
+      changes: Array<{
+        key: string;
+        change: string;
+        before: string | null;
+        after: string | null;
+        removalReason: string | null;
+      }>;
+      exclusions: Array<{ key: string; reason: string }>;
+      blockers: string[];
+    };
+    async function review(distributionId: string): Promise<Review> {
+      const response = await distributionsApi[":distributionId"].review.$get(
+        { param: { ...routeParam, distributionId } },
+        auth,
+      );
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { review: Review }).review;
+    }
+
+    const created = await distributionsApi.$post(
+      {
+        param: routeParam,
+        json: { name: "Web", fileIds: [file.id], locales: ["fr-FR"], format: "json" },
+      },
+      auth,
+    );
+    const { distribution } = (await created.json()) as { distribution: { id: string } };
+    const distributionParam = { ...routeParam, distributionId: distribution.id };
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+
+    // First release: empty baseline, everything approved is added, the draft is excluded.
+    const first = await review(distribution.id);
+    expect(first.baseline).toBeNull();
+    expect(first.blockers).toEqual([]);
+    expect(first.totals).toMatchObject({ publishedEntries: 2, added: 2, removed: 0 });
+    expect(first.exclusions).toEqual([
+      expect.objectContaining({ key: "farewell", reason: "not_approved" }),
+    ]);
+    expect(await review(distribution.id)).toMatchObject({ previewId: first.previewId });
+
+    const released = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: first.previewId } },
+      auth,
+    );
+    expect(released.status).toBe(201);
+
+    const unchanged = await review(distribution.id);
+    expect(unchanged.blockers).toEqual(["no_changes"]);
+    const again = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: {} },
+      auth,
+    );
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ error: "no_changes" });
+
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Salut" })
+      .where(eq(schema.projectTranslations.id, greeting.translation.id));
+    await db
+      .update(schema.projectTranslations)
+      .set({ status: "needs_review" })
+      .where(eq(schema.projectTranslations.id, cta.translation.id));
+
+    const second = await review(distribution.id);
+    expect(second.baseline?.sequence).toBe(1);
+    expect(second.blockers).toEqual([]);
+    expect(second.totals).toMatchObject({ updated: 1, removed: 1, lostApproval: 1 });
+    expect(second.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: "greeting",
+          change: "updated",
+          before: "Bonjour",
+          after: "Salut",
+        }),
+        expect.objectContaining({ key: "cta", change: "removed", removalReason: "lost_approval" }),
+      ]),
+    );
+
+    // The reviewer saw the first preview; content has moved on since.
+    const stale = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: first.previewId } },
+      auth,
+    );
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: "preview_stale",
+      details: { previewId: second.previewId },
+    });
+    const current = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: second.previewId } },
+      auth,
+    );
+    expect(current.status).toBe(201);
+
+    // A release with nothing approved anywhere is refused.
+    const emptyCreated = await distributionsApi.$post(
+      {
+        param: routeParam,
+        json: { name: "Empty", fileIds: [emptyFile.id], locales: ["fr-FR"], format: "json" },
+      },
+      auth,
+    );
+    const emptyDistribution = (await emptyCreated.json()) as { distribution: { id: string } };
+    expect((await review(emptyDistribution.distribution.id)).blockers).toEqual(["empty_release"]);
+    const empty = await distributionsApi[":distributionId"].release.$post(
+      { param: { ...routeParam, distributionId: emptyDistribution.distribution.id }, json: {} },
+      auth,
+    );
+    expect(empty.status).toBe(409);
+    expect(await empty.json()).toMatchObject({ error: "empty_release" });
   });
 });

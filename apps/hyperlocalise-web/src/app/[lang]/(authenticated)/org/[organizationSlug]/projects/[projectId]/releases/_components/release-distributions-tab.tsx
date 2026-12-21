@@ -73,6 +73,14 @@ import {
 import { DistributionSettingsDialog } from "./distribution-settings-dialog";
 import { distributionSettingsDialogMessages as settingsMessages } from "./distribution-settings-dialog.messages";
 import { releaseDistributionsTabMessages as messages } from "./release-distributions-tab.messages";
+import { ReleaseReviewDialog } from "./release-review-dialog";
+import { releaseReviewDialogMessages as reviewMessages } from "./release-review-dialog.messages";
+import {
+  EMPTY_REVIEW_FILTERS,
+  readReviewState,
+  writeReviewState,
+  type ReviewFilters,
+} from "./release-review-model";
 import {
   EMPTY_DISTRIBUTION_FILTERS,
   distributionStatus,
@@ -222,7 +230,7 @@ function toastCdnAction(intl: IntlShape, done: MessageDescriptor, cachePurge: Ca
 
 function useDistributionAction(
   param: { organizationSlug: string; projectId: string },
-  action: "release" | "rotate" | "revoke",
+  action: "rotate" | "revoke",
   done: MessageDescriptor,
 ) {
   const intl = useIntl();
@@ -261,6 +269,15 @@ export function ReleaseDistributionsTab({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [revokeId, setRevokeId] = useState<string | null>(null);
   const [settingsId, setSettingsId] = useState<string | null>(null);
+  // The open review and its filters live in the URL, so they survive a trip to the Content Editor.
+  const [reviewState, setReviewState] = useState<{
+    distributionId: string | null;
+    filters: ReviewFilters;
+  }>(() =>
+    typeof window === "undefined"
+      ? { distributionId: null, filters: EMPTY_REVIEW_FILTERS }
+      : readReviewState(new URLSearchParams(window.location.search)),
+  );
   const [filters, setFilters] = useState<DistributionFilters>(EMPTY_DISTRIBUTION_FILTERS);
   const [page, setPage] = useState(1);
   const api = distributionsApi();
@@ -272,7 +289,12 @@ export function ReleaseDistributionsTab({
       queryKey: otaDistributionsQueryKey(organizationSlug, projectId),
     });
 
-  const release = useDistributionAction(param, "release", messages.releasedToast);
+  function updateReview(distributionId: string | null, filters: ReviewFilters) {
+    setReviewState({ distributionId, filters });
+    const url = new URL(window.location.href);
+    writeReviewState(url.searchParams, distributionId, filters);
+    window.history.replaceState(window.history.state, "", url);
+  }
   const rotate = useDistributionAction(param, "rotate", messages.rotatedToast);
   const revoke = useDistributionAction(param, "revoke", messages.revokedToast);
 
@@ -356,6 +378,13 @@ export function ReleaseDistributionsTab({
   ];
 
   const distributions = listQuery.data?.distributions ?? [];
+  const reviewDistribution =
+    reviewState.distributionId === null
+      ? undefined
+      : distributions.find(
+          (distribution) =>
+            distribution.id === reviewState.distributionId && distribution.revokedAt === null,
+        );
   const settingsDistribution =
     settingsId === null
       ? undefined
@@ -537,10 +566,9 @@ export function ReleaseDistributionsTab({
                             <Button
                               type="button"
                               size="sm"
-                              disabled={release.isPending}
-                              onClick={() => release.mutate(distribution.id)}
+                              onClick={() => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
                             >
-                              <FormattedMessage {...messages.release} />
+                              <FormattedMessage {...reviewMessages.openReview} />
                             </Button>
                             <Button
                               type="button"
@@ -631,6 +659,25 @@ export function ReleaseDistributionsTab({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {reviewDistribution ? (
+        <ReleaseReviewDialog
+          key={reviewDistribution.id}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          distribution={reviewDistribution}
+          filters={reviewState.filters}
+          canPublish={canManage}
+          fallbackErrorMessage={intl.formatMessage(messages.actionFailed)}
+          onFiltersChange={(next) => updateReview(reviewDistribution.id, next)}
+          onClose={() => updateReview(null, EMPTY_REVIEW_FILTERS)}
+          onPublished={async (response) => {
+            toastCdnAction(intl, messages.releasedToast, await readCachePurge(response));
+            updateReview(null, EMPTY_REVIEW_FILTERS);
+            await invalidate();
+          }}
+        />
+      ) : null}
 
       {settingsDistribution ? (
         <DistributionSettingsDialog
