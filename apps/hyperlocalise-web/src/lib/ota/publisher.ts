@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { OtaManifestSnapshot } from "@/lib/database/schema/ota";
+import { randomUUID } from "node:crypto";
+
+import type { OtaManifestSnapshot, OtaReleaseContents } from "@/lib/database/schema/ota";
+import type { OtaDistributionFormat } from "@/lib/database/types";
 
 import { OTA_CACHE_CONTROL, otaContentType, otaManifestContentType } from "./formats";
 import type { OtaReleaseSnapshot } from "./snapshot";
@@ -40,6 +43,65 @@ export async function publishOtaSnapshot(input: {
     cacheControl: OTA_CACHE_CONTROL,
   });
   return manifestKey;
+}
+
+/**
+ * Writes the snapshot under a throwaway prefix outside every public hash, so a destination that
+ * refuses writes (permissions, quota, a bad endpoint) fails before any live file changes. Returns
+ * the prefix; delete it with `deleteOtaStaging` once the live files are written or abandoned.
+ */
+export async function stageOtaSnapshot(input: {
+  store: OtaObjectStore;
+  format: OtaDistributionFormat;
+  snapshot: OtaReleaseSnapshot;
+}): Promise<string> {
+  const prefix = `_staging/${randomUUID()}`;
+  try {
+    await publishOtaSnapshot({ ...input, hash: prefix });
+  } catch (error) {
+    await deleteOtaStaging(input.store, prefix).catch(() => undefined);
+    throw error;
+  }
+  return prefix;
+}
+
+export async function deleteOtaStaging(store: OtaObjectStore, prefix: string): Promise<void> {
+  await store.deletePrefix(`${prefix}/`);
+}
+
+const PUBLIC_TO_DISTRIBUTION_FORMAT = {
+  json: "json",
+  "android-xml": "android_xml",
+  "ios-strings": "ios_strings",
+} as const satisfies Record<OtaManifestSnapshot["format"], OtaDistributionFormat>;
+
+/**
+ * Writes a release's files back from its saved manifest and contents. Used to put the previous
+ * live release back when writing a new one stops part way.
+ */
+export async function restoreOtaRelease(input: {
+  store: OtaObjectStore;
+  hash: string;
+  manifest: OtaManifestSnapshot;
+  contents: OtaReleaseContents;
+}): Promise<void> {
+  const contentType = otaContentType(PUBLIC_TO_DISTRIBUTION_FORMAT[input.manifest.format]);
+  for (const [locale, files] of Object.entries(input.contents)) {
+    for (const [exportPath, body] of Object.entries(files)) {
+      await input.store.put({
+        key: otaObjectKey(input.hash, `/content/${locale}/${exportPath}`),
+        body: Buffer.from(body, "utf8"),
+        contentType,
+        cacheControl: OTA_CACHE_CONTROL,
+      });
+    }
+  }
+  await input.store.put({
+    key: otaObjectKey(input.hash, "manifest.json"),
+    body: Buffer.from(`${JSON.stringify(input.manifest)}\n`, "utf8"),
+    contentType: otaManifestContentType(),
+    cacheControl: OTA_CACHE_CONTROL,
+  });
 }
 
 export async function copyOtaPrefix(

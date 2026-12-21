@@ -694,6 +694,8 @@ describe("otaDistributionRoutes", () => {
       .update(schema.projectTranslations)
       .set({ text: "Salut" })
       .where(eq(schema.projectTranslations.id, greeting.translation.id));
+    // The reviewer opens this comparison, then `cta` loses approval before they publish.
+    const pending = await review(distribution.id);
     await db
       .update(schema.projectTranslations)
       .set({ status: "needs_review" })
@@ -715,9 +717,17 @@ describe("otaDistributionRoutes", () => {
       ]),
     );
 
-    // The reviewer saw the first preview; content has moved on since.
-    const stale = await distributionsApi[":distributionId"].release.$post(
+    // A retry of the live review still gets its release, though the draft has moved on.
+    const retry = await distributionsApi[":distributionId"].release.$post(
       { param: distributionParam, json: { previewId: first.previewId } },
+      auth,
+    );
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ alreadyPublished: true, receipt: { sequence: 1 } });
+
+    // The reviewer saw the pending preview; content has moved on since.
+    const stale = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam, json: { previewId: pending.previewId } },
       auth,
     );
     expect(stale.status).toBe(409);
@@ -731,8 +741,14 @@ describe("otaDistributionRoutes", () => {
     );
     expect(current.status).toBe(201);
 
-    // Every string lost approval while the reviewer looked: stale wins, so the dialog reloads.
+    // Every string lost approval while the reviewer looked at a pending edit: stale wins, so the
+    // dialog reloads.
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Coucou" })
+      .where(eq(schema.projectTranslations.id, greeting.translation.id));
     const reviewed = await review(distribution.id);
+    expect(reviewed.blockers).toEqual([]);
     await db
       .update(schema.projectTranslations)
       .set({ status: "needs_review" })

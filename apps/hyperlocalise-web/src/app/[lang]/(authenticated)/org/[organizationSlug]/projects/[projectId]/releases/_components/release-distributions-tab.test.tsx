@@ -818,6 +818,31 @@ describe("release review", () => {
     ).toBe(false);
   });
 
+  it("checks the live release when a successful answer is cut off", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    releaseMock.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => {
+        throw new TypeError("network error");
+      },
+    });
+    liveReleaseMock.mockResolvedValue(liveReleaseBody(receipt()));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    expect(await within(review).findByText("Release #1 is live")).toBeTruthy();
+    // The status check has its own deadline, so a stalled one can't lock the dialog.
+    expect(liveReleaseMock).toHaveBeenCalledWith(expect.anything(), {
+      init: { signal: expect.any(AbortSignal) },
+    });
+    await user.click(within(review).getByRole("button", { name: "Done" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("copies receipt values and says when copying fails", async () => {
     getMock.mockResolvedValue(distributionsBody());
     reviewMock.mockResolvedValue(reviewBody());

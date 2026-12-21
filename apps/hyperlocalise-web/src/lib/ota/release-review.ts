@@ -20,11 +20,12 @@ import type {
   OtaPublicFormat,
   OtaReleaseContents,
 } from "@/lib/database/schema/ota";
-import type { OtaDistribution } from "@/lib/database/types";
+import type { OrganizationCdnDestination, OtaDistribution } from "@/lib/database/types";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
+import { getCdnDestination } from "./destinations";
 import { androidResourceName } from "./formats";
 import {
   buildOtaReleaseSnapshot,
@@ -238,14 +239,48 @@ export function otaSnapshotIdentity(snapshot: OtaReleaseSnapshot): string {
   return otaContentIdentity(snapshot.manifest, otaSnapshotContents(snapshot));
 }
 
+/** The destination settings that decide where a release's files go and which URL apps read. */
+export type OtaDestinationSettings = Pick<
+  OrganizationCdnDestination,
+  "id" | "bucket" | "region" | "endpoint" | "usePathStyle" | "publicBaseUrl"
+>;
+
+/**
+ * Identifies where a release goes: the hosted CDN, or a workspace destination as it is set up
+ * now. Editing a destination's bucket, region, endpoint or public URL changes it; rotating its
+ * keys does not, since the files land in the same place.
+ */
+export function otaDestinationFingerprint(
+  destinationId: string | null,
+  destination: OtaDestinationSettings | null,
+): string {
+  if (!destinationId) {
+    return "hosted";
+  }
+  if (!destination) {
+    return JSON.stringify(["missing", destinationId]);
+  }
+  return JSON.stringify([
+    destination.id,
+    destination.bucket,
+    destination.region,
+    destination.endpoint,
+    destination.usePathStyle,
+    destination.publicBaseUrl,
+  ]);
+}
+
 /**
  * What a reviewer approves: the content and where it goes. A release is checked against this id,
  * so a change to the content, the settings or the destination after the review sends the
  * reviewer back to a fresh comparison.
  */
-export function otaReleasePreviewId(contentIdentity: string, destinationId: string | null): string {
+export function otaReleasePreviewId(
+  contentIdentity: string,
+  destinationFingerprint: string,
+): string {
   return createHash("sha256")
-    .update(JSON.stringify([contentIdentity, destinationId ?? "hosted"]))
+    .update(JSON.stringify([contentIdentity, destinationFingerprint]))
     .digest("hex");
 }
 
@@ -615,6 +650,13 @@ export async function prepareOtaRelease(
     | "destinationId"
   >,
   client: DatabaseClient = db,
+  options: {
+    /**
+     * The destination row the release will be written with, when the caller already loaded it.
+     * Left out, it is read here.
+     */
+    destination?: OtaDestinationSettings | null;
+  } = {},
 ): Promise<Result<OtaPreparedRelease, OtaSnapshotError | { code: "project_not_found" }>> {
   const [project] = await client
     .select({
@@ -654,11 +696,23 @@ export async function prepareOtaRelease(
     hasSelection: distribution.fileIds.length > 0 && distribution.locales.length > 0,
     experiments,
   });
+  const destination =
+    options.destination !== undefined
+      ? options.destination
+      : distribution.destinationId
+        ? await getCdnDestination({
+            organizationId: distribution.organizationId,
+            destinationId: distribution.destinationId,
+          })
+        : null;
   return ok({
     snapshot: snapshot.value,
     review: {
       ...review,
-      previewId: otaReleasePreviewId(review.previewId, distribution.destinationId),
+      previewId: otaReleasePreviewId(
+        review.previewId,
+        otaDestinationFingerprint(distribution.destinationId, destination),
+      ),
     },
   });
 }

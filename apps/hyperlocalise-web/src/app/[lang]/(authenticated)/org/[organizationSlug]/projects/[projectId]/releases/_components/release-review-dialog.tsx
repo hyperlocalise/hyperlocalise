@@ -58,6 +58,7 @@ import {
   ALL_REVIEW_LOCALES,
   EMPTY_REVIEW_FILTERS,
   PUBLISH_TIMEOUT_MS,
+  STATUS_TIMEOUT_MS,
   REVIEW_CHANGE_FILTERS,
   emptiedLocales,
   groupReviewRows,
@@ -207,7 +208,11 @@ export function ReleaseReviewDialog({
 
   /** What apps get now; throws when it can't be read. */
   async function loadLiveRelease(): Promise<ReleaseReceipt | null> {
-    const response = await distributionsApi()[":distributionId"]["live-release"].$get({ param });
+    const response = await distributionsApi()[":distributionId"]["live-release"].$get(
+      { param },
+      // The dialog stays locked while it waits: give up so the reviewer can close or check again.
+      { init: { signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) } },
+    );
     if (!response.ok) {
       throw new Error(fallbackErrorMessage);
     }
@@ -263,7 +268,14 @@ export function ReleaseReviewDialog({
         return;
       }
       if (response.ok) {
-        const body = (await response.json()) as ReleaseResponseBody;
+        let body: ReleaseResponseBody;
+        try {
+          body = (await response.json()) as ReleaseResponseBody;
+        } catch {
+          // The release answered but the body was cut off: it most likely landed, so check.
+          await checkStatus(previewId);
+          return;
+        }
         await settle({
           kind: "published",
           receipt: body.receipt,

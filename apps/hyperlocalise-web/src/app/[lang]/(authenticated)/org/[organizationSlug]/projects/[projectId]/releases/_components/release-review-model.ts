@@ -252,6 +252,9 @@ export type ReleaseCachePurge = "purged" | "failed" | "not_configured" | "custom
 /** How long a publish may take before the dialog checks whether it went live. */
 export const PUBLISH_TIMEOUT_MS = 60_000;
 
+/** How long the dialog waits to learn which release is live before it gives up. */
+export const STATUS_TIMEOUT_MS = 15_000;
+
 /**
  * Where a publish stands. `checking` and `unconfirmed` follow an answer that never came back
  * (a timeout or a dropped connection): the release may or may not be live, so publishing again

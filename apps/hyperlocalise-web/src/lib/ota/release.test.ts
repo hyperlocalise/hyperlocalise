@@ -13,7 +13,7 @@
 import "dotenv/config";
 
 import { eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
@@ -514,7 +514,138 @@ describe("publishing a reviewed release", () => {
       expectedPreviewId: reviewedHosted,
     });
     expect(staleDestination).toMatchObject({ ok: false, error: { code: "preview_stale" } });
+
+    // Same destination id, new bucket: the files would land somewhere the reviewer never saw.
+    const reviewedBucket = await seeded.previewId();
+    await db
+      .update(schema.organizationCdnDestinations)
+      .set({ bucket: "acme-ota-staging", publicBaseUrl: "https://staging-cdn.acme.test" })
+      .where(eq(schema.organizationCdnDestinations.id, destination.value.id));
+    const staleBucket = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: reviewedBucket,
+    });
+    expect(staleBucket).toMatchObject({ ok: false, error: { code: "preview_stale" } });
     expect(await seeded.releaseCount()).toBe(0);
+  });
+
+  it("returns the live release for a retry even after the draft moved on", async () => {
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    const seeded = await seed();
+    const previewId = await seeded.previewId();
+    const first = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: previewId,
+    });
+    expect(isOk(first)).toBe(true);
+
+    // The answer was lost, and someone edited the draft before the reviewer retried.
+    await seeded.editTranslation("Salut");
+    const retried = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: previewId,
+    });
+    if (!isOk(retried)) {
+      throw new Error(`expected the live release, got ${retried.error.code}`);
+    }
+    expect(retried.value).toMatchObject({ alreadyPublished: true, receipt: { sequence: 1 } });
+    expect(await seeded.releaseCount()).toBe(1);
+  });
+
+  it("puts the previous files back when writing the live files stops part way", async () => {
+    const store = createMemoryOtaObjectStore();
+    let failLiveManifest = false;
+    const flaky: OtaObjectStore = {
+      ...store,
+      async put(input) {
+        // Staging succeeds; the live manifest, written last, fails after the content changed.
+        if (
+          failLiveManifest &&
+          !input.key.startsWith("_staging/") &&
+          input.key.endsWith("manifest.json")
+        ) {
+          throw new Error("SlowDown");
+        }
+        return store.put(input);
+      },
+    };
+    setHostedOtaObjectStoreForTests(flaky);
+    const seeded = await seed();
+    const hash = seeded.distribution.publicHash;
+    const first = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: await seeded.previewId(),
+    });
+    if (!isOk(first)) {
+      throw new Error("expected a release");
+    }
+    const liveManifest = (await store.get(`${hash}/manifest.json`))!.body.toString("utf8");
+
+    await seeded.editTranslation("Salut");
+    failLiveManifest = true;
+    const failed = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: await seeded.previewId(),
+    });
+    expect(failed).toMatchObject({ ok: false, error: { code: "publish_failed" } });
+    expect(await seeded.releaseCount()).toBe(1);
+    // The content file was overwritten, then put back; the manifest never changed.
+    const content = await store.get(`${hash}/content/fr-FR/messages.json`);
+    expect(JSON.parse(content!.body.toString("utf8"))).toEqual({ greeting: "Bonjour" });
+    expect((await store.get(`${hash}/manifest.json`))!.body.toString("utf8")).toBe(liveManifest);
+    // Nothing is left under the staging prefix.
+    expect([...store.snapshot().keys()].filter((key) => key.startsWith("_staging/"))).toEqual([]);
+  });
+
+  it("never lets a publish that lost the race overwrite the files of the one that won", async () => {
+    const store = createMemoryOtaObjectStore();
+    let gatedPrefix: string | null = null;
+    let openGate: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (openGate = resolve));
+    const gated: OtaObjectStore = {
+      ...store,
+      async put(input) {
+        if (input.key.startsWith("_staging/")) {
+          const prefix = input.key.split("/").slice(0, 2).join("/");
+          gatedPrefix ??= prefix;
+          if (prefix === gatedPrefix) {
+            await gate;
+          }
+        }
+        return store.put(input);
+      },
+    };
+    setOtaObjectStoreFactoryForTests(() => gated);
+    const seeded = await seed({ custom: true });
+    const hash = seeded.distribution.publicHash;
+
+    // A is reviewed and starts uploading "Bonjour", then stalls.
+    const slow = publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: await seeded.previewId(),
+    });
+    await vi.waitFor(() => expect(gatedPrefix).not.toBeNull());
+
+    // Meanwhile B publishes newer content and goes live.
+    await seeded.editTranslation("Salut");
+    const fast = await publishOtaDistributionRelease({
+      distributionId: seeded.distribution.id,
+      actorUserId: seeded.user.id,
+      expectedPreviewId: await seeded.previewId(),
+    });
+    expect(isOk(fast)).toBe(true);
+
+    openGate();
+    expect(await slow).toMatchObject({ ok: false, error: { code: "preview_stale" } });
+    expect(await seeded.releaseCount()).toBe(1);
+    const content = await store.get(`${hash}/content/fr-FR/messages.json`);
+    expect(JSON.parse(content!.body.toString("utf8"))).toEqual({ greeting: "Salut" });
   });
 
   it("lands a review once, however many times it is sent", async () => {
