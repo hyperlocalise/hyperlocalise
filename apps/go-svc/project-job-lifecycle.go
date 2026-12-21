@@ -539,8 +539,14 @@ func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID str
 			return 0, fmt.Errorf("decode QA check policy: %w", err)
 		}
 	}
+	// The default rule for a check the policy leaves out, and the default dismissible for a
+	// rule that leaves it out: the character limit is must fix unless the project says otherwise.
+	if _, ok := policy["length"]; !ok {
+		policy["length"] = qapolicy.DefaultCheckPolicy()["length"]
+	}
 	var checks, locales []string
 	for check, setting := range policy {
+		setting = qapolicy.WithDefaultDismissible(check, setting)
 		for _, locale := range job.TargetLocales {
 			if setting.MustFix(locale) {
 				checks = append(checks, check)

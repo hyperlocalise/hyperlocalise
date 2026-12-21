@@ -22,6 +22,9 @@ type mustFixRow struct {
 	keyID  string
 	locale string
 	text   string
+	// ignoreMaxLength checks the row without the string's character limit, for an import that
+	// was asked to accept text over the limit.
+	ignoreMaxLength bool
 }
 
 type mustFixKeyInput struct {
@@ -85,7 +88,7 @@ func mustFixFailures(ctx context.Context, tx pgx.Tx, organizationID, projectID s
 			continue
 		}
 		limit := 0
-		if input.maxLength != nil && *input.maxLength > 0 {
+		if input.maxLength != nil && *input.maxLength > 0 && !row.ignoreMaxLength {
 			limit = *input.maxLength
 		}
 		violations := qaenforce.Check(policy, segmentvalidate.Request{

@@ -59,7 +59,11 @@ describe("QaProjectUiStore", () => {
     store.setDraftCadence("daily");
     store.updateRule(DEFAULT_QA_POLICY, "length", { severity: "warning" });
     expect(store.hasSettingsDraft).toBe(true);
-    expect(store.draftPolicy?.length).toEqual({ enabled: true, severity: "warning" });
+    expect(store.draftPolicy?.length).toEqual({
+      enabled: true,
+      severity: "warning",
+      dismissible: false,
+    });
     expect(store.draftPolicy?.spelling).toEqual(DEFAULT_QA_POLICY.spelling);
 
     store.closeSettings();

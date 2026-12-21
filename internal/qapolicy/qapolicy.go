@@ -107,7 +107,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		"whitespace_only":         {Enabled: true, Severity: "warning"},
 		"same_as_source":          {Enabled: true, Severity: "warning"},
 		"escaped_char_mismatch":   {Enabled: true, Severity: "warning"},
-		"length":                  {Enabled: true, Severity: "error"},
+		"length":                  {Enabled: true, Severity: "error", Dismissible: notDismissible()},
 		"placeholder_mismatch":    {Enabled: true, Severity: "error"},
 		"glossary_violation":      {Enabled: true, Severity: "warning"},
 		"format":                  {Enabled: true, Severity: "error"},
@@ -141,10 +141,33 @@ func WhitespaceFromFormat(format CheckSetting, hasFormat bool) CheckSetting {
 	return setting
 }
 
+// mustFixByDefault are the checks whose Dismissible reads as false when the stored rule leaves it
+// out: a translation over its character limit is refused unless the project lets translators
+// save past it. It matches MUST_FIX_BY_DEFAULT in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+var mustFixByDefault = map[string]struct{}{"length": {}}
+
+// WithDefaultDismissible fills a rule's missing Dismissible with its check's default. Read every
+// stored rule through it before calling MustFix: a policy saved before a check became must fix by
+// default has no Dismissible for it, and an admin's explicit choice stays as it is.
+func WithDefaultDismissible(checkType string, setting CheckSetting) CheckSetting {
+	if setting.Dismissible != nil {
+		return setting
+	}
+	if _, ok := mustFixByDefault[checkType]; ok {
+		setting.Dismissible = notDismissible()
+	}
+	return setting
+}
+
+func notDismissible() *bool {
+	dismissible := false
+	return &dismissible
+}
+
 // MustFix reports whether an open finding of this check stops a task in locale from being marked
 // done: the check is on, blocking, and not dismissible. It matches isQaCheckMustFix in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts. No default check is must fix, so a check the
-// stored policy leaves out never is.
+// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts. A nil Dismissible reads as true here, so pass
+// the rule through WithDefaultDismissible first.
 func (setting CheckSetting) MustFix(locale string) bool {
 	if setting.Dismissible == nil || *setting.Dismissible {
 		return false

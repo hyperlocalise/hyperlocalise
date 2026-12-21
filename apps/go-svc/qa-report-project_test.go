@@ -77,6 +77,33 @@ func TestQaChecksFromPolicyCarriesFormatOverToWhitespace(t *testing.T) {
 	require.True(t, checks["whitespace_mismatch"].mustFix("fr"))
 }
 
+func TestQaChecksFromPolicyMakesTheCharacterLimitMustFix(t *testing.T) {
+	no, yes := false, true
+	// A policy saved before the limit was must fix by default stores length with no dismissible.
+	checks := qaChecksFromPolicy([]byte(`{"length":{"enabled":true,"severity":"error"}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, checks["length"])
+	require.True(t, checks["length"].mustFix("fr"))
+	// No policy reads as the default.
+	require.True(t, qaChecksFromPolicy(nil)["length"].mustFix("fr"))
+	// An admin's explicit choice stays, and other checks keep a missing dismissible.
+	checks = qaChecksFromPolicy([]byte(`{"length":{"enabled":true,"severity":"error","dismissible":true},"placeholder_mismatch":{"enabled":true,"severity":"error"}}`))
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}, checks["length"])
+	require.False(t, checks["length"].mustFix("fr"))
+	require.Nil(t, checks["placeholder_mismatch"].Dismissible)
+}
+
+func TestEditorCatRejectMustFixCharacterLimit(t *testing.T) {
+	limit := 6
+	over := editorCatValidationInput{sourceText: "Save", targetText: "Enregistrer", targetLocale: "fr", sourcePath: "messages/en.json", maxLength: &limit}
+	err := editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error"}}`), over)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "qa_must_fix_failed")
+	require.NoError(t, editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error","dismissible":true}}`), over))
+	within := over
+	within.targetText = "Sauver"
+	require.NoError(t, editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error"}}`), within))
+}
+
 func TestEditorCatRejectMustFixWhitespace(t *testing.T) {
 	input := editorCatValidationInput{sourceText: "Welcome back", targetText: " Bon retour", targetLocale: "fr", sourcePath: "messages/en.json"}
 	require.NoError(t, editorCatRejectMustFix([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`), input))

@@ -91,10 +91,17 @@ func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportAc
 }
 
 // qaChecksFromPolicy reads a project's saved QA check policy, with the defaults for checks it
-// does not name.
+// does not name. A rule that leaves out dismissible gets its check's default, so the character
+// limit reads as must fix unless the project said otherwise (qapolicy.WithDefaultDismissible).
 func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	checks := map[string]qaCheckSetting{}
 	_ = json.Unmarshal(policy, &checks)
+	if _, ok := checks["length"]; !ok {
+		checks["length"] = qaCheckSetting(qapolicy.DefaultCheckPolicy()["length"])
+	}
+	for checkType, setting := range checks {
+		checks[checkType] = qaCheckSetting(qapolicy.WithDefaultDismissible(checkType, qapolicy.CheckSetting(setting)))
+	}
 	if _, ok := checks["unreachable_plural_case"]; !ok {
 		checks["unreachable_plural_case"] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}

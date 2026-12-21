@@ -638,6 +638,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/files/detail/cat/translations` | Save draft or approved translation |
 | POST | `/files/detail/cat/document/parse-back` | Map an edited Markdown or HTML document to changed segment targets |
 | POST, PATCH | `/files/detail/cat/translations/status` | Update translation status |
+| POST | `/files/detail/cat/segments/{id}/send-back` | Reviewer sends a translated string back to its translator: rejected, reason posted as a comment, `sent_back` notification |
 | POST | `/files/detail/cat/comments` | Add a comment |
 | PATCH | `/files/detail/cat/comments/{id}/resolve` | Resolve a legacy native issue comment |
 | POST | `/files/detail/cat/concordance` | Native glossary + TM lookup |

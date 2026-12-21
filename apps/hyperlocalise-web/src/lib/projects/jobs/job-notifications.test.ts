@@ -142,6 +142,22 @@ describe("decideJobChangeNotification", () => {
     ).toBeNull();
   });
 
+  it("tells nobody when a send back opens a done task again", () => {
+    // The owner already has the `sent_back` notification about the string.
+    expect(
+      decideJobChangeNotification(
+        {
+          id: "event_4",
+          type: "job.status_changed",
+          fromStatus: "succeeded",
+          toStatus: "waiting_for_review",
+          actorUserId: "reviewer",
+        },
+        { ...job, status: "waiting_for_review", afterJobId: "job_0" },
+      ),
+    ).toBeNull();
+  });
+
   describe("when a task for people ends", () => {
     const ended = (toStatus: "succeeded" | "cancelled", actorUserId: string | null) => ({
       id: "event_9",

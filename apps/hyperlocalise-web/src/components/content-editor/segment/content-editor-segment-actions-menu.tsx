@@ -19,6 +19,7 @@ import {
   DotsThreeIcon,
   ScissorsIcon,
   ArrowsInLineVerticalIcon,
+  ArrowUUpLeftIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -46,6 +47,8 @@ import {
   useContentEditorSegmentEditing,
   useContentEditorSegmentEditSelection,
 } from "./content-editor-segment-edits";
+import { useContentEditorSegmentSendBack } from "./content-editor-segment-send-back";
+import { contentEditorSegmentSendBackMessages } from "./content-editor-segment-send-back.messages";
 import { contentEditorSegmentEditsMessages } from "./content-editor-segment-edits.messages";
 
 export function ContentEditorSegmentActionsMenu({
@@ -71,11 +74,13 @@ export function ContentEditorSegmentActionsMenu({
   const segmentEditing = useContentEditorSegmentEditing();
   const selectSegment = useContentEditorSegmentEditSelection();
   const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
+  const sendBack = useContentEditorSegmentSendBack();
+  const canSendBack = Boolean(segment && sendBack?.canSendBack(segment));
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
 
-  if (!leadingItems && !hasShareOrIssue && !canOpenActivity && !canEditSegment) {
+  if (!leadingItems && !hasShareOrIssue && !canOpenActivity && !canEditSegment && !canSendBack) {
     return null;
   }
 
@@ -109,7 +114,7 @@ export function ContentEditorSegmentActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
-        {leadingItems && (canEditSegment || hasShareOrIssue || canOpenActivity) ? (
+        {leadingItems && (canEditSegment || canSendBack || hasShareOrIssue || canOpenActivity) ? (
           <DropdownMenuSeparator />
         ) : null}
         {canEditSegment && segment && segmentEditing ? (
@@ -130,7 +135,21 @@ export function ContentEditorSegmentActionsMenu({
             </DropdownMenuItem>
           </DropdownMenuGroup>
         ) : null}
-        {canEditSegment && (hasShareOrIssue || canOpenActivity) ? <DropdownMenuSeparator /> : null}
+        {canEditSegment && canSendBack ? <DropdownMenuSeparator /> : null}
+        {canSendBack && segment && sendBack ? (
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onClick={() => sendBack.requestSendBack(segment)}
+              disabled={sendBack.isPending}
+            >
+              <ArrowUUpLeftIcon className="size-4" aria-hidden />
+              <FormattedMessage {...contentEditorSegmentSendBackMessages.sendBackAction} />
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        ) : null}
+        {(canEditSegment || canSendBack) && (hasShareOrIssue || canOpenActivity) ? (
+          <DropdownMenuSeparator />
+        ) : null}
         {hasShareOrIssue ? (
           <DropdownMenuGroup>
             {segmentShareUrl ? (

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
 	"github.com/stretchr/testify/require"
 )
 
@@ -1648,6 +1649,31 @@ func TestEditorCatSetTagsNeedsProjectsWrite(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/design-url"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","designUrl":"https://example.com"}`)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/context"), `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":"Checkout button"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatSetKeyContext(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "localization_manager")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	path := editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/context")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":"  Checkout button  "}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"context":"Checkout button"`)
+
+	queue := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr&queueFilter=all"), "")
+	require.Equal(t, http.StatusOK, queue.Code, queue.Body.String())
+	require.Contains(t, queue.Body.String(), `"context":"Checkout button"`)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":"`+strings.Repeat("a", keymeta.MaxContextLength+1)+`"}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `invalid_context`)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, `{"sourcePath":"a.json","externalStringId":"`+keyID+`","context":null}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"context":null`)
 }
 
 func TestEditorCatSetDesignURL(t *testing.T) {

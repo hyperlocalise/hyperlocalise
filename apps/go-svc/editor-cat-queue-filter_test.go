@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -348,8 +349,51 @@ func TestEditorCatQueueQueryCarriesTimeZone(t *testing.T) {
 
 func TestEditorCatStringTypeSQL(t *testing.T) {
 	require.Empty(t, editorCatStringTypeSQL("unknown"))
-	require.Equal(t, " and k.type = 'plural'", editorCatStringTypeSQL("plural"))
+	require.Equal(t, " and (k.type = 'plural' or "+editorCatICUPluralSourceSQL+")", editorCatStringTypeSQL("plural"))
+	require.Equal(t, " and (k.type = 'icu' or "+editorCatICUMessageSourceSQL+")", editorCatStringTypeSQL("icu"))
+	require.Contains(t, editorCatStringTypeSQL("plain"), "and not "+editorCatICUMessageSourceSQL)
 	require.Equal(t, " and k.type in ('asset', 'image', 'video')", editorCatStringTypeSQL("asset"))
+}
+
+// The filter's patterns are POSIX regular expressions run by PostgreSQL. Go's RE2 reads
+// these ones the same way, so this checks what each matches without a database.
+func TestEditorCatICUSourcePatterns(t *testing.T) {
+	pattern := func(sql string) *regexp.Regexp {
+		start := strings.Index(sql, "'") + 1
+		return regexp.MustCompile(`(?i)` + sql[start:len(sql)-1])
+	}
+	plural := pattern(editorCatICUPluralSourceSQL)
+	message := pattern(editorCatICUMessageSourceSQL)
+
+	for _, text := range []string{
+		"{count, plural, one {# file} other {# files}}",
+		"You have {itemCount,plural,=0{no items} other{# items}}",
+		"{place, selectordinal, one {#st} other {#th}}",
+		"{ cart.count , PLURAL , other {#} }",
+		"{item-count, plural, one {# file} other {# files}}",
+		"{$count, plural, other {#}}",
+	} {
+		require.True(t, plural.MatchString(text), text)
+		require.True(t, message.MatchString(text), text)
+	}
+	for _, text := range []string{
+		"{gender, select, female {She} other {They}}",
+		"Paid {amount, number}",
+		"Due {due, date, short}",
+	} {
+		require.False(t, plural.MatchString(text), text)
+		require.True(t, message.MatchString(text), text)
+	}
+	for _, text := range []string{
+		"Hello {name}",
+		"{{count}} files",
+		"%d files",
+		"Plural forms, explained",
+		"<b>Save</b>",
+	} {
+		require.False(t, plural.MatchString(text), text)
+		require.False(t, message.MatchString(text), text)
+	}
 }
 
 func TestEditorCatWholeFileDateMatches(t *testing.T) {

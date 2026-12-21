@@ -56,6 +56,7 @@ import {
 } from "./use-content-editor-segment-target";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
+import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {
   qaHistoryQueryKey,
@@ -70,6 +71,9 @@ import {
   groupStatusAfterGroupSave,
   type ContentEditorRowMutation,
 } from "./queue-sync/content-editor-row-mutation";
+
+/** A reviewer sending a translated string back to its translator, with the reason why. */
+export type ContentEditorSendBackInput = { externalStringId: string; reason: string };
 
 /** A split of one segment at a source offset, or a join of it with the file's next segment. */
 export type ContentEditorSegmentEditInput =
@@ -161,6 +165,26 @@ function invalidateContentEditorFileMetadata(
     }),
     queryClient.invalidateQueries({
       queryKey: ["project-hidden-files", organizationSlug, projectId],
+    }),
+  ]);
+}
+
+/** The job lists that show a task a send back opened again: My jobs, project, editor. */
+function invalidateReopenedTaskLists(
+  queryClient: QueryClient,
+  organizationSlug: string,
+  projectId: string,
+) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] }),
+    queryClient.invalidateQueries({
+      queryKey: ["project-overview-jobs", organizationSlug, projectId],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["content-editor-open-key-jobs", organizationSlug, projectId],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["task-job-content-editor", organizationSlug, projectId],
     }),
   ]);
 }
@@ -1421,6 +1445,47 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  const contextMutation = useMutation({
+    mutationFn: async (mutationInput: { externalStringId: string; context: string | null }) => {
+      const { sourcePath } = resolveCatMutationFileIdentity(
+        input,
+        mutationInput.externalStringId,
+        intl,
+      );
+      const fallback = intl.formatMessage(useContentEditorMutationsMessages.failedToUpdateContext);
+      if (!input.goSvcClient) {
+        throw new Error(fallback);
+      }
+      try {
+        return await input.goSvcClient.cat.setKeyContext(
+          input.organizationSlug,
+          input.projectId,
+          mutationInput.externalStringId,
+          {
+            sourcePath,
+            externalStringId: mutationInput.externalStringId,
+            context: mutationInput.context,
+          },
+          catOptions,
+        );
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+      }
+    },
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_context",
+        segmentIds: [variables.externalStringId],
+        context: variables.context,
+      }),
+    onError: (_error, _variables, context) => {
+      context?.handle.reject();
+    },
+    onSuccess: (_result, _variables, context) => {
+      context?.handle.confirm();
+    },
+  });
+
   // Source text is edited only where go-svc serves the editor: native projects.
   const sourceTextMutation = useMutation({
     mutationFn: async (mutationInput: {
@@ -1478,6 +1543,67 @@ export function useContentEditorMutations(input: {
             input.projectId,
           ],
         }),
+      ]);
+    },
+  });
+
+  // A reviewer sends a translated string back to its translator (go-svc, native projects only).
+  const sendBackMutation = useMutation({
+    mutationFn: async (mutationInput: ContentEditorSendBackInput) => {
+      const identity = resolveCatMutationFileIdentity(input, mutationInput.externalStringId, intl);
+      const fallback = intl.formatMessage(contentEditorSegmentSendBackMessages.failedToSendBack);
+      if (!input.goSvcClient) {
+        throw new Error(fallback);
+      }
+      // The version of the text the reviewer saw, so a newer text is not sent back unseen.
+      const baseVersion = loadedSegmentTargetVersion(queryClient, {
+        organizationSlug: input.organizationSlug,
+        projectId: input.projectId,
+        ...identity,
+        targetLocale: input.targetLocale,
+        externalStringId: mutationInput.externalStringId,
+      });
+      try {
+        return await input.goSvcClient.cat.sendBackTranslation(
+          input.organizationSlug,
+          input.projectId,
+          mutationInput.externalStringId,
+          {
+            sourcePath: identity.sourcePath,
+            targetLocale: input.targetLocale,
+            reason: mutationInput.reason,
+            ...(baseVersion !== undefined ? { baseVersion } : {}),
+          },
+          catOptions,
+        );
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+      }
+    },
+    // The row's status changed and a comment was added: read the row, its target and comments.
+    // A translator's done task that held the string may have opened again: read the job lists.
+    onSuccess: async (result, variables) => {
+      const { sourcePath, externalResourceId, resourceType } = resolveCatMutationFileIdentity(
+        input,
+        variables.externalStringId,
+        intl,
+      );
+      const target = {
+        organizationSlug: input.organizationSlug,
+        projectId: input.projectId,
+        sourcePath,
+        externalResourceId,
+        resourceType,
+        targetLocale: input.targetLocale,
+        externalStringId: variables.externalStringId,
+      };
+      await Promise.allSettled([
+        queueSync.refreshRows([variables.externalStringId]),
+        invalidateSegmentTarget(target),
+        invalidateSegmentComments(target),
+        ...(result.reopenedJobId
+          ? [invalidateReopenedTaskLists(queryClient, input.organizationSlug, input.projectId)]
+          : []),
       ]);
     },
   });
@@ -1559,9 +1685,13 @@ export function useContentEditorMutations(input: {
     setSourceText: sourceTextMutation.mutateAsync,
     setTags: tagsMutation.mutateAsync,
     setDesignUrl: designUrlMutation.mutateAsync,
-    isSavingKeyDetails: tagsMutation.isPending || designUrlMutation.isPending,
+    setKeyContext: contextMutation.mutateAsync,
+    isSavingKeyDetails:
+      tagsMutation.isPending || designUrlMutation.isPending || contextMutation.isPending,
     isSavingSourceText: sourceTextMutation.isPending,
     editSegments: segmentEditMutation.mutateAsync,
+    sendBack: sendBackMutation.mutateAsync,
+    isSendingBack: sendBackMutation.isPending,
     isEditingSegments: segmentEditMutation.isPending,
     isSaving: saveMutation.isPending,
     isPostingComment: commentMutation.isPending,

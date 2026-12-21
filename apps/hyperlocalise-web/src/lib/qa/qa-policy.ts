@@ -37,7 +37,8 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   whitespace_only: { enabled: true, severity: "warning" },
   same_as_source: { enabled: true, severity: "warning" },
   escaped_char_mismatch: { enabled: true, severity: "warning" },
-  length: { enabled: true, severity: "error" },
+  // A translation over its character limit cannot be saved unless the project allows it.
+  length: { enabled: true, severity: "error", dismissible: false },
   placeholder_mismatch: { enabled: true, severity: "error" },
   glossary_violation: { enabled: true, severity: "warning" },
   format: { enabled: true, severity: "error" },
@@ -75,10 +76,28 @@ export function whitespaceFromFormat(format: QaCheckSetting | undefined): QaChec
   };
 }
 
+/**
+ * Checks whose `dismissible` reads as false when a saved rule leaves it out. Every policy saved
+ * before the character limit became must fix by default has a `length` rule with no
+ * `dismissible`; an admin's explicit choice stays. Matches `mustFixByDefault` in
+ * internal/qapolicy/qapolicy.go.
+ */
+const MUST_FIX_BY_DEFAULT: ReadonlySet<string> = new Set<TranslationQaCheckType>(["length"]);
+
+/** The rule with its check's default `dismissible` when it leaves it out. */
+function withDefaultDismissible<T extends Pick<QaCheckSetting, "dismissible">>(
+  checkType: string,
+  setting: T,
+): T {
+  if (setting.dismissible !== undefined || !MUST_FIX_BY_DEFAULT.has(checkType)) return setting;
+  return { ...setting, dismissible: false };
+}
+
 export function resolveQaPolicy(policy?: Partial<QaCheckPolicy> | null): QaCheckPolicy {
   return {
     ...DEFAULT_QA_POLICY,
     ...policy,
+    length: withDefaultDismissible("length", policy?.length ?? DEFAULT_QA_POLICY.length),
     whitespace_mismatch: policy?.whitespace_mismatch ?? whitespaceFromFormat(policy?.format),
   };
 }

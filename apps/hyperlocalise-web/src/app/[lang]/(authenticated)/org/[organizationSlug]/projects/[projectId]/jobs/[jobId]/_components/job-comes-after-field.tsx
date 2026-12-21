@@ -12,10 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import type { GoSvcTaskAfter, GoSvcTaskAfterCandidate } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
@@ -23,9 +38,21 @@ import { jobComesAfterFieldMessages as messages } from "./job-comes-after-field.
 import { jobDetailTaskLayoutFromRecord } from "./job-detail-layout-helpers";
 import type { JobDetailRecord } from "./job-detail-types";
 
+const NONE_VALUE = "__none__";
+
+/** What a manager needs to change the task a task comes after. */
+export type JobComesAfterFieldEditing = {
+  /** The task whose earlier task is changed. */
+  jobId: string;
+  /** The task page's query, updated with the saved status and earlier task. */
+  queryKey: readonly unknown[];
+  disabled?: boolean;
+};
+
 /**
  * The task this one comes after, as a link, with a note while this task still waits for it.
- * The earlier task is in the same project.
+ * The earlier task is in the same project. With `editing`, a manager picks another open task of
+ * the project, or none, from a list.
  */
 export function JobComesAfterField({
   organizationSlug,
@@ -33,47 +60,210 @@ export function JobComesAfterField({
   afterJobId,
   waiting,
   linkOnlyWhenReadable = false,
+  editing,
 }: {
   organizationSlug: string;
   projectId: string;
-  afterJobId: string;
+  afterJobId: string | null;
   waiting: boolean;
   /**
    * For someone here only through a task they own: the earlier task is linked only when they
    * can open it too, which is when it loads.
    */
   linkOnlyWhenReadable?: boolean;
+  editing?: JobComesAfterFieldEditing;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const earlierJob = useQuery({
     queryKey: ["job", organizationSlug, projectId, afterJobId] as const,
     queryFn: async () =>
-      (await goSvcClient.job.get<JobDetailRecord>(organizationSlug, afterJobId)).job,
+      (await goSvcClient.job.get<JobDetailRecord>(organizationSlug, afterJobId!)).job,
+    enabled: Boolean(afterJobId),
     retry: false,
   });
   const title = earlierJob.data
     ? jobDetailTaskLayoutFromRecord(earlierJob.data, intl).title
     : intl.formatMessage(messages.earlierTask);
   const href =
-    linkOnlyWhenReadable && !earlierJob.data
+    !afterJobId || (linkOnlyWhenReadable && !earlierJob.data)
       ? null
       : buildJobDetailHref(organizationSlug, projectId, afterJobId);
 
   return (
-    <span className="flex min-w-0 flex-col gap-1">
-      {href ? (
-        <Link href={href} className="truncate underline underline-offset-2">
-          {title}
-        </Link>
-      ) : (
-        <span className="truncate">{title}</span>
-      )}
-      {waiting ? (
+    <span data-testid="job-comes-after-field" className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 items-center gap-2">
+        {!afterJobId ? (
+          <span className="text-muted-foreground">{intl.formatMessage(messages.none)}</span>
+        ) : href ? (
+          <Link href={href} className="truncate underline underline-offset-2">
+            {title}
+          </Link>
+        ) : (
+          <span className="truncate">{title}</span>
+        )}
+        {editing ? (
+          <JobComesAfterPicker
+            organizationSlug={organizationSlug}
+            afterJobId={afterJobId}
+            editing={editing}
+          />
+        ) : null}
+      </span>
+      {waiting && afterJobId ? (
         <span className="text-xs text-muted-foreground">
           {intl.formatMessage(messages.waiting)}
         </span>
       ) : null}
     </span>
+  );
+}
+
+function candidateLabel(candidate: GoSvcTaskAfterCandidate) {
+  const title = candidate.title?.trim();
+  return title ? title : candidate.id;
+}
+
+function saveErrorMessage(error: unknown, intl: ReturnType<typeof useIntl>) {
+  if (error instanceof GoSvcClientError) {
+    switch (error.code) {
+      case "after_job_cycle":
+        return intl.formatMessage(messages.cycleError);
+      case "after_job_not_open":
+        return intl.formatMessage(messages.notOpenError);
+      case "after_job_unsupported":
+        return intl.formatMessage(messages.unsupportedError);
+    }
+  }
+  return intl.formatMessage(messages.saveFailed);
+}
+
+/** The list a manager picks the earlier task from: the project's open tasks, or none. */
+function JobComesAfterPicker({
+  organizationSlug,
+  afterJobId,
+  editing,
+}: {
+  organizationSlug: string;
+  afterJobId: string | null;
+  editing: JobComesAfterFieldEditing;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const [open, setOpen] = useState(false);
+  const { jobId, queryKey } = editing;
+
+  const candidates = useQuery({
+    queryKey: ["job-after-candidates", organizationSlug, jobId] as const,
+    queryFn: async () => (await goSvcClient.job.afterCandidates(organizationSlug, jobId)).jobs,
+    enabled: open,
+  });
+
+  const save = useMutation({
+    mutationFn: async (nextAfterJobId: string | null) =>
+      (await goSvcClient.job.setAfter(organizationSlug, jobId, { afterJobId: nextAfterJobId })).job,
+    onSuccess: async (job: GoSvcTaskAfter) => {
+      queryClient.setQueryData(queryKey, (current: unknown) =>
+        current && typeof current === "object" && !Array.isArray(current)
+          ? { ...current, afterJobId: job.afterJobId, status: job.status }
+          : current,
+      );
+      toast.success(intl.formatMessage(messages.saveSuccess));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] }),
+        queryClient.invalidateQueries({
+          queryKey: ["job-after-candidates", organizationSlug, jobId],
+        }),
+      ]);
+    },
+    onError: (error) => {
+      toast.error(saveErrorMessage(error, intl));
+    },
+  });
+
+  const choose = (nextAfterJobId: string | null) => {
+    setOpen(false);
+    if (nextAfterJobId === afterJobId) return;
+    save.mutate(nextAfterJobId);
+  };
+  const jobs = candidates.data ?? [];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={editing.disabled || save.isPending}
+            aria-label={intl.formatMessage(messages.pickerAria)}
+          />
+        }
+      >
+        {afterJobId ? (
+          <FormattedMessage {...messages.change} />
+        ) : (
+          <FormattedMessage {...messages.set} />
+        )}
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-80 p-0"
+        sideOffset={4}
+        data-testid="job-comes-after-picker"
+      >
+        <Command>
+          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
+          <CommandList>
+            <CommandEmpty>
+              {candidates.isLoading ? (
+                <FormattedMessage {...messages.loading} />
+              ) : (
+                <FormattedMessage {...messages.empty} />
+              )}
+            </CommandEmpty>
+            <CommandGroup>
+              <CommandItem
+                value={`${NONE_VALUE} ${intl.formatMessage(messages.noneOption)}`}
+                data-checked={afterJobId == null || undefined}
+                onSelect={() => choose(null)}
+              >
+                {intl.formatMessage(messages.noneOption)}
+              </CommandItem>
+            </CommandGroup>
+            {jobs.length > 0 ? (
+              <>
+                <CommandSeparator />
+                <CommandGroup heading={intl.formatMessage(messages.tasksGroup)}>
+                  {jobs.map((candidate) => {
+                    const label = candidateLabel(candidate);
+                    return (
+                      <CommandItem
+                        key={candidate.id}
+                        value={`${candidate.id} ${label} ${candidate.targetLocales.join(" ")}`}
+                        data-checked={afterJobId === candidate.id || undefined}
+                        onSelect={() => choose(candidate.id)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className="block truncate">{label}</span>
+                          {candidate.targetLocales.length > 0 ? (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {intl.formatList(candidate.targetLocales, { type: "unit" })}
+                            </span>
+                          ) : null}
+                        </span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </>
+            ) : null}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

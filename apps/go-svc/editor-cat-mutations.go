@@ -650,6 +650,9 @@ type editorCatStatusInput struct {
 	// text, so any change since then is refused with stale_base: nobody approves text they
 	// never saw. Older clients leave it out and change the status of whatever is stored.
 	BaseVersion *int64 `json:"baseVersion,omitempty"`
+	// sendBack marks a reviewer sending the string back to its translator (editor-cat-send-back.go):
+	// only a translated string goes back, and the activity event says so.
+	sendBack bool
 }
 
 func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -714,6 +717,9 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	if base := body.BaseVersion; base != nil && before != nil && *base != before.version {
 		return nil, 0, editorCatFailure(409, "stale_base", "Translation changed")
 	}
+	if body.sendBack && (before == nil || strings.TrimSpace(before.text) == "") {
+		return nil, 0, errEditorCatSendBackUntranslated()
+	}
 	var id, text, status string
 	err = tx.QueryRow(r.Context(), `
         update project_translations
@@ -762,11 +768,23 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	if status == "approved" {
 		projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, []string{id})
 	}
+	// A string sent back goes to its translator, and their done task that holds it opens again
+	// so they can fix it, in the same transaction (editor-cat-send-back.go).
+	var sentBack sentBackOutcome
+	if body.sendBack {
+		sentBack, err = returnSentBackString(r.Context(), tx, actor, project.ID, id, keyID, trimEditorCat(body.TargetLocale))
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
+	if sentBack.reopened != nil {
+		api.recordSentBackTaskReopened(r.Context(), actor, project.ID, keyID, targetLocale, *sentBack.reopened)
+	}
 	if status == "approved" {
 		api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
 			eventType:    "string_segment_approved",
@@ -775,21 +793,29 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 			targetLocale: targetLocale,
 		})
 	} else {
+		extra := map[string]any{"nextStatus": status}
+		if body.sendBack {
+			extra["sentBack"] = true
+		}
 		api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
 			eventType:    "string_segment_status_changed",
 			segmentID:    keyID,
 			sourcePath:   sourcePath,
 			targetLocale: targetLocale,
-			extra:        map[string]any{"nextStatus": status},
+			extra:        extra,
 		})
 	}
 	noteRequest(r, "target_locale", targetLocale, "translation_status", status)
-	return map[string]any{"translation": editorCatTranslation{
+	result := map[string]any{"translation": editorCatTranslation{
 		Text:                  text,
 		ExternalTranslationID: &id,
 		IsApproved:            status == "approved",
 		Status:                status,
-	}}, 200, nil
+	}}
+	if body.sendBack {
+		result[sentBackOutcomeField] = sentBack
+	}
+	return result, 200, nil
 }
 
 type editorCatCommentInput struct {

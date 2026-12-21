@@ -14,6 +14,7 @@
  */
 import {
   AlarmIcon,
+  ArrowUUpLeftIcon,
   WarningIcon,
   BriefcaseIcon,
   CalendarIcon,
@@ -261,6 +262,13 @@ export function getNotificationListItemVisual(
       return {
         typeIcon: CalendarIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueSoonType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
+    case "sent_back":
+      return {
+        typeIcon: ArrowUUpLeftIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.sentBackType),
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };

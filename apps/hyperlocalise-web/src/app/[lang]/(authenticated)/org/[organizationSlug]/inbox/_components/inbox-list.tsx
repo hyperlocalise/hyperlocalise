@@ -221,6 +221,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.jobDueSoonType);
     case "job_overdue":
       return intl.formatMessage(inboxNotificationsMessages.jobOverdueType);
+    case "sent_back":
+      return intl.formatMessage(inboxNotificationsMessages.sentBackType);
     default:
       return assertNever(type);
   }
@@ -420,6 +422,14 @@ export function notificationPreviewText(
               })
             : "",
         },
+      );
+    case "sent_back":
+      return notificationSecondaryText(
+        notification.payload.commentExcerpt,
+        intl.formatMessage(inboxNotificationsMessages.stringSentBack, {
+          actor: actorName,
+          key: notification.payload.issueTitle,
+        }),
       );
     default:
       if (notification.translationCommentId) {

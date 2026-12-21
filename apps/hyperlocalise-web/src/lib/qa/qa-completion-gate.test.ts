@@ -61,9 +61,11 @@ function mustFixLength(overrides: Partial<QaCheckPolicy["length"]> = {}): QaChec
 
 describe("mustFixCheckTypes", () => {
   it("lists only blocking checks that cannot be dismissed", () => {
-    expect(mustFixCheckTypes(DEFAULT_QA_POLICY)).toEqual([]);
+    // The character limit is must fix by default.
+    expect(mustFixCheckTypes(DEFAULT_QA_POLICY)).toEqual(["length"]);
     expect(mustFixCheckTypes(mustFixLength())).toEqual(["length"]);
     expect(mustFixCheckTypes(mustFixLength({ severity: "warning" }))).toEqual([]);
+    expect(mustFixCheckTypes(mustFixLength({ dismissible: true }))).toEqual([]);
   });
 
   it("includes a check that blocks only in one language", () => {

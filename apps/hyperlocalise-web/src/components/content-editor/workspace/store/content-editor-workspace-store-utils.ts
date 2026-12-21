@@ -141,12 +141,17 @@ export function mergeSegmentIntelligenceOnHydrate(input: {
     };
   }
 
-  // Tags and the design link come only from the server, so the fresh load wins over kept data.
+  // Tags, the design link and the context note come only from the server, so the fresh load
+  // wins over kept data. The queue mapper always names the note, even when it was cleared;
+  // snapshots that leave it out keep the note they had.
   if (nextConcordance && merged && merged !== nextConcordance) {
     merged = {
       ...merged,
       keyTags: nextConcordance.keyTags,
       designUrl: nextConcordance.designUrl,
+      ...("productMeaning" in nextConcordance
+        ? { productMeaning: nextConcordance.productMeaning }
+        : {}),
     };
   }
   return merged;

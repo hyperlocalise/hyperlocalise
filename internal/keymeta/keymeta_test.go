@@ -26,6 +26,25 @@ func TestValidDesignURL(t *testing.T) {
 	require.False(t, ValidDesignURL("https://example.com/"+strings.Repeat("a", MaxDesignURLLength)))
 }
 
+func TestNormalizeContext(t *testing.T) {
+	note, ok := NormalizeContext("  Button on the checkout page.\nKeep it short.  ")
+	require.True(t, ok)
+	require.Equal(t, "Button on the checkout page.\nKeep it short.", *note)
+
+	note, ok = NormalizeContext(" \n\t ")
+	require.True(t, ok)
+	require.Nil(t, note)
+
+	note, ok = NormalizeContext(strings.Repeat("é", MaxContextLength))
+	require.True(t, ok)
+	require.Len(t, []rune(*note), MaxContextLength)
+
+	_, ok = NormalizeContext(strings.Repeat("a", MaxContextLength+1))
+	require.False(t, ok)
+	_, ok = NormalizeContext("bad \xff byte")
+	require.False(t, ok)
+}
+
 func TestTagsAfterChangeSQL(t *testing.T) {
 	require.Equal(t, `ARRAY(SELECT DISTINCT t FROM unnest(k.tags || $4::text[]) t
 			WHERE t <> ALL($5::text[]) ORDER BY t)`, TagsAfterChangeSQL("k.tags", 4, 5))

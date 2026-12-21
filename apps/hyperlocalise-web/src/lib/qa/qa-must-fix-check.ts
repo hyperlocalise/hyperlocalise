@@ -23,7 +23,7 @@ import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
-import { isQaCheckMustFix, type QaCheckPolicy } from "./qa-policy";
+import { isQaCheckMustFix, type QaCheckPolicy, resolveQaPolicy } from "./qa-policy";
 import type { TranslationQaCheckType } from "./types";
 
 const MUST_FIX_CHECK_TIMEOUT_MS = 10_000;
@@ -72,18 +72,24 @@ function checkTypeOf(check: { id?: unknown; category?: unknown }): string {
 
 /**
  * The check types the project's policy makes must fix for one target locale that the server
- * can run. Empty when there are none, as for most projects.
+ * can run. The policy is read with its defaults (`resolveQaPolicy`), so the character limit is
+ * must fix unless the project made it dismissible, a warning or off.
  */
 export function serverMustFixCheckTypes(
   policy: Partial<QaCheckPolicy> | null | undefined,
   targetLocale: string,
 ): Set<string> {
   const types = new Set<string>();
-  for (const [checkType, setting] of Object.entries(policy ?? {})) {
+  for (const [checkType, setting] of Object.entries(resolveQaPolicy(policy))) {
     if (!setting || !SERVER_CHECK_TYPES.has(checkType)) continue;
     if (isQaCheckMustFix(setting, targetLocale)) types.add(checkType);
   }
   return types;
+}
+
+/** Whether the character limit is the only must-fix check, so rows without a limit pass. */
+export function onlyCharacterLimit(mustFixTypes: ReadonlySet<string>) {
+  return mustFixTypes.size === 1 && mustFixTypes.has("length");
 }
 
 export type MustFixCheckRow = {
@@ -122,9 +128,12 @@ export async function findMustFixViolations(
   const violations = new Map<number, MustFixViolation>();
   if (input.mustFixTypes.size === 0 || input.rows.length === 0) return violations;
   const modes = SEGMENT_QA_MODES.filter((mode) => input.mustFixTypes.has(mode));
+  // The character limit is must fix in most projects, but only strings with a limit can fail it.
+  const lengthOnly = onlyCharacterLimit(input.mustFixTypes);
   const indexed = input.rows.map((row, index) => ({ row, index }));
   await mapWithConcurrency(indexed, MUST_FIX_CHECK_CONCURRENCY, async ({ row, index }) => {
     if (!row.targetText.trim()) return;
+    if (lengthOnly && !(row.maxLength && row.maxLength > 0)) return;
     const signal = input.signal
       ? AbortSignal.any([input.signal, AbortSignal.timeout(MUST_FIX_CHECK_TIMEOUT_MS)])
       : AbortSignal.timeout(MUST_FIX_CHECK_TIMEOUT_MS);

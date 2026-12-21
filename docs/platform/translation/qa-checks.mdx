@@ -29,7 +29,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Only spaces** | `whitespace_only` | Warning | The translation contains only spaces. |
 | **Same as source** | `same_as_source` | Warning | The translation is identical to the source text. |
 | **Unexpected escape characters** | `escaped_char_mismatch` | Warning | The translation adds escapes or control characters, such as `\n`, that the source does not have. |
-| **Character limit exceeded** | `length` | Error | The translation is longer than the string's character limit. |
+| **Character limit exceeded** | `length` | Must fix | The translation is longer than the string's character limit. |
 | **Placeholder mismatch** | `placeholder_mismatch` | Error | A placeholder such as `{name}`, `%s`, or a [custom placeholder](/platform/projects/files#import-filters-and-placeholders) is missing, changed, or added, or is used more or fewer times than in the source. Plural and select forms are compared one by one, so `{name}` in each of the four Polish forms is fine. |
 | **Glossary terminology** | `glossary_violation` | Warning | A required [glossary](/platform/knowledge/glossaries) term is missing, or a forbidden term appears. |
 | **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, changed escapes such as `\n`, or invalid markup for the file format. |
@@ -43,6 +43,8 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Estimated quality** | Platform only | Off | AI scores each segment from 0 to 100 for how ready it is to publish. Segments under the threshold become findings. |
 
 **Numbers** and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words.
+
+**Character limit exceeded** is Must fix by default: the Content Editor and find and replace refuse a translation over the string's limit until it is shortened. To let translators save past it, select **Translators can dismiss** for the check, or set it to **Warning**. This applies to existing projects too, unless an admin already chose **Translators can dismiss** for it.
 
 **Leading & trailing spaces** and **Ending punctuation** are warnings by default, so a translator can save past them without a dialog. Set either to **Blocking** or Must fix when your files depend on exact spacing or punctuation. Lowering **Leading & trailing spaces** does not lower **Format, tags & ICU**: broken ICU and tags stay blocking.
 

@@ -592,6 +592,7 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 			{"string limit", http.MethodPost, "/segments/" + f.keyID + "/max-length", `{"sourcePath":"` + f.path + `","maxLength":10}`},
 			{"tags", http.MethodPost, "/strings/tags", `{"sourcePath":"` + f.path + `",` + ids + `,"addTags":["x"]}`},
 			{"design link", http.MethodPost, "/segments/" + f.keyID + "/design-url", `{"sourcePath":"` + f.path + `","designUrl":"https://example.test"}`},
+			{"context note", http.MethodPost, "/segments/" + f.keyID + "/context", `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","context":"Note"}`},
 			{"source text", http.MethodPost, "/segments/" + f.keyID + "/source-text", `{"sourcePath":"` + f.path + `","sourceText":"Hi"}`},
 			{"image status", http.MethodPatch, "/images/status", `{` + own + `,"status":"approved"}`},
 			{"treat as image", http.MethodPost, "/segments/" + f.keyID + "/treat-as-image", `{"sourcePath":"` + f.path + `","treatAsImage":true}`},

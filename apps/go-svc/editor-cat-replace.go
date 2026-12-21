@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -474,6 +475,17 @@ func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLoc
 	return ""
 }
 
+// editorCatReplaceNextStatus is the status a replace writes. An approved string stays approved:
+// editorCatReplaceSkipReason leaves approved strings alone for anyone who cannot approve, so only
+// an approver reaches here with one. Any other changed translation waits for review again as a
+// draft, as after an edit in the editor.
+func editorCatReplaceNextStatus(current string) string {
+	if current == "approved" {
+		return "approved"
+	}
+	return "draft"
+}
+
 // editorCatReplaceLockedIDs reads which matching strings are locked in the locale.
 func (api *editorCatAPI) editorCatReplaceLockedIDs(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, candidates []editorCatReplaceCandidate, matcher *editorCatReplaceMatcher) (map[string]bool, error) {
 	ids := make([]string, 0)
@@ -607,16 +619,25 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			skipped.add(reason)
 			continue
 		}
+		status := editorCatReplaceNextStatus(c.status)
+		var reviewedBy *string
+		var reviewedAt *time.Time
+		if status == "approved" {
+			// The person replacing may approve (the skip above), so they approve the new text.
+			now := time.Now().UTC()
+			reviewedBy, reviewedAt = &actor.userID, &now
+		}
 		written, err := writeEditorCatManualTranslation(r.Context(), tx, editorCatManualTranslationWrite{
 			organizationID: actor.organizationID,
 			projectID:      project.ID,
 			keyID:          c.keyID,
 			targetLocale:   targetLocale,
 			text:           text,
-			// A changed translation waits for review again, as after any edit in the editor.
-			status:     "draft",
-			sourcePath: c.sourcePath,
-			before:     before,
+			status:         status,
+			reviewedBy:     reviewedBy,
+			reviewedAt:     reviewedAt,
+			sourcePath:     c.sourcePath,
+			before:         before,
 		})
 		if err != nil {
 			return nil, 0, err

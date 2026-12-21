@@ -58,7 +58,11 @@ import { shouldPrefillTranslation } from "@/lib/projects/translations/translatio
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
-import { findMustFixViolations, serverMustFixCheckTypes } from "@/lib/qa/qa-must-fix-check";
+import {
+  findMustFixViolations,
+  onlyCharacterLimit,
+  serverMustFixCheckTypes,
+} from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 
@@ -1787,6 +1791,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .limit(1);
     const mustFixTypes = serverMustFixCheckTypes(project?.qaCheckPolicy, input.targetLocale);
     if (mustFixTypes.size === 0) return new Set();
+    if (
+      onlyCharacterLimit(mustFixTypes) &&
+      !input.keys.some((key) => key.maxLength !== null && key.maxLength > 0)
+    ) {
+      return new Set();
+    }
 
     const [fileSettings] = await this.database
       .select({

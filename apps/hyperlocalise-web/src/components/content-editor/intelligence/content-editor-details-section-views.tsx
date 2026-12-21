@@ -63,6 +63,7 @@ import {
   useContentEditorKeyDetailsVisible,
 } from "./content-editor-key-details";
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
+import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
 import {
   ContentEditorHtmlPreview,
@@ -252,27 +253,36 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
   const intl = useIntl();
   const hasFileContext = Boolean(props.intelligence.productMeaning?.trim());
 
+  // The note's editor sits outside the clipped area, so its field and buttons are never cut off.
   return (
-    <ContentEditorExpandableContent key={sectionKey(props)}>
-      <ContentEditorMergedRowContext
-        segmentId={props.segmentId}
-        occurrenceCount={props.occurrenceCount}
-        locale={props.targetLocale}
-        note={
-          hasFileContext ? (
-            <MarkdownContent
-              value={props.intelligence.productMeaning ?? ""}
-              contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
-              ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextAria)}
-            />
-          ) : (
-            <p className="text-sm leading-relaxed text-subtle-foreground">
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
-            </p>
-          )
-        }
-      />
-    </ContentEditorExpandableContent>
+    <ContentEditorKeyContextEditor
+      key={sectionKey(props)}
+      segmentId={props.segmentId}
+      context={props.intelligence.productMeaning}
+    >
+      <ContentEditorExpandableContent>
+        <ContentEditorMergedRowContext
+          segmentId={props.segmentId}
+          occurrenceCount={props.occurrenceCount}
+          locale={props.targetLocale}
+          note={
+            hasFileContext ? (
+              <MarkdownContent
+                value={props.intelligence.productMeaning ?? ""}
+                contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
+                ariaLabel={intl.formatMessage(
+                  contentEditorIntelligencePanelMessages.fileContextAria,
+                )}
+              />
+            ) : (
+              <p className="text-sm leading-relaxed text-subtle-foreground">
+                <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
+              </p>
+            )
+          }
+        />
+      </ContentEditorExpandableContent>
+    </ContentEditorKeyContextEditor>
   );
 }
 

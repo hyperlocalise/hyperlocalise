@@ -113,6 +113,7 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_retried",
   "job_completed",
   "job_opened",
+  "job_reopened",
   "job_claimed",
   "job_released",
   "automation_created",
@@ -526,7 +527,14 @@ export type ActivityPayloadByEventType = {
     status: "failed";
   };
   job_updated: {
-    changedFields: readonly ("title" | "description" | "dueAt" | "owner" | "audience")[];
+    changedFields: readonly (
+      | "title"
+      | "description"
+      | "dueAt"
+      | "owner"
+      | "audience"
+      | "afterJobId"
+    )[];
     jobId: string;
     kind: string;
     projectId?: string;
@@ -556,6 +564,19 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     status: "waiting_for_review";
     taskStep?: ActivityTaskStep;
+  };
+  /**
+   * A reviewer sent a string back to its translator, and the translator's done task that held it
+   * opened again (go-svc `editor-cat-send-back.go`).
+   */
+  job_reopened: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    status: "waiting_for_review";
+    taskStep?: ActivityTaskStep;
+    externalStringId?: string;
+    targetLocale?: string;
   };
   /** A person took a task given to a group they are in (`task-audience.ts`). */
   job_claimed: {
@@ -851,6 +872,7 @@ export type ActivityTargetKindByEventType = {
   job_retried: "job";
   job_completed: "job";
   job_opened: "job";
+  job_reopened: "job";
   job_claimed: "job";
   job_released: "job";
   automation_created: "automation";
