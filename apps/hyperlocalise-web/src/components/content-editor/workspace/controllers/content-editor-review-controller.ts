@@ -42,6 +42,7 @@ import {
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
 
@@ -790,7 +791,10 @@ export class ContentEditorReviewController {
       message,
       this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
     );
-    toast.error(message);
+    // An ended session already asks the person to sign in again; one message is enough.
+    if (!(error instanceof ContentEditorSessionExpiredError)) {
+      toast.error(message);
+    }
   }
 
   async approve(segmentId: string, targetText: string) {

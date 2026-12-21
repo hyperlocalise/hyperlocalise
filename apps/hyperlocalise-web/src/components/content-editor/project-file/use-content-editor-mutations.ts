@@ -32,6 +32,11 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
+import {
+  ContentEditorSessionExpiredError,
+  isSessionExpiredError,
+  signInAgainUrl,
+} from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
@@ -72,6 +77,7 @@ export type ContentEditorSegmentEditInput =
   | { kind: "join"; externalStringId: string };
 
 const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
+const SESSION_EXPIRED_TOAST_ID = "content-editor-session-expired";
 
 type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
 
@@ -253,6 +259,8 @@ async function runNativeCat<T>(
     }
     // The editor reloads the row on this one, so it must keep its type.
     if (error instanceof ContentEditorStaleTranslationError) throw error;
+    // The editor shows its own sign-in prompt for this one instead of a second error.
+    if (error instanceof ContentEditorSessionExpiredError) throw error;
     // go-svc words an unexpected failure as "Internal server error", which says nothing useful.
     if (error instanceof GoSvcClientError && error.code === "internal_error") {
       throw new Error(fallback);
@@ -287,6 +295,26 @@ export function useContentEditorMutations(input: {
   const invalidateSegmentTarget = useInvalidateCatSegmentTarget();
   const syncSegmentTargetAfterSave = useSyncCatSegmentTargetAfterSave();
   const invalidateSegmentComments = useInvalidateCatSegmentComments();
+
+  /**
+   * Asks the person to sign in again, and returns what it said. The sign-in page opens in a new
+   * tab, so this one keeps its unsaved text; the message stays until they act on it.
+   */
+  const showSessionExpired = () => {
+    const message = intl.formatMessage(useContentEditorMutationsMessages.sessionExpired);
+    // One message however many saves the ended session refuses.
+    toast.error(message, {
+      id: SESSION_EXPIRED_TOAST_ID,
+      duration: Number.POSITIVE_INFINITY,
+      action: {
+        label: intl.formatMessage(useContentEditorMutationsMessages.signInAgain),
+        onClick: () => {
+          window.open(signInAgainUrl(window.location), "_blank", "noopener");
+        },
+      },
+    });
+    return message;
+  };
 
   const { queueSync } = input;
   /** Shows a row change at once; the mutation's callbacks confirm or drop it. */
@@ -394,6 +422,9 @@ export function useContentEditorMutations(input: {
               catOptions,
             )
             .catch(async (error: unknown) => {
+              if (isSessionExpiredError(error)) {
+                throw new ContentEditorSessionExpiredError(showSessionExpired());
+              }
               if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") throw error;
               // Show the newer text, so the person decides with it in front of them. A failed
               // refresh still leaves the message saying why the save was refused.
