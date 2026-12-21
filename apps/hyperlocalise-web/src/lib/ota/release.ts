@@ -213,8 +213,19 @@ export async function publishOtaDistributionRelease(input: {
     artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
     manifest: snapshot.manifest,
     contents: otaSnapshotContents(snapshot),
+    expectedDestinationId: distribution.destinationId,
   });
   if (!released.ok) {
+    if (released.error.code === "destination_changed" && store) {
+      // Settings moved the distribution while this release was writing; drop the stray files.
+      try {
+        await deleteOtaPrefix(store, distribution.publicHash);
+      } catch (error) {
+        logger.error("ota_release_stale_destination_cleanup_failed", {
+          error: serializeErrorForLog(error),
+        });
+      }
+    }
     return released;
   }
 

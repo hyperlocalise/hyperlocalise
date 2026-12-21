@@ -59,10 +59,17 @@ vi.mock("@/lib/api-client-instance", () => ({
 
 import { ReleaseDistributionsTab } from "./release-distributions-tab";
 
+let currentQueryClient: QueryClient | null = null;
+
+function queryClientForTest() {
+  return currentQueryClient;
+}
+
 function renderPanel(options: { canManage?: boolean } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  currentQueryClient = queryClient;
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -396,6 +403,39 @@ describe("ReleaseDistributionsTab", () => {
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
       expect(within(dialog).queryByRole("button", { name: "Save changes" })).toBeNull();
       expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
+    });
+    it("keeps the opening values when the list refreshes and locks fields while saving", async () => {
+      getMock.mockResolvedValue(settingsBody(liveDistribution));
+      let finishSave: (value: unknown) => void = () => undefined;
+      patchMock.mockReturnValue(
+        new Promise((resolve) => {
+          finishSave = resolve;
+        }),
+      );
+      const user = userEvent.setup();
+      renderPanel();
+
+      await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("checkbox", { name: "de-DE" }));
+
+      // Another member renames the distribution and the list refreshes.
+      getMock.mockResolvedValue(settingsBody({ ...liveDistribution, name: "Renamed elsewhere" }));
+      await queryClientForTest()?.invalidateQueries();
+      await vi.waitFor(() => expect(getMock).toHaveBeenCalledTimes(2));
+
+      await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+      await vi.waitFor(() => expect(patchMock).toHaveBeenCalled());
+      expect(patchMock.mock.calls[0]?.[0]).toMatchObject({ json: { locales: ["fr-FR"] } });
+      expect(patchMock.mock.calls[0]?.[0].json).not.toHaveProperty("name");
+
+      expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
+      expect(
+        within(dialog).getByRole("checkbox", { name: "fr-FR" }).hasAttribute("data-disabled"),
+      ).toBe(true);
+
+      finishSave({ ok: true, json: async () => ({}) });
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
   });
 });

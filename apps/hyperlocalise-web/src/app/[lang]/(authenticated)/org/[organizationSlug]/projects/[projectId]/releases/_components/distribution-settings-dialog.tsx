@@ -115,7 +115,9 @@ export function DistributionSettingsDialog({
   onCopy: (value: string) => void;
 }) {
   const intl = useIntl();
-  const saved = draftFromDistribution(distribution);
+  // Fixed for this editing session: a list refresh must not turn another member's
+  // changes into edits here, or saving would send the old values back.
+  const [saved] = useState<DistributionSettingsDraft>(() => draftFromDistribution(distribution));
   const [draft, setDraft] = useState<DistributionSettingsDraft>(saved);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -123,6 +125,8 @@ export function DistributionSettingsDialog({
 
   const isRevoked = distribution.revokedAt !== null;
   const isEditable = canManage && !isRevoked;
+  // Locked while saving so nothing typed after Save is dropped when the dialog closes.
+  const fieldsDisabled = !isEditable || isSaving;
   const patch = settingsPatch(saved, draft);
   const isDirty = isEditable && Object.keys(patch).length > 0;
   const destinationLocked = isDestinationLocked(distribution);
@@ -290,7 +294,7 @@ export function DistributionSettingsDialog({
               <Input
                 id="cdn-distribution-settings-name"
                 value={draft.name}
-                disabled={!isEditable}
+                disabled={fieldsDisabled}
                 onChange={(event) => update({ name: event.target.value })}
               />
             </Field>
@@ -315,7 +319,7 @@ export function DistributionSettingsDialog({
               </FieldLabel>
               <Select
                 value={draft.format}
-                disabled={!isEditable}
+                disabled={fieldsDisabled}
                 onValueChange={(value) => {
                   if (value) {
                     update({ format: value as OtaDistributionFormat });
@@ -363,7 +367,7 @@ export function DistributionSettingsDialog({
                   <label key={file.id} className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={draft.fileIds.includes(file.id)}
-                      disabled={!isEditable}
+                      disabled={fieldsDisabled}
                       onCheckedChange={() =>
                         update({ fileIds: toggleValue(draft.fileIds, file.id) })
                       }
@@ -375,7 +379,7 @@ export function DistributionSettingsDialog({
                   <label key={fileId} className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked
-                      disabled={!isEditable}
+                      disabled={fieldsDisabled}
                       onCheckedChange={() =>
                         update({ fileIds: toggleValue(draft.fileIds, fileId) })
                       }
@@ -405,7 +409,7 @@ export function DistributionSettingsDialog({
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={draft.locales.includes(locale)}
-                      disabled={!isEditable}
+                      disabled={fieldsDisabled}
                       onCheckedChange={() =>
                         update({ locales: toggleValue(draft.locales, locale) })
                       }
@@ -430,7 +434,7 @@ export function DistributionSettingsDialog({
               </FieldLabel>
               <Select
                 value={draft.destinationId ?? HOSTED_DESTINATION}
-                disabled={!isEditable || destinationLocked}
+                disabled={fieldsDisabled || destinationLocked}
                 onValueChange={(value) => {
                   if (value) {
                     update({ destinationId: value === HOSTED_DESTINATION ? null : value });

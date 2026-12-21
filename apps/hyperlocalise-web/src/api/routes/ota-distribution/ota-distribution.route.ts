@@ -389,6 +389,19 @@ function writerErrorResponse(c: JsonContext, error: OtaDistributionWriterError) 
       );
     case "destination_not_found":
       return notFoundResponse(c, error.code, "CDN destination not found.");
+    case "destination_change_requires_migration":
+      // Apps already read this distribution's URL; moving it is the migration flow's job.
+      return conflictResponse(
+        c,
+        error.code,
+        "This distribution is live. Move it to another destination with a migration instead.",
+      );
+    case "destination_changed":
+      return conflictResponse(
+        c,
+        error.code,
+        "The destination changed while releasing. Release the distribution again.",
+      );
     case "hash_collision":
       return conflictResponse(c, error.code, "Could not allocate a unique distribution hash.");
     default:
@@ -563,18 +576,6 @@ export function createOtaDistributionRoutes() {
       }
 
       const body = c.req.valid("json");
-      if (
-        body.destinationId !== undefined &&
-        (body.destinationId ?? null) !== existing.destinationId &&
-        (await loadLatestReleases([existing.id])).get(existing.id)?.status === "success"
-      ) {
-        // Apps already read this distribution's URL; moving it is the migration flow's job.
-        return conflictResponse(
-          c,
-          "destination_change_requires_migration",
-          "This distribution is live. Move it to another destination with a migration instead.",
-        );
-      }
       const updated = await otaDistributionWriter.update({
         distributionId: existing.id,
         actorUserId: c.var.auth.user.localUserId,
