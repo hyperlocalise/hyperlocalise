@@ -54,6 +54,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarFilterMenu,
+  type ViewToolbarActiveFilter,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
 import { apiClient } from "@/lib/api-client-instance";
 
 import {
@@ -66,13 +74,10 @@ import {
   EMPTY_DISTRIBUTION_FILTERS,
   distributionStatus,
   filterDistributions,
-  hasActiveDistributionFilters,
   paginate,
   truncateHash,
   type DistributionFilters,
-  type DistributionFormatFilter,
   type DistributionStatus,
-  type DistributionStatusFilter,
   type OtaDistributionFormat,
   type OtaDistributionView,
 } from "./releases-overview-model";
@@ -86,6 +91,8 @@ import {
 } from "./releases-states";
 
 const HOSTED_DESTINATION = "hosted";
+
+type DistributionFilterField = "status" | "format";
 
 type OtaFileOption = { id: string; sourcePath: string; branchName: string };
 type OtaBranchOption = { name: string; title: string | null };
@@ -279,6 +286,71 @@ export function ReleaseDistributionsTab({
     setPage(1);
   }
 
+  function toggleFilter(field: DistributionFilterField, value: string) {
+    if (field === "status") {
+      updateFilters({
+        status: filters.status === value ? "all" : (value as DistributionStatus),
+      });
+    } else {
+      updateFilters({
+        format: filters.format === value ? "all" : (value as OtaDistributionFormat),
+      });
+    }
+  }
+
+  const statusLabel = intl.formatMessage(messages.columnStatus);
+  const formatLabel = intl.formatMessage(messages.columnFormat);
+  const filterCategories: ViewToolbarFilterCategory<DistributionFilterField>[] = [
+    {
+      id: "status",
+      label: statusLabel,
+      options: (Object.keys(STATUS_MESSAGES) as DistributionStatus[]).map((status) => ({
+        value: status,
+        label: intl.formatMessage(STATUS_MESSAGES[status]),
+      })),
+    },
+    {
+      id: "format",
+      label: formatLabel,
+      options: (Object.keys(FORMAT_MESSAGES) as OtaDistributionFormat[]).map((format) => ({
+        value: format,
+        label: intl.formatMessage(FORMAT_MESSAGES[format]),
+      })),
+    },
+  ];
+  const activeFilters: ViewToolbarActiveFilter<DistributionFilterField | "query">[] = [
+    ...(filters.query.trim() !== ""
+      ? [
+          {
+            id: "query",
+            field: "query" as const,
+            fieldLabel: intl.formatMessage(messages.searchChipLabel),
+            valueLabel: filters.query.trim(),
+          },
+        ]
+      : []),
+    ...(filters.status !== "all"
+      ? [
+          {
+            id: "status",
+            field: "status" as const,
+            fieldLabel: statusLabel,
+            valueLabel: intl.formatMessage(STATUS_MESSAGES[filters.status]),
+          },
+        ]
+      : []),
+    ...(filters.format !== "all"
+      ? [
+          {
+            id: "format",
+            field: "format" as const,
+            fieldLabel: formatLabel,
+            valueLabel: intl.formatMessage(FORMAT_MESSAGES[filters.format]),
+          },
+        ]
+      : []),
+  ];
+
   const distributions = listQuery.data?.distributions ?? [];
   const filtered = filterDistributions(distributions, filters);
   const current = paginate(filtered, page);
@@ -317,67 +389,39 @@ export function ReleaseDistributionsTab({
   } else {
     body = (
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="search"
-            className="w-full sm:w-64"
-            value={filters.query}
-            aria-label={intl.formatMessage(messages.searchLabel)}
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            onChange={(event) => updateFilters({ query: event.target.value })}
+        <div className="flex flex-col">
+          <ViewToolbar className="bg-transparent px-0">
+            <Input
+              type="search"
+              className="h-7 w-full rounded-full text-xs sm:w-64"
+              value={filters.query}
+              aria-label={intl.formatMessage(messages.searchLabel)}
+              placeholder={intl.formatMessage(messages.searchPlaceholder)}
+              onChange={(event) => updateFilters({ query: event.target.value })}
+            />
+            <ViewToolbarControls>
+              <ViewToolbarFilterMenu
+                categories={filterCategories}
+                selectedValues={{
+                  ...(filters.status !== "all" ? { status: [filters.status] } : {}),
+                  ...(filters.format !== "all" ? { format: [filters.format] } : {}),
+                }}
+                onToggleValue={toggleFilter}
+                activeCount={
+                  (filters.status !== "all" ? 1 : 0) + (filters.format !== "all" ? 1 : 0)
+                }
+                ariaLabel={intl.formatMessage(messages.filterMenuLabel)}
+              />
+            </ViewToolbarControls>
+          </ViewToolbar>
+          <ViewToolbarActiveFilters
+            className="px-0"
+            filters={activeFilters}
+            onRemove={(field) =>
+              updateFilters(field === "query" ? { query: "" } : { [field]: "all" })
+            }
+            onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
           />
-          <Select
-            value={filters.status}
-            onValueChange={(value) => updateFilters({ status: value as DistributionStatusFilter })}
-          >
-            <SelectTrigger
-              className="w-40"
-              aria-label={intl.formatMessage(messages.statusFilterLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                <FormattedMessage {...messages.allStatuses} />
-              </SelectItem>
-              {(Object.keys(STATUS_MESSAGES) as DistributionStatus[]).map((status) => (
-                <SelectItem key={status} value={status}>
-                  <FormattedMessage {...STATUS_MESSAGES[status]} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={filters.format}
-            onValueChange={(value) => updateFilters({ format: value as DistributionFormatFilter })}
-          >
-            <SelectTrigger
-              className="w-40"
-              aria-label={intl.formatMessage(messages.formatFilterLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                <FormattedMessage {...messages.allFormats} />
-              </SelectItem>
-              {(Object.keys(FORMAT_MESSAGES) as OtaDistributionFormat[]).map((format) => (
-                <SelectItem key={format} value={format}>
-                  <FormattedMessage {...FORMAT_MESSAGES[format]} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {hasActiveDistributionFilters(filters) ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
-            >
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
-          ) : null}
         </div>
 
         {filtered.length === 0 ? (

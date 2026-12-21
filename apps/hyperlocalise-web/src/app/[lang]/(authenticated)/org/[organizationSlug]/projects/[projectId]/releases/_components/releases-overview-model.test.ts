@@ -17,7 +17,6 @@ import {
   buildReleaseActivity,
   distributionStatus,
   filterDistributions,
-  hasActiveDistributionFilters,
   paginate,
   parseReleasesTab,
   truncateHash,
@@ -108,16 +107,6 @@ describe("filterDistributions", () => {
       ),
     ).toEqual(["b"]);
     expect(filterDistributions(rows, { query: "", status: "live", format: "all" })).toEqual([]);
-  });
-
-  it("reports whether any filter is active", () => {
-    expect(hasActiveDistributionFilters(EMPTY_DISTRIBUTION_FILTERS)).toBe(false);
-    expect(hasActiveDistributionFilters({ ...EMPTY_DISTRIBUTION_FILTERS, query: "  " })).toBe(
-      false,
-    );
-    expect(hasActiveDistributionFilters({ ...EMPTY_DISTRIBUTION_FILTERS, format: "json" })).toBe(
-      true,
-    );
   });
 });
 

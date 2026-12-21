@@ -83,10 +83,6 @@ export const EMPTY_DISTRIBUTION_FILTERS: DistributionFilters = {
   format: "all",
 };
 
-export function hasActiveDistributionFilters(filters: DistributionFilters) {
-  return filters.query.trim() !== "" || filters.status !== "all" || filters.format !== "all";
-}
-
 export function filterDistributions(
   distributions: readonly OtaDistributionView[],
   filters: DistributionFilters,

@@ -234,30 +234,16 @@ export const releaseDistributionsTabMessages = defineMessages({
     id: "Gkh7PWGUiL",
     description: "Placeholder for the distribution search field on the Releases page",
   },
-  statusFilterLabel: {
-    defaultMessage: "Filter by status",
-    id: "Ycba9zq3Ds",
-    description: "Accessible label for the distribution status filter on the Releases page",
+  filterMenuLabel: {
+    defaultMessage: "Filter distributions",
+    id: "aXUv3Ot8ld",
+    description: "Accessible label for the distribution filter menu on the Releases page",
   },
-  formatFilterLabel: {
-    defaultMessage: "Filter by format",
-    id: "1M6kTH+4uo",
-    description: "Accessible label for the distribution format filter on the Releases page",
-  },
-  allStatuses: {
-    defaultMessage: "All statuses",
-    id: "1wrpiBnD6z",
-    description: "Distribution status filter option that shows every status",
-  },
-  allFormats: {
-    defaultMessage: "All formats",
-    id: "EbwJlYLZbv",
-    description: "Distribution format filter option that shows every format",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "qhxOvbDaA2",
-    description: "Button that resets the distribution filters on the Releases page",
+  searchChipLabel: {
+    defaultMessage: "Search",
+    id: "FnF8iPW9Mr",
+    description:
+      "Label of the active search chip under the distribution filters on the Releases page",
   },
   statusLive: {
     defaultMessage: "Live",

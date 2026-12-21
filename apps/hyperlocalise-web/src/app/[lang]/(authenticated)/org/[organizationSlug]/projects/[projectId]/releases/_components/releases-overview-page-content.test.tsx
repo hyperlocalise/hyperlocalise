@@ -52,13 +52,15 @@ import type { ReleasesAccess } from "./releases-access";
 
 function renderPage(access: ReleasesAccess) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const page = () => (
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
         <ReleasesOverviewPageContent organizationSlug="acme" projectId="proj_1" access={access} />
       </IntlProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const result = render(page());
+  return { ...result, rerenderPage: () => result.rerender(page()) };
 }
 
 afterEach(() => {
@@ -95,6 +97,21 @@ describe("ReleasesOverviewPageContent", () => {
     expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
     expect(screen.getByText("Workspace")).toBeTruthy();
     expect(screen.getByText("Hyperlab is not turned on for this workspace")).toBeTruthy();
+  });
+
+  it("follows the URL when the query string changes without a remount", () => {
+    searchParamsMock.value = new URLSearchParams("tab=flags");
+    const { rerenderPage } = renderPage({
+      kind: "ready",
+      canManageDistributions: false,
+      canManageExperiments: false,
+      hyperlab: "feature_disabled",
+    });
+    expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
+
+    searchParamsMock.value = new URLSearchParams();
+    rerenderPage();
+    expect(screen.getByRole("tab", { name: "Distributions", selected: true })).toBeTruthy();
   });
 
   it("keeps distributions read-only for members without write access", async () => {

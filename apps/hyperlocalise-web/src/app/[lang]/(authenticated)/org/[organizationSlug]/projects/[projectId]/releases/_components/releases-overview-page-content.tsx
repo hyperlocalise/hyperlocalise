@@ -62,12 +62,14 @@ export function ReleasesOverviewPageContent({
 }) {
   const intl = useIntl();
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<ReleasesTab>(() =>
-    parseReleasesTab(searchParams.get(RELEASES_TAB_SEARCH_PARAM)),
-  );
+  const urlTab = parseReleasesTab(searchParams.get(RELEASES_TAB_SEARCH_PARAM));
+  // A click selects a tab at once; a later change to the query string (for example the Releases
+  // sidebar link dropping `?tab=`) selects the URL's tab again, since the page does not remount.
+  const [selection, setSelection] = useState({ urlTab, tab: urlTab });
+  const tab = selection.urlTab === urlTab ? selection.tab : urlTab;
 
   function selectTab(next: ReleasesTab) {
-    setTab(next);
+    setSelection({ urlTab, tab: next });
     const url = new URL(window.location.href);
     url.searchParams.set(RELEASES_TAB_SEARCH_PARAM, next);
     window.history.replaceState(null, "", url);
