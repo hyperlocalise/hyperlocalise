@@ -768,11 +768,23 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 	if status == "approved" {
 		projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, []string{id})
 	}
+	// A string sent back goes to its translator, and their done task that holds it opens again
+	// so they can fix it, in the same transaction (editor-cat-send-back.go).
+	var sentBack sentBackOutcome
+	if body.sendBack {
+		sentBack, err = returnSentBackString(r.Context(), tx, actor, project.ID, id, keyID, trimEditorCat(body.TargetLocale))
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
+	if sentBack.reopened != nil {
+		api.recordSentBackTaskReopened(r.Context(), actor, project.ID, keyID, targetLocale, *sentBack.reopened)
+	}
 	if status == "approved" {
 		api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
 			eventType:    "string_segment_approved",
@@ -794,12 +806,16 @@ func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, proj
 		})
 	}
 	noteRequest(r, "target_locale", targetLocale, "translation_status", status)
-	return map[string]any{"translation": editorCatTranslation{
+	result := map[string]any{"translation": editorCatTranslation{
 		Text:                  text,
 		ExternalTranslationID: &id,
 		IsApproved:            status == "approved",
 		Status:                status,
-	}}, 200, nil
+	}}
+	if body.sendBack {
+		result[sentBackOutcomeField] = sentBack
+	}
+	return result, 200, nil
 }
 
 type editorCatCommentInput struct {

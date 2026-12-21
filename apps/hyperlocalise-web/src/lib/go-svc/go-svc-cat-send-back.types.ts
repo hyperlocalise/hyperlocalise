@@ -35,4 +35,9 @@ export interface CatSendBackResponse {
   comment: ProjectFileContentEditorComment;
   /** Who got a `sent_back` notification: the string's last human translator, or nobody. */
   notifiedUserIds: string[];
+  /**
+   * The translator's done task that holds the string, opened again so they can fix it, or null
+   * when none was. Older go-svc builds leave it out.
+   */
+  reopenedJobId?: string | null;
 }

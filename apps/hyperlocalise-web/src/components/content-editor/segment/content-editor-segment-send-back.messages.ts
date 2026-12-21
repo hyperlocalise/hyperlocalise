@@ -57,6 +57,12 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
     id: "s1zFez2rEp",
     description: "Toast after a reviewer sent a string back and its translator was notified",
   },
+  sentBackTaskReopened: {
+    defaultMessage: "Sent back to the translator, and their task is open again",
+    id: "ZQiyBU6HqH",
+    description:
+      "Toast after a reviewer sent a string back: its translator was notified and the task of theirs that held the string, already marked done, was reopened so they can fix it",
+  },
   sentBackNobodyNotified: {
     defaultMessage: "Sent back. Nobody else translated this string, so nobody was notified.",
     id: "FhnjdF2UQQ",

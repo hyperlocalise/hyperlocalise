@@ -15,6 +15,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorSendBackInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
@@ -22,7 +23,12 @@ import type { ContentEditorSegment } from "@/components/content-editor/shared/ty
 import type { CatSendBackResponse } from "@/lib/go-svc/go-svc-cat-send-back.types";
 
 import { ContentEditorSegmentActionsMenu } from "./content-editor-segment-actions-menu";
-import { ContentEditorSegmentSendBackProvider, isSendBackTarget } from "./content-editor-segment-send-back";
+import {
+  ContentEditorSegmentSendBackProvider,
+  isSendBackTarget,
+  sentBackToastMessage,
+} from "./content-editor-segment-send-back";
+import { contentEditorSegmentSendBackMessages as messages } from "./content-editor-segment-send-back.messages";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -51,6 +57,7 @@ const sentBack: CatSendBackResponse = {
     text: "Use the longer label.",
   } as CatSendBackResponse["comment"],
   notifiedUserIds: ["translator-1"],
+  reopenedJobId: null,
 };
 
 function renderMenu({
@@ -84,6 +91,19 @@ describe("isSendBackTarget", () => {
     expect(isSendBackTarget({ ...translated, targetText: "  " })).toBe(false);
     expect(isSendBackTarget({ ...translated, isLocked: true })).toBe(false);
     expect(isSendBackTarget({ ...translated, contentKind: "image_file" })).toBe(false);
+  });
+});
+
+describe("sentBackToastMessage", () => {
+  it("says whether the translator was told and their task opened again", () => {
+    expect(sentBackToastMessage(sentBack)).toBe(messages.sentBack);
+    expect(sentBackToastMessage({ notifiedUserIds: ["translator-1"] })).toBe(messages.sentBack);
+    expect(sentBackToastMessage({ ...sentBack, reopenedJobId: "job_1" })).toBe(
+      messages.sentBackTaskReopened,
+    );
+    expect(sentBackToastMessage({ notifiedUserIds: [], reopenedJobId: null })).toBe(
+      messages.sentBackNobodyNotified,
+    );
   });
 });
 
@@ -131,5 +151,28 @@ describe("Send back in the string menu", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Send back" })).toBeNull());
+  });
+});
+
+describe("Send back when the translator's task opens again", () => {
+  it("says the task is open again", async () => {
+    const user = userEvent.setup();
+    renderMenu({
+      enabled: true,
+      onSendBack: vi.fn(async (_input: ContentEditorSendBackInput) => ({
+        ...sentBack,
+        reopenedJobId: "job_1",
+      })),
+    });
+    await user.click(screen.getByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Send back to translator…" }));
+    await user.type(screen.getByRole("textbox", { name: "Reason" }), "Use the longer label.");
+    await user.click(screen.getByRole("button", { name: "Send back" }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Sent back to the translator, and their task is open again",
+      ),
+    );
   });
 });

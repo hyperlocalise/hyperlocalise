@@ -419,6 +419,8 @@ export type IssueNotificationPayload = {
   commentExcerpt?: string;
   previousStatus?: string;
   nextStatus?: string;
+  /** A `sent_back` notification's task that the send back opened again for the reader. */
+  reopenedJobId?: string;
   previousAssigneeUserId?: string | null;
   nextAssigneeUserId?: string | null;
 };

@@ -101,6 +101,7 @@ const eventActions = {
   job_retried: messages.jobRetriedAction,
   job_completed: messages.jobCompletedAction,
   job_opened: messages.jobOpenedAction,
+  job_reopened: messages.jobReopenedAction,
   job_claimed: messages.jobClaimedAction,
   job_released: messages.jobReleasedAction,
   automation_created: messages.automationCreatedAction,

@@ -326,6 +326,12 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "CQYkjplCCM",
     description: "Activity log event type label for a person giving a task back to its group",
   },
+  jobReopenedEventType: {
+    defaultMessage: "Job Reopened",
+    id: "QqrPpIn+Sv",
+    description:
+      "Activity log event type label for a done task that opened again because a reviewer sent one of its strings back",
+  },
   jobOpenedEventType: {
     defaultMessage: "Job Opened",
     id: "M3EpwfrpO2",
@@ -1046,6 +1052,12 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "gave a task back to its group",
     id: "p6rest9Y3d",
     description: "Action for a person giving a task they claimed back to the group it was given to",
+  },
+  jobReopenedAction: {
+    defaultMessage: "reopened a task by sending a string back",
+    id: "xEkDGpcciA",
+    description:
+      "Action for a reviewer whose send back opened the translator's done task again, so they can fix the string",
   },
   jobOpenedAction: {
     defaultMessage: "opened a task after the one before it ended",

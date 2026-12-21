@@ -99,6 +99,7 @@ function isOpenStatus(status: string): boolean {
  *
  * A task for people that is marked done or cancelled tells its maker, or the localization
  * managers when it has none; a cancelled one also tells its owner. Whoever did it is not told.
+ * A done task that a send back opened again tells nobody: its owner was sent the string.
  */
 export function decideJobChangeNotification(
   event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus" | "actorUserId"> &
@@ -139,6 +140,11 @@ export function decideJobChangeNotification(
     event.fromStatus !== "waiting_for_review" &&
     job.status === "waiting_for_review"
   ) {
+    // A done task opened again by a reviewer's send back (go-svc `editor-cat-send-back.go`): its
+    // owner already has the `sent_back` notification about the string, so this tells nobody.
+    if (event.fromStatus === "succeeded") {
+      return null;
+    }
     // A waiting task opens from queued (`waiting-task.ts`): nothing is waiting for review yet,
     // the earlier task just ended.
     if (event.fromStatus === "queued" && job.afterJobId) {

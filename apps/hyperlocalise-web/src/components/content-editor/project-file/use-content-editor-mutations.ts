@@ -169,6 +169,26 @@ function invalidateContentEditorFileMetadata(
   ]);
 }
 
+/** The job lists that show a task a send back opened again: My jobs, project, editor. */
+function invalidateReopenedTaskLists(
+  queryClient: QueryClient,
+  organizationSlug: string,
+  projectId: string,
+) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] }),
+    queryClient.invalidateQueries({
+      queryKey: ["project-overview-jobs", organizationSlug, projectId],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["content-editor-open-key-jobs", organizationSlug, projectId],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["task-job-content-editor", organizationSlug, projectId],
+    }),
+  ]);
+}
+
 function prefersGoSvcCat(input: {
   goSvcClient?: GoSvcClient;
   projectId: string;
@@ -1561,7 +1581,8 @@ export function useContentEditorMutations(input: {
       }
     },
     // The row's status changed and a comment was added: read the row, its target and comments.
-    onSuccess: async (_result, variables) => {
+    // A translator's done task that held the string may have opened again: read the job lists.
+    onSuccess: async (result, variables) => {
       const { sourcePath, externalResourceId, resourceType } = resolveCatMutationFileIdentity(
         input,
         variables.externalStringId,
@@ -1580,6 +1601,9 @@ export function useContentEditorMutations(input: {
         queueSync.refreshRows([variables.externalStringId]),
         invalidateSegmentTarget(target),
         invalidateSegmentComments(target),
+        ...(result.reopenedJobId
+          ? [invalidateReopenedTaskLists(queryClient, input.organizationSlug, input.projectId)]
+          : []),
       ]);
     },
   });

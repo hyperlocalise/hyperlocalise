@@ -174,6 +174,7 @@ func TestValidateMessageAcceptsJobLifecycleEvents(t *testing.T) {
 		{"job_completed", `{"jobId":"job-1","kind":"review","projectId":"project-1","status":"succeeded"}`},
 		{"job_completed", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","status":"succeeded","taskStep":"edit"}`},
 		{"job_opened", `{"afterJobId":"job-0","jobId":"job-1","kind":"proofread","projectId":"project-1","status":"waiting_for_review","taskStep":"proofread"}`},
+		{"job_reopened", `{"jobId":"job-1","kind":"translation","projectId":"project-1","status":"waiting_for_review","taskStep":"translate","externalStringId":"key-1","targetLocale":"fr-FR"}`},
 		{"job_claimed", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"proofread"}`},
 		{"job_released", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
 	}

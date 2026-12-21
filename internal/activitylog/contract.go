@@ -74,6 +74,7 @@ var implementedEventTypes = map[string]string{
 	"job_retried":                            "job",
 	"job_completed":                          "job",
 	"job_opened":                             "job",
+	"job_reopened":                           "job",
 	"job_claimed":                            "job",
 	"job_released":                           "job",
 	"project_strings_updated":                "project",

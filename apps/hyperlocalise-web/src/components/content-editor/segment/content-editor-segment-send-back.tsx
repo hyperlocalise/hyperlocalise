@@ -78,6 +78,16 @@ export function isSendBackTarget(segment: SendBackTarget): boolean {
   );
 }
 
+/** The toast after a send back: who was told, and whether their done task opened again. */
+export function sentBackToastMessage(
+  response: Pick<CatSendBackResponse, "notifiedUserIds" | "reopenedJobId">,
+) {
+  if (response.notifiedUserIds.length === 0) {
+    return messages.sentBackNobodyNotified;
+  }
+  return response.reopenedJobId ? messages.sentBackTaskReopened : messages.sentBack;
+}
+
 /** Offers "Send back to translator" on the open file's strings to people who can approve. */
 export function ContentEditorSegmentSendBackProvider({
   enabled,
@@ -154,11 +164,7 @@ export function ContentEditorSegmentSendBackDialog({
     }
     try {
       const response = await onSendBack({ externalStringId, reason: trimmed });
-      toast.success(
-        intl.formatMessage(
-          response.notifiedUserIds.length > 0 ? messages.sentBack : messages.sentBackNobodyNotified,
-        ),
-      );
+      toast.success(intl.formatMessage(sentBackToastMessage(response)));
       onClose();
     } catch (error) {
       toast.error(

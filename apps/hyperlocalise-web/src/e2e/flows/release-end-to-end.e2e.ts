@@ -1166,7 +1166,7 @@ describe("one release from upload to approved download", () => {
         }),
       );
     }, SAVED);
-    expect((await readJob(frenchTask))?.status).not.toBe("succeeded");
+    expect((await readJob(frenchTask))?.status).toBe("waiting_for_review");
 
     // Bulk-approves the rest. The Must fix row is refused and counted as failed.
     const approved = await approveRemaining(page, "json", FRENCH, {
