@@ -173,8 +173,8 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   markTaskDoneDescription: {
     defaultMessage:
-      "The task moves to done and can't be reopened. Unfinished strings stay as they are, and later edits no longer count towards this task.",
-    id: "OgcxgmUfpQ",
+      "The task moves to done. Unfinished strings stay as they are, and later edits no longer count towards this task until a manager reopens it.",
+    id: "pZyVJpHvta",
     description: "Body of the confirmation dialog for marking a task for people done",
   },
   markTaskDoneOpenQueries: {
@@ -223,6 +223,53 @@ export const nativeJobDetailContentMessages = defineMessages({
     defaultMessage: "Marking done…",
     id: "pBSmD5j3RM",
     description: "Confirm button label while marking a task done",
+  },
+  reopenTask: {
+    defaultMessage: "Reopen",
+    id: "DDOtrbYfum",
+    description: "Button on a done task's page that puts the task back to open for its assignee",
+  },
+  reopenTaskTitle: {
+    defaultMessage: "Reopen this task?",
+    id: "hxu6oqyRrb",
+    description:
+      "Title of the confirmation dialog for reopening a task for people that was marked done",
+  },
+  reopenTaskDescription: {
+    defaultMessage:
+      "The task opens again for its assignee, who can edit its strings and mark it done again. A step after it that already opened waits until then.",
+    id: "ToxVyT1iUg",
+    description:
+      "Body of the confirmation dialog for reopening a task for people that was marked done",
+  },
+  reopeningTask: {
+    defaultMessage: "Reopening…",
+    id: "dSQdDecJ9K",
+    description: "Confirm button label while reopening a task",
+  },
+  taskReopened: {
+    defaultMessage: "Task reopened",
+    id: "Ip++sRXEBz",
+    description: "Success toast after reopening a task that was marked done",
+  },
+  taskReopenedWithLaterSteps: {
+    defaultMessage:
+      "{count, plural, one {Task reopened. The step after it waits until it is done again.} other {Task reopened. The # steps after it wait until it is done again.}}",
+    id: "WsTvZUT5m4",
+    description:
+      "Success toast after reopening a task whose next steps had already opened and now wait again",
+  },
+  laterStepFinished: {
+    defaultMessage:
+      "A step after this task is already finished or cancelled, so the task can't be reopened.",
+    id: "1wCycbEDXe",
+    description:
+      "Error toast when reopening a task whose next step was already finished or cancelled",
+  },
+  failedToReopenTask: {
+    defaultMessage: "Failed to reopen the task",
+    id: "al8VmXgwmx",
+    description: "Fallback error toast when reopening a task fails",
   },
   taskMarkedDone: {
     defaultMessage: "Task marked done",

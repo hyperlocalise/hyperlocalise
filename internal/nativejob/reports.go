@@ -45,6 +45,12 @@ func CaptureStatus(ctx context.Context, db Executor, organizationID, jobID, stat
 	if slices.Contains(OpenStatuses, status) {
 		return nil
 	}
+	return MarkTaskDays(ctx, db, organizationID, jobID)
+}
+
+// MarkTaskDays marks the days of a task's strings for the daily summary, which counts them by
+// whether the task is still open: when a task ends, and when a done task is reopened.
+func MarkTaskDays(ctx context.Context, db Executor, organizationID, jobID string) error {
 	// The task's strings, and the same strings in other tasks: a project counts a string on its
 	// earliest current analysis, which may be another task's. Rows are marked in a stable order,
 	// so two writes marking the same days lock the queue rows in the same order.

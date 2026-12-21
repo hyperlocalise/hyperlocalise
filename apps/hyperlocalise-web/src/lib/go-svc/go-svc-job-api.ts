@@ -173,6 +173,18 @@ export class GoSvcJobApi {
     });
   }
 
+  /**
+   * Puts a task that was marked done back to open, for a manager or the job's creator. An opened
+   * step after it waits again (`requeuedLaterJobIds`); one that is finished or cancelled refuses
+   * the reopen with `later_step_finished`.
+   */
+  reopen<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: T; requeuedLaterJobIds?: string[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "reopen"),
+      { method: "POST", ...options },
+    );
+  }
+
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */
   assignableOwners<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ members: T[] }>(

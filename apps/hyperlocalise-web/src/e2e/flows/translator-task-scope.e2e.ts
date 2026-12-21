@@ -206,6 +206,17 @@ async function markDoneThroughApi(
   });
 }
 
+async function reopenThroughApi(page: Page, auth: EditorAuth, jobId: string) {
+  return page.request.post(`${auth.orgBase}/jobs/${jobId}/reopen`, { headers: auth.headers });
+}
+
+async function readReopenedEvents(jobId: string) {
+  return db
+    .select({ actorUserId: schema.jobEvents.actorUserId })
+    .from(schema.jobEvents)
+    .where(and(eq(schema.jobEvents.jobId, jobId), eq(schema.jobEvents.type, "job_reopened")));
+}
+
 async function readJobs(world: TaskWorld) {
   const rows = await db
     .select({ id: schema.jobs.id, status: schema.jobs.status })
@@ -232,6 +243,13 @@ function taskPath(world: TaskWorld) {
 function markDoneButton(scope: Page | Locator) {
   return scope.getByRole("button", {
     name: uiText(nativeJobDetailContentMessages.markTaskDone),
+    exact: true,
+  });
+}
+
+function reopenButton(scope: Page | Locator) {
+  return scope.getByRole("button", {
+    name: uiText(nativeJobDetailContentMessages.reopenTask),
     exact: true,
   });
 }
@@ -555,6 +573,84 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
-  // Mark done says a task "can't be reopened": there is no reopen action to test yet.
-  it.todo("lets the translator edit again once a manager reopens the task");
+  it(
+    "lets the translator edit again once a manager reopens the task, and sends the opened next step back to waiting",
+    async () => {
+      const world = await provisionTask();
+      const { page, translator, manager, project } = world;
+      await signInAs(page, translator.identity);
+      const translatorAuth = await captureEditorAuth(page, () =>
+        openTaskContentEditor(page, project, world.taskId),
+      );
+      await translateTaskStrings(page, world);
+      await markDoneOnPage(page, world);
+      await vi.waitFor(async () => expect((await readJobs(world)).task).toBe("succeeded"), SAVED);
+      await runCron("job-change-events");
+      expect(await readJobs(world)).toEqual({ task: "succeeded", next: "waiting_for_review" });
+
+      // The translator may not reopen their own task.
+      await expectRefused(
+        await reopenThroughApi(page, translatorAuth, world.taskId),
+        403,
+        "forbidden",
+      );
+      expect(await readJobs(world)).toEqual({ task: "succeeded", next: "waiting_for_review" });
+      expect(await readReopenedEvents(world.taskId)).toEqual([]);
+
+      // A manager reopens it from the task's page: the proofread step waits again.
+      await signInAs(page, manager);
+      await page.goto(e2eUrl(taskPath(world)), { waitUntil: "domcontentloaded", timeout: 60_000 });
+      await reopenButton(page).click({ timeout: 30_000 });
+      await reopenButton(page.getByRole("alertdialog")).click();
+      await vi.waitFor(
+        async () =>
+          expect(await readJobs(world)).toEqual({ task: "waiting_for_review", next: "queued" }),
+        SAVED,
+      );
+      const { user: managerUser } = await resolveIdentityOrganizationAndUser(manager);
+      expect(await readReopenedEvents(world.taskId)).toEqual([{ actorUserId: managerUser.id }]);
+      // The next sweep leaves the step waiting while the task is open.
+      await runCron("job-change-events");
+      expect(await readJobs(world)).toEqual({ task: "waiting_for_review", next: "queued" });
+
+      // The task is open in My jobs for its owner, and its strings are theirs to change again.
+      await signInAs(page, translator.identity);
+      await page.goto(e2eUrl(organizationPath(project.organizationSlug, "/my-jobs")), {
+        waitUntil: "domcontentloaded",
+        timeout: 60_000,
+      });
+      await page.getByText(world.title).first().click({ timeout: 30_000 });
+      await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${world.taskId}`), {
+        timeout: 30_000,
+      });
+      // The translator skipped the editor's introduction when they first opened it, above.
+      const auth = await captureEditorAuth(page, () =>
+        page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click(),
+      );
+      await saveDraft(page, editorRow(page, TASK_STRINGS[0]!.sourceText), "Mon panier");
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId))[TASK_STRINGS[0]!.key]).toEqual({
+          text: "Mon panier",
+          status: "draft",
+        });
+      }, SAVED);
+      const before = await readTranslations(project.projectId);
+      await expectRefused(
+        await saveThroughApi(page, auth, world, STRINGS[3]!.key, FRENCH),
+        403,
+        OUT_OF_TASK,
+      );
+      expect(await readTranslations(project.projectId)).toEqual(before);
+
+      // Marking it done again opens the waiting step once more.
+      await markDoneOnPage(page, world);
+      await vi.waitFor(
+        async () => expect(await readJobs(world)).toEqual({ task: "succeeded", next: "queued" }),
+        SAVED,
+      );
+      await runCron("job-change-events");
+      expect(await readJobs(world)).toEqual({ task: "succeeded", next: "waiting_for_review" });
+    },
+    TIMEOUT,
+  );
 });

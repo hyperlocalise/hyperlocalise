@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
   ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
   CheckCircleIcon,
   CircleDashedIcon,
   ProhibitIcon,
@@ -138,6 +139,10 @@ function ActionRow({
     case "job_marked_done":
       icon = <CheckCircleIcon className="size-4" />;
       message = <FormattedMessage {...messages.jobMarkedDone} values={{ name: strong }} />;
+      break;
+    case "job_reopened":
+      icon = <ArrowCounterClockwiseIcon className="size-4" />;
+      message = <FormattedMessage {...messages.jobReopened} values={{ name: strong }} />;
       break;
     default:
       assertNever(action.type);
