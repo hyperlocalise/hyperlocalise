@@ -112,7 +112,100 @@ func (api *editorCatAPI) buildEditorCatTranslationDownload(
 	if ext == ".html" || ext == ".htm" {
 		return api.buildEditorCatHtmlTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	}
+	if isEditorCatMarkdown(sourcePath) {
+		return api.buildEditorCatMarkdownTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
+	}
 	return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
+}
+
+// buildEditorCatMarkdownTranslationDownload writes a Markdown or MDX file's ready
+// translations into its source, as the web app's download does: untranslated paragraphs
+// keep their source text. A file with no strings yet gets the translated copy saved for
+// the language, if there is one. The editor's preview of the file loads this route.
+func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	sourcePath, branch, targetLocale string,
+) ([]byte, string, string, []string, error) {
+	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, branch)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	if sourceFileID == "" {
+		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
+	}
+	filename := path.Base(sourcePath)
+	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	if loaded == 0 {
+		saved, err := api.loadEditorCatSavedTargetFile(ctx, actor, project, sourcePath, targetLocale)
+		if err != nil || saved == nil {
+			return nil, "", "", nil, err
+		}
+		return saved, editorCatMarkdownContentType, filename, nil, nil
+	}
+	var storedFileID string
+	err = api.pool.QueryRow(ctx, `
+        select v.stored_file_id
+        from repository_source_file_versions v
+        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
+        order by v.created_at desc, v.id desc
+        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&storedFileID)
+	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
+		return nil, "", "", nil, editorCatFailure(404, "source_content_not_found", "Source content not found")
+	}
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	out, err := renderEditorCatMarkdown(filename, template, values, targetLocale)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	return out, editorCatMarkdownContentType, filename, nil, nil
+}
+
+const editorCatMarkdownContentType = "text/markdown; charset=utf-8"
+
+// renderEditorCatMarkdown writes values into a Markdown or MDX template; the writer picks
+// MDX by the extension of filename.
+func renderEditorCatMarkdown(filename string, template []byte, values map[string]string, targetLocale string) ([]byte, error) {
+	out, _, err := translationfileparser.MarshalTargetFromSourceWithOptions(
+		filename, template, values, "", targetLocale, translationfileparser.TargetFromSourceOptions{},
+	)
+	if err != nil {
+		return nil, editorCatFailure(500, "markup_export_failed", "Could not write translations into the document.")
+	}
+	return out, nil
+}
+
+// loadEditorCatSavedTargetFile reads the translated copy of a whole file saved for a
+// language, or nil when there is none.
+func (api *editorCatAPI) loadEditorCatSavedTargetFile(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	sourcePath, targetLocale string,
+) ([]byte, error) {
+	var storedFileID *string
+	err := api.pool.QueryRow(ctx, `
+        select stored_file_id from project_image_variants
+        where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
+        limit 1`, actor.organizationID, project.ID, sourcePath, targetLocale).Scan(&storedFileID)
+	if errors.Is(err, pgx.ErrNoRows) || storedFileID == nil || *storedFileID == "" {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	content, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, *storedFileID)
+	return content, err
 }
 
 func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(

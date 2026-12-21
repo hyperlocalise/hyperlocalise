@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/stretchr/testify/require"
 )
 
@@ -547,4 +548,24 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 	checkOrder("created_desc", false, []string{"k.created_at desc, k.position, k.key, k.id"}, false)
 	checkOrder("created_asc", false, []string{"k.created_at asc, k.position, k.key, k.id"}, false)
 	checkOrder("qa_issues_desc", false, []string{"select count(*) from translation_qa_findings q", "q.target_locale=$3", "desc, k.position, k.key, k.id"}, true)
+}
+
+func TestRenderEditorCatMarkdownWritesStringsIntoTheSource(t *testing.T) {
+	for _, filename := range []string{"guide.md", "guide.mdx"} {
+		source := []byte("# Welcome\n\nRead the guide first.\n")
+		entries, err := translationfileparser.NewDefaultStrategy().Parse(filename, source)
+		require.NoError(t, err)
+		values := map[string]string{}
+		for key, text := range entries {
+			if text == "Welcome" {
+				values[key] = "Bienvenue"
+			}
+		}
+		require.Len(t, values, 1, filename)
+
+		out, err := renderEditorCatMarkdown(filename, source, values, "fr-FR")
+		require.NoError(t, err, filename)
+		// The untranslated paragraph keeps its source text.
+		require.Equal(t, "# Bienvenue\n\nRead the guide first.\n", string(out), filename)
+	}
 }

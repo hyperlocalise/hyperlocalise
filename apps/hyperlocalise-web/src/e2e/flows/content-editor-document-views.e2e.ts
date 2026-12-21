@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import JSZip from "jszip";
-import type { Locator, Page, Route } from "playwright";
+import type { Locator, Page, Request as PlaywrightRequest, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
@@ -285,10 +285,16 @@ describe("document preview, grid and All languages views", () => {
   it(
     "shows a string saved in the grid in the preview and the All languages table without a reload",
     async () => {
-      const { page, projectId } = await openUploadedDocument({
+      let goSvcQueue: Promise<PlaywrightRequest> | undefined;
+      const { page, projectId, sourcePath } = await openUploadedDocument({
         extension: ".md",
         content: markdownDocument(MARKDOWN_PARAGRAPHS),
         targetLocales: [FRENCH, "de-DE"],
+        beforeOpen: (opening) => {
+          goSvcQueue = opening.waitForRequest(
+            (r) => r.method() === "GET" && r.url().includes("/files/detail/cat/queue"),
+          );
+        },
       });
       // Gone after a reload.
       await page.evaluate(() => {
@@ -303,6 +309,17 @@ describe("document preview, grid and All languages views", () => {
       // The preview writes drafts into the document too.
       await showView(page, "filePreview");
       await expectPreviewText(page, ".md", THANKS_FR);
+
+      // Iris loads the preview from go-svc's own download route, which writes Markdown too.
+      const queue = await goSvcQueue!;
+      const authorization = await queue.headerValue("authorization");
+      const base = queue.url().split("/files/detail/cat/queue")[0]!;
+      const download = await fetch(
+        `${base}/files/translations/download?${new URLSearchParams({ sourcePath, locale: FRENCH })}`,
+        { headers: { authorization: authorization ?? "" } },
+      );
+      expect(download.status).toBe(200);
+      expect(await download.text()).toContain(THANKS_FR);
 
       await applyLayoutPreset(page, "all-languages");
       const cell = multilingualCell(page, key, FRENCH);
