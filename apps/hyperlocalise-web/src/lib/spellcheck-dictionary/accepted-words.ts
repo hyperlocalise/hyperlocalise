@@ -116,23 +116,22 @@ export function acceptedSpellcheckWordsByLocale(
     }
     if (applicable.length === 0) continue;
 
-    // What one dictionary accepts in any casing is accepted, whatever Match case says in another.
-    const anyCase = new Set(
-      applicable.filter((row) => !row.matchCase).map((row) => foldSpellcheckWord(row.word)),
-    );
-    const words = new Set<string>();
-    const caseSensitiveWords = new Set<string>();
+    // One entry per word accepted in any casing, so other casings don't use up the word limit.
+    const anyCase = new Map<string, string>();
     for (const row of applicable) {
-      if (row.matchCase) {
-        if (anyCase.has(foldSpellcheckWord(row.word))) continue;
-        caseSensitiveWords.add(row.word);
-      }
-      words.add(row.word);
+      const folded = foldSpellcheckWord(row.word);
+      if (!row.matchCase && !anyCase.has(folded)) anyCase.set(folded, row.word);
     }
+    // What one dictionary accepts in any casing is accepted, whatever Match case says in another.
+    const caseSensitiveWords = new Set(
+      applicable
+        .filter((row) => row.matchCase && !anyCase.has(foldSpellcheckWord(row.word)))
+        .map((row) => row.word),
+    );
     resolved.set(
       target,
       capAcceptedSpellcheckWords({
-        words: [...words],
+        words: [...anyCase.values(), ...caseSensitiveWords],
         caseSensitiveWords: [...caseSensitiveWords],
       }),
     );

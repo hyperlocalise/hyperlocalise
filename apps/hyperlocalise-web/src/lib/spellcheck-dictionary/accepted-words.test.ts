@@ -73,6 +73,31 @@ describe("acceptedSpellcheckWordsByLocale", () => {
     );
     expect(resolved.get("en-us")).toEqual({ words: ["iphone"], caseSensitiveWords: [] });
   });
+
+  it("counts casings of one word once towards the word limit", () => {
+    const names = Array.from({ length: 3_000 }, (_, index) => `Brand${index}`);
+    const resolved = acceptedSpellcheckWordsByLocale(
+      [
+        ...names.map((name) => row("en-US", name, { shared: true })),
+        ...names.map((name) => row("en-GB", name.toLowerCase(), { dictionaryId: "dict-2" })),
+      ],
+      ["en-GB"],
+    ).get("en-gb");
+    expect(resolved?.words).toHaveLength(3_000);
+    const accepts = createSpellcheckWordMatcher(resolved!);
+    expect(names.every(accepts)).toBe(true);
+  });
+
+  it("keeps Match case entries that differ in casing", () => {
+    const resolved = acceptedSpellcheckWordsByLocale(
+      [
+        row("en-US", "iPhone", { matchCase: true }),
+        row("en-US", "IPHONE", { dictionaryId: "dict-2", matchCase: true }),
+      ],
+      ["en-US"],
+    );
+    expect(resolved.get("en-us")?.caseSensitiveWords).toEqual(["iPhone", "IPHONE"]);
+  });
 });
 
 describe("capAcceptedSpellcheckWords", () => {
