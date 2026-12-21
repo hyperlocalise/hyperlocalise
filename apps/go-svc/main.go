@@ -22,6 +22,7 @@ import (
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -210,7 +211,11 @@ func main() {
 	}
 
 	var guidelinePool, servicePool *pgxpool.Pool
-	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
+	databaseURL, err := postgres.RuntimeURLFromEnv()
+	if err != nil {
+		fatal("configure database", err)
+	}
+	if databaseURL != "" {
 		pool, err := openServiceDatabase(context.Background(), databaseURL)
 		if err != nil {
 			fatal("configure dictionary store", err)

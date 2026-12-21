@@ -25,9 +25,13 @@ const POOL_MAX_CONNECTIONS = 10;
 const POOL_CONNECTION_TIMEOUT_MS = 5_000;
 const POOL_IDLE_TIMEOUT_MS = 5_000;
 
+// PgBouncer when configured; node-postgres sends unnamed statements, which transaction
+// pooling supports. Migrations (drizzle.config.ts) stay on the direct DATABASE_URL.
+const connectionString = env.DATABASE_POOLER_URL ?? env.DATABASE_URL;
+
 function createDatabase() {
   const pool = new Pool({
-    connectionString: env.DATABASE_URL,
+    connectionString,
     max: POOL_MAX_CONNECTIONS,
     connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
     idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
@@ -41,12 +45,20 @@ function createDatabase() {
 
 const globalForDb = globalThis as unknown as {
   db: ReturnType<typeof createDatabase> | undefined;
+  dbConnectionString: string | undefined;
 };
 
-const db = globalForDb.db ?? createDatabase();
+// Reuse the cached client only for the same connection string. Test files share globals
+// (`isolate: false`) and some mock `@/lib/env` with another URL; a client cached under that
+// URL must not reach a later file.
+const db =
+  globalForDb.db && globalForDb.dbConnectionString === connectionString
+    ? globalForDb.db
+    : createDatabase();
 
 if (process.env.NODE_ENV !== "production") {
   globalForDb.db = db;
+  globalForDb.dbConnectionString = connectionString;
 }
 
 export async function isDatabaseHealthy(): Promise<boolean> {

@@ -36,6 +36,12 @@ The guideline-ingest worker extracts uploaded guideline documents and indexes gu
   - Optional OCR for scanned PDFs and images: `GUIDELINE_OCR_MODEL` with `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`. Set `GUIDELINE_IMAGE_UPLOADS_ENABLED=true` on go-svc only when OCR is configured.
 - Read access to the object storage bucket.
 
+## PgBouncer
+
+Every Lambda that reads `DATABASE_SECRET_KEY` also reads the optional `DATABASE_POOLER_SECRET_KEY`. It names the field of the same secret that holds the PgBouncer URL, usually `DATABASE_POOLER_URL`. When it is set, the Lambda queries through PgBouncer with pgx's `default_query_exec_mode=cache_describe`, which transaction pooling supports at every PgBouncer version. A `default_query_exec_mode` already in the URL is kept.
+
+file-translation-finish also keeps a small direct pool from `DATABASE_SECRET_KEY` for its session advisory lock, which transaction pooling cannot hold. go-svc and public-api read `DATABASE_POOLER_URL` the same way, and the web app does too. Drizzle migrations always use the direct `DATABASE_URL`.
+
 ## No path filters
 
 Every push to `prod` deploys every Lambda. Do not add `on.push.paths` or per-job path filters.

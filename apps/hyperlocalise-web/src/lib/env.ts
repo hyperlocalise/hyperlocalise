@@ -29,8 +29,14 @@ export const env = createEnv({
     /** Runtime environment: development, test, or production. */
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
-    /** Postgres connection string for Drizzle ORM. */
+    /** Direct Postgres connection string. Drizzle Kit migrations always use it. */
     DATABASE_URL: z.string().min(1),
+
+    /**
+     * PgBouncer connection string (transaction pooling). When set, the app's queries use it
+     * instead of DATABASE_URL; migrations keep DATABASE_URL.
+     */
+    DATABASE_POOLER_URL: z.string().min(1).optional(),
 
     /** SQS queue used for asynchronous organization activity-log events. */
     ACTIVITY_LOG_SQS_QUEUE_URL: z.url(),
@@ -375,6 +381,7 @@ export const env = createEnv({
     NEXT_PUBLIC_API_BASE_URL:
       process.env.NEXT_PUBLIC_API_BASE_URL ?? (isTestEnv ? "http://127.0.0.1:8080" : undefined),
     DATABASE_URL: process.env.DATABASE_URL,
+    DATABASE_POOLER_URL: process.env.DATABASE_POOLER_URL || undefined,
     ACTIVITY_LOG_SQS_QUEUE_URL:
       process.env.ACTIVITY_LOG_SQS_QUEUE_URL ??
       (isTestEnv ? "https://sqs.test.local/123456789012/activity-log" : undefined),

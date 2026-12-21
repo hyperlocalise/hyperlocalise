@@ -365,6 +365,7 @@ go_library(
         "//internal/objectstore/s3compat",
         "//internal/objectstore/vercelblob",
         "//internal/ota",
+        "//internal/postgres",
         "//internal/previewbundle",
         "//internal/projectmemory",
         "//internal/projecttemplate",

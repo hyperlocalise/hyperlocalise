@@ -18,6 +18,7 @@ var sharedFiles = map[string][]string{
 	"internal/objectstore/vercelblob/env.go":      {"go-svc", "public-api"},
 	"internal/objectstore/vercelblob/registry.go": {"go-svc", "public-api"},
 	"internal/objectstore/s3compat/env.go":        {"go-svc", "public-api"},
+	"internal/postgres/pooler.go":                 {"go-svc", "public-api"},
 	"internal/publicauth/agent.go":                {"go-svc"},
 	"internal/publicauth/membership.go":           {"go-svc", "public-api"},
 	// public-api reads the same DD_* names, but only labels its log lines with them.

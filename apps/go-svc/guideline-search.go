@@ -11,6 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	guidelineindex "github.com/hyperlocalise/hyperlocalise/internal/guidelines/turbopuffer"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/rerank"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -67,8 +68,8 @@ func configureGuidelineSearch(pool *pgxpool.Pool) (*guidelines.Service, func(), 
 	if indexKey == "" {
 		return nil, func() {}, nil
 	}
-	if os.Getenv("DATABASE_URL") == "" {
-		return nil, nil, errors.New("DATABASE_URL is required for guideline retrieval")
+	if databaseURL, err := postgres.RuntimeURLFromEnv(); err != nil || databaseURL == "" {
+		return nil, nil, errors.New("DATABASE_URL or DATABASE_POOLER_URL is required for guideline retrieval")
 	}
 	index, err := guidelineindex.New(indexKey, os.Getenv("TURBOPUFFER_REGION"), os.Getenv("TURBOPUFFER_GUIDELINES_PREFIX"))
 	if err != nil {

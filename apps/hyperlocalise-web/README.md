@@ -35,6 +35,8 @@ Create `.env` with at least:
 
 ```bash
 DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+# Optional. PgBouncer (transaction pooling) URL for app queries; migrations keep DATABASE_URL.
+# DATABASE_POOLER_URL=
 ACTIVITY_LOG_SQS_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/000000000000/activity-log-local
 AWS_REGION=us-east-1
 # Production only: IAM role assumed through Vercel OIDC.

@@ -130,3 +130,35 @@ func TestCollectionLoadsNamedReferences(t *testing.T) {
 	_, err = collection.Load(context.Background(), "MISSING")
 	require.EqualError(t, err, `secret reference "MISSING" is not configured`)
 }
+
+func TestConfigFromEnvPrefersPoolerKey(t *testing.T) {
+	t.Setenv(SecretARNEnv, "arn:secret")
+	t.Setenv(SecretKeyEnv, "DATABASE_URL")
+	t.Setenv(PoolerSecretKeyEnv, "")
+
+	config, err := ConfigFromEnv()
+	require.NoError(t, err)
+	require.Equal(t, "DATABASE_URL", config.Key)
+	require.False(t, config.Pooled)
+
+	t.Setenv(PoolerSecretKeyEnv, "DATABASE_POOLER_URL")
+	config, err = ConfigFromEnv()
+	require.NoError(t, err)
+	require.Equal(t, "DATABASE_POOLER_URL", config.Key)
+	require.True(t, config.Pooled)
+
+	direct, err := DirectConfigFromEnv()
+	require.NoError(t, err)
+	require.Equal(t, "DATABASE_URL", direct.Key)
+	require.False(t, direct.Pooled)
+}
+
+func TestLoaderSetsExecModeForPooledURL(t *testing.T) {
+	client := &fakeAPI{secret: `{"DATABASE_POOLER_URL":"postgres://app@pgbouncer:6432/app"}`}
+	loader, err := NewLoader(client, Config{ARN: "arn:secret", Key: "DATABASE_POOLER_URL", CacheTTL: time.Hour, Pooled: true})
+	require.NoError(t, err)
+
+	value, err := loader.Load(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "postgres://app@pgbouncer:6432/app?default_query_exec_mode=cache_describe", value)
+}
