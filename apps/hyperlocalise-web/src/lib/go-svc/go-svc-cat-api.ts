@@ -212,6 +212,18 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Where the first untranslated string from `query.offset` on is, in the queue `query` names. */
+  nextUntranslated(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectFileContentEditorQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      nextUntranslated: { externalStringId: string; position: number } | null;
+    }>(catPath(organizationSlug, projectId, "queue", "next-untranslated"), { query, ...options });
+  }
+
   activityLogs(
     organizationSlug: string,
     projectId: string,

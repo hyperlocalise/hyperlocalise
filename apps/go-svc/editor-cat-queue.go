@@ -880,6 +880,19 @@ func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLoca
 	}
 }
 
+// editorCatGroupedMatchSQL ranks the queue's keys within each group of identical strings. The
+// key ranked first is the row a grouped queue shows for the group.
+func editorCatGroupedMatchSQL(scope editorCatQueueScope, order string, localeN int) string {
+	identity := editorCatGroupIdentitySQL("k")
+	// Prefer an unlocked occurrence so a grouped row stays editable when siblings are.
+	lockedRank := `exists(select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$` + strconv.Itoa(localeN) + ` and l.external_string_id=k.id::text)`
+	return `
+            select k.id, ` + identity + ` as group_identity,
+                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order + `) as group_rank
+            from project_translation_keys k` + scope.join + `
+            where ` + scope.where
+}
+
 func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
 	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
 	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
@@ -895,10 +908,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	}
 	listArgs := append([]any(nil), countArgs...)
 	order := editorCatQueueOrderSQL(query.queueSort, includeSourcePath, query.targetLocale, &listArgs)
-	lockLocaleN := ""
+	lockLocaleN := 0
 	if query.grouped {
 		listArgs = append(listArgs, query.targetLocale)
-		lockLocaleN = strconv.Itoa(len(listArgs))
+		lockLocaleN = len(listArgs)
 	}
 	listArgs = append(listArgs, query.limit, query.offset)
 	// The source text control is offered where the route would accept it: a lock in any language
@@ -941,19 +954,13 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         limit $` + limitN + ` offset $` + offsetN
 	}
 	if query.grouped {
-		// Prefer an unlocked occurrence so a grouped row stays editable when siblings are.
-		lockedRank := `exists(select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$` + lockLocaleN + ` and l.external_string_id=k.id::text)`
 		listSQL = `
         with occurrences as (
             select ` + identity + ` as group_identity, count(*)::int as occurrence_count
             from project_translation_keys k` + join + `
             where ` + scopeWhere + `
             group by 1
-        ), matched as (
-            select k.id, ` + identity + ` as group_identity,
-                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order + `) as group_rank
-            from project_translation_keys k` + join + `
-            where ` + where + `
+        ), matched as (` + editorCatGroupedMatchSQL(scope, order, lockLocaleN) + `
         )
         select ` + selectCols + `, o.occurrence_count
         from matched m

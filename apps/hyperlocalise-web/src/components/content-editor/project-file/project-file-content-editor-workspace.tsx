@@ -458,6 +458,7 @@ export function ProjectFileContentEditorWorkspace({
     pagination,
     loadNextPage,
     loadNextSeekPage,
+    findNextUntranslated,
     isFetchingPage,
     queueSync,
   } = useContentEditorSegmentQuery({
@@ -2573,6 +2574,7 @@ export function ProjectFileContentEditorWorkspace({
                                 isMaxLengthSaving={isSavingMaxLength}
                                 queuePagination={queuePagination}
                                 onLoadMoreQueue={loadNextPage}
+                                findNextUntranslated={findNextUntranslated}
                                 hasMoreQueue={queuePagination?.hasMore ?? false}
                                 canLookupFreshContext={aiFeaturesAllowed && canLookupFreshContext}
                                 onPageLimitChange={setPageLimit}

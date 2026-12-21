@@ -606,6 +606,22 @@ describe("GoSvcClient", () => {
     );
   });
 
+  it("looks up the next untranslated string next to the queue it belongs to", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ nextUntranslated: null }));
+
+    await expect(
+      clientWith(fetchMock).cat.nextUntranslated("acme", "project_1", {
+        sourcePath: "a.json",
+        targetLocale: "fr",
+        offset: 50,
+      }),
+    ).resolves.toEqual({ nextUntranslated: null });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project_1/files/detail/cat/queue/next-untranslated?sourcePath=a.json&targetLocale=fr&offset=50`,
+    );
+  });
+
   it("splits and joins segments, and reads what a refused edit would discard", async () => {
     const fetchMock = vi
       .fn()

@@ -268,6 +268,64 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
   });
 });
 
+describe("useContentEditorSegmentQuery next untranslated", () => {
+  function goSvc(nextUntranslated: { externalStringId: string; position: number } | null) {
+    const queue = vi.fn(async () => ({
+      contentEditorQueue: {
+        segments: [{ externalStringId: "s-0" }, { externalStringId: "s-1" }],
+        pagination: { offset: 0, limit: 2, returnedCount: 2, totalCount: 90, hasMore: true },
+      },
+    }));
+    const lookup = vi.fn(async () => ({ nextUntranslated }));
+    return {
+      lookup,
+      goSvcClient: { cat: { queue, nextUntranslated: lookup } } as unknown as GoSvcClient,
+    };
+  }
+
+  it("asks from the end of the loaded rows, with the list's filters", async () => {
+    const { goSvcClient, lookup } = goSvc({ externalStringId: "s-41", position: 41 });
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialSearch: "checkout",
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+
+    await expect(result.current.findNextUntranslated()).resolves.toEqual({
+      segmentId: "s-41",
+      rowsAhead: 40,
+    });
+    expect(lookup).toHaveBeenCalledWith(
+      "acme",
+      "proj_1",
+      expect.objectContaining({ offset: 2, search: "checkout", sourcePath: "en.json" }),
+    );
+  });
+
+  it("asks nothing in a list only this browser can filter", async () => {
+    const { goSvcClient, lookup } = goSvc({ externalStringId: "s-41", position: 41 });
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialQueueFilter: "unsaved",
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+
+    await expect(result.current.findNextUntranslated()).resolves.toBeNull();
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("cannot ask for a connected TMS", async () => {
+    fetchQueuePage.mockResolvedValue({ segments: [], pagination: null });
+    const { result } = renderQuery({ ...baseInput, enabled: true });
+    await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+    expect(result.current.findNextUntranslated()).toBeUndefined();
+  });
+});
+
 describe("useContentEditorSegmentQuery queue rows", () => {
   const PAGE_SIZE = 2;
   type Row = { externalStringId: string; groupStatus?: string; isHidden?: boolean };
