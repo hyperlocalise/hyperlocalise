@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { BrowserContext, Locator, Page, Request } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
@@ -37,6 +37,7 @@ import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-worksp
 
 import { E2E_DEFAULT_LOCALE, e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, provisionWorkspaceMember } from "../fixtures/browser";
+import { newE2eContext } from "../fixtures/context";
 import type { EmulatorIdentity, PersonName } from "./emulator-identity";
 import {
   provisionNativeProjectFixture,
@@ -734,4 +735,155 @@ export async function readRevisions(keyId: string) {
     )
     .orderBy(asc(revisions.createdAt));
   return rows.filter((row) => row.actorUserId !== null);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Saves, and more than one person in the editor
+// ---------------------------------------------------------------------------------------------
+
+/** The end of the path every save of a string from the editor goes to. */
+export const SAVE_PATH = "/files/detail/cat/translations";
+
+/** Whether the editor sent this request to save a string. */
+export function isSave(request: Request) {
+  return request.method() === "POST" && new URL(request.url()).pathname.endsWith(SAVE_PATH);
+}
+
+/** Whether this address is the editor's save route, for `page.route`. */
+export function isSaveUrl(url: URL) {
+  return url.pathname.endsWith(SAVE_PATH);
+}
+
+/** Records every save the page sends from now on, including those a route answers. */
+export function recordSaves(page: Page) {
+  const saves: Request[] = [];
+  const onRequest = (request: Request) => {
+    if (isSave(request)) saves.push(request);
+  };
+  page.on("request", onRequest);
+  return { saves, stop: () => page.off("request", onRequest) };
+}
+
+/**
+ * Saves an open row's typed text as a draft from its menu, and returns the server's answer. The
+ * default layout's rows have no Mod+S.
+ */
+export async function saveRowDraft(page: Page, row: Locator, timeout = EDITOR_TIMEOUT_MS) {
+  const [response] = await Promise.all([
+    page.waitForResponse((answer) => isSave(answer.request()), { timeout }),
+    chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction),
+  ]);
+  return response;
+}
+
+/** The translation box of an open row. */
+export function rowTextBox(row: Locator) {
+  return row.getByRole("textbox", {
+    name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
+  });
+}
+
+/** The text in an open row's translation box. */
+export async function rowText(row: Locator) {
+  return (await rowTextBox(row).innerText()).replace(/\n$/, "");
+}
+
+/**
+ * Adds a translator to the owner's workspace, in the team that holds its projects, with an open
+ * task on every string of the file, so they may change them. Does not sign them in.
+ */
+export async function provisionFileTranslator(
+  owner: EmulatorIdentity,
+  project: ProjectRef,
+  file: SeededFile,
+  name?: PersonName,
+) {
+  const identity = await provisionWorkspaceMember(owner, "translator", name);
+  const { user } = await resolveIdentityOrganizationAndUser(identity);
+  await ensureDefaultWorkspaceTeamMembership({
+    organizationId: project.organizationId,
+    userId: user.id,
+  });
+  await seedTaskForFile(project, user.id, file);
+  return { identity, userId: user.id };
+}
+
+/**
+ * Signs a second person in, in a browser context of their own, and opens the file in the editor
+ * there. Close the context when done, in a `finally`.
+ */
+export async function openSecondEditor(
+  page: Page,
+  identity: EmulatorIdentity,
+  project: NativeProjectFixture,
+  sourcePath: string,
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await newE2eContext(page.context().browser()!);
+  try {
+    const other = await context.newPage();
+    await loginAsIdentity(other, identity);
+    await openContentEditor(other, project, sourcePath);
+    return { context, page: other };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
+}
+
+/**
+ * Adds a file of `count` strings, `Large source 1` to `Large source <count>`, with a French
+ * translation needing review on every one but those at the `untranslated` positions (from 1).
+ * Inserted 500 at a time.
+ */
+export async function seedLargeSourceFile(
+  { organizationId, projectId }: ProjectRef,
+  count: number,
+  untranslated: readonly number[] = [],
+): Promise<SeededFile & { sourceText: (position: number) => string }> {
+  const sourcePath = `locales/large-${randomUUID().slice(0, 8)}.json`;
+  const file = await seedSourceFile({ organizationId, projectId }, sourcePath, []);
+  const [sourceFile] = await db
+    .select({ id: schema.repositorySourceFiles.id })
+    .from(schema.repositorySourceFiles)
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+      ),
+    );
+  const sourceText = (position: number) => `Large source ${position}`;
+  const skip = new Set(untranslated);
+  const BATCH = 500;
+  for (let start = 1; start <= count; start += BATCH) {
+    const positions = Array.from({ length: Math.min(BATCH, count - start + 1) }, (_, i) => start + i);
+    const keys = await db
+      .insert(schema.projectTranslationKeys)
+      .values(
+        positions.map((position) => ({
+          organizationId,
+          projectId,
+          repositorySourceFileId: sourceFile!.id,
+          key: `large.${position}`,
+          sourceText: sourceText(position),
+          normalizedSourceText: sourceText(position).toLowerCase(),
+          position,
+        })),
+      )
+      .returning({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key });
+    const translated = keys.filter(({ key }) => !skip.has(Number(key.split(".")[1])));
+    for (const { id, key } of keys) file.keyIds[key] = id;
+    if (translated.length > 0) {
+      await db.insert(schema.projectTranslations).values(
+        translated.map(({ id, key }) => ({
+          organizationId,
+          projectId,
+          translationKeyId: id,
+          targetLocale: TARGET_LOCALE,
+          text: `Source large ${key.split(".")[1]}`,
+          status: "needs_review" as const,
+        })),
+      );
+    }
+  }
+  return { ...file, sourceText };
 }
