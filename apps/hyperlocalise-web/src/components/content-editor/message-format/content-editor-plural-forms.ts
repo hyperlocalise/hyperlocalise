@@ -242,3 +242,98 @@ export function pluralFormStatus(findings: readonly PluralFormFinding[]) {
   }
   return findings.length > 0 ? ("warning" as const) : ("ok" as const);
 }
+
+/** Which of the target's forms a TM match or AI suggestion fills, for a lone plural source. */
+export type PluralSuggestionCoverage = {
+  filled: string[];
+  /** Forms the target needs that the suggestion leaves empty, in form order. */
+  missing: string[];
+};
+
+function pluralSuggestionParts(
+  sourceText: string,
+  messageFormat: string | null | undefined,
+  suggestion: string,
+  locale: string,
+) {
+  const source = parsePluralMessage(sourceText, messageFormat);
+  if (!source) return null;
+  const parsed = parsePluralMessage(suggestion, "icu");
+  if (!parsed || parsed.arg !== source.arg || parsed.pluralType !== source.pluralType) {
+    return null;
+  }
+  const forms = pluralFormsFor(source, locale);
+  // An exact case only the suggestion has, such as `=1 {One item}` in place of `one`, is
+  // part of its translation: keep it, before the categories as the source's own are.
+  const known = new Set(forms.map((form) => form.key));
+  const exactOnlyInSuggestion = [...parsed.forms.keys()]
+    .filter((key) => key.startsWith("=") && !known.has(key))
+    .map((key) => ({
+      key,
+      isExact: true,
+      example: key.slice(1),
+      sourceText: source.forms.get("other") ?? "",
+      sourceFromOther: true,
+    }));
+  const firstCategory = forms.findIndex((form) => !form.isExact);
+  const at = firstCategory === -1 ? forms.length : firstCategory;
+  return {
+    source,
+    forms: [...forms.slice(0, at), ...exactOnlyInSuggestion, ...forms.slice(at)],
+    suggested: parsed.forms,
+  };
+}
+
+/**
+ * The forms a suggestion fills and the ones it lacks, such as an English-shaped TM match
+ * (`one`, `other`) for a Polish target that also needs `few` and `many`. Null when the source
+ * is not a lone plural or the suggestion is not a plural over the same argument.
+ */
+export function pluralSuggestionCoverage(
+  sourceText: string,
+  messageFormat: string | null | undefined,
+  suggestion: string,
+  locale: string,
+): PluralSuggestionCoverage | null {
+  const parts = pluralSuggestionParts(sourceText, messageFormat, suggestion, locale);
+  if (!parts) return null;
+  const filled = parts.forms
+    .filter((form) => (parts.suggested.get(form.key) ?? "").trim().length > 0)
+    .map((form) => form.key);
+  // A category used for one number only, such as English `one`, is covered by an exact
+  // case for that number (`=1`).
+  const exactNumbers = new Set(
+    filled.filter((key) => key.startsWith("=")).map((key) => key.slice(1)),
+  );
+  return {
+    filled,
+    missing: parts.forms
+      .filter((form) => !filled.includes(form.key))
+      .filter((form) => form.isExact || !exactNumbers.has(form.example))
+      .map((form) => form.key),
+  };
+}
+
+/**
+ * The target after using a suggestion: its forms replace the target's, and a form it lacks
+ * keeps the text the target already had, so using an English-shaped match does not wipe a
+ * Polish `few` the translator wrote. Forms the language never selects are left out. Any
+ * other suggestion, or a target that is not one plural, is used as it is.
+ */
+export function mergePluralSuggestion(
+  sourceText: string,
+  messageFormat: string | null | undefined,
+  currentTarget: string,
+  suggestion: string,
+  locale: string,
+) {
+  const parts = pluralSuggestionParts(sourceText, messageFormat, suggestion, locale);
+  if (!parts) return suggestion;
+  const current = pluralFormValues(currentTarget, parts.source, parts.forms) ?? {};
+  const values: Record<string, string> = {};
+  for (const form of parts.forms) {
+    const suggested = parts.suggested.get(form.key) ?? "";
+    values[form.key] = suggested.trim().length > 0 ? suggested : (current[form.key] ?? "");
+  }
+  return serializePluralForms(parts.source, parts.forms, values);
+}

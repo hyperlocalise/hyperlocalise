@@ -14,7 +14,9 @@ import { parse } from "@formatjs/icu-messageformat-parser";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  mergePluralSuggestion,
   parsePluralMessage,
+  pluralSuggestionCoverage,
   pluralFormFindings,
   pluralFormValues,
   pluralFormsFor,
@@ -184,5 +186,70 @@ describe("pluralFormFindings", () => {
       severity: "warning",
     });
     expect(pluralFormFindings(form("one"), "jeden plik {reviewer}")).toEqual([]);
+  });
+});
+
+describe("plural suggestions", () => {
+  const ITEMS = "{count, plural, one {# item} other {# items}}";
+  const ENGLISH_SHAPED = "{count, plural, one {# element} other {# elementu}}";
+
+  it("says which Polish forms an English-shaped match fills", () => {
+    expect(pluralSuggestionCoverage(ITEMS, "icu", ENGLISH_SHAPED, "pl-PL")).toEqual({
+      filled: ["one", "other"],
+      missing: ["few", "many"],
+    });
+  });
+
+  it("has nothing to say about text that is not one plural", () => {
+    expect(pluralSuggestionCoverage(ITEMS, "icu", "# elementów", "pl-PL")).toBeNull();
+    expect(pluralSuggestionCoverage("Hello", "icu", ENGLISH_SHAPED, "pl-PL")).toBeNull();
+    expect(
+      pluralSuggestionCoverage(ITEMS, "icu", "{n, plural, one {#} other {#}}", "pl-PL"),
+    ).toBeNull();
+  });
+
+  it("keeps forms the translator wrote that the suggestion lacks", () => {
+    const current = "{count, plural, few {# elementy} many {# elementów} other {old}}";
+    expect(mergePluralSuggestion(ITEMS, "icu", current, ENGLISH_SHAPED, "pl-PL")).toBe(
+      "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
+    );
+  });
+
+  it("keeps an exact case only the suggestion has", () => {
+    const exactOne = "{count, plural, =1 {One item} other {# items}}";
+    expect(mergePluralSuggestion(ITEMS, "icu", "", exactOne, "en-GB")).toBe(exactOne);
+    expect(
+      mergePluralSuggestion(
+        ITEMS,
+        "icu",
+        "{count, plural, one {old} other {old}}",
+        exactOne,
+        "en-GB",
+      ),
+    ).toBe("{count, plural, =1 {One item} one {old} other {# items}}");
+    // `=1` covers English `one`, so nothing is missing.
+    expect(pluralSuggestionCoverage(ITEMS, "icu", exactOne, "en-GB")).toEqual({
+      filled: ["=1", "other"],
+      missing: [],
+    });
+  });
+
+  it("leaves the missing forms empty on an untranslated string, for QA to flag", () => {
+    expect(mergePluralSuggestion(ITEMS, "icu", "", ENGLISH_SHAPED, "pl-PL")).toBe(
+      "{count, plural, one {# element} other {# elementu}}",
+    );
+  });
+
+  it("drops forms the language never selects, and uses any other text as it is", () => {
+    expect(
+      mergePluralSuggestion(
+        ITEMS,
+        "icu",
+        "",
+        "{count, plural, one {# Element} few {x} other {# Elemente}}",
+        "de-DE",
+      ),
+    ).toBe("{count, plural, one {# Element} other {# Elemente}}");
+    expect(mergePluralSuggestion(ITEMS, "icu", "", "plain", "pl-PL")).toBe("plain");
   });
 });

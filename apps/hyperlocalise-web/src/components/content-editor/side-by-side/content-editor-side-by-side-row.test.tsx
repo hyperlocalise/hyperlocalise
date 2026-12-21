@@ -398,6 +398,74 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onUseTmMatch).toHaveBeenCalledWith(match);
   });
 
+  it("offers TM for the form being edited in an Android plural row", async () => {
+    const user = userEvent.setup();
+    const onUseTmMatch = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+    const forms = ["one", "other"].map((category) => ({
+      ...base,
+      id: `files-${category}`,
+      key: `files.${category}`,
+      sourceText: category === "one" ? "%d file" : "%d files",
+      targetText: "",
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+    const match = {
+      id: "tm-other",
+      sourceText: "%d files",
+      targetText: "%d tệp",
+      matchPercent: 100,
+      matchKind: "exact" as const,
+    };
+
+    renderRow({
+      segment: forms[1]!,
+      pluralForms: forms,
+      onPluralFormFocus: vi.fn(),
+      onPluralFormChange: vi.fn(),
+      intelligence: { ...state.intelligence!, translationMemoryMatches: [match] },
+      onUseTmMatch,
+    });
+
+    expect(screen.getByText("Suggestions for the other form")).toBeInTheDocument();
+    const strip = screen.getByRole("group", { name: "Translation memory" });
+    await user.click(within(strip).getByRole("button", { name: /^Use/ }));
+    expect(onUseTmMatch).toHaveBeenCalledWith(match);
+  });
+
+  it("says which plural forms a match fills", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+
+    renderRow({
+      segment: {
+        ...base,
+        sourceText: "{count, plural, one {# item} other {# items}}",
+        messageFormat: "icu",
+        targetLocale: "pl-PL",
+      },
+      intelligence: {
+        ...state.intelligence!,
+        translationMemoryMatches: [
+          {
+            id: "tm-en-shaped",
+            sourceText: "{count, plural, one {# item} other {# items}}",
+            targetText: "{count, plural, one {# element} other {# elementu}}",
+            matchPercent: 100,
+            matchKind: "exact",
+          },
+        ],
+      },
+      onUseTmMatch: vi.fn(),
+    });
+
+    expect(screen.getByRole("group", { name: "Translation memory" })).toHaveTextContent(
+      "Fills one, other only. Using it keeps the text already in few, many.",
+    );
+  });
+
   it("does not offer a fuzzy translation memory match in the row", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
 

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -173,11 +174,26 @@ export function ContentEditorVisualEditorWorkspace({
     if (!selectedSegment || !intelligence?.aiSuggestion) {
       return;
     }
-    updateSelectedTarget(intelligence.aiSuggestion);
+    applySuggestion(intelligence.aiSuggestion);
   }
 
   function applyTmMatch(targetText: string) {
-    updateSelectedTarget(targetText);
+    applySuggestion(targetText);
+  }
+
+  // A suggestion that lacks plural forms the target needs keeps the forms already written.
+  function applySuggestion(suggestion: string) {
+    updateSelectedTarget(
+      selectedSegment
+        ? mergePluralSuggestion(
+            selectedSegment.sourceText,
+            selectedSegment.messageFormat,
+            selectedSegment.targetText,
+            suggestion,
+            selectedSegment.targetLocale,
+          )
+        : suggestion,
+    );
   }
 
   const goToOffset = useEffectEvent((offset: number) => {

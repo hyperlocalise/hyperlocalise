@@ -18,6 +18,10 @@ import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refu
 import { ContentEditorEditorPanel } from "@/components/content-editor/editor/content-editor-editor-panel";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import {
+  approveKeyPluralForms,
+  keyPluralFormsOf,
+} from "@/components/content-editor/side-by-side/content-editor-side-by-side-plural-groups";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -59,6 +63,12 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
     formatChecks,
     segment.id,
   );
+  // An Android <plurals> (a key per form) is edited form by form here too (HL-1410).
+  const pluralForms = keyPluralFormsOf(inputs.queueSegments, segment.id);
+  const approve = (segmentId: string) => {
+    const targetText = store.getSegmentView(segmentId)?.targetText;
+    if (targetText !== undefined) void review.onApprove(segmentId, targetText);
+  };
   const isApproving = store.isApproving;
   const isSavingDraft = store.isSavingDraft;
   const explainGuideline = review.onExplainGuideline
@@ -105,6 +115,9 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         canUseAiRecommendation={canUseAiRecommendation}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(segment) ?? null}
         onTargetChange={(value) => editing.onTargetChange(segment.id, value)}
+        pluralForms={pluralForms}
+        onPluralFormFocus={navigation.onSelectSegment}
+        onPluralFormChange={(formId, value) => editing.onTargetChange(formId, value)}
         onCopySource={() => editing.onTargetChange(segment.id, segment.sourceText)}
         onClearTarget={() => editing.onTargetChange(segment.id, "")}
         onUseAiSuggestion={() => editing.onUseAiSuggestion(segment.id)}
@@ -113,7 +126,13 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         onMarkMqmError={
           review.onMarkMqmError ? (values) => review.onMarkMqmError!(segment.id, values) : undefined
         }
-        onApprove={() => void review.onApprove(segment.id, segment.targetText)}
+        onApprove={() => {
+          if (pluralForms) {
+            approveKeyPluralForms(pluralForms, { focus: navigation.onSelectSegment, approve });
+          } else {
+            void review.onApprove(segment.id, segment.targetText);
+          }
+        }}
         onSaveDraft={
           review.onSaveDraft
             ? () => void review.onSaveDraft?.(segment.id, segment.targetText)

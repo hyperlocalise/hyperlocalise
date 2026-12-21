@@ -12,12 +12,13 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
+import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
 import { ContentEditorKeyPluralTargetForms } from "./content-editor-key-plural-forms";
 
 function form(id: string, pluralCategory: string, extra: Partial<ContentEditorSegment> = {}) {
@@ -56,5 +57,45 @@ describe("ContentEditorKeyPluralTargetForms", () => {
     expect(fields[0]).toBeEnabled();
     expect(fields[1]).toBeDisabled();
     expect(screen.getAllByText("Not in your task")).toHaveLength(1);
+  });
+});
+
+describe("Edit string panel with a plural stored as a key per form", () => {
+  it("shows a card per form, and writes and selects the form being edited", () => {
+    const onPluralFormFocus = vi.fn();
+    const onPluralFormChange = vi.fn();
+    const forms = [
+      form("one", "one", { targetText: "%d élément" }),
+      form("other", "other", { sourceText: "%d items {name}" }),
+    ];
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorEditorTargetSection
+          segment={forms[0]!}
+          canEditTarget
+          onTargetChange={vi.fn()}
+          pluralForms={forms}
+          onPluralFormFocus={onPluralFormFocus}
+          onPluralFormChange={onPluralFormChange}
+          onCopySource={vi.fn()}
+          onClearTarget={vi.fn()}
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    expect(screen.getByText("1 of 2 forms")).toBeInTheDocument();
+    expect(screen.getByText("%d items {name}")).toBeInTheDocument();
+    const other = screen.getByRole("textbox", { name: "Translation for the other form" });
+    // Nothing is flagged on an empty form until one form has text; `one` has.
+    expect(other).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Missing plural form")).toBeInTheDocument();
+
+    fireEvent.focus(other);
+    expect(onPluralFormFocus).toHaveBeenCalledWith("other");
+    fireEvent.change(other, { target: { value: "%d éléments" } });
+    expect(onPluralFormChange).toHaveBeenCalledWith("other", "%d éléments");
+
+    fireEvent.click(screen.getByRole("button", { name: "{name}" }));
+    expect(onPluralFormChange).toHaveBeenLastCalledWith("other", "{name}");
   });
 });

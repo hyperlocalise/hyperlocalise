@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -215,6 +216,19 @@ export function useContentEditorWorkspaceRuntime({
       const locale = store.getSegmentView(segmentId)?.targetLocale;
       return Boolean(locale && store.groupVariants.routeText(segmentId, locale, text));
     };
+    // A suggestion that lacks plural forms the target needs keeps the forms already written.
+    const withPluralFormsKept = (segmentId: string, suggestion: string) => {
+      const segment = store.getSegmentView(segmentId);
+      return segment
+        ? mergePluralSuggestion(
+            segment.sourceText,
+            segment.messageFormat,
+            segment.targetText,
+            suggestion,
+            segment.targetLocale,
+          )
+        : suggestion;
+    };
     const editing: ContentEditorWorkspaceEditing = {
       onTargetChange: (segmentId: string, value: string) => {
         store.setTargetText(segmentId, value);
@@ -230,13 +244,13 @@ export function useContentEditorWorkspaceRuntime({
           return;
         }
         if (!sendTextToGroupVariant(segmentId, aiSuggestion)) {
-          editing.onTargetChange(segmentId, aiSuggestion);
+          editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, aiSuggestion));
         }
         onUseAiSuggestion?.(segmentId);
       },
       onUseTmMatch: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => {
         if (sendTextToGroupVariant(segmentId, match.targetText)) return;
-        editing.onTargetChange(segmentId, match.targetText);
+        editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, match.targetText));
       },
       ...(editingOverrides?.onTreatAsImage
         ? { onTreatAsImage: editingOverrides.onTreatAsImage }

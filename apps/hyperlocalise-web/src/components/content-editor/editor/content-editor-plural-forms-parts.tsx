@@ -133,16 +133,18 @@ export function ContentEditorPluralFormFindings({
 /** Placeholder and tag chips from the form's source; a click inserts at the cursor. */
 export function ContentEditorPluralFormTokens({
   sourceText,
+  tokens = pluralFormTokens(sourceText),
   value,
   disabled,
   onInsert,
 }: {
   sourceText: string;
+  /** The chips to offer; the ICU tokens of `sourceText` unless given. */
+  tokens?: readonly string[];
   value: string;
   disabled?: boolean;
   onInsert: (token: string) => void;
 }) {
-  const tokens = pluralFormTokens(sourceText);
   if (tokens.length === 0) {
     return null;
   }

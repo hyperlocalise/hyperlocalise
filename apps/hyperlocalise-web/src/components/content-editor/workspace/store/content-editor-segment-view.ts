@@ -174,6 +174,7 @@ export function toQueueSegment(
     | "repetitionCount"
     | "pluralCategory"
     | "pluralBase"
+    | "otherLocalePluralForms"
   >,
 ): ContentEditorQueueSegment {
   return {
@@ -207,6 +208,9 @@ export function toQueueSegment(
     ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
     ...(segment.pluralCategory && segment.pluralBase
       ? { pluralCategory: segment.pluralCategory, pluralBase: segment.pluralBase }
+      : {}),
+    ...(segment.otherLocalePluralForms?.length
+      ? { otherLocalePluralForms: segment.otherLocalePluralForms }
       : {}),
   };
 }

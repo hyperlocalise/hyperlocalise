@@ -340,6 +340,15 @@ function queueSegmentFor(
     ...(segment.pluralCategory && segment.pluralBase
       ? { pluralCategory: segment.pluralCategory, pluralBase: segment.pluralBase }
       : {}),
+    ...(segment.otherLocalePluralForms?.length
+      ? {
+          otherLocalePluralForms: segment.otherLocalePluralForms.map((form) => ({
+            id: form.externalStringId,
+            key: form.key,
+            pluralCategory: form.pluralCategory,
+          })),
+        }
+      : {}),
   };
 }
 

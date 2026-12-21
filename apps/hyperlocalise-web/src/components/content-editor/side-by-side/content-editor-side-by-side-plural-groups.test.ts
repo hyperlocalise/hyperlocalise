@@ -11,12 +11,14 @@
  * Version 2.0 or later.
  */
 
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import {
+  approveKeyPluralForms,
   groupSideBySidePluralForms,
+  keyPluralFormsOf,
   sideBySideListItemSegmentIds,
 } from "./content-editor-side-by-side-plural-groups";
 
@@ -76,5 +78,60 @@ describe("groupSideBySidePluralForms", () => {
       { ...form("other", "other"), sourcePath: "b.xml" },
     ]);
     expect(items).toHaveLength(2);
+  });
+});
+
+describe("keyPluralFormsOf", () => {
+  const segments = [
+    segment("title"),
+    form("other", "other"),
+    form("one", "one"),
+    form("few", "few"),
+    segment("footer"),
+  ];
+
+  it("finds every form of the plural a form belongs to, in CLDR order", () => {
+    expect(keyPluralFormsOf(segments, "few")?.map((entry) => entry.id)).toEqual([
+      "one",
+      "few",
+      "other",
+    ]);
+  });
+
+  it("is undefined for an ordinary string, a lone form or an unknown ID", () => {
+    expect(keyPluralFormsOf(segments, "title")).toBeUndefined();
+    expect(keyPluralFormsOf([form("one", "one"), segment("x")], "one")).toBeUndefined();
+    expect(keyPluralFormsOf(segments, "missing")).toBeUndefined();
+  });
+});
+
+describe("approveKeyPluralForms", () => {
+  it("moves to the first empty form instead of approving", () => {
+    const actions = { focus: vi.fn(), approve: vi.fn() };
+    const approved = approveKeyPluralForms(
+      [
+        { ...form("one", "one"), targetText: "plik" },
+        form("few", "few"),
+        { ...form("other", "other"), targetText: "pliku" },
+      ],
+      actions,
+    );
+    expect(approved).toBe(false);
+    expect(actions.focus).toHaveBeenCalledWith("few");
+    expect(actions.approve).not.toHaveBeenCalled();
+  });
+
+  it("approves every pending form, selecting the last one", () => {
+    const actions = { focus: vi.fn(), approve: vi.fn() };
+    approveKeyPluralForms(
+      [
+        { ...form("one", "one"), targetText: "plik", status: "reviewed" },
+        { ...form("few", "few"), targetText: "pliki" },
+        { ...form("other", "other"), targetText: "pliku" },
+      ],
+      actions,
+    );
+    expect(actions.focus).toHaveBeenCalledWith("other");
+    expect(actions.approve.mock.calls.map(([id]) => id)).toEqual(["few", "other"]);
   });
 });

@@ -47,6 +47,14 @@ export type ContentEditorEditorPanelProps = {
   resolvingCommentId?: string | null;
   commentPostError?: string;
   onTargetChange: (value: string) => void;
+  /**
+   * The forms of a plural stored as a key per form (Android `<plurals>`), edited together; the
+   * segment is then the form being edited. Approve then approves every form.
+   */
+  pluralForms?: readonly ContentEditorSegment[];
+  /** Selects a form of `pluralForms`, so Approve, QA and the menu act on it. */
+  onPluralFormFocus?: (formId: string) => void;
+  onPluralFormChange?: (formId: string, value: string) => void;
   onCopySource: () => void;
   onClearTarget: () => void;
   onUseAiSuggestion: () => void;

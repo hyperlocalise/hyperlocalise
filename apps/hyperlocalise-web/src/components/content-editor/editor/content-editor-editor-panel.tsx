@@ -88,6 +88,9 @@ export function ContentEditorEditorPanel({
   commentPostError,
   providerKind = null,
   onTargetChange,
+  pluralForms,
+  onPluralFormFocus,
+  onPluralFormChange,
   onCopySource,
   onClearTarget,
   onUseAiSuggestion,
@@ -279,6 +282,9 @@ export function ContentEditorEditorPanel({
                   canEditTarget={actionState.canEditTarget}
                   isLoading={isSegmentTargetLoading}
                   onTargetChange={onTargetChange}
+                  pluralForms={pluralForms}
+                  onPluralFormFocus={onPluralFormFocus}
+                  onPluralFormChange={onPluralFormChange}
                   onCopySource={onCopySource}
                   onClearTarget={onClearTarget}
                 />
@@ -314,6 +320,11 @@ export function ContentEditorEditorPanel({
                 aiCreditExhausted={aiRecommendationCreditExhausted}
                 onUseAiSuggestion={onUseAiSuggestion}
                 onGenerateAiRecommendation={onGenerateAiRecommendation}
+                pluralTarget={{
+                  sourceText: segment.sourceText,
+                  messageFormat: segment.messageFormat,
+                  locale: segment.targetLocale,
+                }}
               />
             </ContentEditorSectionErrorBoundary>
           ) : null}

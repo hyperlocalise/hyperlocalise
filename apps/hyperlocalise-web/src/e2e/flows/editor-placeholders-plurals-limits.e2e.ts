@@ -39,6 +39,7 @@ import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
+  approveButton,
   approveTranslation,
   chooseStringAction,
   editorRow,
@@ -46,6 +47,8 @@ import {
   openRow,
   provisionEditorFixture,
   readTranslations,
+  rowText,
+  rowTextBox,
   SAVED,
   saveDraft,
   typeTranslation,
@@ -109,6 +112,38 @@ async function provisionUploadedFile(
   return { page, project, sourcePath, keyIds, secret };
 }
 
+/**
+ * Signs in, makes a project and uploads an Android `strings.xml` through the public API. Waits
+ * until ingest has written the plural forms `forms` of `<plurals name="plural">`, the target-only
+ * ones included.
+ */
+async function provisionAndroidFile(
+  xml: string,
+  plural: string,
+  forms: readonly string[],
+  targetLocales: string[],
+) {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  const project = await provisionNativeProjectFixture(identity, "Editor plurals E2E", {
+    targetLocales,
+  });
+  const { secret } = await createApiKey(page, identity);
+  const sourcePath = `res/values-${randomUUID().slice(0, 8)}/strings.xml`;
+  await uploadSourceFile(secret, project.projectId, sourcePath, xml, "strings.xml");
+  await vi.waitFor(async () => {
+    const keys = await db
+      .select({ key: schema.projectTranslationKeys.key })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.projectId));
+    expect(keys.map(({ key }) => key)).toEqual(
+      expect.arrayContaining(forms.map((form) => `${plural}.${form}`)),
+    );
+  }, BACKGROUND_WORK);
+  return { page, project, sourcePath };
+}
+
 async function setQaPolicy(projectId: string, policy: Partial<QaCheckPolicy>) {
   await db
     .update(schema.projects)
@@ -165,6 +200,31 @@ async function showIcu(row: Locator) {
   await row
     .getByRole("radio", { name: uiText(contentEditorPluralFormsMessages.rawView), exact: true })
     .click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** The field of one plural form in an open row: a CLDR category such as `few`, or `=0`. */
+function pluralField(row: Locator, form: string) {
+  return row.getByRole("textbox", {
+    name: uiText(contentEditorPluralFormsMessages.fieldLabel, { form }),
+    exact: true,
+  });
+}
+
+/** Opens a plural row and types each form into its own field, leaving the others as they are. */
+async function fillPluralForms(row: Locator, forms: Record<string, string>) {
+  await openRow(row);
+  for (const [form, text] of Object.entries(forms)) {
+    const field = pluralField(row, form);
+    await field.click({ timeout: EDITOR_TIMEOUT_MS });
+    await field.fill(text);
+  }
+}
+
+/** Switches an open ICU plural row between its fields and its whole ICU message. */
+async function choosePluralView(row: Locator, view: MessageDescriptor) {
+  await row.getByRole("radio", { name: uiText(view), exact: true }).click({
+    timeout: EDITOR_TIMEOUT_MS,
+  });
 }
 
 async function typeFailingTranslation(page: Page, row: Locator, text: string) {
@@ -683,8 +743,12 @@ describe("placeholders used more or fewer times than in the source", () => {
   const PLURAL_SOURCE = "{count, plural, one {{name} has # item} other {{name} has # items}}";
   const PLURAL_POLISH =
     "{count, plural, one {{name} ma # element} few {{name} ma # elementy} many {{name} ma # elementów} other {{name} ma # elementu}}";
-  const PLURAL_POLISH_REPEATED_FEW =
-    "{count, plural, one {{name} ma # element} few {{name} i {name} mają # elementy} many {{name} ma # elementów} other {{name} ma # elementu}}";
+  const PLURAL_POLISH_FORMS = {
+    one: "{name} ma # element",
+    few: "{name} ma # elementy",
+    many: "{name} ma # elementów",
+    other: "{name} ma # elementu",
+  };
 
   it(
     "asks before saving a repeated placeholder, and the QA scan lists it after Save anyway",
@@ -751,17 +815,20 @@ describe("placeholders used more or fewer times than in the source", () => {
       await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
       const row = editorRow(page, "has");
 
-      // {name} twice in `few` only.
-      await showIcu(row);
-      await typeFailingTranslation(page, row, PLURAL_POLISH_REPEATED_FEW);
+      // {name} twice in `few` only, typed form by form.
+      await fillPluralForms(row, PLURAL_POLISH_FORMS);
+      await fillPluralForms(row, { few: "{name} i {name} mają # elementy" });
+      await waitForCheckToStart(row);
+      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+        timeout: EDITOR_TIMEOUT_MS,
+      });
       const dialog = await saveIntoOverrideDialog(page, row);
       expect(await dialog.textContent()).toContain("{name}");
       await keepEditing(page, dialog);
       expect(await readPolish()).toEqual({});
 
       // Polish has four forms where English has two; {name} once in each is correct.
-      await showIcu(row);
-      await typeTranslation(page, row, PLURAL_POLISH);
+      await fillPluralForms(row, PLURAL_POLISH_FORMS);
       await expectNoBlockingFinding(row);
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
       await vi.waitFor(async () => {
@@ -839,12 +906,12 @@ describe("ICU plurals in the editor", () => {
       const row = editorRow(page, "item");
 
       // Polish needs `few` and `many` where English has only `one` and `other`.
-      await showIcu(row);
-      await typeFailingTranslation(
-        page,
-        row,
-        "{count, plural, one {# element} many {# elementów} other {# elementu}}",
-      );
+      await fillPluralForms(row, { one: "# element", many: "# elementów", other: "# elementu" });
+      expect(await pluralField(row, "few").inputValue()).toBe("");
+      await waitForCheckToStart(row);
+      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+        timeout: EDITOR_TIMEOUT_MS,
+      });
       await expectMustFixRefusal(page, row);
       expect(await readPolish()).toEqual({});
 
@@ -854,8 +921,18 @@ describe("ICU plurals in the editor", () => {
       await expectMustFixRefusal(page, row);
       expect(await readPolish()).toEqual({});
 
+      // Broken ICU stays in the ICU view; an empty translation opens on the fields again.
       await showIcu(row);
-      await typeTranslation(page, row, POLISH);
+      await rowTextBox(row).click();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Backspace");
+      await choosePluralView(row, contentEditorPluralFormsMessages.formsView);
+      await fillPluralForms(row, {
+        one: "# element",
+        few: "# elementy",
+        many: "# elementów",
+        other: "# elementu",
+      });
       await expectNoBlockingFinding(row);
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
       await vi.waitFor(async () => {
@@ -870,6 +947,251 @@ describe("ICU plurals in the editor", () => {
         await downloadFile(page, project, sourcePath, "pl-PL", { approvedOnly: true }),
       );
       expect(downloaded).toEqual({ items: POLISH });
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("plural forms, one field per form", () => {
+  useE2eBrowser();
+
+  const SOURCE = "{count, plural, one {# item} other {# items}}";
+
+  it(
+    "translates into Polish form by form, switches to ICU and back, and downloads valid ICU",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile(
+        { items: SOURCE },
+        { targetLocales: ["pl-PL"] },
+      );
+      const readPolish = () => readTranslations(project.projectId, "pl-PL");
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+      const row = editorRow(page, "item");
+
+      await fillPluralForms(row, { one: "# element", few: "# elementy" });
+      // The ICU view shows what the fields hold, in CLDR order, with `other` kept for ICU.
+      await choosePluralView(row, contentEditorPluralFormsMessages.rawView);
+      expect(await rowText(row)).toBe("{count, plural, one {# element} few {# elementy} other {}}");
+      await rowTextBox(row).click();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.type(
+        "{count, plural, one {# element} few {# elementy} other {# elementu}}",
+      );
+      // And the fields show what was typed in the ICU view.
+      await choosePluralView(row, contentEditorPluralFormsMessages.formsView);
+      expect(await pluralField(row, "one").inputValue()).toBe("# element");
+      expect(await pluralField(row, "few").inputValue()).toBe("# elementy");
+      expect(await pluralField(row, "many").inputValue()).toBe("");
+      expect(await pluralField(row, "other").inputValue()).toBe("# elementu");
+
+      await fillPluralForms(row, { many: "# elementów" });
+      const polish =
+        "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}";
+      await expectNoBlockingFinding(row);
+      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await vi.waitFor(async () => {
+        expect(await readPolish()).toEqual({ items: { text: polish, status: "draft" } });
+      }, SAVED);
+      await approveTranslation(row);
+      await vi.waitFor(async () => {
+        expect((await readPolish()).items?.status).toBe("approved");
+      }, SAVED);
+
+      const downloaded = JSON.parse(
+        await downloadFile(page, project, sourcePath, "pl-PL", { approvedOnly: true }),
+      );
+      expect(downloaded).toEqual({ items: polish });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "translates into Arabic with all six forms in CLDR order",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile(
+        { items: SOURCE },
+        { targetLocales: ["ar"] },
+      );
+      await openContentEditor(page, project, sourcePath, undefined, "ar");
+      const row = editorRow(page, "item");
+
+      // Filled out of order: the saved message follows CLDR order all the same.
+      await fillPluralForms(row, {
+        other: "# عنصر",
+        zero: "لا عناصر",
+        two: "عنصران",
+        one: "عنصر واحد",
+        many: "# عنصرًا",
+        few: "# عناصر",
+      });
+      await expectNoBlockingFinding(row);
+      await approveTranslation(row);
+      const arabic =
+        "{count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}";
+      await vi.waitFor(async () => {
+        expect(await readTranslations(project.projectId, "ar")).toEqual({
+          items: { text: arabic, status: "approved" },
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps an exact =0 form and text around a plural through save and download",
+    async () => {
+      const exactSource = "{count, plural, =0 {No items} one {# item} other {# items}}";
+      const aroundSource = "You have {count, plural, one {# file} other {# files}} left";
+      const { page, project, sourcePath } = await provisionUploadedFile(
+        { exact: exactSource, around: aroundSource },
+        { targetLocales: ["pl-PL"] },
+      );
+      const readPolish = () => readTranslations(project.projectId, "pl-PL");
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+
+      // `=0` gets its own field, before the categories.
+      const exact = editorRow(page, "No items");
+      await fillPluralForms(exact, {
+        "=0": "Brak elementów",
+        one: "# element",
+        few: "# elementy",
+        many: "# elementów",
+        other: "# elementu",
+      });
+      await approveTranslation(exact);
+      const exactPolish =
+        "{count, plural, =0 {Brak elementów} one {# element} few {# elementy} many {# elementów} other {# elementu}}";
+      await vi.waitFor(async () => {
+        expect((await readPolish()).exact).toEqual({ text: exactPolish, status: "approved" });
+      }, SAVED);
+
+      // Text around the plural keeps the whole ICU message in one box.
+      const around = editorRow(page, "You have");
+      await openRow(around);
+      expect(await pluralField(around, "few").count()).toBe(0);
+      const aroundPolish =
+        "Zostało {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}";
+      await typeTranslation(page, around, aroundPolish);
+      await expectNoBlockingFinding(around);
+      await approveTranslation(around);
+      await vi.waitFor(async () => {
+        expect((await readPolish()).around).toEqual({ text: aroundPolish, status: "approved" });
+      }, SAVED);
+
+      const downloaded = JSON.parse(
+        await downloadFile(page, project, sourcePath, "pl-PL", { approvedOnly: true }),
+      );
+      expect(downloaded).toEqual({ exact: exactPolish, around: aroundPolish });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "flags a placeholder dropped from one form on that form",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile(
+        { items: "{count, plural, one {{name} has # item} other {{name} has # items}}" },
+        { targetLocales: ["pl-PL"] },
+      );
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+      const row = editorRow(page, "has");
+
+      await fillPluralForms(row, {
+        one: "{name} ma # element",
+        few: "Ma # elementy",
+        many: "{name} ma # elementów",
+        other: "{name} ma # elementu",
+      });
+      const few = pluralField(row, "few");
+      await vi.waitFor(async () => {
+        expect(await few.getAttribute("aria-invalid")).toBe("true");
+      }, SAVED);
+      for (const form of ["one", "many", "other"]) {
+        expect(await pluralField(row, form).getAttribute("aria-invalid")).toBe("false");
+      }
+      await row
+        .getByText(
+          uiText(contentEditorPluralFormsMessages.formFinding, {
+            form: "few",
+            finding: uiText(contentEditorPluralFormsMessages.findingMissingToken, {
+              token: "{name}",
+            }),
+          }),
+        )
+        .waitFor({ timeout: EDITOR_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "shows an Android <plurals> as one row, blocks Approve on an empty form, and exports every form",
+    async () => {
+      const xml = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        "<resources>",
+        '  <plurals name="songs">',
+        '    <item quantity="one">%d song</item>',
+        '    <item quantity="other">%d songs</item>',
+        "  </plurals>",
+        "</resources>",
+        "",
+      ].join("\n");
+      const polishForms = ["one", "few", "many", "other"];
+      const { page, project, sourcePath } = await provisionAndroidFile(xml, "songs", polishForms, [
+        "pl-PL",
+      ]);
+      const readPolish = () => readTranslations(project.projectId, "pl-PL");
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+
+      // Four Polish forms, one row.
+      await page
+        .locator("[data-segment-row]")
+        .first()
+        .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+      expect(await page.locator("[data-segment-row]").count()).toBe(1);
+      const row = editorRow(page, "song");
+
+      await fillPluralForms(row, { one: "%d piosenka" });
+      await approveButton(row).click({ timeout: EDITOR_TIMEOUT_MS });
+      // Approve stops at the first empty form and approves none of them.
+      await vi.waitFor(async () => {
+        expect(
+          await pluralField(row, "few").evaluate((field) => field === document.activeElement),
+        ).toBe(true);
+      }, SAVED);
+      expect(
+        Object.values(await readPolish()).filter(({ status }) => status === "approved"),
+      ).toEqual([]);
+
+      const polish = {
+        one: "%d piosenka",
+        few: "%d piosenki",
+        many: "%d piosenek",
+        other: "%d piosenki",
+      };
+      await fillPluralForms(row, polish);
+      await approveButton(row).click({ timeout: EDITOR_TIMEOUT_MS });
+      await vi.waitFor(async () => {
+        expect(await readPolish()).toEqual(
+          Object.fromEntries(
+            polishForms.map((form) => [
+              `songs.${form}`,
+              { text: polish[form as keyof typeof polish], status: "approved" },
+            ]),
+          ),
+        );
+      }, SAVED);
+
+      const downloaded = await downloadFile(page, project, sourcePath, "pl-PL", {
+        approvedOnly: true,
+      });
+      expect(downloaded).toContain('<plurals name="songs">');
+      for (const form of polishForms) {
+        expect(downloaded).toContain(
+          `<item quantity="${form}">${polish[form as keyof typeof polish]}</item>`,
+        );
+      }
+      expect(downloaded.match(/<item /g)).toHaveLength(polishForms.length);
     },
     TEST_TIMEOUT_MS,
   );

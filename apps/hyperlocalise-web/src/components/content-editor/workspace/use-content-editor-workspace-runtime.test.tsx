@@ -16,6 +16,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
@@ -205,6 +206,37 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     expect(store.getSegmentView("seg-02")?.targetText).toBe("Suggestion IA");
+  });
+
+  it("keeps plural forms the translator wrote that a TM match lacks", () => {
+    const initialState = createContentEditorWorkspaceState({
+      fileContext: { targetLocale: "pl-PL" },
+      segments: contentEditorSegmentsFixture.map((segment) =>
+        segment.id === "seg-02"
+          ? {
+              ...segment,
+              sourceText: "{count, plural, one {# item} other {# items}}",
+              messageFormat: "icu",
+              targetLocale: "pl-PL",
+              targetText: "{count, plural, few {# elementy} other {stare}}",
+            }
+          : segment,
+      ),
+    });
+    const { result, store } = renderController(initialState);
+
+    act(() => {
+      result.current.dependencies.editing.onUseTmMatch("seg-02", {
+        id: "tm-1",
+        sourceText: "{count, plural, one {# item} other {# items}}",
+        targetText: "{count, plural, one {# element} other {# elementu}}",
+        matchPercent: 100,
+      });
+    });
+
+    expect(store.getSegmentView("seg-02")?.targetText).toBe(
+      "{count, plural, one {# element} few {# elementy} other {# elementu}}",
+    );
   });
 
   it("does not write a TM match to the hidden single-target draft while variant editors are expected", () => {

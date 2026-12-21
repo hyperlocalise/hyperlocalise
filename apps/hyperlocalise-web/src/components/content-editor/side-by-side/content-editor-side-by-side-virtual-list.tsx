@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
@@ -64,6 +63,7 @@ import {
 } from "./content-editor-side-by-side-row";
 import { partitionSideBySideVirtualItems } from "./content-editor-side-by-side-visible-range";
 import {
+  approveKeyPluralForms,
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
 } from "./content-editor-side-by-side-plural-groups";
@@ -230,28 +230,6 @@ type SideBySideVirtualRowProps = Omit<
 };
 
 /**
- * Approves every form of a key-per-form plural row. An empty form blocks it: the caret moves
- * there instead. The last form is approved with the row selected on it, so selection then
- * moves past the whole group, as it does past an ordinary row.
- */
-function approvePluralForms(forms: readonly ContentEditorSegment[], actions: SideBySideRowActions) {
-  const empty = forms.find((form) => form.targetText.trim().length === 0);
-  if (empty) {
-    actions.focus(empty.id);
-    return;
-  }
-  const pending = forms.filter(
-    (form) => form.status !== "reviewed" && !isContentEditorSegmentReadOnly(form),
-  );
-  const last = pending.at(-1);
-  if (!last) return;
-  actions.focus(last.id);
-  for (const form of pending) {
-    actions.approve(form.id);
-  }
-}
-
-/**
  * One row of the list. An observer is memoised on its props (all stable between
  * renders unless this row changed), so the list re-renders only the rows whose
  * state moved. Typing re-renders just the row being typed in.
@@ -279,7 +257,7 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
           available.approve
             ? () =>
                 rowProps.pluralForms
-                  ? approvePluralForms(rowProps.pluralForms, actions)
+                  ? approveKeyPluralForms(rowProps.pluralForms, actions)
                   : actions.approve(id)
             : undefined
         }
@@ -499,7 +477,7 @@ export function ContentEditorSideBySideVirtualList({
       const forms = latestRowMenuInputs.current.items.find(
         (item) => item.segment.id === segmentId,
       )?.pluralForms;
-      if (forms) approvePluralForms(forms, rowActions);
+      if (forms) approveKeyPluralForms(forms, rowActions);
       else rowActions.approve(segmentId);
     },
     targetChange: (segmentId, value) => {

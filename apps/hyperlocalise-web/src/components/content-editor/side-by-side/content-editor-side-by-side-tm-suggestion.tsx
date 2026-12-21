@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ContentEditorPluralSuggestionCoverage,
+  type ContentEditorPluralSuggestionTarget,
+} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { CheckIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -36,9 +40,12 @@ import { Text } from "@/components/ui/typography";
 export function ContentEditorSideBySideTmSuggestion({
   match,
   onUse,
+  pluralTarget,
 }: {
   match: ContentEditorTranslationMemoryMatch;
   onUse: () => void;
+  /** The plural the match is for, to say which forms it fills. */
+  pluralTarget?: ContentEditorPluralSuggestionTarget;
 }) {
   const intl = useIntl();
   return (
@@ -67,6 +74,11 @@ export function ContentEditorSideBySideTmSuggestion({
           <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
             {formatInternalMarkupForDisplay(match.targetText)}
           </Text>
+          <ContentEditorPluralSuggestionCoverage
+            target={pluralTarget}
+            suggestion={match.targetText}
+            className="mt-0.5"
+          />
         </Column>
         <Column width="content">
           <Button type="button" variant="ghost" size="xs" className="relative" onClick={onUse}>
