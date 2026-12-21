@@ -301,6 +301,12 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 					view, viewErr = api.generatedFileDocumentView(r, actor, project, query, sourceFileID)
 				} else {
 					view, viewErr = api.loadDocumentView(r, actor, project, query)
+					// A Markdown file with strings is written from them, as HTML is: File view shows
+					// the download, so a saved translation shows in the document.
+					if viewErr == nil && view != nil && isEditorCatMarkdown(query.sourcePath) {
+						targetURL := editorCatGeneratedDownloadPath(actor.organizationSlug, project.ID, query.sourcePath, query.targetLocale)
+						view.TargetAssetURL = &targetURL
+					}
 				}
 				if viewErr != nil {
 					return editorCatQueueFile{}, viewErr

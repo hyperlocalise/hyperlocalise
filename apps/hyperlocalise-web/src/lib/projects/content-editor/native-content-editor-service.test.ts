@@ -687,7 +687,9 @@ describe("NativeContentEditorService.getCatFile", () => {
     expect(result?.documentView).toEqual({
       externalStringId: "file_1",
       sourceAssetUrl: "/api/orgs/acme/projects/project_1/assets/stored_source_md",
-      targetAssetUrl: "/api/orgs/acme/projects/project_1/assets/stored_target_md",
+      // The preview shows the download, which writes translated strings into the document.
+      targetAssetUrl:
+        "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=docs%2Fintro.md&locale=fr",
       imageVariantId: "variant_md",
     });
   });

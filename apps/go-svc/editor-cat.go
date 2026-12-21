@@ -782,6 +782,11 @@ func isEditorCatHtml(sourcePath string) bool {
 	return strings.HasSuffix(lower, ".html") || strings.HasSuffix(lower, ".htm")
 }
 
+func isEditorCatMarkdown(sourcePath string) bool {
+	lower := strings.ToLower(sourcePath)
+	return strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".mdx")
+}
+
 func isEditorCatWholeFile(sourcePath string) bool {
 	return editorCatSourceKind(sourcePath) != editorCatKindText
 }

@@ -883,6 +883,8 @@ export function ContentEditorTargetEditor({
           "whitespace-pre-wrap break-words",
         ),
         role: "textbox",
+        // Follows the translation: right to left for Arabic or Hebrew, as the plural boxes do.
+        dir: "auto",
         "aria-label":
           ariaLabel ?? intl.formatMessage(contentEditorTargetEditorMessages.targetTranslationAria),
         "data-placeholder": intl.formatMessage(contentEditorTargetEditorMessages.targetPlaceholder),

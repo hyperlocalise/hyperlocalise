@@ -14,8 +14,10 @@
  */
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { observer } from "mobx-react-lite";
+import { useState } from "react";
 
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
+import { findPreviewSegment } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 
 import {
@@ -25,6 +27,11 @@ import {
 import { loadOriginalDocumentContext } from "../../content-editor-original-document-context";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  previewSegmentCandidates,
+  SavedTranslationsTracker,
+  type SavedSegmentTranslation,
+} from "./content-editor-file-preview-segments";
 import {
   readViewInputs,
   selectEditorNavigation,
@@ -37,6 +44,7 @@ const OFFICE_DRAFT_SAVE_CONCURRENCY = 4;
 /** Previews the translated file: an image, video, document or the text it renders to. */
 const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewView() {
   const store = useContentEditorWorkspace();
+  const [savedTranslations] = useState(() => new SavedTranslationsTracker());
   const inputs = readViewInputs(store);
   const editorSegment = inputs.selectedSegment;
   if (!editorSegment) {
@@ -60,6 +68,20 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const canEditFileView =
     canEdit && !isContentEditorSegmentReadOnly(fileViewSegment) && !isGeneratedFileView;
   const saveDraft = review.onSaveDraft;
+  // A file with rows is previewed as written from them: a saved row changes the preview, and
+  // a click in the preview opens the row it shows.
+  const writtenFromRows = Boolean(shell.fileContext.documentView);
+  const savedRows: SavedSegmentTranslation[] = writtenFromRows
+    ? queueSegments.map((queueSegment) => {
+        const target = store.targetState(queueSegment.id);
+        return {
+          id: queueSegment.id,
+          sourceText: queueSegment.sourceText,
+          ...(target ? { saved: { text: target.savedTargetText, status: target.status } } : {}),
+        };
+      })
+    : [];
+  const savedRevision = savedTranslations.update(savedRows);
   const officeSegments = isGeneratedFileView
     ? {
         segments: queueSegments.flatMap((queueSegment) => {
@@ -97,6 +119,17 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
         segment={fileViewSegment}
         viewerId={capabilities.viewerId}
         officeSegments={officeSegments}
+        savedTranslationsRevision={savedRevision > 0 ? String(savedRevision) : ""}
+        onDocumentBlockClick={
+          writtenFromRows
+            ? (click) => {
+                const segmentId = findPreviewSegment(click, previewSegmentCandidates(savedRows));
+                if (segmentId && segmentId !== shell.selectedSegmentId) {
+                  navigation.onSelectSegment(segmentId);
+                }
+              }
+            : undefined
+        }
         filename={shell.fileContext.filename}
         canEdit={canEditFileView}
         canApprove={canEditFileView && canApprove}
