@@ -1,11 +1,12 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn and Vercel Blob mocks, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Vercel Blob and turbopuffer mocks, Postgres, Valkey and Floci (local AWS: S3, SQS
+# and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock turbopuffer-mock go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -35,8 +36,16 @@ x-aws-env: &aws-env
   AWS_SECRET_ACCESS_KEY: test
   AWS_SESSION_TOKEN: ""
 
+# Turbopuffer, for go-svc and the guideline worker. The key is not real: turbopuffer-mock takes any.
+# The Go SDK reads TURBOPUFFER_BASE_URL itself and puts the region where REGION is.
+x-turbopuffer-env: &turbopuffer-env
+  TURBOPUFFER_API_KEY: e2e-mock
+  TURBOPUFFER_REGION: e2e
+  TURBOPUFFER_BASE_URL: http://REGION.turbopuffer-mock:4040
+  TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
+
 x-stack-env: &stack-env
-  <<: *aws-env
+  <<: [*aws-env, *turbopuffer-env]
   DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
   WORKOS_API_KEY: sk_test_default
   WORKOS_API_HTTPS: "false"
@@ -76,6 +85,8 @@ x-app: &app
     autumn-mock:
       condition: service_healthy
     blob-mock:
+      condition: service_healthy
+    turbopuffer-mock:
       condition: service_healthy
     workos-emulator:
       condition: service_healthy
@@ -213,6 +224,26 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for turbopuffer. docker/turbopuffer-mock-e2e/server.mjs keeps the guideline index in
+  # memory. Tests read it on the published port.
+  turbopuffer-mock:
+    build:
+      context: .
+      dockerfile: docker/turbopuffer-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4040:4040"
+    networks:
+      default:
+        aliases:
+          # TURBOPUFFER_BASE_URL with the region e2e in place of REGION.
+          - e2e.turbopuffer-mock
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4040/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Compiles the worker Lambdas and hands them to floci through a volume, then exits.
   workers:
     build:
@@ -226,12 +257,13 @@ services:
   floci:
     # Official image. The -compat variant includes the AWS CLI, which setup-aws.sh needs.
     image: floci/floci:2.7.0-compat
-    # For the optional Turbopuffer key of the guideline worker, and WORKOS_COOKIE_PASSWORD, which
-    # signs the calls of the file translation pipeline to go-svc.
+    # For WORKOS_COOKIE_PASSWORD, which signs the calls of the file translation pipeline to go-svc.
     env_file: *e2e-env-file
     depends_on:
       workers:
         condition: service_completed_successfully
+      turbopuffer-mock:
+        condition: service_healthy
     environment:
       # Goes into queue URLs and into the AWS_ENDPOINT_URL of the functions.
       FLOCI_HOSTNAME: floci
@@ -242,7 +274,8 @@ services:
       E2E_BUCKET: hyperlocalise-e2e
       E2E_WEB_ORIGIN: http://localhost:3000
       E2E_DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
-      TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
+      # What the guideline worker calls. These win over a real key in .env.e2e.
+      <<: *turbopuffer-env
       # What the functions of the file translation pipeline call.
       E2E_AI_MOCK_ADDRESS: ai-mock:4010
       E2E_AI_GATEWAY_API_KEY: e2e-mock
@@ -327,8 +360,6 @@ services:
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
       MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange
       VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
-      # Turbopuffer is the real service, so keep its test data apart.
-      TURBOPUFFER_GUIDELINES_PREFIX: hyperlocalise-e2e
     ports:
       - "127.0.0.1:8080:8080"
 
