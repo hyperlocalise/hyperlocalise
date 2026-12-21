@@ -5,12 +5,14 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"golang.org/x/text/unicode/norm"
 )
@@ -472,6 +474,11 @@ func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLoc
 	if editorCatRejectMustFix(qaPolicy, after) != nil {
 		return editorCatReplaceSkipQa
 	}
+	// Text that stays approved must be text the save and status routes would approve.
+	if editorCatReplaceNextStatus(c.status) == "approved" &&
+		(strings.TrimSpace(replaced) == "" || editorCatRejectMissingPluralForms(after) != nil) {
+		return editorCatReplaceSkipQa
+	}
 	return ""
 }
 
@@ -599,6 +606,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	skipped := editorCatReplaceSkipped{}
 	translations := make([]editorCatReplacedTranslation, 0, len(candidates))
 	activities := make([]editorCatActivityRow, 0, len(candidates))
+	approvedTranslationIDs := []string{}
 	for _, c := range candidates {
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, c.keyID, targetLocale)
 		if err != nil {
@@ -673,6 +681,9 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			qaCheck.qaActivityFields(payload)
 		}
 		activities = append(activities, editorCatActivityRow{segmentID: c.keyID, payload: payload})
+		if written.status == "approved" {
+			approvedTranslationIDs = append(approvedTranslationIDs, written.id)
+		}
 		translation := editorCatTranslation{
 			Text:                  written.text,
 			ExternalTranslationID: &written.id,
@@ -692,6 +703,9 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 		}
 	}
 	insertEditorCatActivities(r.Context(), tx, actor, "string_segment_translation_updated", activities)
+	// Text that stays approved replaces the old text in the project's writable memories, as an
+	// approving save does; a memory failure is logged and never fails the replace.
+	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, approvedTranslationIDs)
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
