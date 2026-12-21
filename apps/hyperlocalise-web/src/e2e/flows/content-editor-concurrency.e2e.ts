@@ -475,44 +475,53 @@ describe("two people, or a person and a job, editing the same file", () => {
             json: { error: "unauthorized", message: "Session expired" },
           });
         await page.route(isSaveUrl, unauthorized);
+        // The sign-in tab is closed whatever happens, so it never lingers into later tests.
         let signInPage: Page | undefined;
         try {
-          const refused = await saveRowDraft(page, row);
-          expect(refused.status()).toBe(401);
-          const prompt = page
-            .locator("[data-sonner-toast]")
-            .filter({ hasText: uiText(useContentEditorMutationsMessages.sessionExpired) });
-          await prompt.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-          expect(await rowText(row)).toBe("Mon panier");
-          expect(await readTranslations(project.projectId)).toEqual(before);
+          try {
+            const refused = await saveRowDraft(page, row);
+            expect(refused.status()).toBe(401);
+            const prompt = page
+              .locator("[data-sonner-toast]")
+              .filter({ hasText: uiText(useContentEditorMutationsMessages.sessionExpired) });
+            await prompt.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+            expect(await rowText(row)).toBe("Mon panier");
+            expect(await readTranslations(project.projectId)).toEqual(before);
 
-          // Sign in opens in a new tab, and asks to come back to this editor.
-          const isSignIn = (request: Request) =>
-            new URL(request.url()).pathname === "/auth/sign-in";
-          let signInRequest: Request;
-          [signInPage, signInRequest] = await Promise.all([
-            page.context().waitForEvent("page", { timeout: UI_TIMEOUT_MS }),
-            page.context().waitForEvent("request", { predicate: isSignIn, timeout: UI_TIMEOUT_MS }),
-            prompt
-              .getByRole("button", { name: uiText(useContentEditorMutationsMessages.signInAgain) })
-              .click(),
-          ]);
-          const returnTo = new URL(signInRequest.url()).searchParams.get("returnTo");
-          expect(returnTo?.split("?")[0]).toBe(new URL(page.url()).pathname);
+            // Sign in opens in a new tab, and asks to come back to this editor.
+            const isSignIn = (request: Request) =>
+              new URL(request.url()).pathname === "/auth/sign-in";
+            let signInRequest: Request;
+            [signInPage, signInRequest] = await Promise.all([
+              page.context().waitForEvent("page", { timeout: UI_TIMEOUT_MS }),
+              page
+                .context()
+                .waitForEvent("request", { predicate: isSignIn, timeout: UI_TIMEOUT_MS }),
+              prompt
+                .getByRole("button", {
+                  name: uiText(useContentEditorMutationsMessages.signInAgain),
+                })
+                .click(),
+            ]);
+            const returnTo = new URL(signInRequest.url()).searchParams.get("returnTo");
+            expect(returnTo?.split("?")[0]).toBe(new URL(page.url()).pathname);
+          } finally {
+            await page.unroute(isSaveUrl, unauthorized);
+          }
+
+          // Signed in again in that tab, the text left in the editor saves.
+          await loginAsIdentity(signInPage!, first.identity);
+          await signInPage!.close();
+          expect((await saveRowDraft(page, row)).status()).toBe(200);
+          await vi.waitFor(async () => {
+            expect((await readTranslations(project.projectId))["cart.title"]).toEqual({
+              text: "Mon panier",
+              status: "draft",
+            });
+          }, SAVED);
         } finally {
-          await page.unroute(isSaveUrl, unauthorized);
+          if (signInPage && !signInPage.isClosed()) await signInPage.close();
         }
-
-        // Signed in again in that tab, the text left in the editor saves.
-        await loginAsIdentity(signInPage!, first.identity);
-        await signInPage!.close();
-        expect((await saveRowDraft(page, row)).status()).toBe(200);
-        await vi.waitFor(async () => {
-          expect((await readTranslations(project.projectId))["cart.title"]).toEqual({
-            text: "Mon panier",
-            status: "draft",
-          });
-        }, SAVED);
       },
       TEST_TIMEOUT_MS,
     );
