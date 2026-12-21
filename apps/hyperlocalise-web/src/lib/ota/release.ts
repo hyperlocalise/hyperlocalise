@@ -434,10 +434,15 @@ export async function publishOtaDistributionRelease(input: {
         return err({ code: "live_release_changed" });
       }
       if (distribution.destinationId) {
-        const current = await getCdnDestination({
-          organizationId: distribution.organizationId,
-          destinationId: distribution.destinationId,
-        });
+        // Through `tx`: this transaction already holds a connection, and waiting on the pool for
+        // a second one while holding the distribution lock can starve every publish.
+        const current = await getCdnDestination(
+          {
+            organizationId: distribution.organizationId,
+            destinationId: distribution.destinationId,
+          },
+          tx,
+        );
         if (otaDestinationFingerprint(distribution.destinationId, current) !== fingerprint) {
           return err({ code: "live_release_changed" });
         }

@@ -12,7 +12,7 @@
  */
 import { and, desc, eq } from "drizzle-orm";
 
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OrganizationCdnDestination } from "@/lib/database/types";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -267,11 +267,15 @@ export async function listCdnDestinations(
   return rows.map(summarize);
 }
 
-export async function getCdnDestination(input: {
-  organizationId: string;
-  destinationId: string;
-}): Promise<OrganizationCdnDestination | null> {
-  const [row] = await db
+export async function getCdnDestination(
+  input: {
+    organizationId: string;
+    destinationId: string;
+  },
+  /** Pass the open transaction when there is one, so the read does not take another connection. */
+  client: DatabaseClient = db,
+): Promise<OrganizationCdnDestination | null> {
+  const [row] = await client
     .select()
     .from(schema.organizationCdnDestinations)
     .where(
