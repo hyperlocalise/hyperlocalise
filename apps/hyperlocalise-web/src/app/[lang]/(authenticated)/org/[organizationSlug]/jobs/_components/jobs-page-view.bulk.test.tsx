@@ -51,21 +51,36 @@ const job = (id: string, status: JobRow["status"]) =>
     type: "string",
     status,
     createdAt: "2026-11-20T00:00:00.000Z",
-    updatedAt: "2026-11-20T00:00:00.000Z",
+    updatedAt: new Date(2026, 10, 20, 12).toISOString(),
     inputPayload: { sourceText: `Copy ${id}`, targetLocales: ["fr-FR"] },
   }) as unknown as JobRow;
 
-function renderJobs({ canManageJobs }: { canManageJobs: boolean }) {
+function renderJobs({
+  canManageJobs,
+  tmsJobs,
+  nativeJobs,
+  timeZone,
+  now = new Date(2026, 10, 20, 18).getTime(),
+}: {
+  canManageJobs: boolean;
+  tmsJobs?: JobRow[];
+  nativeJobs?: JobRow[];
+  timeZone?: string;
+  now?: number;
+}) {
   const store = new JobsPageStore(undefined, new URLSearchParams());
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <IntlProvider locale="en" messages={{}}>
+      <IntlProvider locale="en" messages={{}} timeZone={timeZone}>
         <JobsPageView
           organizationSlug="acme"
           canManageJobs={canManageJobs}
           isNativeLoading={false}
-          nativeJobs={[job("job_queued", "queued"), job("job_running", "running")]}
+          now={now}
+          hasActiveTmsConnection={Boolean(tmsJobs)}
+          tmsJobs={tmsJobs}
+          nativeJobs={nativeJobs ?? [job("job_queued", "queued"), job("job_running", "running")]}
           pageStore={store}
         />
       </IntlProvider>
@@ -115,10 +130,107 @@ describe("jobs list bulk actions", () => {
     expect(mocks.toastWarning).toHaveBeenCalled();
   });
 
-  it("ticks a whole status group at once", async () => {
-    const store = renderJobs({ canManageJobs: true });
+  it("selects across statuses within a date group and clears selection on the TMS tab", async () => {
+    const store = renderJobs({ canManageJobs: true, tmsJobs: [job("external", "running")] });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all jobs, Today" }));
+    expect(store.selectedJobIds).toEqual(["job_queued", "job_running"]);
+    await userEvent.click(screen.getByRole("tab", { name: "TMS" }));
+    expect(screen.getByText("Copy external")).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(store.selectedJobIds).toEqual([]);
+    await userEvent.click(screen.getByRole("tab", { name: "Native" }));
+    expect(screen.getByText("Copy job_running")).toBeVisible();
+    expect(screen.queryByRole("toolbar")).toBeNull();
+  });
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Select all Queued jobs" }));
-    expect(store.selectedJobIds).toEqual(["job_queued"]);
+  it("keeps date groups when filtered and restores status columns on the project board", async () => {
+    const store = new JobsPageStore("project_1", new URLSearchParams("status=running"));
+    store.selectViewMode("row");
+    const { container } = render(
+      <IntlProvider locale="en" messages={{}}>
+        <JobsPageView
+          organizationSlug="acme"
+          projectId="project_1"
+          isNativeLoading={false}
+          now={new Date(2026, 10, 20, 18).getTime()}
+          pageStore={store}
+          nativeJobs={[job("one", "queued"), job("two", "running")]}
+        />
+      </IntlProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Collapse Today" })).toBeVisible();
+    expect(screen.queryByText("Copy one")).toBeNull();
+    expect(screen.getByText("Copy two")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Board" }));
+    expect(screen.queryByRole("button", { name: "Collapse Today" })).toBeNull();
+    expect(container.querySelector('[data-board-column="queued"]')).toHaveTextContent("Copy one");
+    expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");
+  });
+
+  it("shows unfinished locales alongside a successful file job's deadline", () => {
+    renderJobs({
+      canManageJobs: false,
+      nativeJobs: [
+        {
+          ...job("partial", "succeeded"),
+          type: "file",
+          assigneeType: "agent",
+          dueAt: new Date(2026, 10, 21, 18).toISOString(),
+          outcomePayload: { failedLocales: ["ja-JP", "it-IT"], outputFiles: [{ locale: "de-DE" }] },
+        },
+      ],
+    });
+    expect(screen.getByText("Unfinished: ja-JP, it-IT")).toBeVisible();
+    expect(screen.getByTitle(/^Due /)).toBeVisible();
+  });
+
+  it.each([
+    ["America/Los_Angeles", "Today", "Dec 20"],
+    ["Asia/Tokyo", "Yesterday", "Dec 20, 2025"],
+  ])("uses the saved zone %s for day groups and the displayed year", (timeZone, group, date) => {
+    renderJobs({
+      canManageJobs: false,
+      timeZone,
+      now: Date.parse("2026-01-01T02:00:00Z"),
+      nativeJobs: [
+        { ...job("recent", "running"), updatedAt: "2025-12-31T14:00:00Z" },
+        { ...job("older", "queued"), updatedAt: "2025-12-20T12:00:00Z" },
+      ],
+    });
+    expect(screen.getByRole("button", { name: "Collapse " + group })).toBeVisible();
+    expect(screen.getByText(date)).toBeVisible();
+  });
+
+  it("orders by update time and uses local calendar boundaries even across statuses", async () => {
+    const at = (day: number, hour: number, status: JobRow["status"] = "queued") => ({
+      ...job(String(day) + "-" + hour, status),
+      updatedAt: new Date(2026, 10, day, hour).toISOString(),
+    });
+    renderJobs({
+      canManageJobs: false,
+      nativeJobs: [at(12, 23), at(20, 0), at(19, 23), at(13, 0), at(20, 12, "running"), at(18, 23)],
+    });
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getAllByText(/^Copy /).map((node) => node.textContent)).toEqual([
+      "Copy 20-12",
+      "Copy 20-0",
+      "Copy 19-23",
+      "Copy 18-23",
+      "Copy 13-0",
+      "Copy 12-23",
+    ]);
+    for (const [label, count] of [
+      ["Today", 2],
+      ["Yesterday", 1],
+      ["Previous 7 days", 2],
+      ["Older", 1],
+    ] as const) {
+      expect(screen.getByRole("button", { name: "Collapse " + label })).toHaveTextContent(
+        label + count,
+      );
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Collapse Today" }));
+    expect(screen.queryByText("Copy 20-12")).toBeNull();
+    expect(screen.getByText("Copy 19-23")).toBeVisible();
   });
 });

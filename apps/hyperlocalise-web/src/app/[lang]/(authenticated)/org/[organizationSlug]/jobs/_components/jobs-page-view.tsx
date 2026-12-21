@@ -14,11 +14,12 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { KanbanIcon, ListIcon, TranslateIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, KanbanIcon, ListIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -32,6 +33,7 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
 import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
+import { jobsGroupedListMessages as listMessages } from "./jobs-grouped-list.messages";
 import { JobsKanbanBoard } from "./jobs-kanban-board";
 import { JobsListToolbar } from "./jobs-list-toolbar";
 import type { JobsPageStore } from "./jobs-page-store";
@@ -380,7 +382,7 @@ function defaultRenderJobLink({
         nativeButton={false}
         render={<a href={href} />}
         variant="ghost"
-        className="-mx-2 h-auto min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
+        className="-mx-2 h-auto max-w-full min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
       >
         {children}
       </Button>
@@ -482,7 +484,6 @@ function JobsViewModeToggle({
 }
 
 function JobsCollection({
-  activeStatus,
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   emptyLabel,
   isLoading,
@@ -494,7 +495,6 @@ function JobsCollection({
   selection,
   viewMode,
 }: {
-  activeStatus?: string;
   buildJobDetailHref?: typeof buildJobDetailHref;
   emptyLabel: string;
   isLoading: boolean;
@@ -531,7 +531,6 @@ function JobsCollection({
       organizationSlug={organizationSlug}
       projectId={projectId}
       renderJobLink={renderJobLink}
-      activeStatus={activeStatus}
       selection={selection}
     />
   );
@@ -553,7 +552,6 @@ function JobsSectionHeader({ title, description }: { title: string; description?
 }
 
 function JobsResourceSection({
-  activeStatus,
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   description,
   emptyLabel,
@@ -570,7 +568,6 @@ function JobsResourceSection({
   toolbar,
   viewMode,
 }: {
-  activeStatus?: string;
   buildJobDetailHref?: typeof buildJobDetailHref;
   description?: string;
   emptyLabel: string;
@@ -590,7 +587,19 @@ function JobsResourceSection({
 }) {
   return (
     <div className="space-y-3">
-      <JobsSectionHeader title={title} description={description} />
+      {viewMode === "kanban" ? (
+        <JobsSectionHeader title={title} description={description} />
+      ) : (
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold">
+            <FormattedMessage {...listMessages.allJobs} />
+          </h2>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            <ArrowDownIcon aria-hidden className="size-4" />
+            <FormattedMessage {...listMessages.lastUpdated} />
+          </span>
+        </div>
+      )}
       {toolbar}
       {error ? (
         <div className="rounded-xl border bg-card px-4 py-10 text-center">
@@ -598,7 +607,6 @@ function JobsResourceSection({
         </div>
       ) : (
         <JobsCollection
-          activeStatus={activeStatus}
           buildJobDetailHref={buildDetailHref}
           emptyLabel={emptyLabel}
           isLoading={isLoading}
@@ -707,7 +715,6 @@ export const JobsPageView = observer(function JobsPageView({
   const listViewMode = projectId ? viewMode : "row";
   const isBoardView = listViewMode === "kanban";
   const statusFilter: JobsStatusFilter = isBoardView ? "all" : selectedStatusFilter;
-  const activeStatus = statusFilter === "all" ? undefined : statusFilter;
 
   const handleStatusFilterChange = useCallback(
     (nextStatusFilter: JobsStatusFilter) => {
@@ -785,8 +792,12 @@ export const JobsPageView = observer(function JobsPageView({
   const showNativeSection = !isProviderProjectScope;
   const showTmsSection = isProviderProjectScope || (!projectId && hasActiveTmsConnection);
 
+  const showSourceTabs = !isPersonalWork && showNativeSection && showTmsSection;
+  const [source, setSource] = useState<"native" | "tms">("native");
+  const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
+
   const isBulkSelectionEnabled = Boolean(
-    pageStore && canManageJobs && !isPersonalWork && showNativeSection && listViewMode === "row",
+    pageStore && canManageJobs && !isPersonalWork && !viewingTms && listViewMode === "row",
   );
   const visibleNativeJobIds = useMemo(
     () => visibleNativeJobs.map((job) => job.id),
@@ -823,6 +834,51 @@ export const JobsPageView = observer(function JobsPageView({
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
 
+  const nativeSection = (
+    <JobsResourceSection
+      buildJobDetailHref={buildDetailHref}
+      emptyLabel={nativeEmptyLabel}
+      error={nativeError}
+      isLoading={isNativeLoading}
+      jobs={visibleNativeJobs}
+      now={now}
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      renderError={renderError}
+      renderJobLink={renderJobLink}
+      selection={nativeSelection}
+      title={nativeJobsTitle}
+      toolbar={
+        nativeSelection && pageStore ? (
+          <JobsBulkActionBar
+            organizationSlug={organizationSlug}
+            selectedJobIds={pageStore.selectedJobIds}
+            onClearSelection={() => pageStore.clearSelectedJobs()}
+            onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
+          />
+        ) : null
+      }
+      description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
+      viewMode={listViewMode}
+    />
+  );
+  const tmsSection = (
+    <JobsResourceSection
+      buildJobDetailHref={buildDetailHref}
+      emptyLabel={tmsEmptyLabel}
+      error={tmsError}
+      isLoading={isTmsLoading}
+      jobs={visibleTmsJobs}
+      now={now}
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      renderError={renderError}
+      renderJobLink={renderJobLink}
+      title={tmsJobsTitle}
+      description={intl.formatMessage(jobsPageViewMessages.tmsJobsDescription)}
+      viewMode={listViewMode}
+    />
+  );
   const jobsSection = (
     <section className="space-y-8">
       <JobsListToolbar
@@ -834,7 +890,7 @@ export const JobsPageView = observer(function JobsPageView({
         showStatusFilter={
           pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
         }
-        {...(pageStore && !isPersonalWork
+        {...(pageStore && !isPersonalWork && !viewingTms
           ? {
               availableOnly: pageStore.availableOnly,
               onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
@@ -871,58 +927,27 @@ export const JobsPageView = observer(function JobsPageView({
           tab={pageStore?.myJobsTab}
           tmsError={showTmsSection ? tmsError : undefined}
         />
+      ) : showSourceTabs ? (
+        <Tabs
+          value={source}
+          onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
+          className="gap-4"
+        >
+          <TabsList variant="line" aria-label={intl.formatMessage(listMessages.source)}>
+            <TabsTrigger value="native">
+              <FormattedMessage {...listMessages.native} />
+            </TabsTrigger>
+            <TabsTrigger value="tms">
+              <FormattedMessage {...listMessages.tms} />
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="native">{nativeSection}</TabsContent>
+          <TabsContent value="tms">{tmsSection}</TabsContent>
+        </Tabs>
+      ) : showNativeSection ? (
+        nativeSection
       ) : (
-        <>
-          {showNativeSection ? (
-            <JobsResourceSection
-              activeStatus={activeStatus}
-              buildJobDetailHref={buildDetailHref}
-              emptyLabel={nativeEmptyLabel}
-              error={nativeError}
-              isLoading={isNativeLoading}
-              jobs={visibleNativeJobs}
-              now={now}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              renderError={renderError}
-              renderJobLink={renderJobLink}
-              selection={nativeSelection}
-              title={nativeJobsTitle}
-              toolbar={
-                nativeSelection && pageStore ? (
-                  <JobsBulkActionBar
-                    organizationSlug={organizationSlug}
-                    selectedJobIds={pageStore.selectedJobIds}
-                    onClearSelection={() => pageStore.clearSelectedJobs()}
-                    onJobsSettled={(changedJobIds) =>
-                      pageStore.setJobsSelected(changedJobIds, false)
-                    }
-                  />
-                ) : null
-              }
-              description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
-              viewMode={listViewMode}
-            />
-          ) : null}
-          {showTmsSection ? (
-            <JobsResourceSection
-              activeStatus={activeStatus}
-              buildJobDetailHref={buildDetailHref}
-              emptyLabel={tmsEmptyLabel}
-              error={tmsError}
-              isLoading={isTmsLoading}
-              jobs={visibleTmsJobs}
-              now={now}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              renderError={renderError}
-              renderJobLink={renderJobLink}
-              title={tmsJobsTitle}
-              description={intl.formatMessage(jobsPageViewMessages.tmsJobsDescription)}
-              viewMode={listViewMode}
-            />
-          ) : null}
-        </>
+        tmsSection
       )}
     </section>
   );

@@ -76,7 +76,7 @@ function renderProductionJobLink({
         nativeButton={false}
         render={<Link href={href} />}
         variant="ghost"
-        className="-mx-2 h-auto min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
+        className="-mx-2 h-auto max-w-full min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
       >
         {children}
       </Button>
@@ -351,7 +351,12 @@ export const JobsPageContent = observer(function JobsPageContent({
         canManageJobs={canManageJobs}
         createdNativeJobs={createdNativeJobs}
         hasActiveTmsConnection={
-          hasActiveTmsConnection || tmsJobsQuery.isLoading || tmsJobsQuery.isFetching
+          scope === "personal"
+            ? hasActiveTmsConnection || tmsJobsQuery.isLoading || tmsJobsQuery.isFetching
+            : !isVendor &&
+              (hasActiveTmsConnection ||
+                Boolean(tmsJobsQuery.data?.length) ||
+                Boolean(tmsJobsQuery.error))
         }
         headerActions={
           !canCreateJob ? null : isProviderProjectScope ? (

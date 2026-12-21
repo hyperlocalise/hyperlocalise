@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState } from "react";
+import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -29,25 +29,14 @@ import { columnStyles, DueChip, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
-  formatRelativeTime,
+  getJobTargetLocaleIds,
   getJobName,
   JobSourceLabel,
-  taskDetailSummary,
   type JobRow,
   type JobsLinkRenderer,
 } from "./jobs-page-view";
-import {
-  getJobDisplayStatusMessage,
-  getJobStatusMessage,
-  jobsPageViewMessages,
-} from "./jobs-page-view.messages";
-import {
-  buildJobDetailHref,
-  isKanbanStatus,
-  jobDueDate,
-  kanbanStatusColumns,
-  type KanbanStatus,
-} from "./jobs-view-helpers";
+import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import { buildJobDetailHref, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
 export type JobsListSelection = {
@@ -57,11 +46,49 @@ export type JobsListSelection = {
   disabled?: boolean;
 };
 
-type JobStatusGroup = {
-  status: KanbanStatus | "other";
-  jobs: JobRow[];
-  count: number;
-};
+type DateGroup = "today" | "yesterday" | "previousWeek" | "older";
+
+function useListTime(now?: number) {
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    if (now !== undefined) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [now]);
+  return now ?? clock;
+}
+
+function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
+  const calendar = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  });
+  // Compare calendar dates, not elapsed hours across daylight-saving changes.
+  function dayNumber(time: number) {
+    const parts = calendar.formatToParts(time);
+    const value = (type: "year" | "month" | "day") =>
+      Number(parts.find((part) => part.type === type)?.value);
+    return Date.UTC(value("year"), value("month") - 1, value("day")) / 86_400_000;
+  }
+  const today = dayNumber(now);
+  const groups = new Map<DateGroup, JobRow[]>();
+  const sorted = jobs
+    .map((job) => {
+      const time = Date.parse(job.updatedAt);
+      return { job, time: Number.isFinite(time) ? time : -Infinity };
+    })
+    .sort((a, b) => b.time - a.time);
+  for (const { job, time } of sorted) {
+    const age = Number.isFinite(time) ? today - dayNumber(time) : Infinity;
+    const key = age <= 0 ? "today" : age === 1 ? "yesterday" : age <= 7 ? "previousWeek" : "older";
+    const group = groups.get(key);
+    if (group) group.push(job);
+    else groups.set(key, [job]);
+  }
+  return Array.from(groups, ([date, rows]) => ({ date, jobs: rows }));
+}
 
 function JobRowSkeleton() {
   return (
@@ -72,40 +99,6 @@ function JobRowSkeleton() {
       <Skeleton className="h-4 w-10" />
     </div>
   );
-}
-
-function groupJobsByStatus(jobs: JobRow[], activeStatus?: string): JobStatusGroup[] {
-  const grouped = new Map<string, JobRow[]>();
-  for (const status of kanbanStatusColumns) {
-    grouped.set(status, []);
-  }
-  const unknown: JobRow[] = [];
-
-  for (const job of jobs) {
-    if (isKanbanStatus(job.status)) {
-      grouped.get(job.status)?.push(job);
-      continue;
-    }
-    unknown.push(job);
-  }
-
-  const statuses = activeStatus
-    ? kanbanStatusColumns.filter((status) => status === activeStatus)
-    : kanbanStatusColumns;
-
-  const groups: JobStatusGroup[] = statuses.flatMap((status) => {
-    const groupJobs = grouped.get(status) ?? [];
-    if (groupJobs.length === 0) {
-      return [];
-    }
-    return [{ status, jobs: groupJobs, count: groupJobs.length }];
-  });
-
-  if (!activeStatus && unknown.length > 0) {
-    groups.push({ status: "other", jobs: unknown, count: unknown.length });
-  }
-
-  return groups;
 }
 
 function GroupSelectCheckbox({
@@ -127,7 +120,7 @@ function GroupSelectCheckbox({
       className="ms-3"
       checked={checked}
       disabled={selection.disabled}
-      aria-label={intl.formatMessage(messages.selectGroupAria, { status: label })}
+      aria-label={intl.formatMessage(messages.selectGroupAria, { date: label })}
       onCheckedChange={() =>
         selection.onSetMany(
           jobs.map((job) => job.id),
@@ -138,27 +131,20 @@ function GroupSelectCheckbox({
   );
 }
 
-function statusGroupLabel(status: JobStatusGroup["status"], intl: ReturnType<typeof useIntl>) {
-  return status === "other"
-    ? intl.formatMessage(messages.otherGroup)
-    : intl.formatMessage(getJobStatusMessage(status));
-}
-
-function StatusGroupHeader({
-  status,
+function DateGroupHeader({
+  label,
   count,
   collapsed,
   onToggle,
 }: {
-  status: JobStatusGroup["status"];
+  label: string;
   count: number;
   collapsed: boolean;
   onToggle: () => void;
 }) {
   const intl = useIntl();
-  const label = statusGroupLabel(status, intl);
+
   const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
-  const style = columnStyles[status];
 
   return (
     <button
@@ -168,24 +154,14 @@ function StatusGroupHeader({
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
         {
-          status: label,
+          date: label,
         },
       )}
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
-      {createElement(style.icon, {
-        "aria-hidden": true,
-        className: cn("size-4 shrink-0", style.iconClassName),
-        weight: style.iconWeight,
-      })}
       <span>{label}</span>
-      <span
-        className={cn(
-          "rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums",
-          style.countClassName,
-        )}
-      >
+      <span className="rounded-full bg-card px-1.5 py-0.5 text-xs leading-none text-muted-foreground tabular-nums">
         {count}
       </span>
     </button>
@@ -193,10 +169,10 @@ function StatusGroupHeader({
 }
 
 function jobFailureSummary(job: JobRow, intl: ReturnType<typeof useIntl>) {
-  if (job.status !== "failed") return "";
+  if (job.status !== "failed" && job.status !== "succeeded") return "";
   const details = readJobFailureDetails(job);
   return [
-    details.reason ? formatJobFailureReason(details.reason) : null,
+    job.status === "failed" && details.reason ? formatJobFailureReason(details.reason) : null,
     details.failedLocales.length > 0
       ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
           locales: details.failedLocales.join(", "),
@@ -209,6 +185,7 @@ function jobFailureSummary(job: JobRow, intl: ReturnType<typeof useIntl>) {
 
 function JobListItemTitle({ job }: { job: JobRow }) {
   const intl = useIntl();
+  const locales = getJobTargetLocaleIds(job);
   const failureSummary = jobFailureSummary(job, intl);
 
   return (
@@ -222,6 +199,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
             taskId: job.externalTaskId ?? job.id,
           }}
         />
+        {locales.length ? ` · ${locales.join(", ")}` : null}
       </span>
       {failureSummary ? (
         <span
@@ -245,19 +223,21 @@ function JobListRow({
   renderJobLink,
   selection,
   showProject,
+  showTime,
 }: {
   buildDetailHref: typeof buildJobDetailHref;
   job: JobRow;
-  now?: number;
+  now: number;
   organizationSlug: string;
   projectId?: string;
   renderJobLink: JobsLinkRenderer;
   selection?: JobsListSelection;
   showProject: boolean;
+  showTime: boolean;
 }) {
   const intl = useIntl();
   const detailHref = buildDetailHref(organizationSlug, projectId ?? job.projectId, job.id);
-  const summary = taskDetailSummary(job, intl);
+  const updated = new Date(job.updatedAt);
   const dueDate = jobDueDate(job);
   const isSelected = selection?.isSelected(job.id) ?? false;
   const statusStyle = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
@@ -268,7 +248,7 @@ function JobListRow({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted/30",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-muted/30",
         isSelected && "bg-muted/40",
       )}
       data-selected={isSelected || undefined}
@@ -281,14 +261,7 @@ function JobListRow({
           onCheckedChange={() => selection.onToggle(job.id)}
         />
       ) : null}
-      <span className="shrink-0" title={statusLabel}>
-        {createElement(statusStyle.icon, {
-          "aria-label": statusLabel,
-          className: cn("size-4", statusStyle.iconClassName),
-          weight: statusStyle.iconWeight,
-        })}
-      </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-32 flex-1">
         {detailHref ? (
           renderJobLink({
             href: detailHref,
@@ -301,41 +274,58 @@ function JobListRow({
           </div>
         )}
       </div>
-      <div className="hidden shrink-0 sm:block">
-        <JobSourceLabel job={job} compact />
-      </div>
+      <span
+        className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36"
+        title={statusLabel}
+      >
+        {createElement(statusStyle.icon, {
+          "aria-hidden": true,
+          className: cn("size-4 shrink-0", statusStyle.iconClassName),
+          weight: statusStyle.iconWeight,
+        })}
+        <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
+      </span>
       {showProject ? (
-        <TypographyP
-          className="hidden max-w-[7rem] min-w-0 md:block"
-          lineClamp={1}
-          size="small"
-          tone="subtle"
-        >
-          {job.projectName ??
-            job.projectId ??
-            intl.formatMessage(jobsPageViewMessages.workspaceFallback)}
-        </TypographyP>
+        <div className="hidden w-36 min-w-0 @5xl:block">
+          <TypographyP lineClamp={1} size="small">
+            {job.projectName ??
+              job.projectId ??
+              intl.formatMessage(jobsPageViewMessages.workspaceFallback)}
+          </TypographyP>
+          <JobSourceLabel job={job} compact />
+        </div>
       ) : null}
       <span
-        className="hidden max-w-[10rem] min-w-0 truncate text-muted-foreground lg:inline"
-        title={summary}
+        className={cn(
+          "shrink-0 justify-end tabular-nums @5xl:flex @5xl:w-24",
+          dueDate ? "flex" : "hidden",
+        )}
       >
-        {summary}
+        {dueDate ? <DueChip job={job} now={now} /> : null}
       </span>
-      {dueDate ? (
-        <span className="flex min-w-[4.75rem] shrink-0 justify-end tabular-nums">
-          <DueChip job={job} now={now} />
-        </span>
-      ) : (
-        <time
-          className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums"
-          dateTime={job.updatedAt}
-          title={formatRelativeTime(job.updatedAt, now)}
-        >
-          {formatRelativeTime(job.updatedAt, now)}
-        </time>
-      )}
-      <div className="shrink-0">
+      <span className="w-20 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
+        {Number.isNaN(updated.getTime()) ? (
+          "—"
+        ) : (
+          <time
+            dateTime={job.updatedAt}
+            title={intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
+          >
+            {showTime
+              ? intl.formatTime(updated)
+              : intl.formatDate(updated, {
+                  day: "numeric",
+                  month: "short",
+                  year:
+                    intl.formatDate(updated, { year: "numeric" }) ===
+                    intl.formatDate(now, { year: "numeric" })
+                      ? undefined
+                      : "numeric",
+                })}
+          </time>
+        )}
+      </span>
+      <div className="ms-auto shrink-0">
         <JobRowActions
           buildJobDetailHref={buildDetailHref}
           job={job}
@@ -357,7 +347,6 @@ export function JobsGroupedList({
   organizationSlug,
   projectId,
   renderJobLink,
-  activeStatus,
   selection,
 }: {
   buildJobDetailHref?: typeof buildJobDetailHref;
@@ -368,13 +357,15 @@ export function JobsGroupedList({
   organizationSlug: string;
   projectId?: string;
   renderJobLink: JobsLinkRenderer;
-  activeStatus?: string;
   selection?: JobsListSelection;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const groups = groupJobsByStatus(jobs, activeStatus);
-  const hideHeaders = Boolean(activeStatus);
+  const clock = useListTime(now);
+  const groups = useMemo(
+    () => groupJobsByDate(jobs, clock, intl.timeZone),
+    [jobs, clock, intl.timeZone],
+  );
   const showProject = !projectId;
 
   if (isLoading) {
@@ -404,56 +395,38 @@ export function JobsGroupedList({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="@container overflow-hidden rounded-xl border bg-card">
       {groups.map((group, groupIndex) => {
-        const isCollapsed = hideHeaders ? false : (collapsed[group.status] ?? false);
+        const isCollapsed = collapsed[group.date] ?? false;
+        const label = intl.formatMessage(messages[group.date]);
         return (
           <section
-            key={group.status}
+            key={group.date}
             className={cn(groupIndex > 0 && "border-t")}
-            data-status-group={group.status}
+            data-date-group={group.date}
           >
-            {hideHeaders && !selection ? null : (
-              <div
-                className={cn(
-                  "flex items-center",
-                  !hideHeaders && columnStyles[group.status].surfaceClassName,
-                )}
-              >
-                {selection ? (
-                  <GroupSelectCheckbox
-                    jobs={group.jobs}
-                    label={statusGroupLabel(group.status, intl)}
-                    selection={selection}
-                  />
-                ) : null}
-                {hideHeaders ? (
-                  <span className="px-3 py-2 text-sm text-muted-foreground">
-                    <FormattedMessage {...messages.selectAllLabel} />
-                  </span>
-                ) : (
-                  <StatusGroupHeader
-                    status={group.status}
-                    count={group.count}
-                    collapsed={isCollapsed}
-                    onToggle={() =>
-                      setCollapsed((current) => ({
-                        ...current,
-                        [group.status]: !isCollapsed,
-                      }))
-                    }
-                  />
-                )}
-              </div>
-            )}
+            <div className="flex items-center bg-muted/50">
+              {selection ? (
+                <GroupSelectCheckbox jobs={group.jobs} label={label} selection={selection} />
+              ) : null}
+              <DateGroupHeader
+                label={label}
+                count={group.jobs.length}
+                collapsed={isCollapsed}
+                onToggle={() =>
+                  setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
+                }
+              />
+            </div>
             {isCollapsed ? null : (
-              <div className={cn((!hideHeaders || selection) && "border-t border-border/60")}>
+              <div className="divide-y divide-border/60 border-t border-border/60">
                 {group.jobs.map((job) => (
                   <JobListRow
                     key={job.id}
                     buildDetailHref={buildDetailHref}
                     job={job}
-                    now={now}
+                    now={clock}
+                    showTime={group.date === "today" || group.date === "yesterday"}
                     organizationSlug={organizationSlug}
                     projectId={projectId}
                     renderJobLink={renderJobLink}
