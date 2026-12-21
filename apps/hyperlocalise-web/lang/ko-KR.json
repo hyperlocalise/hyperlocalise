@@ -23,6 +23,9 @@
   "+/1g3fl+RL": {
     "defaultMessage": "Slack"
   },
+  "+/AcJY7tZS": {
+    "defaultMessage": "프로젝트 설정"
+  },
   "+/N0T0rYIa": {
     "defaultMessage": "저장하기 전에 모든 용어에 올바른 품사를 선택하세요."
   },
@@ -128,6 +131,9 @@
   "+4lASMLZiO": {
     "defaultMessage": "스타일 가이드 저장"
   },
+  "+5b0xZGoOb": {
+    "defaultMessage": "에이전트는 업로드된 파일을 번역할 수 없습니다."
+  },
   "+5c87/Ii+m": {
     "defaultMessage": "일시 중지됨"
   },
@@ -173,6 +179,9 @@
   "+A4wJ1M5iF": {
     "defaultMessage": "어떤 단어"
   },
+  "+APOUEZPSa": {
+    "defaultMessage": "실패함"
+  },
   "+AxXekxJ8u": {
     "defaultMessage": "로컬 변형을 생성하세요"
   },
@@ -184,6 +193,9 @@
   },
   "+C3B/Oy2VP": {
     "defaultMessage": "프로젝트 설정을 기본값으로 사용합니다. 변경 사항은 이 작업에만 적용됩니다."
+  },
+  "+CFMfB7EX0": {
+    "defaultMessage": "에이전트가 번역 중입니다."
   },
   "+CRu8NfvtB": {
     "defaultMessage": "JSON"
@@ -241,6 +253,9 @@
   },
   "+GWoQaCIDa": {
     "defaultMessage": "승인된 용어가 정의된 위치(용어집 또는 스타일 가이드)"
+  },
+  "+GtOMX8pFE": {
+    "defaultMessage": "편집기 열기"
   },
   "+H/71gbTfh": {
     "defaultMessage": "필터 지우기"
@@ -334,6 +349,9 @@
   },
   "+Q1YYBcFG/": {
     "defaultMessage": "우선순위"
+  },
+  "+QEJ8JxGDO": {
+    "defaultMessage": "파일을 불러오는 중…"
   },
   "+QRqLJwFRT": {
     "defaultMessage": "규제"
@@ -872,6 +890,9 @@
   "/0FWG2SoFG": {
     "defaultMessage": "{displayName}이(가) 저장되었습니다. 계속하려면 Crowdin 토큰을 연결하세요."
   },
+  "/0XfAmwGDX": {
+    "defaultMessage": "{count, plural, one {문자열 표시} other {#개 문자열 표시}}"
+  },
   "/0aHJPSP9g": {
     "defaultMessage": "{projectName} 작업 메뉴"
   },
@@ -934,6 +955,9 @@
   },
   "/69jKTmJ4I": {
     "defaultMessage": "C0123456789"
+  },
+  "/6PHq0TbLM": {
+    "defaultMessage": "릴리스"
   },
   "/6TXnaU0jG": {
     "defaultMessage": "일본 방문자"
@@ -1046,6 +1070,9 @@
   "/FSlgf2vD0": {
     "defaultMessage": "Iterable에 푸시하기"
   },
+  "/Fd7HV/ZGc": {
+    "defaultMessage": "승인됨"
+  },
   "/FgXiegnIL": {
     "defaultMessage": "API 키 표시"
   },
@@ -1057,6 +1084,9 @@
   },
   "/FxKqT7rxo": {
     "defaultMessage": "이 동기화는 삭제되었습니다. 다시 설정하려면 페이지를 새로고침하세요."
+  },
+  "/GET6Syfl9": {
+    "defaultMessage": "{project}의 문자열과 번역은 {provider}에서 동기화됩니다. 여기에서 작업을 만들거나 {provider}에서 작업을 진행하세요."
   },
   "/GQj3K56LL": {
     "defaultMessage": "CSV 가져오기 및 일괄 업데이트"
@@ -1084,6 +1114,9 @@
   },
   "/IhENYYsH/": {
     "defaultMessage": "보고서 링크 복사"
+  },
+  "/IjPeBnKdl": {
+    "defaultMessage": "작업 속성 더 보기"
   },
   "/IjuPrxPne": {
     "defaultMessage": "삭제"
@@ -1183,6 +1216,9 @@
   },
   "/R6vSjjHTl": {
     "defaultMessage": "분기 기준"
+  },
+  "/REDiqG6z7": {
+    "defaultMessage": "관리"
   },
   "/RGHw4Nz6E": {
     "defaultMessage": "이 플래그 정보"
@@ -1382,6 +1418,9 @@
   "/fPQAQsNlu": {
     "defaultMessage": "저장소"
   },
+  "/fTSx2QHDa": {
+    "defaultMessage": "{count, plural, one {#개 파일} other {#개 파일}}"
+  },
   "/fYlOmHxdM": {
     "defaultMessage": "이미지, 자막 및 더빙"
   },
@@ -1417,6 +1456,9 @@
   },
   "/iQayDHVL8": {
     "defaultMessage": "이미 알고 있는 지식을 활용하세요"
+  },
+  "/iuxI1vy1W": {
+    "defaultMessage": "검토"
   },
   "/jSn20wHsp": {
     "defaultMessage": "시각적 워크플로 실행 시작됨"
@@ -1466,6 +1508,9 @@
   "/oHhuhl9y+": {
     "defaultMessage": "언어 그룹"
   },
+  "/pDSTeBwbN": {
+    "defaultMessage": "제공자를 선택하세요"
+  },
   "/pluRPE2+f": {
     "defaultMessage": "에"
   },
@@ -1510,6 +1555,9 @@
   },
   "/t0AsVdAjV": {
     "defaultMessage": "세부정보 표시"
+  },
+  "/t4cY2svgt": {
+    "defaultMessage": "실험, 대상 그룹 및 플래그는 이 워크스페이스의 모든 프로젝트에서 공유됩니다. 여기서 변경한 내용은 모든 프로젝트에 영향을 미칩니다."
   },
   "/t9gruUZ70": {
     "defaultMessage": "팀원 목록에 없는 사람"
@@ -1586,9 +1634,6 @@
   "/yK5nMbddP": {
     "defaultMessage": "워크스페이스 생성 중…"
   },
-  "/yrnrzsaf9": {
-    "defaultMessage": "남은 작업"
-  },
   "/zPj/3x/+q": {
     "defaultMessage": "Slack 에이전트가 활성화되었습니다."
   },
@@ -1618,6 +1663,9 @@
   },
   "0+lekb0oBh": {
     "defaultMessage": "API 키가 생성되었습니다."
+  },
+  "0/7mRpgC77": {
+    "defaultMessage": "{provider}에서 열기"
   },
   "0/IQHS/zp2": {
     "defaultMessage": "립싱크"
@@ -1672,6 +1720,9 @@
   },
   "03DJ/qVpuB": {
     "defaultMessage": "벤더 역할이 있는 에이전시나 프리랜서를 초대하고, 메모리 매치 또는 편집한 분량에 따라 비용을 지급하세요."
+  },
+  "03tKBvOW08": {
+    "defaultMessage": "동기화가 지연되었습니다."
   },
   "04/aNgNk5U": {
     "defaultMessage": "비공식 약칭"
@@ -1790,6 +1841,9 @@
   "0CGUZ9JAc6": {
     "defaultMessage": "팀을 업데이트했습니다"
   },
+  "0Chw6iem+K": {
+    "defaultMessage": "작업이 완료되기 전에 중지되었습니다."
+  },
   "0CvDcz35zY": {
     "defaultMessage": "필터 초기화"
   },
@@ -1898,6 +1952,9 @@
   "0LbxmzSNhE": {
     "defaultMessage": "위치"
   },
+  "0LnRDw2BQT": {
+    "defaultMessage": "없음"
+  },
   "0LpwRJra2i": {
     "defaultMessage": "작업은 이 단계에서 생성되는 즉시 열립니다."
   },
@@ -1994,6 +2051,9 @@
   "0QBlgfKns0": {
     "defaultMessage": "작업 템플릿이 보관되었습니다."
   },
+  "0QFMS9UU+g": {
+    "defaultMessage": "동기화를 다시 시작하려면 {provider}에 다시 로그인하세요. 완료되면 여기로 돌아옵니다."
+  },
   "0QFOm4tJ8l": {
     "defaultMessage": "담당자 추가"
   },
@@ -2011,6 +2071,9 @@
   },
   "0Qyp17nVuR": {
     "defaultMessage": "트래픽 분배 방식"
+  },
+  "0R57nXs8F+": {
+    "defaultMessage": "{count, plural, one {#개 지침 포함} other {#개 지침 포함}}"
   },
   "0R7WYswLRa": {
     "defaultMessage": "파일 264개"
@@ -2150,6 +2213,9 @@
   "0ZEw4Nm/nC": {
     "defaultMessage": "동영상, 이미지, 카피 전반의 로컬라이제이션을 자체 TMS에서 직접 운영하려는 팀이라면 Hyperlocalise를 통해 더 많은 가치를 얻을 수 있습니다."
   },
+  "0ZGSAMMqft": {
+    "defaultMessage": "마감일 없음"
+  },
   "0ZtcHWwaTp": {
     "defaultMessage": "HTTP 엔드포인트를 호출합니다."
   },
@@ -2171,11 +2237,17 @@
   "0aZjyrf1Pz": {
     "defaultMessage": "도달할 수 없는 복수형 사례"
   },
+  "0abVpa6cb0": {
+    "defaultMessage": "검사 결과 보기"
+  },
   "0aq4incgpK": {
     "defaultMessage": "10:00"
   },
   "0awmTuRZAE": {
     "defaultMessage": "시간당"
+  },
+  "0b5LT205oS": {
+    "defaultMessage": "승인된 번역을 공개 CDN 해시에 게시하세요. 앱은 매니페스트를 폴링한 다음 로케일 파일을 가져옵니다. 릴리스할 때까지 아무것도 공개되지 않습니다."
   },
   "0b67qNXkKh": {
     "defaultMessage": "HeyGen은 여러 언어의 지역 방언을 제공하며 화자를 중심으로 설계되었습니다. 영상에 삽입된 텍스트, 이미지 광고, 시장별 레이아웃 검사는 HeyGen의 영상 번역 페이지에 나와 있지 않습니다."
@@ -2351,6 +2423,9 @@
   "0njV/b+hso": {
     "defaultMessage": "02 적용하기"
   },
+  "0o9J+lkWVi": {
+    "defaultMessage": "승인됨"
+  },
   "0oefDgMMaG": {
     "defaultMessage": "주요"
   },
@@ -2375,6 +2450,9 @@
   "0qhb2tQ4rM": {
     "defaultMessage": "새로움"
   },
+  "0qjlc64U+J": {
+    "defaultMessage": "내 키"
+  },
   "0qwXUyzqIi": {
     "defaultMessage": "목록에 없습니다."
   },
@@ -2392,6 +2470,9 @@
   },
   "0roQJLdsUq": {
     "defaultMessage": "GTM 팀이 이미 작성해 둔 페이지를 가져오세요. 해야 할 일과 하지 말아야 할 일, 입증 자료, 각 시장에서 효과적인 어조를 확인할 수 있습니다."
+  },
+  "0rrFhNtY0Y": {
+    "defaultMessage": "채팅 및 워크스페이스 관련 질문."
   },
   "0s/+CJN89P": {
     "defaultMessage": "필드 번역이 반영됨"
@@ -2425,6 +2506,9 @@
   },
   "0uY8+g+/P5": {
     "defaultMessage": "파일에서 원문을 읽을 수 없습니다."
+  },
+  "0ua3I7Xtlb": {
+    "defaultMessage": "{when}에 동기화됨"
   },
   "0uaklEAkIh": {
     "defaultMessage": "Content Studio에서 작성하세요. Hyperlab에서 헤드라인을 테스트하세요. Domains는 라이브 페이지가 게시되고 검색되는 곳입니다."
@@ -2540,11 +2624,17 @@
   "10TyBR58OA": {
     "defaultMessage": "제외하기"
   },
+  "10dJeFjlhS": {
+    "defaultMessage": "{provider} API 키를 입력하세요."
+  },
   "118lC+/u/6": {
     "defaultMessage": "팀에 멤버가 추가되었습니다"
   },
   "11Fkff+o29": {
     "defaultMessage": "에이전트는 어떤 종류의 파일을 사용할 수 있나요?"
+  },
+  "11h1fHIWw0": {
+    "defaultMessage": "모든 언어 선택"
   },
   "11wuxnX/XF": {
     "defaultMessage": "트리거"
@@ -2713,6 +2803,9 @@
   },
   "1H3clNZiEb": {
     "defaultMessage": "일치하는 {count}개"
+  },
+  "1HCijfHZs1": {
+    "defaultMessage": "질문하기"
   },
   "1Hzp15bVmL": {
     "defaultMessage": "작업물과 함께 제공되는 가이드라인."
@@ -2903,6 +2996,9 @@
   "1WHEF2Z8lT": {
     "defaultMessage": "기록을 불러올 수 없습니다."
   },
+  "1WRLm4Hvg2": {
+    "defaultMessage": "검토할 제안"
+  },
   "1WYC40KrqC": {
     "defaultMessage": "SEO 블로그"
   },
@@ -2918,6 +3014,9 @@
   "1X8nJDwVgi": {
     "defaultMessage": "저장된 자동화를 다시 불러왔습니다."
   },
+  "1XBoVbCeiX": {
+    "defaultMessage": "승인됨"
+  },
   "1XJEkWqFT6": {
     "defaultMessage": "시간이 초과되었습니다."
   },
@@ -2926,6 +3025,9 @@
   },
   "1XPTC/SDY9": {
     "defaultMessage": "{title} | Hyperlocalise"
+  },
+  "1XZIE8J0Vq": {
+    "defaultMessage": "전체 {total, number}개 언어 중 {first, number}–{last, number}개 표시"
   },
   "1XfD1U3TWk": {
     "defaultMessage": "콘텐츠 편집기"
@@ -3158,6 +3260,9 @@
   "1nE10owktS": {
     "defaultMessage": "엔드포인트 URL"
   },
+  "1navinr0tk": {
+    "defaultMessage": "{names} +{count}"
+  },
   "1oDvFz2774": {
     "defaultMessage": "캔버스에 표시"
   },
@@ -3317,6 +3422,9 @@
   "2+VVMEY5/3": {
     "defaultMessage": "업로드"
   },
+  "2+azzvwwBt": {
+    "defaultMessage": "릴리스"
+  },
   "2+cYRmg3ua": {
     "defaultMessage": "개발자가 형식을 알려줄 것입니다. 필요한 값을 붙여넣으세요."
   },
@@ -3437,6 +3545,12 @@
   "255bCOVs8S": {
     "defaultMessage": "교정 및 작업. 여러 단계로 구성된 워크플로와 공급업체는 Enterprise에서 이용할 수 있습니다."
   },
+  "25B3nQ3xqU": {
+    "defaultMessage": "{locale}을 별도로 다시 시도했습니다."
+  },
+  "25JsE7/EVa": {
+    "defaultMessage": "각 배포의 생성 시점, 마지막 릴리스 시점 및 철회 시점을 표시합니다."
+  },
   "25OYO97ZyC": {
     "defaultMessage": "TMX 형식의 번역 메모리"
   },
@@ -3515,6 +3629,9 @@
   "2BDMq4KV+/": {
     "defaultMessage": "이 설정을 볼 수는 있지만 변경할 수는 없습니다."
   },
+  "2BExRaHcR8": {
+    "defaultMessage": "{count, plural, one {단어 #개 남음} other {단어 #개 남음}}"
+  },
   "2BaYUyVX1c": {
     "defaultMessage": "API 키 표시"
   },
@@ -3574,6 +3691,9 @@
   },
   "2G8CF0pUmv": {
     "defaultMessage": "검토, 번역, 동기화 및 보고서 작성에 가장 적합합니다."
+  },
+  "2GNidTTjGA": {
+    "defaultMessage": "편집기 열기"
   },
   "2Gc1+aVeLn": {
     "defaultMessage": "다시 실행할 작업이 없습니다."
@@ -3779,14 +3899,14 @@
   "2XHcKlFYBF": {
     "defaultMessage": "설명"
   },
-  "2XiJEf/2+4": {
-    "defaultMessage": "최근 작업"
-  },
   "2XigVr1raz": {
     "defaultMessage": "번역가 포함"
   },
   "2Y27cUhCTS": {
     "defaultMessage": "UI 컨텍스트 보기"
+  },
+  "2YaR0gsGlK": {
+    "defaultMessage": "오류 코드"
   },
   "2Ysv3BpiX8": {
     "defaultMessage": "추가"
@@ -3805,6 +3925,9 @@
   },
   "2ZbEYLGaUu": {
     "defaultMessage": "제품이 같은 날 6개 시장에서 출시됩니다."
+  },
+  "2ZgeAgNXl3": {
+    "defaultMessage": "이전 페이지"
   },
   "2a9969NmAV": {
     "defaultMessage": "히어로 헤드라인 QA 실패"
@@ -3839,11 +3962,11 @@
   "2bzsDBjY1t": {
     "defaultMessage": "병합 후 스프레드시트에서 병합 전 점검으로"
   },
-  "2c+GvUZLgD": {
-    "defaultMessage": "채용 공고 보기"
-  },
   "2c4fTE7V/i": {
     "defaultMessage": "미결제"
+  },
+  "2cEZCsuHxS": {
+    "defaultMessage": "{locale} · {total, plural, one {#개 문자열} other {#개 문자열}} 중 {done}개 번역됨"
   },
   "2chGT4Q88W": {
     "defaultMessage": "비교"
@@ -3935,6 +4058,9 @@
   "2kT6l4vS6b": {
     "defaultMessage": "푸시 시"
   },
+  "2lCtRuTIMe": {
+    "defaultMessage": "원어"
+  },
   "2lGhmL/M39": {
     "defaultMessage": "Mac 앱 스레드"
   },
@@ -4021,6 +4147,9 @@
   },
   "2qOkWHEiEi": {
     "defaultMessage": "이 번역을 연 이후 다른 사용자가 변경했습니다. 새 텍스트를 확인한 뒤 다시 저장하거나 승인하세요."
+  },
+  "2qVyF8f+mR": {
+    "defaultMessage": "네이티브 프로젝트용 릴리스를 사용할 수 있습니다."
   },
   "2qdg7svrts": {
     "defaultMessage": "{competitor}에서 가져오기"
@@ -4328,6 +4457,9 @@
   "3Di0YY2oCY": {
     "defaultMessage": "멤버십"
   },
+  "3E3aa24nrB": {
+    "defaultMessage": "지난 7일"
+  },
   "3EE/kVhr/n": {
     "defaultMessage": "현지 키워드와 질문은 콘텐츠가 작성되기 전부터 콘텐츠의 방향을 결정합니다."
   },
@@ -4517,9 +4649,6 @@
   "3U75G4dbo+": {
     "defaultMessage": "“{tag}”로 시작하는 태그가 없습니다. 그래도 Enter 키를 눌러 해당 태그로 필터링하세요."
   },
-  "3UJV/6yCWv": {
-    "defaultMessage": "{status} 펼치기"
-  },
   "3UK3mwksnd": {
     "defaultMessage": "진행 상황"
   },
@@ -4661,6 +4790,9 @@
   "3dfZO0kB4v": {
     "defaultMessage": "좌석"
   },
+  "3ehAN/aCWv": {
+    "defaultMessage": "이 섹션을 불러오지 못했습니다."
+  },
   "3el8qGHeQ/": {
     "defaultMessage": "{competitor}는 텍스트를 번역합니다. Hyperlocalise는 시장 출시를 위해 필요한 나머지 모든 작업을 처리합니다. 문화적 적합성, 법률 검토, 크리에이티브 현지화 및 검수까지 맡습니다."
   },
@@ -4735,6 +4867,9 @@
   },
   "3kHwpx5fUv": {
     "defaultMessage": "사람들이 완료할 때까지 기다리려면, 예를 들어 isApproved와 같이 이 단계를 Wait 단계의 조건에 넣으세요."
+  },
+  "3kNXLuRP7y": {
+    "defaultMessage": "제공업체 연결"
   },
   "3kmGzc1eFE": {
     "defaultMessage": "기본 템플릿"
@@ -4853,6 +4988,9 @@
   "3u8x1hrri6": {
     "defaultMessage": "Google Drive에 연결하려면 팝업을 허용하세요."
   },
+  "3uUgAMbAZx": {
+    "defaultMessage": "상태"
+  },
   "3uclNe0U4K": {
     "defaultMessage": "어시스턴트가 이 설정을 변경하고 있습니다."
   },
@@ -4894,6 +5032,9 @@
   },
   "3wZP3Mai9s": {
     "defaultMessage": "짧은 동사를 사용하세요. 최대 24자. 설명적인 마케팅 문구보다 “지금 시작”을 선호하세요."
+  },
+  "3wpTxsn+1l": {
+    "defaultMessage": "플래그를 사용하면 앱에서 실험 변형 및 구성 값을 읽을 수 있습니다."
   },
   "3wxYCVb3wu": {
     "defaultMessage": "아직 번역된 파일이 없습니다."
@@ -4976,9 +5117,6 @@
   "4/M9+HLGL7": {
     "defaultMessage": "{name}에서 제거"
   },
-  "4/O19yxuqg": {
-    "defaultMessage": "편집"
-  },
   "4/oEisRTf/": {
     "defaultMessage": "첫 프로젝트를 만드세요."
   },
@@ -5029,6 +5167,9 @@
   },
   "43q2zG1yY0": {
     "defaultMessage": "이 작업의 담당자를 변경할 수 없습니다."
+  },
+  "43vouSJ4/x": {
+    "defaultMessage": "{tasks}에서 사용 중입니다. 연결을 해제하기 전에 해당 기본값을 변경하세요."
   },
   "44BRBm86tt": {
     "defaultMessage": "우리의 혁신적인 플랫폼을 이용하세요"
@@ -5114,6 +5255,9 @@
   "49xYhuwsTz": {
     "defaultMessage": "담당자 승인"
   },
+  "4A6RDQ2Uy/": {
+    "defaultMessage": "남은 작업이 있는 파일"
+  },
   "4AW9sLxPKq": {
     "defaultMessage": "프로젝트의 모든 문자열"
   },
@@ -5141,6 +5285,9 @@
   "4BZnk5LZmG": {
     "defaultMessage": "아니면 직접 만들어 보세요."
   },
+  "4Bv4JrMcW5": {
+    "defaultMessage": "AI 크레딧이 부족합니다"
+  },
   "4C+ryPjrjx": {
     "defaultMessage": "테스트 이벤트는 다시 전송할 수 없습니다."
   },
@@ -5156,11 +5303,17 @@
   "4DlOuKeJPG": {
     "defaultMessage": "보고서"
   },
+  "4E5sIZJVGk": {
+    "defaultMessage": "번역 컨텍스트"
+  },
   "4Ej8NlnnOE": {
     "defaultMessage": "2주차"
   },
   "4Et/2899JL": {
     "defaultMessage": "키워드, 순위 및 경쟁사 조사를 통해 번역을 시작하기 전에 시장과 페이지를 선택할 수 있습니다."
+  },
+  "4EwzfAhaiF": {
+    "defaultMessage": "배포를 생성, 릴리스 및 취소하면 여기에 표시됩니다."
   },
   "4F1BRzNN6T": {
     "defaultMessage": "트래픽이 많은 페이지 표시됨"
@@ -5185,6 +5338,9 @@
   },
   "4HNfhY9OdS": {
     "defaultMessage": "현지화 감사"
+  },
+  "4HNnNtTi7S": {
+    "defaultMessage": "적용 및 다음"
   },
   "4HP2H5FgJE": {
     "defaultMessage": "이름 변경 또는 이동"
@@ -5681,6 +5837,9 @@
   "4rG+4/riKC": {
     "defaultMessage": "시각적 출시 작업도 제품 카피와 지원 콘텐츠와 동일한 현지화 운영 시스템에서 관리하세요."
   },
+  "4rH/3SBSmZ": {
+    "defaultMessage": "제안 불러오는 중…"
+  },
   "4rKdbq38y5": {
     "defaultMessage": "번역이 권장 글자 수 {maxLength}자를 초과합니다."
   },
@@ -5689,6 +5848,9 @@
   },
   "4rrJOrJKWB": {
     "defaultMessage": "용어"
+  },
+  "4s18FpM2ts": {
+    "defaultMessage": "현재"
   },
   "4t2XG62NGc": {
     "defaultMessage": "담당자를 선택하세요"
@@ -5905,6 +6067,9 @@
   },
   "55xv+A+K/m": {
     "defaultMessage": "모두 선택"
+  },
+  "56E97cy0qO": {
+    "defaultMessage": "시간 초과로 인해 실행에 실패했습니다."
   },
   "576RCOuTLO": {
     "defaultMessage": "이슈 {updated}개가 업데이트되었습니다."
@@ -6146,6 +6311,9 @@
   "5LcEkHs40U": {
     "defaultMessage": "동영상 승인에 실패했습니다."
   },
+  "5MCJCIAuFh": {
+    "defaultMessage": "이 작업에는 사용자의 {provider} 키가 사용됩니다. 번역 기본값은 {model}로 유지됩니다."
+  },
   "5My8WoUYP+": {
     "defaultMessage": "숨김"
   },
@@ -6350,6 +6518,9 @@
   "5ax8wShRw3": {
     "defaultMessage": "각 지역의 지원 담당자는 영어 변경 사항과 함께 초안을 검토합니다."
   },
+  "5b5O7JGi6H": {
+    "defaultMessage": "파일 보기"
+  },
   "5bL/PKm6pZ": {
     "defaultMessage": "워크스페이스의 통합에서 Lokalise 계정의 OAuth 인증 절차를 사용해 Lokalise를 연결하세요."
   },
@@ -6431,6 +6602,9 @@
   "5hFx7hW2gZ": {
     "defaultMessage": "FR 결제 버튼이 모바일에서 여전히 32자 제한을 초과합니다."
   },
+  "5hnYWKe4H4": {
+    "defaultMessage": "모든 채용 공고 보기"
+  },
   "5i+b6E81fD": {
     "defaultMessage": "투어 건너뛰기"
   },
@@ -6442,6 +6616,9 @@
   },
   "5ilEKzvkRa": {
     "defaultMessage": "무료로 시작하기"
+  },
+  "5iz52ViP4a": {
+    "defaultMessage": "A/B 테스트"
   },
   "5jD6oFvCYS": {
     "defaultMessage": "추가되거나 삭제되거나 문장이 분리된 문단과 QA에서 차단된 수정 사항은 파일 사본에만 보존됩니다. 세그먼트 보기에서 수정하세요: {keys}"
@@ -6619,6 +6796,9 @@
   },
   "5xXJjyXr4o": {
     "defaultMessage": "오늘 바로 SOC 2 Type II 인증을 보유하고 EU 또는 미국 데이터 레지던시를 제공하는 현지화 업체가 필요합니다."
+  },
+  "5y/t94b8mC": {
+    "defaultMessage": "활성"
   },
   "5yG0VUhaH4": {
     "defaultMessage": "더 큰 그림과 연결된 사이트."
@@ -7001,9 +7181,6 @@
   "6RuyJHJCyu": {
     "defaultMessage": "폐기"
   },
-  "6SHDHgWJLa": {
-    "defaultMessage": "{count, plural, one {#개 단어} other {#개 단어}}"
-  },
   "6SpaQxZubO": {
     "defaultMessage": "Papercup의 더빙 서비스는 이제 RWS의 일부입니다. Hyperlocalise는 크리에이티브 콘텐츠를 직접 더빙하고 자막을 추가하며 현지화할 수 있는 셀프 서비스 플랫폼입니다."
   },
@@ -7058,6 +7235,9 @@
   "6XnKlFy5vL": {
     "defaultMessage": "그룹 관리"
   },
+  "6Xw+py1D4a": {
+    "defaultMessage": "{total}개 중 {done}개 완료"
+  },
   "6Y08NDTjct": {
     "defaultMessage": "연결된 문자열은 더 이상 이 파일에 없습니다. 삭제되었을 수 있습니다."
   },
@@ -7093,6 +7273,9 @@
   },
   "6bGxPAO+Pv": {
     "defaultMessage": "모든 변경 사항"
+  },
+  "6bH93nzLzc": {
+    "defaultMessage": "특정 로캘, 앱 또는 사용자를 대상으로 실험을 진행할 대상 그룹을 만드세요."
   },
   "6bhIe+GhSd": {
     "defaultMessage": "사용하는"
@@ -7205,9 +7388,6 @@
   "6kuZ6kPWkr": {
     "defaultMessage": "규칙 {number} 아래로 이동"
   },
-  "6lH73749rG": {
-    "defaultMessage": "오늘 이 프로젝트의 대기열입니다."
-  },
   "6lltmCDZue": {
     "defaultMessage": "여기서 선택됨"
   },
@@ -7243,6 +7423,9 @@
   },
   "6pBQhLiu43": {
     "defaultMessage": "{trigger} → {count, plural, one {#단계} other {#단계}}"
+  },
+  "6pQorrKihX": {
+    "defaultMessage": "기타"
   },
   "6pa9eyshGx": {
     "defaultMessage": "현지화, 요금 또는 계정에 대해 궁금한 점이 있으신가요? 이메일을 보내주시면 영업일 기준 하루 이내에 답변드리겠습니다."
@@ -7391,6 +7574,9 @@
   "7+I/+6Aeqq": {
     "defaultMessage": "다음 구간"
   },
+  "7+gTziCdqM": {
+    "defaultMessage": "{language} 번역"
+  },
   "7+phzkP936": {
     "defaultMessage": "토큰 …{suffix}"
   },
@@ -7423,6 +7609,9 @@
   },
   "71wFkHX0+3": {
     "defaultMessage": "지난 실행 대비 +4"
+  },
+  "726MwX5CKZ": {
+    "defaultMessage": "{percent}%"
   },
   "72G8ilJ+Qg": {
     "defaultMessage": "워크스페이스에서 부여된 역할에 따라 작동합니다. 언제든지 통합에서 연결을 끌 수 있습니다."
@@ -7541,8 +7730,14 @@
   "79V3a1PcwL": {
     "defaultMessage": "대기 중"
   },
+  "79j9XoM3il": {
+    "defaultMessage": "목적지"
+  },
   "79o/n4x4B7": {
     "defaultMessage": "총 지출액 (전체 기간)"
+  },
+  "79oyMz9IKX": {
+    "defaultMessage": "설명 없음"
   },
   "7A+LIW8RCQ": {
     "defaultMessage": "번역 메모리 항목"
@@ -7781,6 +7976,9 @@
   "7PrhRLqKaK": {
     "defaultMessage": "텍스트 또는 키로 문자열 검색"
   },
+  "7Q2QjNfG8f": {
+    "defaultMessage": "{branch}의 변경 사항"
+  },
   "7QQUiWq0U1": {
     "defaultMessage": "콘텐츠 관리 API 토큰"
   },
@@ -7844,6 +8042,9 @@
   "7VRqQJwWUI": {
     "defaultMessage": "내 작업"
   },
+  "7Va5M7LnyN": {
+    "defaultMessage": "{translated}% 번역됨 · {approved}% 승인됨"
+  },
   "7VkylDg0PN": {
     "defaultMessage": "에이전트가 초안을 작성할지 게시된 항목을 작성할지, 그리고 대상 로케일을 설정하세요."
   },
@@ -7852,9 +8053,6 @@
   },
   "7WOj+l4BRN": {
     "defaultMessage": "하나의 브랜드 규칙 세트"
-  },
-  "7WTIzTDLbF": {
-    "defaultMessage": "작업 생성"
   },
   "7WdI4K6lLx": {
     "defaultMessage": "시장 조사, 실제 운영 사이트 감사, 규제 콘텐츠용 사전 설정, 자체 정책에 따른 점검을 하나의 작업 공간에서."
@@ -7907,6 +8105,9 @@
   "7Yw00ajLfm": {
     "defaultMessage": "저장 중..."
   },
+  "7ZLA3oK3eo": {
+    "defaultMessage": "대기 중"
+  },
   "7ZwRKXo+Jx": {
     "defaultMessage": "이 발생 항목 및 언어에 대해 기록된 활동이 없습니다."
   },
@@ -7954,6 +8155,9 @@
   },
   "7d/c67x/nr": {
     "defaultMessage": "{panel} ({count, number})"
+  },
+  "7d98YJS86Q": {
+    "defaultMessage": "연결되지 않음"
   },
   "7deskdD33V": {
     "defaultMessage": "회원 1명"
@@ -8038,6 +8242,9 @@
   },
   "7lj/bHhabs": {
     "defaultMessage": "콘코던스 검색"
+  },
+  "7mFpnsZL7D": {
+    "defaultMessage": "{count, plural, one {승인} other {#개 문자열 승인}}"
   },
   "7mHM45p5Gr": {
     "defaultMessage": "프롬프트 실행"
@@ -8246,6 +8453,9 @@
   "80q2Tu4cAP": {
     "defaultMessage": "프로젝트 브랜치 생성 및 병합"
   },
+  "810kFH8uCR": {
+    "defaultMessage": "해시"
+  },
   "81D2TnE4L/": {
     "defaultMessage": "대상 언어의 문법, 맞춤법, 문장 부호 또는 기타 규칙."
   },
@@ -8411,6 +8621,9 @@
   "8C/ND9Is/i": {
     "defaultMessage": "번역 가져오기"
   },
+  "8C18vwEjrT": {
+    "defaultMessage": "라이브"
+  },
   "8CTsK3umIp": {
     "defaultMessage": "{count, plural, one {원문과 번역이 동일한 항목을 영구적으로 삭제합니다. 이 작업은 취소할 수 없습니다.} other {원문과 번역이 동일한 #개 항목을 영구적으로 삭제합니다. 이 작업은 취소할 수 없습니다.}}"
   },
@@ -8500,6 +8713,12 @@
   },
   "8HqELsDVf0": {
     "defaultMessage": "{used} / {total}"
+  },
+  "8HuW6uT30c": {
+    "defaultMessage": "파일 보기"
+  },
+  "8HujfpvNIB": {
+    "defaultMessage": "아직 오디언스가 없습니다."
   },
   "8IDMB90y6m": {
     "defaultMessage": "시장: {market}"
@@ -8702,6 +8921,9 @@
   "8W6rl0KC0i": {
     "defaultMessage": "가이드라인 검색…"
   },
+  "8WDUWOow9d": {
+    "defaultMessage": "모든 언어"
+  },
   "8WDtb95za0": {
     "defaultMessage": "현재 키를 유지하려면 비워 두세요."
   },
@@ -8743,9 +8965,6 @@
   },
   "8YwlZNuV6a": {
     "defaultMessage": "베어러 토큰"
-  },
-  "8ZSRxiImW7": {
-    "defaultMessage": "보조 작업 속성 숨기기"
   },
   "8aChGc1qtS": {
     "defaultMessage": "심각한 문제점이 발견되었습니다. 이 도메인을 워크스페이스에 등록해 수정 사항을 추적하거나, 저희 팀과 검토 일정을 예약하세요."
@@ -8824,9 +9043,6 @@
   },
   "8e60dJs7TH": {
     "defaultMessage": "규칙은 콘텐츠 유형, 시장 및 위험도에 따라 각 작업을 적합한 AI 모델, 공급업체 또는 사내 검토자에게 전달합니다."
-  },
-  "8eFLCTVPnq": {
-    "defaultMessage": "사용된 문자 수: {count}자"
   },
   "8f+Z7j++lV": {
     "defaultMessage": "출처"
@@ -8999,6 +9215,9 @@
   "8rm+Mhvq+/": {
     "defaultMessage": "로케일 덱을 Drive에 다시 저장됨"
   },
+  "8roVMgPBWr": {
+    "defaultMessage": "거부"
+  },
   "8rom3KX2rX": {
     "defaultMessage": "이메일 보내기"
   },
@@ -9167,9 +9386,6 @@
   "93RU1YIXH5": {
     "defaultMessage": "이 소스 파일은 더 이상 프로젝트 파일 목록에 없습니다."
   },
-  "93i6HvwXyA": {
-    "defaultMessage": "{count, plural, one {총 번역 가능한 문자열 #개} other {총 번역 가능한 문자열 #개}}"
-  },
   "93wWtMjFZe": {
     "defaultMessage": "터미널과 CI에서 코드처럼 관리하는 현지화"
   },
@@ -9221,6 +9437,9 @@
   "97QPUPg5qr": {
     "defaultMessage": "프로젝트 로딩 중…"
   },
+  "97zYrnJtL8": {
+    "defaultMessage": "전체 {total}개 문자열 중 {translated}개"
+  },
   "982/NDmKgK": {
     "defaultMessage": "하나의 글로벌 버전에서 각 시장이 선호하는 버전으로"
   },
@@ -9245,11 +9464,17 @@
   "99GL6BjW2r": {
     "defaultMessage": "링크를 복사할 수 없습니다."
   },
+  "99aRkWlWO3": {
+    "defaultMessage": "{source} → {count, plural, one {#개 언어} other {#개 언어}}"
+  },
   "99xkLhfscY": {
     "defaultMessage": "Customer.io"
   },
   "9A04YV3x5z": {
     "defaultMessage": "패턴을 입력하거나 이 행을 삭제하세요."
+  },
+  "9AQ5eJvwTj": {
+    "defaultMessage": "이전"
   },
   "9AhErwoRln": {
     "defaultMessage": "자동화 실행하기"
@@ -9281,6 +9506,9 @@
   "9D7XqVNXti": {
     "defaultMessage": "위에서 실행한 다음 이동"
   },
+  "9DkOumVWz0": {
+    "defaultMessage": "작업공간"
+  },
   "9DlFb+wOTr": {
     "defaultMessage": "구성된 출력이 없습니다."
   },
@@ -9311,8 +9539,8 @@
   "9FyMwA//m0": {
     "defaultMessage": "일부 미완료 작업에는 요율이나 예상 시간이 없거나 매칭 구간이 설정되어 있지 않아, 앞으로 남은 금액이 정확하지 않습니다."
   },
-  "9GZvF1K90w": {
-    "defaultMessage": "파일 보기"
+  "9GiUl5coex": {
+    "defaultMessage": "스타일 가이드 추가"
   },
   "9GuDGtzRP1": {
     "defaultMessage": "빈 캠페인을 만든 다음, existingCampaignId를 사용해 나중에 광고를 연결하세요."
@@ -9377,6 +9605,9 @@
   "9Jx3pySDFw": {
     "defaultMessage": "공지 카드에서 재생 중인 가이드라인 영상"
   },
+  "9K0GPXNq96": {
+    "defaultMessage": "이 작업 공간에서 AI 제공업체를 관리할 권한이 없습니다."
+  },
   "9K6sjd+OUZ": {
     "defaultMessage": "결제 헤드라인"
   },
@@ -9403,6 +9634,9 @@
   },
   "9LtFG+rOJD": {
     "defaultMessage": "업데이트할 가져온 스토리를 선택하세요. 승인된 번역은 필드 단위 번역으로 저장됩니다. 스토리는 게시되지 않습니다."
+  },
+  "9M4be9lRB5": {
+    "defaultMessage": "닫기"
   },
   "9M6xjAhsYc": {
     "defaultMessage": "모든 모델을 살펴보거나 검색어를 지우세요."
@@ -9470,6 +9704,9 @@
   "9RI9q5nn76": {
     "defaultMessage": "원문과 의미가 다릅니다. 잘못 번역되었거나, 내용이 추가되거나 누락되었거나, 번역되지 않았습니다."
   },
+  "9RN/jNoGf0": {
+    "defaultMessage": "번역을 시작하려면 작업을 만들거나 파일을 열어 번역 범위를 검토하세요."
+  },
   "9RTFKwhA6E": {
     "defaultMessage": "{source}에서 {count, plural, one {문제 #개} other {문제 #개}}를 발견했습니다."
   },
@@ -9512,6 +9749,9 @@
   "9Tey3vfO9H": {
     "defaultMessage": "연결이 정상 작동합니다. 토큰 끝자리: {suffix}."
   },
+  "9Tgd7YFWBx": {
+    "defaultMessage": "{count, plural, one {문자열 작업} other {#개 문자열에 대한 작업}}"
+  },
   "9TkCgl6j8C": {
     "defaultMessage": "저장"
   },
@@ -9538,6 +9778,9 @@
   },
   "9Wy/ObsrtW": {
     "defaultMessage": "자세히 알아보기"
+  },
+  "9X/wZKYn0h": {
+    "defaultMessage": "{count, plural, one {검토할 준비가 된 에이전트 작업 #개} other {검토할 준비가 된 에이전트 작업 #개}}"
   },
   "9XeOGxKmUC": {
     "defaultMessage": "아니요. Hyperlocalise에는 AI 에이전트 워크플로를 갖춘 기본 TMS가 포함되어 있어, 스타트업은 별도의 번역 시스템을 구축하지 않고도 문자열, 초안, 검토를 관리할 수 있습니다. 요청 접수와 릴리스를 자동화할 준비가 되면 GitHub와 Slack을 연결하세요."
@@ -9758,6 +10001,9 @@
   "9lmMAv+1UD": {
     "defaultMessage": "닫기"
   },
+  "9m9Xt4qLVL": {
+    "defaultMessage": "에이전트를 사용해 {language}을(를) 번역하시겠습니까?"
+  },
   "9mI5GoWd3Q": {
     "defaultMessage": "현재 HubSpot 연결을 불러올 수 없습니다."
   },
@@ -9860,11 +10106,17 @@
   "9u6IERsgZA": {
     "defaultMessage": "에이전트로 번역 제거"
   },
+  "9u6xsDysl1": {
+    "defaultMessage": "대상"
+  },
   "9u73PP/CY9": {
     "defaultMessage": "가져오기"
   },
   "9u8Sq8abiS": {
     "defaultMessage": "프로젝트를 삭제하시겠습니까?"
+  },
+  "9uJW+tAes2": {
+    "defaultMessage": "접기"
   },
   "9uLFUwwD5Z": {
     "defaultMessage": "끄기: 번역 메모리와 일치하는 항목이 없는 문자열은 팀에서 번역할 수 있도록 비워 둡니다."
@@ -9938,6 +10190,9 @@
   "9zg4WqioX3": {
     "defaultMessage": "열린 문제들"
   },
+  "9zhj3pvtdt": {
+    "defaultMessage": "기본 번역 설정을 사용합니다. 이 작업에만 다른 모델을 선택하세요."
+  },
   "9zuKb4zuEh": {
     "defaultMessage": "맞춤법 검사기와 프로젝트 사전에 등록되지 않은 단어입니다."
   },
@@ -9949,6 +10204,9 @@
   },
   "A+0t4PwPV3": {
     "defaultMessage": "동일한 문자열의 번역이 서로 다릅니다. 각 번역을 따로 저장하거나 모두 적용을 사용하세요."
+  },
+  "A+790dJ4mU": {
+    "defaultMessage": "마지막 동기화: {when}"
   },
   "A+AR8GTHld": {
     "defaultMessage": "지난주"
@@ -9979,6 +10237,9 @@
   },
   "A025GrWZhB": {
     "defaultMessage": "용어"
+  },
+  "A0LxEEFxrf": {
+    "defaultMessage": "후속 작업"
   },
   "A0qlCRVH2r": {
     "defaultMessage": "프로젝트"
@@ -10045,9 +10306,6 @@
   },
   "A5nEPUdqlo": {
     "defaultMessage": "풀 리퀘스트 현지화"
-  },
-  "A63A7LDcoP": {
-    "defaultMessage": "에이전트로 번역、】【"
   },
   "A67WV6RpeZ": {
     "defaultMessage": "출금 주소를 지금 불러올 수 없습니다."
@@ -10124,8 +10382,14 @@
   "ABS1NN4Z68": {
     "defaultMessage": "이번 결제 주기의 AI 크레딧"
   },
+  "ABY1md+7Ew": {
+    "defaultMessage": "번역할 언어를 선택하세요."
+  },
   "ABp/G73p+A": {
     "defaultMessage": "새로운 언어에 맞춰 입 모양을 동기화하세요."
+  },
+  "AC/yqcGUZz": {
+    "defaultMessage": "이 제공자의 연결을 해제할 수 없습니다. 모델 기본값을 확인한 후 다시 시도하세요."
   },
   "ACTAy3p5p3": {
     "defaultMessage": "고정됨"
@@ -10174,6 +10438,9 @@
   },
   "AGdZtMgStX": {
     "defaultMessage": "진행 상황"
+  },
+  "AH2lEs+F5+": {
+    "defaultMessage": "다시 시도하세요"
   },
   "AH67JNskUM": {
     "defaultMessage": "복수형"
@@ -10225,6 +10492,9 @@
   },
   "AJII/bEV+O": {
     "defaultMessage": "쿼리에 추가하지 못했습니다."
+  },
+  "AJLc3wOpVK": {
+    "defaultMessage": "이 작업에 사용할 모델"
   },
   "AJN5fd5AW+": {
     "defaultMessage": "기록된 시간"
@@ -10355,6 +10625,9 @@
   "ARaMd0e7Az": {
     "defaultMessage": "맞춤 작업에 필요한 파일과 작업은 HTTP를 통해 이용할 수 있습니다."
   },
+  "ARyrFhIF9K": {
+    "defaultMessage": "배송"
+  },
   "AS1Jb1Fn/X": {
     "defaultMessage": "조건 {index} 제거하기"
   },
@@ -10381,6 +10654,9 @@
   },
   "AUcojcp0lZ": {
     "defaultMessage": "서비스 수준 협약"
+  },
+  "AUyHTkL4GY": {
+    "defaultMessage": "{provider} 연결하기"
   },
   "AV0Q3fVUY+": {
     "defaultMessage": "번역 작업은 템플릿 단계로 사용할 수 없습니다."
@@ -10436,6 +10712,9 @@
   "AXYd5YvGYL": {
     "defaultMessage": "Tourfinder"
   },
+  "AXp/4p6DPb": {
+    "defaultMessage": "{count}개 승인됨"
+  },
   "AYKeIqxuIo": {
     "defaultMessage": "모든 사용 사례 보기"
   },
@@ -10487,6 +10766,9 @@
   "AcKddeQtF1": {
     "defaultMessage": "자세히 보기"
   },
+  "AccmzqzNsd": {
+    "defaultMessage": "소스 파일을 추가하세요."
+  },
   "AcfkWiaJBh": {
     "defaultMessage": "복사되었습니다!"
   },
@@ -10504,6 +10786,9 @@
   },
   "AeHzXlSphR": {
     "defaultMessage": "내 작업"
+  },
+  "AeNx1msKO4": {
+    "defaultMessage": "실험 검색"
   },
   "AeU2Es47Pk": {
     "defaultMessage": "마지막 사용"
@@ -10574,6 +10859,9 @@
   "AjdhtdiVlF": {
     "defaultMessage": "콘텐츠 분할 사용하기"
   },
+  "AjmTPKpfDe": {
+    "defaultMessage": "채용 공고 보기"
+  },
   "Ajr/yjqPyf": {
     "defaultMessage": "본문"
   },
@@ -10589,14 +10877,23 @@
   "Al2nTSfxH3": {
     "defaultMessage": "텍스트 연결"
   },
+  "Al7vwTkC3g": {
+    "defaultMessage": "언어 데이터를 새로 고치는 중…"
+  },
   "AlWYFrRq+B": {
     "defaultMessage": "사람 검색…"
   },
   "AloVivA2Gi": {
     "defaultMessage": "적용"
   },
+  "Am23/r3cMB": {
+    "defaultMessage": "확인하고 연결하세요"
+  },
   "AmCydzLSkw": {
     "defaultMessage": "승인"
+  },
+  "AmJC0QayOF": {
+    "defaultMessage": "Hyperlab에서 열기"
   },
   "AmKReBYfVz": {
     "defaultMessage": "통합 메뉴를 열고 Crowdin을 찾아 OAuth 또는 개인 액세스 토큰으로 연결하세요."
@@ -10660,6 +10957,9 @@
   },
   "AsR0toC3mS": {
     "defaultMessage": "풀 리퀘스트 482"
+  },
+  "Asa7VbnLYc": {
+    "defaultMessage": "{provider} 연결을 해제하시겠어요?"
   },
   "Asg4d5KLX5": {
     "defaultMessage": "{date}에 {project}(으)로 전송됨."
@@ -10759,9 +11059,6 @@
   },
   "AzVrjKsDD/": {
     "defaultMessage": "Hyperlocalise는 Smartling에 연결해 용어집과 번역 메모리를 복사하므로, 이미 보유한 자료를 바탕으로 전환을 시작할 수 있습니다."
-  },
-  "AzhK1s7zGo": {
-    "defaultMessage": "검토를 위해 열기"
   },
   "B+2R+CguDm": {
     "defaultMessage": "수정 내용은 초안으로 저장됩니다. 미리보기는 저장된 텍스트를 바탕으로 다시 생성됩니다."
@@ -10943,6 +11240,9 @@
   "BBTBASUXcH": {
     "defaultMessage": "아직 템플릿이 없습니다. 여기서 템플릿을 만들거나 프로젝트에서 ‘템플릿으로 저장’을 사용하세요."
   },
+  "BBYEPXE5kh": {
+    "defaultMessage": "검토 준비 완료"
+  },
   "BBccZIFnh+": {
     "defaultMessage": "이 시각에 시계가 한 시간 뒤로 돌아갑니다. Hyperlab은 두 번 발생하는 시각 중 먼저 발생한 시각을 사용합니다."
   },
@@ -11012,9 +11312,6 @@
   "BGRs1nJYcm": {
     "defaultMessage": "여러분도 직접 사용하시나요?"
   },
-  "BGZhnA5Bkq": {
-    "defaultMessage": "{count, plural, one {총 번역 가능한 단어 #개} other {총 번역 가능한 단어 #개}}"
-  },
   "BGfQ06k8Pb": {
     "defaultMessage": "저장소 컨텍스트를 조회하지 못했습니다."
   },
@@ -11023,6 +11320,9 @@
   },
   "BGzLEF7KOj": {
     "defaultMessage": "소스 파일 푸시하기"
+  },
+  "BH1ZQ1Yn3T": {
+    "defaultMessage": "언어 페이지"
   },
   "BH3cs7sGM9": {
     "defaultMessage": "도메인이 확인하는 항목"
@@ -11053,6 +11353,9 @@
   },
   "BJVuvQezV6": {
     "defaultMessage": "프로젝트를 할당할 수 없습니다"
+  },
+  "BJWa6yp7s5": {
+    "defaultMessage": "다시 시도"
   },
   "BJl05OKfV3": {
     "defaultMessage": "파일 및 작업 API"
@@ -11111,6 +11414,9 @@
   "BOsq0bvlqU": {
     "defaultMessage": "무료로 시작하기"
   },
+  "BP/EA/iKXz": {
+    "defaultMessage": "{approved} 승인됨 · {awaiting} 검토 대기 중 · {untranslated} 미번역"
+  },
   "BP1VALfJD/": {
     "defaultMessage": "선택한 컬렉션 항목"
   },
@@ -11140,6 +11446,9 @@
   },
   "BRAwhI1ueW": {
     "defaultMessage": "로케일"
+  },
+  "BRHSL1Y3W3": {
+    "defaultMessage": "채용 공고 보기"
   },
   "BRe6NIwj7J": {
     "defaultMessage": "Bitbucket 상태를 불러올 수 없습니다. 페이지를 새로고침하여 다시 시도하세요."
@@ -11363,9 +11672,6 @@
   "BkZ3FCOJvP": {
     "defaultMessage": "로케일"
   },
-  "BkbHzcKWkt": {
-    "defaultMessage": "{locale} 번역 진행 상황"
-  },
   "BkcBYxLJtW": {
     "defaultMessage": "키"
   },
@@ -11416,6 +11722,9 @@
   },
   "BpQUx5/NZI": {
     "defaultMessage": "Diff 인식 감지"
+  },
+  "BpTO2SyP7D": {
+    "defaultMessage": "언어 선택"
   },
   "BpWRJW/l3A": {
     "defaultMessage": "API 키елері"
@@ -11512,6 +11821,9 @@
   },
   "BwlhXjlmlH": {
     "defaultMessage": "모든 로캘에 적용하려면 비워 두세요."
+  },
+  "Bx5bih4XJA": {
+    "defaultMessage": "실험"
   },
   "BxEHMhUBpO": {
     "defaultMessage": "팀이 업데이트되었습니다."
@@ -11653,6 +11965,12 @@
   },
   "C4sPIehM0O": {
     "defaultMessage": "풀 리퀘스트에서 실행되는 현지화 | Hyperlocalise"
+  },
+  "C5CqwORM0c": {
+    "defaultMessage": "이 섹션에 액세스할 수 없습니다."
+  },
+  "C5HeHuSuA2": {
+    "defaultMessage": "시작 시간"
   },
   "C5SziqsTbT": {
     "defaultMessage": "새 버전을 볼 사람"
@@ -11870,6 +12188,9 @@
   "CKjsX01Ql/": {
     "defaultMessage": "Ahrefs 도구 제거"
   },
+  "CL1H4bdMB9": {
+    "defaultMessage": "아직 실험이 없습니다."
+  },
   "CLLUeCSlP1": {
     "defaultMessage": "Hyperlocalise와 Crowdin의 일관성을 유지해 번역 작업이 두 시스템에서 서로 달라지지 않도록 하세요."
   },
@@ -12032,6 +12353,9 @@
   "CZ4vxLK47b": {
     "defaultMessage": "아직 이 프로젝트에 대한 가이드라인이 없습니다."
   },
+  "CZuhyJk2oa": {
+    "defaultMessage": "{provider}에서 이 키를 사용하는 모델 비용을 직접 청구합니다. 연결해도 현재 기본 설정은 유지됩니다."
+  },
   "CZxzXB0LJr": {
     "defaultMessage": "%"
   },
@@ -12047,17 +12371,11 @@
   "CbWoJgQftn": {
     "defaultMessage": "Phrase"
   },
-  "CbiqfTdoAd": {
-    "defaultMessage": "성공함"
-  },
   "Cbiye7YeNL": {
     "defaultMessage": "필터 필드로 돌아가기"
   },
   "CbqHZiFcRJ": {
     "defaultMessage": "Iris는 어떤 AI 모델을 사용하나요?"
-  },
-  "CbuvPB6HCw": {
-    "defaultMessage": "승인됨"
   },
   "CcFOw9wq1W": {
     "defaultMessage": "가져오기 필터를 저장할 수 없습니다."
@@ -12146,11 +12464,17 @@
   "ChhFX6/2cI": {
     "defaultMessage": "CDN 또는 자체 S3 버킷을 통해 react-intl, next-intl, i18next, vue-i18n, svelte-i18n 앱에 번역을 OTA 방식으로 배포하세요."
   },
+  "Chjnm9RotZ": {
+    "defaultMessage": "작업을 다시 시도할 수 없습니다."
+  },
   "ChlCneXgIb": {
     "defaultMessage": "저장소 동기화, 현지화를 고려한 리뷰, 에이전트 기반 수정 제안."
   },
   "Chmxs2/LX8": {
     "defaultMessage": "페이지를 샘플링하고 기술적·언어적 신호를 확인하고 있습니다. 이 탭을 떠나도 괜찮습니다. 진행 상황은 저장됩니다."
+  },
+  "Chqz3Hok+l": {
+    "defaultMessage": "프로젝트 불러오는 중…"
   },
   "CiJvOvyPyH": {
     "defaultMessage": "자체 용어 라이브러리를 추가하세요. 생성한 후 용어를 가져오고 편집할 수 있습니다."
@@ -12223,6 +12547,9 @@
   },
   "Cm0EO5gIc0": {
     "defaultMessage": "현재 사용 중인 TMS와 관계없이, Hyperlocalise가 진출하려는 시장의 언어, 문화, 규제를 어떻게 다루는지 확인해 보세요."
+  },
+  "CmZy3iLefc": {
+    "defaultMessage": "문자열, 번역 및 언어 진행 상황"
   },
   "CmaeGtjSDL": {
     "defaultMessage": "새 번역이 승인되는 즉시 가져옵니다."
@@ -12317,9 +12644,6 @@
   "CvJnbfBP5e": {
     "defaultMessage": "MCP 서버 연결을 삭제하지 못했습니다."
   },
-  "CvYNnC7KYY": {
-    "defaultMessage": "이 프로젝트의 작업을 불러올 수 없습니다."
-  },
   "Cvep83sLsp": {
     "defaultMessage": "14:00"
   },
@@ -12389,6 +12713,9 @@
   "D+OwGS2mkH": {
     "defaultMessage": "PR을 통해 로캘 파일이 업데이트되었습니다"
   },
+  "D+gwGkqGPs": {
+    "defaultMessage": "출처"
+  },
   "D+vGmRxuAS": {
     "defaultMessage": "파일 순서 반전"
   },
@@ -12409,6 +12736,9 @@
   },
   "D/p8AApnX8": {
     "defaultMessage": "로케일별 Ahrefs 키워드 적용됨"
+  },
+  "D/tWspena8": {
+    "defaultMessage": "이벤트 ID"
   },
   "D18krkXJyI": {
     "defaultMessage": "노출 대상 저장"
@@ -12530,6 +12860,9 @@
   "DBBFqQ55km": {
     "defaultMessage": "공급자 연결은 활성화되어 있지만 실시간 API에서 반환된 프로젝트가 없습니다."
   },
+  "DBR+0QMFIL": {
+    "defaultMessage": "번역 기본값 사용"
+  },
   "DBp1QKDYgw": {
     "defaultMessage": "예약된 작업이 hl sync pull을 실행하고 업데이트된 로케일 파일을 포함하는 풀 리퀘스트를 엽니다."
   },
@@ -12553,6 +12886,9 @@
   },
   "DCn9Wmv+Wt": {
     "defaultMessage": "실패함"
+  },
+  "DCvIybpluG": {
+    "defaultMessage": "{language} 단어 진행률"
   },
   "DD44xzgJP2": {
     "defaultMessage": "법률 문안을 사내 검토자에게 전달"
@@ -12589,6 +12925,9 @@
   },
   "DFttZyW/g2": {
     "defaultMessage": "{actor}님이 문자열 {key}에 답글을 달았습니다."
+  },
+  "DGDBGJU/FP": {
+    "defaultMessage": "아직 플래그가 없습니다"
   },
   "DGiD4orSjR": {
     "defaultMessage": "연결 대상"
@@ -12637,6 +12976,9 @@
   },
   "DJ76ekFqdE": {
     "defaultMessage": "용어집 가져오기 및 변경 사항이 여기에 표시됩니다."
+  },
+  "DJBctpYdZD": {
+    "defaultMessage": "형식"
   },
   "DJGr6J4yAS": {
     "defaultMessage": "프랑스어(프랑스)"
@@ -12788,6 +13130,9 @@
   "DTdpbMkjDX": {
     "defaultMessage": "항목 검색"
   },
+  "DTtF+kkOdZ": {
+    "defaultMessage": "이름"
+  },
   "DTxlOPHp2+": {
     "defaultMessage": "시장 조사, 셀프 서비스"
   },
@@ -12808,6 +13153,9 @@
   },
   "DXZGjGAKdK": {
     "defaultMessage": "모두"
+  },
+  "DXeFioAgWw": {
+    "defaultMessage": "모델을 불러오지 못했습니다. 다시 시도하세요."
   },
   "DXeIUKV+HK": {
     "defaultMessage": "대상 시장의 키워드 격차 데이터를 가져옵니다."
@@ -12884,6 +13232,9 @@
   "DcVli4ICZF": {
     "defaultMessage": "하나의 브리프로 모든 시장에 맞는 카피, 랜딩 페이지, 이메일, 크리에이티브를 제작하고 브랜드 검수와 현지 승인을 거쳐 모든 시장에서 동시에 출시하세요."
   },
+  "DcW0Jv/c7W": {
+    "defaultMessage": "다시 시도해도 이미 저장된 번역은 유지됩니다."
+  },
   "Dcqju+Z+Wb": {
     "defaultMessage": "아직 대화가 없습니다."
   },
@@ -12935,6 +13286,9 @@
   "Dhz9gdqnZ4": {
     "defaultMessage": "다음 워크플로는 더 스마트하게 시작됩니다"
   },
+  "DiLzJyblzO": {
+    "defaultMessage": "검토 필요"
+  },
   "DihfkooRkd": {
     "defaultMessage": "네. Hyperlocalise는 OpenAI, Anthropic, Gemini, Azure OpenAI, Bedrock, Mistral을 포함한 11개 이상의 제공업체를 지원하며, 직접 API 키를 가져와 사용할 수도 있습니다."
   },
@@ -12961,6 +13315,9 @@
   },
   "DkO/CnntHD": {
     "defaultMessage": "API 키"
+  },
+  "DkZw/V9A8M": {
+    "defaultMessage": "번역 시작"
   },
   "DklD5SW2SF": {
     "defaultMessage": "각 언어의 파일마다 작업 하나씩 만들기."
@@ -13022,6 +13379,9 @@
   "Dos0TfZsKL": {
     "defaultMessage": "읽지 않음"
   },
+  "Dp+gC39sHG": {
+    "defaultMessage": "문자열 보기"
+  },
   "Dp1kVgZalR": {
     "defaultMessage": "이 프로젝트의 언어 중 어떤 것도 원본 언어로 사용하는 프로젝트가 없습니다."
   },
@@ -13033,6 +13393,12 @@
   },
   "Dq8M5J+gji": {
     "defaultMessage": "이전 작업 할당 또는 AI 번역 단계의 작업 ID입니다. 이 작업은 해당 작업이 완료로 표시되거나 끝날 때까지 대기한 후 열립니다. 해당 작업이 취소되면 이 작업은 계속 대기합니다. 비워 두면 작업이 바로 열립니다."
+  },
+  "DqKaV8mPZn": {
+    "defaultMessage": "아직 출시 활동이 없습니다."
+  },
+  "DqQYKvHDsR": {
+    "defaultMessage": "{words}개 단어를 {languages}개 언어로 번역해야 합니다. 에이전트가 초안을 작성한 다음 검토하세요."
   },
   "Dr6q7soTm3": {
     "defaultMessage": "이 독일어 출시 문구를 검토하세요."
@@ -13109,6 +13475,9 @@
   "Duyn8rtSfS": {
     "defaultMessage": "{count, plural, one {#개 항목} other {#개 항목}}"
   },
+  "Dv/+0btHzg": {
+    "defaultMessage": "이 키를 검증할 수 없습니다. 키와 모델 액세스 권한을 확인한 후 다시 시도하세요."
+  },
   "DvvgU2P+3/": {
     "defaultMessage": "리터럴과 이름이 지정된 유형별 입력으로 텍스트를 만듭니다."
   },
@@ -13138,6 +13507,9 @@
   },
   "DxoPA6inZN": {
     "defaultMessage": "기사 더 보기"
+  },
+  "Dy45KokObx": {
+    "defaultMessage": "스위치"
   },
   "DyWBONsPlm": {
     "defaultMessage": "가중치 적용된"
@@ -13298,6 +13670,9 @@
   "E9wwHtcU9r": {
     "defaultMessage": "다음과 일치하는 파일만"
   },
+  "E9zOAVlQe1": {
+    "defaultMessage": "자동으로 업데이트됩니다."
+  },
   "EAE54Sl6XL": {
     "defaultMessage": "열 생성에 실패했습니다."
   },
@@ -13330,6 +13705,9 @@
   },
   "ECTKGQ/kYf": {
     "defaultMessage": "가져오기를 하면 Iterable에서 변경되는 사항이 있나요?"
+  },
+  "ECc3zMKzJ5": {
+    "defaultMessage": "{count}개 남음"
   },
   "ECceKk3Jns": {
     "defaultMessage": "이상 없음"
@@ -13610,6 +13988,9 @@
   "EVQscu6Ihz": {
     "defaultMessage": "파일 업로드 및 가져오기"
   },
+  "EViYJtUG4y": {
+    "defaultMessage": "{locales} · 주로 {check}"
+  },
   "EVpUqBSq1H": {
     "defaultMessage": "GitHub에서 열린 PR 수정"
   },
@@ -13822,6 +14203,12 @@
   },
   "EkNjgn6qV4": {
     "defaultMessage": "Lokalise 그 이상으로 얻는 것"
+  },
+  "EkTlViyOWf": {
+    "defaultMessage": "변경 사항 번역"
+  },
+  "Ekei42K4gq": {
+    "defaultMessage": "재시도 중…"
   },
   "EkgcvdL6P0": {
     "defaultMessage": "{locales} {count, plural, one {은 대상 로캘이 아니므로 건너뜁니다} other {은 대상 로캘이 아니므로 건너뜁니다}}."
@@ -14081,6 +14468,9 @@
   "F3LRM6/D0t": {
     "defaultMessage": "세상을 새로운 시각으로 바라보다."
   },
+  "F3WnYDT0Hg": {
+    "defaultMessage": "{files} · {languages} · {when}에 시작됨"
+  },
   "F3gTJhCvdi": {
     "defaultMessage": "현지화"
   },
@@ -14104,6 +14494,9 @@
   },
   "F4ydZZnW5B": {
     "defaultMessage": "번역"
+  },
+  "F50rFRSAQX": {
+    "defaultMessage": "주의가 필요합니다"
   },
   "F54aRi6+6d": {
     "defaultMessage": "고품질 AI 음성과 오디오 더빙이 필요하거나 자체 제품에 더빙 API를 통합하려는 팀."
@@ -14132,6 +14525,9 @@
   "F7/Mus/ejX": {
     "defaultMessage": "PDF, Word, Markdown 또는 텍스트 파일을 업로드하거나 규칙을 직접 작성하세요."
   },
+  "F71nj5K1OB": {
+    "defaultMessage": "{provider}님의 키"
+  },
   "F79rt1uW41": {
     "defaultMessage": "출시 조율"
   },
@@ -14143,6 +14539,9 @@
   },
   "F7QpIrSp83": {
     "defaultMessage": "이 작업"
+  },
+  "F7TemCpC4S": {
+    "defaultMessage": "{total, plural, one {#개 로케일} other {#개 로케일}} 중 {done}개 저장됨. {locale} · {remaining}"
   },
   "F7ZgJp7s7N": {
     "defaultMessage": "통합 페이지에 이미 연결된 폴더와 파일 중에서 선택하세요. 프로젝트의 소스 및 대상 로캘은 연결된 프로젝트에서 가져옵니다."
@@ -14411,9 +14810,6 @@
   "FNVuLRr9pO": {
     "defaultMessage": "이중 중괄호 보간 및 중첩만 검사합니다. 단일 중괄호는 일반 텍스트로 처리하며 ICU 복수형은 파싱하지 않습니다."
   },
-  "FNmh/WsutT": {
-    "defaultMessage": "실패함"
-  },
   "FP74d1HjBN": {
     "defaultMessage": "검토된 단어"
   },
@@ -14639,6 +15035,9 @@
   "FgG1jUc7rX": {
     "defaultMessage": "밴드 배분 기준"
   },
+  "FgVNCZ5B0F": {
+    "defaultMessage": "{name} 실패했습니다."
+  },
   "FgWgulEUlJ": {
     "defaultMessage": "팀이 생성되었습니다."
   },
@@ -14765,6 +15164,9 @@
   "FnAFjBOuRk": {
     "defaultMessage": "자동화"
   },
+  "FnF8iPW9Mr": {
+    "defaultMessage": "검색"
+  },
   "FngqIKcSpf": {
     "defaultMessage": "디자인 스튜디오 이메일s"
   },
@@ -14773,6 +15175,9 @@
   },
   "Fnuknw5/27": {
     "defaultMessage": "가장 최근에 완료된 검사에서 발견된 사항이 없습니다."
+  },
+  "FoNNjU1LLc": {
+    "defaultMessage": "완료"
   },
   "FoVUGLslHs": {
     "defaultMessage": "ja-JP 대기 중"
@@ -14966,6 +15371,9 @@
   "G3lA/DnI4l": {
     "defaultMessage": "저장소 동기화"
   },
+  "G3zq26gr15": {
+    "defaultMessage": "릴리스 섹션"
+  },
   "G483RkGMWe": {
     "defaultMessage": "단계"
   },
@@ -15077,6 +15485,9 @@
   "GCkeFH+bCY": {
     "defaultMessage": "브랜드 비주얼의 일관성을 유지하면서 새로운 시장에 맞게 마케팅 캠페인을 조정하세요."
   },
+  "GCvIoZzmab": {
+    "defaultMessage": "{count, plural, one {#개의 문자열} other {#개의 문자열}}"
+  },
   "GDAIerdtbH": {
     "defaultMessage": "초안"
   },
@@ -15157,6 +15568,9 @@
   },
   "GKd0g1Ty7D": {
     "defaultMessage": "SEO"
+  },
+  "GKmxtw/9ZC": {
+    "defaultMessage": "지점 관리"
   },
   "GLCtWIg6Sl": {
     "defaultMessage": "이 도메인 소유권을 확보하세요"
@@ -15362,6 +15776,9 @@
   "GausSgRE+l": {
     "defaultMessage": "학점을 네 개 모듈 점수에 합산합니다."
   },
+  "Gb/Tg00YMb": {
+    "defaultMessage": "잠재고객 검색"
+  },
   "Gb5iBYRxAb": {
     "defaultMessage": "{current} / {max}"
   },
@@ -15385,6 +15802,9 @@
   },
   "GctUQc8Q5V": {
     "defaultMessage": "{count, plural, one {#개 작업이 업데이트되었습니다} other {#개 작업이 업데이트되었습니다}}"
+  },
+  "GdJx201KAP": {
+    "defaultMessage": "모델 선택"
   },
   "GdufIv1RQV": {
     "defaultMessage": "Contentful"
@@ -15488,6 +15908,9 @@
   "Gk/3MqKNQh": {
     "defaultMessage": "내보내기"
   },
+  "Gk7ArLWDlP": {
+    "defaultMessage": "릴리스 실패"
+  },
   "Gk7YcyvJlX": {
     "defaultMessage": "업데이트 중..."
   },
@@ -15496,6 +15919,9 @@
   },
   "Gke6lGkaom": {
     "defaultMessage": "이미지 배경 제거하기"
+  },
+  "Gkh7PWGUiL": {
+    "defaultMessage": "이름, 해시, 브랜치 또는 대상별로 검색"
   },
   "GkstGp4m+Z": {
     "defaultMessage": "전체 {total}단계 중 {current}단계 · 선택 사항"
@@ -15598,6 +16024,9 @@
   },
   "GsAIULtxKF": {
     "defaultMessage": "목록에 없음."
+  },
+  "GsbI9gG185": {
+    "defaultMessage": "{count, plural, one {단어 #개} other {단어 #개}}"
   },
   "GsiYae4QhC": {
     "defaultMessage": "Storyblok"
@@ -15809,9 +16238,6 @@
   "H3txk4r87t": {
     "defaultMessage": "자산 관리"
   },
-  "H4+1o+HDkH": {
-    "defaultMessage": "CDN"
-  },
   "H42S/NWZpB": {
     "defaultMessage": "{index}단계"
   },
@@ -15935,6 +16361,9 @@
   "HFwB2VloGv": {
     "defaultMessage": "종료됨"
   },
+  "HGB3b3Iq/X": {
+    "defaultMessage": "실행 보기"
+  },
   "HGHGAGahop": {
     "defaultMessage": "팀 역할이 업데이트되었습니다"
   },
@@ -15992,6 +16421,9 @@
   "HLOlnzmuiX": {
     "defaultMessage": "Smartling에는 버전 분기, 웹훅, 무선 업데이트 배포가 명시되어 있지 않아 엔지니어링 팀은 릴리스에 필요한 자체 연동 기능을 구축합니다."
   },
+  "HLW5oxYjLx": {
+    "defaultMessage": "단어 진행 상황"
+  },
   "HLdveHtNAe": {
     "defaultMessage": "작업을 맡을 사람을 선택하세요. 규칙이나 ‘그 외 모든 사람’에 사람을 추가하세요."
   },
@@ -16006,6 +16438,9 @@
   },
   "HNbrsDJVdQ": {
     "defaultMessage": "2시간 전에 영어로 수정됨"
+  },
+  "HNc8n8Y4q0": {
+    "defaultMessage": "언어 추가"
   },
   "HNyt1NxH1D": {
     "defaultMessage": "이 파일에서 읽을 수 있는 텍스트를 찾지 못했습니다."
@@ -16100,6 +16535,9 @@
   "HVLwZCD46Y": {
     "defaultMessage": "가이드라인 확인/주"
   },
+  "HVOF312GBm": {
+    "defaultMessage": "{name} 검토 준비 완료"
+  },
   "HVWNQgqVcW": {
     "defaultMessage": "초대를 수락했지만 아직 워크스페이스가 준비되지 않았습니다. 잠시 후 이 페이지를 새로고침하세요."
   },
@@ -16130,11 +16568,20 @@
   "HXC9pTMZL6": {
     "defaultMessage": "번역하기"
   },
+  "HXDlcFikiq": {
+    "defaultMessage": "API 키 표시"
+  },
+  "HXjWr7cWRg": {
+    "defaultMessage": "작업 생성"
+  },
   "HY0e5ZitoC": {
     "defaultMessage": "취소"
   },
   "HYHV9OorEn": {
     "defaultMessage": "Resend를 통해 현지화된 트랜잭션 이메일을 전송하세요."
+  },
+  "HYQSWqh0Qt": {
+    "defaultMessage": "관리됨"
   },
   "HYdf10Ge1q": {
     "defaultMessage": "문구를 검토하는 동일한 워크스페이스에서 현지화된 트랜잭션 이메일을 보내세요."
@@ -16333,6 +16780,9 @@
   },
   "Ho5CjjaEBq": {
     "defaultMessage": "작업을 만들기 전에 프로젝트 설정에서 대상 로캘을 추가하세요."
+  },
+  "Ho7v6L7KVt": {
+    "defaultMessage": "재시도 {count, plural, one {#개 문자열} other {#개 문자열}}"
   },
   "HoA+8TKVfD": {
     "defaultMessage": "백오프 배수"
@@ -16727,6 +17177,9 @@
   "IJZDgn/F0O": {
     "defaultMessage": "가이드라인을 모든 프로젝트에 적용하거나, 해당 가이드라인의 대상인 프로젝트에만 적용하세요."
   },
+  "IJeGpI4h1Y": {
+    "defaultMessage": "재시도가 대기 중입니다. 저장된 번역은 유지됩니다."
+  },
   "IKRvRUuLl3": {
     "defaultMessage": "검토 의견"
   },
@@ -16823,8 +17276,14 @@
   "IT9fuYzCqC": {
     "defaultMessage": "소스 파일 ID(선택 사항)"
   },
+  "ITHIAy+eyV": {
+    "defaultMessage": "{agent}이(가) {time}에 시작했습니다"
+  },
   "ITSHdzCuy2": {
     "defaultMessage": "{bindings, plural, =0 {연결된 문자열이 없습니다. 이 작업은 되돌릴 수 없습니다.} one {문자열 바인딩 #개가 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.} other {문자열 바인딩 #개가 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.}}"
+  },
+  "ITtQhWheUJ": {
+    "defaultMessage": "아직 파일이 없습니다"
   },
   "IUbDcw9z2P": {
     "defaultMessage": "워크플로 만들기"
@@ -16931,6 +17390,9 @@
   "IdZ/OCkOGH": {
     "defaultMessage": "용어집 내보내기"
   },
+  "IdbuHCnHFl": {
+    "defaultMessage": "이 문자열은 이 언어의 작업에 포함되어 있지 않으므로 읽기만 할 수 있습니다."
+  },
   "IdceAsRVCE": {
     "defaultMessage": "이 용어를 삭제하시겠습니까?"
   },
@@ -16945,6 +17407,9 @@
   },
   "Ifd/sQBUjN": {
     "defaultMessage": "도구 호출을 표시하지 못했습니다."
+  },
+  "Ig8YdPeZ97": {
+    "defaultMessage": "작업 검사"
   },
   "IhBLA0j+NU": {
     "defaultMessage": "12개 로캘"
@@ -16991,6 +17456,9 @@
   "IkCkDVLrow": {
     "defaultMessage": "시장 상황"
   },
+  "IkGfvJZBXE": {
+    "defaultMessage": "출시되지 않음"
+  },
   "IkjX3objbn": {
     "defaultMessage": "텍스트 더 불러오기"
   },
@@ -17017,6 +17485,9 @@
   },
   "ImJlsQdxZz": {
     "defaultMessage": "실패함"
+  },
+  "ImKGvQX9UC": {
+    "defaultMessage": "{filter}에 해당하는 언어가 없습니다."
   },
   "ImR4b9kD2P": {
     "defaultMessage": "문제 소유자에게 메모를 남기세요…"
@@ -17050,6 +17521,9 @@
   },
   "InvanO3f/L": {
     "defaultMessage": "코드"
+  },
+  "Io07NlmKAC": {
+    "defaultMessage": "{count, plural, one {#개의 일치하는 구절} other {#개의 일치하는 구절}}"
   },
   "IonU5Wu5GQ": {
     "defaultMessage": "이 창을 닫아도 됩니다. 가져오기가 완료되면 알림이 표시됩니다."
@@ -17180,6 +17654,9 @@
   "Ivslk9xYqJ": {
     "defaultMessage": "번갈아 할당"
   },
+  "IwJl+lTYpb": {
+    "defaultMessage": "배포판 검색"
+  },
   "IwPiFLkyJ3": {
     "defaultMessage": "아직 언어 그룹이 없습니다."
   },
@@ -17258,6 +17735,9 @@
   "J/ZFcmaWz5": {
     "defaultMessage": "복수형 편집기 보기"
   },
+  "J/e9de4vFg": {
+    "defaultMessage": "진단 정보가 복사되었습니다."
+  },
   "J0CdSdw9Ds": {
     "defaultMessage": "8개 로캘 동기화 중"
   },
@@ -17291,6 +17771,9 @@
   "J3KlN+W33c": {
     "defaultMessage": "첫 페이지를 기다리는 중…"
   },
+  "J3LmU8Q7x4": {
+    "defaultMessage": "일치하는 브랜치가 없습니다."
+  },
   "J3VsxKxltT": {
     "defaultMessage": "워크스페이스 기본값"
   },
@@ -17299,6 +17782,9 @@
   },
   "J3iBgQkjdJ": {
     "defaultMessage": "저희와 함께 다음 시장 출시를 계획하세요"
+  },
+  "J3vJiYwYld": {
+    "defaultMessage": "단어 진행률"
   },
   "J3yZ0R6Av/": {
     "defaultMessage": "성공"
@@ -17311,6 +17797,9 @@
   },
   "J4a+RB/Cle": {
     "defaultMessage": "각각에 대해"
+  },
+  "J5DqYBMwem": {
+    "defaultMessage": "전환"
   },
   "J5QEeAEILc": {
     "defaultMessage": "워크플로우"
@@ -17332,6 +17821,9 @@
   },
   "J6IXvneAhk": {
     "defaultMessage": "Webflow Localization이 필요한가요?"
+  },
+  "J6PE6slXZc": {
+    "defaultMessage": "실패 세부 정보"
   },
   "J6dfku2qcD": {
     "defaultMessage": "ICU 구조"
@@ -17395,6 +17887,12 @@
   },
   "JAndr5j6uF": {
     "defaultMessage": "저장됨"
+  },
+  "JAr/Zs56hq": {
+    "defaultMessage": "마지막 진행 상황"
+  },
+  "JAtgQIdD1t": {
+    "defaultMessage": "실행 중"
   },
   "JAv5imMLIJ": {
     "defaultMessage": "사용한 적 없음"
@@ -17491,6 +17989,9 @@
   },
   "JHWc0sKhNb": {
     "defaultMessage": "작업 참조(선택 사항)"
+  },
+  "JHZZiIE/oX": {
+    "defaultMessage": "연결 설정"
   },
   "JHq50CfofL": {
     "defaultMessage": "삭제"
@@ -17669,9 +18170,6 @@
   "JUui3le+fK": {
     "defaultMessage": "사람을 선택하세요."
   },
-  "JUzRcBV1rA": {
-    "defaultMessage": "CDN 배포판"
-  },
   "JV74CwQ5fc": {
     "defaultMessage": "새로고침 중…"
   },
@@ -17731,6 +18229,9 @@
   },
   "JaRpAwGuh2": {
     "defaultMessage": "데모를 진행하거나 로그인한 후, 리뷰 요청을 받을 워크스페이스에 Slack을 연결하고 권한을 부여하세요."
+  },
+  "Jag3ObFWEg": {
+    "defaultMessage": "로케일"
   },
   "JbM23rQM/o": {
     "defaultMessage": "Sanity 콘텐츠 현지화"
@@ -17794,6 +18295,9 @@
   },
   "JgqwchmgRt": {
     "defaultMessage": "스타일 가이드는 Crowdin에 보관하세요. Drive나 Notion의 문서는 읽지 않습니다."
+  },
+  "Jgsvvhlek/": {
+    "defaultMessage": "번역하기"
   },
   "Jh6eXznG+8": {
     "defaultMessage": "TBX로 내보내기"
@@ -17876,6 +18380,9 @@
   "JnBi/qJh07": {
     "defaultMessage": "작업, 제공자, 로캘, 담당자..."
   },
+  "JnGoIYXjc7": {
+    "defaultMessage": "검토 중인 {count}개"
+  },
   "JnkMlPrbgO": {
     "defaultMessage": "Hyperlocalise 번역 메모리가 없습니다"
   },
@@ -17936,6 +18443,12 @@
   "Js/YC1WiM0": {
     "defaultMessage": "네. 일반적인 작업 흐름은 브랜치를 푸시하거나 PR을 만들고, 문자열을 Crowdin으로 내보낸 뒤 번역을 검토하고, 로케일 파일을 PR로 돌려받는 것입니다."
   },
+  "Js055PYwXN": {
+    "defaultMessage": "재시도 중…"
+  },
+  "JsBYUADT56": {
+    "defaultMessage": "최근 활동"
+  },
   "JsHryx5ADK": {
     "defaultMessage": "{count, plural, one {#개념} other {#개념}}"
   },
@@ -17944,6 +18457,9 @@
   },
   "Jt8If8Dgcl": {
     "defaultMessage": "공개된 제품 정보를 바탕으로 {date}에 검토되었습니다. {competitor}는 해당 소유자의 상표입니다."
+  },
+  "JtTAO1nqfU": {
+    "defaultMessage": "관리하다"
   },
   "Jtv0kZNXI2": {
     "defaultMessage": "워크스페이스가 업데이트되었습니다."
@@ -18026,6 +18542,9 @@
   "JzG+vsPhMT": {
     "defaultMessage": "GitHub 앱 설치하기"
   },
+  "JzIaBL68SG": {
+    "defaultMessage": "활동"
+  },
   "JzWvMRP2Wi": {
     "defaultMessage": "지우기"
   },
@@ -18071,6 +18590,9 @@
   "K0Maj++lc6": {
     "defaultMessage": "아직 API 키가 없습니다"
   },
+  "K0aIGD2Ocd": {
+    "defaultMessage": "{count, plural, one {문자열 잠금} other {문자열 #개 잠금}}"
+  },
   "K0b5lD+tXn": {
     "defaultMessage": "용어집 및 지침"
   },
@@ -18094,6 +18616,9 @@
   },
   "K2NX1my2Js": {
     "defaultMessage": "분할"
+  },
+  "K2jHIcdnBl": {
+    "defaultMessage": "{name} · {count, plural, one {남은 제안 #개} other {남은 제안 #개}}"
   },
   "K2qrpmrlsF": {
     "defaultMessage": "{minutes}분"
@@ -18124,9 +18649,6 @@
   },
   "K3x5cISuVg": {
     "defaultMessage": "작업이 완료로 표시되었습니다."
-  },
-  "K4+AlQSHFi": {
-    "defaultMessage": "모든 {status} 작업 선택"
   },
   "K4CwoA7ICc": {
     "defaultMessage": "스캔 중"
@@ -18247,6 +18769,9 @@
   },
   "KEApTsZDLT": {
     "defaultMessage": "프로젝트가 생성됨"
+  },
+  "KEjQR1yzl6": {
+    "defaultMessage": "녹음됨"
   },
   "KEkaqxy1+/": {
     "defaultMessage": "스토리 검색"
@@ -18377,9 +18902,6 @@
   "KQJvK/3/hy": {
     "defaultMessage": "보관됨"
   },
-  "KQRBauGZOL": {
-    "defaultMessage": "미번역 항목 열기"
-  },
   "KQSjQHTSn1": {
     "defaultMessage": "QA 오류가 있는데 저장하시겠어요?"
   },
@@ -18406,9 +18928,6 @@
   },
   "KRf115Q8cE": {
     "defaultMessage": "열림"
-  },
-  "KRtI4pu0rs": {
-    "defaultMessage": "번역 에이전트를 대기열에 등록하지 못했습니다."
   },
   "KS+KW3qnL1": {
     "defaultMessage": "Rask 편집기에서는 더빙본을 다운로드하기 전에 검토할 수 있습니다. 정책 검사와 감사 추적 기능은 명시되어 있지 않습니다."
@@ -18437,6 +18956,9 @@
   "KTgnZdVDdv": {
     "defaultMessage": "같은 템플릿의 로캘қәа"
   },
+  "KUI+ktcoDC": {
+    "defaultMessage": "파일 보기"
+  },
   "KUk2sS3WzB": {
     "defaultMessage": "개인 액세스 토큰을 폐기했습니다"
   },
@@ -18460,6 +18982,9 @@
   },
   "KXFWwpOI3V": {
     "defaultMessage": "자동 번역 중"
+  },
+  "KXeuCXD+pF": {
+    "defaultMessage": "검토할 제안"
   },
   "KXkRSMd8ip": {
     "defaultMessage": "패치"
@@ -18599,9 +19124,6 @@
   "KjDlDH4h/B": {
     "defaultMessage": "모델"
   },
-  "KjJZbmRFki": {
-    "defaultMessage": "프로젝트 세부 정보를 불러올 수 없습니다. 페이지를 새로고침하거나 잠시 후 다시 시도해 주세요."
-  },
   "Kjim0yzISM": {
     "defaultMessage": "키, 원문 또는 번역으로 세그먼트 검색"
   },
@@ -18619,6 +19141,9 @@
   },
   "Kl9ZXq58t7": {
     "defaultMessage": "국가"
+  },
+  "KlBel/0BXa": {
+    "defaultMessage": "대상 언어"
   },
   "Klp/m/EPAw": {
     "defaultMessage": "다시 시도"
@@ -18664,9 +19189,6 @@
   },
   "Kr9t8MEYEc": {
     "defaultMessage": "여러 플랫폼을 비교하고 계신가요?"
-  },
-  "Ks+Feeoung": {
-    "defaultMessage": "{count}자"
   },
   "KsWSfbuaLd": {
     "defaultMessage": "사용자 OAuth로 연결하여 Lokalise 프로젝트, 작업, 용어집 및 번역 메모리를 둘러보세요."
@@ -18860,6 +19382,9 @@
   "L60aKO1/cW": {
     "defaultMessage": "스크린샷을 업로드하지 못했습니다."
   },
+  "L6FsQHI3ol": {
+    "defaultMessage": "번역할 문자열이 있도록 파일을 추가하세요."
+  },
   "L6Fu1yPDWm": {
     "defaultMessage": "워크스페이스 한도"
   },
@@ -19037,6 +19562,9 @@
   "LGsstatwcF": {
     "defaultMessage": "Pro · 문자열 12k개 남음"
   },
+  "LGxftbfqop": {
+    "defaultMessage": "{provider}이(가) 연결되었습니다"
+  },
   "LH5KuNV+zy": {
     "defaultMessage": "파일"
   },
@@ -19087,6 +19615,9 @@
   },
   "LKQXtMkDON": {
     "defaultMessage": "GitHub"
+  },
+  "LKiYvE4A0g": {
+    "defaultMessage": "유형"
   },
   "LKmO3hc5Vz": {
     "defaultMessage": "릴리스 노트 · 일본어 + 한국어"
@@ -19160,9 +19691,6 @@
   "LPgJ9EdbIk": {
     "defaultMessage": "작업"
   },
-  "LPgS5mUnwV": {
-    "defaultMessage": "편집기 열기"
-  },
   "LPr1xWZqN2": {
     "defaultMessage": "변경사항 취소 되돌리기"
   },
@@ -19226,9 +19754,6 @@
   "LTjIAI6GQC": {
     "defaultMessage": "열림"
   },
-  "LTsQcuBGvj": {
-    "defaultMessage": "대기 중"
-  },
   "LTzJmEDEky": {
     "defaultMessage": "주의 필요"
   },
@@ -19237,6 +19762,9 @@
   },
   "LURuzj5+No": {
     "defaultMessage": "제공업체 데이터를 불러오지 못했습니다."
+  },
+  "LUtLZVTrSE": {
+    "defaultMessage": "{date} 확장"
   },
   "LVFXa0t2ia": {
     "defaultMessage": "거래 이메일 현지화"
@@ -19544,6 +20072,9 @@
   "Lrf2H5BuEP": {
     "defaultMessage": "검색"
   },
+  "LryO1c0plF": {
+    "defaultMessage": "{count}개 더"
+  },
   "Ls256rokr6": {
     "defaultMessage": "ICU"
   },
@@ -19588,6 +20119,9 @@
   },
   "LvI5qsNKSD": {
     "defaultMessage": "가져온 항목이 없습니다. 아래에서 실패 원인과 진단 정보를 확인한 다음, 원본 파일을 수정하고 새로 가져오기를 시작하세요."
+  },
+  "LvKgRG97mS": {
+    "defaultMessage": "API 키"
   },
   "LvdKgn2PqS": {
     "defaultMessage": "오늘 저희 솔루션을 시작하려면 여기를 클릭하세요."
@@ -19648,6 +20182,9 @@
   },
   "M+N6SmzTI9": {
     "defaultMessage": "로드 진행 중…"
+  },
+  "M+Rl+pOZ9P": {
+    "defaultMessage": "문자열은 {source}로 작성됩니다."
   },
   "M/CX9tMhmy": {
     "defaultMessage": "25%"
@@ -19742,9 +20279,6 @@
   "M4qKuh9AVn": {
     "defaultMessage": "{source}에서 {targets}로"
   },
-  "M4sYVolrI+": {
-    "defaultMessage": "작업을 불러올 수 없습니다."
-  },
   "M50sgwhgz2": {
     "defaultMessage": "독일에는 새로운 헤드라인을 보여 주세요. 프랑스에는 현재 헤드라인을 유지하세요. 사람들이 실제로 사용하는 버전을 출시하세요."
   },
@@ -19768,6 +20302,9 @@
   },
   "M6Srmv7irr": {
     "defaultMessage": "유효한 JSON이어야 합니다."
+  },
+  "M7HvPhIsPq": {
+    "defaultMessage": "최근 릴리스"
   },
   "M7UxdPJ+uA": {
     "defaultMessage": "이 작업의 파일과 언어를 확인합니다. 방금 완료로 표시된 작업 등이 해당됩니다. 위에 설정된 파일이나 언어가 우선 적용됩니다."
@@ -19798,6 +20335,9 @@
   },
   "M9MtJAsUOq": {
     "defaultMessage": "오류 발생 시 설정이 중지로 되어 있으므로 테스트 실행이 이 단계에서 중지됩니다."
+  },
+  "M9PWMhLscK": {
+    "defaultMessage": "{name} · {when}"
   },
   "M9V2VrtBJl": {
     "defaultMessage": "{size} · {status}"
@@ -19841,6 +20381,9 @@
   "MBw6r00XBp": {
     "defaultMessage": "로드된 항목 모두 선택"
   },
+  "MC7BrJoP+R": {
+    "defaultMessage": "{count, plural, one {#개 언어} other {#개 언어}}"
+  },
   "MC94D5YsJr": {
     "defaultMessage": "모든 로캘 내보내기(.csv)"
   },
@@ -19861,6 +20404,9 @@
   },
   "ME+dL59svz": {
     "defaultMessage": "시장 출시를 위한 {competitor} 대안 | Hyperlocalise"
+  },
+  "ME7gZOd9SN": {
+    "defaultMessage": "언어 상태"
   },
   "ME7oVCs6tD": {
     "defaultMessage": "담당자 지정"
@@ -19957,6 +20503,9 @@
   },
   "ML8rZ08xO0": {
     "defaultMessage": "제품의 의미, 스크린샷, 브랜드 가이드라인, 시장 관련 메모 및 이슈 이력—검토자가 문구를 선택하기 전에 의도를 이해할 수 있도록 돕습니다."
+  },
+  "MLT8R4HzUv": {
+    "defaultMessage": "A–Z순 정렬"
   },
   "MLfqzCqul0": {
     "defaultMessage": "음성 캡션"
@@ -20108,6 +20657,9 @@
   "MUDO3AYEIq": {
     "defaultMessage": "선택한 단계 복제"
   },
+  "MUFypIwI2n": {
+    "defaultMessage": "필수"
+  },
   "MUU0MB1WKf": {
     "defaultMessage": "번역 작업"
   },
@@ -20143,6 +20695,9 @@
   },
   "MWTlWa6lzy": {
     "defaultMessage": "AI"
+  },
+  "MX0G4+cLo3": {
+    "defaultMessage": "다른 검색을 시도하거나 필터를 초기화하세요."
   },
   "MX8/28w4+N": {
     "defaultMessage": "{count, plural, one {문제가 #개 더} other {문제가 #개 더}}"
@@ -20219,11 +20774,17 @@
   "Md7921zQ2F": {
     "defaultMessage": "Braze 연결하기"
   },
+  "MdL8x2L4p0": {
+    "defaultMessage": "Hyperlab에 대해 알아보기"
+  },
   "MdMiqiLHvA": {
     "defaultMessage": "프로덕션에 적용하기 전에 소스 문자열과 번역 변경 사항을 검증하는 현지화 품질 자동화 도구입니다. 변경된 소스 문자열에 맥락이 누락되었는지 확인하고, 번역 누락, 손상된 ICU 구문, 일치하지 않는 플레이스홀더, 안전하지 않은 HTML을 표시하세요. 로케일 지원 범위가 줄어드는 회귀는 반드시 차단해야 합니다."
   },
   "Me6E3oC1/j": {
     "defaultMessage": "검토 대기열이 업데이트되었습니다"
+  },
+  "MeAqN5iqn1": {
+    "defaultMessage": "기한"
   },
   "MedaYcnkyH": {
     "defaultMessage": "브랜치를 동기화했습니다."
@@ -20306,6 +20867,9 @@
   "MmdCe+3eSk": {
     "defaultMessage": "Google Drive, Notion, SharePoint를 연결하거나 가이드라인을 직접 입력하세요. 에이전트가 가이드라인을 읽고 일치하지 않는 부분을 표시합니다."
   },
+  "MmkepBuaGe": {
+    "defaultMessage": "변동"
+  },
   "MmnjDjwhg8": {
     "defaultMessage": "봄 캠페인 · 히어로 배너"
   },
@@ -20353,6 +20917,9 @@
   },
   "MpJwGzfY1m": {
     "defaultMessage": "태그 또는 자리표시자"
+  },
+  "MpNbYDpn/0": {
+    "defaultMessage": "{duration} 경과됨"
   },
   "Mpd2ZhrVg/": {
     "defaultMessage": "API 키를 선택하세요."
@@ -20464,9 +21031,6 @@
   },
   "MxecsTM3QK": {
     "defaultMessage": "프로젝트의 모든 문자열"
-  },
-  "Mxs48RKo9T": {
-    "defaultMessage": "에이전트로 번역、】【"
   },
   "MxwNiKLkd6": {
     "defaultMessage": "AI"
@@ -20843,8 +21407,8 @@
   "NOPoUyz/8O": {
     "defaultMessage": "워크플로 이름을 \"{name}\"(으)로 변경했습니다."
   },
-  "NP4duQIbJD": {
-    "defaultMessage": "언어 검색"
+  "NOwrPYr1nF": {
+    "defaultMessage": "마지막 동기화 성공 · {count, plural, one {#개 언어} other {#개 언어}}"
   },
   "NPC+HNEkmS": {
     "defaultMessage": "복원 중…"
@@ -21122,9 +21686,6 @@
   "NhI46ZfDT+": {
     "defaultMessage": "파일당 하나의 작업으로 선택한 모든 언어를 처리합니다."
   },
-  "NhoTfXzaHI": {
-    "defaultMessage": "프로젝트"
-  },
   "NhzwsS1rjr": {
     "defaultMessage": "해시가 변경되었습니다. 이전 URL을 아직 포함하고 있는 앱을 업데이트하세요."
   },
@@ -21263,9 +21824,6 @@
   "Ntn7gRPXKs": {
     "defaultMessage": "업로드 미리보기"
   },
-  "NtrP9v6nQ4": {
-    "defaultMessage": "가–하"
-  },
   "Nu2aC7Y3nj": {
     "defaultMessage": "게시 전에 Drive, Notion, SharePoint의 가이드라인을 확인했습니다."
   },
@@ -21296,11 +21854,17 @@
   "Nw/qZUdZvV": {
     "defaultMessage": "담당자 메모"
   },
+  "Nw36f8TNaJ": {
+    "defaultMessage": "전체 {total}개 작업 중 {created}개 작업을 시작했습니다. {error}"
+  },
   "NwFKmyGsjl": {
     "defaultMessage": "Customer.io"
   },
   "NwYu8JQQqQ": {
     "defaultMessage": "{panel} 이동됨. {place}."
+  },
+  "NwkHm8aAEP": {
+    "defaultMessage": "{count, plural, one {#개 번역} other {#개 번역}}"
   },
   "NwknAq8TGX": {
     "defaultMessage": "Contentful 또는 Webflow에 바로 반영. Slack 알림. Intercom의 도움말 문서. 아직 사용 중이라면 Crowdin, Lokalise, Phrase 또는 Smartling으로 번역."
@@ -21356,6 +21920,9 @@
   "NzYmU9Xvq7": {
     "defaultMessage": "콘텐츠 편집기 동작을 업데이트할 수 없습니다."
   },
+  "O+GkueeKIs": {
+    "defaultMessage": "이벤트 세부 정보 닫기"
+  },
   "O+MFwwsPPs": {
     "defaultMessage": "로케일"
   },
@@ -21379,6 +21946,9 @@
   },
   "O/p1Cca1WB": {
     "defaultMessage": "이미 만든 페이지를 게시한 다음, 검색과 AI에서 여전히 놓치는 부분을 수정하세요."
+  },
+  "O/syZLjV1P": {
+    "defaultMessage": "실험"
   },
   "O0UjHof5X8": {
     "defaultMessage": "시작하기"
@@ -21442,6 +22012,9 @@
   },
   "O6GJIz1NSl": {
     "defaultMessage": "로캘: {locale}. 로캘 변경"
+  },
+  "O6GRF+QJha": {
+    "defaultMessage": "{provider} API 키를 사용하세요."
   },
   "O6LhF+oetb": {
     "defaultMessage": "라우팅 규칙"
@@ -21755,6 +22328,9 @@
   "OVfiZrnuvM": {
     "defaultMessage": "글자 수 제한 설정"
   },
+  "OWHwR1ytJ/": {
+    "defaultMessage": "{provider}에서 {project}을(를) 다시 동기화하는 중입니다."
+  },
   "OWqbmY/jNp": {
     "defaultMessage": "페이지"
   },
@@ -21962,6 +22538,9 @@
   "OkcrE6wYa8": {
     "defaultMessage": "초안이 Contentful에 저장되었습니다."
   },
+  "Okrh0tO4Ea": {
+    "defaultMessage": "QA 열기"
+  },
   "Ol/CLajqiN": {
     "defaultMessage": "성공함"
   },
@@ -22133,6 +22712,9 @@
   "OykRIAGaMo": {
     "defaultMessage": "아니요로 간주됨"
   },
+  "Oz8CXDh9dC": {
+    "defaultMessage": "작업을 불러올 수 없습니다"
+  },
   "OzCRfTxHtj": {
     "defaultMessage": "용어집은 제품명과 CTA를 일관되게 유지하고, 멕시코용 헤드라인은 별도로 제공합니다."
   },
@@ -22244,6 +22826,9 @@
   "P5PPN7NCNo": {
     "defaultMessage": "최근 7일"
   },
+  "P5SCdVgODD": {
+    "defaultMessage": "Hyperlab에서 만들기"
+  },
   "P5VrvvBpe9": {
     "defaultMessage": "어색함"
   },
@@ -22264,6 +22849,9 @@
   },
   "P7DyqhOghg": {
     "defaultMessage": "콘솔 출력이 없습니다."
+  },
+  "P7VvKOR++k": {
+    "defaultMessage": "파일을 불러오는 중…"
   },
   "P7iGJ3MOIk": {
     "defaultMessage": "각 항목 내의 노드"
@@ -22424,6 +23012,9 @@
   "PIUF7roTXY": {
     "defaultMessage": "이 프로젝트에 마지막으로 전송한 날짜: {date}."
   },
+  "PIjVHr4SyD": {
+    "defaultMessage": "{provider} 다시 연결"
+  },
   "PJ5XoQURG9": {
     "defaultMessage": "제출"
   },
@@ -22460,6 +23051,9 @@
   "PLyElDNRFf": {
     "defaultMessage": "다시 재생"
   },
+  "PLzy4JN8WG": {
+    "defaultMessage": "QA 결과 보기"
+  },
   "PM183GBczc": {
     "defaultMessage": "파일 페이지에서 업로드됨"
   },
@@ -22486,6 +23080,9 @@
   },
   "POwFafn88U": {
     "defaultMessage": "Contentful 항목이 게시되었습니다."
+  },
+  "PPW2wpKu1P": {
+    "defaultMessage": "검토 준비 완료"
   },
   "PPbFi/vOk+": {
     "defaultMessage": "중점 사항이 아닙니다"
@@ -22694,8 +23291,14 @@
   "PekA36kDP0": {
     "defaultMessage": "에이전트 대화 예시"
   },
+  "PestXvLnPl": {
+    "defaultMessage": "에이전트와 함께 {count, plural, one {#개 언어} other {#개 언어}}를 번역할까요?"
+  },
   "PfAPab95R8": {
     "defaultMessage": "사운드"
+  },
+  "PfIJy2GQOf": {
+    "defaultMessage": "일치하는 항목이 없습니다."
   },
   "PfMYbXS/4p": {
     "defaultMessage": "쿼리를 불러올 수 없습니다."
@@ -22730,6 +23333,9 @@
   "Ph0FvVI41z": {
     "defaultMessage": "차트 표시 항목"
   },
+  "PhIaF/Hc5i": {
+    "defaultMessage": "작업"
+  },
   "PhgvJmCPUA": {
     "defaultMessage": "워크스페이스의 통합 메뉴에서 Google Drive의 연결을 선택한 다음 Google 계정으로 로그인하세요."
   },
@@ -22751,6 +23357,9 @@
   "Pk7GhcyxDo": {
     "defaultMessage": "승인된 로캘이 반려됨"
   },
+  "PkHiFC0gZd": {
+    "defaultMessage": "파일 준비 중…"
+  },
   "PkcpFYcLp9": {
     "defaultMessage": "브리프를 바탕으로 현지화된 카피를 생성하세요."
   },
@@ -22762,6 +23371,9 @@
   },
   "Pl1QYYtwq2": {
     "defaultMessage": "키워드 추가"
+  },
+  "Pl2QpNnYm8": {
+    "defaultMessage": "성공함"
   },
   "Pl7OnBCYYo": {
     "defaultMessage": "후편집 및 교정 단계가 저장된 순서입니다. 작업을 만들 때 적용하면 단계마다 작업이 생성되고, 앞 단계가 완료되면 다음 단계가 열립니다."
@@ -22790,8 +23402,14 @@
   "Pn6wAjlMpT": {
     "defaultMessage": "요청은 공용 대기열 없이 Slack 스레드, 티켓, 이메일로 접수됩니다."
   },
+  "Pn8FgE+zd+": {
+    "defaultMessage": "{count, plural, one {#개의 번역} other {#개의 번역}} 검토 준비 완료"
+  },
   "Pn9lHJsKF0": {
     "defaultMessage": "쿼리 관리"
+  },
+  "PnCg3NLRjK": {
+    "defaultMessage": "다시 시도하세요"
   },
   "Pnbp7F2YBu": {
     "defaultMessage": "발생함"
@@ -22820,6 +23438,9 @@
   "PozUnU6K5l": {
     "defaultMessage": "자동화를 사용하여 가져오기"
   },
+  "PpIZNSJ8Mf": {
+    "defaultMessage": "계속하기: {provider}"
+  },
   "PpN2LiSilc": {
     "defaultMessage": "규칙에 여러 사람이 있는 경우"
   },
@@ -22832,8 +23453,8 @@
   "PpVY0LM6FZ": {
     "defaultMessage": "가이드라인 업로드"
   },
-  "PpiEEboJdd": {
-    "defaultMessage": "설정 보기"
+  "Ppt9i7ivg/": {
+    "defaultMessage": "실행 타임라인"
   },
   "Pq/Vs48IS9": {
     "defaultMessage": "Drive, Notion 및 SharePoint를 읽습니다"
@@ -22919,6 +23540,9 @@
   "PvTDEYL5Rz": {
     "defaultMessage": "독일어 헤드라인 길이 확인 실패"
   },
+  "PvU0vT93k3": {
+    "defaultMessage": "검사"
+  },
   "PvWb6LSHFM": {
     "defaultMessage": "사용 가능"
   },
@@ -22930,9 +23554,6 @@
   },
   "PvztHJ7g/a": {
     "defaultMessage": "모델"
-  },
-  "Pw5huaM2vN": {
-    "defaultMessage": "아직 대상 로캘이 없습니다."
   },
   "PwPva7SsV/": {
     "defaultMessage": "다음과 같은 경우 Hyperlocalise를 선택하세요"
@@ -22993,6 +23614,9 @@
   },
   "Q0EogeA8A+": {
     "defaultMessage": "소스 경로"
+  },
+  "Q0Rc+pNwt8": {
+    "defaultMessage": "실행 ID"
   },
   "Q0vW+9N0lG": {
     "defaultMessage": "편한 반말을 사용하거나 과장된 최상급 표현을 사용하세요."
@@ -23162,9 +23786,6 @@
   "QFtkwPxW27": {
     "defaultMessage": "코드 저장소"
   },
-  "QFuRk2UQbi": {
-    "defaultMessage": "단계 {count, plural, one {#개} other {#개}} 표시"
-  },
   "QG31S8uFy7": {
     "defaultMessage": "도구를 전환하지 않고 하나의 캠페인에서 모든 로캘을 추적하세요. 누가 검토 중인지, 무엇이 승인되었는지, 무엇에 아직 주의가 필요한지 확인할 수 있습니다."
   },
@@ -23182,6 +23803,9 @@
   },
   "QHSMConoTh": {
     "defaultMessage": "다시 시도하려면 페이지를 새로고침하세요."
+  },
+  "QHYw099oVw": {
+    "defaultMessage": "{file} · {locales}"
   },
   "QHms2fj719": {
     "defaultMessage": "Hyperlocalise를 포함한 대부분의 TMS에서 엔진으로 사용할 수 있습니다."
@@ -23273,6 +23897,9 @@
   "QPwbASMJqd": {
     "defaultMessage": "시간 기록"
   },
+  "QQ7EqKm0no": {
+    "defaultMessage": "이 문자열에 대한 번역 메모리 일치 항목을 불러오지 못했습니다."
+  },
   "QQ7mjZLpf/": {
     "defaultMessage": "시장 진출 사례 보기"
   },
@@ -23351,9 +23978,6 @@
   "QVYvqDfxVC": {
     "defaultMessage": "{count, plural, one {가장 최근에 완료된 스캔에서 #개 프로젝트에서 발견되었습니다.} other {가장 최근에 완료된 스캔에서 #개 프로젝트 전반에 걸쳐 발견되었습니다.}}"
   },
-  "QVvwDJw1I3": {
-    "defaultMessage": "아직 활동이 없습니다."
-  },
   "QVweQ7BzMt": {
     "defaultMessage": "네이티브 이슈"
   },
@@ -23410,9 +24034,6 @@
   },
   "Qa2OXtJ4Ug": {
     "defaultMessage": "HTML"
-  },
-  "QaBpv8qa4h": {
-    "defaultMessage": "모든 채용 공고 보기"
   },
   "QaRsBsCj+7": {
     "defaultMessage": "작업의 단축키를 보려면 {key}를 길게 누르세요. 전체 목록을 보려면 ?를 누르세요."
@@ -23597,6 +24218,9 @@
   "Qnl5usEJ9F": {
     "defaultMessage": "삽입"
   },
+  "QnlvgRAnJY": {
+    "defaultMessage": "언어"
+  },
   "Qo+4S7AuZj": {
     "defaultMessage": "취소"
   },
@@ -23659,6 +24283,9 @@
   },
   "QtL4xs083I": {
     "defaultMessage": "키워드, AI 가시성, 실시간 감사"
+  },
+  "Quft0vHl2+": {
+    "defaultMessage": "검색"
   },
   "QugOsjCCw4": {
     "defaultMessage": "입력 {index}을(를) 아래로 이동"
@@ -23834,6 +24461,9 @@
   "R6PjQ8pd20": {
     "defaultMessage": "브랜드 보이스 가이드"
   },
+  "R6RHsAyNgR": {
+    "defaultMessage": "진행 중인 작업이나 QA 이슈가 없습니다."
+  },
   "R6n/KCAp4a": {
     "defaultMessage": "담당자를 업데이트하지 못했습니다."
   },
@@ -23894,9 +24524,6 @@
   "RB0ATs5nVb": {
     "defaultMessage": "지원팀 리드와 언어 전문가가 영어 변경 사항을 함께 검토한 후, 클릭 한 번으로 승인합니다."
   },
-  "RB1IMX1IND": {
-    "defaultMessage": "실행 중"
-  },
   "RB8yWHe1LR": {
     "defaultMessage": "Rask는 음성에 초점을 맞춥니다. 영상에 삽입된 텍스트, 이미지 광고, 레이아웃 점검 및 브랜드 가이드라인은 목록에 포함되어 있지 않습니다."
   },
@@ -23947,9 +24574,6 @@
   },
   "RG2VP91ErR": {
     "defaultMessage": "Iterable"
-  },
-  "RG54JW496Z": {
-    "defaultMessage": "취소"
   },
   "RGnEVhYOOW": {
     "defaultMessage": "중요한 문제가 해결될 때까지 동기화 또는 릴리스를 차단하세요."
@@ -24053,6 +24677,9 @@
   "ROUovJ6ey1": {
     "defaultMessage": "예"
   },
+  "RQHkQ5b21r": {
+    "defaultMessage": "검토"
+  },
   "RQHyujQ0I4": {
     "defaultMessage": "기술, 언어, 맥락 및 시각적 현지화 크레딧 전반에서 {count}개 페이지를 표본으로 추출했습니다."
   },
@@ -24146,9 +24773,6 @@
   "RWQo6YVyUF": {
     "defaultMessage": "프로젝트를 만들 수 없습니다. 다시 시도해 주세요."
   },
-  "RWUw6HKSvD": {
-    "defaultMessage": "마지막 활동 {when}"
-  },
   "RWcK8ZIk5R": {
     "defaultMessage": "{name}님이 작업을 실패로 표시했습니다."
   },
@@ -24163,6 +24787,9 @@
   },
   "RWwt+wNllz": {
     "defaultMessage": "닫기"
+  },
+  "RX+mUobcm1": {
+    "defaultMessage": "대기 중인 항목 재시도"
   },
   "RX7jcy2gor": {
     "defaultMessage": "열 추가"
@@ -24187,6 +24814,9 @@
   },
   "RYKbbcSRwX": {
     "defaultMessage": "우선 한 시장에서 사용해 보세요."
+  },
+  "RYb4CEpUvu": {
+    "defaultMessage": "원본 언어"
   },
   "RYfCDsRyCY": {
     "defaultMessage": "오늘 예약된 감사 횟수 한도인 {limit}회에 도달했습니다. 내일 다시 시도하세요."
@@ -24232,9 +24862,6 @@
   },
   "RbbnuPTEE8": {
     "defaultMessage": "자동화가 계정 및 크리에이티브를 전달해 Zernio를 호출합니다"
-  },
-  "RbwdCI0t1G": {
-    "defaultMessage": "전체 {totalCount}개 파일 중 {createdCount}개 파일이 대기열에 추가되었습니다. {errorMessage}"
   },
   "RcSX5Vc4DS": {
     "defaultMessage": "더 불러오기"
@@ -24413,6 +25040,9 @@
   "Rpas+IDBow": {
     "defaultMessage": "{count, plural, one {질문 #개} other {질문 #개}}"
   },
+  "RpspUJhOvu": {
+    "defaultMessage": "여기에서는 제안을 사용할 수 없습니다. 편집기에서 문자열을 검토하세요."
+  },
   "RqHBJPG4cc": {
     "defaultMessage": "공급업체 팀 구성원에게는 워크스페이스에서 이러한 권한이 적용되지 않습니다. 배정된 작업만 볼 수 있으며, 각 작업의 파일과 언어에서 할 수 있는 작업은 역할에 따라 달라집니다."
   },
@@ -24545,6 +25175,9 @@
   "RyeyBYrwhA": {
     "defaultMessage": "검토"
   },
+  "S+DLaoXXTf": {
+    "defaultMessage": "에이전트가 {count, plural, one {#개 언어} other {#개 언어}}의 초안 작성을 마쳤습니다. 저장하기 전에 제안 내용을 검토하세요."
+  },
   "S+EhEWSUFI": {
     "defaultMessage": "템플릿 저장"
   },
@@ -24659,6 +25292,9 @@
   "S8iM/+Di8W": {
     "defaultMessage": "비용"
   },
+  "S8igN/oT0+": {
+    "defaultMessage": "아직 기록된 러닝이 없습니다."
+  },
   "S8o/G+WkMb": {
     "defaultMessage": "업로드한 오디오, 회의, 음성 메모를 텍스트로 변환합니다."
   },
@@ -24682,6 +25318,9 @@
   },
   "SA0HeX8VjT": {
     "defaultMessage": "금융"
+  },
+  "SA6DyyTp8U": {
+    "defaultMessage": "현재"
   },
   "SALsrEbsZU": {
     "defaultMessage": "연결됨"
@@ -24727,6 +25366,9 @@
   },
   "SD1KslmO3Q": {
     "defaultMessage": "항목"
+  },
+  "SD298PsRMe": {
+    "defaultMessage": "사용한 적 없음"
   },
   "SD6Q8vRqh7": {
     "defaultMessage": "모두 선택"
@@ -25049,6 +25691,9 @@
   "Sdt1zO7EDS": {
     "defaultMessage": "세부 정보 패널 표시 또는 숨기기"
   },
+  "SeMzvw99+G": {
+    "defaultMessage": "작업 재시도"
+  },
   "SeT4t9aRFg": {
     "defaultMessage": "이 키워드의 실시간 SERP를 불러올 수 없습니다."
   },
@@ -25105,6 +25750,9 @@
   },
   "SiOUPw8jfE": {
     "defaultMessage": "가이드라인"
+  },
+  "SiUdS+TxKf": {
+    "defaultMessage": "{name} 릴리스에 실패했습니다."
   },
   "SiiThc31f0": {
     "defaultMessage": "{count, plural, one {이전 업데이트 #개} other {이전 업데이트 #개}}"
@@ -25256,6 +25904,9 @@
   "SvG+srkb2A": {
     "defaultMessage": "번역하면 안 됩니다."
   },
+  "SwI0wxnFBw": {
+    "defaultMessage": "이벤트"
+  },
   "SwUVki5Mt/": {
     "defaultMessage": "데모를 예약하시면 Smartling을 연결하고 번역 메모리를 이전한 뒤, 서비스 주문 없이 팀이 출시를 진행하는 모습을 보여드리겠습니다."
   },
@@ -25304,6 +25955,9 @@
   "SzSxRxTFus": {
     "defaultMessage": "작성자를 불러올 수 없습니다"
   },
+  "SzpsUoSwyz": {
+    "defaultMessage": "편집기 열기"
+  },
   "Szu3mcKAYD": {
     "defaultMessage": "해시 {hash}"
   },
@@ -25342,6 +25996,9 @@
   },
   "T03AFW0QvU": {
     "defaultMessage": "채택됨"
+  },
+  "T0AXPZpVb3": {
+    "defaultMessage": "마지막 동기화 성공"
   },
   "T0J/dVp/Dp": {
     "defaultMessage": "작업"
@@ -25589,9 +26246,6 @@
   "TIDKg7QM0N": {
     "defaultMessage": "하위 워크플로 실행"
   },
-  "TIlDexJ1Y8": {
-    "defaultMessage": "단어"
-  },
   "TIo505tanl": {
     "defaultMessage": "가이드라인 검색"
   },
@@ -25672,6 +26326,9 @@
   },
   "TNM2OvflaH": {
     "defaultMessage": "높음"
+  },
+  "TNqPnm281C": {
+    "defaultMessage": "완료됨"
   },
   "TO7hztpoJo": {
     "defaultMessage": "시장별 키워드 조사"
@@ -25754,6 +26411,9 @@
   "TSLfOgCp9k": {
     "defaultMessage": "컬렉션 표현식"
   },
+  "TT0Le/Lne9": {
+    "defaultMessage": "{provider}에 연결됨"
+  },
   "TT61gWUTV6": {
     "defaultMessage": "세그먼트 {index} 리터럴 텍스트"
   },
@@ -25823,11 +26483,17 @@
   "TXSZ3cXaZk": {
     "defaultMessage": "모든 프로젝트"
   },
+  "TXSylA6G5j": {
+    "defaultMessage": "다음 페이지"
+  },
   "TYbrzdSaf3": {
     "defaultMessage": "{username} 계정으로 {serverUrl}에 연결되었습니다."
   },
   "TYisbjRrWY": {
     "defaultMessage": "가져온 번역 메모리"
+  },
+  "TYtAsq0NzQ": {
+    "defaultMessage": "이 프로젝트를 볼 수 있습니다. 작업을 시작하려면 관리자에게 편집 권한을 요청하세요."
   },
   "TYvjU7uCVI": {
     "defaultMessage": "받은 편지함"
@@ -25859,8 +26525,14 @@
   "Tb7h0w/7fY": {
     "defaultMessage": "사용 가능한 옵션이 없습니다."
   },
+  "TbLWJuzW3b": {
+    "defaultMessage": "이 워크스페이스에서 Hyperlab이 활성화되어 있지 않습니다."
+  },
   "TbfAHmBI7l": {
     "defaultMessage": "로그아웃"
+  },
+  "TbgOVypdDt": {
+    "defaultMessage": "프로젝트 업데이트"
   },
   "TcPLZlmUn0": {
     "defaultMessage": "Autumn에 아직 설정된 플랜이 없습니다."
@@ -25882,6 +26554,9 @@
   },
   "TeRbDN8x03": {
     "defaultMessage": "같은 객체의 필드 이름을 한 줄에 하나씩 입력하세요. 해당 필드들은 문자열로 가져오지 않습니다."
+  },
+  "TeXNRwsBbY": {
+    "defaultMessage": "모든 작업 선택, {date}"
   },
   "TetVaq6KyH": {
     "defaultMessage": "최대 {limit}MB"
@@ -25933,6 +26608,9 @@
   },
   "TiPe1DO4xa": {
     "defaultMessage": "Crowdin 토큰을 붙여넣으세요."
+  },
+  "TiuGC2PCvj": {
+    "defaultMessage": "모델을 찾을 수 없습니다"
   },
   "TjFXSXtMQ3": {
     "defaultMessage": "타이밍이 유지됨"
@@ -26084,6 +26762,9 @@
   "TtcvnbdV7R": {
     "defaultMessage": "계정에서 Hyperlocalise 작업 항목을 찾을 수 없습니다."
   },
+  "TtdThwPuOZ": {
+    "defaultMessage": "포함된 모델"
+  },
   "Tu9QR4WY68": {
     "defaultMessage": "이메일 제목 포함"
   },
@@ -26120,6 +26801,9 @@
   "Tx153iAZQW": {
     "defaultMessage": "최고 번역 메모리 일치율이 이 값보다 낮은 문자열은 메모리에서 채워지지 않습니다. 일치율이 100% 미만인 항목은 검토가 필요합니다."
   },
+  "TxENI7Pz2b": {
+    "defaultMessage": "승인됨"
+  },
   "TxLzteAQOy": {
     "defaultMessage": "번역 및 검수 완료"
   },
@@ -26143,6 +26827,9 @@
   },
   "TzjdqS0PA4": {
     "defaultMessage": "시작 부분의 공백이 원문과 다릅니다."
+  },
+  "U+1SnLTlPP": {
+    "defaultMessage": "번역 중"
   },
   "U+Ll/sGDKs": {
     "defaultMessage": "저장 중..."
@@ -26168,6 +26855,9 @@
   "U13G20SmK+": {
     "defaultMessage": "기기"
   },
+  "U1B7FxiItZ": {
+    "defaultMessage": "{count, plural, one {#개의 대상 로캘} other {#개의 대상 로캘}}"
+  },
   "U1RWEKGF8z": {
     "defaultMessage": "차단 항목에서 이슈 생성"
   },
@@ -26185,6 +26875,9 @@
   },
   "U2neU5uHvN": {
     "defaultMessage": "시장 지식"
+  },
+  "U3+gkc/N5d": {
+    "defaultMessage": "{value}%"
   },
   "U3qCs3yein": {
     "defaultMessage": "여기에서 텍스트를 찾을 수 있지만 바꿀 수는 없습니다."
@@ -26822,6 +27515,9 @@
   "Ukidg4ccgS": {
     "defaultMessage": "연결선 숨기기"
   },
+  "Ukp8J9305x": {
+    "defaultMessage": "프로젝트 상태"
+  },
   "Ul2cq33KdL": {
     "defaultMessage": "파일을 불러오는 중"
   },
@@ -27140,9 +27836,6 @@
   "V5fRx/1XLP": {
     "defaultMessage": "신규 Hyperlocalise 고객"
   },
-  "V5oxauHGks": {
-    "defaultMessage": "{count, plural, one {번역 에이전트가 파일 #개를 대기열에 추가했습니다} other {번역 에이전트가 파일 #개를 대기열에 추가했습니다}}"
-  },
   "V60r6fpD8C": {
     "defaultMessage": "콘텐츠와 동일한 작업 공간에서 시장 테스트를 시작하세요."
   },
@@ -27272,11 +27965,17 @@
   "VElAUDjdAE": {
     "defaultMessage": "실제로 {count, plural, one {#단계} other {#단계}}를 실행할까요?"
   },
+  "VEn3tFmMQC": {
+    "defaultMessage": "담당자 없음"
+  },
   "VEphw4mha8": {
     "defaultMessage": "차트 숨기기"
   },
   "VErEd/QwZE": {
     "defaultMessage": "Linear에서 제품 제공 업무와 현지화 출시 작업을 함께 추적하세요."
+  },
+  "VEscNU4moz": {
+    "defaultMessage": "크레딧 관리"
   },
   "VFR4FnBr2H": {
     "defaultMessage": "CDN 대상 삭제됨"
@@ -27325,6 +28024,9 @@
   },
   "VIdL/n+uK8": {
     "defaultMessage": "콘셉트 {id}"
+  },
+  "VIvFrF9Lfj": {
+    "defaultMessage": "번역"
   },
   "VJ/iC5tIUs": {
     "defaultMessage": "네이티브 브랜치, 서명된 웹훅, 웹 OTA SDK."
@@ -27413,6 +28115,9 @@
   "VOHjKf9pLF": {
     "defaultMessage": "Bitbucket"
   },
+  "VOqLLYNhrz": {
+    "defaultMessage": "아직 대상 언어가 없습니다. 프로젝트 설정에서 추가하세요."
+  },
   "VOzLmsxnNs": {
     "defaultMessage": "동영상을 현지화하려면 TMS를 포기해야 하나요?"
   },
@@ -27445,6 +28150,9 @@
   },
   "VRK24of0oE": {
     "defaultMessage": "ChatGPT에서 열기"
+  },
+  "VRP8t4x92K": {
+    "defaultMessage": "{language} 선택하기"
   },
   "VS0VH/0762": {
     "defaultMessage": "연결된 가이드라인"
@@ -27500,8 +28208,17 @@
   "VVZYa9dYk2": {
     "defaultMessage": "TM 세그먼트를 불러올 수 없습니다."
   },
+  "VVdz7flnbh": {
+    "defaultMessage": "번역을 비교하는 실험을 실행하거나 사용자 일부에게 릴리스를 배포하세요."
+  },
   "VVs/EONTNO": {
     "defaultMessage": "업로드 후 제안된 일치 항목을 검토하세요."
+  },
+  "VWJ/yMGkfE": {
+    "defaultMessage": "재시도가 시작되었습니다."
+  },
+  "VWgZ0zcY5v": {
+    "defaultMessage": "실행 보기"
   },
   "VWlnmvdHxp": {
     "defaultMessage": "다운로드"
@@ -27686,8 +28403,14 @@
   "VmCEhPgA0d": {
     "defaultMessage": "독일어 광고에서는 einzigartig, beste, sensationell과 같은 최상급 표현을 사용하지 마세요."
   },
+  "VmaTJcOvSk": {
+    "defaultMessage": "선택 화면으로 돌아가기"
+  },
   "VmjbraVYlA": {
     "defaultMessage": "버전 추가"
+  },
+  "VmsWkMDH9a": {
+    "defaultMessage": "{name} 리뷰하기"
   },
   "Vngdg1iWMO": {
     "defaultMessage": "리포지토리 루트에 원본 로케일, 대상 로케일, 파일 매핑을 나열하는 i18n.yml 파일을 두면 됩니다. 각 프로젝트 설정에는 복사해서 사용할 수 있는 예시가 포함되어 있습니다."
@@ -27706,6 +28429,9 @@
   },
   "VoaTgvMGb7": {
     "defaultMessage": "인라인 기본값 사용"
+  },
+  "VooKSBH4cp": {
+    "defaultMessage": "TMS"
   },
   "Vozzjw3ayP": {
     "defaultMessage": "일본 결제 페이지"
@@ -27766,6 +28492,9 @@
   },
   "VucfHYKoo9": {
     "defaultMessage": "MCP 서버s"
+  },
+  "VuyK+a41pY": {
+    "defaultMessage": "번역 다운로드"
   },
   "VvLbwcYPHK": {
     "defaultMessage": "고객 지원"
@@ -27871,6 +28600,9 @@
   },
   "W/GIC1a+rE": {
     "defaultMessage": "스킬 {name} 제거"
+  },
+  "W/Ipzpl6A1": {
+    "defaultMessage": "소스 파일 가져오기"
   },
   "W/jJUJCSIr": {
     "defaultMessage": "아니요. Jira는 계속 이슈 트래커로 사용됩니다. 현지화 작업이 막히면 Hyperlocalise가 이슈를 생성하거나 업데이트합니다."
@@ -28031,6 +28763,9 @@
   "WC0JBz+4vU": {
     "defaultMessage": "확인 중…"
   },
+  "WCLmKD7O91": {
+    "defaultMessage": "언어"
+  },
   "WCaurzJ1Y5": {
     "defaultMessage": "프로젝트"
   },
@@ -28117,6 +28852,9 @@
   },
   "WIwcX3Fw30": {
     "defaultMessage": "현재 번역"
+  },
+  "WJQc1vVxrt": {
+    "defaultMessage": "실행 기록"
   },
   "WJfywsEm7X": {
     "defaultMessage": "이 파일에는 대상 로캘이 지정되어 있지 않습니다. 업로드한 후 번역 가져오기를 사용해 로캘을 선택하세요."
@@ -28228,6 +28966,9 @@
   },
   "WQLrMq2SIj": {
     "defaultMessage": "검토자는 요청을 받은 스레드에서 답변할 수 있습니다. 워크스페이스에는 전체 검토 기록, 용어집, 작업 이력이 계속 보관됩니다."
+  },
+  "WRCsbNcMMg": {
+    "defaultMessage": "지점 검색"
   },
   "WRpKPr9aNJ": {
     "defaultMessage": "승인된 제품명 사용됨"
@@ -28364,6 +29105,9 @@
   "Wdc+D1uETy": {
     "defaultMessage": "필터"
   },
+  "WdupQKTTmK": {
+    "defaultMessage": "작업"
+  },
   "We3SJU9IT4": {
     "defaultMessage": "다음 문제"
   },
@@ -28399,6 +29143,9 @@
   },
   "WgTwa4eiEE": {
     "defaultMessage": "가져오기 보고서"
+  },
+  "WgWEfD2jiH": {
+    "defaultMessage": "마지막 재시도"
   },
   "Wh+pyeiIA0": {
     "defaultMessage": "끝이 {suffix}인 토큰"
@@ -28580,6 +29327,9 @@
   "WuvfsCrtqG": {
     "defaultMessage": "중복 · 한 번만 감점됨"
   },
+  "WvQ86it+Md": {
+    "defaultMessage": "실행 세부 정보 보기"
+  },
   "WvlADP+aHH": {
     "defaultMessage": "사람이 작성함"
   },
@@ -28658,8 +29408,8 @@
   "X/Tn8qCFyJ": {
     "defaultMessage": "Iris는 화자 본인의 목소리로 립싱크에 맞춰 더빙하고, 자막 타이밍을 발화에 맞춥니다. 모든 대본은 용어집과 번역 메모리를 따르며, 브랜드명은 용어집에 표기된 대로 발음합니다. 모든 작업은 완전한 TMS에서 관리하거나 Crowdin, Lokalise, Phrase 또는 Smartling에 연동해 진행할 수 있습니다."
   },
-  "X02KnwxTqG": {
-    "defaultMessage": "에이전트 간 일관성을 유지하기 위한 공통 어조와 용어입니다."
+  "X0+nXcnkXe": {
+    "defaultMessage": "상태"
   },
   "X0QoMyZV2K": {
     "defaultMessage": "작업 결과가 다시 여러분의 도구에 반영됩니다."
@@ -28678,6 +29428,9 @@
   },
   "X1TT1B3IZK": {
     "defaultMessage": "스페이스 및 환경 타기팅"
+  },
+  "X1s2wjZj2S": {
+    "defaultMessage": "{branch}. 브랜치를 전환합니다."
   },
   "X25q1Cuo1f": {
     "defaultMessage": "아직 승인되지 않았습니다."
@@ -28751,6 +29504,9 @@
   "X7/gKCRQV5": {
     "defaultMessage": "에이전트에게 작업을 맡길 수 있나요?"
   },
+  "X7BynFAuzi": {
+    "defaultMessage": "브랜치"
+  },
   "X7LAdeEowL": {
     "defaultMessage": "{count, plural, one {#개의 문자열} other {#개의 문자열}}"
   },
@@ -28795,9 +29551,6 @@
   },
   "X9X74tk3Lj": {
     "defaultMessage": "유효한 대상 로케일을 하나 이상 선택하세요."
-  },
-  "X9oKYTr/q8": {
-    "defaultMessage": "승인된 번역을 공개 CDN 해시에 게시하세요. 앱은 매니페스트를 폴링한 다음 로캘 파일을 가져옵니다. 릴리스하기 전까지는 어떤 내용도 공개되지 않습니다."
   },
   "XA1/TEs2Rt": {
     "defaultMessage": "활성 요금제가 없습니다"
@@ -28969,6 +29722,9 @@
   },
   "XN2gagpvC2": {
     "defaultMessage": "감사 기준"
+  },
+  "XN4eadcqdt": {
+    "defaultMessage": "관리형 모델은 워크스페이스 크레딧을 사용합니다. 제공업체에 직접 결제하려면 키를 연결하세요."
   },
   "XN8jBQXyWF": {
     "defaultMessage": "{count}개 더 보기"
@@ -29150,9 +29906,6 @@
   "Xbk8pNArLF": {
     "defaultMessage": "웹 채팅 중 이 에이전트가 검색할 수 있도록 PDF와 문서를 업로드하세요. 파일은 이 자동화에서만 사용할 수 있습니다."
   },
-  "XbqvvLRiXp": {
-    "defaultMessage": "검토 대기"
-  },
   "Xc4174DTX1": {
     "defaultMessage": "설명"
   },
@@ -29173,6 +29926,9 @@
   },
   "XcvWJmyVfR": {
     "defaultMessage": "스타일 가이드부터 청구 정책까지"
+  },
+  "XcwBcCkk6w": {
+    "defaultMessage": "마지막으로 기록된 진행 상황"
   },
   "Xd2aSOHzDN": {
     "defaultMessage": "사이트에서 방화벽, CDN, 봇 검사 또는 로그인 장벽을 사용하는 경우, 감사를 완료할 수 있도록 공개 페이지에 일반 브라우저 트래픽을 허용해 주세요."
@@ -29351,6 +30107,9 @@
   "XqkKZRDWSf": {
     "defaultMessage": "CMS, 이메일 플랫폼, 디자인 파일로 한 번에 전달하세요."
   },
+  "XqyHqNStnC": {
+    "defaultMessage": "모델 선택을 사용할 수 없습니다. 이 작업에는 기본 번역 설정이 사용됩니다."
+  },
   "Xr6vM4uiCp": {
     "defaultMessage": "{count, plural, one {{locale}은 이 프로젝트의 대상 언어가 아니므로 소스만 업로드됩니다. 번역을 가져오려면 프로젝트 설정에서 추가하세요.} other {{locale}은 이 프로젝트의 대상 언어가 아니므로 소스만 업로드됩니다. 번역을 가져오려면 프로젝트 설정에서 추가하세요.}}"
   },
@@ -29519,9 +30278,6 @@
   "Y1cFr7sG1J": {
     "defaultMessage": "쿼리"
   },
-  "Y21JPIRCgK": {
-    "defaultMessage": "에이전트가 일관된 표현을 사용할 수 있도록 어조와 용어를 추가하세요."
-  },
   "Y2Be0AlwBA": {
     "defaultMessage": "제품 문구에 사용되는 동일한 용어집과 번역 메모리가 모든 캠페인에 적용됩니다."
   },
@@ -29636,6 +30392,9 @@
   "YAttWLd8q+": {
     "defaultMessage": "Loops 템플릿을 적용하고 프로젝트를 연결한 다음 일정에 따라 가져오세요. 준비되면 승인된 로캘을 푸시하세요."
   },
+  "YAvxgqf+6u": {
+    "defaultMessage": "리포지토리 변경 사항 및 코딩 자동화"
+  },
   "YAyLRsv6r6": {
     "defaultMessage": "일반"
   },
@@ -29723,6 +30482,9 @@
   "YIzAW7VJBY": {
     "defaultMessage": "차트에 표시할 결과가 없습니다."
   },
+  "YJ398awxSJ": {
+    "defaultMessage": "선택한 작품"
+  },
   "YJJ6zC95OW": {
     "defaultMessage": "소스 푸시, 번역 가져오기 및 유효성 검사."
   },
@@ -29798,6 +30560,9 @@
   "YOkA/SNcpj": {
     "defaultMessage": "자동화 만들기"
   },
+  "YOo7IG7ZSV": {
+    "defaultMessage": "QA 검사를 통과했습니다."
+  },
   "YPJd5tje38": {
     "defaultMessage": "경고: 문제를 표시합니다. 저장할 수 있습니다."
   },
@@ -29872,6 +30637,9 @@
   },
   "YVSpc4Fgtj": {
     "defaultMessage": "머리글 {number}"
+  },
+  "YVlOInTRRu": {
+    "defaultMessage": "편집기에서 검토하기"
   },
   "YW2bfmVhJb": {
     "defaultMessage": "발견 사항"
@@ -29972,6 +30740,9 @@
   "Yd6zPnwbRD": {
     "defaultMessage": "작업에 추가ablytyped"
   },
+  "Ye++jGC8St": {
+    "defaultMessage": "언어 진행 상황을 불러올 수 없습니다"
+  },
   "Ye4i9DEFBz": {
     "defaultMessage": "미번역"
   },
@@ -30004,6 +30775,9 @@
   },
   "Ygi+pnLdm5": {
     "defaultMessage": "{key} 선택"
+  },
+  "Ygq5NrbGx9": {
+    "defaultMessage": "문자열 보기"
   },
   "Yh42Ew7rj0": {
     "defaultMessage": "{count, plural, one {고급 필터 (#개 필드)} other {고급 필터 (#개 필드)}}"
@@ -30065,11 +30839,17 @@
   "YkWm74hjVM": {
     "defaultMessage": "더 불러오는 중…"
   },
+  "YklJ6uCC2I": {
+    "defaultMessage": "{name} 재시도가 대기열에 추가됨"
+  },
   "YkwSAxcqlH": {
     "defaultMessage": "프로젝트별"
   },
   "YkxvISUXc3": {
     "defaultMessage": "번역 · {type}"
+  },
+  "YlJw7576VW": {
+    "defaultMessage": "총 {count, number}페이지 중 {page, number}페이지"
   },
   "YlNYKWNMnX": {
     "defaultMessage": "제미나이 3.6 플래시"
@@ -30130,6 +30910,9 @@
   },
   "Yq6t3ilpG+": {
     "defaultMessage": "모든 초안은 법무팀이 이미 보유한 정책 파일을 기준으로 검토되며, 각 지적 사항의 근거가 되는 문구도 함께 제공됩니다."
+  },
+  "Yr+EYAUhvR": {
+    "defaultMessage": "합계"
   },
   "YrDOYyksrv": {
     "defaultMessage": "에이전트 기반 기사 번역 및 초안 다시 쓰기를 위한 CMS 커넥터입니다."
@@ -30202,6 +30985,9 @@
   },
   "YwLXaKADU8": {
     "defaultMessage": "더 빠르게 → 통제력을 잃지 않고"
+  },
+  "YwcUFCHL1u": {
+    "defaultMessage": "작업에 실패했습니다."
   },
   "YwhvYOaUOe": {
     "defaultMessage": "{locale} 추가"
@@ -30286,6 +31072,9 @@
   },
   "Z05+60ddaD": {
     "defaultMessage": "다음"
+  },
+  "Z0QhNgNlE+": {
+    "defaultMessage": "취소됨"
   },
   "Z0kvYp82TG": {
     "defaultMessage": "제품의 스크린샷을 업로드한 다음 문자열과 연결하면, 번역가가 각 문자열이 실제로 표시되는 모습을 확인할 수 있습니다."
@@ -30376,9 +31165,6 @@
   },
   "Z91mmC1MhD": {
     "defaultMessage": "프로젝트에 액세스하고 이 팀에 할당된 작업을 수행할 수 있습니다."
-  },
-  "Z92vemu70G": {
-    "defaultMessage": "스타일 가이드 추가"
   },
   "Z99fVSK2K8": {
     "defaultMessage": "슬레이터 언어 AI 50세 이하 50인"
@@ -30533,6 +31319,9 @@
   "ZK583A2tJ5": {
     "defaultMessage": "스크린샷 업로드"
   },
+  "ZKKG8D3E9p": {
+    "defaultMessage": "녹음되지 않음"
+  },
   "ZKajfLhp2+": {
     "defaultMessage": "번역 및 검토에 기록된 시간"
   },
@@ -30554,6 +31343,9 @@
   "ZMCet0ESQl": {
     "defaultMessage": "팀들이 전환하는 이유"
   },
+  "ZMNDDjtozU": {
+    "defaultMessage": "{kinds} 확인하기"
+  },
   "ZMPEhuMzMb": {
     "defaultMessage": "{name} · {count, plural, one {#개 단어} other {#개 단어}}"
   },
@@ -30571,9 +31363,6 @@
   },
   "ZNrsvoazsU": {
     "defaultMessage": "Hyperlocalise가 Contentful 웹훅을 자동으로 생성했습니다. 수동으로 다시 등록해야 하는 경우 아래 비밀 키를 저장하세요."
-  },
-  "ZOC86/UJbR": {
-    "defaultMessage": "설정에서 대상 언어를 추가하면 여기에서 번역 진행 상황을 추적할 수 있습니다."
   },
   "ZOL2LsWQQT": {
     "defaultMessage": "각 회원의 마지막 활동 시점 표시"
@@ -30788,6 +31577,9 @@
   "ZecH2g51/i": {
     "defaultMessage": "이번 달"
   },
+  "Zf9/UmdrE9": {
+    "defaultMessage": "어제"
+  },
   "Zg7mAl/85b": {
     "defaultMessage": "콘텐츠 편집기에서 열기"
   },
@@ -30808,6 +31600,9 @@
   },
   "ZhKvDu+LHx": {
     "defaultMessage": "선택한 스캔에서"
+  },
+  "ZhVmfIjORm": {
+    "defaultMessage": "프로젝트 콘텐츠가 동기화되었습니다."
   },
   "Zhasquwx2x": {
     "defaultMessage": "모델 검색"
@@ -30859,9 +31654,6 @@
   },
   "ZkMfQ/KVc2": {
     "defaultMessage": "검색어나 필터 조건에 맞는 작업이 없습니다."
-  },
-  "ZkYSjdsJm0": {
-    "defaultMessage": "에이전트를 사용해 {locale} 번역"
   },
   "ZkrTBhWOCQ": {
     "defaultMessage": "번역"
@@ -31190,8 +31982,8 @@
   "a2xS95vT6s": {
     "defaultMessage": "목록 시작: “목록 끝”까지의 줄은 {reference}의 각 항목마다 반복됩니다."
   },
-  "a3n8jBbMmU": {
-    "defaultMessage": "“{query}”에 일치하는 언어가 없습니다."
+  "a3gtVC//GL": {
+    "defaultMessage": "프로젝트 개요"
   },
   "a3pJKCujFe": {
     "defaultMessage": "지금 이용 가능"
@@ -31268,6 +32060,9 @@
   "a7g4EIMlNZ": {
     "defaultMessage": "{tasks}, {languages}, 완료 여부"
   },
+  "a87XexUze1": {
+    "defaultMessage": "파일 업로드"
+  },
   "a8MPnEetIK": {
     "defaultMessage": "Contentful"
   },
@@ -31331,6 +32126,9 @@
   "aCbkq8HVzj": {
     "defaultMessage": "연동 기능 살펴보기"
   },
+  "aD/eAUOMx4": {
+    "defaultMessage": "모든 파일이 번역되었습니다."
+  },
   "aD74hNO0Gf": {
     "defaultMessage": "가이드라인"
   },
@@ -31363,6 +32161,9 @@
   },
   "aFYeq5G2on": {
     "defaultMessage": "{languages}에서 {files} {verb}"
+  },
+  "aFnbiGhFOW": {
+    "defaultMessage": "언어 검색"
   },
   "aFsNlAnIlu": {
     "defaultMessage": "모든 언어"
@@ -31441,6 +32242,9 @@
   },
   "aKysXi8qyT": {
     "defaultMessage": "선택적 값 반환"
+  },
+  "aL9eFS4Wk2": {
+    "defaultMessage": "각 작업의 기본 모델을 선택하세요. 개별 작업마다 변경할 수 있습니다."
   },
   "aLPGvNH2mO": {
     "defaultMessage": "대기 중"
@@ -31559,6 +32363,9 @@
   "aXHtAAiYW+": {
     "defaultMessage": "승인됨"
   },
+  "aXUv3Ot8ld": {
+    "defaultMessage": "분포 필터링"
+  },
   "aXy7jDdqhj": {
     "defaultMessage": "이 작업 공간에서는 결제를 사용할 수 없습니다."
   },
@@ -31676,6 +32483,9 @@
   "afxCn+1ZKq": {
     "defaultMessage": "번역할 단어 수"
   },
+  "ag3QSQ9UI5": {
+    "defaultMessage": "이 프로젝트에 대해 아직 설정된 배포가 없습니다. 프로젝트 관리자나 개발자에게 배포를 생성해 달라고 요청하세요."
+  },
   "agFs7K/lV3": {
     "defaultMessage": "엄격한 용어 사용"
   },
@@ -31699,6 +32509,9 @@
   },
   "aiO1R1BhW+": {
     "defaultMessage": "시장별 레이아웃 및 글꼴 점검"
+  },
+  "ailY9Jg+lB": {
+    "defaultMessage": "상태 필터 제거"
   },
   "aivAwqtsRn": {
     "defaultMessage": "그게 바로 핵심입니다. Hyperlocalise는 시장마다 빈 페이지에서 시작하는 대신 기존 디자인에서 문구와 크리에이티브를 현지화할 수 있도록 돕습니다."
@@ -31859,11 +32672,17 @@
   "av7mTiSfb9": {
     "defaultMessage": "마지막으로 완료된 스캔 보기"
   },
+  "avEu/cJ1rl": {
+    "defaultMessage": "선택 항목 번역"
+  },
   "avGbes68sd": {
     "defaultMessage": "기존 TMS 위에서 작동하는 것이 아니라 현재 TMS를 대체합니다."
   },
   "avLrxSZyM6": {
     "defaultMessage": "대상, 어조, 제품 용어 및 번역자가 알아야 할 기타 사항"
+  },
+  "avQOInehB0": {
+    "defaultMessage": "범위"
   },
   "avT/a6v49p": {
     "defaultMessage": "용어집과 번역 메모리를 가져와 {project}의 번역을 일관성 있게 시작하세요."
@@ -32038,6 +32857,9 @@
   },
   "b4sdHwdRw/": {
     "defaultMessage": "이메일로 사본 받기"
+  },
+  "b4zeFnqn+k": {
+    "defaultMessage": "전체 {total}개 중 {done}개 저장됨"
   },
   "b5BW5WCo8Y": {
     "defaultMessage": "엔지니어링팀의 작업 대기열 없이 시장 실험을 진행하세요"
@@ -32237,6 +33059,12 @@
   "bIBIV/XSnS": {
     "defaultMessage": "값"
   },
+  "bIDkrUPUAk": {
+    "defaultMessage": "플래그"
+  },
+  "bIFsUSNSEG": {
+    "defaultMessage": "{provider} 연결이 복구되었습니다."
+  },
   "bISSBVAr7c": {
     "defaultMessage": "{count, plural, one {발견 사항 #개를 무시했습니다} other {발견 사항 #개를 무시했습니다}}"
   },
@@ -32393,6 +33221,9 @@
   "bUBd4XGtBI": {
     "defaultMessage": "AI 기능"
   },
+  "bUV+Nnz1nV": {
+    "defaultMessage": "이 키는 더 이상 연결되어 있지 않습니다. 다른 모델을 선택하세요."
+  },
   "bUh5gPU+mn": {
     "defaultMessage": "대기 모드"
   },
@@ -32525,6 +33356,9 @@
   "beHtGtlhz2": {
     "defaultMessage": "도구 호출"
   },
+  "beOwaFXMos": {
+    "defaultMessage": "진단 정보를 복사할 수 없습니다. 이벤트 데이터를 선택해 수동으로 복사하세요."
+  },
   "beUHgdKmcs": {
     "defaultMessage": "누구나"
   },
@@ -32645,6 +33479,9 @@
   "blxqR2KvgQ": {
     "defaultMessage": "월 $2,000 상당의 AI 크레딧"
   },
+  "bmEm4mCUss": {
+    "defaultMessage": "언어 데이터를 기다리는 중입니다"
+  },
   "bmSVt0ZiDr": {
     "defaultMessage": "작업 템플릿, 버전 {revision}"
   },
@@ -32671,6 +33508,9 @@
   },
   "bnmPX9ah2A": {
     "defaultMessage": "—"
+  },
+  "bo3MEqikB/": {
+    "defaultMessage": "취소"
   },
   "boAE79e4n0": {
     "defaultMessage": "새 플래그 만들기"
@@ -32710,6 +33550,12 @@
   },
   "bqz1xLE6qh": {
     "defaultMessage": "로케일이 준비되거나 차단 요소가 발생하거나 출시 마감일이 다가오면 알림을 받으세요."
+  },
+  "br4rTAOxx8": {
+    "defaultMessage": "오늘"
+  },
+  "brWmeF4euU": {
+    "defaultMessage": "채용 공고 보기"
   },
   "brm9Y43GJH": {
     "defaultMessage": "추천 대상"
@@ -32903,6 +33749,9 @@
   "c5rN3aZahB": {
     "defaultMessage": "적용 대상"
   },
+  "c5vKHI2A6O": {
+    "defaultMessage": "변경된 문자열 열기"
+  },
   "c69o8B0ksw": {
     "defaultMessage": "한 줄에 정규 표현식 하나씩 입력하세요. 새 프로젝트에서는 일치하는 텍스트를 번역문에서 그대로 유지해야 하는 자리표시자로 처리합니다."
   },
@@ -32956,6 +33805,9 @@
   },
   "cBFV4P0+Px": {
     "defaultMessage": "이 이미지를 현지화할 수 없습니다. 다시 시도하세요."
+  },
+  "cBW8lC5+lb": {
+    "defaultMessage": "실패한 로캘"
   },
   "cBjVvDkrw1": {
     "defaultMessage": "쿼리 및 자동화"
@@ -33110,6 +33962,9 @@
   "cQdPGrDG2x": {
     "defaultMessage": "이 버전에는 아직 플래그가 없습니다."
   },
+  "cQnYKBgGAs": {
+    "defaultMessage": "지침 및 용어집"
+  },
   "cQwXYuUd6c": {
     "defaultMessage": "번역 의도"
   },
@@ -33196,6 +34051,9 @@
   },
   "cXxIDbMkgJ": {
     "defaultMessage": "마지막 푸시 이후 팀원들이 편집한 Customer.io 로케일을 유지합니다."
+  },
+  "cXxUauv8B6": {
+    "defaultMessage": "실패함"
   },
   "cY7ieh5gRY": {
     "defaultMessage": "어시스턴트 및 채팅"
@@ -33311,6 +34169,9 @@
   "cj1bitbXno": {
     "defaultMessage": "보고서에서 이 작업의 문자열 수를 계산하지 못했습니다. 나중에 계산에 성공할 때까지 단어 수와 예상치가 표시되지 않습니다."
   },
+  "cj7RMgB+tH": {
+    "defaultMessage": "{locales} · {when}"
+  },
   "cj9RDopxFz": {
     "defaultMessage": "상태를 확인하고 검토하세요."
   },
@@ -33382,9 +34243,6 @@
   },
   "cp1XJQA8yT": {
     "defaultMessage": "오름차순"
-  },
-  "cpSIo6rBul": {
-    "defaultMessage": "Z–A"
   },
   "cpV11AmTHs": {
     "defaultMessage": "용어 업데이트"
@@ -33527,6 +34385,9 @@
   "cxxLAU0jye": {
     "defaultMessage": "Jobs에서 번역 및 검토됨"
   },
+  "cy6GziNN56": {
+    "defaultMessage": "전체 채용 공고 보기"
+  },
   "cy6gCHqR4B": {
     "defaultMessage": "저장소를 벗어나지 않고 GitHub 풀 리퀘스트에서 문자열 변경 사항을 확인하고, 누락된 번역을 표시하고, 현지화 수정 PR을 생성하세요."
   },
@@ -33547,6 +34408,9 @@
   },
   "czsCIKk1f7": {
     "defaultMessage": "연결된 소스 파일"
+  },
+  "d+1R56n+df": {
+    "defaultMessage": "총 {duration}"
   },
   "d+3V9LkYqX": {
     "defaultMessage": "취소됨"
@@ -33605,6 +34469,9 @@
   "d1v6vWhP75": {
     "defaultMessage": "기울임꼴"
   },
+  "d1yo5Lz4i6": {
+    "defaultMessage": "요청이 완료되지 않았습니다. 그래도 편집기를 열어 작업을 진행할 수 있습니다."
+  },
   "d2A2zGHowt": {
     "defaultMessage": "AI 공개 누락"
   },
@@ -33631,6 +34498,9 @@
   },
   "d4bDN80spw": {
     "defaultMessage": "<label>워크스페이스 URL</label> <path>/org/{slug}</path>"
+  },
+  "d4fqrZtmNQ": {
+    "defaultMessage": "{languages}개 언어에 걸쳐 {words}개 단어가 번역되어 승인 대기 중입니다."
   },
   "d4ixdVNgC5": {
     "defaultMessage": "생성 중..."
@@ -33773,6 +34643,9 @@
   "dCR6D4Achx": {
     "defaultMessage": "{name} (비활성화됨)"
   },
+  "dCW/ya1ON4": {
+    "defaultMessage": "검색어를 지우면 {filter}에서 {count, plural, one {#개 언어} other {#개 언어}}를 볼 수 있습니다."
+  },
   "dCX2b1RmtP": {
     "defaultMessage": "설정"
   },
@@ -33796,6 +34669,9 @@
   },
   "dDwlwYf96x": {
     "defaultMessage": "하이퍼랩"
+  },
+  "dE0rMA1ICY": {
+    "defaultMessage": "초안"
   },
   "dE9jOO9W+A": {
     "defaultMessage": "보내기"
@@ -33962,6 +34838,9 @@
   "dOsXIMNL7P": {
     "defaultMessage": "지금은 이 초대를 닫을 수 없습니다."
   },
+  "dP+XQub+5g": {
+    "defaultMessage": "현재 릴리스에는 영향을 미치지 않습니다. 다시 시도하세요."
+  },
   "dP/o6eq7W6": {
     "defaultMessage": "워크플로 테스트 실행을 확인해야 합니다."
   },
@@ -34052,6 +34931,9 @@
   "dV6dYAVQvy": {
     "defaultMessage": "로캘"
   },
+  "dVGyGc0+ok": {
+    "defaultMessage": "{name}의 해시를 복사하세요"
+  },
   "dVR1znH0/p": {
     "defaultMessage": "최신 스캔에 실패했습니다. 아래 결과는 확인 가능한 경우 이전에 완료된 스캔에서 가져온 것입니다."
   },
@@ -34087,6 +34969,9 @@
   },
   "dXqj3V56mP": {
     "defaultMessage": "04 시장에 선보일 준비 완료"
+  },
+  "dY0176cfiq": {
+    "defaultMessage": "새로고침할 데이터"
   },
   "dY8L59VF27": {
     "defaultMessage": "TMS 제공업체"
@@ -34247,6 +35132,9 @@
   "djA7URgUug": {
     "defaultMessage": "가져오기 대상"
   },
+  "djAnhyblCY": {
+    "defaultMessage": "문자열 보기"
+  },
   "djB6a5xdYK": {
     "defaultMessage": "검토자"
   },
@@ -34310,6 +35198,9 @@
   "doIhMVjk4x": {
     "defaultMessage": "사전 단어 이동됨"
   },
+  "doQ4AY6NtY": {
+    "defaultMessage": "시작되지 않음"
+  },
   "doTgWG2oYz": {
     "defaultMessage": "담당 팀 언어"
   },
@@ -34330,6 +35221,9 @@
   },
   "dpQH4pYW+t": {
     "defaultMessage": "Base64로 읽기"
+  },
+  "dqLim2j3Z2": {
+    "defaultMessage": "모델 검색…"
   },
   "dqVmSI7Y+k": {
     "defaultMessage": "단어를 확인하거나 관리할 언어를 선택하세요."
@@ -34369,9 +35263,6 @@
   },
   "dtA9CObQ6G": {
     "defaultMessage": "링크 추가…"
-  },
-  "dtHLu+0N41": {
-    "defaultMessage": "가이드라인"
   },
   "du55QFnCON": {
     "defaultMessage": "깃발"
@@ -34529,6 +35420,9 @@
   "e18M4A0kqC": {
     "defaultMessage": "요금제"
   },
+  "e1B3gUK8Pv": {
+    "defaultMessage": "{total}개 중 {start}–{end}"
+  },
   "e1M80dhMEi": {
     "defaultMessage": "조직 관리자에게 멤버십 확인을 요청하거나, 다른 조직을 선택하거나, 로그아웃한 뒤 다른 계정으로 다시 시도하세요."
   },
@@ -34619,6 +35513,9 @@
   "e60mrsiJjc": {
     "defaultMessage": "검색"
   },
+  "e6N+gXSzE4": {
+    "defaultMessage": "검토 대기 중"
+  },
   "e6PVBNU9Sg": {
     "defaultMessage": "맞춤 사용 한도"
   },
@@ -34702,6 +35599,9 @@
   },
   "eD/DPyafBd": {
     "defaultMessage": "쿼리를 삭제했습니다."
+  },
+  "eD0ziDV2h8": {
+    "defaultMessage": "{count, plural, one {문자열 잠금 해제} other {#개 문자열 잠금 해제}}"
   },
   "eD3AAReX3i": {
     "defaultMessage": "용어집"
@@ -34840,6 +35740,9 @@
   },
   "eLpEgQ30rA": {
     "defaultMessage": "제거"
+  },
+  "eM5H+Uu+DW": {
+    "defaultMessage": "{count, plural, one {#개 파일} other {#개 파일}}"
   },
   "eM7fvx+kZE": {
     "defaultMessage": "크라우딘 파일 IDs"
@@ -35012,6 +35915,9 @@
   "ebEQpyBobz": {
     "defaultMessage": "로케일 14개 · 브랜치 3개"
   },
+  "ebHZgA3/VG": {
+    "defaultMessage": "대상 언어"
+  },
   "ebI/JnzL7S": {
     "defaultMessage": "자동화"
   },
@@ -35026,6 +35932,9 @@
   },
   "ecG+jsddyC": {
     "defaultMessage": "이메일 지원"
+  },
+  "ecdsgUhYoz": {
+    "defaultMessage": "마지막 업데이트"
   },
   "ecdy8QZiYq": {
     "defaultMessage": "자리표시자 형식이 저장되었습니다."
@@ -35119,6 +36028,9 @@
   },
   "ej+FsoZqXe": {
     "defaultMessage": "공급자 번역 메모리를 불러오지 못했습니다 ({status})"
+  },
+  "ejvMTCGYY7": {
+    "defaultMessage": "취소"
   },
   "ejzfGTXY46": {
     "defaultMessage": "자동화가 활성화됨"
@@ -35369,6 +36281,9 @@
   "f/GttDI9Xi": {
     "defaultMessage": "{team}에 Linear 이슈 {count, plural, one {#건} other {#건}}을 생성했습니다."
   },
+  "f/Svgx4qG8": {
+    "defaultMessage": "언어 진행 상황 재시도"
+  },
   "f/Vobm5joW": {
     "defaultMessage": "번역 메모리 관련 추가 작업"
   },
@@ -35432,9 +36347,6 @@
   "f3VeQ5EI+p": {
     "defaultMessage": "개념 필터링"
   },
-  "f3pu4K7abu": {
-    "defaultMessage": "기타"
-  },
   "f3sl/ZbsET": {
     "defaultMessage": "버전과 각 버전에서 활성화해야 할 사이트 변경 사항을 추가하세요."
   },
@@ -35486,11 +36398,17 @@
   "f7G04QgkqV": {
     "defaultMessage": "GPT-5.6 솔"
   },
+  "f8FCmT5iX4": {
+    "defaultMessage": "제공업체 및 API 키"
+  },
   "f8G+byGKq6": {
     "defaultMessage": "포함"
   },
   "f8Qa8QmhOi": {
     "defaultMessage": "이 시장에는 아직 순위 키워드가 없습니다."
+  },
+  "f8TNQzgJyf": {
+    "defaultMessage": "번역됨"
   },
   "f8cyzFEbV0": {
     "defaultMessage": "댓글을 불러올 수 없습니다."
@@ -35518,6 +36436,9 @@
   },
   "fC5ypafpDV": {
     "defaultMessage": "또는"
+  },
+  "fCFvSozIGZ": {
+    "defaultMessage": "{percent}% 번역됨"
   },
   "fCJqBOlPJw": {
     "defaultMessage": "하나 이상의 대상 로캘을 쉼표로 구분하세요."
@@ -35549,8 +36470,11 @@
   "fEG/yqFpT9": {
     "defaultMessage": "설정 저장"
   },
-  "fEqp3yJRPt": {
-    "defaultMessage": "{locale} 세부 정보 숨기기"
+  "fEb/nls96O": {
+    "defaultMessage": "브랜치"
+  },
+  "fEunan4sSw": {
+    "defaultMessage": "{percent}% 번역됨 · {words, plural, one {#개 단어} other {#개 단어}}"
   },
   "fEvE7sN4RY": {
     "defaultMessage": "{usage} / {granted}"
@@ -35708,9 +36632,6 @@
   "fRRpr4ssH/": {
     "defaultMessage": "푸시 정책"
   },
-  "fRdqS+8PYa": {
-    "defaultMessage": "에이전트로 번역하기 전에 지원되는 소스 파일을 업로드하세요."
-  },
   "fRhAT/egkH": {
     "defaultMessage": "캠페인 전체와 동영상, 이미지, 음성을 현지화하고 다른 모든 콘텐츠와 같은 TMS에서 관리하려는 브랜드, 그로스 및 현지화 팀에 적합합니다."
   },
@@ -35840,6 +36761,9 @@
   "fbDRVz3ymz": {
     "defaultMessage": "QA 검사나 품질 점수 없이 번역 결과를 반환합니다."
   },
+  "fbQYU5ujRq": {
+    "defaultMessage": "{percent}%"
+  },
   "fbQxDPYe82": {
     "defaultMessage": "코드에서 파일의 각 문자열을 찾아 문자열의 용도와 표시 위치, 번역 방법을 저장합니다. 현재 텍스트에 대한 컨텍스트가 이미 있는 문자열은 건너뜁니다. 번역 작업에서 컨텍스트를 사용할 수 있도록 이 단계를 번역 작업 만들기 전에 배치하세요."
   },
@@ -35885,6 +36809,9 @@
   "fdVXMcsjuq": {
     "defaultMessage": "검토자에게 원문, 번역문, 제품 맥락, 용어집 가이드, AI 메모, 댓글, 품질 검사를 하나의 번역 작업 공간에서 제공하세요."
   },
+  "fdf6860g1t": {
+    "defaultMessage": "작업 만들기…"
+  },
   "fdlqyBB73q": {
     "defaultMessage": "정렬"
   },
@@ -35911,6 +36838,9 @@
   },
   "ffWFF9t2bz": {
     "defaultMessage": "2주차"
+  },
+  "ffklsD9zc7": {
+    "defaultMessage": "필터 지우기"
   },
   "fg0sEDMydK": {
     "defaultMessage": "의료, 법률, 금융 분야의 콘텐츠 도메인 프리셋을 사용하면 점수 기준이 높아지고 사람의 검토가 필수로 적용됩니다. 또한 자체 정책 문서를 연결하고 게시 전에 초안을 해당 문서에 비추어 확인할 수 있습니다."
@@ -35951,6 +36881,9 @@
   "fjFA+QFK7I": {
     "defaultMessage": "시간당 요금이 적용되는 언어에만 해당합니다. 해당 언어들의 비용은 이 시간에 시간당 요율을 곱해 계산되며, 언어 간에 나누어집니다."
   },
+  "fjdXrAMZnM": {
+    "defaultMessage": "{approved, number}개 승인됨, {awaiting, number}개 검토 대기 중, {untranslated, number}개 미번역 단어"
+  },
   "fjjjlNCOer": {
     "defaultMessage": "작성하거나, 블록을 추가하려면 /를 입력하세요…"
   },
@@ -35986,6 +36919,9 @@
   },
   "fmHJLMYbQV": {
     "defaultMessage": "키보드 단축키"
+  },
+  "fmJwlFmz/b": {
+    "defaultMessage": "{count, plural, one {단어 #개} other {단어 #개}}"
   },
   "fmoDfLltk/": {
     "defaultMessage": "불러오는 중…"
@@ -36251,6 +37187,9 @@
   "g2vXuLe4hc": {
     "defaultMessage": "대상 로캘에서 소스 로캘을 제거하세요."
   },
+  "g2w6pvtwdi": {
+    "defaultMessage": "API 키 숨기기"
+  },
   "g30eXQrWJQ": {
     "defaultMessage": "가져온 항목"
   },
@@ -36325,6 +37264,9 @@
   },
   "g6kQdZaVQn": {
     "defaultMessage": "전체"
+  },
+  "g6wwLtiNG1": {
+    "defaultMessage": "작업"
   },
   "g75t7EocMr": {
     "defaultMessage": "알림"
@@ -36503,6 +37445,9 @@
   "gJQpfiFRZW": {
     "defaultMessage": "초안으로 전송 {count, plural, one {#개 문서} other {#개 문서}}"
   },
+  "gJXKTiklD6": {
+    "defaultMessage": "파일"
+  },
   "gJdw4ZBM8d": {
     "defaultMessage": "트랜스크리에이션, 다국어 SEO, 자막 제작, 보이스오버는 Smartling의 전문가가 직접 제공하는 서비스입니다. 하지만 자체 팀이 자체 일정에 맞춰 시장별 업무를 직접 주도하고자 한다면 상황이 달라집니다."
   },
@@ -36605,11 +37550,17 @@
   "gRXUWrsLcF": {
     "defaultMessage": "기본 브랜치"
   },
+  "gRc1SwF3YF": {
+    "defaultMessage": "완료됨"
+  },
   "gRhG9VDHId": {
     "defaultMessage": "복사"
   },
   "gRhpTXTEqG": {
     "defaultMessage": "파일 바꾸기"
+  },
+  "gSAuScLwel": {
+    "defaultMessage": "AI 엔진"
   },
   "gSGjmPxLZ8": {
     "defaultMessage": "{planName}: {priceLabel}"
@@ -36706,6 +37657,9 @@
   },
   "gYDO1KiuKU": {
     "defaultMessage": "프로젝트"
+  },
+  "gYS9TtUcvk": {
+    "defaultMessage": "이 프로젝트를 불러올 수 없습니다."
   },
   "gYY0k8FFO9": {
     "defaultMessage": "원문과 번역문을 나란히 놓고 작업하세요. 제목과 서식을 고려하면서 문맥에 맞게 표현을 다듬으세요."
@@ -36995,6 +37949,9 @@
   "gxKI+AoFEF": {
     "defaultMessage": "자막은 원본과 동일한 타이밍으로 표시되며 화자가 멈추는 지점에서 줄을 나눕니다. 화면에 너무 긴 줄은 글자 크기를 줄이지 않고 나눕니다."
   },
+  "gxe2Z7l2II": {
+    "defaultMessage": "{count, plural, one {# 크레딧} other {# 크레딧}}"
+  },
   "gxti7G1rXM": {
     "defaultMessage": "화자 3명"
   },
@@ -37015,6 +37972,9 @@
   },
   "gz/zpenPqj": {
     "defaultMessage": "Hyperlocalise는 가져오기 및 초안 푸시에 인증된 Sanity 세션을 사용합니다."
+  },
+  "gz2qw+/DqV": {
+    "defaultMessage": "{name}이(가) 출시되었습니다"
   },
   "gzBb5hFIgj": {
     "defaultMessage": "Transifex는 무제한 좌석을 제공하는 AI 번역 플랜 하나와 네이티브 SDK, 라이브 웹사이트 스니펫을 제공합니다. AI 모델을 직접 선택하고, 브랜드 및 법률 가이드라인에 따라 초안을 검토하며, 같은 워크스페이스에서 크리에이티브 콘텐츠까지 현지화하고 싶다면 Hyperlocalise가 더 적합합니다."
@@ -37271,9 +38231,6 @@
   "hGlGhqryiM": {
     "defaultMessage": "원본 숨기기"
   },
-  "hH1HiMFBgI": {
-    "defaultMessage": "모두 선택"
-  },
   "hHB/Gn4ywj": {
     "defaultMessage": "문자열 {count, plural, one {#개} other {#개}}로 작업이 생성되었습니다."
   },
@@ -37313,6 +38270,9 @@
   "hJXisWAYBj": {
     "defaultMessage": "{count, plural, =0 {단어 추가} one {단어 #개 추가} other {단어 #개 추가}}"
   },
+  "hJtYUqysjC": {
+    "defaultMessage": "이 작업에 대한 정보를 덜 표시하기"
+  },
   "hKPqpZwImM": {
     "defaultMessage": "{count}건 실패"
   },
@@ -37321,9 +38281,6 @@
   },
   "hKlAnVHJ10": {
     "defaultMessage": "현지화 감사"
-  },
-  "hL0sGC6Xoj": {
-    "defaultMessage": "{count, plural, one {#개 문자열} other {#개 문자열}}"
   },
   "hLM5fvNoUn": {
     "defaultMessage": "쉼표로 구분된 Crowdin 사용자 ID(예: 12, 14)】【。"
@@ -37394,9 +38351,6 @@
   "hPWS0NM0rZ": {
     "defaultMessage": "저장 중..."
   },
-  "hQ6AUqX0CM": {
-    "defaultMessage": "작업공간"
-  },
   "hQ6Smvxtjf": {
     "defaultMessage": "발견 사항을 이슈로 생성할 수 없습니다."
   },
@@ -37457,11 +38411,17 @@
   "hTvi2pxcky": {
     "defaultMessage": "{count, plural, one {담당자 #명} other {담당자 #명}}"
   },
+  "hU0TI+yS2U": {
+    "defaultMessage": "확인됨 {date}"
+  },
   "hU16et2xGh": {
     "defaultMessage": "번역됨"
   },
   "hUA14B7xUp": {
     "defaultMessage": "번역 검색"
+  },
+  "hUvaLJImGO": {
+    "defaultMessage": "{count, number}개 선택됨 · {words}"
   },
   "hVILFAmMot": {
     "defaultMessage": "실행 내역"
@@ -37634,6 +38594,9 @@
   "hhvHbeOb/+": {
     "defaultMessage": "용어집 위반"
   },
+  "hiC98D3iFS": {
+    "defaultMessage": "취소됨"
+  },
   "hiCvOZVfjB": {
     "defaultMessage": "{count, plural, one {#개 문자열이} other {#개 문자열이}} 그대로 유지됩니다: 잠겨 있거나, 숨겨져 있거나, 승인되었거나, 대체하면 플레이스홀더, 태그 또는 ICU 메시지가 손상되는 경우입니다."
   },
@@ -37751,6 +38714,9 @@
   "hrkn2K1Geg": {
     "defaultMessage": "저장 중..."
   },
+  "hrorRkRsG1": {
+    "defaultMessage": "{languages}개 언어에 걸쳐 {words}개의 단어를 번역해야 합니다. 편집기에서 번역하세요."
+  },
   "hs0MpO5zbq": {
     "defaultMessage": "이 작업 공간에서 고유한 이름을 사용하세요."
   },
@@ -37762,9 +38728,6 @@
   },
   "ht4R+ZpGJt": {
     "defaultMessage": "번역 메모리가 생성되었지만 파일을 가져올 수 없습니다."
-  },
-  "htyIICw1rr": {
-    "defaultMessage": "프로젝트"
   },
   "htzStQfF3Q": {
     "defaultMessage": "Bitbucket에서 저장소를 불러올 수 없습니다."
@@ -37898,9 +38861,6 @@
   "i1Z46jIiYF": {
     "defaultMessage": "변동"
   },
-  "i29Xh/8PGM": {
-    "defaultMessage": "완료"
-  },
   "i2JGc/U1Fr": {
     "defaultMessage": "{token} 누락"
   },
@@ -37964,6 +38924,9 @@
   "i7dxDvInjb": {
     "defaultMessage": "선택"
   },
+  "i7jUi/9j+f": {
+    "defaultMessage": "이전"
+  },
   "i7n9JnqK/y": {
     "defaultMessage": "체크한 항목에 업로드하면 워크플로가 시작됩니다. 체크한 폴더에는 나중에 추가되는 파일도 포함됩니다."
   },
@@ -38021,9 +38984,6 @@
   "iDAzyzteih": {
     "defaultMessage": "내 {competitor} 워크스페이스"
   },
-  "iDOdRMXYSX": {
-    "defaultMessage": "{locale} 세부 정보 표시"
-  },
   "iDTT0c9xDP": {
     "defaultMessage": "문구를 검토하려면 텍스트 영역을 선택하세요."
   },
@@ -38035,6 +38995,9 @@
   },
   "iE2A3xoRIH": {
     "defaultMessage": "완료"
+  },
+  "iE2OIMCkCN": {
+    "defaultMessage": "{total, number}개 중 {shown, number}개"
   },
   "iE7kZbhfQJ": {
     "defaultMessage": "번역하기"
@@ -38068,9 +39031,6 @@
   },
   "iFy5aFSPQZ": {
     "defaultMessage": "번역 메모리 항목 삭제됨"
-  },
-  "iG6m4ZRJFP": {
-    "defaultMessage": "가이드라인"
   },
   "iGZHcOe2Wd": {
     "defaultMessage": "다른 질문이 있으신가요?"
@@ -38134,6 +39094,9 @@
   },
   "iKFifz58Ma": {
     "defaultMessage": "문자열 컨텍스트용 코드 저장소"
+  },
+  "iKSZBJnB4K": {
+    "defaultMessage": "검색 지우기"
   },
   "iKgGOUeSsY": {
     "defaultMessage": "취소"
@@ -38321,6 +39284,9 @@
   "iVnVwwFFdq": {
     "defaultMessage": "로캘"
   },
+  "iW6B+CGUGY": {
+    "defaultMessage": "작업 소스"
+  },
   "iWAhPGRWir": {
     "defaultMessage": "기사 읽기"
   },
@@ -38335,6 +39301,9 @@
   },
   "iXddAxYfyx": {
     "defaultMessage": "{arg} · {type}"
+  },
+  "iXhFeqQ4O0": {
+    "defaultMessage": "아직 번역되지 않았습니다."
   },
   "iYCf73JxiN": {
     "defaultMessage": "프로젝트"
@@ -38405,6 +39374,9 @@
   "ieOgNf/WnJ": {
     "defaultMessage": "QA 통과 · 초안을 CMS에 작성함 · #content에 알림 전송됨"
   },
+  "ieSONIOcEN": {
+    "defaultMessage": "모든 일자리"
+  },
   "iegB0PoeA5": {
     "defaultMessage": "정리하기"
   },
@@ -38431,9 +39403,6 @@
   },
   "igEEUV9KY8": {
     "defaultMessage": "가이드라인"
-  },
-  "igKhQOsrv+": {
-    "defaultMessage": "번역됨"
   },
   "igUl4Ienxl": {
     "defaultMessage": "목요일"
@@ -38476,6 +39445,9 @@
   },
   "ikhorRsHZ2": {
     "defaultMessage": "{name} 접기"
+  },
+  "iklQOdhalO": {
+    "defaultMessage": "모델 환경설정"
   },
   "ikmhSoOprn": {
     "defaultMessage": "컴팩트"
@@ -38552,6 +39524,9 @@
   "isK0xVIbUs": {
     "defaultMessage": "키 경로 제외"
   },
+  "isMYF46han": {
+    "defaultMessage": "{filter}에서 “{query}”에 일치하는 항목이 없습니다."
+  },
   "isMfQuGldU": {
     "defaultMessage": "모든 고객에게 각자의 언어로 답변하세요."
   },
@@ -38561,6 +39536,9 @@
   "isb/K0+bJy": {
     "defaultMessage": "출발어"
   },
+  "isgOGO/eG3": {
+    "defaultMessage": "프로젝트"
+  },
   "ismdmCNJ+n": {
     "defaultMessage": "텍스트로 취급하기"
   },
@@ -38569,6 +39547,9 @@
   },
   "it+CxLEVkH": {
     "defaultMessage": "이전 단계의 필드 삽입"
+  },
+  "it3zqfwk1E": {
+    "defaultMessage": "이 키를 다시 연결할 때까지 이 키를 사용하는 작업과 자동화가 실패합니다."
   },
   "it5/fNQT1d": {
     "defaultMessage": "로캘 사용"
@@ -38645,6 +39626,9 @@
   "iz+EA2j9GK": {
     "defaultMessage": "키 복사"
   },
+  "iz316RcnXu": {
+    "defaultMessage": "연결 해제"
+  },
   "izLEWYdYz4": {
     "defaultMessage": "{count, plural, one {#개의 작업은 이미 완료되었지만 계속 선택되어 있습니다} other {#개의 작업은 이미 완료되었지만 계속 선택되어 있습니다}}"
   },
@@ -38653,6 +39637,9 @@
   },
   "izy21loiHb": {
     "defaultMessage": "이 프로젝트에는 사용 가능한 파일이 없습니다."
+  },
+  "j+YgWi2E24": {
+    "defaultMessage": "업데이트됨"
   },
   "j+f6MEB67g": {
     "defaultMessage": "승인"
@@ -38692,6 +39679,9 @@
   },
   "j2NZpDOv3D": {
     "defaultMessage": "{count, plural, one {컨텍스트가 없는 문자열 #개} other {컨텍스트가 없는 문자열 #개}}"
+  },
+  "j2q1iMIlRO": {
+    "defaultMessage": "미번역됨"
   },
   "j39sAb+pQj": {
     "defaultMessage": "키, 번역 메모리 및 용어집"
@@ -38762,6 +39752,9 @@
   "j80S1qrEqe": {
     "defaultMessage": "번역이 파일에서 중단됩니다."
   },
+  "j8WyejJVaR": {
+    "defaultMessage": "이 프로젝트"
+  },
   "j8e6X/c9hq": {
     "defaultMessage": "제미나이 3.7 플래시"
   },
@@ -38779,6 +39772,9 @@
   },
   "j9gPf+HUfJ": {
     "defaultMessage": "B"
+  },
+  "j9lb+tQVtw": {
+    "defaultMessage": "완료됨"
   },
   "j9rLhrTP4T": {
     "defaultMessage": "조건 1개"
@@ -39200,6 +40196,9 @@
   "jeSX+Yj7ku": {
     "defaultMessage": "토큰 숨기기"
   },
+  "jekXQnxGcw": {
+    "defaultMessage": "실험, 오디언스 및 플래그는 Hyperlab에서 제공됩니다. 어떤 기능인지, 어떻게 활성화하는지 알아보세요."
+  },
   "jfJtnvEq80": {
     "defaultMessage": "편집기 로드 중"
   },
@@ -39250,6 +40249,9 @@
   },
   "jjUFKM2COR": {
     "defaultMessage": "이 채팅에서는 자동화된 트래픽이 허용되지 않습니다."
+  },
+  "jjUqisNQHp": {
+    "defaultMessage": "다음 페이지"
   },
   "jjj3YafK7H": {
     "defaultMessage": "팟캐스트, 오디오북, 음성 트랙 등 오디오만 필요한 경우입니다."
@@ -39322,6 +40324,9 @@
   },
   "jrCODWcJnu": {
     "defaultMessage": "{name} 펼치기"
+  },
+  "jrUyxeIa8D": {
+    "defaultMessage": "소스 · {source}"
   },
   "jrZHk5GYFz": {
     "defaultMessage": "가이드라인"
@@ -39458,6 +40463,9 @@
   "k00+FztnOC": {
     "defaultMessage": "총 {value}%"
   },
+  "k05QHdPsCO": {
+    "defaultMessage": "저장된 {locale}"
+  },
   "k0BSdK37u2": {
     "defaultMessage": "회원님은 이 방문자입니다"
   },
@@ -39490,6 +40498,9 @@
   },
   "k2+UIyKvLw": {
     "defaultMessage": "가장 한가한 사람"
+  },
+  "k3H5OVAozi": {
+    "defaultMessage": "이 모델을 저장할 수 없습니다. 연결을 확인하고 다시 시도하세요."
   },
   "k3TrZpmKkB": {
     "defaultMessage": "이 워크스페이스에서 생성 및 추적되는 작업입니다."
@@ -39737,6 +40748,9 @@
   "kIv+W3wSid": {
     "defaultMessage": "Hyperlocalise는 HubSpot에 게시하나요?"
   },
+  "kJ/CrPHZea": {
+    "defaultMessage": "리뷰를 저장할 수 없습니다."
+  },
   "kJB7LZiflj": {
     "defaultMessage": "추가 속성"
   },
@@ -39815,6 +40829,9 @@
   "kOJgaHjhFH": {
     "defaultMessage": "{date}에 갱신됩니다"
   },
+  "kOlZ7l0Hag": {
+    "defaultMessage": "진단 정보 복사"
+  },
   "kP+iWP1ZIP": {
     "defaultMessage": "전달됨"
   },
@@ -39889,6 +40906,12 @@
   },
   "kTq8UVI+8c": {
     "defaultMessage": "언어"
+  },
+  "kTsUyTQTtl": {
+    "defaultMessage": "전체 {total}개 제안서 중 {done}개 초안 작성 완료"
+  },
+  "kU7MzSSY2r": {
+    "defaultMessage": "편집기 열기"
   },
   "kU7nIVpAhl": {
     "defaultMessage": "오른쪽 사이드바"
@@ -39988,6 +41011,9 @@
   },
   "kbE2unLx9v": {
     "defaultMessage": "댓글 추가… 누군가를 멘션하려면 @를 입력하세요"
+  },
+  "kbkxhnZvuT": {
+    "defaultMessage": "검토 대기 중"
   },
   "kbpV8xkMoq": {
     "defaultMessage": "검토 의견"
@@ -40169,6 +41195,9 @@
   "kpX0H8ITNs": {
     "defaultMessage": "인증을 위해 홈페이지에 공개적으로 접속할 수 있어야 합니다."
   },
+  "kpr0D9e630": {
+    "defaultMessage": "소스가 업데이트되었습니다"
+  },
   "kpsRzrAc7p": {
     "defaultMessage": "간단한 답변"
   },
@@ -40216,6 +41245,9 @@
   },
   "kuwnF7iUJu": {
     "defaultMessage": "미리듣기 재생"
+  },
+  "kv5WNt6Efo": {
+    "defaultMessage": "교정"
   },
   "kvA8//3BBl": {
     "defaultMessage": "파일"
@@ -40364,6 +41396,9 @@
   "l4GaBaVjSf": {
     "defaultMessage": "시작 레이아웃을 선택하세요. 나중에 패널을 이동하거나 레이아웃에서 다시 돌아올 수 있습니다."
   },
+  "l4Iw+PFshp": {
+    "defaultMessage": "프로젝트 설정"
+  },
   "l4STwhw9iJ": {
     "defaultMessage": "{team}은(는) 다음 언어만 읽고, 번역하고, 검토합니다. 워크스페이스 역할에서 허용하는 경우 프로젝트의 파일, 작업 및 설정은 계속 변경할 수 있습니다."
   },
@@ -40411,9 +41446,6 @@
   },
   "l7fgs//RJp": {
     "defaultMessage": "번역을 추가했습니다"
-  },
-  "l7sI2wsmUk": {
-    "defaultMessage": "에이전트는 프로젝트 전체에서 비어 있거나 거부된 {locale} 문자열을 번역합니다. 기존 번역은 그대로 유지됩니다."
   },
   "l803fxLj4/": {
     "defaultMessage": "새롭거나 변경된 문자열은 풀 리퀘스트 자체에서 확인할 수 있습니다."
@@ -40652,6 +41684,9 @@
   "lP4Izq5iD2": {
     "defaultMessage": "실패함"
   },
+  "lP6TpBI/L0": {
+    "defaultMessage": "연결됨"
+  },
   "lPNvi3t9/d": {
     "defaultMessage": "워크플로 중지"
   },
@@ -40724,6 +41759,9 @@
   "lWnvtdmY79": {
     "defaultMessage": "용어집 안내로 돌아가기"
   },
+  "lWoJLoq8I/": {
+    "defaultMessage": "검토자"
+  },
   "lWrqKOt9WJ": {
     "defaultMessage": "8주차"
   },
@@ -40783,6 +41821,9 @@
   },
   "lZst8aPnNu": {
     "defaultMessage": "프로젝트 관리"
+  },
+  "lZugV7Hy+A": {
+    "defaultMessage": "코딩"
   },
   "la6vu+9d4D": {
     "defaultMessage": "영어에는 {form}형이 없으므로, 이것은 영어의 다른 형태입니다."
@@ -41039,9 +42080,6 @@
   "lsH6w7/wiR": {
     "defaultMessage": "번역 메모리를 검색할 수 없습니다. 다시 시도해 주세요."
   },
-  "lsKLGc0lJS": {
-    "defaultMessage": "{count, plural, one {로캘 #개} other {로캘 #개}}"
-  },
   "lsoHEzfNM1": {
     "defaultMessage": "나가면 무엇이 변경되는지 확인 중…"
   },
@@ -41065,6 +42103,9 @@
   },
   "lu2IhojLIm": {
     "defaultMessage": "번역"
+  },
+  "luOa78ATGw": {
+    "defaultMessage": "텍스트 음성 변환, 전사, 이미지 및 동영상 생성"
   },
   "luuUuOK83f": {
     "defaultMessage": "추천 마켓을 찾는 중…"
@@ -41126,6 +42167,9 @@
   "lzq5fR9ED/": {
     "defaultMessage": "더빙, 트랜스크리에이션, 품질 평가에는 각각 별도의 앱이 필요합니다."
   },
+  "m+/kpHLIY7": {
+    "defaultMessage": "{count, plural, one {#개의 문자 사용됨} other {#개의 문자 사용됨}}"
+  },
   "m+3SVatJRr": {
     "defaultMessage": "Mailchimp"
   },
@@ -41162,6 +42206,9 @@
   "m0gQ9lgLTM": {
     "defaultMessage": "채팅 모델"
   },
+  "m19JRklCrU": {
+    "defaultMessage": "이 작업은 워크스페이스 크레딧을 사용합니다. 번역 기본값은 {model}로 유지됩니다."
+  },
   "m19bKnw7GV": {
     "defaultMessage": "GitLab 연결"
   },
@@ -41173,6 +42220,9 @@
   },
   "m1Ls3vxDvB": {
     "defaultMessage": "이 오디언스에는 고급 조건도 있습니다. 저장해도 해당 조건은 유지됩니다."
+  },
+  "m1nFWsc8WB": {
+    "defaultMessage": "필터"
   },
   "m1oMYvDH4M": {
     "defaultMessage": "의도된 독자에게 불쾌감을 주거나 문화적으로 부적절하거나 적합하지 않은 내용입니다."
@@ -41357,6 +42407,9 @@
   "mBox3Bi4Wv": {
     "defaultMessage": "이슈를 불러올 수 없습니다."
   },
+  "mCDAXaA7+E": {
+    "defaultMessage": "{provider} 연결이 끊겼습니다"
+  },
   "mCZ6rjBj9L": {
     "defaultMessage": "Google 드라이브"
   },
@@ -41431,9 +42484,6 @@
   },
   "mGMSi/xA03": {
     "defaultMessage": "취소"
-  },
-  "mGQ8u5Lds5": {
-    "defaultMessage": "{percent}%"
   },
   "mGopK1fIld": {
     "defaultMessage": "복사됨"
@@ -41702,11 +42752,17 @@
   "mbpGKElpwM": {
     "defaultMessage": "MQM 품질 평가"
   },
+  "mcIQi7Jypl": {
+    "defaultMessage": "내 담당 업무가 아닙니다."
+  },
   "mcpumDgw0v": {
     "defaultMessage": "{count, plural, one {단계 제거} other {#개 단계 제거}}"
   },
   "mctwKXU94p": {
     "defaultMessage": "저장하지 않은 변경사항이 있습니다. 페이지를 나가시겠습니까?"
+  },
+  "md8PMdX6zr": {
+    "defaultMessage": "{locales} · {when}에 대기열에 추가됨"
   },
   "mdDGkHBHvr": {
     "defaultMessage": "다시 시도하세요"
@@ -41722,9 +42778,6 @@
   },
   "meewrT3Kbt": {
     "defaultMessage": "AI 및 처리된 단어"
-  },
-  "mehTxJuesM": {
-    "defaultMessage": "프로젝트 개요"
   },
   "mf1cyANUCM": {
     "defaultMessage": "웹훅 엔드포인트"
@@ -41798,11 +42851,17 @@
   "mkA3KpZhAh": {
     "defaultMessage": "기한 지우기"
   },
+  "mkGrSOumCV": {
+    "defaultMessage": "{provider} 다시 연결하기"
+  },
   "mkH7b+PHw3": {
     "defaultMessage": "번역 메모리 가져오기"
   },
   "ml4qXSGEiE": {
     "defaultMessage": "{count, plural, =0 {대상 언어 없음} one {대상 언어 #개} other {대상 언어 #개}}"
+  },
+  "ml9QKTho4F": {
+    "defaultMessage": "마지막 시도 {when} · {reason}"
   },
   "mlKUWelgXh": {
     "defaultMessage": "실패함"
@@ -41861,6 +42920,9 @@
   "mnpHbfFvp+": {
     "defaultMessage": "모든 요청은 담당자, 로케일, 마감일이 지정된 하나의 대기열에 등록됩니다."
   },
+  "moF3KHDMn4": {
+    "defaultMessage": "{count, plural, one {#개 언어} other {#개 언어}}"
+  },
   "moG8KmH4aQ": {
     "defaultMessage": "컴플라이언스 관련 내용이 여전히 모호합니다."
   },
@@ -41884,6 +42946,9 @@
   },
   "mq4F9HRaBq": {
     "defaultMessage": "규칙 세트 이름"
+  },
+  "mqECxKhOYo": {
+    "defaultMessage": "진행 중"
   },
   "mqP6p6j5+K": {
     "defaultMessage": "QA 경고에도 불구하고 저장됨"
@@ -42104,6 +43169,9 @@
   "n5goMj2vzm": {
     "defaultMessage": "JSON"
   },
+  "n66B9P/C+D": {
+    "defaultMessage": "실행 시작이 기록되지 않음"
+  },
   "n6PfScgHNj": {
     "defaultMessage": "{source} 통과했습니다."
   },
@@ -42136,6 +43204,9 @@
   },
   "n8LjMOVBA2": {
     "defaultMessage": "진행 중"
+  },
+  "n8PLdD7hTN": {
+    "defaultMessage": "프로젝트"
   },
   "n8Z1u75jlR": {
     "defaultMessage": "잠긴 일정 회차"
@@ -42391,6 +43462,9 @@
   },
   "nQJgQf1U1u": {
     "defaultMessage": "기계 번역, 용어집 및 문서 번역. 프로젝트, 메모리 또는 검토 워크플로는 없습니다."
+  },
+  "nQK5TwAoin": {
+    "defaultMessage": "사용 가능한 크레딧"
   },
   "nQSI1fGvRy": {
     "defaultMessage": "GitHub"
@@ -42728,6 +43802,9 @@
   "npZ0SJKA7k": {
     "defaultMessage": "Statsig 커넥터를 사용할 수 있나요?"
   },
+  "nprqnX/ffz": {
+    "defaultMessage": "응답 없음."
+  },
   "nqNDxngDZS": {
     "defaultMessage": "{format}(으)로 변환"
   },
@@ -42833,6 +43910,9 @@
   "nyvZeX643R": {
     "defaultMessage": "아직 승인되지 않았습니다."
   },
+  "nz1hX8w/yt": {
+    "defaultMessage": "보관됨"
+  },
   "nzL3quSARW": {
     "defaultMessage": "관리자가 Bitbucket을 한 번 연결하면 로그인한 사용자가 없어도 예약된 동기화가 계속 실행됩니다."
   },
@@ -42899,11 +43979,17 @@
   "o2Y08elyIM": {
     "defaultMessage": "문자열에 댓글을 남김"
   },
+  "o2v1hHbTGC": {
+    "defaultMessage": "재연결을 시작할 수 없습니다."
+  },
   "o2ws0GAwT2": {
     "defaultMessage": "용어"
   },
   "o3K0F4F8QU": {
     "defaultMessage": "매월 AI 크레딧 1개가 제공되며, 모델별 요율에 따라 차감됩니다."
+  },
+  "o3p71/uZL5": {
+    "defaultMessage": "페이지네이션"
   },
   "o41qBuxIPN": {
     "defaultMessage": "새 줄에는 요금이 부과됩니다."
@@ -42983,6 +44069,9 @@
   "oBEJkgj8Fc": {
     "defaultMessage": "Resend 연결"
   },
+  "oBVTRQfle4": {
+    "defaultMessage": "키"
+  },
   "oBf7KkUlNL": {
     "defaultMessage": "사람이 수행하는 단계"
   },
@@ -43037,9 +44126,6 @@
   "oFnZSOUSL4": {
     "defaultMessage": "탄탄한 기반을 갖췄지만 개선의 여지가 있습니다. 이 도메인을 등록해 배포하는 동안 로캘을 모니터링하거나 감사를 예약하세요."
   },
-  "oFoqUqR3xA": {
-    "defaultMessage": "언어 진행 상황을 불러올 수 없습니다."
-  },
   "oGBk0DCvzu": {
     "defaultMessage": "무선 배포"
   },
@@ -43078,6 +44164,9 @@
   },
   "oIKSBKjR6W": {
     "defaultMessage": "에이전트가 따르는 사전 정의된 절차입니다. 하나를 추가하면 필요한 도구가 활성화됩니다."
+  },
+  "oIR93W11Q6": {
+    "defaultMessage": "{count, plural, one {해결해야 할 QA 이슈 #개} other {해결해야 할 QA 이슈 #개}}"
   },
   "oIdKCidGc3": {
     "defaultMessage": "브랜드에 맞게 현지화된 크리에이티브의 디자인 문구에 용어집과 스타일 가이드 용어를 적용하세요."
@@ -43196,6 +44285,9 @@
   "oPL0mc72rv": {
     "defaultMessage": "예: 원문 1,000단어에서 중대 오류 2개와 경미한 오류 4개가 있으면 점수는 {score}이며, 합격 기준인 {threshold}에 미달합니다."
   },
+  "oPkMHLmwyn": {
+    "defaultMessage": "오디언스"
+  },
   "oQ4ei78nry": {
     "defaultMessage": "자동화 워크플로우"
   },
@@ -43303,6 +44395,9 @@
   },
   "oYlQkAtEBG": {
     "defaultMessage": "보고서 보기"
+  },
+  "oYt1vtg/Sr": {
+    "defaultMessage": "동기화 완료 · {count, plural, one {#개 언어} other {#개 언어}} 갱신됨"
   },
   "oZQMusV7tn": {
     "defaultMessage": "워크스페이스 액세스"
@@ -43496,6 +44591,9 @@
   "okaDHZhLas": {
     "defaultMessage": "{duration} · {people}"
   },
+  "ol6GNZngmp": {
+    "defaultMessage": "저장소 연결"
+  },
   "olFxvdB6Fv": {
     "defaultMessage": "초대 보내기"
   },
@@ -43618,6 +44716,9 @@
   },
   "otJoaVZ3hZ": {
     "defaultMessage": "소유자"
+  },
+  "otWiZ9W26W": {
+    "defaultMessage": "{files} · {languages} 초안 작성됨"
   },
   "otc1s9Zhhk": {
     "defaultMessage": "변경 사항을 버리시겠습니까?"
@@ -43808,9 +44909,6 @@
   "p5tAWwc/1r": {
     "defaultMessage": "실행 취소"
   },
-  "p5wVg4GDmZ": {
-    "defaultMessage": "번역을 시작하려면 작업을 만들거나 파일을 열어 번역 범위를 검토하세요."
-  },
   "p61/Ym5Dcy": {
     "defaultMessage": "불러오는 중…"
   },
@@ -43906,9 +45004,6 @@
   },
   "pF/btP7bSZ": {
     "defaultMessage": "작업 업데이트에 실패했습니다."
-  },
-  "pF8ZsPzjLl": {
-    "defaultMessage": "{when}에 배포됨"
   },
   "pFQ34kvcvg": {
     "defaultMessage": "EU 공시 라이브러리"
@@ -44102,6 +45197,9 @@
   "pSbrixngtF": {
     "defaultMessage": "경로 없이 루트 도메인을 사용하세요."
   },
+  "pSlXtgTYk4": {
+    "defaultMessage": "번역을 시작하려면 {source} 파일을 업로드하거나 저장소를 연결하세요."
+  },
   "pSxLIZk5gb": {
     "defaultMessage": "전체와 동일 ({level})"
   },
@@ -44224,9 +45322,6 @@
   },
   "pbVX5Edffu": {
     "defaultMessage": "GitLab.com 프로젝트에서 문자열 변경 사항을 확인하고, 누락된 번역을 표시하고, 병합할 브랜치에 로캘 파일을 유지하세요."
-  },
-  "pbk0Y3fdPe": {
-    "defaultMessage": "{count, plural, one {#개 파일이 대기열에 추가됩니다} other {#개 파일이 대기열에 추가됩니다}}"
   },
   "pbqqzwuRO1": {
     "defaultMessage": "설정 편집"
@@ -44363,6 +45458,9 @@
   "piXpCuggpA": {
     "defaultMessage": "{locales}의 번역도 가져오기"
   },
+  "piijxz9wJR": {
+    "defaultMessage": "브랜치 전환"
+  },
   "pj3dDbWu7o": {
     "defaultMessage": "여기서 만든 Hyperlocalise 메모리는 연결하는 모든 프로젝트에서 계속 사용할 수 있습니다."
   },
@@ -44392,6 +45490,9 @@
   },
   "pkYI4GF9b2": {
     "defaultMessage": "트래픽"
+  },
+  "pkhKfBOFcd": {
+    "defaultMessage": "분포들"
   },
   "plDoLEcfb7": {
     "defaultMessage": "팀이 각 시장에서 무엇이 효과적인지 배워갈수록 의사결정의 효과는 커집니다."
@@ -44537,6 +45638,9 @@
   "pw9PHi/ZLr": {
     "defaultMessage": "해당되지 않는 항목 숨기기"
   },
+  "pwQ6lf9z/S": {
+    "defaultMessage": "모델 숨기기"
+  },
   "pwTiPpomVO": {
     "defaultMessage": "가이드라인 업로드"
   },
@@ -44645,9 +45749,6 @@
   "q2LrsHfEDQ": {
     "defaultMessage": "현지화 변경 내역을 읽는 중..."
   },
-  "q2SU2pJRak": {
-    "defaultMessage": "배포 정보를 불러오는 중…"
-  },
   "q2bbkJ9zWw": {
     "defaultMessage": "다음 팀에서 사용 중"
   },
@@ -44722,6 +45823,9 @@
   },
   "q82hDvskBV": {
     "defaultMessage": "도메인"
+  },
+  "q8Dg1Tnnyb": {
+    "defaultMessage": "재시도됨"
   },
   "q8XoGsQB0C": {
     "defaultMessage": "삭제"
@@ -44834,6 +45938,9 @@
   "qFg/3ouUfI": {
     "defaultMessage": "화요일"
   },
+  "qFqs2Q9BNT": {
+    "defaultMessage": "AI 품질 검사에서 발견된 문제를 설명하세요."
+  },
   "qFs45YHlb0": {
     "defaultMessage": "대상 로캘"
   },
@@ -44857,6 +45964,9 @@
   },
   "qHIrsw44x4": {
     "defaultMessage": "{count, plural, one {총 #개의 오류를 수정해야 합니다.} other {총 #개의 오류를 수정해야 합니다.}}"
+  },
+  "qHVD1hyYzY": {
+    "defaultMessage": "“{query}”와 일치하는 항목이 없습니다."
   },
   "qHYp4UhUMQ": {
     "defaultMessage": "Papercup은 표현력 있는 AI 음성과 각 더빙을 검수하는 전문 번역가를 결합했습니다. 2025년 6월 RWS가 해당 기술을 인수한 이후, 이 기술은 RWS의 더빙 서비스의 일부로 제공되고 있습니다."
@@ -45245,6 +46355,9 @@
   "qmkJwdfBRQ": {
     "defaultMessage": "아니요. 연결된 작업, 공급업체 역할을 해당 공급업체의 언어로만 제한하는 기능, 검토 단계 및 품질 점수화는 Enterprise 계약 없이도 이용할 수 있으며, Growth에서는 시각적 자동화 워크플로가 추가됩니다. Enterprise에는 SSO, SLA, 맞춤 한도 및 보안 검토 지원이 추가됩니다."
   },
+  "qnA1CAbLe8": {
+    "defaultMessage": "취소"
+  },
   "qnPBM97XQs": {
     "defaultMessage": "JSON, YAML, PO, XLIFF 등에서 새 문자열, 변경된 문자열, 삭제된 문자열을 찾으세요."
   },
@@ -45256,6 +46369,9 @@
   },
   "qo0d24Hw+8": {
     "defaultMessage": "실패"
+  },
+  "qoAZS3NDNL": {
+    "defaultMessage": "보고서 보기"
   },
   "qoKQfRLzE9": {
     "defaultMessage": "공개 페이지와 로캘 루트를 샘플링하는 중입니다."
@@ -45431,6 +46547,9 @@
   "r/zdhHnzwh": {
     "defaultMessage": "실제로 실행됨"
   },
+  "r0JQeIMz24": {
+    "defaultMessage": "재사용됨 {count, plural, one {#개의 번역} other {#개의 번역}}"
+  },
   "r0YvO5Z1tm": {
     "defaultMessage": "채팅과 직접 만드는 자동화에 사용할 본인의 GitLab.com 계정입니다. 파일을 동기화하려면 위 워크스페이스에 GitLab을 연결하세요."
   },
@@ -45551,6 +46670,9 @@
   "r8Vl8uDYdv": {
     "defaultMessage": "모든 프로젝트의 검사가 완료되었습니다."
   },
+  "r8XhDEDe+i": {
+    "defaultMessage": "{count, plural, one {문자열 숨기기} other {문자열 #개 숨기기}}"
+  },
   "r8kGyHmuDX": {
     "defaultMessage": "Canva 연결하기"
   },
@@ -45598,6 +46720,9 @@
   },
   "rBYlxr/ef3": {
     "defaultMessage": "아직 제공되지 않습니다. 제품 비교 평가에 Jira가 필수라면 데모를 요청해 주세요. GitHub, Slack, TMS 커넥터는 지금 사용할 수 있습니다."
+  },
+  "rBrldLbF9v": {
+    "defaultMessage": "언어"
   },
   "rBsLPnxGVI": {
     "defaultMessage": "값 {index}을(를) 위로 이동"
@@ -45737,6 +46862,9 @@
   "rKDq5xVpUS": {
     "defaultMessage": "입력 추가"
   },
+  "rKPBTbTbx3": {
+    "defaultMessage": "남은 시간"
+  },
   "rL3GEDge3g": {
     "defaultMessage": "어떤 규칙에도 해당하지 않는 작업은 이 사람들에게 배정됩니다."
   },
@@ -45745,6 +46873,9 @@
   },
   "rLQERYPxKy": {
     "defaultMessage": "{count}+개 파일"
+  },
+  "rLnx/NhwYy": {
+    "defaultMessage": "출처"
   },
   "rM9rHeG5oE": {
     "defaultMessage": "워크플로는 더 높은 요금제에서 제공됩니다."
@@ -45778,6 +46909,9 @@
   },
   "rOi9K00n5n": {
     "defaultMessage": "모든 언어로 페이지를 공개하세요. Domains는 검색 결과와 AI 답변을 모니터링한 다음, 수정해야 할 부분을 알려줍니다."
+  },
+  "rOt7t+gKgD": {
+    "defaultMessage": "승인된 제안은 프로젝트에 다시 저장됩니다."
   },
   "rOvqLQGma3": {
     "defaultMessage": "파일"
@@ -45847,6 +46981,9 @@
   },
   "rV7sXjvMuN": {
     "defaultMessage": "스크린샷 없음"
+  },
+  "rVd96ktzJM": {
+    "defaultMessage": "{provider} 관리하기"
   },
   "rVspYOvHCe": {
     "defaultMessage": "Jira 이슈 자동 생성됨"
@@ -45926,6 +47063,9 @@
   "raO+UI9CxN": {
     "defaultMessage": "실시간 Transifex 연동은 없으므로 파일 기반으로 이전합니다. 간단합니다. Transifex에서 TMX와 용어집을 내보내면 Hyperlocalise CLI가 소스 파일을 읽습니다."
   },
+  "rawGR3qzR1": {
+    "defaultMessage": "{name}이(가) 취소되었습니다"
+  },
   "razaxKQr7l": {
     "defaultMessage": "총 {total, plural, one {#개 로캘} other {#개 로캘}} 중 {done}개를 번역한 후 실행이 실패했습니다."
   },
@@ -45970,6 +47110,9 @@
   },
   "reIlcT0QRC": {
     "defaultMessage": "연구"
+  },
+  "reX2Dytudm": {
+    "defaultMessage": "이벤트 페이로드"
   },
   "ree/WWv9H5": {
     "defaultMessage": "워크스페이스를 준비하세요"
@@ -46085,6 +47228,12 @@
   "rmRbS0GoNu": {
     "defaultMessage": "샘플 데이터가 있는지 확인할 수 없습니다."
   },
+  "rmUm2mfhew": {
+    "defaultMessage": "라벨…"
+  },
+  "rmslE3/5oJ": {
+    "defaultMessage": "{name}이(가) 생성되었습니다"
+  },
   "rn73xYsyFw": {
     "defaultMessage": "문서가 변경되었습니다. 제안을 적용하기 전에 구절을 다시 선택하세요."
   },
@@ -46138,6 +47287,9 @@
   },
   "rrnNzFWeaq": {
     "defaultMessage": "사용 중인 프로젝트"
+  },
+  "rsCDcbgMbQ": {
+    "defaultMessage": "배포판"
   },
   "rsOakqlpIU": {
     "defaultMessage": "Hyperlocalise에 대해 알아두면 좋은 점"
@@ -46207,6 +47359,9 @@
   },
   "rwIwJbZFBf": {
     "defaultMessage": "번역을 시작하기 전에 키워드 및 경쟁사 조사를 통해 시장을 선택하세요."
+  },
+  "rwhToDVTZO": {
+    "defaultMessage": "설정"
   },
   "rwrDndqBDM": {
     "defaultMessage": "Iris는 다국어 콘텐츠를 위한 AI 현지화 엔진으로, 광고 소재와 이미지, 동영상을 현지화합니다. 화면에 표시되는 문구를 다시 작성하고, 자막과 더빙을 추가하며, 모든 언어에서 레이아웃을 확인합니다. Iris는 데스크톱 앱인 Hyperlocalise for Mac에서 실행됩니다."
@@ -46376,11 +47531,17 @@
   "s7KJsLFXt/": {
     "defaultMessage": "요청에 실패했습니다."
   },
+  "s7M1+kfwOH": {
+    "defaultMessage": "시작 중…"
+  },
   "s7mUIjQyRk": {
     "defaultMessage": "팀들이 Lokalise 외의 선택지를 찾는 이유"
   },
   "s97IP+3F+5": {
     "defaultMessage": "사람들은 {step}단계에서 {people}개의 단어를 완성했으며, 그중 {share}는 제공된 텍스트를 그대로 유지했습니다."
+  },
+  "s9nz3K0DZV": {
+    "defaultMessage": "동기화 재시도"
   },
   "s9p79lfTen": {
     "defaultMessage": "Sanity Studio에서 문서를 번역하고 로케일 초안을 다시 저장하세요."
@@ -46435,6 +47596,9 @@
   },
   "sEZQ6XElb1": {
     "defaultMessage": "찾기"
+  },
+  "sEhzQ8Q1Ag": {
+    "defaultMessage": "프로젝트 새로고침"
   },
   "sFAU+pXxlM": {
     "defaultMessage": "{label} {count}개"
@@ -46513,6 +47677,9 @@
   },
   "sK5lAi2Rxm": {
     "defaultMessage": "로캘별 변형"
+  },
+  "sK8U/3oyTo": {
+    "defaultMessage": "변경 사항 보기"
   },
   "sKDNkYlDUr": {
     "defaultMessage": "Hyperlocalise CLI에는 crowdin.yml을 읽고 동일한 업로드, 다운로드 및 상태 명령을 실행하는 Crowdin 호환 파일 모드가 있습니다. 프로젝트를 Hyperlocalise로 옮길 때는 i18n.yml로 전환하고 sync push와 pull을 사용해 동기화하세요."
@@ -46937,6 +48104,9 @@
   "sqp2//GGpD": {
     "defaultMessage": "출시를 막는 엔지니어링 티켓 옆에 현지화 작업이 잘 보이도록 관리하세요."
   },
+  "sqzKlfWQlP": {
+    "defaultMessage": "{project} 동기화를 재개하려면 {provider}을(를) 다시 연결하세요. 여기에 있는 데이터는 그대로 유지됩니다."
+  },
   "srA8Bg6NQQ": {
     "defaultMessage": "프로젝트 번역의 오류와 경고를 확인합니다."
   },
@@ -46951,6 +48121,9 @@
   },
   "stUnm5XNi2": {
     "defaultMessage": "가져온 사람"
+  },
+  "suIWiQzEFj": {
+    "defaultMessage": "편집기에서 검토하기"
   },
   "suKGYNFapB": {
     "defaultMessage": "동영상을 많이 게시하며 여러 언어로 빠르게 더빙하고 자막을 넣어야 하는 크리에이터와 팀입니다."
@@ -47090,6 +48263,9 @@
   "t2Wtf62nXs": {
     "defaultMessage": "프로젝트로 계속하기"
   },
+  "t2sfIOY2Zy": {
+    "defaultMessage": "모델 선택기에서 키를 선택해 사용하세요. 워크스페이스 기본 설정은 변경되지 않았습니다."
+  },
   "t3CMFBUcJv": {
     "defaultMessage": "Lokalise에서 용어집이 업데이트됨"
   },
@@ -47150,9 +48326,6 @@
   "t777vagH+l": {
     "defaultMessage": "워크스페이스 기본값 ({model})"
   },
-  "t7VshKcR+p": {
-    "defaultMessage": "설정 보기"
-  },
   "t7YjVFIZf5": {
     "defaultMessage": "프로젝트의 모든 파일"
   },
@@ -47189,6 +48362,9 @@
   "tA00xzUToj": {
     "defaultMessage": "이 작업을 검토할 준비가 되었습니다."
   },
+  "tACgPabqM9": {
+    "defaultMessage": "재시도가 시작된 후 {duration} 만에 실행이 종료되었습니다."
+  },
   "tAIkYXyE7a": {
     "defaultMessage": "더 큰 그림과 연결된 연구소."
   },
@@ -47222,9 +48398,6 @@
   "tCdxVUY0DH": {
     "defaultMessage": "미주"
   },
-  "tCfUqtibAE": {
-    "defaultMessage": "프로젝트 파일을 불러올 수 없습니다."
-  },
   "tCmrY11C+o": {
     "defaultMessage": "문구는 이미 사용 중인 TMS의 용어집, 가이드라인, 번역 메모리를 따릅니다."
   },
@@ -47257,6 +48430,9 @@
   },
   "tEm/CL8qqn": {
     "defaultMessage": "항목을 검색하고, 로캘이나 상태별로 필터링하고, 오래된 일치 항목을 제거하세요."
+  },
+  "tEx8YggUD2": {
+    "defaultMessage": "타임라인 표시"
   },
   "tF5JSlXykV": {
     "defaultMessage": "종합 평가"
@@ -47372,6 +48548,9 @@
   "tLb8BuElrp": {
     "defaultMessage": "콘텐츠를 위해 만들어졌습니다"
   },
+  "tLpRZ8gGNJ": {
+    "defaultMessage": "에이전트 실행 보기"
+  },
   "tM2BieLM3f": {
     "defaultMessage": "조사"
   },
@@ -47389,6 +48568,9 @@
   },
   "tMtsgNjZc9": {
     "defaultMessage": "설명을 바탕으로 새로운 음성을 디자인하세요."
+  },
+  "tNcDg0zRBD": {
+    "defaultMessage": "{language} 문자열 열기"
   },
   "tOAFgS8YTm": {
     "defaultMessage": "TBX, XLSX 또는 CSV 파일을 선택하세요."
@@ -47443,6 +48625,9 @@
   },
   "tS5s/SaJpX": {
     "defaultMessage": "AEO"
+  },
+  "tS6P7M9Gjj": {
+    "defaultMessage": "이 프로젝트는 외부 TMS에서 관리되므로 번역은 해당 시스템을 통해 제공됩니다. 공유 실험, 오디언스 및 플래그는 계속 Hyperlab에서 사용할 수 있습니다."
   },
   "tSE0YNWyyq": {
     "defaultMessage": "아이콘 검색…"
@@ -47548,9 +48733,6 @@
   },
   "tbFXwotgbB": {
     "defaultMessage": "사용자"
-  },
-  "tbWhMwM8OM": {
-    "defaultMessage": "아직 대상 언어가 없습니다."
   },
   "tbvTBs/44L": {
     "defaultMessage": "도메인을 찾을 수 없습니다"
@@ -47668,6 +48850,12 @@
   },
   "tlyLp2aiMc": {
     "defaultMessage": "검색 중…"
+  },
+  "tm8c+wYCsf": {
+    "defaultMessage": "{count, plural, one {단어 #개} other {단어 #개}}"
+  },
+  "tmNkOfcMiD": {
+    "defaultMessage": "동기화가 일시 중지되었습니다 · 인증이 필요합니다"
   },
   "tmfZmWyVtO": {
     "defaultMessage": "소스 파일"
@@ -47897,6 +49085,9 @@
   "u22+NGkTVe": {
     "defaultMessage": "개인"
   },
+  "u29IkNNWUY": {
+    "defaultMessage": "번역을 시작할 수 없습니다."
+  },
   "u2Jgj/8hB5": {
     "defaultMessage": "세그먼트 유효성 검사에서 잘못된 JSON이 반환되었습니다."
   },
@@ -47932,9 +49123,6 @@
   },
   "u5OvRKaeK4": {
     "defaultMessage": "daylight.example.com › 저널 › 색다른-빛"
-  },
-  "u5Y4u/n9Hk": {
-    "defaultMessage": "+{duration}"
   },
   "u5hy7XQ9he": {
     "defaultMessage": "이 스페이스에서 콘텐츠 유형을 찾을 수 없습니다."
@@ -48029,6 +49217,9 @@
   "uCMCJhcwPt": {
     "defaultMessage": "{name} 생성됨"
   },
+  "uCX8Xs4fFp": {
+    "defaultMessage": "프로젝트 작업"
+  },
   "uCdYlw2611": {
     "defaultMessage": "제공업체에서 동기화됨"
   },
@@ -48082,6 +49273,9 @@
   },
   "uGl99aLDiP": {
     "defaultMessage": "Slack을 여는 중…"
+  },
+  "uGo6LaR6Fk": {
+    "defaultMessage": "{provider}에 연결할 수 없습니다. 다음 동기화 전까지 아래 진행 상황이 최신 상태가 아닐 수 있습니다."
   },
   "uH1X4fN7MB": {
     "defaultMessage": "트래픽"
@@ -48185,6 +49379,9 @@
   "uOKEevBA23": {
     "defaultMessage": "다시 시도하세요"
   },
+  "uObydUn6/E": {
+    "defaultMessage": "선택 해제"
+  },
   "uOsoHzdrB/": {
     "defaultMessage": "{count, plural, one {측정된 검사 #개} other {측정된 검사 #개}}의 가중 평균"
   },
@@ -48236,9 +49433,6 @@
   "uRi7n3pQPc": {
     "defaultMessage": "Hyperlocalise는 각 시장의 맥락을 업무에 반영합니다. Domains는 시장별 검색어, 순위, AI 가시성을 조사합니다. 감사 기능은 실제 운영 중인 사이트에서 레이아웃 문제와 문화적 차이를 놓친 부분을 확인합니다. Drive, Notion 또는 SharePoint의 가이드라인은 모든 초안에 반영되고, Iris는 광고를 현지화하고 동영상에 더빙을 입히며, Hyperlab은 기능을 한 시장에서 먼저 테스트합니다."
   },
-  "uRizX81sIF": {
-    "defaultMessage": "보조 작업 속성 표시"
-  },
   "uRjXIQO0hY": {
     "defaultMessage": "코드 저장소"
   },
@@ -48256,6 +49450,12 @@
   },
   "uSTMZ4V2UT": {
     "defaultMessage": "지원 · 12개 로케일 · 동기화됨"
+  },
+  "uSXpyX1sfi": {
+    "defaultMessage": "{count, plural, one {남은 문자열 #개} other {남은 문자열 #개}}"
+  },
+  "uSm2+Q87ZP": {
+    "defaultMessage": "{total}개 중 {index}개째"
   },
   "uSp36HVYw0": {
     "defaultMessage": "도메인 불러오는 중…"
@@ -48277,6 +49477,9 @@
   },
   "uUFqWybZEn": {
     "defaultMessage": "레이블: 하나라도 포함"
+  },
+  "uURUAqCw32": {
+    "defaultMessage": "파일"
   },
   "uUe5gZAbYA": {
     "defaultMessage": "QA 발견 사항"
@@ -48310,6 +49513,9 @@
   },
   "uWxE7kssLH": {
     "defaultMessage": "연결선 제거"
+  },
+  "uXNlRagTEb": {
+    "defaultMessage": "Z–A순으로 정렬"
   },
   "uXYEgj6n3Z": {
     "defaultMessage": "역할"
@@ -48433,6 +49639,12 @@
   },
   "ug0uGe25N9": {
     "defaultMessage": "버전 브랜치"
+  },
+  "ugAz6KPh0v": {
+    "defaultMessage": "설명"
+  },
+  "ugnDWUHM3a": {
+    "defaultMessage": "{count, plural, one {#자} other {#자}}"
   },
   "ugzPaJDv5S": {
     "defaultMessage": "네. Hyperlocalise는 GitLab.com 프로젝트를 살펴보고, 문자열 변경 사항을 스캔하며, 로캘 파일을 병합하는 브랜치에 연결된 상태로 유지할 수 있습니다."
@@ -48581,11 +49793,17 @@
   "urSbyPXHeu": {
     "defaultMessage": "미나 첸"
   },
+  "urffof0w3c": {
+    "defaultMessage": "편집기에서 크레딧을 추가하거나 이 문자열을 번역하세요."
+  },
   "url4zxVyqp": {
     "defaultMessage": "8,000단어 앱"
   },
   "urmzJ2pvbz": {
     "defaultMessage": "#지원 콘텐츠"
+  },
+  "usSTnl+/9q": {
+    "defaultMessage": "검증 중…"
   },
   "usZU30knmw": {
     "defaultMessage": "주기"
@@ -48677,6 +49895,9 @@
   "uyOcKxzNqN": {
     "defaultMessage": "프레임 추출 중…"
   },
+  "uyb9I5Ly7R": {
+    "defaultMessage": "모두 확인했습니다"
+  },
   "uycq9iF49K": {
     "defaultMessage": "GitHub 푸시"
   },
@@ -48704,6 +49925,9 @@
   "v/aGk/k69a": {
     "defaultMessage": "취소"
   },
+  "v/fk4JGZp1": {
+    "defaultMessage": "가이드라인 포함"
+  },
   "v/lSaCxqUY": {
     "defaultMessage": "자동화를 만들지 못했습니다."
   },
@@ -48712,9 +49936,6 @@
   },
   "v0B7vS25je": {
     "defaultMessage": "마스터 TM으로 승격"
-  },
-  "v0Xmk6UQW5": {
-    "defaultMessage": "검토하기"
   },
   "v0Xqg0bjFB": {
     "defaultMessage": "자동 실행 시간은 선택한 작업이나 단계가 아니라 날짜와 프로젝트를 기준으로 합니다. 언어를 선택하면 해당 언어 단계까지 진행된 작업 실행만 집계됩니다. 메모리 재사용 및 번역에는 해당 언어에 소요된 시간만 표시되며, 준비, 마무리 및 전체 시간에는 실행 전체가 포함됩니다."
@@ -48848,9 +50069,6 @@
   "vB15JCGjFn": {
     "defaultMessage": "다국어"
   },
-  "vB4gk8khYa": {
-    "defaultMessage": "{status} 접기"
-  },
   "vB9oObJ76R": {
     "defaultMessage": "이미지를 현지화하기 전에 텍스트 레이어 수정 사항이 저장됩니다."
   },
@@ -48880,6 +50098,9 @@
   },
   "vDhrUq0hWX": {
     "defaultMessage": "{card} · 번역 및 검토"
+  },
+  "vDxOWASSen": {
+    "defaultMessage": "검색"
   },
   "vE01UNjLD8": {
     "defaultMessage": "작업 상태가 변경되었습니다"
@@ -48940,6 +50161,9 @@
   },
   "vHkuFGKp7T": {
     "defaultMessage": "API 키를 생성하지 못했습니다."
+  },
+  "vHkxPSpcpO": {
+    "defaultMessage": "{locales} · {assignee}에게 할당됨"
   },
   "vHs9L7mYpl": {
     "defaultMessage": "대기 중"
@@ -49003,6 +50227,9 @@
   },
   "vLmy8LFeIy": {
     "defaultMessage": "GitLab에 연결할 수 없습니다. 다시 시도하거나 통합에서 연결을 확인하세요."
+  },
+  "vLnJFwS5ef": {
+    "defaultMessage": "출시"
   },
   "vM1iIz8Scc": {
     "defaultMessage": "목록에 없습니다."
@@ -49094,9 +50321,6 @@
   "vSdBMC9HgU": {
     "defaultMessage": "봄 릴리스 문자열"
   },
-  "vT2hvp2ZbB": {
-    "defaultMessage": "취소됨"
-  },
   "vT66VB97HW": {
     "defaultMessage": "Slack 채널 요청하기"
   },
@@ -49165,6 +50389,9 @@
   },
   "vX1tuXTEO/": {
     "defaultMessage": "이 파일 형식은 번역 작업에서 지원되지 않습니다."
+  },
+  "vXmkH6qUPh": {
+    "defaultMessage": "닫기"
   },
   "vY4jaTW3UF": {
     "defaultMessage": "작업량 단어 수"
@@ -49427,6 +50654,9 @@
   "vrbsvX/uWN": {
     "defaultMessage": "아직 동기화가 없습니다."
   },
+  "vrh1PZF8uK": {
+    "defaultMessage": "{count, plural, one {에이전트 작업 #개를 시작했습니다} other {에이전트 작업 #개를 시작했습니다}}"
+  },
   "vrk+FdEagx": {
     "defaultMessage": "예산"
   },
@@ -49471,6 +50701,9 @@
   },
   "vum/tkTswv": {
     "defaultMessage": "개요"
+  },
+  "vuseDcIbZV": {
+    "defaultMessage": "연결"
   },
   "vv8/iiR38E": {
     "defaultMessage": "대상 로캘"
@@ -49565,6 +50798,9 @@
   "w/ZI2DE6qn": {
     "defaultMessage": "API 키는 어디에 저장하나요?"
   },
+  "w/p7ASUbfG": {
+    "defaultMessage": "이벤트 세부 정보"
+  },
   "w0AX3KINzB": {
     "defaultMessage": "TMS 데이터를 활용한 에이전트 워크플로우"
   },
@@ -49612,6 +50848,9 @@
   },
   "w3u7P94HBh": {
     "defaultMessage": "QA 검토"
+  },
+  "w4B+kYKnrc": {
+    "defaultMessage": "검토된 모든 제안 사항"
   },
   "w4jIAuiQrF": {
     "defaultMessage": "어떤 콘텐츠 유형을 현지화할 수 있나요?"
@@ -49793,6 +51032,9 @@
   "wGEGHcQdgU": {
     "defaultMessage": "생성되었습니다"
   },
+  "wGG+2OXXJs": {
+    "defaultMessage": "여기 또는 {provider}에서 만든 작업이 여기에 표시됩니다."
+  },
   "wGWzsLB7PP": {
     "defaultMessage": "예: 로고는 그대로 두고 화면에 표시된 텍스트만 번역하세요."
   },
@@ -49859,6 +51101,9 @@
   "wMxGDB1lvE": {
     "defaultMessage": "상태"
   },
+  "wN+BJDu2D/": {
+    "defaultMessage": "이전 페이지"
+  },
   "wNFnoTPkkO": {
     "defaultMessage": "첫 번째 파일을 번역하세요."
   },
@@ -49904,9 +51149,6 @@
   "wQGnFQYS2q": {
     "defaultMessage": "설정되지 않음"
   },
-  "wQOKFwmzrC": {
-    "defaultMessage": "로캘"
-  },
   "wQZIWIvkiU": {
     "defaultMessage": "선택…"
   },
@@ -49918,6 +51160,9 @@
   },
   "wRbiydtdN8": {
     "defaultMessage": "번역 메모리 생성됨"
+  },
+  "wRfEDTVFbk": {
+    "defaultMessage": "번역할 준비가 되었습니다"
   },
   "wRjR3Q5lZO": {
     "defaultMessage": "추가되지 않음: {skill}. 이 트리거에서는 실행할 수 없습니다."
@@ -50096,6 +51341,9 @@
   "wgpJwxQgNi": {
     "defaultMessage": "요금제 사용량을 불러오는 중"
   },
+  "whBaV3U/o8": {
+    "defaultMessage": "모델이 업데이트되었습니다."
+  },
   "whMSAtiplz": {
     "defaultMessage": "댓글"
   },
@@ -50180,6 +51428,9 @@
   "wnF6s0U9SA": {
     "defaultMessage": "{filename}이(가) 삭제되었습니다."
   },
+  "wnL58but8R": {
+    "defaultMessage": "플래그 검색"
+  },
   "wnYoaQhT6i": {
     "defaultMessage": "출처 ({locale})"
   },
@@ -50188,6 +51439,9 @@
   },
   "wobLh+Wm0f": {
     "defaultMessage": "품사"
+  },
+  "wooVH4HJn3": {
+    "defaultMessage": "관리됨 · 워크스페이스 크레딧"
   },
   "wovJr7KfWJ": {
     "defaultMessage": "저장된 키워드를 번역 및 새로운 현지 콘텐츠 제작을 위한 브리프로 전환하세요."
@@ -50224,6 +51478,9 @@
   },
   "wr3AKpuOi3": {
     "defaultMessage": "브랜드 보이스 · 스타일 가이드"
+  },
+  "wrmXeUbScV": {
+    "defaultMessage": "번역됨"
   },
   "wsHoyAw3d4": {
     "defaultMessage": "마케팅 사이트 / 히어로"
@@ -50411,6 +51668,9 @@
   "x0aS1sST/D": {
     "defaultMessage": "스프린트에 추가된 현지화 작업"
   },
+  "x0r3Ay7I6n": {
+    "defaultMessage": "{date} 접기"
+  },
   "x19Jhe2BnQ": {
     "defaultMessage": "담당하기"
   },
@@ -50549,6 +51809,9 @@
   "x9qwrwtKqR": {
     "defaultMessage": "더 많은 좌석과 프로젝트가 필요한 소규모 팀을 위한 플랜입니다."
   },
+  "x9zP64NFGA": {
+    "defaultMessage": "미번역됨"
+  },
   "xA3NbKiPOV": {
     "defaultMessage": "스캔을 시작할 수 없습니다."
   },
@@ -50557,6 +51820,9 @@
   },
   "xAF/zzu4cl": {
     "defaultMessage": "키"
+  },
+  "xAH5+1In5D": {
+    "defaultMessage": "다른 이름이나 언어 코드를 입력해 보세요."
   },
   "xBWj7BCSI8": {
     "defaultMessage": "프로젝트 없음"
@@ -50602,6 +51868,9 @@
   },
   "xDMwfqrOb5": {
     "defaultMessage": "건강 관련 주장은 승인된 규제 문구와 일치합니다"
+  },
+  "xDam6374I+": {
+    "defaultMessage": "보기 전용"
   },
   "xDq7YhVRbo": {
     "defaultMessage": "용어집 동기화"
@@ -50705,6 +51974,9 @@
   "xMQsF5/T9+": {
     "defaultMessage": "키워드, AI 노출도, 실시간 사이트 진단"
   },
+  "xMRiw5lL50": {
+    "defaultMessage": "{count, plural, one {#개 항목} other {#개 항목}}"
+  },
   "xMon4OObQB": {
     "defaultMessage": "제공자 파일 식별자가 누락되어 번역을 저장할 수 없습니다."
   },
@@ -50795,6 +52067,9 @@
   "xUTDOQvy5t": {
     "defaultMessage": "이 단계에서 첫 메시지로부터 {minutes, plural, one {#분} other {#분}} 이내에 보내는 메시지는 하나로 묶어 전송되며, 각 메시지는 별도의 줄에 표시됩니다."
   },
+  "xUUeklfrB9": {
+    "defaultMessage": "모델"
+  },
   "xUdbOFsZxg": {
     "defaultMessage": "감사 검토 예약하기"
   },
@@ -50876,6 +52151,9 @@
   "xa5Llr7jte": {
     "defaultMessage": "캠페인 브리프"
   },
+  "xaB4qS9Hdg": {
+    "defaultMessage": "최근 작업"
+  },
   "xaFOQHPZeN": {
     "defaultMessage": "시장 하나에서 시작하세요. 결과가 마음에 들면 확대하세요."
   },
@@ -50944,6 +52222,9 @@
   },
   "xeZm85IfG9": {
     "defaultMessage": "공개 URL에서 404 오류가 반환되기 시작합니다. 여전히 이 해시를 가리키는 앱은 번역을 더 이상 받지 못합니다."
+  },
+  "xek3M2UFlF": {
+    "defaultMessage": "프로젝트 개요"
   },
   "xeqCGSaHwJ": {
     "defaultMessage": "하이퍼랩"
@@ -51146,6 +52427,9 @@
   "xunumski1w": {
     "defaultMessage": "프로젝트"
   },
+  "xurAbR8jI0": {
+    "defaultMessage": "키 교체"
+  },
   "xv78aoTwI/": {
     "defaultMessage": "개념 검색"
   },
@@ -51248,6 +52532,9 @@
   "y/TdSTzZZC": {
     "defaultMessage": "{tag} 태그 필터 제거"
   },
+  "y/emr/vHgf": {
+    "defaultMessage": "가격 검토"
+  },
   "y/f8CytnaL": {
     "defaultMessage": "번역가에게 알림 전송됨"
   },
@@ -51268,6 +52555,9 @@
   },
   "y0hlXWG3oQ": {
     "defaultMessage": "체크 하나와 댓글 하나로 모든 로캘의 커버리지와 품질을 보여줍니다. 원하는 경우 실패 시 병합을 차단할 수 있습니다."
+  },
+  "y0nE7U3AQm": {
+    "defaultMessage": "워크스페이스 관리자에게 액세스 권한을 요청하세요."
   },
   "y0xw+iYb54": {
     "defaultMessage": "채널을 선택하세요"
@@ -51301,6 +52591,9 @@
   },
   "y301nYXIIx": {
     "defaultMessage": "활성화됨"
+  },
+  "y3baNJ8rwV": {
+    "defaultMessage": "{percent}%"
   },
   "y3zZfPT109": {
     "defaultMessage": "Figma에 연결할 수 없습니다"
@@ -51596,9 +52889,6 @@
   "yRoTNR8RVX": {
     "defaultMessage": "완료"
   },
-  "yRuWK+QTKd": {
-    "defaultMessage": "문자열"
-  },
   "ySjXAtMfrC": {
     "defaultMessage": "지원 문서"
   },
@@ -51737,6 +53027,9 @@
   "yeQSCFltFQ": {
     "defaultMessage": "다시 시도하세요"
   },
+  "yek5eXJhop": {
+    "defaultMessage": "모든 언어"
+  },
   "yfBUf04TET": {
     "defaultMessage": "단어 가져오기"
   },
@@ -51761,11 +53054,17 @@
   "yg5wvpMvk6": {
     "defaultMessage": "시각적 맥락"
   },
+  "ygbe82jsIN": {
+    "defaultMessage": "상태"
+  },
   "ygtQsxXpHP": {
     "defaultMessage": "검색 데이터를 가져올 국가 및 언어 조합을 선택하세요."
   },
   "yhBthdWnU/": {
     "defaultMessage": "도메인을 인증해야 하나요?"
+  },
+  "yhD6I1Fvto": {
+    "defaultMessage": "에이전트가 이 문자열들을 번역하고 미승인 상태로 저장하므로, 나중에 편집기에서 검토하고 승인할 수 있습니다."
   },
   "yhE1xxvRBh": {
     "defaultMessage": "{count, plural, one {규칙 #개 더} other {규칙 #개 더}}"
@@ -51911,14 +53210,14 @@
   "ysUd/39U/x": {
     "defaultMessage": "모든 채널을 위한 Iterable 템플릿 현지화 | Hyperlocalise"
   },
+  "yswxRiUo5b": {
+    "defaultMessage": "에이전트 제안"
+  },
   "yt3gzzy/zO": {
     "defaultMessage": "프로젝트 선택"
   },
   "ytNdLkQKoZ": {
     "defaultMessage": "마케팅 · 9개 로캘 · 검토 중"
-  },
-  "ytWb/Sb+rS": {
-    "defaultMessage": "단계 숨기기"
   },
   "ytXJ9hE4wk": {
     "defaultMessage": "인증에 실패했습니다."
@@ -52172,9 +53471,6 @@
   "zCGS1KGzqn": {
     "defaultMessage": "일치 검색"
   },
-  "zCQhaHX3Xw": {
-    "defaultMessage": "{percent}%"
-  },
   "zCn3UqvqWI": {
     "defaultMessage": "선택한 세그먼트 건너뛰기"
   },
@@ -52195,6 +53491,9 @@
   },
   "zDyqnsk8OJ": {
     "defaultMessage": "중지 중…"
+  },
+  "zECAFCnsAD": {
+    "defaultMessage": "검토"
   },
   "zEEmo95qSa": {
     "defaultMessage": "https:// 또는 http://로 시작하는 주소를 사용하세요."
@@ -52219,6 +53518,9 @@
   },
   "zEqfVrKbs/": {
     "defaultMessage": "월간 에이전트·토큰·번역 사용량 한도."
+  },
+  "zGCoEkVdUt": {
+    "defaultMessage": "원본 언어"
   },
   "zGPLWVoypx": {
     "defaultMessage": "Jobs에서 번역 및 검토됨"
@@ -52316,6 +53618,9 @@
   "zMY6O3OGwK": {
     "defaultMessage": "{name}의 계정 메뉴 열기"
   },
+  "zMd1s8Ldih": {
+    "defaultMessage": "{branch}의 모든 문자열이 {count, plural, one {#개 언어} other {#개 언어}}로 번역 및 승인되었습니다."
+  },
   "zMxgz1mnmS": {
     "defaultMessage": "Hyperlocalise를 사용하려면 Crowdin을 떠나야 하나요?"
   },
@@ -52324,9 +53629,6 @@
   },
   "zN8adJTWw1": {
     "defaultMessage": "캠페인 상태"
-  },
-  "zNif9FKga+": {
-    "defaultMessage": "언어"
   },
   "zNmLFPYZSE": {
     "defaultMessage": "이미지 생성"
@@ -52430,6 +53732,9 @@
   "zWIp27Oktm": {
     "defaultMessage": "기계 번역 후 편집 (MTPE)"
   },
+  "zWrF7TESid": {
+    "defaultMessage": "다음"
+  },
   "zX3UWO/7lH": {
     "defaultMessage": "QA 검사가 실패하여 검사가 완료될 때까지 QA 결과가 최신 상태가 아닐 수 있습니다."
   },
@@ -52471,6 +53776,9 @@
   },
   "zaTOJUMHTj": {
     "defaultMessage": "캠페인 소재 현지화됨"
+  },
+  "zaUczcYljb": {
+    "defaultMessage": "연결"
   },
   "zaVQwg8luK": {
     "defaultMessage": "용어집 파일 선택"
@@ -52589,6 +53897,9 @@
   "zizlseLf1J": {
     "defaultMessage": "이용약관"
   },
+  "zjAvsoeLQR": {
+    "defaultMessage": "검증하려면 {model}에 액세스할 수 있는 키를 사용하세요."
+  },
   "zjC42pHmLh": {
     "defaultMessage": "{locale} 삭제"
   },
@@ -52597,6 +53908,9 @@
   },
   "zjUi7Y6uS4": {
     "defaultMessage": "누군가 ChatGPT나 다른 AI 검색 도구에 질문하더라도 여전히 여러분을 찾을 수 있어야 합니다. 도메인은 이를 가능하게 하는 구조화된 답변을 점검합니다."
+  },
+  "zjWkVtouca": {
+    "defaultMessage": "파일 및 배치 번역(자동화 포함)"
   },
   "zjcSNb/Qh9": {
     "defaultMessage": "목록에 없음."
@@ -52664,9 +53978,6 @@
   "zo/6a3CRQX": {
     "defaultMessage": "새 작업에서 다시 시도됨"
   },
-  "zoDiURFcrJ": {
-    "defaultMessage": "프로젝트 파일을 불러오는 중…"
-  },
   "zoXEbj+mib": {
     "defaultMessage": "메모리 역할을 업데이트할 수 없습니다."
   },
@@ -52678,6 +53989,9 @@
   },
   "zpXEO84HvX": {
     "defaultMessage": "실행 시 자동화의 마지막 저장 상태가 사용됩니다. 변경 사항을 저장한 후 실행하거나, 변경 사항을 버리고 저장된 자동화를 실행하세요."
+  },
+  "zpomKOj4VZ": {
+    "defaultMessage": "뷰 모델들"
   },
   "zqDK72D1PI": {
     "defaultMessage": "원본 파일"
@@ -52756,6 +54070,9 @@
   },
   "zvyVcnRDh9": {
     "defaultMessage": "SendGrid"
+  },
+  "zwkAllKwci": {
+    "defaultMessage": "이름"
   },
   "zwxg8T8BIz": {
     "defaultMessage": "소스 제어"
