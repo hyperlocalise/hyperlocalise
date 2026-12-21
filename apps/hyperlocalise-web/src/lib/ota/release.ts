@@ -12,7 +12,7 @@
  */
 import { and, desc, eq } from "drizzle-orm";
 
-import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -134,6 +134,8 @@ async function invalidateHostedPrefix(
 
 export async function resolveOtaPublishTarget(
   distribution: OtaDistribution,
+  /** Pass the open transaction when there is one, so the read does not take another connection. */
+  client: DatabaseClient = db,
 ): Promise<Result<OtaResolvedTarget, OtaPublishError>> {
   if (!distribution.destinationId) {
     return ok({
@@ -144,10 +146,13 @@ export async function resolveOtaPublishTarget(
     });
   }
 
-  const destination = await getCdnDestination({
-    organizationId: distribution.organizationId,
-    destinationId: distribution.destinationId,
-  });
+  const destination = await getCdnDestination(
+    {
+      organizationId: distribution.organizationId,
+      destinationId: distribution.destinationId,
+    },
+    client,
+  );
   if (!destination) {
     return err({ code: "destination_not_found" });
   }
@@ -173,12 +178,16 @@ async function loadDistribution(distributionId: string): Promise<OtaDistribution
   return row ?? null;
 }
 
-async function loadLatestRelease(distributionId: string): Promise<OtaRelease | null> {
-  const [row] = await db
+/** Locks the distribution row until `tx` ends. Publish, rotate and revoke all take this lock. */
+async function lockDistribution(
+  distributionId: string,
+  tx: DatabaseTransaction,
+): Promise<OtaDistribution | null> {
+  const [row] = await tx
     .select()
-    .from(schema.otaReleases)
-    .where(eq(schema.otaReleases.distributionId, distributionId))
-    .orderBy(desc(schema.otaReleases.sequence))
+    .from(schema.otaDistributions)
+    .where(eq(schema.otaDistributions.id, distributionId))
+    .for("update")
     .limit(1);
   return row ?? null;
 }
@@ -292,29 +301,39 @@ export type OtaPublishedRelease = {
 };
 
 /**
- * Puts the files apps had back after writing a new release stopped part way: the previous live
- * release's files, or nothing at all for a first release. Best effort; the original failure is
- * what the caller reports.
+ * Puts the live files back in step with the database after a publish that touched them did not
+ * report a recorded release. Runs after that transaction ended, under a fresh lock: a lost
+ * connection drops the old lock early, and a failed commit may have landed with only its answer
+ * lost, so another member may have published, rotated or revoked since. The files written are
+ * always those of the release the database has as live, or none when there is none. Best effort;
+ * the original failure is what the caller reports.
  */
-async function rollBackLiveFiles(
+async function restoreRecordedLiveFiles(
   store: OtaObjectStore,
-  hash: string,
-  previous: OtaRelease | null,
+  distribution: OtaDistribution,
 ): Promise<void> {
   try {
-    if (previous) {
-      await restoreOtaRelease({
-        store,
-        hash,
-        manifest: previous.manifest,
-        contents: previous.contents,
-      });
-    } else {
-      await deleteOtaPrefix(store, hash);
-    }
+    await db.transaction(async (tx) => {
+      const locked = await lockDistribution(distribution.id, tx);
+      // A rotation since then copied the unrecorded files, so fix the hash apps read now.
+      const hash = locked?.publicHash ?? distribution.publicHash;
+      const servedFromStore =
+        locked && !locked.revokedAt && locked.destinationId === distribution.destinationId;
+      const live = servedFromStore ? await loadLiveRelease(distribution.id, tx) : null;
+      if (live) {
+        await restoreOtaRelease({
+          store,
+          hash,
+          manifest: live.manifest,
+          contents: live.contents,
+        });
+      } else {
+        await deleteOtaPrefix(store, hash);
+      }
+    });
   } catch (error) {
     logger.error("ota_publish_rollback_failed", {
-      previousReleaseId: previous?.id ?? null,
+      distributionId: distribution.id,
       error: serializeErrorForLog(error),
     });
   }
@@ -410,17 +429,13 @@ export async function publishOtaDistributionRelease(input: {
   }
 
   let released: Result<OtaRelease, OtaPublishError>;
+  const liveFiles = { touched: false };
   try {
     // The switch to the live files runs under a lock on the distribution, so two publishes cannot
     // interleave their writes, and only after checking that the release the review was compared
     // with is still the live one. A publish that lost the race writes nothing.
     released = await db.transaction(async (tx) => {
-      const [locked] = await tx
-        .select()
-        .from(schema.otaDistributions)
-        .where(eq(schema.otaDistributions.id, distribution.id))
-        .for("update")
-        .limit(1);
+      const locked = await lockDistribution(distribution.id, tx);
       if (!locked) {
         return err({ code: "distribution_not_found" });
       }
@@ -453,6 +468,7 @@ export async function publishOtaDistributionRelease(input: {
       }
 
       if (store) {
+        liveFiles.touched = true;
         try {
           await publishOtaSnapshot({
             store,
@@ -465,12 +481,11 @@ export async function publishOtaDistributionRelease(input: {
             distributionId: distribution.id,
             error: serializeErrorForLog(error),
           });
-          await rollBackLiveFiles(store, distribution.publicHash, previous);
           return err({ code: "publish_failed", message: "Could not write the CDN snapshot." });
         }
       }
 
-      const written = await otaDistributionWriter.release({
+      return otaDistributionWriter.release({
         distributionId: distribution.id,
         actorUserId: input.actorUserId,
         artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
@@ -480,11 +495,15 @@ export async function publishOtaDistributionRelease(input: {
         expectedLiveReleaseId: previous?.id ?? null,
         db: tx,
       });
-      if (!written.ok && store) {
-        await rollBackLiveFiles(store, distribution.publicHash, previous);
-      }
-      return written;
     });
+    if (store && liveFiles.touched && !released.ok) {
+      await restoreRecordedLiveFiles(store, distribution);
+    }
+  } catch (error) {
+    if (store && liveFiles.touched) {
+      await restoreRecordedLiveFiles(store, distribution);
+    }
+    throw error;
   } finally {
     if (store && stagingPrefix) {
       await deleteOtaStaging(store, stagingPrefix).catch((error: unknown) => {
@@ -524,6 +543,53 @@ export async function publishOtaDistributionRelease(input: {
   });
 }
 
+/** Rolls the rotation back when the published files cannot be copied to the new hash. */
+class OtaRotateCopyError extends Error {
+  constructor(cause: unknown) {
+    super("Could not copy the published snapshot to the new hash.", { cause });
+    this.name = "OtaRotateCopyError";
+  }
+}
+
+type OtaRotation = {
+  distribution: OtaDistribution;
+  previousHash: string;
+  store: OtaObjectStore | null;
+};
+
+/**
+ * Settles a rotation whose commit failed. The commit may have landed with only its answer lost,
+ * so a fresh lock decides: the rotation is returned when its hash is the current one. Otherwise
+ * the files at any hash that is no longer, or never became, current are deleted; hashes are never
+ * reused. Best effort; null means the caller reports the original failure.
+ */
+async function settleFailedRotation(rotation: OtaRotation): Promise<OtaRotation | null> {
+  const { distribution, previousHash, store } = rotation;
+  try {
+    return await db.transaction(async (tx) => {
+      const locked = await lockDistribution(distribution.id, tx);
+      const currentHash = locked && !locked.revokedAt ? locked.publicHash : null;
+      if (locked && currentHash === distribution.publicHash) {
+        return { ...rotation, distribution: locked };
+      }
+      if (store) {
+        for (const hash of [distribution.publicHash, previousHash]) {
+          if (hash !== currentHash) {
+            await deleteOtaPrefix(store, hash);
+          }
+        }
+      }
+      return null;
+    });
+  } catch (error) {
+    logger.error("ota_rotate_settle_failed", {
+      distributionId: distribution.id,
+      error: serializeErrorForLog(error),
+    });
+    return null;
+  }
+}
+
 export async function rotateOtaDistributionHash(input: {
   distributionId: string;
   actorUserId: string;
@@ -533,74 +599,87 @@ export async function rotateOtaDistributionHash(input: {
     OtaPublishError
   >
 > {
-  const existing = await loadDistribution(input.distributionId);
-  if (!existing) {
-    return err({ code: "distribution_not_found" });
-  }
-  if (existing.revokedAt) {
-    return err({ code: "revoked" });
-  }
+  let rotated: Result<OtaRotation, OtaPublishError>;
+  // Set once the rotation is ready to commit.
+  const pending: { rotation: OtaRotation | null } = { rotation: null };
+  try {
+    // Reading the live release, copying its files and switching the hash all run under the lock
+    // publish takes, so a publish lands entirely before the rotation (and is copied) or sees the
+    // new hash and is reviewed again.
+    rotated = await db.transaction(async (tx) => {
+      const locked = await lockDistribution(input.distributionId, tx);
+      if (!locked) {
+        return err({ code: "distribution_not_found" });
+      }
+      if (locked.revokedAt) {
+        return err({ code: "revoked" });
+      }
+      const target = await resolveOtaPublishTarget(locked, tx);
+      if (!target.ok) {
+        return target;
+      }
+      const { store } = target.value;
+      const live = await loadLiveRelease(locked.id, tx);
+      const switched = await otaDistributionWriter.rotate({
+        distributionId: locked.id,
+        actorUserId: input.actorUserId,
+        db: tx,
+      });
+      if (!switched.ok) {
+        return switched;
+      }
+      const { distribution, previousHash } = switched.value;
 
-  const store = await resolveOtaPublishTarget(existing);
-  if (!store.ok) {
-    return store;
+      if (live && store) {
+        try {
+          const copied = await copyOtaPrefix(store, previousHash, distribution.publicHash);
+          if (copied === 0) {
+            throw new Error("empty_ota_prefix");
+          }
+        } catch (error) {
+          try {
+            await deleteOtaPrefix(store, distribution.publicHash);
+          } catch (cleanupError) {
+            logger.error("ota_rotate_rollback_delete_failed", {
+              error: serializeErrorForLog(cleanupError),
+            });
+          }
+          throw new OtaRotateCopyError(error);
+        }
+      }
+      pending.rotation = { distribution, previousHash, store };
+      return ok(pending.rotation);
+    });
+  } catch (error) {
+    if (error instanceof OtaRotateCopyError) {
+      logger.error("ota_rotate_copy_failed", { error: serializeErrorForLog(error.cause) });
+      return err({ code: "publish_failed", message: error.message });
+    }
+    const settled = pending.rotation ? await settleFailedRotation(pending.rotation) : null;
+    if (!settled) {
+      throw error;
+    }
+    rotated = ok(settled);
   }
-
-  const latest = await loadLatestRelease(existing.id);
-  const rotated = await otaDistributionWriter.rotate({
-    distributionId: existing.id,
-    actorUserId: input.actorUserId,
-  });
   if (!rotated.ok) {
     return rotated;
   }
 
-  if (latest?.status === "success" && store.value.store) {
+  // Only after the commit: until then apps still read the old hash. Nothing writes to it again,
+  // because publish checks the hash under the lock.
+  const { distribution, previousHash, store } = rotated.value;
+  if (store) {
     try {
-      const copied = await copyOtaPrefix(
-        store.value.store,
-        rotated.value.previousHash,
-        rotated.value.distribution.publicHash,
-      );
-      if (copied === 0) {
-        throw new Error("empty_ota_prefix");
-      }
-    } catch (error) {
-      try {
-        await deleteOtaPrefix(store.value.store, rotated.value.distribution.publicHash);
-      } catch (cleanupError) {
-        logger.error("ota_rotate_rollback_delete_failed", {
-          error: serializeErrorForLog(cleanupError),
-        });
-      }
-      await db
-        .update(schema.otaDistributions)
-        .set({
-          publicHash: rotated.value.previousHash,
-          updatedByUserId: input.actorUserId,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.otaDistributions.id, existing.id));
-      logger.error("ota_rotate_copy_failed", { error: serializeErrorForLog(error) });
-      return err({
-        code: "publish_failed",
-        message: "Could not copy the published snapshot to the new hash.",
-      });
-    }
-  }
-
-  if (store.value.store) {
-    try {
-      await deleteOtaPrefix(store.value.store, rotated.value.previousHash);
+      await deleteOtaPrefix(store, previousHash);
     } catch (error) {
       logger.error("ota_rotate_delete_failed", { error: serializeErrorForLog(error) });
     }
   }
-  const cachePurge = await invalidateHostedPrefix(existing, [
-    rotated.value.previousHash,
-    rotated.value.distribution.publicHash,
+  const cachePurge = await invalidateHostedPrefix(distribution, [
+    previousHash,
+    distribution.publicHash,
   ]);
-  return ok({ ...rotated.value, cachePurge });
+  return ok({ distribution, previousHash, cachePurge });
 }
 
 export async function revokeOtaDistributionAndPurge(input: {
@@ -631,14 +710,16 @@ export async function revokeOtaDistributionAndPurge(input: {
     return revoked;
   }
 
+  // The hash at the moment of revoking: a rotation may have changed it since `existing` was read.
+  const { publicHash } = revoked.value;
   let cachePurge: OtaCachePurgeStatus | null = null;
   if (target?.ok && target.value.store) {
     try {
-      await deleteOtaPrefix(target.value.store, existing.publicHash);
+      await deleteOtaPrefix(target.value.store, publicHash);
     } catch (error) {
       logger.error("ota_revoke_delete_failed", { error: serializeErrorForLog(error) });
     }
-    cachePurge = await invalidateHostedPrefix(existing, [existing.publicHash]);
+    cachePurge = await invalidateHostedPrefix(existing, [publicHash]);
   }
 
   return ok({ distribution: revoked.value, cachePurge });
