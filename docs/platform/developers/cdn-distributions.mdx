@@ -4,7 +4,7 @@ sidebarTitle: "CDN distributions"
 description: "Publish approved native-project translations to a public CDN hash, on Hyperlocalise or a customer S3 bucket."
 ---
 
-CDN distributions ship an **approved snapshot** of a native project's translations to mobile and web apps. The public address is an unguessable hash, not an API key. Nothing is live until you click **Release**.
+CDN distributions ship an **approved snapshot** of a native project's translations to mobile and web apps. The public address is an unguessable hash, not an API key. Nothing is live until you review and publish a release.
 
 A distribution selects files, locales, and one format. A release writes `manifest.json` plus locale files. Clients poll the manifest and fetch content when `timestamp` changes. JavaScript apps can use the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk) for this.
 
@@ -14,7 +14,7 @@ A distribution selects files, locales, and one format. A release writes `manifes
 2. Click **New distribution**.
 3. Name it, pick a version branch, source files, locales, and a format (`JSON`, `Android XML`, or `iOS strings`).
 4. Choose **Hyperlocalise CDN** or a [workspace S3 destination](#custom-s3-buckets).
-5. Click **Create**, then **Release**.
+5. Click **Create**, then **Review and release**.
 
 Selected files must have unique basenames. `locales/en/messages.json` and `locales/fr/messages.json` cannot share a distribution because both export as `/messages.json`.
 
@@ -83,13 +83,25 @@ A release includes a key only when it is **approved**, non-empty, not hidden, an
 
 ## Edit a distribution
 
-Click **Settings** on a distribution to change its name, files, locales, or format. Saving does not publish anything: apps keep getting the published version, shown at the top of the dialog, until you click **Release**. A distribution with saved settings that are not live yet shows **Unreleased changes**.
+Click **Settings** on a distribution to change its name, files, locales, or format. Saving does not publish anything: apps keep getting the published version, shown at the top of the dialog, until you publish a release. A distribution with saved settings that are not live yet shows **Unreleased changes**.
 
 - The branch can't be changed. To deliver another branch, create a new distribution on it.
 - Removing a file or locale stops apps getting it after the next release.
 - Changing the format changes what apps download after the next release. Update their SDK settings first.
 - Once a distribution has been released, its destination can't be changed in settings, because apps already read it from there.
 - A revoked distribution's settings are read-only.
+
+## Review a release
+
+Click **Review and release** to compare what the next release publishes with what apps get now. A first release compares with nothing, so every string shows as added.
+
+- Changes are grouped by file. Filter by locale, by **Added**, **Updated** or **Removed**, or search keys and text. The summary and the **Publish** button always count the whole release, whatever the filters show.
+- **Removed** says why a live string goes: it **lost approval** (still in the project, but its translation is no longer approved, or its source changed and the project needs a new review), its key was deleted or hidden, or its file or locale left the distribution. When the project keeps translations approved after a source change, those strings keep shipping.
+- **Never published** lists strings that stay out of this release and have never been live, such as drafts.
+- Each string links to the Content Editor. Going back returns to the review with the same filters.
+- Running Hyperlab experiments that serve this distribution are listed, because the release changes what their visitors see.
+
+Publishing is refused when no file or locale is selected, when nothing in the release is approved yet (apps would get only empty files), or when apps already have exactly this content. If a locale that has strings live would ship an empty file, you must confirm it first. If the content changes while you review, publishing stops and the comparison reloads.
 
 ## Rotate and revoke
 

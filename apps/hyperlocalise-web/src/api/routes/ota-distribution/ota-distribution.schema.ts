@@ -49,3 +49,10 @@ export const updateOtaDistributionBodySchema = z
       value.destinationId !== undefined,
     { message: "No fields to update" },
   );
+
+export const releaseOtaDistributionBodySchema = z.object({
+  /** The review's `previewId`; the release fails with `preview_stale` once content moves on. */
+  previewId: z.string().min(1).max(128).optional(),
+  /** Publish even though locales with live strings would ship empty files. */
+  acknowledgeEmptiedLocales: z.boolean().optional(),
+});

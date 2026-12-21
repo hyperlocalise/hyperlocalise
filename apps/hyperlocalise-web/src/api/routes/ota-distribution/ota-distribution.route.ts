@@ -40,6 +40,7 @@ import {
   rotateOtaDistributionHash,
   type OtaPublishError,
 } from "@/lib/ota/release";
+import { prepareOtaRelease } from "@/lib/ota/release-review";
 import { hostedOtaPublicBaseUrl, otaManifestUrl } from "@/lib/ota/urls";
 import { otaDistributionWriter, type OtaDistributionWriterError } from "@/lib/ota/writer";
 import {
@@ -54,6 +55,7 @@ import {
   createOtaDistributionBodySchema,
   otaDistributionParamsSchema,
   otaDistributionProjectParamsSchema,
+  releaseOtaDistributionBodySchema,
   updateOtaDistributionBodySchema,
 } from "./ota-distribution.schema";
 
@@ -195,6 +197,20 @@ const validateUpdateBody = validator("json", (value, c) => {
       c,
       "invalid_ota_distribution_payload",
       "Invalid distribution",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+// No body (older clients) reads as `{}`: publish without a preview check.
+const validateReleaseBody = validator("json", (value, c) => {
+  const parsed = releaseOtaDistributionBodySchema.safeParse(value ?? {});
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_release_payload",
+      "Invalid release",
       parsed.error.issues,
     );
   }
@@ -429,6 +445,34 @@ function publishErrorResponse(c: JsonContext, error: OtaPublishError) {
         error.code,
         "Could not write the CDN snapshot. Check the destination bucket and try again.",
       );
+    case "no_selection":
+      return conflictResponse(
+        c,
+        error.code,
+        "Select at least one file and one locale before releasing.",
+      );
+    case "empty_release":
+      return conflictResponse(
+        c,
+        error.code,
+        "Nothing in this release is approved yet. Approve translations before releasing.",
+      );
+    case "no_changes":
+      return conflictResponse(c, error.code, "The live release already has this content.");
+    case "preview_stale":
+      return conflictResponse(
+        c,
+        error.code,
+        "The content changed since you reviewed it. Review the release again.",
+        { previewId: error.previewId },
+      );
+    case "emptied_locales":
+      return conflictResponse(
+        c,
+        error.code,
+        `Releasing removes every string apps have in ${error.locales.join(", ")}. Confirm to continue.`,
+        { locales: error.locales },
+      );
     case "android_resource_name_collision": {
       const listed = error.collisions
         .slice(0, 5)
@@ -604,10 +648,7 @@ export function createOtaDistributionRoutes() {
         200,
       );
     })
-    .post("/:distributionId/release", validateDistributionParams, async (c) => {
-      if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
-        return projectForbiddenResponse(c);
-      }
+    .get("/:distributionId/review", validateDistributionParams, async (c) => {
       const resolved = await requireNativeProject(c);
       if ("error" in resolved) {
         return resolved.error;
@@ -617,35 +658,65 @@ export function createOtaDistributionRoutes() {
       if (!existing) {
         return notFoundResponse(c, "distribution_not_found");
       }
-
-      const published = await publishOtaDistributionRelease({
-        distributionId: existing.id,
-        actorUserId: c.var.auth.user.localUserId,
-      });
-      if (isErr(published)) {
-        return publishErrorResponse(c, published.error);
+      if (existing.revokedAt) {
+        return conflictResponse(c, "revoked", "This distribution has been revoked.");
       }
-      await enqueueConfigurationActivity({
-        ...sessionActivityActor(c.var.auth.user.localUserId),
-        eventType: "ota_distribution_released",
-        organizationId: c.var.auth.organization.localOrganizationId,
-        payload: {
-          name: existing.name,
-          projectId: resolved.project.id,
-          resourceId: existing.id,
-        },
-        targetId: existing.id,
-        targetKind: "ota_distribution",
-      });
-      return c.json(
-        {
-          release: published.value.release,
-          manifestUrl: published.value.manifestUrl,
-          cachePurge: published.value.cachePurge,
-        },
-        201,
-      );
+      const prepared = await prepareOtaRelease(existing);
+      if (isErr(prepared)) {
+        return publishErrorResponse(c, prepared.error);
+      }
+      return c.json({ review: prepared.value.review }, 200);
     })
+    .post(
+      "/:distributionId/release",
+      validateDistributionParams,
+      validateReleaseBody,
+      async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+
+        const body = c.req.valid("json");
+        const published = await publishOtaDistributionRelease({
+          distributionId: existing.id,
+          actorUserId: c.var.auth.user.localUserId,
+          expectedPreviewId: body.previewId,
+          acknowledgeEmptiedLocales: body.acknowledgeEmptiedLocales,
+        });
+        if (isErr(published)) {
+          return publishErrorResponse(c, published.error);
+        }
+        await enqueueConfigurationActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          eventType: "ota_distribution_released",
+          organizationId: c.var.auth.organization.localOrganizationId,
+          payload: {
+            name: existing.name,
+            projectId: resolved.project.id,
+            resourceId: existing.id,
+          },
+          targetId: existing.id,
+          targetKind: "ota_distribution",
+        });
+        return c.json(
+          {
+            release: published.value.release,
+            manifestUrl: published.value.manifestUrl,
+            cachePurge: published.value.cachePurge,
+          },
+          201,
+        );
+      },
+    )
     .post("/:distributionId/rotate", validateDistributionParams, async (c) => {
       if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
         return projectForbiddenResponse(c);

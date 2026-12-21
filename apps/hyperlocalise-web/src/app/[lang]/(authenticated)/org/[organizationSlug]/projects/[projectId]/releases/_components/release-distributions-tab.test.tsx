@@ -22,6 +22,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 const getMock = vi.hoisted(() => vi.fn());
 const postMock = vi.hoisted(() => vi.fn());
 const releaseMock = vi.hoisted(() => vi.fn());
+const reviewMock = vi.hoisted(() => vi.fn());
 const revokeMock = vi.hoisted(() => vi.fn());
 const patchMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
@@ -44,6 +45,7 @@ vi.mock("@/lib/api-client-instance", () => ({
                   ":distributionId": {
                     $patch: (...args: unknown[]) => patchMock(...args),
                     release: { $post: (...args: unknown[]) => releaseMock(...args) },
+                    review: { $get: (...args: unknown[]) => reviewMock(...args) },
                     rotate: { $post: vi.fn() },
                     revoke: { $post: (...args: unknown[]) => revokeMock(...args) },
                   },
@@ -91,7 +93,92 @@ function renderPanel(options: { canManage?: boolean } = {}) {
 
 afterEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, "", "/");
 });
+
+function reviewBody(overrides: Record<string, unknown> = {}) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      review: {
+        previewId: "preview_1",
+        format: "json",
+        baseline: null,
+        totals: {
+          publishedFiles: 1,
+          publishedEntries: 2,
+          added: 2,
+          updated: 0,
+          removed: 0,
+          lostApproval: 0,
+          excludedNeverPublished: 1,
+        },
+        files: [
+          {
+            exportPath: "/messages.json",
+            sourcePath: "messages.json",
+            fileId: "file_1",
+            added: 2,
+            updated: 0,
+            removed: 0,
+          },
+        ],
+        locales: [
+          {
+            locale: "fr-FR",
+            isSource: false,
+            publishedEntries: 2,
+            added: 2,
+            updated: 0,
+            removed: 0,
+            empty: false,
+            emptied: false,
+            removedFromRelease: false,
+          },
+        ],
+        changes: [
+          {
+            locale: "fr-FR",
+            exportPath: "/messages.json",
+            key: "greeting",
+            keyId: "key_1",
+            change: "added",
+            before: null,
+            after: "Bonjour",
+            removalReason: null,
+            exclusionReason: null,
+          },
+          {
+            locale: "fr-FR",
+            exportPath: "/messages.json",
+            key: "cta",
+            keyId: "key_2",
+            change: "added",
+            before: null,
+            after: "Acheter",
+            removalReason: null,
+            exclusionReason: null,
+          },
+        ],
+        changesTruncated: false,
+        exclusions: [
+          {
+            locale: "fr-FR",
+            exportPath: "/messages.json",
+            key: "farewell",
+            keyId: "key_3",
+            reason: "not_approved",
+          },
+        ],
+        exclusionsTruncated: false,
+        blockers: [],
+        experiments: [],
+        ...overrides,
+      },
+    }),
+  };
+}
 
 function distributionsBody(
   distributions: Array<Record<string, unknown>> = [
@@ -156,9 +243,19 @@ describe("ReleaseDistributionsTab", () => {
     const user = userEvent.setup();
     renderPanel();
 
+    reviewMock.mockResolvedValue(reviewBody());
     expect(await screen.findByText("Mobile JSON")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Release" }));
-    expect(releaseMock).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Review and release" }));
+    const review = await screen.findByRole("dialog");
+    expect(
+      await within(review).findByText(
+        "First release: nothing is live yet, so every string is new.",
+      ),
+    ).toBeTruthy();
+    await user.click(within(review).getByRole("button", { name: "Publish 2 strings" }));
+    expect(releaseMock).toHaveBeenCalledWith(
+      expect.objectContaining({ json: { previewId: "preview_1" } }),
+    );
     await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Release published."));
     expect(toastMock.warning).not.toHaveBeenCalled();
 
@@ -200,7 +297,9 @@ describe("ReleaseDistributionsTab", () => {
     const user = userEvent.setup();
     renderPanel();
 
-    await user.click(await screen.findByRole("button", { name: "Release" }));
+    reviewMock.mockResolvedValue(reviewBody());
+    await user.click(await screen.findByRole("button", { name: "Review and release" }));
+    await user.click(await screen.findByRole("button", { name: "Publish 2 strings" }));
     await vi.waitFor(() =>
       expect(toastMock.warning).toHaveBeenCalledWith("Release published.", {
         description:
@@ -226,7 +325,7 @@ describe("ReleaseDistributionsTab", () => {
     renderPanel({ canManage: false });
 
     expect(await screen.findByText("Mobile JSON")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review and release" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New distribution" })).toBeNull();
   });
@@ -437,5 +536,126 @@ describe("ReleaseDistributionsTab", () => {
       finishSave({ ok: true, json: async () => ({}) });
       await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
+  });
+});
+
+describe("release review", () => {
+  async function openReview(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: "Review and release" }));
+    return screen.findByRole("dialog");
+  }
+
+  it("blocks publishing when the release has nothing new", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody({ blockers: ["no_changes"], changes: [] }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    expect(
+      await within(review).findByText("Nothing to release: apps already have this content."),
+    ).toBeTruthy();
+    const publish = within(review).getByRole("button", { name: "Publish 2 strings" });
+    expect((publish as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("asks before releasing locales that would lose every live string", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(
+      reviewBody({
+        locales: [
+          {
+            locale: "de-DE",
+            isSource: false,
+            publishedEntries: 0,
+            added: 0,
+            updated: 0,
+            removed: 1,
+            empty: true,
+            emptied: true,
+            removedFromRelease: false,
+          },
+        ],
+      }),
+    );
+    releaseMock.mockResolvedValue({ ok: true, json: async () => ({ cachePurge: "purged" }) });
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    expect(await within(review).findByText("Apps will lose every string in de-DE")).toBeTruthy();
+    const publish = within(review).getByRole("button", { name: "Publish 2 strings" });
+    expect((publish as HTMLButtonElement).disabled).toBe(true);
+    await user.click(within(review).getByRole("checkbox", { name: "Release them empty" }));
+    expect((publish as HTMLButtonElement).disabled).toBe(false);
+    await user.click(publish);
+    expect(releaseMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: { previewId: "preview_1", acknowledgeEmptiedLocales: true },
+      }),
+    );
+  });
+
+  it("reloads the comparison when the content changed during review", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    releaseMock.mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: "preview_stale", message: "stale" }),
+    });
+    const user = userEvent.setup();
+    renderPanel();
+
+    const review = await openReview(user);
+    await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
+    await vi.waitFor(() =>
+      expect(toastMock.warning).toHaveBeenCalledWith(
+        "The content changed while you were reviewing. Check the updated comparison.",
+      ),
+    );
+    await vi.waitFor(() => expect(reviewMock).toHaveBeenCalledTimes(2));
+    expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps filters in the URL and the publish count regardless of filters", async () => {
+    window.history.replaceState(null, "", "/?review=dist_1&reviewChange=excluded");
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    const user = userEvent.setup();
+    renderPanel();
+
+    // Coming back from the Content Editor reopens the review with its filters.
+    const review = await screen.findByRole("dialog");
+    expect(await within(review).findByText("farewell")).toBeTruthy();
+    expect(within(review).queryByText("greeting")).toBeNull();
+    expect(
+      within(review).getByLabelText("Open farewell in the Content Editor").getAttribute("href"),
+    ).toBe(
+      "/org/acme/projects/project_1/files/content-editor?sourcePath=messages.json&locale=fr-FR&branch=main&segment=key_3",
+    );
+
+    await user.click(within(review).getByRole("button", { name: "Added" }));
+    expect(await within(review).findByText("greeting")).toBeTruthy();
+    expect(window.location.search).toBe("?review=dist_1&reviewChange=added");
+    expect(within(review).getByRole("button", { name: "Publish 2 strings" })).toBeTruthy();
+
+    await user.click(within(review).getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it("lets read-only members review changes without publishing", async () => {
+    getMock.mockResolvedValue(distributionsBody());
+    reviewMock.mockResolvedValue(reviewBody());
+    const user = userEvent.setup();
+    renderPanel({ canManage: false });
+
+    await user.click(await screen.findByRole("button", { name: "Review changes" }));
+    const review = await screen.findByRole("dialog");
+    expect(await within(review).findByText("greeting")).toBeTruthy();
+    expect(within(review).getByText("Publishes 2 strings in 1 file")).toBeTruthy();
+    expect(within(review).queryByRole("button", { name: /^Publish/ })).toBeNull();
+    expect(releaseMock).not.toHaveBeenCalled();
   });
 });

@@ -36,9 +36,24 @@ export type OtaSnapshotFile = {
   body: Buffer;
 };
 
+/** Why a visible key is left out of one locale's file. */
+export type OtaExclusionReason = "untranslated" | "not_approved" | "source_outdated";
+
+/** What one locale's file ships, by key, before serialization. */
+export type OtaSnapshotEntries = {
+  locale: string;
+  exportPath: string;
+  sourcePath: string;
+  fileId: string;
+  entries: Array<{ keyId: string; key: string; text: string }>;
+  excluded: Array<{ keyId: string; key: string; reason: OtaExclusionReason }>;
+};
+
 export type OtaReleaseSnapshot = {
   manifest: OtaManifestSnapshot;
   files: OtaSnapshotFile[];
+  /** The same content as `files`, by key, with the keys each file leaves out. */
+  entries: OtaSnapshotEntries[];
 };
 
 export type OtaSnapshotError = {
@@ -283,6 +298,7 @@ export async function buildOtaReleaseSnapshot(input: {
 
   const shipOutdatedApproved = input.approvedTranslationsOnSourceChange === "stay_approved";
   const snapshotFiles: OtaSnapshotFile[] = [];
+  const snapshotEntries: OtaSnapshotEntries[] = [];
   for (const locale of input.locales) {
     const canonicalLocale = canonicalizeLocale(locale) ?? locale;
     if (!allowedLocales.has(canonicalLocale) && canonicalLocale !== canonicalSource) {
@@ -290,7 +306,8 @@ export async function buildOtaReleaseSnapshot(input: {
     }
 
     for (const file of files) {
-      const entries: Array<{ key: string; text: string }> = [];
+      const entries: OtaSnapshotEntries["entries"] = [];
+      const excluded: OtaSnapshotEntries["excluded"] = [];
       for (const key of visibleKeys) {
         if (key.repositorySourceFileId !== file.id) {
           continue;
@@ -304,29 +321,43 @@ export async function buildOtaReleaseSnapshot(input: {
           }
           // Text ships as written: leading and trailing spaces and newlines are part of the copy.
           if (key.sourceText.length > 0) {
-            entries.push({ key: key.key, text: key.sourceText });
+            entries.push({ keyId: key.id, key: key.key, text: key.sourceText });
           }
           continue;
         }
 
         const translation = translationByKeyLocale.get(`${key.id}\0${canonicalLocale}`);
-        if (!translation || translation.status !== "approved" || translation.text.length === 0) {
+        if (!translation || translation.text.length === 0) {
+          excluded.push({ keyId: key.id, key: key.key, reason: "untranslated" });
+          continue;
+        }
+        if (translation.status !== "approved") {
+          excluded.push({ keyId: key.id, key: key.key, reason: "not_approved" });
           continue;
         }
         // Under needs_review an approved translation whose source changed since waits for a
         // reviewer; under stay_approved the project chose to keep shipping it.
         if (translation.sourceOutdated && !shipOutdatedApproved) {
+          excluded.push({ keyId: key.id, key: key.key, reason: "source_outdated" });
           continue;
         }
-        entries.push({ key: key.key, text: translation.text });
+        entries.push({ keyId: key.id, key: key.key, text: translation.text });
       }
 
       snapshotFiles.push({
         relativePath: `/content/${canonicalLocale}${file.exportPath}`,
         body: serializeOtaFile(input.format, entries),
       });
+      snapshotEntries.push({
+        locale: canonicalLocale,
+        exportPath: file.exportPath,
+        sourcePath: file.sourcePath,
+        fileId: file.id,
+        entries,
+        excluded,
+      });
     }
   }
 
-  return ok({ manifest, files: snapshotFiles });
+  return ok({ manifest, files: snapshotFiles, entries: snapshotEntries });
 }
