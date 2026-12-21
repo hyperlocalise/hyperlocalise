@@ -12,6 +12,8 @@
  */
 import "dotenv/config";
 
+import { eq } from "drizzle-orm";
+
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
@@ -320,5 +322,175 @@ describe("otaDistributionRoutes", () => {
         revokedAt: null,
       }),
     ]);
+  });
+  it("saves edited settings without publishing or changing the live snapshot", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const projectResponse = await fixture.createProjectViaApi(identity);
+    const projectBody = (await projectResponse.json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const projectId = projectBody.project.id;
+    const organizationId = projectBody.project.organizationId;
+    const auth = await headers(identity);
+    const routeParam = param(identity, projectId);
+
+    const files = await db
+      .insert(schema.repositorySourceFiles)
+      .values([
+        { organizationId, projectId, sourcePath: "messages.json" },
+        { organizationId, projectId, sourcePath: "checkout.json" },
+      ])
+      .returning();
+    const [messagesFile, checkoutFile] = files;
+    if (!messagesFile || !checkoutFile) {
+      throw new Error("expected source files");
+    }
+
+    const created = await distributionsApi.$post(
+      {
+        param: routeParam,
+        json: { name: "Web", fileIds: [messagesFile.id], locales: ["fr-FR"], format: "json" },
+      },
+      auth,
+    );
+    expect(created.status).toBe(201);
+    const { distribution } = (await created.json()) as {
+      distribution: { id: string; publicHash: string; unreleasedChanges: string[] };
+    };
+    expect(distribution.unreleasedChanges).toEqual([]);
+    const distributionParam = { ...routeParam, distributionId: distribution.id };
+
+    const store = createMemoryOtaObjectStore();
+    setHostedOtaObjectStoreForTests(store);
+    const released = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam },
+      auth,
+    );
+    expect(released.status).toBe(201);
+    const manifestKey = `${distribution.publicHash}/manifest.json`;
+    const liveManifest = await store.get(manifestKey);
+    expect(liveManifest).not.toBeNull();
+    const releasesBefore = await db
+      .select()
+      .from(schema.otaReleases)
+      .where(eq(schema.otaReleases.distributionId, distribution.id));
+    expect(releasesBefore).toHaveLength(1);
+
+    const patched = await distributionsApi[":distributionId"].$patch(
+      {
+        param: distributionParam,
+        json: {
+          name: "Web app",
+          format: "android_xml",
+          fileIds: [messagesFile.id, checkoutFile.id],
+          locales: ["fr-FR", "de-DE"],
+        },
+      },
+      auth,
+    );
+    expect(patched.status).toBe(200);
+    const patchedBody = (await patched.json()) as {
+      distribution: {
+        name: string;
+        format: string;
+        unreleasedChanges: string[];
+        latestRelease: {
+          published: { format: string; locales: string[]; files: string[] };
+        } | null;
+      };
+    };
+    expect(patchedBody.distribution.name).toBe("Web app");
+    expect(patchedBody.distribution.format).toBe("android_xml");
+    expect(patchedBody.distribution.unreleasedChanges).toEqual(["format", "locales", "files"]);
+    expect(patchedBody.distribution.latestRelease?.published).toEqual({
+      format: "json",
+      locales: ["fr-FR"],
+      files: ["/messages.json"],
+    });
+
+    // Editing publishes nothing: same release rows, same objects at the live hash.
+    const releasesAfter = await db
+      .select()
+      .from(schema.otaReleases)
+      .where(eq(schema.otaReleases.distributionId, distribution.id));
+    expect(releasesAfter).toEqual(releasesBefore);
+    expect(await store.get(manifestKey)).toEqual(liveManifest);
+    const publicManifest = await app.request(`http://localhost/api/ota/${manifestKey}`);
+    expect(publicManifest.status).toBe(200);
+    expect(await publicManifest.json()).toMatchObject({
+      format: "json",
+      languages: ["fr-FR"],
+      files: ["/messages.json"],
+    });
+
+    const listed = await distributionsApi.$get({ param: routeParam }, auth);
+    const listBody = (await listed.json()) as {
+      distributions: Array<{ id: string; unreleasedChanges: string[] }>;
+    };
+    expect(listBody.distributions[0]?.unreleasedChanges).toEqual(["format", "locales", "files"]);
+
+    const renamedOnly = await distributionsApi[":distributionId"].$patch(
+      {
+        param: distributionParam,
+        json: { format: "json", fileIds: [messagesFile.id], locales: ["fr-FR"] },
+      },
+      auth,
+    );
+    const renamedOnlyBody = (await renamedOnly.json()) as {
+      distribution: { unreleasedChanges: string[] };
+    };
+    expect(renamedOnlyBody.distribution.unreleasedChanges).toEqual([]);
+  });
+
+  it("refuses to move a live distribution to another destination in settings", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const projectResponse = await fixture.createProjectViaApi(identity);
+    const projectBody = (await projectResponse.json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const projectId = projectBody.project.id;
+    const organizationId = projectBody.project.organizationId;
+    const auth = await headers(identity);
+    const routeParam = param(identity, projectId);
+
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ organizationId, projectId, sourcePath: "messages.json" })
+      .returning();
+    if (!file) {
+      throw new Error("expected source file");
+    }
+    const created = await distributionsApi.$post(
+      {
+        param: routeParam,
+        json: { name: "Web", fileIds: [file.id], locales: ["fr-FR"], format: "json" },
+      },
+      auth,
+    );
+    const { distribution } = (await created.json()) as { distribution: { id: string } };
+    const distributionParam = { ...routeParam, distributionId: distribution.id };
+
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    const released = await distributionsApi[":distributionId"].release.$post(
+      { param: distributionParam },
+      auth,
+    );
+    expect(released.status).toBe(201);
+
+    const moved = await distributionsApi[":distributionId"].$patch(
+      {
+        param: distributionParam,
+        json: { destinationId: "00000000-0000-4000-8000-000000000000" },
+      },
+      auth,
+    );
+    expect(moved.status).toBe(409);
+    expect(await moved.json()).toMatchObject({ error: "destination_change_requires_migration" });
+
+    const unchanged = await distributionsApi[":distributionId"].$patch(
+      { param: distributionParam, json: { destinationId: null } },
+      auth,
+    );
+    expect(unchanged.status).toBe(200);
   });
 });

@@ -10,7 +10,7 @@ A distribution selects files, locales, and one format. A release writes `manifes
 
 ## Create a distribution
 
-1. Open a **native** project → **Settings** → **CDN**.
+1. Open a **native** project → **Releases** → **Distributions**.
 2. Click **New distribution**.
 3. Name it, pick a version branch, source files, locales, and a format (`JSON`, `Android XML`, or `iOS strings`).
 4. Choose **Hyperlocalise CDN** or a [workspace S3 destination](#custom-s3-buckets).
@@ -80,6 +80,16 @@ Use a Hyperlab client key (`hlk_...`), not a PAT. Concatenate the public origin,
 Clients concatenate the origin, the hash, and a path from `content[locale]`, then append `?t={timestamp}`. Fetch content only after `timestamp` changes.
 
 A release includes a key only when it is **approved**, non-empty, not hidden, and in a selected file and locale. Source-locale exports use `source_text`. Draft and needs-review copy stay off the CDN. Empty locale files are still written so paths stay stable.
+
+## Edit a distribution
+
+Click **Settings** on a distribution to change its name, files, locales, or format. Saving does not publish anything: apps keep getting the published version, shown at the top of the dialog, until you click **Release**. A distribution with saved settings that are not live yet shows **Unreleased changes**.
+
+- The branch can't be changed. To deliver another branch, create a new distribution on it.
+- Removing a file or locale stops apps getting it after the next release.
+- Changing the format changes what apps download after the next release. Update their SDK settings first.
+- Once a distribution has been released, its destination can't be changed in settings, because apps already read it from there.
+- A revoked distribution's settings are read-only.
 
 ## Rotate and revoke
 
