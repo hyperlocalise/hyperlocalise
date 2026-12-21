@@ -1,0 +1,6 @@
+<pasted_content id="a8df">
+error: Formatting issues found
+src/e2e/flows/create-job-steps.e2e.ts (0ms)
+
+Found formatting issues in 1 file (369ms, 4 threads). Run `vp check --fix` to fix them.
+</pasted_content id="a8df">
