@@ -1,0 +1,42 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MABZWQMZ15KQG6Q596ZQPTZA",
+  "strategy": "manual-commit",
+  "branch": "cungminh2710/hl-1541-test-managing-job-templates-in-settings",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.tsx",
+    "apps/hyperlocalise-web/src/e2e/flows/job-template.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/job-template-fixture.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 120,
+    "cache_creation_tokens": 147226,
+    "cache_read_tokens": 8894913,
+    "output_tokens": 33635,
+    "api_call_count": 58
+  },
+  "redaction": {
+    "replacements": 13,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 12,
+      "key_context": 1,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
