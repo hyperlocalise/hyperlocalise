@@ -22,6 +22,7 @@ import {
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 
 import { getE2ePage, loginAsAdmin, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -170,8 +171,14 @@ describe("glossary and translation memory help in the editor", () => {
           .getByText(glossary.name, { exact: true })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
-        // HL-1353 asks for the term to be highlighted in the source. The editor marks no glossary
-        // term in a row's source today: the match shows only as this card in the Glossary tab.
+        // The open row marks the glossary term in its source.
+        await vi.waitFor(
+          async () =>
+            expect(await row.locator('mark[data-glossary-term="true"]').allTextContents()).toEqual([
+              "checkout",
+            ]),
+          SHOWN,
+        );
 
         await openEditorTool(page, "qa");
         await typeTranslation(page, row, PAY_IN_FRENCH);
@@ -190,16 +197,17 @@ describe("glossary and translation memory help in the editor", () => {
           { key: "tm.checkout", sourceText: GO_TO_CHECKOUT },
           { key: "tm.coupon", sourceText: COUPON },
         ]);
+        // A near variant sits beside the exact match, and a fuzzy one alone for the coupon string.
+        const NEAR_CHECKOUT = "Go to the checkout";
         await seedEditorMemory(project, {
           [GO_TO_CHECKOUT]: CHECKOUT_IN_FRENCH,
+          [NEAR_CHECKOUT]: "Aller au paiement",
           // 95%: one letter more than the string.
           "Apply the coupon codes": "Appliquer les codes promo",
         });
-        // The editor's lookup offers fuzzy matches only for a string with no exact one
-        // (`loadSynced` in lib/translation/concordance.ts), so a fuzzy match beside a 100% one
-        // has the same text up to spacing: 99%. It sits in a second memory, because a memory
-        // keeps one unit per normalized source.
-        await seedEditorMemory(project, { "Go to  checkout": "Aller au paiement" });
+        const nearPercent = memoryMatchScore(GO_TO_CHECKOUT, NEAR_CHECKOUT);
+        expect(nearPercent).toBeGreaterThan(0);
+        expect(nearPercent).toBeLessThan(100);
 
         await openContentEditor(page, project, file.sourcePath);
         const row = editorRow(page, GO_TO_CHECKOUT);
@@ -208,7 +216,10 @@ describe("glossary and translation memory help in the editor", () => {
         const exact = await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
         const fuzzy = await waitForTmMatch(page, "Aller au paiement");
         await matchPercent(exact, 100).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await matchPercent(fuzzy, 99).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await matchPercent(fuzzy, nearPercent).waitFor({
+          state: "visible",
+          timeout: UI_TIMEOUT_MS,
+        });
         const fuzzyLabel = uiText(panel.matchKindFuzzy);
         expect(await fuzzy.getByText(fuzzyLabel, { exact: true }).count()).toBe(1);
         expect(await exact.getByText(fuzzyLabel, { exact: true }).count()).toBe(0);
@@ -466,13 +477,7 @@ describe("glossary and translation memory help in the editor", () => {
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await openEditorTool(page, "qa");
         await typeTranslation(page, basketRow, "Ouvrir le chariot");
-        await page.waitForTimeout(SETTLE_MS);
-        // KNOWN GAP (HL-1353): a forbidden term should be flagged even when its source term is
-        // absent. The client check would flag it (content-editor-glossary-checks.ts), but the
-        // lookup only returns concepts whose source term is in the string
-        // (native-glossary.ts `searchConcordance`), so the editor never sees `chariot` here.
-        // When that is fixed, expect the check instead.
-        expect(await countQaChecks(page, forbiddenChariot)).toBe(0);
+        await expectQaCheck(page, forbiddenChariot);
       },
       TEST_TIMEOUT_MS,
     );
@@ -512,13 +517,8 @@ describe("glossary and translation memory help in the editor", () => {
             uiText(checks.missingTermMessage, { sourceTerm: "checkout", targetTerm: "caisse" }),
           ),
         ).toBe(0);
-        // KNOWN GAP (HL-1353): using a deprecated term should be flagged as such. The lookup builds
-        // a concept's match from its preferred French term only (`pickPreferredTermForLocale` in
-        // native-glossary.ts), so the obsolete `caisse` never reaches the checks: the translator
-        // sees only the generic mismatch above. When that is fixed, expect a check naming `caisse`.
-        expect(
-          await countQaChecks(page, uiText(checks.forbiddenTermMessage, { term: "caisse" })),
-        ).toBe(0);
+        // The obsolete term is flagged by name.
+        await expectQaCheck(page, uiText(checks.forbiddenTermMessage, { term: "caisse" }));
       },
       TEST_TIMEOUT_MS,
     );
@@ -649,11 +649,16 @@ describe("glossary and translation memory help in the editor", () => {
           await openRow(row);
           await openEditorTool(page, "tm");
           await vi.waitFor(() => expect(down.failedCount()).toBeGreaterThan(0), SHOWN);
-          // KNOWN GAP (HL-1353): the matches panel should show an error state. Today it says there
-          // are no matches, and the failure shows only as a check in the QA tab (below).
-          await toolPanel(page, "tm")
-            .getByText(uiText(contentEditorSideBySidePanelMessages.noTmMatches), { exact: true })
+          // The matches panel says the lookup failed, not that there are no matches.
+          const tmPanel = toolPanel(page, "tm");
+          await tmPanel
+            .getByText(uiText(contentEditorSideBySidePanelMessages.tmLookupFailed), { exact: true })
             .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+          expect(
+            await tmPanel
+              .getByText(uiText(contentEditorSideBySidePanelMessages.noTmMatches), { exact: true })
+              .count(),
+          ).toBe(0);
           expect(await tmMatch(page, CHECKOUT_IN_FRENCH).count()).toBe(0);
 
           await openEditorTool(page, "qa");
@@ -669,6 +674,25 @@ describe("glossary and translation memory help in the editor", () => {
               "down.checkout": { text: CHECKOUT_IN_FRENCH, status: "draft" },
             });
           }, SAVED);
+
+          // Once the lookup is back, Try again loads the matches and clears the failure.
+          await down.stop();
+          await openRow(row);
+          await openEditorTool(page, "tm");
+          await tmPanel
+            .getByRole("button", {
+              name: uiText(contentEditorSideBySidePanelMessages.tmLookupRetry),
+              exact: true,
+            })
+            .click({ timeout: UI_TIMEOUT_MS });
+          await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+          expect(
+            await tmPanel
+              .getByText(uiText(contentEditorSideBySidePanelMessages.tmLookupFailed), {
+                exact: true,
+              })
+              .count(),
+          ).toBe(0);
         } finally {
           await down.stop();
         }

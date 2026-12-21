@@ -252,6 +252,11 @@ export interface ContentEditorGlossaryTerm {
   target: string;
   approved: boolean;
   forbidden: boolean;
+  /**
+   * A banned term whose concept is not in this string's source. It is still flagged where the
+   * translation uses it, but it is not one of the string's glossary terms.
+   */
+  outsideSource?: boolean;
 }
 
 export interface ContentEditorGlossaryConceptTerm {

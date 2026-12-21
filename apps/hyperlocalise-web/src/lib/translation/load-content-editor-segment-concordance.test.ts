@@ -452,6 +452,57 @@ describe("loadContentEditorSegmentConcordance", () => {
     ]);
   });
 
+  it("sends a concept's banned target terms to the checks beside its preferred one", async () => {
+    searchCrowdinCatConcordanceMock.mockResolvedValue({
+      glossaryTerms: [
+        {
+          id: "live:crowdin:7:21:fr",
+          glossaryId: "7",
+          glossaryName: "Product terms",
+          sourceTerm: "checkout",
+          targetTerm: "paiement",
+          sourceLocale: "en",
+          targetLocale: "fr",
+          description: null,
+          caseSensitive: false,
+          rank: 1,
+          matchSource: "live_provider",
+          providerKind: "crowdin",
+          resourceId: "7",
+          externalResourceId: "7",
+          externalTermId: "21",
+          termStatus: { forbidden: false, preferred: true },
+          concept: {
+            id: "c2",
+            primaryTerm: "checkout",
+            sourceTerms: [{ id: "21", locale: "en", text: "checkout", forbidden: false }],
+            targetTerms: [
+              { id: "22", locale: "fr", text: "paiement", status: "preferred", forbidden: false },
+              { id: "23", locale: "fr", text: "caisse", status: "obsolete", forbidden: true },
+              { id: "24", locale: "de", text: "Kasse", status: "obsolete", forbidden: true },
+            ],
+          },
+        },
+      ],
+      translationMemoryMatches: [],
+    });
+
+    const result = await loadContentEditorSegmentConcordance({
+      organizationId: "org_1",
+      projectId: "ext:crowdin:42",
+      providerKind: "crowdin",
+      actorUserId: "user_1",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      sourceText: "Go to checkout",
+    });
+
+    expect(result.glossaryTerms).toEqual([
+      expect.objectContaining({ source: "checkout", target: "paiement", forbidden: false }),
+      expect.objectContaining({ source: "checkout", target: "caisse", forbidden: true }),
+    ]);
+  });
+
   it("synthesizes a concept when the provider match has no concept payload", async () => {
     searchCrowdinCatConcordanceMock.mockResolvedValue({
       glossaryTerms: [

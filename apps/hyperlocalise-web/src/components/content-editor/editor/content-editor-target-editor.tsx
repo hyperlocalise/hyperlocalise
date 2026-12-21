@@ -405,6 +405,12 @@ function highlightRangesForTokens(text: string, tokens: string[], wholeTerm = fa
   return ranges.toSorted((first, second) => first.start - second.start);
 }
 
+/**
+ * How preview text marks its highlighted terms: a QA issue's terms as a warning or a failure, or
+ * the string's glossary terms in its source.
+ */
+export type ContentEditorPreviewHighlightStatus = "warn" | "fail" | "glossary";
+
 function qaHighlightClassName(status: "warn" | "fail" = "warn") {
   return cn(
     "box-decoration-clone rounded-sm",
@@ -415,7 +421,7 @@ function qaHighlightClassName(status: "warn" | "fail" = "warn") {
 function renderHighlightedPlainText(
   text: string,
   tokens: string[],
-  status: "warn" | "fail",
+  status: ContentEditorPreviewHighlightStatus,
   keyPrefix: string,
   wholeTerm: boolean,
 ) {
@@ -454,9 +460,19 @@ function renderHighlightedPlainText(
 
   return parts.map((part) =>
     part.highlighted ? (
-      <mark key={part.key} data-qa-highlight="true" className={qaHighlightClassName(status)}>
-        {part.text}
-      </mark>
+      status === "glossary" ? (
+        <mark
+          key={part.key}
+          data-glossary-term="true"
+          className="box-decoration-clone rounded-sm bg-info-muted text-inherit"
+        >
+          {part.text}
+        </mark>
+      ) : (
+        <mark key={part.key} data-qa-highlight="true" className={qaHighlightClassName(status)}>
+          {part.text}
+        </mark>
+      )
     ) : (
       <span key={part.key}>{part.text}</span>
     ),
@@ -475,7 +491,7 @@ function ContentEditorMessageFormatParts({
   companionMessage?: string;
   placeholderPatterns?: readonly string[];
   highlightTokens: string[];
-  highlightStatus: "warn" | "fail";
+  highlightStatus: ContentEditorPreviewHighlightStatus;
   highlightWholeTerm: boolean;
 }) {
   const analysis = analyzeCatMessageFormat(message, { placeholderPatterns });
@@ -567,7 +583,7 @@ export function ContentEditorMessagePreview({
   /** The file's custom placeholder regular expressions. */
   placeholderPatterns?: readonly string[];
   highlightTokens?: string[];
-  highlightStatus?: "warn" | "fail";
+  highlightStatus?: ContentEditorPreviewHighlightStatus;
   highlightWholeTerm?: boolean;
 }) {
   const markdown = useMemo(() => {
