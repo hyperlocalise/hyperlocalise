@@ -43,6 +43,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/translator-task-scope.e2e.ts",
   // Runs job-change-events, which opens the next step of every project's tasks.
   "src/e2e/flows/release-end-to-end.e2e.ts",
+  // Runs the global job-change-events job, and checks which proofreads it has opened.
+  "src/e2e/flows/create-job-steps.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);
