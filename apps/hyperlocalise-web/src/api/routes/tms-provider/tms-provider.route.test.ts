@@ -137,6 +137,21 @@ describe("tmsProviderRoutes", () => {
     expect(response.status).toBe(404);
   });
 
+  it("lets a view-only member see which TMS is connected", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("member");
+    const headers = await fixture.authHeadersFor(identity);
+
+    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].connection.$get(
+      {
+        param: { organizationSlug: identity.organization.slug ?? "missing" },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "no_active_tms_provider" });
+  });
+
   it("returns live projects for the active provider", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);

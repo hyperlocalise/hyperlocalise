@@ -1,12 +1,12 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob and turbopuffer mocks, Postgres, Valkey and Floci (local AWS: S3, SQS
+# emulator, AI, Autumn, Vercel Blob, Crowdin and turbopuffer mocks, Postgres, Valkey and Floci (local AWS: S3, SQS
 # and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock turbopuffer-mock go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -85,6 +85,8 @@ x-app: &app
     autumn-mock:
       condition: service_healthy
     blob-mock:
+      condition: service_healthy
+    crowdin-mock:
       condition: service_healthy
     turbopuffer-mock:
       condition: service_healthy
@@ -220,6 +222,30 @@ services:
           - blob.localhost
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4030/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for the Crowdin API v2 at https://api.crowdin-mock.test/api/v2, the base URL of the
+  # Crowdin connections tests save. docker/crowdin-mock-e2e/server.mjs keeps each connection's
+  # projects and glossaries in memory, by its token. Tests load them, make Crowdin fail or come back,
+  # and read the requests it received on the published control port. It writes its CA certificate
+  # to the crowdin-mock-ca volume, which web and go-svc trust.
+  crowdin-mock:
+    build:
+      context: .
+      dockerfile: docker/crowdin-mock-e2e/Dockerfile
+    init: true
+    volumes:
+      - crowdin-mock-ca:/ca
+    ports:
+      - "127.0.0.1:4050:4050"
+    networks:
+      default:
+        aliases:
+          - api.crowdin-mock.test
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4050/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -360,6 +386,10 @@ services:
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
       MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange
       VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
+      # Trusts crowdin-mock. Go still reads the system bundle file, then every file in this folder.
+      SSL_CERT_DIR: /crowdin-mock-ca
+    volumes:
+      - crowdin-mock-ca:/crowdin-mock-ca:ro
     ports:
       - "127.0.0.1:8080:8080"
 
@@ -397,6 +427,10 @@ services:
       # Used only by workspaces with the workspace-file-translation-pipeline flag.
       FILE_TRANSLATION_PREPARE_QUEUE_URL: http://floci:4566/000000000000/file-translation-prepare
       MEMORY_MATCH_LAMBDA_FUNCTION: memory-match
+      # Trusts crowdin-mock, on top of Node's own CAs.
+      NODE_EXTRA_CA_CERTS: /crowdin-mock-ca/ca.pem
+    volumes:
+      - crowdin-mock-ca:/crowdin-mock-ca:ro
     # The web server calls go-svc at NEXT_PUBLIC_API_BASE_URL from e2e.env, as the browser does, so
     # localhost:8080 is forwarded to go-svc here.
     command:
@@ -428,3 +462,4 @@ services:
 
 volumes:
   workers:
+  crowdin-mock-ca:

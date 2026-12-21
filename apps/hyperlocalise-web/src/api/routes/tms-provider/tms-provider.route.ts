@@ -259,7 +259,9 @@ export function createTmsProviderRoutes(options: CreateTmsProviderRoutesOptions 
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
     .get("/connection", async (c) => {
-      if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
+      // Only which TMS is connected and whether it works, no secrets: anyone who may read its
+      // projects needs it, or their glossaries, projects and jobs pages offer to connect one.
+      if (!hasCapability(c.var.auth.membership.role, "projects:read")) {
         return c.json({ error: "forbidden" }, 403);
       }
 

@@ -80,7 +80,8 @@ export async function AppShell({
       })
     : Promise.resolve({ showConnectCta: false });
   const providerConnectionPromise = (async (): Promise<ActiveTmsProviderConnection | null> => {
-    if (hasCapability(auth.membership.role, "provider_credentials:read")) {
+    // The same check as GET /tms-provider/connection: members read the provider's projects too.
+    if (hasCapability(auth.membership.role, "projects:read")) {
       try {
         return await getTmsProviderConnection(auth.activeOrganization.localOrganizationId);
       } catch (error) {

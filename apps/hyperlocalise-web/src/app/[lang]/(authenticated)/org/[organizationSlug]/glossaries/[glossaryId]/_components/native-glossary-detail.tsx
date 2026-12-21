@@ -117,6 +117,7 @@ import {
 } from "./glossary-concept-status-table";
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
+import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 import {
   GlossaryDetailPageStoreProvider,
@@ -287,11 +288,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const glossaryFileInputRef = useRef<HTMLInputElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const { glossaryQuery, glossary, canManage, canContribute, sourceLanguage } = useGlossary({
-    organizationSlug,
-    glossaryId,
-    canManageGlossaries,
-  });
+  const { glossaryQuery, glossary, glossaryLoadFailed, canManage, canContribute, sourceLanguage } =
+    useGlossary({
+      organizationSlug,
+      glossaryId,
+      canManageGlossaries,
+    });
 
   useEffect(() => {
     if (glossary) store.syncNameDraft(glossary.name);
@@ -704,6 +706,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   });
 
   if (glossaryQuery.isLoading) return <ConceptListSkeleton />;
+  if (glossaryLoadFailed) {
+    return (
+      <GlossaryLoadError
+        className="py-8"
+        title={messages.loadGlossaryFailed}
+        error={glossaryQuery.error}
+        // The concepts were read alongside the glossary and failed with it: read both again.
+        onRetry={() => void Promise.all([glossaryQuery.refetch(), conceptsQuery.refetch()])}
+        isRetrying={glossaryQuery.isFetching}
+      />
+    );
+  }
   if (!glossary) {
     return (
       <TypographyP className="py-8" size="small" tone="subtle">
@@ -1215,9 +1229,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           </DialogContent>
         </Dialog>
         {conceptsQuery.isError ? (
-          <TypographyP size="small" tone="critical">
-            {conceptsQuery.error.message}
-          </TypographyP>
+          <GlossaryLoadError
+            title={messages.loadConceptsFailed}
+            error={conceptsQuery.error}
+            onRetry={() => void conceptsQuery.refetch()}
+            isRetrying={conceptsQuery.isFetching}
+          />
         ) : null}
         {store.selectedConceptCount > 0 ? (
           <GlossaryConceptBulkBar
