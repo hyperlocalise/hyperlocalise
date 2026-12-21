@@ -68,7 +68,7 @@ func TestNewPolicyWordsKeepsEveryEntry(t *testing.T) {
 	for i := range MaxResolvedWords {
 		words = append(words, "w"+strconv.Itoa(i))
 	}
-	accepted := NewPolicyWords(words)
+	accepted := NewPolicyWords(words, nil)
 
 	require.Equal(t, MaxResolvedWords+4, accepted.Len())
 	require.Empty(t, UnacceptedWords("می\u200cخواهم क्\u200dष "+long+" Hyper Localise", accepted))

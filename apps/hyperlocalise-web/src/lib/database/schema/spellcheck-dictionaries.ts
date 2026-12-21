@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -51,6 +52,11 @@ export const spellcheckDictionaries = pgTable(
     description: text("description").notNull().default(""),
     status: assetStatusEnum("status").notNull().default("active"),
     wordsVersion: integer("words_version").notNull().default(1),
+    /** Locales whose words also apply to their regional variants (en-US for en-GB and en-AU). */
+    sharedLocales: text("shared_locales")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -85,6 +91,8 @@ export const spellcheckDictionaryWords = pgTable(
     }),
     /** How the word was added: typed or pasted ("manual") or from an imported file ("import"). */
     source: text("source").notNull().default("manual"),
+    /** Accept the word only as written, not in other casings. */
+    matchCase: boolean("match_case").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

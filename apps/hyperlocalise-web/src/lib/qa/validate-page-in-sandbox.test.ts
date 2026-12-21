@@ -133,6 +133,28 @@ describe("validateQaPageInSandbox", () => {
     expect(policy.checks.guideline).toEqual({ enabled: true, severity: "warning" });
   });
 
+  it("sends case-sensitive words only when used, so an older CLI accepts the policy", async () => {
+    await validateQaPageInSandbox({
+      ...input,
+      acceptedWordsByLocale: { "fr-fr": { words: ["AuthKit"], caseSensitiveWords: [] } },
+    });
+    await validateQaPageInSandbox({
+      ...input,
+      acceptedWordsByLocale: {
+        "fr-fr": { words: ["AuthKit", "iPhone"], caseSensitiveWords: ["iPhone"] },
+      },
+    });
+    const policies = writeFile.mock.calls
+      .filter((call) => String(call[0]).endsWith("/policy.json"))
+      .map((call) => JSON.parse(String(call[1])) as Record<string, unknown>);
+    expect(policies[0]?.acceptedWordsByLocale).toEqual({ "fr-fr": ["AuthKit"] });
+    expect(policies[0]).not.toHaveProperty("caseSensitiveWordsByLocale");
+    expect(policies[1]).toMatchObject({
+      acceptedWordsByLocale: { "fr-fr": ["AuthKit", "iPhone"] },
+      caseSensitiveWordsByLocale: { "fr-fr": ["iPhone"] },
+    });
+  });
+
   it("keeps a policy error from the CLI and drops segment text", async () => {
     runCommand
       .mockResolvedValueOnce({ exitCode: 0, output: "" })

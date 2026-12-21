@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -72,6 +72,7 @@ export function DictionaryProjectsPanel({
   removing,
   onAssign,
   onRemove,
+  children,
 }: {
   organizationSlug: string;
   dictionaryName: string;
@@ -85,6 +86,8 @@ export function DictionaryProjectsPanel({
   removing: boolean;
   onAssign: (projectId: string) => void;
   onRemove: (projectId: string) => Promise<void>;
+  /** More settings below the project list. */
+  children?: ReactNode;
 }) {
   const intl = useIntl();
   const [confirming, setConfirming] = useState<DictionaryPanelProject | null>(null);
@@ -168,6 +171,8 @@ export function DictionaryProjectsPanel({
           onAssign={onAssign}
         />
       ) : null}
+
+      {children}
 
       <AlertDialog
         open={confirming !== null}

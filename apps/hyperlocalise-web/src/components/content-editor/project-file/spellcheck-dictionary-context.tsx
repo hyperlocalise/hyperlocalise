@@ -39,6 +39,8 @@ export type AddSpellcheckWordOptions = {
 
 export type SpellcheckDictionaryContextValue = {
   acceptedWords: string[];
+  /** The entries of `acceptedWords` accepted only as written. */
+  caseSensitiveWords: string[];
   /** The project's active dictionaries, in priority order. */
   dictionaries: AttachedSpellcheckDictionary[];
   defaultDictionaryId: string | null;
@@ -51,6 +53,7 @@ export type SpellcheckDictionaryContextValue = {
 
 const SpellcheckDictionaryContext = createContext<SpellcheckDictionaryContextValue>({
   acceptedWords: [],
+  caseSensitiveWords: [],
   dictionaries: [],
   defaultDictionaryId: null,
   locale: "",
@@ -193,6 +196,7 @@ export function useProjectSpellcheckDictionary(input: {
   return useMemo(
     () => ({
       acceptedWords: resolvedQuery.data?.words ?? [],
+      caseSensitiveWords: resolvedQuery.data?.caseSensitiveWords ?? [],
       dictionaries: activeDictionaries,
       defaultDictionaryId: defaultDictionary?.id ?? null,
       locale: trimmedLocale,
@@ -206,6 +210,7 @@ export function useProjectSpellcheckDictionary(input: {
       addWord,
       defaultDictionary,
       input.canWriteDictionaries,
+      resolvedQuery.data?.caseSensitiveWords,
       resolvedQuery.data?.words,
       trimmedLocale,
     ],

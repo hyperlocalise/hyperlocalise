@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
   importWords: vi.fn(),
   bulkWords: vi.fn(),
   removeWord: vi.fn(),
+  updateWord: vi.fn(),
   update: vi.fn(),
   attachProject: vi.fn(),
   detachProject: vi.fn(),
@@ -70,6 +71,7 @@ vi.mock("@/lib/spellcheck-dictionary/client", () => ({
     importWords: apiMocks.importWords,
     bulkWords: apiMocks.bulkWords,
     removeWord: apiMocks.removeWord,
+    updateWord: apiMocks.updateWord,
     update: apiMocks.update,
     attachProject: apiMocks.attachProject,
     detachProject: apiMocks.detachProject,
@@ -113,6 +115,7 @@ describe("DictionaryDetailPageContent", () => {
     apiMocks.importWords.mockReset();
     apiMocks.bulkWords.mockReset();
     apiMocks.removeWord.mockReset();
+    apiMocks.updateWord.mockReset();
     apiMocks.update.mockReset();
     apiMocks.toast.mockReset();
     apiMocks.attachProject.mockReset();
@@ -433,6 +436,115 @@ describe("DictionaryDetailPageContent", () => {
     await waitFor(() => {
       expect(apiMocks.addWord).toHaveBeenCalledWith(
         expect.objectContaining({ json: { locale: "en-US", word: "Big Blue" } }),
+      );
+    });
+  });
+
+  it("marks case-sensitive words and turns Match case on from the word popover", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({
+      words: [
+        {
+          id: "word-1",
+          locale: "en-US",
+          word: "iPhone",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          matchCase: true,
+        },
+        {
+          id: "word-2",
+          locale: "en-US",
+          word: "AuthKit",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          source: "manual",
+          createdBy: { userId: "user-1", name: "Mai Tran" },
+          matchCase: false,
+        },
+      ],
+      total: 2,
+    });
+    apiMocks.updateWord.mockResolvedValue({ word: {} });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    expect(await screen.findByRole("button", { name: /iPhone.*Match case is on/ })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "AuthKit" }));
+
+    expect(await screen.findByText(/^Added by Mai Tran/)).toBeInTheDocument();
+    expect(screen.getByText("en-US only")).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Match case" });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+
+    await waitFor(() => {
+      expect(apiMocks.updateWord).toHaveBeenCalledWith({
+        param: {
+          organizationSlug: "acme",
+          dictionaryId: "11111111-1111-4111-8111-111111111111",
+          wordId: "word-2",
+        },
+        json: { matchCase: true },
+      });
+    });
+  });
+
+  it("keeps Match case when a removed word is restored", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({
+      words: [
+        {
+          id: "word-1",
+          locale: "en-US",
+          word: "iPhone",
+          createdAt: "2026-01-01",
+          matchCase: true,
+        },
+      ],
+      total: 1,
+    });
+    apiMocks.removeWord.mockResolvedValue(undefined);
+    apiMocks.importWords.mockResolvedValue({ import: {} });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: /Remove iPhone/ }));
+    await waitFor(() => expect(apiMocks.toast).toHaveBeenCalled());
+    const [, options] = apiMocks.toast.mock.calls[0] as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    options.action.onClick();
+
+    await waitFor(() => {
+      expect(apiMocks.importWords).toHaveBeenCalledWith(
+        expect.objectContaining({
+          json: { locale: "en-US", content: "iPhone", origin: "paste", matchCase: true },
+        }),
+      );
+    });
+    expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares a locale's words with its regional variants", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.listProjects.mockResolvedValue({
+      projects: [
+        {
+          id: "project-1",
+          name: "Marketing site",
+          sourceLocale: "en-US",
+          targetLocales: ["en-GB", "en-AU", "fr-FR"],
+        },
+      ],
+    });
+    apiMocks.update.mockResolvedValue({ dictionary: {} });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    expect(await screen.findByRole("heading", { name: "Regional variants" })).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Use en-US words for en-AU and en-GB" }));
+
+    await waitFor(() => {
+      expect(apiMocks.update).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { sharedLocales: ["en-US"] } }),
       );
     });
   });

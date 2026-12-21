@@ -98,3 +98,38 @@ func TestLoadAcceptedWordsFromDir(t *testing.T) {
 	_, err = LoadAcceptedWordsFromDir(dir, "../en-US")
 	require.Error(t, err)
 }
+
+func TestCaseSensitiveWordsMatchOnlyAsWritten(t *testing.T) {
+	// The entry is also in words, as callers send it for older readers.
+	accepted := NewAcceptedWordsWithCase([]string{"iPhone", "AuthKit"}, []string{"iPhone", "O\u2019Brien"})
+
+	require.Equal(t, 3, accepted.Len())
+	require.True(t, accepted.Accept("iPhone"))
+	require.False(t, accepted.Accept("iphone"))
+	require.False(t, accepted.Accept("IPhone"))
+	require.True(t, accepted.Accept("O'Brien"))
+	require.False(t, accepted.Accept("o'brien"))
+	require.True(t, accepted.Accept("authkit"))
+	require.Equal(t, []string{"iphone"}, UnacceptedWords("iPhone iphone AUTHKIT", accepted))
+}
+
+func TestCaseSensitivePhrasesMatchOnlyAsWritten(t *testing.T) {
+	accepted := NewAcceptedWordsWithCase([]string{"Hyper Localise"}, []string{"Node.js", "Windows Hello"})
+
+	require.Empty(t, UnacceptedWords("Node.<b>js</b> windows hello hyper localise Windows&nbsp;Hello", accepted.withoutCase(t)))
+	require.Empty(t, UnacceptedWords("Node.<b>js</b> hyper localise Windows&nbsp;Hello", accepted))
+	require.Equal(t, []string{"windows", "Hello"}, UnacceptedWords("windows Hello", accepted))
+	require.NotEmpty(t, UnacceptedWords("node.js", accepted))
+}
+
+// withoutCase is the same entries matched in any casing.
+func (a AcceptedWords) withoutCase(t *testing.T) AcceptedWords {
+	t.Helper()
+	words := []string{}
+	for _, set := range []entrySet{a.folded, a.exact} {
+		for word := range set.words {
+			words = append(words, word)
+		}
+	}
+	return NewAcceptedWords(words)
+}

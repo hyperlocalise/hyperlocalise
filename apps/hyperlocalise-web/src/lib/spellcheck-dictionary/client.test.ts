@@ -58,6 +58,19 @@ describe("createDictionaryClient", () => {
     expect(init.body).toBe('{"locale":"en-US","word":"Brand"}');
   });
 
+  it("updates Match case on one word", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    const dictionaryClient = createTestClient(fetchMock);
+    await dictionaryClient.updateWord({
+      param: { organizationSlug: "acme", dictionaryId: "dict", wordId: "word" },
+      json: { matchCase: true },
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/dictionaries/dict/words/word`);
+    expect(init.method).toBe("PATCH");
+    expect(init.body).toBe('{"matchCase":true}');
+  });
+
   it("encodes project path segments", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
     const dictionaryClient = createTestClient(fetchMock);

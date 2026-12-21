@@ -36,7 +36,12 @@ import {
 } from "./types";
 import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
-import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
+import {
+  acceptedSpellcheckWordsByLocale,
+  normalizeSpellcheckLocale,
+  type AcceptedSpellcheckWords,
+  type SpellcheckWordRow,
+} from "@/lib/spellcheck-dictionary/accepted-words";
 import {
   applyQaPolicyForLocale,
   DEFAULT_QA_POLICY,
@@ -477,7 +482,7 @@ async function checkPageSegments(input: {
   inProcessSegments: Parameters<typeof validateScanSegment>[0][];
   policy: Parameters<typeof validateQaPageInSandbox>[0]["policy"];
   glossaryTerms: Parameters<typeof validateQaPageInSandbox>[0]["glossaryTerms"];
-  acceptedWordsByLocale: Map<string, string[]>;
+  acceptedWordsByLocale: Map<string, AcceptedSpellcheckWords>;
   attempt: number;
   logContext: { runId: string; projectId: string; page?: number };
 }): Promise<Array<SegmentCheckResult | null>> {
@@ -514,7 +519,7 @@ async function checkPageSegments(input: {
       try {
         const { checks, skippedChecks } = await validateScanSegment(
           segment,
-          input.acceptedWordsByLocale.get(normalizeQaSpellcheckLocale(segment.targetLocale)) ?? [],
+          input.acceptedWordsByLocale.get(normalizeSpellcheckLocale(segment.targetLocale)),
           input.policy,
         );
         return { id: String(index), checks, skippedChecks };
@@ -720,13 +725,15 @@ async function scanTranslationQaPageOnce(input: {
       sourceLocale: project.sourceLocale,
       targetLocales: project.targetLocales,
     });
-    const wordRows = await db.execute<{ locale: string; word: string }>(sql`
-      select w.locale, w.word from project_spellcheck_word_libraries p
+    const wordRows = await db.execute<SpellcheckWordRow>(sql`
+      select w.library_id as "dictionaryId", w.locale, w.word, w.match_case as "matchCase",
+        w.locale = any(d.shared_locales) as "shared"
+      from project_spellcheck_word_libraries p
       join spellcheck_word_libraries d on d.id = p.library_id and d.status = 'active'
       join spellcheck_word_library_words w on w.library_id = d.id
       where p.organization_id = ${input.organizationId} and p.project_id = ${input.projectId}
       order by p.priority, w.created_at, w.id`);
-    const acceptedWordsByLocale = acceptedSpellcheckWordsByLocale(wordRows.rows);
+    const acceptedWordsByLocale = acceptedSpellcheckWordsByLocale(wordRows.rows, locales);
     const segments = requests.map(({ key, targetLocale }, index) => {
       const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
       return {
@@ -1484,35 +1491,6 @@ export async function claimTranslationQaRun(input: {
     }
     throw error;
   }
-}
-
-function normalizeQaSpellcheckLocale(locale: string) {
-  return locale.toLowerCase().replaceAll("_", "-");
-}
-
-function acceptedSpellcheckWordsByLocale(rows: readonly { locale: string; word: string }[]) {
-  const wordsByLocale = new Map<string, string[]>();
-  const seenByLocale = new Map<string, Set<string>>();
-  for (const row of rows) {
-    const locale = normalizeQaSpellcheckLocale(row.locale);
-    let words = wordsByLocale.get(locale);
-    let seen = seenByLocale.get(locale);
-    if (!words || !seen) {
-      words = [];
-      seen = new Set();
-      wordsByLocale.set(locale, words);
-      seenByLocale.set(locale, seen);
-    }
-    if (seen.has(row.word)) continue;
-    seen.add(row.word);
-    words.push(row.word);
-  }
-
-  const accepted = new Map<string, string[]>();
-  for (const [locale, words] of wordsByLocale) {
-    accepted.set(locale, capResolvedSpellcheckWords(words));
-  }
-  return accepted;
 }
 
 function isUniqueViolation(error: unknown) {

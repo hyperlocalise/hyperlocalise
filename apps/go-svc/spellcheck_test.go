@@ -32,7 +32,7 @@ func TestCheckSpellingInjectsConfiguredProvider(t *testing.T) {
 	h := &handler{spellChecker: fake}
 
 	text := "Please recieve the {name} update"
-	issues, err := h.checkSpelling(context.Background(), "fr-FR", text, nil)
+	issues, err := h.checkSpelling(context.Background(), "fr-FR", text, spellcheck.AcceptedWords{})
 
 	require.NoError(t, err)
 	require.Equal(t, fake.issues, issues)
@@ -47,7 +47,7 @@ func TestCheckSpellingPropagatesContextCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _ = h.checkSpelling(ctx, "", "Hello there", nil)
+	_, _ = h.checkSpelling(ctx, "", "Hello there", spellcheck.AcceptedWords{})
 
 	require.NotNil(t, fake.receivedCtx)
 	require.ErrorIs(t, fake.receivedCtx.Err(), context.Canceled)
@@ -56,7 +56,7 @@ func TestCheckSpellingPropagatesContextCancellation(t *testing.T) {
 func TestCheckSpellingNoopWhenUnconfigured(t *testing.T) {
 	h := newHandler()
 
-	issues, err := h.checkSpelling(context.Background(), "", "Hello there", nil)
+	issues, err := h.checkSpelling(context.Background(), "", "Hello there", spellcheck.AcceptedWords{})
 
 	require.ErrorIs(t, err, ErrSpellCheckUnavailable)
 	require.Nil(t, issues)
@@ -66,7 +66,7 @@ func TestCheckSpellingDeduplicatesTokens(t *testing.T) {
 	fake := &fakeSpellChecker{}
 	h := &handler{spellChecker: fake}
 
-	_, err := h.checkSpelling(context.Background(), "en-US", "helo helo hello helo", nil)
+	_, err := h.checkSpelling(context.Background(), "en-US", "helo helo hello helo", spellcheck.AcceptedWords{})
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"helo", "hello"}, fake.receivedWords)
@@ -82,7 +82,7 @@ func TestCheckSpellingSkipsAcceptedWordsBeforeProvider(t *testing.T) {
 		context.Background(),
 		"en-US",
 		"Please recieve Hyperlocalise",
-		[]string{"Hyperlocalise", "recieve"},
+		spellcheck.NewAcceptedWords([]string{"Hyperlocalise", "recieve"}),
 	)
 
 	require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestCheckSpellingSkipsAcceptedPhrases(t *testing.T) {
 		context.Background(),
 		"en-US",
 		"Hyper Localise runs on Node.js. Hyper",
-		[]string{"Hyper Localise", "Node.js"},
+		spellcheck.NewAcceptedWords([]string{"Hyper Localise", "Node.js"}),
 	)
 
 	require.NoError(t, err)
@@ -113,7 +113,7 @@ func TestCheckSpellingNeverSendsPlaceholderNames(t *testing.T) {
 		context.Background(),
 		"en-US",
 		"You have {{ count }} new {{count, number}} messages, {{userName}}. {total, plural, one {# file} other {# files}} in {folder_id}",
-		nil,
+		spellcheck.AcceptedWords{},
 	)
 
 	require.NoError(t, err)
@@ -124,7 +124,7 @@ func TestCheckSpellingSkipsOverlongTokens(t *testing.T) {
 	fake := &fakeSpellChecker{}
 	h := &handler{spellChecker: fake}
 
-	_, err := h.checkSpelling(context.Background(), "en-US", "ok "+strings.Repeat("a", spellcheck.MaxWordLength+1), nil)
+	_, err := h.checkSpelling(context.Background(), "en-US", "ok "+strings.Repeat("a", spellcheck.MaxWordLength+1), spellcheck.AcceptedWords{})
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"ok"}, fake.receivedWords)

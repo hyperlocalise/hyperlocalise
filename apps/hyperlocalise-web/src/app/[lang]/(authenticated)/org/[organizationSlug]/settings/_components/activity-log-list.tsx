@@ -141,6 +141,7 @@ const eventActions = {
   dictionary_words_added: messages.dictionaryWordsAddedAction,
   dictionary_words_removed: messages.dictionaryWordsRemovedAction,
   dictionary_words_moved: messages.dictionaryWordsMovedAction,
+  dictionary_word_match_case_changed: messages.dictionaryWordMatchCaseChangedAction,
   dictionary_updated: messages.dictionaryUpdatedAction,
   dictionary_status_changed: messages.dictionaryStatusChangedAction,
   dictionary_project_attached: messages.dictionaryProjectAttachedAction,

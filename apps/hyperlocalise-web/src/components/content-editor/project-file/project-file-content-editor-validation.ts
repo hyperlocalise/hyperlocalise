@@ -28,7 +28,7 @@ import type {
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
+import { capAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
 
 import { projectFileCatValidationMessages } from "./project-file-content-editor-validation.messages";
 
@@ -95,6 +95,8 @@ export async function fetchCatSegmentValidation(
     messageFormat?: MessageFormat | null;
     placeholderPatterns?: readonly string[] | null;
     acceptedWords?: readonly string[];
+    /** The entries of acceptedWords accepted only as written. */
+    caseSensitiveWords?: readonly string[];
     signal?: AbortSignal;
     intl: ContentEditorFormatMessageIntl;
     policy?: QaCheckPolicy;
@@ -118,6 +120,11 @@ export async function fetchCatSegmentValidation(
       ? availableModes
       : availableModes.filter((mode) => mode !== CAT_SEGMENT_SPELLING_MODE);
 
+  const accepted = capAcceptedSpellcheckWords({
+    words: input.acceptedWords ?? [],
+    caseSensitiveWords: input.caseSensitiveWords,
+  });
+
   const responseResult = await fromThrowableAsync(
     scheduleValidation(
       () =>
@@ -134,8 +141,9 @@ export async function fetchCatSegmentValidation(
               ? { placeholderPatterns: [...input.placeholderPatterns] }
               : {}),
             ...(targetLocale ? { targetLocale } : {}),
-            ...(input.acceptedWords && input.acceptedWords.length > 0
-              ? { acceptedWords: capResolvedSpellcheckWords(input.acceptedWords) }
+            ...(accepted.words.length > 0 ? { acceptedWords: accepted.words } : {}),
+            ...(accepted.caseSensitiveWords.length > 0
+              ? { caseSensitiveWords: accepted.caseSensitiveWords }
               : {}),
             modes,
           },

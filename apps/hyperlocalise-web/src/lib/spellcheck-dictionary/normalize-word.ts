@@ -106,10 +106,19 @@ export function selectSpellcheckWordsToImport(input: {
   return novel.slice(0, Math.max(input.remainingCapacity, 0));
 }
 
-function encodedAcceptedWordsBytes(words: readonly string[]): number {
+/** What a word adds to a request. A case-sensitive word is sent in two lists. */
+function acceptedWordBytes(word: string, caseSensitive: ReadonlySet<string>): number {
+  const bytes = utf8ByteLength(JSON.stringify(word));
+  return caseSensitive.has(word) ? bytes * 2 + 1 : bytes;
+}
+
+function encodedAcceptedWordsBytes(
+  words: readonly string[],
+  caseSensitive: ReadonlySet<string>,
+): number {
   let bytes = 2;
   for (const [index, word] of words.entries()) {
-    bytes += utf8ByteLength(JSON.stringify(word));
+    bytes += acceptedWordBytes(word, caseSensitive);
     if (index > 0) {
       bytes += 1;
     }
@@ -117,9 +126,15 @@ function encodedAcceptedWordsBytes(words: readonly string[]): number {
   return bytes;
 }
 
-export function capResolvedSpellcheckWords(words: readonly string[]): string[] {
+export function capResolvedSpellcheckWords(
+  words: readonly string[],
+  caseSensitive: ReadonlySet<string> = new Set(),
+): string[] {
   const withinCount = words.length <= SPELLCHECK_MAX_RESOLVED_WORDS;
-  if (withinCount && encodedAcceptedWordsBytes(words) <= SPELLCHECK_MAX_ACCEPTED_WORDS_BYTES) {
+  if (
+    withinCount &&
+    encodedAcceptedWordsBytes(words, caseSensitive) <= SPELLCHECK_MAX_ACCEPTED_WORDS_BYTES
+  ) {
     return [...words];
   }
 
@@ -133,7 +148,7 @@ export function capResolvedSpellcheckWords(words: readonly string[]): string[] {
     if (word === undefined) {
       break;
     }
-    const wordBytes = utf8ByteLength(JSON.stringify(word));
+    const wordBytes = acceptedWordBytes(word, caseSensitive);
     const extra = capped.length === 0 ? wordBytes : wordBytes + 1;
     if (bytes + extra > SPELLCHECK_MAX_ACCEPTED_WORDS_BYTES) {
       break;

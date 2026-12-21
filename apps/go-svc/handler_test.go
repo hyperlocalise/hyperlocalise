@@ -580,6 +580,16 @@ func TestValidateSegmentSpellingCapsIssuesAndSuggestions(t *testing.T) {
 	require.Equal(t, []string{"word1", "word2", "word3", "word4", "word5"}, gotWords, "must preserve first-seen order")
 }
 
+func TestValidateSegmentSpellingMatchesCase(t *testing.T) {
+	fake := &fakeSpellChecker{}
+	mux := newAuthedValidateSegmentMux(&handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake})
+
+	rec := postValidateSegment(mux, `{"sourceText":"Hello","targetText":"iPhone iphone AUTHKIT","sourcePath":"/messages/en.json","modes":["spelling"],"targetLocale":"en-US","acceptedWords":["iPhone","AuthKit"],"caseSensitiveWords":["iPhone"]}`)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, []string{"iphone"}, fake.receivedWords)
+}
+
 func TestValidateSegmentSpellingDropsAcceptedWords(t *testing.T) {
 	fake := &fakeSpellChecker{
 		issues: []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}},

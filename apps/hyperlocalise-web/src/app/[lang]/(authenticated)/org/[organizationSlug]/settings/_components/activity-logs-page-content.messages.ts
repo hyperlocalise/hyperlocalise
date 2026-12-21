@@ -583,6 +583,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "doIhMVjk4x",
     description: "Activity log event type label for dictionary_words_moved",
   },
+  dictionaryWordMatchCaseChangedEventType: {
+    defaultMessage: "Dictionary Match Case Changed",
+    id: "wKY0lyEwEI",
+    description: "Activity log event type label for dictionary_word_match_case_changed",
+  },
   dictionaryUpdatedEventType: {
     defaultMessage: "Dictionary Updated",
     id: "cpbWCzBlgH",
@@ -1250,6 +1255,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "moved words in a dictionary",
     id: "+jrVrsKAA0",
     description: "Action for a dictionary_words_moved activity",
+  },
+  dictionaryWordMatchCaseChangedAction: {
+    defaultMessage: "changed Match case for a word in a dictionary",
+    id: "ZW/J/NEYUT",
+    description: "Action for a dictionary_word_match_case_changed activity",
   },
   dictionaryUpdatedAction: {
     defaultMessage: "edited a dictionary",

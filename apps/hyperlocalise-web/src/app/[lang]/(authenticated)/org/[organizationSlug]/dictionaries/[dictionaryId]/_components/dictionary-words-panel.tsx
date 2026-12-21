@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,10 +30,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
-import { isSpellcheckPhrase } from "@/lib/spellcheck-dictionary/normalize-word";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
+import { DictionaryWordPopover, formatAdded } from "./dictionary-word-popover";
 import { dictionaryWordsPanelMessages as messages } from "./dictionary-words-panel.messages";
 
 export type { DictionaryWordSort };
@@ -48,41 +48,6 @@ const SORT_LABELS = {
   za: messages.sortZa,
 } as const;
 
-function formatAdded(createdAt: string, now: number, intl: IntlShape): string {
-  const date = new Date(createdAt);
-  const elapsed = now - date.getTime();
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  if (date.getTime() >= today.getTime()) {
-    const minutes = Math.round(elapsed / 60_000);
-    if (minutes < 60) {
-      return intl.formatRelativeTime(-Math.max(minutes, 0), "minute", { numeric: "auto" });
-    }
-    return intl.formatRelativeTime(-Math.round(minutes / 60), "hour", { numeric: "auto" });
-  }
-  if (date.getTime() >= today.getTime() - 86_400_000) {
-    return intl.formatMessage(messages.yesterday);
-  }
-  return intl.formatDate(date, {
-    month: "short",
-    day: "numeric",
-    ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
-  });
-}
-
-function DictionaryEntry({ word }: { word: string }) {
-  if (!isSpellcheckPhrase(word)) return word;
-  return (
-    <>
-      {word}
-      <span className="font-normal text-muted-foreground">
-        {" · "}
-        <FormattedMessage {...messages.phrase} />
-      </span>
-    </>
-  );
-}
-
 export function DictionaryWordsPanel({
   locale,
   words,
@@ -96,6 +61,9 @@ export function DictionaryWordsPanel({
   onSortChange,
   onRemove,
   removing,
+  sharedVariants,
+  onMatchCaseChange,
+  matchCasePending,
   moveLocales,
   onBulkDelete,
   onBulkMove,
@@ -119,6 +87,10 @@ export function DictionaryWordsPanel({
   onSortChange: (sort: DictionaryWordSort) => void;
   onRemove: (word: DictionaryWord) => void;
   removing: boolean;
+  /** Variants that use this locale's words; null when it shares none. */
+  sharedVariants: readonly string[] | null;
+  onMatchCaseChange: (word: DictionaryWord, matchCase: boolean) => void;
+  matchCasePending: boolean;
   /** Locales the selected words can move to. */
   moveLocales: readonly string[];
   onBulkDelete: (wordIds: string[]) => Promise<void>;
@@ -183,6 +155,17 @@ export function DictionaryWordsPanel({
     );
   }
 
+  const entry = (word: DictionaryWord) => (
+    <DictionaryWordPopover
+      word={word}
+      now={now}
+      canEdit={canEdit}
+      pending={matchCasePending}
+      sharedVariants={sharedVariants}
+      onMatchCaseChange={onMatchCaseChange}
+    />
+  );
+
   const removeButton = (word: DictionaryWord) =>
     canEdit ? (
       <Button
@@ -234,9 +217,7 @@ export function DictionaryWordsPanel({
               key={word.id}
               className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 text-sm font-medium text-foreground"
             >
-              <span className="min-w-0 wrap-break-word">
-                <DictionaryEntry word={word.word} />
-              </span>
+              <span className="min-w-0 wrap-break-word">{entry(word)}</span>
               {removeButton(word)}
             </li>
           ))}
@@ -396,9 +377,7 @@ export function DictionaryWordsPanel({
                       />
                     </td>
                   ) : null}
-                  <td className="px-3 py-2 font-medium wrap-break-word">
-                    <DictionaryEntry word={word.word} />
-                  </td>
+                  <td className="px-3 py-2 font-medium wrap-break-word">{entry(word)}</td>
                   <td className="hidden px-3 py-2 md:table-cell">
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <span

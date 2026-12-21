@@ -60,6 +60,7 @@ var implementedEventTypes = map[string]string{
 	"dictionary_words_added":                 "dictionary",
 	"dictionary_words_removed":               "dictionary",
 	"dictionary_words_moved":                 "dictionary",
+	"dictionary_word_match_case_changed":     "dictionary",
 	"dictionary_updated":                     "dictionary",
 	"dictionary_status_changed":              "dictionary",
 	"linked_domain_created":                  "linked_domain",

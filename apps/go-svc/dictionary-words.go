@@ -121,16 +121,18 @@ type dictionaryWordRecord struct {
 	CreatedAt string                `json:"createdAt"`
 	CreatedBy *dictionaryWordAuthor `json:"createdBy"`
 	Source    string                `json:"source"`
+	// MatchCase accepts the word only as written, not in other casings.
+	MatchCase bool `json:"matchCase"`
 }
 
 // dictionaryWordSelect reads words with their author; scanDictionaryWord scans its columns.
-const dictionaryWordSelect = `w.id,w.locale,w.word,w.created_at,w.source,w.created_by_user_id,u.first_name,u.last_name`
+const dictionaryWordSelect = `w.id,w.locale,w.word,w.created_at,w.source,w.match_case,w.created_by_user_id,u.first_name,u.last_name`
 
 func scanDictionaryWord(row pgx.Row) (dictionaryWordRecord, error) {
 	var word dictionaryWordRecord
 	var created time.Time
 	var userID, firstName, lastName *string
-	err := row.Scan(&word.ID, &word.Locale, &word.Word, &created, &word.Source, &userID, &firstName, &lastName)
+	err := row.Scan(&word.ID, &word.Locale, &word.Word, &created, &word.Source, &word.MatchCase, &userID, &firstName, &lastName)
 	word.CreatedAt = created.UTC().Format("2006-01-02T15:04:05.000Z")
 	if userID != nil {
 		word.CreatedBy = &dictionaryWordAuthor{UserID: *userID, Name: activityLogPersonName(firstName, lastName)}
@@ -145,6 +147,12 @@ type dictionaryWordPayload struct {
 	DryRun   bool   `json:"dryRun"`
 	Origin   string `json:"origin"`
 	FileName string `json:"fileName"`
+	// MatchCase applies to every word added.
+	MatchCase bool `json:"matchCase"`
+}
+
+type dictionaryWordPatchPayload struct {
+	MatchCase *bool `json:"matchCase"`
 }
 
 // Reasons an imported line was skipped.
@@ -383,6 +391,58 @@ func (api *dictionaryAPI) listDictionaryWords(r *http.Request, actor dictionaryA
 	return map[string]any{"words": words, "total": total}, 200, err
 }
 
+// patchDictionaryWord turns Match case on or off for one word.
+func (api *dictionaryAPI) patchDictionaryWord(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
+	ctx := r.Context()
+	wordID := r.PathValue("wordId")
+	if !validDictionaryID(wordID) {
+		return nil, 0, missingDictionary()
+	}
+	var payload dictionaryWordPatchPayload
+	if err := readDictionaryBody(r, &payload); err != nil {
+		return nil, 0, err
+	}
+	if payload.MatchCase == nil {
+		return nil, 0, invalidDictionary()
+	}
+	var word dictionaryWordRecord
+	changed := false
+	err := api.withDictionaryWords(ctx, actor, d.ID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `update spellcheck_word_library_words set match_case=$3 where id=$1 and library_id=$2 and match_case<>$3`, wordID, d.ID, *payload.MatchCase)
+		if err != nil {
+			return err
+		}
+		changed = tag.RowsAffected() > 0
+		word, err = scanDictionaryWord(tx.QueryRow(ctx, `select `+dictionaryWordSelect+` from spellcheck_word_library_words w left join users u on u.id=w.created_by_user_id where w.id=$1 and w.library_id=$2`, wordID, d.ID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missingDictionary()
+		}
+		if err != nil || !changed {
+			return err
+		}
+		return bumpDictionary(ctx, tx, d.ID)
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	if changed {
+		api.publishActivity(ctx, activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "dictionary_word_match_case_changed",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"locale":     word.Locale,
+				"matchCase":  word.MatchCase,
+				"resourceId": d.ID,
+				"word":       word.Word,
+			},
+			TargetID:   d.ID,
+			TargetKind: "dictionary",
+		})
+	}
+	return map[string]any{"word": word}, 200, nil
+}
+
 func (api *dictionaryAPI) deleteDictionaryWord(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
 	wordID := r.PathValue("wordId")
 	if !validDictionaryID(wordID) {
@@ -473,7 +533,7 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 		if count >= dictionaryMaxWords {
 			return invalidDictionary()
 		}
-		created, err = scanDictionaryWord(tx.QueryRow(ctx, `with w as (insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,created_by_user_id) values ($1,$2,$3,$4,$5) returning *) select `+dictionaryWordSelect+` from w left join users u on u.id=w.created_by_user_id`, d.ID, locale, word.word, word.folded, actor.userID))
+		created, err = scanDictionaryWord(tx.QueryRow(ctx, `with w as (insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,created_by_user_id,match_case) values ($1,$2,$3,$4,$5,$6) returning *) select `+dictionaryWordSelect+` from w left join users u on u.id=w.created_by_user_id`, d.ID, locale, word.word, word.folded, actor.userID, payload.MatchCase))
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -541,7 +601,7 @@ func (api *dictionaryAPI) importDictionaryLines(ctx context.Context, actor dicti
 			result.Imported = len(novel)
 			return nil
 		}
-		tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,source,created_by_user_id) select $1,$2,w.word,w.folded,$3,$4 from unnest($5::text[],$6::text[]) as w(word,folded) on conflict do nothing`, d.ID, locale, source, actor.userID, novel, folded)
+		tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,source,created_by_user_id,match_case) select $1,$2,w.word,w.folded,$3,$4,$7 from unnest($5::text[],$6::text[]) as w(word,folded) on conflict do nothing`, d.ID, locale, source, actor.userID, novel, folded, payload.MatchCase)
 		if err != nil {
 			return err
 		}
@@ -596,7 +656,10 @@ func isSimpleASCIIJSON(s string) bool {
 	return true
 }
 
-func capDictionaryWords(words []string) []string {
+// capDictionaryWords keeps the words that fit the count and size limits. A
+// case-sensitive word counts twice, because a response or request that carries
+// the words lists it in both words and caseSensitiveWords.
+func capDictionaryWords(words []string, caseSensitive map[string]struct{}) []string {
 	// BOLT OPTIMIZATION: Pre-allocate result slice capacity up to max resolved words.
 	result := make([]string, 0, min(len(words), dictionaryMaxResolvedWords))
 	bytes := 2
@@ -615,6 +678,9 @@ func capDictionaryWords(words []string) []string {
 		}
 		if len(result) > 0 {
 			extra++
+		}
+		if _, ok := caseSensitive[word]; ok {
+			extra *= 2
 		}
 		if len(result) >= dictionaryMaxResolvedWords || bytes+extra > dictionaryMaxResolvedBytes {
 			break

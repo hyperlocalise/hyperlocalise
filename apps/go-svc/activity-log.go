@@ -67,6 +67,7 @@ var implementedActivityEventTypes = []string{
 	"dictionary_words_added",
 	"dictionary_words_removed",
 	"dictionary_words_moved",
+	"dictionary_word_match_case_changed",
 	"dictionary_updated",
 	"dictionary_status_changed",
 	"linked_domain_created",

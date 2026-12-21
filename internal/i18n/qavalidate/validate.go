@@ -53,6 +53,9 @@ type Policy struct {
 	Checks                map[string]Setting  `json:"checks"`
 	GlossaryTerms         []GlossaryTerm      `json:"glossaryTerms,omitempty"`
 	AcceptedWordsByLocale map[string][]string `json:"acceptedWordsByLocale,omitempty"`
+	// CaseSensitiveWordsByLocale are words accepted only as written. They may
+	// also be in AcceptedWordsByLocale; this list wins.
+	CaseSensitiveWordsByLocale map[string][]string `json:"caseSensitiveWordsByLocale,omitempty"`
 }
 
 type Segment struct {
@@ -393,9 +396,22 @@ func acceptedLocaleKey(locale string) string {
 
 // acceptedWordsByLocale indexes the policy's accepted words by acceptedLocaleKey.
 func acceptedWordsByLocale(policy Policy) map[string]spellcheck.AcceptedWords {
-	accepted := make(map[string]spellcheck.AcceptedWords, len(policy.AcceptedWordsByLocale))
-	for locale, words := range policy.AcceptedWordsByLocale {
-		accepted[acceptedLocaleKey(locale)] = spellcheck.NewPolicyWords(words)
+	words := make(map[string][]string, len(policy.AcceptedWordsByLocale))
+	for locale, entries := range policy.AcceptedWordsByLocale {
+		key := acceptedLocaleKey(locale)
+		words[key] = append(words[key], entries...)
+	}
+	caseSensitive := make(map[string][]string, len(policy.CaseSensitiveWordsByLocale))
+	for locale, entries := range policy.CaseSensitiveWordsByLocale {
+		key := acceptedLocaleKey(locale)
+		caseSensitive[key] = append(caseSensitive[key], entries...)
+		if _, ok := words[key]; !ok {
+			words[key] = nil
+		}
+	}
+	accepted := make(map[string]spellcheck.AcceptedWords, len(words))
+	for key, entries := range words {
+		accepted[key] = spellcheck.NewPolicyWords(entries, caseSensitive[key])
 	}
 	return accepted
 }

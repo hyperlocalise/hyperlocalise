@@ -246,3 +246,17 @@ This record settles the approach. Implementation should add:
 4. CLI tests that `--dictionary-dir` and `spellcheck.dictionary_dir` load
    `{locale}.txt` once the spelling check exists.
 )
+
+## Update: Match case and regional variants (December 2026)
+
+- A word with `match_case` is accepted only as written. Requests keep every word in
+  `acceptedWords` (`words`, `acceptedWordsByLocale`) and repeat the exact ones in
+  `caseSensitiveWords` (`caseSensitiveWordsByLocale`), which wins. A reader that does not know the
+  second list keeps matching in any casing. The sandbox CLI rejects unknown policy fields, so the
+  web app sends `caseSensitiveWordsByLocale` only when it has entries.
+- `shared_locales` lists the locales whose words also apply to their regional variants: locales
+  with the same language and script. A dictionary shares at most one locale per group. A variant's
+  own entry replaces the shared entry for the same word in that dictionary.
+- Across dictionaries the words are combined. When one accepts a word in any casing, any casing is
+  accepted.
+- Changing either setting increments `words_version`, so cached words are not reused.

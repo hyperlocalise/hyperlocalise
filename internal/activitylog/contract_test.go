@@ -83,6 +83,7 @@ func TestValidateMessageAcceptsDictionaryAndLinkedDomainEvents(t *testing.T) {
 		{"dictionary_words_added", "dictionary", `{"itemCount":1,"locale":"en-US","resourceId":"dict-1","words":["Iris"]}`},
 		{"dictionary_words_removed", "dictionary", `{"itemCount":1,"locale":"en-US","resourceId":"dict-1","words":["Iris"]}`},
 		{"dictionary_words_moved", "dictionary", `{"fromLocales":["en-US"],"itemCount":2,"locale":"en-GB","resourceId":"dict-1"}`},
+		{"dictionary_word_match_case_changed", "dictionary", `{"locale":"en-US","matchCase":true,"resourceId":"dict-1","word":"iPhone"}`},
 		{"dictionary_updated", "dictionary", `{"fields":["name"],"name":"Brand names","resourceId":"dict-1"}`},
 		{"dictionary_status_changed", "dictionary", `{"from":"draft","resourceId":"dict-1","to":"active"}`},
 		{"linked_domain_created", "linked_domain", `{"name":"example.com","resourceId":"domain-1","status":"pending_verification"}`},

@@ -93,6 +93,21 @@ export const dictionaryActivityMessages = defineMessages({
     id: "DF3tGMptSV",
     description: "Activity: someone moved words to another locale",
   },
+  matchCaseOn: {
+    defaultMessage: "<actor></actor> turned on Match case for <b>{word}</b> in {locale}",
+    id: "bOTFqwedzE",
+    description: "Activity: someone made a dictionary word case-sensitive",
+  },
+  matchCaseOff: {
+    defaultMessage: "<actor></actor> turned off Match case for <b>{word}</b> in {locale}",
+    id: "e90st/yrkm",
+    description: "Activity: someone made a dictionary word match in any casing",
+  },
+  variantsUpdated: {
+    defaultMessage: "<actor></actor> changed which regional variants share words",
+    id: "hBSxKADvnI",
+    description: "Activity: someone changed the dictionary's Regional variants setting",
+  },
   imported: {
     defaultMessage: "<actor></actor> imported <b>{fileName}</b>",
     id: "qBrtM4nB8u",

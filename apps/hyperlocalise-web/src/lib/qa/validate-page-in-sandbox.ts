@@ -20,6 +20,7 @@ import {
 } from "@/lib/agent-runtime/workspaces/vercel-sandbox-runtime";
 import { createLogger, serializeErrorForLog, type Logger } from "@/lib/log";
 import { installQaSpellingSandboxCommand } from "@/lib/vercel-sandbox-config";
+import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
 import type { QaCheckPolicy } from "./qa-policy";
 import type { TranslationQaGlossaryTerm } from "./types";
 
@@ -164,7 +165,7 @@ export async function validateQaPageInSandbox(input: {
   segments: QaPageSegment[];
   policy: QaCheckPolicy;
   glossaryTerms: TranslationQaGlossaryTerm[];
-  acceptedWordsByLocale: Record<string, string[]>;
+  acceptedWordsByLocale: Record<string, AcceptedSpellcheckWords>;
   /** The scan's shared sandbox, from {@link qaScanSandboxName}. */
   sandboxName: string;
   logContext?: {
@@ -173,16 +174,33 @@ export async function validateQaPageInSandbox(input: {
     page?: number;
   };
 }) {
+  const acceptedByLocale = Object.entries(input.acceptedWordsByLocale);
+  const caseSensitiveByLocale = acceptedByLocale.filter(
+    ([, accepted]) => accepted.caseSensitiveWords.length > 0,
+  );
   const policyJson = JSON.stringify({
     version: 1,
     checks: cliQaPolicy(input.policy),
     glossaryTerms: input.glossaryTerms,
-    acceptedWordsByLocale: input.acceptedWordsByLocale,
+    acceptedWordsByLocale: Object.fromEntries(
+      acceptedByLocale.map(([locale, accepted]) => [locale, accepted.words]),
+    ),
+    // An older sandbox CLI rejects a policy with a field it does not know, so send it only when used.
+    ...(caseSensitiveByLocale.length > 0
+      ? {
+          caseSensitiveWordsByLocale: Object.fromEntries(
+            caseSensitiveByLocale.map(([locale, accepted]) => [
+              locale,
+              accepted.caseSensitiveWords,
+            ]),
+          ),
+        }
+      : {}),
   });
   const segmentsJson = JSON.stringify({ segments: input.segments });
   const locales = new Set(input.segments.map((segment) => segment.targetLocale));
-  const acceptedWordCount = Object.values(input.acceptedWordsByLocale).reduce(
-    (count, words) => count + words.length,
+  const acceptedWordCount = acceptedByLocale.reduce(
+    (count, [, accepted]) => count + accepted.words.length,
     0,
   );
   const log = logger.child({
@@ -202,7 +220,7 @@ export async function validateQaPageInSandbox(input: {
       localeCount: locales.size,
       glossaryTermCount: input.glossaryTerms.length,
       acceptedWordCount,
-      acceptedWordLocaleCount: Object.keys(input.acceptedWordsByLocale).length,
+      acceptedWordLocaleCount: acceptedByLocale.length,
       policyBytes: utf8Bytes(policyJson),
       segmentBytes: utf8Bytes(segmentsJson),
     },

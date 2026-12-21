@@ -177,6 +177,11 @@ export const dictionaryDetailMessages = defineMessages({
     id: "VOAaPvNe3G",
     description: "Error when saving dictionary details or status fails",
   },
+  matchCaseFailed: {
+    defaultMessage: "Could not change Match case for this word.",
+    id: "CxtqqEukM+",
+    description: "Error when turning Match case on or off for a dictionary word fails",
+  },
   statusChanged: {
     defaultMessage: "{name} is now {status}",
     id: "172aVBYV0e",

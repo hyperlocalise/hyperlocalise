@@ -287,7 +287,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			if dictErr != nil {
 				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
 			}
-			accepted := spellcheck.NewAcceptedWords(acceptedWords)
+			accepted := spellcheck.NewAcceptedWordsWithCase(acceptedWords.words, acceptedWords.caseSensitive)
 			cellWords = make([][]string, len(localeCells))
 			seenBatchWords := make(map[string]struct{})
 			batchWords := make([]string, 0)
@@ -357,24 +357,12 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 	return nil
 }
 
-func loadProjectSpellcheckAcceptedWords(ctx context.Context, db dictionaryDB, organizationID, projectID, locale string) ([]string, error) {
-	rows, err := db.Query(ctx, `select w.word,w.word_normalized,a.priority,a.created_at,a.library_id from project_spellcheck_word_libraries a join spellcheck_word_libraries d on d.id=a.library_id join spellcheck_word_library_words w on w.library_id=d.id where a.project_id=$1 and a.organization_id=$2 and d.organization_id=$2 and d.status='active' and w.locale=$3 order by a.priority,a.created_at,a.library_id`, projectID, organizationID, locale)
+func loadProjectSpellcheckAcceptedWords(ctx context.Context, db dictionaryDB, organizationID, projectID, locale string) (resolvedDictionaryWords, error) {
+	rows, err := loadDictionaryRowsForLocale(ctx, db, organizationID, projectID, locale)
 	if err != nil {
-		return nil, err
+		return resolvedDictionaryWords{}, err
 	}
-	defer rows.Close()
-	wordRows := []dictionaryResolvedWord{}
-	for rows.Next() {
-		var row dictionaryResolvedWord
-		if err := rows.Scan(&row.word, &row.folded, &row.priority, &row.createdAt, &row.dictionaryID); err != nil {
-			return nil, err
-		}
-		wordRows = append(wordRows, row)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return mergeDictionaryWords(wordRows), nil
+	return mergeDictionaryWords(rows), nil
 }
 
 // Documents without ingested keys queue on the source-file UUID. Resolve that

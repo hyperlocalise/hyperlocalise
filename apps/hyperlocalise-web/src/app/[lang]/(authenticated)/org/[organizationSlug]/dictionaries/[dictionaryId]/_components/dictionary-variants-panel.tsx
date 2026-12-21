@@ -1,0 +1,72 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useId } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Title, TypographyP } from "@/components/ui/typography";
+
+import type { DictionaryVariantGroup } from "./dictionary-variants";
+import { dictionaryVariantsPanelMessages as messages } from "./dictionary-variants-panel.messages";
+
+export function DictionaryVariantsPanel({
+  groups,
+  canEdit,
+  pending,
+  onChange,
+}: {
+  groups: readonly DictionaryVariantGroup[];
+  canEdit: boolean;
+  pending: boolean;
+  onChange: (base: string, shared: boolean) => void;
+}) {
+  const intl = useIntl();
+  const id = useId();
+  if (groups.length === 0) return null;
+
+  return (
+    <section className="grid content-start gap-3 border-t border-border pt-5">
+      <div className="grid gap-1">
+        <Title tagName="h2" typographyRole="section-title" tone="content">
+          <FormattedMessage {...messages.title} />
+        </Title>
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.help} />
+        </TypographyP>
+      </div>
+      <ul className="grid divide-y divide-border rounded-lg border border-border">
+        {groups.map((group) => (
+          <li key={group.key} className="flex items-start justify-between gap-3 px-3 py-2.5">
+            <Label htmlFor={`${id}-${group.key}`} className="min-w-0 leading-5 font-normal">
+              {group.variants.length > 0
+                ? intl.formatMessage(messages.share, {
+                    base: group.base,
+                    variants: intl.formatList(group.variants, { type: "conjunction" }),
+                  })
+                : intl.formatMessage(messages.shareWithoutVariants, { base: group.base })}
+            </Label>
+            <Switch
+              id={`${id}-${group.key}`}
+              checked={group.shared}
+              disabled={!canEdit || pending}
+              onCheckedChange={(checked) => onChange(group.base, checked)}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

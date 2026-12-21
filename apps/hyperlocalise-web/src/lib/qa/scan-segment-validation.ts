@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
 import type {
   TranslationQaCheck,
   TranslationQaCheckType,
@@ -51,7 +52,7 @@ const CHECK_TYPES = {
 /** Use exactly the editor's Go format, QA and spelling engine, plus its glossary validator. */
 export async function validateScanSegment(
   input: TranslationQaSegmentInput,
-  acceptedWords: string[] = [],
+  accepted: AcceptedSpellcheckWords | undefined,
   policy: QaCheckPolicy,
 ) {
   const response = await createGoSvcServerClient().qaReport.validateSegment(
@@ -66,7 +67,10 @@ export async function validateScanSegment(
         ? { placeholderPatterns: [...input.placeholderPatterns] }
         : {}),
       modes: QA_MODES.filter((mode) => policy[mode].enabled),
-      acceptedWords,
+      acceptedWords: accepted?.words ?? [],
+      ...(accepted?.caseSensitiveWords.length
+        ? { caseSensitiveWords: accepted.caseSensitiveWords }
+        : {}),
     },
     { signal: AbortSignal.timeout(30_000) },
   );
