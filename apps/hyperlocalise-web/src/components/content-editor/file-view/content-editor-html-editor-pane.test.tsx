@@ -185,7 +185,11 @@ describe("ContentEditorHtmlEditorPane", () => {
     link.dispatchEvent(click);
 
     expect(click.defaultPrevented).toBe(true);
-    expect(onBlockClick).toHaveBeenCalledWith({ text: "Second bold line.", caretOffset: null });
+    expect(onBlockClick).toHaveBeenCalledWith({
+      text: "Second bold line.",
+      caretOffset: null,
+      occurrence: 0,
+    });
   });
 
   it("marks review blocked after a designMode input on the target preview", async () => {
