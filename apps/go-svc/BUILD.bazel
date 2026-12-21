@@ -790,6 +790,7 @@ go_integration_test(
         "//internal/autumn",
         "//internal/dataforseo",
         "//internal/elevenlabs",
+        "//internal/experiment",
         "//internal/fal",
         "//internal/gsc",
         "//internal/guidelines",
