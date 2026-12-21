@@ -212,14 +212,14 @@
     }
   },
   "redaction": {
-    "replacements": 437,
+    "replacements": 462,
     "layers": {
-      "betterleaks": 443,
+      "betterleaks": 473,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 3,
-      "credentialed_uri": 64,
-      "entropy": 93,
+      "credentialed_uri": 70,
+      "entropy": 94,
       "key_context": 23,
       "provider_token": 0,
       "shell_stdin": 0
