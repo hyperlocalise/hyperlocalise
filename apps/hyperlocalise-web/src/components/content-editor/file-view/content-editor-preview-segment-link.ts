@@ -22,14 +22,24 @@ export type PreviewSegmentCandidate = {
 export type PreviewBlockClick = {
   text: string;
   caretOffset: number | null;
+  /**
+   * How many blocks with the same text come before this one in the document, so a repeated
+   * paragraph opens its own row, not the first with that text. Taken as 0 when left out.
+   */
+  occurrence?: number;
 };
 
 type Word = { value: string; start: number; end: number };
 
-/** Hidden placeholder tokens, tags, ICU or brace placeholders and Markdown link targets. */
+/**
+ * Inline markup: hidden placeholder tokens and tags. Formatting may split a word
+ * (`inter<b>national</b>`), so it is dropped without a gap; a line break shows as one.
+ */
 const RS = String.fromCharCode(0x1e);
 const US = String.fromCharCode(0x1f);
-const MARKUP_PATTERN = new RegExp(`${RS}[^${US}]*${US}|<[^>]*>|\\{[^{}]*\\}|\\]\\([^)]*\\)`, "g");
+const INLINE_MARKUP_PATTERN = new RegExp(`${RS}[^${US}]*${US}|<(?!br\\b)[^>]*>`, "gi");
+/** Line breaks, ICU or brace placeholders and Markdown link targets: each stands between words. */
+const SEPARATING_MARKUP_PATTERN = /<br\b[^>]*>|\{[^{}]*\}|\]\([^)]*\)/gi;
 const WORD_PATTERN = /[\p{L}\p{N}]+/gu;
 
 function words(text: string): Word[] {
@@ -40,8 +50,15 @@ function words(text: string): Word[] {
   }));
 }
 
-function segmentWords(text: string): string[] {
-  return words(text.replace(MARKUP_PATTERN, " ")).map((word) => word.value);
+/**
+ * The words a row's text may show as: with inline markup dropped, and, for a hidden token or
+ * tag that turns out to stand for a break, with it as a space.
+ */
+function segmentWordVariants(text: string): string[][] {
+  const separated = text.replace(SEPARATING_MARKUP_PATTERN, " ");
+  const joined = words(separated.replace(INLINE_MARKUP_PATTERN, "")).map((word) => word.value);
+  const spaced = words(separated.replace(INLINE_MARKUP_PATTERN, " ")).map((word) => word.value);
+  return joined.join(" ") === spaced.join(" ") ? [joined] : [joined, spaced];
 }
 
 /** Where `needle` first appears as a run of whole words in `haystack`, or -1. */
@@ -77,23 +94,9 @@ export function findPreviewSegment(
 
   const matches: Match[] = [];
   for (const candidate of candidates) {
-    for (const text of candidate.texts) {
-      const values = segmentWords(text);
-      const start = indexOfRun(blockValues, values);
-      if (start >= 0) {
-        matches.push({
-          id: candidate.id,
-          start: blockWords[start]!.start,
-          end: blockWords[start + values.length - 1]!.end,
-          length: values.length,
-        });
-        break;
-      }
-      if (indexOfRun(values, blockValues) >= 0) {
-        // The block is part of a longer row.
-        matches.push({ id: candidate.id, start: 0, end: click.text.length, length: 0 });
-        break;
-      }
+    const match = matchCandidate(candidate, blockWords, blockValues, click.text.length);
+    if (match) {
+      matches.push(match);
     }
   }
   if (matches.length === 0) {
@@ -104,7 +107,38 @@ export function findPreviewSegment(
   const underCaret =
     caret === null ? [] : matches.filter((match) => caret >= match.start && caret <= match.end);
   const pool = underCaret.length > 0 ? underCaret : matches;
-  return pool.reduce((best, match) => (match.length > best.length ? match : best)).id;
+  const best = pool.reduce((winner, match) => (match.length > winner.length ? match : winner));
+  // Rows that show the same text match alike; the block's place among its copies picks one.
+  const tied = pool.filter(
+    (match) => match.start === best.start && match.end === best.end && match.length === best.length,
+  );
+  return tied[Math.min(click.occurrence ?? 0, tied.length - 1)]!.id;
+}
+
+function matchCandidate(
+  candidate: PreviewSegmentCandidate,
+  blockWords: readonly Word[],
+  blockValues: readonly string[],
+  blockLength: number,
+): Match | null {
+  for (const text of candidate.texts) {
+    for (const values of segmentWordVariants(text)) {
+      const start = indexOfRun(blockValues, values);
+      if (start >= 0) {
+        return {
+          id: candidate.id,
+          start: blockWords[start]!.start,
+          end: blockWords[start + values.length - 1]!.end,
+          length: values.length,
+        };
+      }
+      if (indexOfRun(values, blockValues) >= 0) {
+        // The block is part of a longer row.
+        return { id: candidate.id, start: 0, end: blockLength, length: 0 };
+      }
+    }
+  }
+  return null;
 }
 
 /** Elements that hold a paragraph's worth of text in a rendered document. */
@@ -151,5 +185,30 @@ export function readPreviewBlockClick(event: MouseEvent): PreviewBlockClick | nu
     before.setEnd(caret.startContainer, caret.startOffset);
     caretOffset = before.toString().length;
   }
-  return { text, caretOffset };
+  return { text, caretOffset, occurrence: previousCopies(block, text) };
+}
+
+/**
+ * How many blocks before this one hold the same text. Only the innermost block of each copy
+ * counts, so a wrapper with the same text is not a copy of its own.
+ */
+function previousCopies(block: Element, text: string) {
+  const wanted = text.trim();
+  let count = 0;
+  for (const other of block.ownerDocument.querySelectorAll(PREVIEW_BLOCK_SELECTOR)) {
+    if (other === block) {
+      break;
+    }
+    if (
+      other.contains(block) ||
+      (other.textContent ?? "").trim() !== wanted ||
+      Array.from(other.querySelectorAll(PREVIEW_BLOCK_SELECTOR)).some(
+        (inner) => (inner.textContent ?? "").trim() === wanted,
+      )
+    ) {
+      continue;
+    }
+    count += 1;
+  }
+  return count;
 }

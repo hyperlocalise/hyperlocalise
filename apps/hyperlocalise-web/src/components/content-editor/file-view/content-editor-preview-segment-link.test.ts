@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vite-plus/test";
 
-import { findPreviewSegment } from "./content-editor-preview-segment-link";
+import { findPreviewSegment, readPreviewBlockClick } from "./content-editor-preview-segment-link";
 
 const rows = [
   { id: "title", texts: ["Bienvenue", "Welcome"] },
@@ -56,8 +57,60 @@ describe("findPreviewSegment", () => {
     );
   });
 
+  it("matches a word that formatting splits, and text with no spaces", () => {
+    const candidates = [
+      { id: "split", texts: ["An inter<strong>national</strong> team"] },
+      { id: "token", texts: ["Our inter\u001eHLHTPH_0123456789AB_1\u001fnational office"] },
+      { id: "cjk", texts: ["<b>你好</b>世界"] },
+    ];
+    expect(
+      findPreviewSegment({ text: "An international team", caretOffset: null }, candidates),
+    ).toBe("split");
+    expect(
+      findPreviewSegment({ text: "Our international office", caretOffset: null }, candidates),
+    ).toBe("token");
+    expect(findPreviewSegment({ text: "你好世界", caretOffset: null }, candidates)).toBe("cjk");
+  });
+
+  it("still matches where a tag stands for a line break", () => {
+    const candidates = [{ id: "break", texts: ["First line<br/>second line"] }];
+    expect(
+      findPreviewSegment({ text: "First line second line", caretOffset: null }, candidates),
+    ).toBe("break");
+  });
+
+  it("opens each copy of a repeated paragraph's own row", () => {
+    const repeated = [
+      { id: "intro", texts: ["Read this first."] },
+      { id: "copy-1", texts: ["See the terms."] },
+      { id: "copy-2", texts: ["See the terms."] },
+    ];
+    const click = { text: "See the terms.", caretOffset: null };
+    expect(findPreviewSegment(click, repeated)).toBe("copy-1");
+    expect(findPreviewSegment({ ...click, occurrence: 1 }, repeated)).toBe("copy-2");
+    // More copies on the page than rows: the last row.
+    expect(findPreviewSegment({ ...click, occurrence: 5 }, repeated)).toBe("copy-2");
+  });
+
   it("finds nothing for text no row has, or an empty block", () => {
     expect(findPreviewSegment({ text: "Footer", caretOffset: null }, rows)).toBeNull();
     expect(findPreviewSegment({ text: "  ", caretOffset: null }, rows)).toBeNull();
+  });
+});
+
+describe("readPreviewBlockClick", () => {
+  it("counts the copies of a clicked paragraph before it, not its wrappers", () => {
+    document.body.innerHTML = `
+      <div><p>See the terms.</p></div>
+      <p>Something else.</p>
+      <div><p id="second">See the <b>terms</b>.</p></div>
+    `;
+    const second = document.getElementById("second")!.querySelector("b")!;
+    const click = readPreviewBlockClick({
+      target: second,
+      clientX: 0,
+      clientY: 0,
+    } as unknown as MouseEvent);
+    expect(click).toMatchObject({ text: "See the terms.", occurrence: 1 });
   });
 });
