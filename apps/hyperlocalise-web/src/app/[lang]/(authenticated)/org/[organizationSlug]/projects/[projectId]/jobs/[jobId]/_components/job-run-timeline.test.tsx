@@ -98,6 +98,46 @@ describe("Agent timeline", () => {
     expect(screen.queryByRole("region", { name: "Failure details" })).toBeNull();
   });
 
+  it("keeps an inspected event open after polling drops it from the response", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(activity(timedOutJobEvents));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /Guidelines and glossary/ }));
+    rerender(activity(timedOutJobEvents.slice(6)));
+    const panel = within(screen.getByRole("region", { name: "Translation context" }));
+    expect(panel.getByText("Checkout terminology")).toBeVisible();
+    await user.click(panel.getByRole("button", { name: "Close event details" }));
+    expect(screen.queryByRole("region", { name: "Translation context" })).toBeNull();
+  });
+  it("uses unfinished locales for a failure that names none", async () => {
+    const user = userEvent.setup();
+    render(
+      activity(
+        jobEventsFixture([
+          { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+          { type: "locale_retrying", locale: "fr-FR", payload: {} },
+          {
+            type: "job_failed",
+            payload: { code: "file_translation_failed", failedLocales: [], followUpJobId: null },
+          },
+        ]),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /The run failed/ }));
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    expect(details.getByText(/Last retry/)).toBeVisible();
+    await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
+    const data = JSON.parse(await navigator.clipboard.readText());
+    expect(data.retries).toMatchObject([{ type: "locale_retrying", locale: "fr-FR" }]);
+  });
+  it("keeps the failure reason next to the progress of the one unfinished locale", () => {
+    render(activity(timedOutJobEvents));
+    expect(
+      screen.getByText(/timed out\. Retrying usually works\. 1 of 2 locales saved/),
+    ).toBeVisible();
+  });
+
   it("groups guideline events and keeps their titles and retrieval counts inspectable", async () => {
     const user = userEvent.setup();
     render(activity(timedOutJobEvents));

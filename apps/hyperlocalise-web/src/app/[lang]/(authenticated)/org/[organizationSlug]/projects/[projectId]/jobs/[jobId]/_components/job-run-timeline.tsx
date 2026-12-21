@@ -340,9 +340,16 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
   }
 }
 
+// A job failure that names no locale (for example an image job that fails after
+// a retry) still needs the checkpoints of the locales the run left unfinished.
+function diagnosticLocales(run: JobActivityRun, step: JobEventRecord) {
+  if (step.type !== "job_failed") return step.locale ? [step.locale] : [];
+  if (step.payload.failedLocales.length > 0) return step.payload.failedLocales;
+  return run.locales.filter((item) => item.status !== "completed").map((item) => item.locale);
+}
+
 function eventDiagnostics(run: JobActivityRun, step: JobEventRecord) {
-  const failedLocales =
-    step.type === "job_failed" ? step.payload.failedLocales : step.locale ? [step.locale] : [];
+  const failedLocales = diagnosticLocales(run, step);
   const lastProgress = new Map<string, JobEventRecord>();
   const retries = new Map<string, JobEventRecord>();
 
@@ -374,26 +381,28 @@ function diagnosticRecord({
   return { id, jobId, workflowRunId, type, locale, createdAt, payload };
 }
 
+type SelectedEvent = {
+  key: string;
+  step: JobEventRecord;
+  context: JobEventRecord[];
+  reuse: JobEventRecord[];
+  progress: JobEventRecord[];
+  retries: JobEventRecord[];
+};
+
 function EventInspector({
-  run,
-  step,
-  context,
-  reuse,
+  selected: { step, context, reuse, progress, retries },
   payloadOpen,
   onPayloadChange,
   onClose,
 }: {
-  run: JobActivityRun;
-  step: JobEventRecord;
-  context: JobEventRecord[];
-  reuse: JobEventRecord[];
+  selected: SelectedEvent;
   payloadOpen: boolean;
   onPayloadChange: (value: boolean) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
   const [copy, setCopy] = useState<"copied" | "copyFailed" | null>(null);
-  const { progress, retries } = eventDiagnostics(run, step);
   const heading = failed(step)
     ? messages.failureDetails
     : context.length
@@ -609,11 +618,43 @@ export function JobRunTimeline({
   const inspectorRef = useRef<HTMLDivElement>(null);
   const inspectorId = useId();
   const [payloadOpen, setPayloadOpen] = useState(false);
+  const [kept, setKept] = useState<SelectedEvent | null>(null);
 
-  const selected = open && run.steps.find((step) => step.id === selectedId);
+  const groups = open ? groupSteps(timelineEvents(run.steps, selectedId)) : [];
+  const live = selectedId ? run.steps.find((step) => step.id === selectedId) : undefined;
+  const liveGroup =
+    live &&
+    groups.find(
+      (group) => group.step === live || group.context.includes(live) || group.reuse.includes(live),
+    );
+  const current =
+    live && liveGroup
+      ? {
+          step: live,
+          context: liveGroup.context,
+          reuse: liveGroup.reuse,
+          ...eventDiagnostics(run, live),
+        }
+      : null;
+  const currentKey =
+    current &&
+    [current.step, ...current.context, ...current.reuse, ...current.progress, ...current.retries]
+      .map((event) => event.id)
+      .join(" ");
+  // Polling keeps at most the latest events, so the selected event can drop out of
+  // the response. Keep the last copy of it and its diagnostics until it is closed.
+  if (current && currentKey && currentKey !== kept?.key) setKept({ ...current, key: currentKey });
+  const selected =
+    !open || !selectedId
+      ? null
+      : current && currentKey
+        ? { ...current, key: currentKey }
+        : kept?.step.id === selectedId
+          ? kept
+          : null;
   const start = run.steps.find((step) => step.type === "job_started")?.createdAt;
-  const live = run.stage === "preparing" || run.stage === "translating";
-  const last = run.endedAt ?? (live ? new Date(now).toISOString() : run.steps.at(-1)?.createdAt);
+  const running = run.stage === "preparing" || run.stage === "translating";
+  const last = run.endedAt ?? (running ? new Date(now).toISOString() : run.steps.at(-1)?.createdAt);
   const time = (date: string) =>
     intl.formatTime(date, {
       timeZone: "UTC",
@@ -622,6 +663,26 @@ export function JobRunTimeline({
       second: "2-digit",
       hour12: false,
     });
+  const inspector = selected ? (
+    <div
+      id={inspectorId}
+      ref={inspectorRef}
+      tabIndex={-1}
+      className="my-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring xl:my-0"
+    >
+      <EventInspector
+        selected={selected}
+        payloadOpen={payloadOpen}
+        onPayloadChange={setPayloadOpen}
+        onClose={() => {
+          onSelect(null);
+          trigger.current?.focus();
+        }}
+      />
+    </div>
+  ) : null;
+  const placed = (anchor: string) =>
+    host && inspector ? createPortal(inspector, host, selectedId ?? anchor) : inspector;
   if (!run.steps.length) return null;
   return (
     <Collapsible
@@ -657,13 +718,13 @@ export function JobRunTimeline({
       <CollapsibleContent>
         {open && (
           <ol className="mt-2">
-            {groupSteps(timelineEvents(run.steps, selectedId)).map(({ step, context, reuse }) => {
+            {groups.map(({ step, context, reuse }) => {
               const active =
-                step === selected ||
-                (!!selected && (context.includes(selected) || reuse.includes(selected)));
+                !!selected &&
+                [step, ...context, ...reuse].some((event) => event.id === selected.step.id);
               const error = failed(step);
               const pending =
-                live &&
+                running &&
                 (step.type === "locale_progress" || step.type === "locale_retrying") &&
                 run.steps.findLast((event) => event.locale === step.locale) === step;
               const reuseCount = reuse.reduce(
@@ -690,27 +751,6 @@ export function JobRunTimeline({
                         )
                         .join("   /   ")
                     : stepDetail(step, run);
-              const inspector = active ? (
-                <div
-                  id={inspectorId}
-                  ref={inspectorRef}
-                  tabIndex={-1}
-                  className="my-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring xl:my-0"
-                >
-                  <EventInspector
-                    run={run}
-                    step={selected || step}
-                    context={context}
-                    reuse={reuse}
-                    payloadOpen={payloadOpen}
-                    onPayloadChange={setPayloadOpen}
-                    onClose={() => {
-                      onSelect(null);
-                      trigger.current?.focus();
-                    }}
-                  />
-                </div>
-              ) : null;
               return (
                 <li key={context[0]?.id ?? step.id} className="group/step">
                   <button
@@ -801,14 +841,13 @@ export function JobRunTimeline({
                       />
                     </span>
                   </button>
-                  {host && inspector
-                    ? createPortal(inspector, host, selectedId ?? step.id)
-                    : inspector}
+                  {active && placed(step.id)}
                 </li>
               );
             })}
           </ol>
         )}
+        {selected && !current && placed(selected.step.id)}
       </CollapsibleContent>
     </Collapsible>
   );

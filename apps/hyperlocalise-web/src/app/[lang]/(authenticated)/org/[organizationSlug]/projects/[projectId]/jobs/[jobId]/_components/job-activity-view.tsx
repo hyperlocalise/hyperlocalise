@@ -183,18 +183,27 @@ function RunSummary({ run }: { run: JobActivityRun }) {
       locale.translatedCount !== null &&
       locale.translatedCount < locale.totalCount
     ) {
+      // An earlier failed attempt has no failure notice of its own, so keep its reason.
+      const reason = run.stage === "failed" ? jobFailureCodeMessage(run.failureCode) : null;
       return (
-        <FormattedMessage
-          {...messages.progressSummary}
-          values={{
-            done,
-            total,
-            locale: locale.locale,
-            remaining: intl.formatMessage(messages.remaining, {
-              count: locale.totalCount - locale.translatedCount,
-            }),
-          }}
-        />
+        <>
+          {reason && (
+            <>
+              <FormattedMessage {...reason} />{" "}
+            </>
+          )}
+          <FormattedMessage
+            {...messages.progressSummary}
+            values={{
+              done,
+              total,
+              locale: locale.locale,
+              remaining: intl.formatMessage(messages.remaining, {
+                count: locale.totalCount - locale.translatedCount,
+              }),
+            }}
+          />
+        </>
       );
     }
   }
