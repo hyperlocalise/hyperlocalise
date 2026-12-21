@@ -8,12 +8,16 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/stretchr/testify/require"
 )
 
 func releaseHyperlabDistribution(t *testing.T, scope *testenv.Scope, distributionID string, locales ...string) {
 	t.Helper()
-	manifest, err := json.Marshal(map[string]any{"languages": locales})
+	var format string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select format::text from ota_distributions where id=$1`,
+		distributionID).Scan(&format))
+	manifest, err := json.Marshal(map[string]any{"languages": locales, "format": publicOtaFormat(format)})
 	require.NoError(t, err)
 	_, err = scope.Pool.Exec(t.Context(), `insert into ota_releases
 		(organization_id, distribution_id, sequence, manifest) values ($1, $2, 1, $3)`,
@@ -133,6 +137,15 @@ func TestHyperlabThreeVariantExperiment(t *testing.T) {
 	require.Equal(t, []string{"pack_unpublished"}, issueCodes(refused["details"].(map[string]any)["issues"]))
 
 	releaseHyperlabDistribution(t, scope, warmPack, "fr-FR")
+	// Saved formats that are not published yet change nothing: apps still get the released files.
+	_, err := scope.Pool.Exec(t.Context(), `update ota_distributions set format =
+		(case when id=$1 then 'android_xml' else 'json' end)::ota_distribution_format where id = any($2::uuid[])`,
+		warmPack, []string{warmPack, xmlPack})
+	require.NoError(t, err)
+	bindings, err := experiment.NewPGStoreFromPool(scope.Pool).LoadOtaBindings(t.Context(), scope.OrganizationID, []string{ids["warm"]})
+	require.NoError(t, err)
+	require.Len(t, bindings, 1)
+	require.Equal(t, "json", bindings[0].Format)
 	readiness := c.do(http.MethodGet, "/experiments/"+id+"/readiness", "", 200)["readiness"].(map[string]any)
 	require.Equal(t, true, readiness["ready"])
 	require.Equal(t, []string{"pack_locale_limited"}, issueCodes(readiness["issues"]))
@@ -161,6 +174,7 @@ func TestHyperlabThreeVariantExperiment(t *testing.T) {
 			require.Equal(t, "de-DE", result["pack"].(map[string]any)["locale"])
 		case "warm":
 			require.Equal(t, "locale_missing", result["pack"].(map[string]any)["status"])
+			require.Equal(t, "json", result["pack"].(map[string]any)["format"])
 		case "formal":
 			require.Nil(t, result["pack"])
 		}
@@ -192,8 +206,21 @@ func TestHyperlabThreeVariantExperiment(t *testing.T) {
 	require.Len(t, ranges(ids["control"]), 2)
 	require.Contains(t, ranges(ids["control"]), freed[0])
 
+	// Changes that leave every share as it is move nobody either.
+	controlBefore := ranges(ids["control"])
+	late := c.do(http.MethodPost, "/experiments/"+id+"/variants", fmt.Sprintf(`{"key":"late","rolloutPercentage":0,"siblingRollouts":[
+		{"variantId":"%s","rolloutPercentage":7000},{"variantId":"%s","rolloutPercentage":3000}]}`, ids["control"], ids["warm"]), 201)
+	lateID := late["variant"].(map[string]any)["id"].(string)
+	c.do(http.MethodPut, "/experiments/"+id+"/rollouts", fmt.Sprintf(`{"rollouts":[{"variantId":"%s","rolloutPercentage":7000},
+		{"variantId":"%s","rolloutPercentage":3000},{"variantId":"%s","rolloutPercentage":0}]}`, ids["control"], ids["warm"], lateID), 200)
+	c.do(http.MethodPut, "/variants/"+ids["warm"], `{"rolloutPercentage":3000}`, 200)
+	c.do(http.MethodPut, "/experiments/"+id, `{"rolloutPercentage":10000}`, 200)
+	require.Equal(t, controlBefore, ranges(ids["control"]))
+	require.Equal(t, warmBefore, ranges(ids["warm"]))
+	c.do(http.MethodDelete, "/variants/"+lateID, "", 204)
+
 	// Its pack is revoked under it: unrelated edits still work, and it can be ended.
-	_, err := scope.Pool.Exec(t.Context(), `update ota_distributions set revoked_at=now() where id=$1`, warmPack)
+	_, err = scope.Pool.Exec(t.Context(), `update ota_distributions set revoked_at=now() where id=$1`, warmPack)
 	require.NoError(t, err)
 	readiness = c.do(http.MethodGet, "/experiments/"+id+"/readiness", "", 200)["readiness"].(map[string]any)
 	require.Contains(t, issueCodes(readiness["issues"]), "pack_revoked")

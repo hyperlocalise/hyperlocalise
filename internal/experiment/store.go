@@ -224,11 +224,17 @@ func (s *PGStore) LoadOtaBindings(ctx context.Context, organizationID string, va
 	if len(variantIDs) == 0 {
 		return nil, nil
 	}
+	// The live release's format, because the saved setting only applies from the next release.
 	rows, err := s.pool.Query(ctx, `
-		select b.variant_id, d.public_hash, d.branch_name, d.format, coalesce(c.public_base_url, '')
+		select b.variant_id, d.public_hash, d.branch_name, coalesce(live.format, d.format::text), coalesce(c.public_base_url, '')
 		from ota_experiment_bindings b
 		inner join ota_distributions d on d.id = b.distribution_id and d.revoked_at is null and d.organization_id = b.organization_id
 		left join organization_cdn_destinations c on c.id = d.destination_id
+		left join lateral (
+			select r.manifest->>'format' as format from ota_releases r
+			where r.distribution_id = d.id and r.status = 'success'
+			order by r.sequence desc limit 1
+		) live on true
 		where b.organization_id = $1 and b.variant_id = any($2::uuid[])
 	`, organizationID, variantIDs)
 	if err != nil {

@@ -946,6 +946,45 @@ describe("publishing a reviewed release", () => {
       expect(storeOf("acme-one").snapshot().size).toBe(0);
     });
 
+    for (const failure of ["write", "public check"] as const) {
+      it(`puts the kept copy back when moving back to it fails at the ${failure}`, async () => {
+        const storeOf = buckets();
+        const { seeded, ids, hash } = await publishedSeed({ custom: true });
+        const original = seeded.distribution.destinationId;
+        const kept = storeOf("acme-ota-prod");
+        const before = new Map(kept.snapshot());
+        const target = await addDestination(seeded, "Second", "acme-two");
+        expect(isOk(await moveOtaDistribution({ ...ids, destinationId: target.id }))).toBe(true);
+        await seeded.editTranslation("Salut");
+        expect(isOk(await publishOtaDistributionRelease(ids))).toBe(true);
+
+        let failures = 0;
+        if (failure === "write") {
+          setOtaObjectStoreFactoryForTests((location) => ({
+            ...storeOf(location.bucket),
+            async put(input) {
+              // The content is already replaced when the manifest fails, once.
+              if (input.key.endsWith("manifest.json") && failures === 0) {
+                failures += 1;
+                throw new Error("SlowDown");
+              }
+              return storeOf(location.bucket).put(input);
+            },
+          }));
+        } else {
+          setOtaPublicReaderForTests(async () => null);
+        }
+        expect(await moveOtaDistribution({ ...ids, destinationId: original })).toMatchObject({
+          ok: false,
+          error: { code: failure === "write" ? "move_copy_failed" : "move_public_url_unverified" },
+        });
+        expect(await currentDestination(ids.distributionId)).toBe(target.id);
+        expect(new Map(kept.snapshot())).toEqual(before);
+        const live = await storeOf("acme-two").get(`${hash}/content/fr-FR/messages.json`);
+        expect(JSON.parse(live!.body.toString("utf8"))).toEqual({ greeting: "Salut" });
+      });
+    }
+
     it("never deletes live files when two destinations share a bucket", async () => {
       const storeOf = buckets();
       const { seeded, ids, hash } = await publishedSeed({ custom: true });

@@ -33,6 +33,9 @@ import {
   publishOtaSnapshot,
   restoreOtaRelease,
   stageOtaSnapshot,
+  readOtaFiles,
+  writeOtaFiles,
+  type OtaSavedFile,
 } from "./publisher";
 import {
   createS3OtaObjectStore,
@@ -925,14 +928,16 @@ export type OtaMovedDistribution = {
 /**
  * Settles a move that failed after writing to the new destination. The commit may have landed with
  * only its answer lost, so a fresh lock decides: true when the distribution is there now. Otherwise
- * the copied files are deleted, unless apps still read that address from before an earlier move.
+ * the copied files are deleted. If apps still read that address from before an earlier move, the
+ * files they had are put back instead.
  */
 async function settleFailedMove(input: {
   distribution: OtaDistribution;
   destinationId: string | null;
   target: OtaResolvedTarget;
+  replaced: OtaReplacedCopy | null;
 }): Promise<boolean> {
-  const { destinationId, distribution, target } = input;
+  const { destinationId, distribution, replaced, target } = input;
   try {
     return await db.transaction(async (tx) => {
       const locked = await lockDistribution(distribution.id, tx);
@@ -944,17 +949,6 @@ async function settleFailedMove(input: {
         return false;
       }
       if (serving) {
-        const kept = await loadKeptLocations(locked, tx);
-        // By bucket name too: two saved destinations can be the same bucket.
-        if (
-          kept.some(
-            (location) =>
-              location.destinationId === destinationId ||
-              (location.bucket !== null && location.bucket === target.destinationSettings?.bucket),
-          )
-        ) {
-          return false;
-        }
         const current = locked.destinationId
           ? await getCdnDestination(
               { organizationId: locked.organizationId, destinationId: locked.destinationId },
@@ -968,6 +962,14 @@ async function settleFailedMove(input: {
         ) {
           return false;
         }
+        const kept = findKeptLocation(await loadKeptLocations(locked, tx), destinationId, target);
+        if (kept) {
+          // A different row means the address was live again since, with files newer than these.
+          if (kept.id === replaced?.locationId) {
+            await writeOtaFiles(target.store, distribution.publicHash, replaced.files);
+          }
+          return false;
+        }
       }
       await deleteOtaPrefix(target.store, distribution.publicHash);
       return false;
@@ -979,6 +981,23 @@ async function settleFailedMove(input: {
     });
     return false;
   }
+}
+
+/** What a kept address served before a move back to it wrote over the files. */
+type OtaReplacedCopy = { locationId: string; files: OtaSavedFile[] };
+
+/** The kept address that a move to this destination writes to, if any. */
+function findKeptLocation(
+  kept: readonly OtaRetiredLocation[],
+  destinationId: string | null,
+  target: OtaResolvedTarget,
+): OtaRetiredLocation | undefined {
+  // By bucket name too: two saved destinations can be the same bucket.
+  return kept.find(
+    (location) =>
+      (location.destinationId === destinationId && location.hosted === (destinationId === null)) ||
+      (location.bucket !== null && location.bucket === target.destinationSettings?.bucket),
+  );
 }
 
 /** Old destinations that still hold this distribution's files at its current hash. */
@@ -995,7 +1014,8 @@ async function loadKeptLocations(
         eq(schema.otaRetiredLocations.publicHash, distribution.publicHash),
         isNull(schema.otaRetiredLocations.cleanedAt),
       ),
-    );
+    )
+    .orderBy(schema.otaRetiredLocations.id);
 }
 
 /**
@@ -1006,7 +1026,8 @@ async function loadKeptLocations(
  * 2. Every file is read back from the new bucket, and the manifest and one file per locale through
  *    its public URL, before the distribution points there. Any failure leaves it where it was.
  * 3. The hash stays the same; only the origin in front of it changes.
- * 4. The old files stay, so apps on the old URL keep working until they update.
+ * 4. The old files stay, so apps on the old URL keep working until they update. A move back to
+ *    such an address saves its files first, and puts them back if the move fails.
  */
 export async function moveOtaDistribution(input: {
   distributionId: string;
@@ -1021,7 +1042,12 @@ export async function moveOtaDistribution(input: {
     source: OtaResolvedSource;
     target: OtaResolvedTarget;
   };
-  const touched: { distribution: OtaDistribution; target: OtaResolvedTarget; move?: Move }[] = [];
+  const touched: {
+    distribution: OtaDistribution;
+    target: OtaResolvedTarget;
+    replaced: OtaReplacedCopy | null;
+    move?: Move;
+  }[] = [];
 
   let moved: Result<Move, OtaPublishError>;
   try {
@@ -1061,7 +1087,20 @@ export async function moveOtaDistribution(input: {
         contents: release.contents,
       };
       if (store) {
-        touched.push({ distribution: locked, target: target.value });
+        const kept = findKeptLocation(
+          await loadKeptLocations(locked, tx),
+          input.destinationId,
+          target.value,
+        );
+        let replaced: OtaReplacedCopy | null = null;
+        if (kept) {
+          try {
+            replaced = { locationId: kept.id, files: await readOtaFiles(store, locked.publicHash) };
+          } catch (error) {
+            throw new OtaMoveError({ code: "move_copy_failed" }, error);
+          }
+        }
+        touched.push({ distribution: locked, target: target.value, replaced });
         let mismatches: string[];
         try {
           await restoreOtaRelease({ store, ...files });

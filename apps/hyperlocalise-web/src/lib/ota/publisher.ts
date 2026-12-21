@@ -17,7 +17,7 @@ import type { OtaDistributionFormat } from "@/lib/database/types";
 
 import { OTA_CACHE_CONTROL, otaContentType, otaManifestContentType } from "./formats";
 import type { OtaReleaseSnapshot } from "./snapshot";
-import { otaObjectKey, type OtaObjectStore } from "./store";
+import { otaObjectKey, type OtaObjectStore, type OtaStoredObject } from "./store";
 
 /** Files written or copied at once. Object storage is far away, so one at a time is slow. */
 const OTA_STORE_CONCURRENCY = 8;
@@ -198,6 +198,37 @@ export async function findOtaReleaseMismatches(input: {
     }
   });
   return mismatches.sort();
+}
+
+export type OtaSavedFile = { key: string } & OtaStoredObject;
+
+/** Reads every file stored under a hash, so `writeOtaFiles` can put them back. */
+export async function readOtaFiles(store: OtaObjectStore, hash: string): Promise<OtaSavedFile[]> {
+  const files: OtaSavedFile[] = [];
+  await forEachSettled(await store.listPrefix(`${hash}/`), async (key) => {
+    const stored = await store.get(key);
+    if (stored) {
+      files.push({ key, ...stored });
+    }
+  });
+  return files;
+}
+
+/** Writes saved files back, the manifest last so apps never read it before its content. */
+export async function writeOtaFiles(
+  store: OtaObjectStore,
+  hash: string,
+  files: readonly OtaSavedFile[],
+): Promise<void> {
+  const manifestKey = otaObjectKey(hash, "manifest.json");
+  await forEachSettled(
+    files.filter((file) => file.key !== manifestKey),
+    (file) => store.put(file),
+  );
+  const manifest = files.find((file) => file.key === manifestKey);
+  if (manifest) {
+    await store.put(manifest);
+  }
 }
 
 export async function deleteOtaPrefix(store: OtaObjectStore, hash: string): Promise<void> {

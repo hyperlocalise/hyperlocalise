@@ -224,7 +224,7 @@ func (h *handler) visitorPack(r *http.Request, variantID string, locale *string,
 	var revoked bool
 	var languages json.RawMessage
 	err := h.workspace.pool.QueryRow(r.Context(), `
-		select d.id::text, d.name, d.public_hash, d.format::text, d.revoked_at is not null, c.public_base_url,
+		select d.id::text, d.name, d.public_hash, coalesce(live.format, d.format::text), d.revoked_at is not null, c.public_base_url,
 			live.sequence, coalesce(live.languages, '[]'::jsonb)
 		from ota_experiment_bindings b
 		inner join ota_distributions d on d.id = b.distribution_id

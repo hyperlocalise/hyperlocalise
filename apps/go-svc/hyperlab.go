@@ -661,7 +661,7 @@ func (h *handler) updateHyperlabExperiment(r *http.Request, actor workspaceActor
 			}
 			update.set("rollout_percentage", rollout)
 			changed = append(changed, "rolloutPercentage")
-			recompute = true
+			recompute = rollout != current.RolloutPercentage
 		}
 		startAt, endAt := current.StartAt, current.EndAt
 		if raw, ok := fields["startAt"]; ok {
@@ -801,6 +801,9 @@ func (h *handler) createHyperlabVariant(r *http.Request, actor workspaceActor) (
 				return err
 			}
 		}
+		if rollout == 0 && sameRollouts(existing, siblings) {
+			return nil
+		}
 		return recomputeExperimentAllocations(r.Context(), tx, experimentID)
 	})
 	if err != nil {
@@ -854,6 +857,9 @@ func (h *handler) updateHyperlabRollouts(r *http.Request, actor workspaceActor) 
 				return err
 			}
 			updated = append(updated, variant.public())
+		}
+		if sameRollouts(existing, rollouts) {
+			return nil
 		}
 		return recomputeExperimentAllocations(r.Context(), tx, experimentID)
 	})
@@ -923,9 +929,14 @@ func (h *handler) updateHyperlabVariant(r *http.Request, actor workspaceActor) (
 				return err
 			}
 		}
+		// Read again under the experiment's lock: the share may have changed since the check above.
+		previousRollout := 0
+		err := tx.QueryRow(r.Context(), `select rollout_percentage from experiment_variants where id=$1`, variantID).Scan(&previousRollout)
+		if err != nil && !isNoRows(err) {
+			return err
+		}
 		update.set("updated_at", time.Now().UTC())
 		query := fmt.Sprintf(`update experiment_variants set %s where id=$%d returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`, strings.Join(update.sets, ", "), len(update.args)+1)
-		var err error
 		variant, err = scanVariant(tx.QueryRow(r.Context(), query, append(update.args, variantID)...))
 		if isNoRows(err) {
 			return workspaceFailure(404, "variant_not_found", "Variant was not found.")
@@ -933,7 +944,7 @@ func (h *handler) updateHyperlabVariant(r *http.Request, actor workspaceActor) (
 		if isUniqueViolation(err) {
 			return workspaceFailure(409, "variant_key_taken", "A variant with this key already exists")
 		}
-		if err != nil || !recompute {
+		if err != nil || !recompute || variant.RolloutPercentage == previousRollout {
 			return err
 		}
 		return recomputeExperimentAllocations(r.Context(), tx, experimentID)
@@ -1517,6 +1528,8 @@ type allocationDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
+// recomputeExperimentAllocations divides the buckets again from the start, which moves visitors
+// between variants. Call it only when a share changed.
 func recomputeExperimentAllocations(ctx context.Context, db allocationDB, experimentID string) error {
 	if _, isTx := db.(pgx.Tx); !isTx {
 		if pool, ok := db.(dictionaryPool); ok {
@@ -1620,6 +1633,18 @@ func calculateAllocationRanges(experimentRollout int, variantRollouts []int) []*
 type variantRollout struct {
 	id         string
 	percentage int
+}
+
+// sameRollouts reports whether rollouts leave every existing variant's share as it is.
+func sameRollouts(existing []hyperlabVariant, rollouts []variantRollout) bool {
+	for _, rollout := range rollouts {
+		if slices.ContainsFunc(existing, func(variant hyperlabVariant) bool {
+			return variant.ID == rollout.id && variant.RolloutPercentage != rollout.percentage
+		}) {
+			return false
+		}
+	}
+	return true
 }
 
 func parseRollouts(raw json.RawMessage) ([]variantRollout, error) {

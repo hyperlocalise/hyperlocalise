@@ -22,7 +22,7 @@ func publicOtaFormat(format string) string {
 
 func (h *handler) listHyperlabOtaDistributions(r *http.Request, actor workspaceActor) (any, int, error) {
 	rows, err := h.workspace.pool.Query(r.Context(), `
-		select d.id, d.name, d.public_hash, d.branch_name, d.format, d.project_id, p.name,
+		select d.id, d.name, d.public_hash, d.branch_name, coalesce(live.format, d.format::text), d.project_id, p.name,
 			c.name, live.sequence, coalesce(live.languages, '[]'::jsonb)
 		from ota_distributions d
 		inner join projects p on p.id = d.project_id
@@ -108,7 +108,7 @@ func (h *handler) otaBindingsByVariant(ctx context.Context, organizationID strin
 		ids[i] = variant.ID
 	}
 	rows, err := h.workspace.pool.Query(ctx, `
-		select b.variant_id, d.id, d.public_hash, d.branch_name, d.format, d.name, d.project_id,
+		select b.variant_id, d.id, d.public_hash, d.branch_name, coalesce(live.format, d.format::text), d.name, d.project_id,
 			d.revoked_at is not null, live.sequence, coalesce(live.languages, '[]'::jsonb)
 		from ota_experiment_bindings b
 		inner join ota_distributions d on d.id = b.distribution_id

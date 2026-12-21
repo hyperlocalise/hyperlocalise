@@ -51,7 +51,13 @@ type PackComparison = {
   base: { sequence: number } | null;
   other: { sequence: number } | null;
   locales: { locale: string; differences: number }[];
-  differences: { locale: string; key: string; base: string | null; other: string | null }[];
+  differences: {
+    locale: string;
+    file: string;
+    key: string;
+    base: string | null;
+    other: string | null;
+  }[];
   truncated: boolean;
 };
 
@@ -182,9 +188,12 @@ export function HyperlabPackComparison({
                     ]}
                   >
                     {rows.map((row) => (
-                      <HyperlabTableRow key={row.key}>
+                      <HyperlabTableRow key={`${row.file}\0${row.key}`}>
                         <HyperlabTableCell>
-                          <code className="text-xs break-all">{row.key}</code>
+                          <code className="block text-xs break-all">{row.key}</code>
+                          <span className="block text-xs break-all text-muted-foreground">
+                            {row.file}
+                          </span>
                         </HyperlabTableCell>
                         <HyperlabTableCell>
                           <ComparedText text={row.base} locale={row.locale} />

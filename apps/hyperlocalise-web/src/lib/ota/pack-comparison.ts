@@ -20,6 +20,8 @@ export const OTA_COMPARISON_MAX_ROWS = 500;
 
 export type OtaPackDifference = {
   locale: string;
+  /** The file apps load the string from. Two files can have the same key. */
+  file: string;
   key: string;
   /** Null when this pack does not have the string. */
   base: string | null;
@@ -42,17 +44,20 @@ export type OtaPackComparison = {
   truncated: boolean;
 };
 
-/** Every string a locale ships, whatever file it is in, by the key both formats can write. */
+type PackEntry = { file: string; key: string; text: string };
+
+/** Every string a locale ships, by its file and the key both formats can write. */
 function localeEntries(
   format: OtaPublicFormat,
   contents: OtaReleaseContents,
   locale: string,
   keyFormat: OtaPublicFormat,
-): Map<string, string> {
-  const entries = new Map<string, string>();
-  for (const body of Object.values(contents[locale] ?? {})) {
-    for (const [key, text] of parseOtaFileEntries(format, body)) {
-      entries.set(otaWireKey(keyFormat, key), text);
+): Map<string, PackEntry> {
+  const entries = new Map<string, PackEntry>();
+  for (const [file, body] of Object.entries(contents[locale] ?? {})) {
+    for (const [savedKey, text] of parseOtaFileEntries(format, body)) {
+      const key = otaWireKey(keyFormat, savedKey);
+      entries.set(`${file}\0${key}`, { file, key, text });
     }
   }
   return entries;
@@ -84,15 +89,22 @@ export async function compareOtaPacks(
     if (base && other && inBase && inOther) {
       const left = localeEntries(base.manifest.format, base.contents, locale, keyFormat);
       const right = localeEntries(other.manifest.format, other.contents, locale, keyFormat);
-      for (const key of [...new Set([...left.keys(), ...right.keys()])].sort()) {
-        const before = left.get(key) ?? null;
-        const after = right.get(key) ?? null;
-        if (before === after) {
+      for (const id of [...new Set([...left.keys(), ...right.keys()])].sort()) {
+        const before = left.get(id);
+        const after = right.get(id);
+        const entry = before ?? after;
+        if (!entry || before?.text === after?.text) {
           continue;
         }
         count += 1;
         if (differences.length < OTA_COMPARISON_MAX_ROWS) {
-          differences.push({ locale, key, base: before, other: after });
+          differences.push({
+            locale,
+            file: entry.file,
+            key: entry.key,
+            base: before?.text ?? null,
+            other: after?.text ?? null,
+          });
         }
       }
     }

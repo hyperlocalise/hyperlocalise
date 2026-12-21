@@ -63,7 +63,7 @@ func loadReadinessVariants(ctx context.Context, db hyperlabQueryer, experimentID
 		select v.id::text, v.key, v.is_control, v.rollout_percentage,
 			(select count(*) from experiment_flag_assignments a where a.variant_id = v.id),
 			(select count(*) from experiment_flag_assignments a where a.variant_id = v.id and a.enabled),
-			d.name, d.format::text, d.revoked_at is not null, live.languages is not null,
+			d.name, coalesce(live.format, d.format::text), d.revoked_at is not null, live.languages is not null,
 			coalesce(live.languages, '[]'::jsonb)
 		from experiment_variants v
 		left join ota_experiment_bindings b on b.variant_id = v.id
@@ -93,9 +93,10 @@ func loadReadinessVariants(ctx context.Context, db hyperlabQueryer, experimentID
 }
 
 // liveReleaseSQL reads what apps get from distribution d now. It must stay cheap: contents can be
-// many megabytes, so only the languages leave the manifest.
+// many megabytes, so only two manifest fields are read. The format is the published one: the saved
+// setting can already have changed for the next release.
 const liveReleaseSQL = `
-	select r.sequence, r.manifest->'languages' as languages from ota_releases r
+	select r.sequence, r.manifest->'languages' as languages, r.manifest->>'format' as format from ota_releases r
 	where r.distribution_id = d.id and r.status = 'success'
 	order by r.sequence desc limit 1`
 
@@ -124,7 +125,7 @@ func experimentIssues(item hyperlabExperiment, variants []readinessVariant, now 
 		total += variant.rollout
 		enabled += variant.enabledFlags
 		if variant.released && !variant.revoked {
-			formats[*variant.format] = struct{}{}
+			formats[publicOtaFormat(*variant.format)] = struct{}{}
 			for _, locale := range variant.locales {
 				locales[locale] = struct{}{}
 			}

@@ -49,5 +49,6 @@ OFREP reads the hash and origin at evaluation time, so a move or rotation needs 
 - After a move, two addresses can serve different releases until the old one is deleted.
 - A destination's bucket cannot change while a live distribution, or files still to be cleaned up, are in it. Otherwise a later cleanup would look in the new bucket, find nothing and report success.
 - A new public URL is checked against every live release before the destination is locked, then the lock confirms that the same releases are still live.
+- A move back to an old address writes over the files apps still read there. It saves them first and puts them back if the move fails.
 - A move holds the distribution's lock while it copies and checks, as a publish does. Copying first would let two moves write different releases over each other.
 - Leftover files in a removed destination's bucket can only be deleted by its owner, because we no longer have the keys. The removal dialog says so.
