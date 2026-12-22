@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { InfoIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,28 +99,30 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
             />
           </div>
         ) : null}
-        <div className="-mx-1 max-h-[60vh] overflow-y-auto px-1">
-          {isError ? (
-            <Text size="small" tone="critical">
-              <FormattedMessage {...messages.bindingsLoadFailed} />
-            </Text>
-          ) : isLoading || !nodes ? (
-            <Rows spacing="1u">
-              <Skeleton height={16} />
-              <Skeleton height={16} />
-            </Rows>
-          ) : nodes.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.bindingsEmpty} />
-            </Text>
-          ) : (
-            <List variant="divided" density="compact" frame="outline">
-              {nodes.map((node) => (
-                <NodeRow key={node.nodeId} node={node} {...props} />
-              ))}
-            </List>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-1 max-h-[60vh]">
+          <div className="px-1">
+            {isError ? (
+              <Text size="small" tone="critical">
+                <FormattedMessage {...messages.bindingsLoadFailed} />
+              </Text>
+            ) : isLoading || !nodes ? (
+              <Rows spacing="1u">
+                <Skeleton height={16} />
+                <Skeleton height={16} />
+              </Rows>
+            ) : nodes.length === 0 ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.bindingsEmpty} />
+              </Text>
+            ) : (
+              <List variant="divided" density="compact" frame="outline">
+                {nodes.map((node) => (
+                  <NodeRow key={node.nodeId} node={node} {...props} />
+                ))}
+              </List>
+            )}
+          </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />

@@ -21,6 +21,7 @@ import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -68,7 +69,7 @@ export function ContentEditorStyleGuideSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <SheetBody>
           {isPending ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
@@ -88,7 +89,7 @@ export function ContentEditorStyleGuideSheet({
               className="border-border bg-transparent"
             />
           ) : null}
-        </div>
+        </SheetBody>
 
         {canEdit ? (
           <SheetFooter>

@@ -19,6 +19,7 @@ import { TagIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 import {
   isValidLabelId,
@@ -211,40 +212,48 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full min-w-48 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-floating">
-        {suggestions.length > 0 ? (
-          <ul id={listboxId} role="listbox" aria-label={intl.formatMessage(messages.suggestions)}>
-            {suggestions.map((tag, index) => (
-              <li
-                key={tag}
-                id={`${listboxId}-${index}`}
-                role="option"
-                aria-selected={index === highlight}
-                className={cn(
-                  "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono transition-colors duration-75 select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
-                  index === highlight && "bg-accent text-accent-foreground",
-                )}
-                onMouseDown={(event) => {
-                  // Keep the focus in the search box.
-                  event.preventDefault();
-                  choose(tag);
-                }}
-                onMouseEnter={() => setHighlight(index)}
+      <div className="absolute top-full left-0 z-50 mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
+        <ScrollArea overscroll="contain" tabStop={false} className="max-h-60">
+          <div className="p-1">
+            {suggestions.length > 0 ? (
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label={intl.formatMessage(messages.suggestions)}
               >
-                <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 truncate" title={tag}>
-                  {tag}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="px-2 py-1.5 break-words text-muted-foreground">
-            {pending && isValidLabelId(pending)
-              ? intl.formatMessage(messages.noMatch, { tag: pending })
-              : intl.formatMessage(messages.typeTag)}
-          </p>
-        )}
+                {suggestions.map((tag, index) => (
+                  <li
+                    key={tag}
+                    id={`${listboxId}-${index}`}
+                    role="option"
+                    aria-selected={index === highlight}
+                    className={cn(
+                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono transition-colors duration-75 select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
+                      index === highlight && "bg-accent text-accent-foreground",
+                    )}
+                    onMouseDown={(event) => {
+                      // Keep the focus in the search box.
+                      event.preventDefault();
+                      choose(tag);
+                    }}
+                    onMouseEnter={() => setHighlight(index)}
+                  >
+                    <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 truncate" title={tag}>
+                      {tag}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-2 py-1.5 break-words text-muted-foreground">
+                {pending && isValidLabelId(pending)
+                  ? intl.formatMessage(messages.noMatch, { tag: pending })
+                  : intl.formatMessage(messages.typeTag)}
+              </p>
+            )}
+          </div>
+        </ScrollArea>
       </div>
     ) : null,
     chips:

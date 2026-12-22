@@ -20,6 +20,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -644,26 +645,28 @@ function OwningTeamLanguagesDialog({
             <FieldLabel>
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLabel>
-            <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
-              {localeChoices.map((locale) => (
-                <label key={locale} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={locales.includes(locale)}
-                    disabled={isSaving}
-                    onCheckedChange={(checked) =>
-                      setLocales((current) =>
-                        checked === true
-                          ? [...new Set([...current, locale])]
-                          : current.filter((item) => item !== locale),
-                      )
-                    }
-                  />
-                  <Text tagName="span" font="mono" size="inherit">
-                    {locale}
-                  </Text>
-                </label>
-              ))}
-            </div>
+            <ScrollArea overscroll="contain" className="max-h-48">
+              <div className="grid grid-cols-2 gap-2">
+                {localeChoices.map((locale) => (
+                  <label key={locale} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={locales.includes(locale)}
+                      disabled={isSaving}
+                      onCheckedChange={(checked) =>
+                        setLocales((current) =>
+                          checked === true
+                            ? [...new Set([...current, locale])]
+                            : current.filter((item) => item !== locale),
+                        )
+                      }
+                    />
+                    <Text tagName="span" font="mono" size="inherit">
+                      {locale}
+                    </Text>
+                  </label>
+                ))}
+              </div>
+            </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
               {intl.formatMessage(messages.languagesHint)}
@@ -867,20 +870,22 @@ function ProjectGrantDialog({
             <FieldLabel>
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLabel>
-            <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
-              {localeChoices.map((locale) => (
-                <label key={locale} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={locales.includes(locale)}
-                    disabled={isSaving}
-                    onCheckedChange={(checked) => toggleLocale(locale, checked === true)}
-                  />
-                  <Text tagName="span" font="mono" size="inherit">
-                    {locale}
-                  </Text>
-                </label>
-              ))}
-            </div>
+            <ScrollArea overscroll="contain" className="max-h-48">
+              <div className="grid grid-cols-2 gap-2">
+                {localeChoices.map((locale) => (
+                  <label key={locale} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={locales.includes(locale)}
+                      disabled={isSaving}
+                      onCheckedChange={(checked) => toggleLocale(locale, checked === true)}
+                    />
+                    <Text tagName="span" font="mono" size="inherit">
+                      {locale}
+                    </Text>
+                  </label>
+                ))}
+              </div>
+            </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
               {intl.formatMessage(messages.languagesHint)}
