@@ -109,7 +109,7 @@ func (u *hyperlabUsage) revision() string {
 // loadHyperlabUsage returns what uses each shared item, by item id. With itemID it reads one item.
 // Experiments are visible to the whole workspace, but the projects they deliver from are not.
 func loadHyperlabUsage(ctx context.Context, db hyperlabQueryer, actor workspaceActor, links string, itemID *string) (map[string]*hyperlabUsage, error) {
-	projectVisible := formatQaProjectTeamAccessSQL(3, 4, 1)
+	projectVisible := formatProjectReadAccessSQL(3, 4, 1)
 	rows, err := db.Query(ctx, `
 		select l.item_id::text, e.id::text, e.name, e.status::text, e.start_at, e.end_at, aud.name,
 			v.id::text, v.key, v.rollout_percentage, v.is_control, a.id::text, a.enabled, a.payload,
@@ -200,7 +200,7 @@ func addHyperlabUsageProjects(ctx context.Context, db hyperlabQueryer, actor wor
 		ids = append(ids, id)
 	}
 	rows, err := db.Query(ctx, `
-		select v.experiment_id::text, p.id::text, p.name, `+formatQaProjectTeamAccessSQL(3, 4, 1)+`
+		select v.experiment_id::text, p.id::text, p.name, `+formatProjectReadAccessSQL(3, 4, 1)+`
 		from projects p
 		inner join ota_distributions d on d.project_id = p.id
 		inner join ota_experiment_bindings b on b.distribution_id = d.id

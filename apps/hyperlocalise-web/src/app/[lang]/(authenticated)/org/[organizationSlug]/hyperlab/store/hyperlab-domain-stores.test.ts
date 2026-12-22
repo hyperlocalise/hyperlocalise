@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import type {
   HyperlabAudience,
@@ -19,7 +20,9 @@ import type {
   HyperlabFlagConfig,
   HyperlabVariant,
 } from "../_components/hyperlab-api";
+import { hyperlabQueryKeys } from "../_components/hyperlab-api";
 import { emptyRuleGroup } from "../_components/hyperlab-criterion";
+import { createHyperlabAudienceQuerySource } from "../_components/hyperlab-queries";
 import { HyperlabAudienceStore } from "./hyperlab-audience-store";
 import { HyperlabExperimentStore } from "./hyperlab-experiment-store";
 import { HyperlabFlagStore } from "./hyperlab-flag-store";
@@ -135,25 +138,43 @@ describe("HyperlabAudienceStore", () => {
   });
 
   it("does not replace a draft when someone else saves the audience", () => {
+    const queryClient = new QueryClient();
+    const queryKey = hyperlabQueryKeys.audience("acme", sampleAudience.id);
+    const serve = (audience: HyperlabAudience) => {
+      queryClient.setQueryData(queryKey, { audience });
+      vi.runAllTimers();
+    };
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    serve(sampleAudience);
     const store = new HyperlabAudienceStore();
-    store.applyServer(sampleAudience);
+    const detach = store.attachSource(
+      createHyperlabAudienceQuerySource(queryClient, {
+        organizationSlug: "acme",
+        audienceId: sampleAudience.id,
+      }),
+    );
     store.setName("My name");
     const newer = { ...sampleAudience, name: "Their name", updatedAt: "2026-01-02T00:00:00.000Z" };
-    store.applyServer(newer);
+    serve(newer);
 
     expect(store.name).toBe("My name");
-    expect(store.newer?.name).toBe("Their name");
-    expect(store.base?.updatedAt).toBe(sampleAudience.updatedAt);
+    expect(store.hasNewer).toBe(true);
+    expect(store.baseUpdatedAt).toBe(sampleAudience.updatedAt);
 
     store.keepDraft();
     expect(store.name).toBe("My name");
     expect(store.isDirty).toBe(true);
-    expect(store.base?.updatedAt).toBe(newer.updatedAt);
+    expect(store.baseUpdatedAt).toBe(newer.updatedAt);
 
-    store.applyServer({ ...newer, name: "Third", updatedAt: "2026-01-03T00:00:00.000Z" });
+    serve({ ...newer, name: "Third", updatedAt: "2026-01-03T00:00:00.000Z" });
     store.useNewer();
     expect(store.name).toBe("Third");
     expect(store.isDirty).toBe(false);
+
+    detach();
+    serve({ ...newer, name: "Fourth", updatedAt: "2026-01-04T00:00:00.000Z" });
+    expect(store.name).toBe("Third");
   });
 
   it("starts a new audience with one empty rule and nothing to save", () => {
@@ -272,7 +293,7 @@ describe("HyperlabWorkspaceOrchestrator", () => {
     const workspace = createHyperlabWorkspace();
 
     workspace.ingestFlag(sampleFlag, sampleConfig);
-    workspace.ingestAudience(sampleAudience);
+    workspace.audience.applyServer(sampleAudience);
     workspace.ingestExperiment(sampleExperiment, sampleVariants);
 
     expect(workspace.flag.description).toBe("Checkout CTA copy");

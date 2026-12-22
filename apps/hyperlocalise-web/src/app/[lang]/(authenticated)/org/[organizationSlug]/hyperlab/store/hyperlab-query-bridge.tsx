@@ -13,14 +13,15 @@
  * Version 2.0 or later.
  */
 import { useLayoutEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type {
-  HyperlabAudience,
   HyperlabExperiment,
   HyperlabFlag,
   HyperlabFlagConfig,
   HyperlabVariant,
 } from "../_components/hyperlab-api";
+import { createHyperlabAudienceQuerySource } from "../_components/hyperlab-queries";
 import { useHyperlabWorkspace } from "./hyperlab-workspace-context";
 
 export function HyperlabFlagQueryBridge({
@@ -44,19 +45,22 @@ export function HyperlabFlagQueryBridge({
 }
 
 export function HyperlabAudienceQueryBridge({
-  audience,
+  organizationSlug,
+  audienceId,
 }: {
-  audience: HyperlabAudience | undefined;
+  organizationSlug: string;
+  audienceId: string;
 }) {
-  const store = useHyperlabWorkspace();
+  const queryClient = useQueryClient();
+  const { audience } = useHyperlabWorkspace();
 
-  useLayoutEffect(() => {
-    if (!audience) {
-      return;
-    }
-
-    store.ingestAudience(audience);
-  }, [audience, store]);
+  useLayoutEffect(
+    () =>
+      audience.attachSource(
+        createHyperlabAudienceQuerySource(queryClient, { organizationSlug, audienceId }),
+      ),
+    [audience, audienceId, organizationSlug, queryClient],
+  );
 
   return null;
 }

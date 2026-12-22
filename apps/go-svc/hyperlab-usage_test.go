@@ -162,6 +162,18 @@ func TestHyperlabUsageHidesProjects(t *testing.T) {
 	item := usageExperiments(reader.do(http.MethodGet, "/audiences/"+audienceID, "", 200)["usage"])[0]
 	require.Empty(t, item["projects"])
 	require.EqualValues(t, 1, item["hiddenProjectCount"])
+
+	// A grant opens the project without the team, so its usage shows too.
+	_, err = scope.Pool.Exec(t.Context(), `
+		insert into project_access_grants (organization_id, project_id, user_id, role)
+		values ($1, $2, $3, 'viewer')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+	require.NoError(t, err)
+	item = usageExperiments(reader.do(http.MethodGet, "/audiences/"+audienceID, "", 200)["usage"])[0]
+	require.Equal(t, scope.ProjectID, item["projects"].([]any)[0].(map[string]any)["id"])
+	require.EqualValues(t, 0, item["hiddenProjectCount"])
+	rec = workspaceRequest(t, reader.h, scope, http.MethodGet, reader.base+"/flags", "")
+	require.Contains(t, rec.Body.String(), "Secret pack")
+
 	reader.do(http.MethodDelete, "/audiences/"+audienceID, "", 403)
 	reader.do(http.MethodPut, "/audiences/"+audienceID, `{"name":"Mine"}`, 403)
 }

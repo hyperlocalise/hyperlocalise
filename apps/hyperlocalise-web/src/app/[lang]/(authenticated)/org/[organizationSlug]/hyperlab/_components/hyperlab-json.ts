@@ -1,3 +1,18 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { isErr } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
+
 /** Something wrong with a JSON value, before it is sent. */
 export type JsonProblem = { kind: "invalid" } | { kind: "duplicate"; key: string };
 
@@ -32,14 +47,14 @@ function duplicateKey(text: string): string | null {
 }
 
 export function parseJsonText(text: string): JsonResult {
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
+  const parsed = safeJsonParse(text);
+  if (isErr(parsed)) {
     return { ok: false, problem: { kind: "invalid" } };
   }
   const key = duplicateKey(text);
-  return key === null ? { ok: true, value } : { ok: false, problem: { kind: "duplicate", key } };
+  return key === null
+    ? { ok: true, value: parsed.value }
+    : { ok: false, problem: { kind: "duplicate", key } };
 }
 
 /** An experiment flag's value is optional: an empty field turns the flag on with no value. */

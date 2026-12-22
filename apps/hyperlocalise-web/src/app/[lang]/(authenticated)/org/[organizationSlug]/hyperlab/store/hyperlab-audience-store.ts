@@ -20,6 +20,12 @@ import {
   type HyperlabRuleGroup,
 } from "../_components/hyperlab-criterion";
 
+/** The saved audience, which stays in the query cache. */
+export interface HyperlabAudienceSource {
+  get(): HyperlabAudience | undefined;
+  subscribe(listener: (audience: HyperlabAudience) => void): () => void;
+}
+
 export type AudienceDraft = {
   name: string;
   description: string;
@@ -55,13 +61,16 @@ export class HyperlabAudienceStore {
   description = "";
   group: HyperlabRuleGroup = emptyRuleGroup();
   saved: AudienceDraft = emptyDraft();
+  /** The audience the draft belongs to, or null for a new one. */
+  audienceId: string | null = null;
   /** The saved version the draft was started from. A save refuses to replace a newer one. */
-  base: HyperlabAudience | null = null;
-  /** A newer version someone else saved while this draft had changes. */
-  newer: HyperlabAudience | null = null;
+  baseUpdatedAt: string | null = null;
+  /** True when someone else saved a newer version while this draft had changes. */
+  hasNewer = false;
+  private source: HyperlabAudienceSource | null = null;
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable<this, "source">(this, { source: false }, { autoBind: true });
   }
 
   get isDirty() {
@@ -84,58 +93,78 @@ export class HyperlabAudienceStore {
     this.group = value;
   }
 
+  /** Follows the saved audience in the query cache. Returns the disposer. */
+  attachSource(source: HyperlabAudienceSource) {
+    this.source = source;
+    const current = source.get();
+    if (current) {
+      this.applyServer(current);
+    }
+    const unsubscribe = source.subscribe((audience) => this.applyServer(audience));
+    return () => {
+      unsubscribe();
+      if (this.source === source) {
+        this.source = null;
+      }
+    };
+  }
+
   /** A new audience starts with one rule to fill in, which is not yet a change. */
   startNew() {
     this.load({
       ...emptyDraft(),
       group: { type: "and", rules: [emptyAttributeRule()], nested: [] },
     });
-    this.base = null;
-    this.newer = null;
+    this.setBase(null);
   }
 
   applyServer(audience: HyperlabAudience) {
-    if (audience.updatedAt === this.base?.updatedAt && audience.id === this.base.id) {
+    const isSameAudience = audience.id === this.audienceId;
+    if (isSameAudience && audience.updatedAt === this.baseUpdatedAt) {
+      this.hasNewer = false;
       return;
     }
-    if (this.base?.id === audience.id && this.isDirty) {
-      this.newer = audience;
+    if (isSameAudience && this.isDirty) {
+      this.hasNewer = true;
       return;
     }
-    this.base = audience;
-    this.newer = null;
+    this.setBase(audience);
     this.load(draftOf(audience));
   }
 
   /** Drops the draft for the version someone else saved. */
   useNewer() {
-    if (this.newer) {
-      this.base = this.newer;
-      this.load(draftOf(this.newer));
-      this.newer = null;
+    const newer = this.source?.get();
+    if (this.hasNewer && newer) {
+      this.setBase(newer);
+      this.load(draftOf(newer));
     }
   }
 
   /** Keeps the draft. Saving it will replace the version someone else saved. */
   keepDraft() {
-    if (this.newer) {
-      this.base = this.newer;
-      this.saved = draftOf(this.newer);
-      this.newer = null;
+    const newer = this.source?.get();
+    if (this.hasNewer && newer) {
+      this.setBase(newer);
+      this.saved = draftOf(newer);
     }
   }
 
   /** Keeps what was typed while the save was running. */
   markSaved(sent: AudienceDraft, audience: HyperlabAudience) {
     this.saved = cloneDraft(sent);
-    this.base = audience;
-    this.newer = null;
+    this.setBase(audience);
   }
 
   clear() {
     this.load(emptyDraft());
-    this.base = null;
-    this.newer = null;
+    this.setBase(null);
+  }
+
+  private setBase(audience: HyperlabAudience | null) {
+    this.audienceId = audience?.id ?? null;
+    this.baseUpdatedAt = audience?.updatedAt ?? null;
+    this.hasNewer = false;
   }
 
   private load(draft: AudienceDraft) {

@@ -152,7 +152,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
             param: { organizationSlug, audienceId },
             json: {
               ...json,
-              expectedUpdatedAt: store.base?.updatedAt,
+              expectedUpdatedAt: store.baseUpdatedAt ?? undefined,
               expectedUsageRevision: revision || undefined,
             },
           });
@@ -218,7 +218,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
     if (fresh.isError || !fresh.data) {
       return;
     }
-    if (fresh.data.audience.updatedAt !== store.base?.updatedAt) {
+    if (fresh.data.audience.updatedAt !== store.baseUpdatedAt) {
       return;
     }
     if (usageOf(fresh.data).experiments.length > 0) {
@@ -240,7 +240,9 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
 
   return (
     <>
-      <HyperlabAudienceQueryBridge audience={audience} />
+      {isNew ? null : (
+        <HyperlabAudienceQueryBridge organizationSlug={organizationSlug} audienceId={audienceId} />
+      )}
       {leaveGuardDialog}
       <HyperlabPageShell
         title={
@@ -270,7 +272,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 </Button>
                 <Button
                   type="button"
-                  disabled={isBusy || (!isNew && (!store.isDirty || store.newer !== null))}
+                  disabled={isBusy || (!isNew && (!store.isDirty || store.hasNewer))}
                   onClick={() => void submit()}
                 >
                   {isBusy ? <Spinner data-icon="inline-start" /> : null}
@@ -300,7 +302,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <FormattedMessage {...messages.newAudienceIntro} />
               </TypographyP>
             ) : null}
-            {store.newer ? (
+            {store.hasNewer && audience ? (
               <Alert intent="warning" announce="urgent">
                 <WarningIcon aria-hidden />
                 <AlertTitle>
@@ -312,7 +314,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                       {...messages.conflictBody}
                       values={{
                         rules:
-                          summarizeCriterion(store.newer.criterion) ||
+                          summarizeCriterion(audience.criterion) ||
                           intl.formatMessage(messages.everyone),
                       }}
                     />
