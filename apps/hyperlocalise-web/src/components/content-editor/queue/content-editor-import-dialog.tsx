@@ -147,6 +147,13 @@ export function ContentEditorImportDialog({
               )
                 .then((result) => {
                   const summary: string[] = [];
+                  const listKeys = (keys: readonly string[], count: number) => {
+                    const listed = keys.join(", ");
+                    const more = count - keys.length;
+                    return more > 0
+                      ? `${listed} ${intl.formatMessage(messages.importTagMismatchMore, { count: more })}`
+                      : listed;
+                  };
                   if (result.imported <= 0 && result.unchanged <= 0) {
                     summary.push(intl.formatMessage(messages.noneImported));
                   } else {
@@ -178,7 +185,10 @@ export function ContentEditorImportDialog({
                   }
                   if (qaMustFix > 0) {
                     summary.push(
-                      intl.formatMessage(messages.importQaMustFix, { count: qaMustFix }),
+                      intl.formatMessage(messages.importQaMustFix, {
+                        count: qaMustFix,
+                        keys: listKeys(result.qaMustFixKeys ?? [], qaMustFix),
+                      }),
                     );
                   }
                   if (unmatchedOrEmpty > 0 && (result.imported > 0 || result.unchanged > 0)) {
@@ -188,15 +198,10 @@ export function ContentEditorImportDialog({
                   }
                   if (result.tagMismatch > 0) {
                     // A row whose tags changed would download as the source text: say which.
-                    const listed = result.tagMismatchKeys.join(", ");
-                    const more = result.tagMismatch - result.tagMismatchKeys.length;
                     summary.push(
                       intl.formatMessage(messages.importTagMismatch, {
                         count: result.tagMismatch,
-                        keys:
-                          more > 0
-                            ? `${listed} ${intl.formatMessage(messages.importTagMismatchMore, { count: more })}`
-                            : listed,
+                        keys: listKeys(result.tagMismatchKeys, result.tagMismatch),
                       }),
                     );
                     toast.warning(summary.join(" "));

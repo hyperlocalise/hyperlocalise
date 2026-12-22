@@ -171,7 +171,7 @@ describe("loadProjectOfficeTranslationDownload", () => {
     expect(sheet.D2?.v).toBe("Home");
   });
 
-  it("forwards ready-only and optional approved-only gates to the prefill loader", async () => {
+  it("forwards ready-only, same-as-source and optional approved-only gates to the prefill loader", async () => {
     await loadProjectOfficeTranslationDownload({ ...INPUT, approvedTranslationsOnly: true });
 
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).toHaveBeenCalledWith({
@@ -181,6 +181,7 @@ describe("loadProjectOfficeTranslationDownload", () => {
       targetLocale: INPUT.targetLocale,
       readyTranslationsOnly: true,
       approvedTranslationsOnly: true,
+      keepSameAsSource: true,
     });
   });
 
