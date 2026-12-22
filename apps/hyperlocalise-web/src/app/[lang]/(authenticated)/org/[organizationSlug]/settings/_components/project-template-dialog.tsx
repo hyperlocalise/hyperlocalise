@@ -40,7 +40,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { PretranslationFields } from "@/components/projects/pretranslation-fields";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Switch } from "@/components/ui/switch";
@@ -447,9 +446,13 @@ export function ProjectTemplateDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              <FormattedMessage {...(isSaving ? messages.saving : messages.save)} />
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>
         </form>

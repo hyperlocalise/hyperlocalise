@@ -473,10 +473,12 @@ export function ContentEditorFindReplaceDialog({
               <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
                 <FormattedMessage {...messages.cancel} />
               </Button>
-              <Button type="button" disabled={busy !== null} onClick={() => void replaceAll()}>
-                {busy === "replace" ? (
-                  <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
-                ) : null}
+              <Button
+                type="button"
+                pending={busy === "replace"}
+                disabled={busy !== null}
+                onClick={() => void replaceAll()}
+              >
                 <FormattedMessage {...messages.confirm} />
               </Button>
             </>

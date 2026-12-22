@@ -1280,8 +1280,7 @@ function RenameDialog({
             <Button type="button" variant="outline" onClick={onCancel}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={!trimmed || isSaving}>
-              {isSaving ? <Spinner /> : null}
+            <Button type="submit" pending={isSaving} disabled={!trimmed}>
               <FormattedMessage {...messages.renameSave} />
             </Button>
           </DialogFooter>

@@ -55,7 +55,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
@@ -657,27 +656,21 @@ function AttachFlagSheet({
           {tab === "existing" ? (
             <Button
               type="button"
-              disabled={!flagId || attachExisting.isPending}
+              pending={attachExisting.isPending}
+              disabled={!flagId}
               onClick={() => attachExisting.mutate()}
             >
-              {attachExisting.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <LinkIcon data-icon="inline-start" />
-              )}
+              <LinkIcon data-icon="inline-start" />
               <FormattedMessage {...messages.attachFlag} />
             </Button>
           ) : (
             <Button
               type="button"
-              disabled={!newKey.trim() || createAndAttach.isPending}
+              pending={createAndAttach.isPending}
+              disabled={!newKey.trim()}
               onClick={() => createAndAttach.mutate()}
             >
-              {createAndAttach.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.createFlag} />
             </Button>
           )}

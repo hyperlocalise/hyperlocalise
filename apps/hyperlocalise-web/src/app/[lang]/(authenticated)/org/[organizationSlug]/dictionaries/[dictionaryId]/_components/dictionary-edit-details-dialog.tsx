@@ -28,7 +28,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
 import { dictionaryEditDetailsMessages as messages } from "./dictionary-edit-details-dialog.messages";
@@ -153,8 +152,7 @@ function DictionaryEditDetailsForm({
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           <FormattedMessage {...messages.cancel} />
         </Button>
-        <Button type="submit" disabled={pending}>
-          {pending ? <Spinner data-icon="inline-start" /> : null}
+        <Button type="submit" pending={pending}>
           <FormattedMessage {...messages.save} />
         </Button>
       </DialogFooter>

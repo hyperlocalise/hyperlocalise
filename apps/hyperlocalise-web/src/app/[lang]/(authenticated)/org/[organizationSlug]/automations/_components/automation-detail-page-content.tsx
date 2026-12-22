@@ -911,13 +911,10 @@ export function AutomationDetailPageContent({
               </Button>
               <Button
                 onClick={() => sourceFileRunMutation.mutate(selectedSourcePaths)}
-                disabled={selectedSourcePaths.length === 0 || sourceFileRunMutation.isPending}
+                pending={sourceFileRunMutation.isPending}
+                disabled={selectedSourcePaths.length === 0}
               >
-                {sourceFileRunMutation.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <PlayIcon data-icon="inline-start" />
-                )}
+                <PlayIcon data-icon="inline-start" />
                 <FormattedMessage
                   {...automationDetailPageContentMessages.runSelectedSourceFiles}
                   values={{ count: selectedSourcePaths.length }}

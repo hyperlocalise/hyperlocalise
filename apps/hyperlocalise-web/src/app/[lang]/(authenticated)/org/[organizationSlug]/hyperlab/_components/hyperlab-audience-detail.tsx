@@ -589,9 +589,13 @@ function AudienceReviewDialog({
           <AlertDialogCancel disabled={isPending}>
             <FormattedMessage {...messages.cancel} />
           </AlertDialogCancel>
-          <Button type="button" disabled={isPending} onClick={onConfirm}>
-            {isPending ? <Spinner data-icon="inline-start" /> : null}
-            <FormattedMessage {...(isPending ? messages.saving : messages.confirmButton)} />
+          <Button
+            type="button"
+            pending={isPending}
+            pendingLabel={<FormattedMessage {...messages.saving} />}
+            onClick={onConfirm}
+          >
+            <FormattedMessage {...messages.confirmButton} />
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -20,7 +20,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -312,13 +311,13 @@ export function ProjectDialog({
             <Button type="button" variant="outline" disabled={isSaving} onClick={requestClose}>
               <FormattedMessage {...projectDialogMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              {isSaving ? (
-                <FormattedMessage {...projectDialogMessages.saving} />
-              ) : (
-                <FormattedMessage {...projectDialogMessages.saveProject} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...projectDialogMessages.saving} />}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...projectDialogMessages.saveProject} />
             </Button>
           </DialogFooter>
         </form>

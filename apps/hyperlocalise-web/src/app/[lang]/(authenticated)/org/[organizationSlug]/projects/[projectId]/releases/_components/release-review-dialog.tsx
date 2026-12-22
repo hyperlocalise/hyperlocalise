@@ -422,20 +422,16 @@ export function ReleaseReviewDialog({
               ) : canPublish ? (
                 <Button
                   type="button"
+                  pending={busy}
+                  pendingLabel={<FormattedMessage {...messages.publishing} />}
                   disabled={!canSubmit}
-                  aria-busy={busy}
                   onClick={() => {
                     if (review) {
                       void publish(review);
                     }
                   }}
                 >
-                  {busy ? (
-                    <>
-                      <Spinner aria-hidden data-icon="inline-start" />
-                      <FormattedMessage {...messages.publishing} />
-                    </>
-                  ) : phase.kind === "failed" ? (
+                  {phase.kind === "failed" ? (
                     <FormattedMessage {...messages.publishAgain} />
                   ) : (
                     <FormattedMessage

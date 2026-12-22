@@ -282,13 +282,10 @@ export function ContentEditorSanityPushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || documentsQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || documentsQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedDocuments}
               values={{ count: selectedSourcePaths.length }}

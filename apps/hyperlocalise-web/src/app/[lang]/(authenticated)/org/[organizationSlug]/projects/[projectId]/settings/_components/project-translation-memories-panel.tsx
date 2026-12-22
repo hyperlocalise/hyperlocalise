@@ -325,17 +325,15 @@ export function ProjectTranslationMemoriesPanel({
             </AlertDialogCancel>
             <Button
               type="button"
+              pending={promote.isPending || sharedProjectsQuery.isPending}
               // Wait for the shared-project check, so the warning is seen before confirming.
-              disabled={
-                promote.isPending || promoteTarget === null || !sharedProjectsQuery.isSuccess
-              }
+              disabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
               onClick={() => {
                 if (!promoteTarget || isPromoting.current) return;
                 isPromoting.current = true;
                 promote.mutate(promoteTarget.memoryId);
               }}
             >
-              {promote.isPending || sharedProjectsQuery.isPending ? <Spinner /> : null}
               <FormattedMessage {...messages.promoteNow} />
             </Button>
           </AlertDialogFooter>

@@ -43,7 +43,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text, Title } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import type { GlossaryProject } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -214,10 +213,10 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
         </Button>
         <Button
           type="button"
-          disabled={!store.isDirty || save.isPending}
+          pending={save.isPending}
+          disabled={!store.isDirty}
           onClick={() => save.mutate()}
         >
-          {save.isPending ? <Spinner data-icon="inline-start" /> : null}
           <FormattedMessage {...messages.save} />
         </Button>
       </DialogFooter>
