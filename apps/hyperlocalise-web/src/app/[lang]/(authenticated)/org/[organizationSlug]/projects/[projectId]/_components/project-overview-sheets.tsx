@@ -115,7 +115,9 @@ function OverviewSheet({
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
+        <Box minHeight="0" flexSize="grow" overflow="scrollY" paddingX="2u" paddingBottom="2u">
+          {children}
+        </Box>
         {footer ? <SheetFooter>{footer}</SheetFooter> : null}
       </SheetContent>
     </Sheet>

@@ -39,6 +39,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -46,7 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { distributionSettingsDialogMessages as messages } from "./distribution-settings-dialog.messages";
 import {
@@ -200,7 +202,7 @@ export function DistributionSettingsDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             {isRevoked ? (
               <Alert announce="static" intent="neutral">
                 <AlertTitle>
@@ -237,10 +239,22 @@ export function DistributionSettingsDialog({
               className="grid gap-2 rounded-lg border bg-muted/40 px-4 py-3"
               aria-labelledby="distribution-published-heading"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="distribution-published-heading" className="text-sm font-medium">
+              <Row
+                spacing="1u"
+                alignX="spaceBetween"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+              >
+                <Title
+                  tagName="h3"
+                  id="distribution-published-heading"
+                  size="xxsmall"
+                  weight="medium"
+                >
                   <FormattedMessage {...messages.publishedTitle} />
-                </h3>
+                </Title>
                 {distribution.manifestUrl ? (
                   <Button
                     type="button"
@@ -252,7 +266,7 @@ export function DistributionSettingsDialog({
                     <FormattedMessage {...messages.copyManifestUrl} />
                   </Button>
                 ) : null}
-              </div>
+              </Row>
               {published && distribution.latestRelease ? (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                   <dt className="col-span-2 text-muted-foreground">
@@ -358,7 +372,7 @@ export function DistributionSettingsDialog({
               <FieldLabel>
                 <FormattedMessage {...tabMessages.filesLabel} />
               </FieldLabel>
-              <div className="grid gap-2">
+              <Box display="grid" spacing="1u">
                 {branchFiles.length === 0 && missingFileIds.length === 0 ? (
                   <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...tabMessages.noFilesOnBranch} />
@@ -373,7 +387,9 @@ export function DistributionSettingsDialog({
                         update({ fileIds: toggleValue(draft.fileIds, file.id) })
                       }
                     />
-                    <span className="font-mono text-xs">{file.sourcePath}</span>
+                    <Text tagName="span" font="mono" size="xsmall">
+                      {file.sourcePath}
+                    </Text>
                   </label>
                 ))}
                 {missingFileIds.map((fileId) => (
@@ -390,7 +406,7 @@ export function DistributionSettingsDialog({
                     </Badge>
                   </label>
                 ))}
-              </div>
+              </Box>
               {removedFiles.length > 0 ? (
                 <FieldDescription className="text-warning">
                   <FormattedMessage
@@ -405,7 +421,7 @@ export function DistributionSettingsDialog({
               <FieldLabel>
                 <FormattedMessage {...tabMessages.localesLabel} />
               </FieldLabel>
-              <div className="flex flex-wrap gap-2">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {localeOptions.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -418,7 +434,7 @@ export function DistributionSettingsDialog({
                     {locale}
                   </label>
                 ))}
-              </div>
+              </Row>
               {removedLocales.length > 0 ? (
                 <FieldDescription className="text-warning">
                   <FormattedMessage
@@ -477,7 +493,7 @@ export function DistributionSettingsDialog({
                 <AlertDescription>{saveError}</AlertDescription>
               </Alert>
             ) : null}
-          </div>
+          </Box>
 
           <DialogFooter>
             {isEditable ? (

@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import type {
@@ -155,7 +157,15 @@ export function ProjectTranslationMemoriesPanel({
   );
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={DatabaseIcon}
         tone="beam"
@@ -186,9 +196,24 @@ export function ProjectTranslationMemoriesPanel({
             const pending = attachment.pendingPromotionCount;
             return (
               <ListItem key={attachment.memoryId}>
-                <div className="grid gap-2 rounded-lg border border-border bg-card px-3 py-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2">
+                <Box
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  background="surface"
+                  paddingX="1.5u"
+                  paddingY="1.25u"
+                >
+                  <Row
+                    spacing="1.5u"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
+                    <Row spacing="1u" alignY="center" width="auto" minWidth="0">
                       <OrgNavLink
                         href={`/org/${organizationSlug}/translation-memories/${attachment.memoryId}`}
                         className="truncate text-sm font-medium text-foreground hover:underline"
@@ -200,7 +225,7 @@ export function ProjectTranslationMemoriesPanel({
                           <FormattedMessage {...messages.external} />
                         </Badge>
                       ) : null}
-                    </div>
+                    </Row>
                     <MemoryRoleSelect
                       id={`project-memory-role-${attachment.memoryId}`}
                       role={attachment.role}
@@ -216,9 +241,16 @@ export function ProjectTranslationMemoriesPanel({
                         updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
                       }
                     />
-                  </div>
+                  </Row>
                   {attachment.role === "master" && pending !== null ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Row
+                      spacing="1.5u"
+                      alignX="spaceBetween"
+                      alignY="center"
+                      wrap="wrap"
+                      constrainChildren={false}
+                      width="auto"
+                    >
                       <TypographyP size="small" tone="subtle" numeric="tabular">
                         <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
                       </TypographyP>
@@ -233,9 +265,9 @@ export function ProjectTranslationMemoriesPanel({
                           <FormattedMessage {...messages.promoteNow} />
                         </Button>
                       ) : null}
-                    </div>
+                    </Row>
                   ) : null}
-                </div>
+                </Box>
               </ListItem>
             );
           })}
@@ -314,6 +346,6 @@ export function ProjectTranslationMemoriesPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Box>
   );
 }

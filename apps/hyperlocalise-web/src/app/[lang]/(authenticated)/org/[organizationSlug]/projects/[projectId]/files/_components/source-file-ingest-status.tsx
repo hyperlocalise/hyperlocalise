@@ -14,6 +14,7 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import {
@@ -33,12 +34,12 @@ export function SourceFileIngestStatus({
 }) {
   if (isSourceFileIngestInProgress(ingestState)) {
     return (
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <Spinner />
         <TypographyP size="xsmall" tone="subtle">
           <FormattedMessage {...messages.extractingSegments} />
         </TypographyP>
-      </div>
+      </Row>
     );
   }
 

@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { projectSettingsNavMessages as messages } from "./project-settings-nav.messages";
 
@@ -115,9 +116,9 @@ export function ProjectSettingsNav({
                   </span>
                   {dirtyItems.has(item) ? (
                     <span className="size-1.5 shrink-0 rounded-full bg-primary-solid">
-                      <span className="sr-only">
+                      <VisuallyHidden>
                         <FormattedMessage {...messages.unsavedChanges} />
-                      </span>
+                      </VisuallyHidden>
                     </span>
                   ) : null}
                 </button>

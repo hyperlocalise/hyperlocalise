@@ -46,6 +46,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -157,16 +162,22 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
   };
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="project-captures-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+    <Rows tagName="section" spacing="1.5u" aria-labelledby="project-captures-heading">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Rows spacing="0.5u" minWidth="0">
           <h2 id="project-captures-heading" className="flex items-center gap-2 font-medium">
             <BrowsersIcon className="size-4 text-muted-foreground" />
             <FormattedMessage {...messages.sectionTitle} />
             {captures.length > 0 ? (
-              <span className="text-sm font-normal text-muted-foreground">
+              <Text tagName="span" size="small" weight="regular" tone="subtle">
                 <FormattedMessage {...messages.captureCount} values={{ count: captures.length }} />
-              </span>
+              </Text>
             ) : null}
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
@@ -178,8 +189,8 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
               </>
             ) : null}
           </p>
-        </div>
-        <div className="flex items-center gap-2">
+        </Rows>
+        <Row spacing="1u" alignY="center" width="auto">
           {captures.length > 0 || search ? (
             <div className="relative">
               <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -198,7 +209,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
               <FormattedMessage {...messages.uploadButton} />
             </Button>
           ) : null}
-        </div>
+        </Row>
         {canManage ? (
           <input
             ref={fileInput}
@@ -215,7 +226,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
             }}
           />
         ) : null}
-      </div>
+      </Row>
 
       {uploads.length > 0 ? <UploadQueue uploads={uploads} onClear={onClearUploads} /> : null}
 
@@ -235,9 +246,9 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </div>
       ) : isEmpty ? (
         <div className="rounded-xl border border-dashed bg-muted/40 px-4 py-5 text-sm">
-          <p className="font-medium">
+          <Text weight="medium" size="inherit">
             <FormattedMessage {...messages.emptyTitle} />
-          </p>
+          </Text>
           <p className="mt-1 text-muted-foreground">
             <FormattedMessage {...messages.emptyDescription} />
           </p>
@@ -258,9 +269,9 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
             ))}
           </div>
           {truncated ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.truncated} values={{ count: captures.length }} />
-            </p>
+            </Text>
           ) : null}
         </>
       )}
@@ -306,7 +317,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Rows>
   );
 }
 
@@ -341,7 +352,15 @@ function CaptureGroupCard({
   };
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border bg-card">
+    <Box
+      tagName="article"
+      display="flex"
+      flexDirection="column"
+      overflow="hidden"
+      borderRadius="panel"
+      border="standard"
+      background="surface"
+    >
       <div className="relative flex aspect-video items-center justify-center overflow-hidden border-b bg-muted">
         {latest?.thumbnailUrl ? (
           // Signed object-storage URL; next/image cannot optimize it.
@@ -370,16 +389,16 @@ function CaptureGroupCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-3">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
+      <Box display="flex" flexSize="grow" flexDirection="column" spacing="1.5u" padding="1.5u">
+        <Row spacing="1u" alignY="start">
+          <Column alignY="start">
             <h3 className="truncate font-medium" title={group.title}>
               {group.title}
             </h3>
-            <p className="truncate font-mono text-xs text-muted-foreground" title={group.screenId}>
+            <Text lineClamp={1} font="mono" size="xsmall" tone="subtle" title={group.screenId}>
               {group.screenId}
-            </p>
-          </div>
+            </Text>
+          </Column>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -419,7 +438,7 @@ function CaptureGroupCard({
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </Row>
 
         <ChoiceRow
           label={messages.viewportLabel}
@@ -468,9 +487,9 @@ function CaptureGroupCard({
             </div>
           </dl>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.noRevision} />
-          </p>
+          </Text>
         )}
 
         {latest && latest.unresolvedCount > 0 ? (
@@ -489,8 +508,8 @@ function CaptureGroupCard({
         {capture.failure ? (
           <FailureNotice capture={capture} problems={capture.failure.problems} />
         ) : null}
-      </div>
-    </article>
+      </Box>
+    </Box>
   );
 }
 
@@ -508,7 +527,7 @@ function ChoiceRow({
   const intl = useIntl();
   if (options.length < 2) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <span className="w-16 shrink-0 text-xs text-muted-foreground">
         <FormattedMessage {...label} />
       </span>
@@ -525,7 +544,7 @@ function ChoiceRow({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-    </div>
+    </Row>
   );
 }
 
@@ -563,10 +582,14 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
       <List spacing="0.5u">
         {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
           <ListItem key={index}>
-            <div className="break-words">
-              {problem.path ? <span className="font-mono">{problem.path}: </span> : null}
+            <Text tagName="div" breakBehavior="word" size="inherit">
+              {problem.path ? (
+                <Text tagName="span" font="mono" size="inherit">
+                  {problem.path}:{" "}
+                </Text>
+              ) : null}
               {problem.message}
-            </div>
+            </Text>
           </ListItem>
         ))}
         {hidden > 0 ? (
@@ -595,7 +618,7 @@ function UploadQueue({
 }) {
   const settled = uploads.every((row) => row.status === "done" || row.status === "failed");
   return (
-    <div className="rounded-xl border bg-card">
+    <Box borderRadius="panel" border="standard" background="surface">
       <div className="flex items-center justify-between border-b px-3 py-2 text-sm font-medium">
         <FormattedMessage {...messages.uploadQueueTitle} />
         {settled ? (
@@ -607,8 +630,8 @@ function UploadQueue({
       <List variant="divided" density="compact" size="small">
         {uploads.map((row) => (
           <ListItem key={row.id}>
-            <div className="flex flex-col gap-1 px-3">
-              <div className="flex items-center gap-2">
+            <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="1.5u">
+              <Row spacing="1u" alignY="center">
                 {row.status === "uploading" ? (
                   <Spinner />
                 ) : row.status === "done" ? (
@@ -635,18 +658,18 @@ function UploadQueue({
                     <FormattedMessage {...UPLOAD_STATUS[row.status]} />
                   )}
                 </span>
-              </div>
+              </Row>
               {row.status === "failed" ? (
-                <div className="text-xs text-destructive">
+                <Text tagName="div" size="xsmall" tone="critical">
                   {row.message ??
                     (row.error ? <FormattedMessage {...messages[row.error]} /> : null)}
                   {row.problems ? <ProblemList problems={row.problems} /> : null}
-                </div>
+                </Text>
               ) : null}
-            </div>
+            </Box>
           </ListItem>
         ))}
       </List>
-    </div>
+    </Box>
   );
 }

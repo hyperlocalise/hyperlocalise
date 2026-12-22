@@ -17,6 +17,8 @@ import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 
@@ -34,9 +36,20 @@ export function CopyableValue({ label, value }: { label: MessageDescriptor; valu
   const intl = useIntl();
   const labelText = intl.formatMessage(label);
   return (
-    <div className="grid gap-1">
-      <span className="text-xs text-muted-foreground">{labelText}</span>
-      <div className="flex min-w-0 items-center gap-1 rounded-lg border px-3 py-1.5">
+    <Box display="grid" spacing="0.5u">
+      <Text tagName="span" size="xsmall" tone="subtle">
+        {labelText}
+      </Text>
+      <Box
+        display="flex"
+        minWidth="0"
+        alignY="center"
+        spacing="0.5u"
+        borderRadius="medium"
+        border="standard"
+        paddingX="1.5u"
+        paddingY="0.75u"
+      >
         <span className="min-w-0 font-mono text-xs break-all">{value}</span>
         <Button
           type="button"
@@ -48,7 +61,7 @@ export function CopyableValue({ label, value }: { label: MessageDescriptor; valu
         >
           <CopyIcon />
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

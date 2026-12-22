@@ -45,6 +45,8 @@ import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import type { ContextMenuOpenContext } from "@pierre/trees";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { projectFileTreeContextMenuMessages as messages } from "./project-file-tree-context-menu.messages";
 import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
@@ -185,7 +187,11 @@ function MenuItem({
     >
       {icon}
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
+      {hint ? (
+        <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
+          {hint}
+        </Text>
+      ) : null}
     </button>
   );
 }
@@ -387,7 +393,7 @@ export function ProjectFileTreeContextMenu({
                 />
               </button>
               {settingsOpen ? (
-                <div role="group" className="flex flex-col ps-4">
+                <Box role="group" display="flex" flexDirection="column" paddingStart="2u">
                   <MenuItem
                     icon={<ScissorsIcon />}
                     disabled={!capabilities.canConfigureSegmentation}
@@ -408,7 +414,7 @@ export function ProjectFileTreeContextMenu({
                   >
                     <FormattedMessage {...messages.importSettings} />
                   </MenuItem>
-                </div>
+                </Box>
               ) : null}
             </>
           ) : null}

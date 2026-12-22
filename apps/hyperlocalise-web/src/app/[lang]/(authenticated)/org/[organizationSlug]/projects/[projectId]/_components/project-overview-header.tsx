@@ -208,9 +208,9 @@ function BranchSwitcher({
 
 function Dot() {
   return (
-    <span aria-hidden className="text-subtle-foreground">
+    <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
       ·
-    </span>
+    </Text>
   );
 }
 
@@ -448,7 +448,7 @@ export function ProjectOverviewHeader({
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <Rows spacing="0.75u" minWidth="0">
           <TypographyH1 lineClamp={1}>{title}</TypographyH1>
           {isLoading ? (
             <Text tagName="span" size="small" tone="subtle" role="status">
@@ -472,7 +472,7 @@ export function ProjectOverviewHeader({
               </Button>
             </Row>
           ) : null}
-        </div>
+        </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </div>
     </Rows>

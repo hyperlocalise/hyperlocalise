@@ -26,6 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -386,9 +388,9 @@ export function ImportTranslationsDialog({
               onNavigate={() => onOpenChange(false)}
             />
             {phase === "working" ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.closeWhileWorking} />
-              </p>
+              </Text>
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeDialog}>
@@ -408,13 +410,13 @@ export function ImportTranslationsDialog({
             </DialogHeader>
 
             {targetLocales.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noTargetLocales} />
-              </p>
+              </Text>
             ) : sourcePaths.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noSourceFiles} />
-              </p>
+              </Text>
             ) : (
               <div className="min-w-0 space-y-3">
                 <input
@@ -496,9 +498,9 @@ export function ImportTranslationsDialog({
                 />
 
                 {formError ? (
-                  <p role="alert" className="text-sm text-destructive">
+                  <Text role="alert" size="small" tone="critical">
                     {formError}
-                  </p>
+                  </Text>
                 ) : null}
               </div>
             )}
@@ -549,10 +551,12 @@ function ImportFileRowItem({
   return (
     <ListItem>
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center">
           <span className="flex min-w-0 items-center gap-2">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="truncate font-mono text-xs text-foreground">{row.file.name}</span>
+            <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
+              {row.file.name}
+            </Text>
           </span>
           <Button
             type="button"
@@ -564,7 +568,7 @@ function ImportFileRowItem({
           >
             <XIcon />
           </Button>
-        </div>
+        </Row>
 
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
           <Select
@@ -579,21 +583,25 @@ function ImportFileRowItem({
             >
               <SelectValue>
                 {row.sourcePath ? (
-                  <span className="truncate font-mono text-xs">{row.sourcePath}</span>
+                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
+                    {row.sourcePath}
+                  </Text>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.chooseSourceFile} />
-                  </span>
+                  </Text>
                 )}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {sourcePaths.map((sourcePath) => (
                 <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
-                  <span className="font-mono text-xs">
-                    <span className="text-muted-foreground">{dirname(sourcePath)}</span>
+                  <Text tagName="span" font="mono" size="xsmall">
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      {dirname(sourcePath)}
+                    </Text>
                     {basename(sourcePath)}
-                  </span>
+                  </Text>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -625,9 +633,9 @@ function ImportFileRowItem({
                     row.locale
                   )
                 ) : (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.chooseLocale} />
-                  </span>
+                  </Text>
                 )}
               </SelectValue>
             </SelectTrigger>
@@ -658,14 +666,14 @@ function ImportFileRowItem({
             />
           </p>
         ) : row.totalUnits && row.translatedUnits !== null ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(row.format === "xcstrings"
                 ? messages.stringsTranslated
                 : messages.unitsTranslated)}
               values={{ translated: row.translatedUnits, total: row.totalUnits }}
             />
-          </p>
+          </Text>
         ) : null}
       </div>
     </ListItem>

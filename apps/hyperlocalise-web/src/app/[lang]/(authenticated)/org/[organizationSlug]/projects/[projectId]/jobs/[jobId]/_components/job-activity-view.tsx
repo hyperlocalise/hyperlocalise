@@ -29,10 +29,11 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH4 } from "@/components/ui/typography";
+import { Text, TypographyH4 } from "@/components/ui/typography";
 
 import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -129,7 +130,11 @@ function ActionRow({
   name: string;
   now: number;
 }) {
-  const strong = <span className="font-medium text-foreground">{name}</span>;
+  const strong = (
+    <Text tagName="span" weight="medium" tone="content" size="inherit">
+      {name}
+    </Text>
+  );
   let icon: ReactNode;
   let message: ReactNode;
   switch (action.type) {
@@ -323,12 +328,14 @@ function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive
   return (
     <li className="grid grid-cols-[1rem_4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
       <LocaleStatusIcon locale={locale} runActive={runActive} />
-      <span className="truncate font-medium">{locale.locale}</span>
+      <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+        {locale.locale}
+      </Text>
       {locale.status === "failed" && !hasCounts ? (
         // An empty bar says nothing about a locale that never started.
-        <span className="text-xs text-destructive">
+        <Text tagName="span" size="xsmall" tone="critical">
           <FormattedMessage {...messages.localeNotTranslated} />
-        </span>
+        </Text>
       ) : (
         <Progress
           value={percent}
@@ -391,15 +398,15 @@ function RunCard({
         aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}
         className="min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-3"
       >
-        <header className="flex items-center justify-between gap-3">
+        <Row tagName="header" spacing="1.5u" alignX="spaceBetween" alignY="center">
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             <FormattedMessage
               {...(showStart ? messages.expandedStart : messages.runStarted)}
               values={{
                 agent: (
-                  <span className="font-medium text-foreground">
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
                     {intl.formatMessage(messages.agentName)}
-                  </span>
+                  </Text>
                 ),
                 time: showStart
                   ? intl.formatTime(run.startedAt, {
@@ -418,11 +425,11 @@ function RunCard({
             {runActive ? <Spinner aria-hidden className="size-3" /> : null}
             <FormattedMessage {...STAGE_LABEL[run.stage]} />
           </Badge>
-        </header>
+        </Row>
 
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <RunSummary run={run} />
-        </p>
+        </Text>
 
         {run.locales.length > 0 ? (
           <ul className="space-y-2">
@@ -433,7 +440,7 @@ function RunCard({
         ) : null}
 
         {followUpHref ? (
-          <p className="text-sm">
+          <Text size="small">
             <Link href={followUpHref} className="underline underline-offset-4">
               <FormattedMessage
                 {...(run.locales.some((locale) => locale.status === "completed")
@@ -441,7 +448,7 @@ function RunCard({
                   : messages.followUpRetryLink)}
               />
             </Link>
-          </p>
+          </Text>
         ) : null}
 
         <JobRunTimeline
@@ -482,7 +489,11 @@ export function JobActivityView({
             <FormattedMessage
               {...messages.jobCreatedBy}
               values={{
-                name: <span className="font-medium text-foreground">{createdByName}</span>,
+                name: (
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
+                    {createdByName}
+                  </Text>
+                ),
               }}
             />
           ) : (
@@ -518,9 +529,9 @@ export function JobActivityView({
       </ol>
 
       {loadFailed ? (
-        <p role="status" className="text-sm text-destructive">
+        <Text role="status" size="small" tone="critical">
           <FormattedMessage {...messages.loadFailed} />
-        </p>
+        </Text>
       ) : null}
     </section>
   );

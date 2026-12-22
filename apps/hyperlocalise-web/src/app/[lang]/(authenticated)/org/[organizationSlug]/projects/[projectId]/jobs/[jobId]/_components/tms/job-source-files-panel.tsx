@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyH4, TypographyP } from "@/components/ui/typography";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
@@ -210,7 +211,13 @@ export function JobSourceFilesPanel({
       : null;
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5">
+    <Box
+      tagName="section"
+      borderRadius="medium"
+      border="standard"
+      background="surface"
+      padding="2.5u"
+    >
       <TypographyH4 tagName="h2">
         <FormattedMessage {...messages.sourceFilesHeading} />
       </TypographyH4>
@@ -235,7 +242,7 @@ export function JobSourceFilesPanel({
         <div className="mt-4 space-y-2">
           {encodedJobId ? (
             <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
+              <Box minWidth="0">
                 <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
                   {selectedFileLabel}
                 </TypographyP>
@@ -249,7 +256,7 @@ export function JobSourceFilesPanel({
                     <FormattedMessage {...messages.noTargetLocaleForTaskFile} />
                   )}
                 </TypographyP>
-              </div>
+              </Box>
               <Button
                 type="button"
                 size="sm"
@@ -262,7 +269,13 @@ export function JobSourceFilesPanel({
               </Button>
             </div>
           ) : null}
-          <div className="overflow-hidden rounded-lg border border-border bg-background p-2">
+          <Box
+            overflow="hidden"
+            borderRadius="medium"
+            border="standard"
+            background="canvas"
+            padding="1u"
+          >
             <ProjectFilesTree
               ariaLabel={intl.formatMessage(messages.jobSourceFilesAriaLabel)}
               files={sortedFiles}
@@ -270,9 +283,9 @@ export function JobSourceFilesPanel({
               onSelectFile={handleSelectFile}
               onActivateFile={encodedJobId ? openFileInCat : undefined}
             />
-          </div>
+          </Box>
         </div>
       ) : null}
-    </section>
+    </Box>
   );
 }

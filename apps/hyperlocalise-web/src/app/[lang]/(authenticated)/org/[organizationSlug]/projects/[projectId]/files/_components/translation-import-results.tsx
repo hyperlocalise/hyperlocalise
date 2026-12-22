@@ -18,6 +18,8 @@ import { ArrowRightIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-ic
 import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -152,29 +154,29 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
         <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
       </span>
       {state.unchanged ? (
-        <span className="text-muted-foreground">
+        <Text tagName="span" tone="subtle" size="inherit">
           <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
-        </span>
+        </Text>
       ) : null}
       {state.empty > 0 ? (
-        <span className="text-muted-foreground">
+        <Text tagName="span" tone="subtle" size="inherit">
           <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
-        </span>
+        </Text>
       ) : null}
       {protectedCount > 0 ? (
-        <span className="text-muted-foreground">
+        <Text tagName="span" tone="subtle" size="inherit">
           <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
-        </span>
+        </Text>
       ) : null}
       {state.qaMustFix ? (
-        <span className="text-warning">
+        <Text tagName="span" tone="warn" size="inherit">
           <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
-        </span>
+        </Text>
       ) : null}
       {state.unmatched > 0 ? (
-        <span className="text-warning">
+        <Text tagName="span" tone="warn" size="inherit">
           <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />
-        </span>
+        </Text>
       ) : null}
     </p>
   );
@@ -200,7 +202,7 @@ export function TranslationImportResults({
         const imported = row.record?.state.status === "imported";
         return (
           <ListItem key={row.started.key}>
-            <div className="flex items-center justify-between gap-3">
+            <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
               <span className="min-w-0 truncate font-mono text-xs text-foreground">
                 {basename(row.started.sourcePath)} · {row.started.locale}
               </span>
@@ -220,7 +222,7 @@ export function TranslationImportResults({
                   <ArrowRightIcon className="size-3" aria-hidden="true" />
                 </Link>
               ) : null}
-            </div>
+            </Row>
             <RowStatus row={row} />
           </ListItem>
         );

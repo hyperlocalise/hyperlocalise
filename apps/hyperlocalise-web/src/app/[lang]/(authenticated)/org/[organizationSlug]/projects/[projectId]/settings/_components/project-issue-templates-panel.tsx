@@ -22,6 +22,9 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -180,7 +183,15 @@ export function ProjectIssueTemplatesPanel({
   ];
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={FileIcon}
         tone="beam"
@@ -219,7 +230,7 @@ export function ProjectIssueTemplatesPanel({
         <FieldLabel>
           <FormattedMessage {...messages.assigneeByTemplateLabel} />
         </FieldLabel>
-        <div className="grid gap-2">
+        <Box display="grid" spacing="1u">
           {issueSheetTemplates.map((template) => {
             const serverBinding = serverBindingByTemplate.get(template.key);
             const draftUserId = assigneeByTemplate[template.key] ?? null;
@@ -231,12 +242,22 @@ export function ProjectIssueTemplatesPanel({
             );
 
             return (
-              <div
+              <Box
                 key={template.key}
-                className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2"
+                display="flex"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1.5u"
+                borderRadius="standard"
+                border="standard"
+                background="canvas"
+                paddingX="1.5u"
+                paddingY="1u"
               >
-                <span className="text-sm">{issueSheetTemplateLabel(intl, template.key)}</span>
-                <div className="flex items-center gap-2">
+                <Text tagName="span" size="small">
+                  {issueSheetTemplateLabel(intl, template.key)}
+                </Text>
+                <Row spacing="1u" alignY="center" width="auto">
                   {isStale ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.staleAssigneeBadge} />
@@ -260,14 +281,14 @@ export function ProjectIssueTemplatesPanel({
                       })
                     }
                   />
-                </div>
-              </div>
+                </Row>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       </Field>
 
-      <div className="flex justify-end border-t border-border pt-4">
+      <Box display="flex" alignX="end" border="top" paddingTop="2u">
         <Button
           type="button"
           size="sm"
@@ -281,7 +302,7 @@ export function ProjectIssueTemplatesPanel({
             <FormattedMessage {...messages.saveButton} />
           )}
         </Button>
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

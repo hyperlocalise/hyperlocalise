@@ -19,6 +19,8 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
 
@@ -68,14 +70,16 @@ export function JobDueDateInput({
         {dueAt ? (
           intl.formatDate(dueAt, { dateStyle: "medium" })
         ) : (
-          <span className="text-muted-foreground">{intl.formatMessage(messages.noDueDate)}</span>
+          <Text tagName="span" tone="subtle" size="inherit">
+            {intl.formatMessage(messages.noDueDate)}
+          </Text>
         )}
       </Button>
     );
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <Row spacing="0.5u" alignY="center" width="auto">
       <Input
         type="date"
         size="sm"
@@ -117,6 +121,6 @@ export function JobDueDateInput({
           <XIcon />
         </Button>
       ) : null}
-    </div>
+    </Row>
   );
 }
