@@ -154,6 +154,9 @@ const columnsOf = (alias: string, columns: string[]) =>
  * this bounds what one transaction reads and holds, however much is waiting.
  */
 const MAX_STRINGS_PER_REFRESH = 5_000;
+
+/** The analyses that each step of replacing a project's rows adds, plus any made at the same time. */
+const ANALYSES_PER_STEP = 200_000;
 /**
  * The longest one statement of a refresh may run. Below the database's own 120 s cap and well
  * inside the cron run's budget, so a project too big to refresh is given up on and passed over,
@@ -163,8 +166,8 @@ const STATEMENT_TIMEOUT_MS = 90_000;
 /** Postgres's `query_canceled`, which a statement past `statement_timeout` ends with. */
 const QUERY_CANCELED = "57014";
 /**
- * How often every string of a project that changed is counted from the start. It picks up what no
- * write marks, such as a deleted task's unfinished strings, and repairs a wrong number.
+ * How often every string of a project that changed is counted from the start, which repairs a
+ * number that something other than Reports' own writes made wrong.
  */
 const REBUILD_AFTER_DAYS = 7;
 /** Projects being rebuilt at once by that rule, so the rebuilds spread over the runs. */
@@ -182,8 +185,11 @@ function isQueryCanceled(error: unknown): boolean {
 type SummaryProject = { organizationId: string; projectId: string };
 
 export type StringsRefresh =
-  /** `more` when the project may have marked strings left. */
-  { outcome: "refreshed"; strings: number; more: boolean } | { outcome: "busy" | "timed_out" };
+  /** `more` when the project may have marked strings left, or a rebuild to finish. */
+  | { outcome: "refreshed"; strings: number; more: boolean }
+  /** `finishing` when it was replacing the summary rows at the end of a rebuild. */
+  | { outcome: "timed_out"; finishing: boolean }
+  | { outcome: "busy" };
 
 /**
  * Counts one batch of a project's marked strings again and removes their marks. The summary rows
@@ -197,16 +203,19 @@ export async function refreshStrings(
   input: SummaryProject & {
     /** Overrides `MAX_STRINGS_PER_REFRESH`. */
     maxStrings?: number;
+    /** Overrides `ANALYSES_PER_STEP`. */
+    analysesPerStep?: number;
     /** Overrides `STATEMENT_TIMEOUT_MS`, so tests can run past it. */
     statementTimeoutMs?: number;
   },
   database: DatabaseClient = db,
 ): Promise<StringsRefresh> {
+  const progress = { finishing: false };
   try {
-    return await refreshStringsInTransaction(input, database);
+    return await refreshStringsInTransaction(input, database, progress);
   } catch (error) {
     // The transaction rolled back, so the strings stay marked for a later run.
-    if (isQueryCanceled(error)) return { outcome: "timed_out" };
+    if (isQueryCanceled(error)) return { outcome: "timed_out", finishing: progress.finishing };
     throw error;
   }
 }
@@ -214,6 +223,7 @@ export async function refreshStrings(
 async function refreshStringsInTransaction(
   input: Parameters<typeof refreshStrings>[0],
   database: DatabaseClient,
+  progress: { finishing: boolean },
 ): Promise<StringsRefresh> {
   const { organizationId, projectId } = input;
   return database.transaction(async (tx) => {
@@ -257,23 +267,29 @@ async function refreshStringsInTransaction(
       insert into reporting_summary_taken select distinct segment_id from taken
     `);
     const strings = rowCount ?? 0;
-    const more = strings >= limit;
-    if (strings === 0 && !rebuilding) return { outcome: "refreshed", strings, more };
-    await tx.execute(sql`analyze reporting_summary_taken`);
+    // Once a rebuild has no string left to count, a refresh of its own replaces the rows, so
+    // running out of time there undoes no counting.
+    const finishing = rebuilding && strings === 0;
+    const more = strings >= limit || (rebuilding && !finishing);
+    if (strings === 0 && !finishing) return { outcome: "refreshed", strings, more };
+    if (finishing) {
+      progress.finishing = true;
+      await replaceSummaryRows(tx, input, input.analysesPerStep ?? ANALYSES_PER_STEP);
+    } else {
+      await tx.execute(sql`analyze reporting_summary_taken`);
+      await workOutChanges(tx, input);
+      // While a project is being rebuilt its rows wait for the last string.
+      if (!rebuilding) await applyChanges(tx, input);
+      await tx.execute(sql`
+        insert into reporting_counted_analyses (analysis_id, ${sql.raw(COUNTED_COLUMNS.join(", "))})
+        select id, ${sql.raw(COUNTED_COLUMNS.join(", "))} from reporting_summary_changes where sign = 1
+        on conflict (analysis_id) do update
+        set ${sql.raw(COUNTED_COLUMNS.map((column) => `${column} = excluded.${column}`).join(", "))}
+      `);
+    }
 
-    await workOutChanges(tx, input);
-    // While a project is being rebuilt its rows wait for the last string, then change in one go.
-    if (!rebuilding) await applyChanges(tx, input);
-    await tx.execute(sql`
-      insert into reporting_counted_analyses (analysis_id, ${sql.raw(COUNTED_COLUMNS.join(", "))})
-      select id, ${sql.raw(COUNTED_COLUMNS.join(", "))} from reporting_summary_changes where sign = 1
-      on conflict (analysis_id) do update
-      set ${sql.raw(COUNTED_COLUMNS.map((column) => `${column} = excluded.${column}`).join(", "))}
-    `);
-    const rebuilt = rebuilding && !more;
-    if (rebuilt) await replaceSummaryRows(tx, input);
-
-    // From `projects`, as the project may have been deleted meanwhile.
+    // From `projects`, as the project may have been deleted meanwhile. Only finishing a rebuild
+    // changes `rebuilding`: another run may have started one since it was read above.
     await tx.execute(sql`
       insert into reporting_summary_projects as p (organization_id, project_id)
       select organization_id, id from projects where id = ${projectId}
@@ -282,8 +298,8 @@ async function refreshStringsInTransaction(
         timed_out_at = null,
         string_limit = case when p.string_limit * 2 < ${MAX_STRINGS_PER_REFRESH}
           then p.string_limit * 2 end,
-        rebuilding = ${rebuilding && !rebuilt},
-        rebuilt_at = case when ${rebuilt} then now() else p.rebuilt_at end
+        rebuilding = p.rebuilding and not ${finishing},
+        rebuilt_at = case when ${finishing} then now() else p.rebuilt_at end
     `);
     return { outcome: "refreshed", strings, more };
   });
@@ -375,8 +391,12 @@ async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }:
   `);
 }
 
-/** Replaces a project's summary rows with the sum of how each of its analyses was counted. */
-async function replaceSummaryRows(tx: DatabaseClient, project: SummaryProject) {
+/**
+ * Replaces a project's summary rows with the sum of how each of its analyses was counted. The
+ * analyses are added in steps by when they were made, so that no statement grows with the project,
+ * and readers see the new rows only when the transaction commits.
+ */
+async function replaceSummaryRows(tx: DatabaseClient, project: SummaryProject, perStep: number) {
   const { organizationId, projectId } = project;
   for (const { table } of SUMMARY_TABLES) {
     await tx.execute(sql`
@@ -384,21 +404,38 @@ async function replaceSummaryRows(tx: DatabaseClient, project: SummaryProject) {
       where organization_id = ${organizationId} and project_id = ${projectId}
     `);
   }
-  await tx.execute(sql`drop table reporting_summary_changes`);
-  await tx.execute(sql`
-    create temp table reporting_summary_changes on commit drop as
-    select 1 as sign, a.id,
-      ${sql.raw(
-        columnsOf("a", ANALYSIS_COLUMNS).replace(
-          "a.day",
-          "(a.created_at at time zone 'UTC')::date as day",
-        ),
-      )},
-      ${sql.raw(columnsOf("o", COUNTED_COLUMNS))}
-    from reporting_analyses a join reporting_counted_analyses o on o.analysis_id = a.id
-    where a.organization_id = ${organizationId} and a.project_id = ${projectId}
-  `);
-  await applyChanges(tx, project);
+  // As text, because a JavaScript date drops the microseconds.
+  let after = "-infinity";
+  while (after !== "infinity") {
+    const [step] = (
+      await tx.execute<{ until: string }>(sql`
+        select coalesce((
+          select created_at from reporting_analyses
+          where organization_id = ${organizationId} and project_id = ${projectId}
+            and created_at > ${after}::timestamptz
+          order by created_at offset ${perStep - 1} limit 1
+        ), 'infinity')::text as until
+      `)
+    ).rows;
+    const until = step?.until ?? "infinity";
+    await tx.execute(sql`
+      create temp table reporting_summary_changes on commit drop as
+      select 1 as sign, a.id,
+        ${sql.raw(
+          columnsOf("a", ANALYSIS_COLUMNS).replace(
+            "a.day",
+            "(a.created_at at time zone 'UTC')::date as day",
+          ),
+        )},
+        ${sql.raw(columnsOf("o", COUNTED_COLUMNS))}
+      from reporting_analyses a join reporting_counted_analyses o on o.analysis_id = a.id
+      where a.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and a.created_at > ${after}::timestamptz and a.created_at <= ${until}::timestamptz
+    `);
+    await applyChanges(tx, project);
+    await tx.execute(sql`drop table reporting_summary_changes`);
+    after = until;
+  }
 }
 
 /**
@@ -608,6 +645,7 @@ export async function refreshPendingSummary(
   let stringsRefreshed = 0;
   let projectsSkipped = 0;
   await markStringsOfMarkedDays(input.organizationIds);
+  await markDeletedTasksStrings(input.organizationIds);
   // A rebuild whose strings are all counted may still have to replace the rows.
   let turn = (
     await db.execute<SummaryProject>(sql`
@@ -640,7 +678,8 @@ export async function refreshPendingSummary(
         continue;
       }
       projectsSkipped += 1;
-      if (refresh.outcome === "timed_out") await takeFewerStrings(project, input.maxStrings);
+      if (refresh.outcome === "timed_out")
+        await passOver(project, refresh.finishing, input.maxStrings);
     }
     turn = next;
   }
@@ -653,25 +692,60 @@ export async function refreshPendingSummary(
 }
 
 /**
- * After a refresh timed out: the next one of the project takes half as many strings (down to one),
- * and the next run starts with other projects rather than spending its time on this one again.
+ * After a refresh timed out, the next run starts with other projects rather than spending its
+ * time on this one again. Unless it was finishing a rebuild, which takes no strings, the next
+ * refresh of the project takes half as many (down to one).
  */
-async function takeFewerStrings(project: SummaryProject, maxStrings = MAX_STRINGS_PER_REFRESH) {
+async function passOver(
+  project: SummaryProject,
+  finishing: boolean,
+  maxStrings = MAX_STRINGS_PER_REFRESH,
+) {
   const [state] = (
-    await db.execute<{ stringLimit: number }>(sql`
+    await db.execute<{ stringLimit: number | null }>(sql`
       insert into reporting_summary_projects as p
         (organization_id, project_id, string_limit, timed_out_at)
       select organization_id, id, greatest(1, ${maxStrings}::integer / 2), now()
       from projects where id = ${project.projectId}
       on conflict (project_id) do update set timed_out_at = now(),
-        string_limit = greatest(1, least(p.string_limit, ${maxStrings}::integer) / 2)
+        string_limit = case when ${finishing} then p.string_limit
+          else greatest(1, least(p.string_limit, ${maxStrings}::integer) / 2) end
       returning string_limit as "stringLimit"
     `)
   ).rows;
   logger.warn(
-    { ...project, stringLimit: state?.stringLimit },
-    "reporting summary refresh timed out; next refresh of the project takes fewer strings",
+    { ...project, finishing, stringLimit: state?.stringLimit },
+    "reporting summary refresh timed out; other projects go first next time",
   );
+}
+
+/**
+ * Marks the strings that a deleted task left unfinished, which are then counted as abandoned.
+ * Tasks are deleted in many places, and with their project's other rows, so nothing marks them
+ * at the time. A task whose strings are all finished or abandoned counts the same without it.
+ */
+async function markDeletedTasksStrings(organizationIds: string[] | undefined) {
+  await db.execute(sql`
+    insert into reporting_summary_strings (organization_id, project_id, segment_id)
+    select distinct a.organization_id, a.project_id, a.segment_id
+    from (
+      select distinct d.organization_id, d.project_id, d.job_id
+      from reporting_daily_by_task d
+      -- The first condition is the partial index's.
+      where d.arrived_strings > d.arrived_done_strings
+        and d.arrived_strings > d.arrived_done_strings + d.abandoned_strings
+        and d.job_id is not null
+        and not exists (select 1 from jobs j where j.id = d.job_id)
+        -- A rebuild counts them anyway.
+        and not exists (
+          select 1 from reporting_summary_projects p
+          where p.project_id = d.project_id and p.rebuilding
+        )
+        ${inOrganizations("d.organization_id", organizationIds)}
+    ) deleted
+    join reporting_analyses a on a.organization_id = deleted.organization_id
+      and a.job_id = deleted.job_id and a.project_id = deleted.project_id and a.is_current
+  `);
 }
 
 /**

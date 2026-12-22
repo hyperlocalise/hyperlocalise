@@ -18,14 +18,19 @@
  *
  * `rebuild` counts every string again for the chosen workspace, or for every workspace with
  * records. `time` counts 1, 100 and 2,000 strings of the busiest project again, three times each,
- * and prints the medians.
+ * and prints the medians; what it changes for that is undone.
  */
 import { sql } from "drizzle-orm";
 
 import { db } from "@/lib/database/client";
 
 import { reportingStart } from "./reporting-start";
-import { ensureSummaryBuilt, markSummaryStrings, refreshPendingSummary } from "./summary";
+import {
+  ensureSummaryBuilt,
+  markSummaryStrings,
+  refreshPendingSummary,
+  refreshStrings,
+} from "./summary";
 
 function option(name: string) {
   const index = process.argv.indexOf(name);
@@ -78,19 +83,25 @@ async function time(organizationId: string) {
     ).rows.map((row) => row.segmentId);
     const runs: number[] = [];
     for (let run = 0; run < 3; run += 1) {
-      // Forgetting how they were counted makes the refresh write every one of them.
-      await db.execute(sql`
-        update reporting_counted_analyses set payable = not payable where analysis_id in (
-          select id from reporting_analyses
-          where organization_id = ${organizationId} and project_id = ${busiest.projectId}
-            and segment_id = any(${sql.param(segments)}::text[])
-        )
-      `);
-      await markSummaryStrings(db, organizationId, busiest.projectId, segments);
-      const [, taken] = await seconds(() =>
-        refreshPendingSummary({ organizationIds: [organizationId] }),
-      );
-      runs.push(taken);
+      const undone = new Error("undo the timed changes");
+      await db
+        .transaction(async (tx) => {
+          // A change to every string, so the refresh has something to write.
+          await tx.execute(sql`
+            update reporting_analyses set billable = not billable
+            where organization_id = ${organizationId} and project_id = ${busiest.projectId}
+              and segment_id = any(${sql.param(segments)}::text[])
+          `);
+          await markSummaryStrings(tx, organizationId, busiest.projectId, segments);
+          const [, taken] = await seconds(() =>
+            refreshStrings({ organizationId, projectId: busiest.projectId }, tx),
+          );
+          runs.push(taken);
+          throw undone;
+        })
+        .catch((error: unknown) => {
+          if (error !== undone) throw error;
+        });
     }
     refreshSeconds[`${segments.length} strings`] = runs.sort((left, right) => left - right)[1];
   }
