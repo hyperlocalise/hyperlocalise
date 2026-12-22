@@ -23,6 +23,7 @@ import {
   formatChecksFromScanFindings,
   type TranslationQaFindingLike,
 } from "@/lib/qa/map-finding-to-format-check";
+import { withoutAcceptedSpelling } from "@/lib/qa/merge-format-checks";
 import type { TranslationQaSeverity } from "@/lib/qa/types";
 
 type CatScanFinding = TranslationQaFindingLike;
@@ -37,7 +38,10 @@ export function useCatScanFindings(input: {
   sourcePath: string;
   targetLocale: string;
   enabled: boolean;
+  /** Whether the project's dictionaries accept a word now. The scan may be older than they are. */
+  acceptsWord: (word: string) => boolean;
 }) {
+  const { acceptsWord } = input;
   const { client: goSvcClient } = useGoSvcClient();
   const projectQaReportClient = useMemo(
     () => createProjectQaReportClient(goSvcClient),
@@ -117,9 +121,12 @@ export function useCatScanFindings(input: {
     (segment: ContentEditorSegment, value: string): ContentEditorFormatCheck[] => {
       const findings =
         findingsBySegment.get(segment.id) ?? findingsBySegment.get(segment.key) ?? [];
-      return formatChecksFromScanFindings(findings, segment, value);
+      return withoutAcceptedSpelling(
+        formatChecksFromScanFindings(findings, segment, value),
+        acceptsWord,
+      );
     },
-    [findingsBySegment],
+    [acceptsWord, findingsBySegment],
   );
 
   const runQaChecks = useCallback(

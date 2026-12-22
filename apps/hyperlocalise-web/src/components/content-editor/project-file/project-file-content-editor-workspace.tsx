@@ -89,7 +89,10 @@ import {
   qaPolicyForLocale,
   type QaCheckPolicy,
 } from "@/lib/qa/qa-policy";
-import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
+import {
+  mergeLiveAndScanFormatChecks,
+  withoutAcceptedSpelling,
+} from "@/lib/qa/merge-format-checks";
 import { createSpellcheckWordMatcher } from "@/lib/spellcheck-dictionary/accepted-words";
 import {
   fetchEditorGuidelineChecks,
@@ -1076,14 +1079,6 @@ export function ProjectFileContentEditorWorkspace({
     },
     [intl, isGrouped],
   );
-  const { getScanChecks, runQaChecks } = useCatScanFindings({
-    organizationSlug,
-    projectId,
-    sourcePath,
-    targetLocale,
-    enabled: isNativeProject && !taskScoped,
-  });
-
   const acceptsWord = useMemo(
     () =>
       createSpellcheckWordMatcher({
@@ -1092,6 +1087,15 @@ export function ProjectFileContentEditorWorkspace({
       }),
     [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords],
   );
+
+  const { getScanChecks, runQaChecks } = useCatScanFindings({
+    organizationSlug,
+    projectId,
+    sourcePath,
+    targetLocale,
+    enabled: isNativeProject && !taskScoped,
+    acceptsWord,
+  });
 
   const resolveServerTargetQaChecks = useCallback(
     (
@@ -1108,18 +1112,12 @@ export function ProjectFileContentEditorWorkspace({
       }
 
       const skippedModes = new Set(target.qaSkippedModes ?? []);
-      const filteredChecks = target.qaChecks.filter((check) => {
-        if (skippedModes.has(CAT_SEGMENT_SPELLING_MODE) && check.category === "spelling") {
-          return false;
-        }
-        if (check.category === "spelling") {
-          const token = check.relatedTokens?.[0];
-          if (token && acceptsWord(token)) {
-            return false;
-          }
-        }
-        return true;
-      });
+      const filteredChecks = withoutAcceptedSpelling(
+        skippedModes.has(CAT_SEGMENT_SPELLING_MODE)
+          ? target.qaChecks.filter((check) => check.category !== "spelling")
+          : target.qaChecks,
+        acceptsWord,
+      );
 
       const localePolicy = qaPolicyForLocale(qaPolicy, segment.targetLocale);
       const liveChecks = [

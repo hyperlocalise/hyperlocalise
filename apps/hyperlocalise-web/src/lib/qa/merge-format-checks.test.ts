@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { mergeLiveAndScanFormatChecks } from "./merge-format-checks";
+import { mergeLiveAndScanFormatChecks, withoutAcceptedSpelling } from "./merge-format-checks";
 
 describe("mergeLiveAndScanFormatChecks", () => {
   it("keeps scan findings when live has not run", () => {
@@ -109,5 +109,33 @@ describe("mergeLiveAndScanFormatChecks", () => {
       "validation-unavailable",
       "qa-same-as-source",
     ]);
+  });
+});
+
+describe("withoutAcceptedSpelling", () => {
+  const spelling = (word: string) => ({
+    id: "spelling",
+    label: "Spelling",
+    status: "warn" as const,
+    message: `"${word}" may be misspelled.`,
+    category: "spelling" as const,
+    relatedTokens: [word, "Suggestion"],
+  });
+
+  it("drops a spelling finding once a dictionary accepts its word", () => {
+    const checks = [spelling("Zorblax"), spelling("Vexqil")];
+
+    expect(withoutAcceptedSpelling(checks, (word) => word === "Zorblax")).toEqual([
+      spelling("Vexqil"),
+    ]);
+  });
+
+  it("looks at the flagged word only, and only at spelling checks", () => {
+    const glossary = { ...spelling("Zorblax"), id: "glossary", category: "glossary" as const };
+    const checks = [spelling("Vexqil"), glossary];
+
+    expect(
+      withoutAcceptedSpelling(checks, (word) => word === "Zorblax" || word === "Suggestion"),
+    ).toEqual(checks);
   });
 });
