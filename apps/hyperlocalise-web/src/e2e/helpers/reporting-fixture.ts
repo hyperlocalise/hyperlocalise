@@ -30,7 +30,7 @@ import { openPage } from "../fixtures/browser";
 import { runCron } from "./cron";
 import { downloadWith } from "./glossary-interchange-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { BACKGROUND_WORK } from "./public-api";
+import { BACKGROUND_WORK, publicApiJson, publicApiRequest } from "./public-api";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -90,11 +90,16 @@ export type SeededSave = {
   at: Date;
   locale?: string;
   text?: string;
+  /**
+   * What the save is: text the person typed (when left out), machine text they kept as it was, or
+   * text an AI agent saved, which no person finished.
+   */
+  work?: "typed" | "kept_machine_text" | "agent";
 };
 
 /**
- * Seeds people's saves of draft translations as the editor writes them: the translation, its
- * version in the history and the event in the activity log that Reports reads.
+ * Seeds saves of draft translations as the editor writes them: the translation, its version in
+ * the history and the event in the activity log that Reports reads.
  */
 export async function seedSaves(
   { organizationId, projectId }: ProjectRef,
@@ -103,6 +108,14 @@ export async function seedSaves(
   for (const save of saves) {
     const targetLocale = save.locale ?? "fr-FR";
     const text = save.text ?? `Translation ${randomUUID().slice(0, 8)}`;
+    const byAgent = save.work === "agent";
+    const actor = { actorKind: byAgent ? "agent" : "user", actorUserId: save.userId } as const;
+    const written = {
+      text,
+      status: "draft",
+      provenance: byAgent ? "agent" : "manual",
+      origin: save.work && save.work !== "typed" ? "machine" : "human",
+    } as const;
     await db.transaction(async (tx) => {
       const [translation] = await tx
         .insert(schema.projectTranslations)
@@ -111,17 +124,14 @@ export async function seedSaves(
           projectId,
           translationKeyId: save.keyId,
           targetLocale,
-          text,
-          status: "draft",
-          provenance: "manual",
-          origin: "human",
+          ...written,
         })
         .onConflictDoUpdate({
           target: [
             schema.projectTranslations.translationKeyId,
             schema.projectTranslations.targetLocale,
           ],
-          set: { text },
+          set: written,
         })
         .returning({ id: schema.projectTranslations.id });
       const [revision] = await tx
@@ -132,19 +142,14 @@ export async function seedSaves(
           translationId: translation!.id,
           translationKeyId: save.keyId,
           targetLocale,
-          text,
-          status: "draft",
-          provenance: "manual",
-          origin: "human",
-          actorKind: "user",
-          actorUserId: save.userId,
+          ...written,
+          ...actor,
           createdAt: save.at,
         })
         .returning({ id: schema.projectTranslationRevisions.id });
       await tx.insert(schema.organizationActivityEvents).values({
         organizationId,
-        actorKind: "user",
-        actorUserId: save.userId,
+        ...actor,
         eventType: "string_segment_translation_updated",
         targetKind: "string_segment",
         targetId: save.keyId,
@@ -199,16 +204,34 @@ export async function moveWorkBack(
   });
 }
 
+/** How a task for people is stored, by what Reports calls its step. */
+const TASK_STEPS = {
+  translate: { kind: "translation", workflowTaskStep: "translate" },
+  post_edit: { kind: "proofread", workflowTaskStep: "edit" },
+  proofread: { kind: "proofread", workflowTaskStep: "proofread" },
+} as const;
+
+export type SeededTask = {
+  ownerUserId: string;
+  keyIds: readonly string[];
+  title: string;
+  step: keyof typeof TASK_STEPS;
+  targetLocales?: readonly string[];
+  /** The vendor team the task was given to. */
+  ownerTeamId?: string;
+  dueAt?: Date;
+  /** When the task was finished. It is open when left out. */
+  completedAt?: Date;
+};
+
 /**
- * Gives a person an open task to translate these strings into French, made before any seeded
- * work: a save counts for a task only when the task was there. (A post-edit task, such as
- * `seedStringsTask` makes, turns every save into review work.)
+ * Gives a person a task on these strings, in French unless other languages are named, made before
+ * any seeded work: a save counts for a task only when the task was there. A save of a string in a
+ * post-edit or proofread task is review work.
  */
-export async function seedTranslateTask(
-  { organizationId, projectId }: ProjectRef,
-  input: { ownerUserId: string; keyIds: readonly string[]; title: string },
-) {
+export async function seedReportTask({ organizationId, projectId }: ProjectRef, input: SeededTask) {
   const taskId = `job_${randomUUID()}`;
+  const { kind, workflowTaskStep } = TASK_STEPS[input.step];
   await db.transaction(async (tx) => {
     await insertJobs(tx, {
       values: {
@@ -216,14 +239,17 @@ export async function seedTranslateTask(
         organizationId,
         projectId,
         ownerUserId: input.ownerUserId,
+        ownerTeamId: input.ownerTeamId,
         assigneeType: "user",
-        kind: "translation",
-        status: "waiting_for_review",
+        kind,
+        status: input.completedAt ? "succeeded" : "waiting_for_review",
         createdAt: utcTime(utcDay(STARTED_DAYS_AGO - 1)),
+        dueAt: input.dueAt,
+        completedAt: input.completedAt,
         inputPayload: {
           sourceLocale: "en-US",
-          targetLocales: ["fr-FR"],
-          metadata: { title: input.title, workflowTaskStep: "translate" },
+          targetLocales: [...(input.targetLocales ?? ["fr-FR"])],
+          metadata: { title: input.title, workflowTaskStep },
         },
       },
     });
@@ -233,6 +259,14 @@ export async function seedTranslateTask(
       .values(input.keyIds.map((translationKeyId) => ({ jobId: taskId, translationKeyId })));
   });
   return taskId;
+}
+
+/** Gives a person an open task to translate these strings into French. */
+export async function seedTranslateTask(
+  project: ProjectRef,
+  input: Pick<SeededTask, "ownerUserId" | "keyIds" | "title">,
+) {
+  return seedReportTask(project, { ...input, step: "translate" });
 }
 
 type CaptureAnswer = {
@@ -375,14 +409,19 @@ export async function expectFigure(page: Page, label: string, value: string) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** The rows of a CSV, each by column heading. */
+function csvRows(content: string): Record<string, string>[] {
+  const [head = [], ...rows] = parseCsvRows(content);
+  return rows.map((row) => Object.fromEntries(head.map((name, index) => [name, row[index] ?? ""])));
+}
+
 /** Clicks the open report's Download CSV and returns its rows by column heading. */
 async function downloadRows(page: Page) {
   const { body } = await downloadWith(
     page,
     page.getByRole("button", { name: uiText(reportsPageMessages.downloadCsv) }),
   );
-  const [head = [], ...rows] = parseCsvRows(body.toString("utf8"));
-  return rows.map((row) => Object.fromEntries(head.map((name, index) => [name, row[index] ?? ""])));
+  return csvRows(body.toString("utf8"));
 }
 
 /** The lines of the Word counts table. */
@@ -499,4 +538,71 @@ export function timeOf({ time }: ReportAnswer<"time">): TimeLine[] {
     minutes,
     people,
   }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Raw rows, which only the public API and MCP give
+// ---------------------------------------------------------------------------------------------
+
+/** A row of a raw report: its first day, the breakdowns asked for and the measures. */
+export type RawRow = Record<string, string | number | null>;
+
+/** A task in the `delivery` report. */
+export type DeliveryJob = {
+  jobId: string;
+  title: string;
+  taskStep: string;
+  targetLocales: string[];
+  personName: string | null;
+  vendorName: string | null;
+  dueAt: string;
+  completedAt: string | null;
+  delivery: string | null;
+  hoursLate: number | null;
+};
+
+export type RawAnswer = {
+  volume: { rows: RawRow[]; totals: RawRow };
+  "mt-usage": { rows: RawRow[]; totals: RawRow };
+  delivery: { groups: RawRow[]; totals: RawRow; jobs: DeliveryJob[] };
+};
+
+function rawReportPath(report: keyof RawAnswer, query: Record<string, string>) {
+  return `/v1/reports/${report}?${new URLSearchParams(query)}`;
+}
+
+/** Reads a raw report from the public API as JSON. */
+export async function readRawReport<Report extends keyof RawAnswer>(
+  apiKey: string,
+  report: Report,
+  query: Record<string, string>,
+): Promise<RawAnswer[Report]> {
+  const answer = await publicApiJson<Record<string, RawAnswer[Report]>>(
+    apiKey,
+    rawReportPath(report, query),
+  );
+  return answer[report === "mt-usage" ? "mtUsage" : report]!;
+}
+
+/** Reads the CSV of a raw report from the public API: its rows by column heading. */
+export async function readRawCsv(
+  apiKey: string,
+  report: keyof RawAnswer,
+  query: Record<string, string>,
+) {
+  const response = await publicApiRequest(
+    apiKey,
+    rawReportPath(report, { ...query, format: "csv" }),
+  );
+  const body = await response.text();
+  expect(response.status, body).toBe(200);
+  expect(response.headers.get("content-type")).toContain("text/csv");
+  return csvRows(body);
+}
+
+/** What a report's CSV must hold for these rows of its JSON: the same cells, empty for null. */
+export function asCsvRows(rows: readonly RawRow[]) {
+  return rows.map((row) =>
+    Object.fromEntries(Object.entries(row).map(([name, value]) => [name, String(value ?? "")])),
+  );
 }
