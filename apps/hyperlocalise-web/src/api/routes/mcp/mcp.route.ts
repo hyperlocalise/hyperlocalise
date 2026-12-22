@@ -54,6 +54,7 @@ import {
 import {
   accessAllowsLocale,
   mcpLocaleForbidden,
+  mcpOutsideAssignedTask,
   mcpLocaleReadForbidden,
   projectAllowsLocale,
 } from "@/api/routes/mcp/mcp-locale-access";
@@ -2451,6 +2452,7 @@ async function createMcpServerForRequest(
         targetText,
         approve,
         actorUserId: apiAuth.user.localUserId,
+        actorRole: apiAuth.membership.role,
       });
 
       if (!result.ok) {
@@ -2460,6 +2462,9 @@ async function createMcpServerForRequest(
 
           case "translation_locked":
             return mcpToolError("translation_locked", "This translation is locked");
+
+          case "outside_assigned_task":
+            return mcpOutsideAssignedTask();
 
           case "invalid_translation":
             return mcpToolError(

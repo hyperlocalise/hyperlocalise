@@ -12,6 +12,8 @@
  */
 import "dotenv/config";
 
+import { randomUUID } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
@@ -20,6 +22,7 @@ import { createMcpTestApp } from "@/api/routes/mcp/mcp.fixture";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
+import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 
 const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
@@ -163,6 +166,32 @@ async function grantTeamAccess(
   });
 
   return auth;
+}
+
+/** Gives the person an open task on these strings, in French. */
+async function seedStringsTask(input: {
+  organizationId: string;
+  projectId: string;
+  ownerUserId: string;
+  translationKeyIds: string[];
+}) {
+  const jobId = `job_${randomUUID()}`;
+  await insertJobs(db, {
+    values: {
+      id: jobId,
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      ownerUserId: input.ownerUserId,
+      assigneeType: "user",
+      kind: "proofread",
+      status: "waiting_for_review",
+      inputPayload: { targetLocales: ["fr-FR"], metadata: { workflowTaskStep: "edit" } },
+    },
+  });
+  await db.insert(schema.translationJobDetails).values({ jobId, type: "keys" });
+  await db
+    .insert(schema.translationJobKeys)
+    .values(input.translationKeyIds.map((translationKeyId) => ({ jobId, translationKeyId })));
 }
 
 describe("MCP translator tools", () => {
@@ -367,7 +396,7 @@ describe("MCP translator tools", () => {
       throw new Error("expected project team");
     }
 
-    await grantTeamAccess(translator, stored.project.teamId);
+    const translatorAuth = await grantTeamAccess(translator, stored.project.teamId);
 
     const { keys } = await seedFileKeys({
       organizationId: stored.organization.id,
@@ -388,6 +417,13 @@ describe("MCP translator tools", () => {
       text: "Titre",
       status: "draft",
       provenance: "manual",
+    });
+
+    await seedStringsTask({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      ownerUserId: translatorAuth.user.localUserId,
+      translationKeyIds: [translationKey.id],
     });
 
     const headers = await authenticatedMcpHeaders(translator);
@@ -431,6 +467,94 @@ describe("MCP translator tools", () => {
       )
       .limit(1);
     expect(saved?.status).toBe("needs_review");
+  });
+
+  it("holds a translator's writes to the strings of their open tasks", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const translator = fixture.createWorkosIdentityForOrganization(
+      stored.identity.organization,
+      "translator",
+    );
+    if (!stored.project.teamId) {
+      throw new Error("expected project team");
+    }
+    const organizationId = stored.organization.id;
+    const projectId = stored.project.id;
+    const translatorAuth = await grantTeamAccess(translator, stored.project.teamId);
+    const { keys } = await seedFileKeys({
+      organizationId,
+      projectId,
+      sourcePath: "locales/tasks.json",
+      entries: [
+        { key: "inside", text: "Inside" },
+        { key: "outside", text: "Outside" },
+      ],
+    });
+    const inside = keys.find(({ key }) => key === "inside")!.id;
+    const outside = keys.find(({ key }) => key === "outside")!.id;
+    await db.insert(schema.projectTranslations).values({
+      organizationId,
+      projectId,
+      translationKeyId: outside,
+      targetLocale: "fr-FR",
+      text: "Dehors",
+      status: "draft",
+      provenance: "manual",
+    });
+    await seedStringsTask({
+      organizationId,
+      projectId,
+      ownerUserId: translatorAuth.user.localUserId,
+      translationKeyIds: [inside],
+    });
+    const headers = await authenticatedMcpHeaders(translator);
+    const write = async (tool: string, args: Record<string, unknown>) =>
+      readToolResult<Record<string, unknown>>(
+        await callMcpTool(headers, tool, { projectId, ...args }),
+      );
+
+    const outsideString = { translationKeyId: outside, targetLocale: "fr-FR" };
+    const refused = { isError: true, output: { error: "outside_assigned_task" } };
+    expect(
+      await write("update_translation", { ...outsideString, targetText: "Changed" }),
+    ).toMatchObject(refused);
+    expect(
+      await write("set_translation_status", { ...outsideString, status: "needs_review" }),
+    ).toMatchObject(refused);
+    expect(
+      await write("update_translations", {
+        updates: [
+          { ...outsideString, targetText: "Changed" },
+          { translationKeyId: inside, targetLocale: "fr-FR", targetText: "Dedans" },
+        ],
+      }),
+    ).toMatchObject({
+      isError: false,
+      output: {
+        saved: 1,
+        failed: 1,
+        results: [
+          { translationKeyId: outside, ok: false, error: "outside_assigned_task" },
+          { translationKeyId: inside, ok: true },
+        ],
+      },
+    });
+
+    const rows = await db
+      .select({
+        translationKeyId: schema.projectTranslations.translationKeyId,
+        text: schema.projectTranslations.text,
+        status: schema.projectTranslations.status,
+      })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.projectId, projectId));
+    expect(rows).toHaveLength(2);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { translationKeyId: outside, text: "Dehors", status: "draft" },
+        { translationKeyId: inside, text: "Dedans", status: "draft" },
+      ]),
+    );
   });
 
   it("forbids read-only members from updating translations", async () => {
