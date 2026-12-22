@@ -19,6 +19,16 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableGroupRow,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -372,64 +382,59 @@ function ComparisonChanges({
       {matches.length === 0 ? (
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
       ) : (
-        <div className="overflow-x-auto rounded-xl ring-1 ring-border">
-          <table className="w-full min-w-[40rem] table-fixed text-start text-sm">
-            <thead className="bg-muted/60 text-muted-foreground">
-              <tr>
-                <th scope="col" className="w-1/3 px-4 py-2.5 text-start font-medium">
-                  <FormattedMessage {...messages.columnKey} />
-                </th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  {previousSequence === null ? (
-                    <FormattedMessage {...messages.columnBefore} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.releaseName}
-                      values={{ sequence: previousSequence }}
-                    />
-                  )}
-                </th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  <FormattedMessage {...messages.releaseName} values={{ sequence }} />
-                </th>
-              </tr>
-            </thead>
-            {[...groups].map(([exportPath, changes]) => (
-              <tbody key={exportPath}>
-                <tr className="border-t border-border bg-muted/30">
-                  <th scope="rowgroup" colSpan={3} className="px-4 py-2 text-start font-medium">
-                    <span className="font-mono text-xs break-all">{exportPath}</span>{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      <FormattedMessage
-                        {...messages.changeCount}
-                        values={{ count: fileCounts.get(exportPath) ?? 0 }}
-                      />
+        <Table density="comfortable" layout="fixed" minWidth="large" frame="outline">
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead width="third">
+                <FormattedMessage {...messages.columnKey} />
+              </TableHead>
+              <TableHead>
+                {previousSequence === null ? (
+                  <FormattedMessage {...messages.columnBefore} />
+                ) : (
+                  <FormattedMessage
+                    {...messages.releaseName}
+                    values={{ sequence: previousSequence }}
+                  />
+                )}
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.releaseName} values={{ sequence }} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          {[...groups].map(([exportPath, changes]) => (
+            <TableBody key={exportPath}>
+              <TableGroupRow
+                colSpan={3}
+                count={
+                  <FormattedMessage
+                    {...messages.changeCount}
+                    values={{ count: fileCounts.get(exportPath) ?? 0 }}
+                  />
+                }
+              >
+                <span className="font-mono break-all">{exportPath}</span>
+              </TableGroupRow>
+              {changes.map((change) => (
+                <TableRow key={`${change.locale}\0${change.key}`} alignY="top">
+                  <TableRowHeader weight="regular">
+                    <span className="block font-mono text-xs break-all">{change.key}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatLocaleDisplayName(intl, change.locale)}
                     </span>
-                  </th>
-                </tr>
-                {changes.map((change) => (
-                  <tr
-                    key={`${change.locale}\0${change.key}`}
-                    className="border-t border-border align-top"
-                  >
-                    <th scope="row" className="px-4 py-3 text-start font-normal">
-                      <span className="block font-mono text-xs break-all">{change.key}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatLocaleDisplayName(intl, change.locale)}
-                      </span>
-                    </th>
-                    <td className="px-4 py-3">
-                      <PublishedValue value={change.before} side="before" />
-                    </td>
-                    <td className="px-4 py-3">
-                      <PublishedValue value={change.after} side="after" />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
-        </div>
+                  </TableRowHeader>
+                  <TableCell>
+                    <PublishedValue value={change.before} side="before" />
+                  </TableCell>
+                  <TableCell>
+                    <PublishedValue value={change.after} side="after" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          ))}
+        </Table>
       )}
       <ReleasesPagination page={current} onPageChange={setPage} />
     </div>

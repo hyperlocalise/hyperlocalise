@@ -178,7 +178,7 @@ export function ContentEditorIterablePushDialog({
                 }
               }}
             >
-              <SelectTrigger id="iterable-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="iterable-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

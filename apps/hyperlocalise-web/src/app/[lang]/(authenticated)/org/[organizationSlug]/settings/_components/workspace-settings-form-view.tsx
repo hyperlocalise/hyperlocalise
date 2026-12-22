@@ -21,6 +21,8 @@ import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { workspaceSettingsFormMessages } from "./workspace-settings-form.messages";
 
@@ -86,7 +88,9 @@ export function WorkspaceSettingsFormView({
           <SettingsItem label={field.label} description={field.description}>
             {editing === field.key ? null : (
               <>
-                <span className="text-sm text-muted-foreground">{field.value}</span>
+                <Text tagName="span" size="small" tone="subtle">
+                  {field.value}
+                </Text>
                 {canUpdateWorkspace ? (
                   <Button
                     type="button"
@@ -105,7 +109,7 @@ export function WorkspaceSettingsFormView({
             )}
           </SettingsItem>
           {editing === field.key ? (
-            <div className="flex flex-wrap items-center gap-2 pb-4">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingBottom="2u">
               <Input
                 aria-label={field.label}
                 autoFocus
@@ -124,7 +128,7 @@ export function WorkspaceSettingsFormView({
               <Button type="submit" disabled={!hasChanges || isPending}>
                 <FormattedMessage {...workspaceSettingsFormMessages.save} />
               </Button>
-            </div>
+            </Box>
           ) : null}
         </form>
       ))}

@@ -20,9 +20,8 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 /**
  * Records a task for people's strings for Reports, off the request that created the task: one
  * step per language, then the task's analysis state, which its Report tab reads. The state was
- * set pending when the task was created. Recording marks the task's days, and the scheduled run
- * puts them in the summary: a refresh per task rebuilt the project's whole day each time, which a
- * burst of new tasks repeated back to back.
+ * set pending when the task was created. Recording marks the task's strings, and the scheduled run
+ * puts them in the summary.
  */
 export async function taskAnalysisWorkflow(input: TaskAnalysisInput) {
   "use workflow";
@@ -35,7 +34,7 @@ export async function taskAnalysisWorkflow(input: TaskAnalysisInput) {
     let error: string | null = null;
     for (const targetLocale of new Set(input.targetLocales)) {
       const language = { ...input, targetLocale };
-      let recorded: { strings: number; days: string[] };
+      let recorded: { strings: number };
       try {
         recorded = await analyseTaskLanguageStep(language);
       } catch (failure) {

@@ -24,6 +24,8 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -54,7 +56,7 @@ import {
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
 import { cn } from "@/lib/primitives/cn";
@@ -210,13 +212,17 @@ function MemberProjects({
   }
   const summary = projectAccess.byWorkosUserId[member.workosUserId];
   if (!summary) {
-    return <span className="text-sm text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" size="small" tone="subtle">
+        —
+      </Text>
+    );
   }
   if (summary.allProjects) {
     return (
-      <span className="text-sm text-muted-foreground">
+      <Text tagName="span" size="small" tone="subtle">
         <FormattedMessage {...membersPageContentMessages.allProjects} />
-      </span>
+      </Text>
     );
   }
   return (
@@ -241,7 +247,7 @@ function MemberProjects({
 function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
   const intl = useIntl();
   return (
-    <div role="columnheader" className="flex items-center gap-1">
+    <Box role="columnheader" display="flex" alignY="center" spacing="0.5u">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <span aria-hidden>·</span>
@@ -264,7 +270,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
         </Button>
       ) : null}
       {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
-    </div>
+    </Box>
   );
 }
 
@@ -349,9 +355,9 @@ function MemberLastActive({
   const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
   if (!lastActiveAt) {
     return (
-      <span className="text-sm text-muted-foreground">
+      <Text tagName="span" size="small" tone="subtle">
         <FormattedMessage {...membersPageContentMessages.noRecentActivity} />
-      </span>
+      </Text>
     );
   }
   return (
@@ -681,29 +687,29 @@ export function MembersPageView({
         className="min-w-0"
       >
         {isLoading ? (
-          <TypographyP className="py-8" size="small" tone="subtle">
+          <Text className="py-8" size="small" tone="subtle">
             <FormattedMessage {...membersPageContentMessages.loading} />
-          </TypographyP>
+          </Text>
         ) : loadError ? (
-          <div className="py-8">
-            <TypographyP tone="critical" size="small" weight="medium">
+          <Box paddingY="4u">
+            <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
+            </Text>
+            <Text className="mt-1" size="xsmall" tone="subtle">
               {loadError}
-            </TypographyP>
-          </div>
+            </Text>
+          </Box>
         ) : members.length === 0 ? (
           <div className="py-10">
-            <TypographyP size="small" weight="medium" tone="content">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
-            </TypographyP>
-            <TypographyP className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            </Text>
+            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
-            </TypographyP>
+            </Text>
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
+          <Rows spacing="3u">
             <div
               role="group"
               aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
@@ -755,7 +761,7 @@ export function MembersPageView({
                         identity={member.workosUserId}
                       />
                       <div className="flex min-w-0 flex-col gap-[3px]">
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <Text lineClamp={1} size="small" weight="medium" tone="content">
                           {member.displayName}
                           {member.isCurrentUser ? (
                             <>
@@ -763,8 +769,10 @@ export function MembersPageView({
                               <FormattedMessage {...membersPageContentMessages.youBadge} />
                             </>
                           ) : null}
-                        </p>
-                        <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+                        </Text>
+                        <Text lineClamp={1} size="small" tone="subtle">
+                          {member.email}
+                        </Text>
                       </div>
                     </div>
 
@@ -811,7 +819,7 @@ export function MembersPageView({
                       </div>
                     ) : null}
 
-                    <div role="cell" className="flex items-center justify-end">
+                    <Box role="cell" display="flex" alignY="center" alignX="end">
                       <MemberRowActions
                         organizationSlug={organizationSlug}
                         member={member}
@@ -822,12 +830,12 @@ export function MembersPageView({
                         onRemove={onRemovingMemberChange}
                         onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
                       />
-                    </div>
+                    </Box>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </Rows>
         )}
       </section>
 
@@ -880,13 +888,13 @@ export function MembersPageView({
                   <FormattedMessage {...membersPageContentMessages.teamLabel} />
                 </FieldLabel>
                 {teamsLoadError ? (
-                  <TypographyP tone="critical" size="small">
+                  <Text tone="critical" size="small">
                     {teamsLoadError}
-                  </TypographyP>
+                  </Text>
                 ) : inviteTeams.length === 0 && !isLoadingTeams ? (
-                  <TypographyP size="small" tone="subtle">
+                  <Text size="small" tone="subtle">
                     <FormattedMessage {...membersPageContentMessages.teamEmptyFallback} />
-                  </TypographyP>
+                  </Text>
                 ) : (
                   <Select
                     value={inviteTeamId}

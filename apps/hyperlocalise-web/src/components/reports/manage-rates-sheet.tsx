@@ -30,6 +30,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { isApiResponseErrorCode } from "@/lib/api-error";
 import {
   RATE_BASES,
@@ -43,7 +51,6 @@ import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
 
 import { manageRatesSheetMessages as messages } from "./manage-rates-sheet.messages";
 import { bandLabel, formatRateAmount, stepLabel } from "./report-format";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import { ReportLoadFailed } from "./report-section";
 import { ReportSelect } from "./reports-filter-bar";
 import {
@@ -283,11 +290,11 @@ export function ManageRatesSheet({
               </div>
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium">{intl.formatMessage(messages.paidAt)}</p>
-                <Table>
+                <Table density="compact" rowHover>
                   <TableHeader>
                     <TableRow>
                       {PAID_BANDS.map((bucket) => (
-                        <TableHead key={bucket} className="text-right">
+                        <TableHead key={bucket} numeric>
                           {bandLabel(intl, bucket)}
                         </TableHead>
                       ))}
@@ -296,7 +303,7 @@ export function ManageRatesSheet({
                   <TableBody>
                     <TableRow>
                       {PAID_BANDS.map((bucket) => (
-                        <TableCell key={bucket} className="text-right tabular-nums">
+                        <TableCell key={bucket} numeric>
                           {canManage ? (
                             <Input
                               aria-label={intl.formatMessage(messages.percentLabel, {
@@ -305,7 +312,7 @@ export function ManageRatesSheet({
                               type="number"
                               min={0}
                               max={100}
-                              className="ml-auto w-16 text-right"
+                              className="ms-auto w-16 text-end"
                               value={percentages[bucket] ?? 100}
                               onChange={(event) => {
                                 const value = Math.min(
@@ -344,7 +351,7 @@ export function ManageRatesSheet({
                     {intl.formatMessage(messages.noLines)}
                   </p>
                 ) : (
-                  <Table>
+                  <Table density="compact" rowHover>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{intl.formatMessage(messages.sourceColumn)}</TableHead>
@@ -352,9 +359,7 @@ export function ManageRatesSheet({
                         <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
                         <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
                         <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
-                        <TableHead className="text-right">
-                          {intl.formatMessage(messages.rateColumn)}
-                        </TableHead>
+                        <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
                         {canManage ? <TableHead /> : null}
                       </TableRow>
                     </TableHeader>
@@ -381,9 +386,7 @@ export function ManageRatesSheet({
                             <TableCell>
                               {intl.formatMessage(PRICING_MESSAGES[line.pricing])}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatRateAmount(intl, line.rate)}
-                            </TableCell>
+                            <TableCell numeric>{formatRateAmount(intl, line.rate)}</TableCell>
                           </TableRow>
                         ),
                       )}
@@ -512,11 +515,11 @@ function EditableLine({
           onChange={(pricing) => onChange({ pricing: pricing as RatePricing })}
         />
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell align="end">
         <Input
           aria-label={intl.formatMessage(messages.rateColumn)}
           inputMode="decimal"
-          className="ml-auto w-24 text-right"
+          className="ms-auto w-24 text-end"
           value={line.rate}
           onChange={(event) => onChange({ rate: event.target.value })}
         />

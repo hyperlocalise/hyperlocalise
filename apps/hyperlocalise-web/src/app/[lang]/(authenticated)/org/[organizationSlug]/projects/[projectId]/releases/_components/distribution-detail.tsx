@@ -32,6 +32,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { List, ListItem } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
@@ -309,44 +313,35 @@ export function DistributionDetail({
           ) : null}
 
           <Section title={messages.configuration}>
-            <dl className="grid gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm sm:grid-cols-[10rem_1fr]">
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...tabMessages.columnFormat} />
-              </dt>
-              <dd>
+            <DescriptionList labelWidth="wide" frame="outline">
+              <DescriptionItem label={<FormattedMessage {...tabMessages.columnFormat} />}>
                 <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
-              </dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...tabMessages.columnBranch} />
-              </dt>
-              <dd>{distribution.branchName}</dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...tabMessages.filesLabel} />
-              </dt>
-              <dd className="font-mono text-xs break-all">
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...tabMessages.columnBranch} />}>
+                {distribution.branchName}
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...tabMessages.filesLabel} />} mono>
                 {sourcePaths.length > 0 ? intl.formatList(sourcePaths, { type: "unit" }) : "—"}
-              </dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...tabMessages.localesLabel} />
-              </dt>
-              <dd>{intl.formatList(distribution.locales, { type: "unit" })}</dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...tabMessages.destinationLabel} />
-              </dt>
-              <dd className="flex flex-wrap items-center gap-2">
-                {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
-                {isEditable && isLive ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setDialog("move")}
-                  >
-                    <FormattedMessage {...messages.move} />
-                  </Button>
-                ) : null}
-              </dd>
-            </dl>
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...tabMessages.localesLabel} />}>
+                {intl.formatList(distribution.locales, { type: "unit" })}
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...tabMessages.destinationLabel} />}>
+                <span className="flex flex-wrap items-center gap-2">
+                  {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
+                  {isEditable && isLive ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setDialog("move")}
+                    >
+                      <FormattedMessage {...messages.move} />
+                    </Button>
+                  ) : null}
+                </span>
+              </DescriptionItem>
+            </DescriptionList>
           </Section>
 
           <LinkedExperiments scope={scope} distributionId={distribution.id} />
@@ -433,19 +428,21 @@ function LinkedExperiments({
   }
   return (
     <Section title={messages.experiments}>
-      <ul className="divide-y rounded-lg border text-sm">
+      <List variant="divided" density="compact" frame="outline" size="small">
         {experiments.map((experiment) => (
-          <li key={experiment.id} className="flex items-center justify-between gap-2 px-4 py-2">
-            <Link
-              className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
-              href={buildHyperlabPath(scope.organizationSlug, `experiments/${experiment.id}`)}
-            >
-              {experiment.name}
-            </Link>
-            <HyperlabStatusBadge experiment={experiment} />
-          </li>
+          <ListItem key={experiment.id}>
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
+              <Link
+                className="min-w-0 truncate font-medium underline-offset-4 hover:underline"
+                href={buildHyperlabPath(scope.organizationSlug, `experiments/${experiment.id}`)}
+              >
+                {experiment.name}
+              </Link>
+              <HyperlabStatusBadge experiment={experiment} />
+            </Row>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </Section>
   );
 }
@@ -503,64 +500,63 @@ function TranslationReadiness({
     );
   } else {
     body = (
-      <ul className="divide-y rounded-lg border text-sm">
+      <List variant="divided" density="compact" frame="outline" size="small">
         {reviewQuery.data.locales.map((locale) => {
           const missing = locale.excluded.untranslated;
           const needReview = locale.excluded.not_approved + locale.excluded.source_outdated;
           return (
-            <li
-              key={locale.locale}
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
-            >
-              <span className="font-medium">{locale.locale}</span>
-              <span className="flex flex-wrap items-center gap-2">
-                <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
-                  <FormattedMessage
-                    {...messages.approvedCount}
-                    values={{ count: locale.publishedEntries }}
-                  />
-                </Badge>
-                {needReview > 0 ? (
-                  <Badge intent="warning">
+            <ListItem key={locale.locale}>
+              <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
+                <span className="font-medium">{locale.locale}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
                     <FormattedMessage
-                      {...messages.needReviewCount}
-                      values={{ count: needReview }}
+                      {...messages.approvedCount}
+                      values={{ count: locale.publishedEntries }}
                     />
                   </Badge>
-                ) : null}
-                {missing > 0 ? (
-                  <Badge intent="warning">
-                    <FormattedMessage {...messages.missingCount} values={{ count: missing }} />
-                  </Badge>
-                ) : null}
-                {(needReview > 0 || missing > 0) && firstSourcePath ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    nativeButton={false}
-                    aria-label={intl.formatMessage(messages.openEditorLabel, {
-                      locale: locale.locale,
-                    })}
-                    render={
-                      <Link
-                        href={buildProjectSourceFileContentEditorHref(
-                          scope.organizationSlug,
-                          scope.projectId,
-                          firstSourcePath,
-                          locale.locale,
-                          distribution.branchName,
-                        )}
+                  {needReview > 0 ? (
+                    <Badge intent="warning">
+                      <FormattedMessage
+                        {...messages.needReviewCount}
+                        values={{ count: needReview }}
                       />
-                    }
-                  >
-                    <FormattedMessage {...messages.openEditor} />
-                  </Button>
-                ) : null}
-              </span>
-            </li>
+                    </Badge>
+                  ) : null}
+                  {missing > 0 ? (
+                    <Badge intent="warning">
+                      <FormattedMessage {...messages.missingCount} values={{ count: missing }} />
+                    </Badge>
+                  ) : null}
+                  {(needReview > 0 || missing > 0) && firstSourcePath ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      nativeButton={false}
+                      aria-label={intl.formatMessage(messages.openEditorLabel, {
+                        locale: locale.locale,
+                      })}
+                      render={
+                        <Link
+                          href={buildProjectSourceFileContentEditorHref(
+                            scope.organizationSlug,
+                            scope.projectId,
+                            firstSourcePath,
+                            locale.locale,
+                            distribution.branchName,
+                          )}
+                        />
+                      }
+                    >
+                      <FormattedMessage {...messages.openEditor} />
+                    </Button>
+                  ) : null}
+                </span>
+              </Row>
+            </ListItem>
           );
         })}
-      </ul>
+      </List>
     );
   }
   return (
@@ -641,56 +637,58 @@ function PreviousAddresses({
       title={messages.previousAddresses}
       description={<FormattedMessage {...messages.previousAddressesDescription} />}
     >
-      <ul className="divide-y rounded-lg border">
+      <List variant="divided" frame="outline" size="small">
         {locations.map((location) => (
-          <li key={location.id} className="grid gap-1 px-4 py-3 text-sm">
-            <span className="font-mono text-xs break-all">{location.manifestUrl}</span>
-            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <FormattedMessage
-                {...LOCATION_REASON_MESSAGES[location.reason]}
-                values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
-              />
-              {location.cleanedAt ? (
-                <Badge variant="outline">
-                  <FormattedMessage {...messages.cleaned} />
-                </Badge>
-              ) : location.connectionRemoved ? (
-                <Badge variant="outline">
-                  <FormattedMessage
-                    {...messages.connectionRemoved}
-                    values={{ bucket: location.bucket ?? "" }}
-                  />
-                </Badge>
-              ) : (
-                <Badge intent="warning">
-                  <FormattedMessage
-                    {...(location.reason === "moved" ? messages.stillServed : messages.leftOver)}
-                  />
-                </Badge>
-              )}
-              {canManage &&
-              location.reason === "moved" &&
-              location.cleanedAt === null &&
-              !location.connectionRemoved &&
-              // The hosted address answers for every live hash, so only a rotation or revoke ends it.
-              (!location.hosted || distribution.revokedAt !== null) ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="ms-auto"
-                  onClick={() => {
-                    deleteFiles.reset();
-                    setDeleting(location);
-                  }}
-                >
-                  <FormattedMessage {...messages.deleteFiles} />
-                </Button>
-              ) : null}
-            </span>
-          </li>
+          <ListItem key={location.id}>
+            <Rows spacing="0.5u">
+              <span className="font-mono text-xs break-all">{location.manifestUrl}</span>
+              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <FormattedMessage
+                  {...LOCATION_REASON_MESSAGES[location.reason]}
+                  values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
+                />
+                {location.cleanedAt ? (
+                  <Badge variant="outline">
+                    <FormattedMessage {...messages.cleaned} />
+                  </Badge>
+                ) : location.connectionRemoved ? (
+                  <Badge variant="outline">
+                    <FormattedMessage
+                      {...messages.connectionRemoved}
+                      values={{ bucket: location.bucket ?? "" }}
+                    />
+                  </Badge>
+                ) : (
+                  <Badge intent="warning">
+                    <FormattedMessage
+                      {...(location.reason === "moved" ? messages.stillServed : messages.leftOver)}
+                    />
+                  </Badge>
+                )}
+                {canManage &&
+                location.reason === "moved" &&
+                location.cleanedAt === null &&
+                !location.connectionRemoved &&
+                // The hosted address answers for every live hash, so only a rotation or revoke ends it.
+                (!location.hosted || distribution.revokedAt !== null) ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="ms-auto"
+                    onClick={() => {
+                      deleteFiles.reset();
+                      setDeleting(location);
+                    }}
+                  >
+                    <FormattedMessage {...messages.deleteFiles} />
+                  </Button>
+                ) : null}
+              </span>
+            </Rows>
+          </ListItem>
         ))}
-      </ul>
+      </List>
       {canManage && canCleanUp ? (
         <Button
           type="button"

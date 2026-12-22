@@ -150,7 +150,7 @@ export function WorkspaceAutomationIterableSettings({
               }
             }}
           >
-            <SelectTrigger id="iterable-source-locale" className="w-full">
+            <SelectTrigger id="iterable-source-locale" width="full">
               <SelectValue>
                 {form.iterableSourceLocale
                   ? formatLocaleOptionLabel(intl, form.iterableSourceLocale)
@@ -232,7 +232,7 @@ export function WorkspaceAutomationIterableSettings({
             onChange({ ...form, iterableExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="iterable-existing-translation-policy" className="w-full">
+          <SelectTrigger id="iterable-existing-translation-policy" width="full">
             <SelectValue>
               {ITERABLE_EXISTING_TRANSLATION_POLICY_LABELS[form.iterableExistingTranslationPolicy]}
             </SelectValue>

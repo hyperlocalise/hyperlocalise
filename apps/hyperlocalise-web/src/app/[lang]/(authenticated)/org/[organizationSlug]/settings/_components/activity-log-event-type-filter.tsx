@@ -46,6 +46,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import {
   Popover,
   PopoverContent,
@@ -505,7 +506,7 @@ export function ActivityLogEventTypeFilter({
               <FunnelIcon className="size-3.5 text-primary" />
               <FormattedMessage {...messages.eventTypePickerTitle} />
             </PopoverTitle>
-            <div className="flex items-center gap-1">
+            <Box display="flex" alignY="center" spacing="0.5u">
               <Button
                 type="button"
                 variant="ghost"
@@ -524,7 +525,7 @@ export function ActivityLogEventTypeFilter({
               >
                 <FormattedMessage {...messages.clearEventTypes} />
               </Button>
-            </div>
+            </Box>
           </PopoverHeader>
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
@@ -566,7 +567,7 @@ export function ActivityLogEventTypeFilter({
         </PopoverContent>
       </Popover>
       {value.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5" aria-live="polite">
+        <Box display="flex" flexWrap="wrap" spacing="0.75u" aria-live="polite">
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
@@ -587,7 +588,7 @@ export function ActivityLogEventTypeFilter({
             );
           })}
           {value.length > 3 ? <Badge variant="outline">+{value.length - 3} more</Badge> : null}
-        </div>
+        </Box>
       ) : null}
     </div>
   );

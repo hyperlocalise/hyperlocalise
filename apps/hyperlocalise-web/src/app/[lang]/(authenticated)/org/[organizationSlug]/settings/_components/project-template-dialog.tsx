@@ -29,6 +29,8 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -348,16 +350,16 @@ export function ProjectTemplateDialog({
               />
             </Field>
 
-            <div className="grid gap-4 rounded-lg border border-border p-4">
+            <Box display="grid" spacing="2u" borderRadius="medium" border="standard" padding="2u">
               <Field orientation="horizontal" className="items-start justify-between gap-4">
-                <div className="grid gap-1">
+                <Box display="grid" spacing="0.5u">
                   <FieldLabel htmlFor={ids.sourceTextEditable}>
                     <FormattedMessage {...messages.sourceTextEditableLabel} />
                   </FieldLabel>
                   <FieldDescription>
                     <FormattedMessage {...messages.sourceTextEditableHint} />
                   </FieldDescription>
-                </div>
+                </Box>
                 <Switch
                   id={ids.sourceTextEditable}
                   checked={values.sourceTextEditable}
@@ -366,14 +368,14 @@ export function ProjectTemplateDialog({
                 />
               </Field>
               <Field orientation="horizontal" className="items-start justify-between gap-4">
-                <div className="grid gap-1">
+                <Box display="grid" spacing="0.5u">
                   <FieldLabel htmlFor={ids.grouping}>
                     <FormattedMessage {...messages.groupingLabel} />
                   </FieldLabel>
                   <FieldDescription>
                     <FormattedMessage {...messages.groupingHint} />
                   </FieldDescription>
-                </div>
+                </Box>
                 <Switch
                   id={ids.grouping}
                   checked={values.automaticallyGroupIdenticalStrings}
@@ -409,7 +411,7 @@ export function ProjectTemplateDialog({
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </Box>
 
             <PretranslationFields
               idPrefix="project-template-pretranslation"
@@ -475,11 +477,11 @@ function ProjectTemplateQualityFields({
       <legend className="px-1 text-sm font-medium">
         <FormattedMessage {...messages.qualityLegend} />
       </legend>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <p className="text-sm font-medium">
+      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="1.5u">
+        <Box display="grid" spacing="0.5u">
+          <Text size="small" weight="medium">
             <FormattedMessage {...messages.qaPolicyLabel} />
-          </p>
+          </Text>
           <div
             className="grid gap-0.5 text-xs text-muted-foreground"
             data-testid="project-template-qa-status"
@@ -503,7 +505,7 @@ function ProjectTemplateQualityFields({
               </p>
             )}
           </div>
-        </div>
+        </Box>
         {hasCustomQa ? (
           <Button
             type="button"
@@ -515,7 +517,7 @@ function ProjectTemplateQualityFields({
             <FormattedMessage {...messages.qaPolicyUseDefaults} />
           </Button>
         ) : null}
-      </div>
+      </Box>
       <Field className="gap-1.5">
         <FieldLabel htmlFor={placeholderPatternsId}>
           <FormattedMessage {...messages.placeholderPatternsLabel} />
@@ -571,9 +573,13 @@ function ResourcePicker({
   return (
     <fieldset className="grid gap-2">
       <legend className="text-sm font-medium">{legend}</legend>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <Text size="xsmall" tone="subtle">
+        {hint}
+      </Text>
       {options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
+        <Text size="small" tone="subtle">
+          {empty}
+        </Text>
       ) : (
         <div className="grid max-h-64 gap-1 overflow-y-auto rounded-lg border border-border p-2">
           {options.map((option) => {
@@ -592,7 +598,9 @@ function ResourcePicker({
                 </Label>
                 {position >= 0 && renderSelected ? renderSelected(option) : null}
                 {position >= 0 ? (
-                  <span className="tabular-nums text-xs text-muted-foreground">{position + 1}</span>
+                  <Text tagName="span" numeric="tabular" size="xsmall" tone="subtle">
+                    {position + 1}
+                  </Text>
                 ) : null}
               </div>
             );

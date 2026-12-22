@@ -51,13 +51,13 @@ export type TaskLanguageAnalysisInput = Omit<TaskAnalysisInput, "targetLocales">
 
 /**
  * Records the task's strings as arrived for one of its languages, and notes the progress on the
- * task's analysis state. Returns how many strings, and the summary days the records marked.
+ * task's analysis state. Returns how many strings.
  * Throws when a write or the memory read fails, so the caller can retry; running again records
  * nothing twice.
  */
 export async function analyseTaskLanguage(
   input: TaskLanguageAnalysisInput,
-): Promise<{ strings: number; days: string[] }> {
+): Promise<{ strings: number }> {
   const keys = await db
     .select({
       id: schema.projectTranslationKeys.id,
@@ -83,11 +83,11 @@ export async function analyseTaskLanguage(
   const progress = { organizationId: input.organizationId, jobId: input.jobId, step: input.step };
   if (keys.length === 0) {
     await touchTaskAnalysis({ ...progress, strings: 0 });
-    return { strings: 0, days: [] };
+    return { strings: 0 };
   }
   // The key's id is the segment id, as editor saves record it, so a save finishes the same row.
   const sourceEntries = Object.fromEntries(keys.map((key) => [key.id, key.sourceText]));
-  const marks = await recordAnalysis(
+  await recordAnalysis(
     {
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -102,21 +102,17 @@ export async function analyseTaskLanguage(
     { withoutMemory: input.withoutMemory },
   );
   await touchTaskAnalysis({ ...progress, strings: keys.length });
-  return { strings: keys.length, days: [...new Set(marks.map((mark) => mark.day))] };
+  return { strings: keys.length };
 }
 
 /** `analyseTaskLanguage` for every language of the task, one after another. */
-export async function analyseTaskStrings(
-  input: TaskAnalysisInput,
-): Promise<{ strings: number; days: string[] }> {
-  const days = new Set<string>();
+export async function analyseTaskStrings(input: TaskAnalysisInput): Promise<{ strings: number }> {
   let strings = 0;
   for (const targetLocale of new Set(input.targetLocales)) {
     const result = await analyseTaskLanguage({ ...input, targetLocale });
     strings = Math.max(strings, result.strings);
-    for (const day of result.days) days.add(day);
   }
-  return { strings, days: [...days] };
+  return { strings };
 }
 
 export type PersonTaskLookup = {

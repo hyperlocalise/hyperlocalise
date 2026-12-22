@@ -582,7 +582,7 @@ function PickField({
     <Field>
       <FieldLabel>{label}</FieldLabel>
       <Select value={value} items={items} onValueChange={onChange}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger width="full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

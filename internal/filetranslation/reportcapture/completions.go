@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -34,7 +33,7 @@ type FileCompletionsInput struct {
 // CaptureFileCompletions ports captureFileCompletionsStep and the automated path of
 // writeReportingCompletions: each string with a non-blank translation and a current analysis of
 // the same source text is recorded as finished by the job, from memory or AI. A string already
-// recorded keeps its row, so running it again adds nothing. It returns the days it marked.
+// recorded keeps its row, so running it again adds nothing. It returns the strings it marked.
 //
 // It writes in one transaction opened from db (a savepoint when db is a transaction). The web
 // app's captureCompletions logs and drops a failure; the caller decides here.
@@ -62,13 +61,12 @@ func CaptureFileCompletions(ctx context.Context, db DB, in FileCompletionsInput)
 	type analysis struct {
 		id             string
 		projectID      *string
-		createdAt      time.Time
 		segmentID      string
 		sourceRevision string
 	}
 	var finished []analysis
 	for start := 0; start < len(segmentIDs); start += batchSize {
-		rows, err := db.Query(ctx, `SELECT id::text, project_id, created_at, segment_id, source_revision
+		rows, err := db.Query(ctx, `SELECT id::text, project_id, segment_id, source_revision
 			FROM reporting_analyses
 			WHERE organization_id = $1::uuid AND job_id = $2 AND target_locale = $3 AND step = $4
 				AND is_current AND segment_id = ANY($5::text[])`,
@@ -78,7 +76,7 @@ func CaptureFileCompletions(ctx context.Context, db DB, in FileCompletionsInput)
 		}
 		batch, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (analysis, error) {
 			var a analysis
-			err := row.Scan(&a.id, &a.projectID, &a.createdAt, &a.segmentID, &a.sourceRevision)
+			err := row.Scan(&a.id, &a.projectID, &a.segmentID, &a.sourceRevision)
 			return a, err
 		})
 		if err != nil {
@@ -120,19 +118,15 @@ func CaptureFileCompletions(ctx context.Context, db DB, in FileCompletionsInput)
 			FROM unnest($5::text[], $6::text[], $7::text[]) WITH ORDINALITY AS r(analysis_id, project_id, source, n)
 			ORDER BY r.n
 			ON CONFLICT DO NOTHING
-			RETURNING analysis_id::text, project_id, created_at`,
+			RETURNING analysis_id::text`,
 			in.OrganizationID, in.JobID, stepTranslation, in.TargetLocale, ids, projectIDs, sources)
 		if err != nil {
 			return nil, fmt.Errorf("write completions: %w", err)
 		}
 		var analysisID string
-		var projectID *string
-		var createdAt time.Time
-		_, err = pgx.ForEachRow(rows, []any{&analysisID, &projectID, &createdAt}, func() error {
-			marks = append(marks, mark(projectID, createdAt))
-			// Finishing a string also changes what is done of the day it arrived on.
-			if a, ok := analysisByID[analysisID]; ok {
-				marks = append(marks, mark(a.projectID, a.createdAt))
+		_, err = pgx.ForEachRow(rows, []any{&analysisID}, func() error {
+			if a, ok := analysisByID[analysisID]; ok && a.projectID != nil {
+				marks = append(marks, SummaryMark{ProjectID: *a.projectID, SegmentID: a.segmentID})
 			}
 			return nil
 		})
@@ -140,27 +134,7 @@ func CaptureFileCompletions(ctx context.Context, db DB, in FileCompletionsInput)
 			return nil, fmt.Errorf("write completions: %w", err)
 		}
 	}
-	// The project counts a string once, on its earliest current analysis across tasks, so
-	// finishing it here changes the day that analysis arrived on, whichever task holds it.
-	if len(marks) > 0 {
-		for start := 0; start < len(finished); start += batchSize {
-			batch := finished[start:min(start+batchSize, len(finished))]
-			segments, revisions := make([]string, len(batch)), make([]string, len(batch))
-			for i, a := range batch {
-				segments[i], revisions[i] = a.segmentID, a.sourceRevision
-			}
-			siblings, err := collectMarks(tx.Query(ctx, `SELECT project_id, created_at FROM reporting_analyses
-				WHERE organization_id = $1::uuid AND target_locale = $2 AND step = $3 AND is_current
-					AND segment_id = ANY($4::text[])
-					AND (segment_id, source_revision) IN (SELECT * FROM unnest($4::text[], $5::text[]))`,
-				in.OrganizationID, in.TargetLocale, stepTranslation, segments, revisions))
-			if err != nil {
-				return nil, fmt.Errorf("read sibling analyses: %w", err)
-			}
-			marks = append(marks, siblings...)
-		}
-	}
-	if err := MarkSummaryDays(ctx, tx, in.OrganizationID, marks); err != nil {
+	if err := MarkSummaryStrings(ctx, tx, in.OrganizationID, marks); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {

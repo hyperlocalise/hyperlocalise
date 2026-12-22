@@ -1310,9 +1310,12 @@ describe("VisualWorkflowConfigPanel", () => {
   it("configures a published workflow and its immutable contract", async () => {
     const user = userEvent.setup();
     const onChangeConfig = vi.fn();
+    const node = callWorkflowNode();
+    // Pinned to a version that has since been republished.
+    node.data = { ...node.data, config: { ...node.data.config, version: 2 } as never };
     renderPanel(
       <VisualWorkflowConfigPanel
-        node={callWorkflowNode()}
+        node={node}
         organizationSlug="acme"
         issues={[]}
         onBack={vi.fn()}
@@ -1333,7 +1336,9 @@ describe("VisualWorkflowConfigPanel", () => {
       expect.objectContaining({ kind: "flow.call_workflow", version: 4 }),
     );
 
-    await user.click(screen.getByRole("combobox", { name: "Published workflow" }));
+    const workflow = screen.getByRole("combobox", { name: "Published workflow" });
+    expect(workflow).toHaveTextContent("Enrich customer · v2");
+    await user.click(workflow);
     await user.click(await screen.findByRole("option", { name: "Enrich customer · v3" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith({
       kind: "flow.call_workflow",

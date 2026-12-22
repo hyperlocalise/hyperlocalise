@@ -4762,7 +4762,9 @@ components:
         summary:
           type: object
           properties:
-            pendingDays: { type: integer }
+            pendingDays:
+              type: integer
+              description: How much recent work is waiting to be counted. Zero when the figures are final.
             oldestMarkedAt: { type: [string, "null"], format: date-time }
       additionalProperties: true
     OutboundIP:

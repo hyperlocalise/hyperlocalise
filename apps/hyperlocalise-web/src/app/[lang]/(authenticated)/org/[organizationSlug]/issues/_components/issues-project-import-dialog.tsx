@@ -119,7 +119,7 @@ export function IssuesProjectImportDialog({
               items={projectItems}
               onValueChange={(value) => setSelectedProjectId(value ?? "")}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger width="full">
                 <SelectValue placeholder="Project" />
               </SelectTrigger>
               <SelectContent>

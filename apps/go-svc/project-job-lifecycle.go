@@ -561,8 +561,8 @@ func (api *projectAPI) reopenJob(ctx context.Context, actor projectActor, scope 
 		}
 	}
 	// The daily summary counted the task's unfinished strings as dropped when it ended.
-	if err := nativejob.MarkTaskDays(ctx, tx, actor.organizationID, job.ID); err != nil {
-		return nil, fmt.Errorf("mark reopened task days: %w", err)
+	if err := nativejob.MarkTaskStrings(ctx, tx, actor.organizationID, job.ID); err != nil {
+		return nil, fmt.Errorf("mark reopened task strings: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit job reopen: %w", err)

@@ -24,6 +24,7 @@ import {
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import {
   Dialog,
   DialogContent,
@@ -85,12 +86,11 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                 <h3 className="mb-1 text-xs font-medium text-muted-foreground">
                   {intl.formatMessage(GROUP_LABELS[group])}
                 </h3>
-                <dl className="divide-y divide-border">
+                <DescriptionList layout="spread" divided labelTone="content">
                   {getCatShortcutDialogRows(isMac, group, { isDocked }).map(
                     ({ id, label, keys, alternateKeys }) => (
-                      <div key={id} className="flex items-center justify-between gap-4 py-2">
-                        <dt className="text-sm text-foreground">{intl.formatMessage(label)}</dt>
-                        <dd className="flex shrink-0 items-center gap-1.5">
+                      <DescriptionItem key={id} label={intl.formatMessage(label)}>
+                        <span className="flex shrink-0 items-center gap-1.5">
                           <ShortcutKeys keys={keys} />
                           {alternateKeys ? (
                             <>
@@ -100,11 +100,11 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                               <ShortcutKeys keys={alternateKeys} />
                             </>
                           ) : null}
-                        </dd>
-                      </div>
+                        </span>
+                      </DescriptionItem>
                     ),
                   )}
-                </dl>
+                </DescriptionList>
               </section>
             ))}
           </div>

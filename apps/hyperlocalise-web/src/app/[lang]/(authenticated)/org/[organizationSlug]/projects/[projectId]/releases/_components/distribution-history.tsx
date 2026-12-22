@@ -286,7 +286,7 @@ function ReleaseRow({
           notRecorded
         )}
       </HyperlabTableCell>
-      <HyperlabTableCell className="px-4 py-3 text-end align-middle">
+      <HyperlabTableCell align="end">
         <Button
           type="button"
           size="sm"

@@ -38,6 +38,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -245,9 +247,9 @@ export function JobTemplateDialog({
                       }}
                     >
                       <span className="font-medium">{intl.formatMessage(choice.label)}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <Text tagName="span" size="xsmall" tone="subtle">
                         {intl.formatMessage(choice.hint)}
-                      </span>
+                      </Text>
                     </button>
                   ))}
                 </div>
@@ -286,14 +288,14 @@ export function JobTemplateDialog({
               orientation="horizontal"
               className="items-start justify-between gap-4 rounded-lg border border-border p-4"
             >
-              <div className="grid gap-1">
+              <Box display="grid" spacing="0.5u">
                 <FieldLabel htmlFor={ids.startWithAi}>
                   <FormattedMessage {...messages.startWithAiLabel} />
                 </FieldLabel>
                 <FieldDescription>
                   <FormattedMessage {...messages.startWithAiHint} />
                 </FieldDescription>
-              </div>
+              </Box>
               <Switch
                 id={ids.startWithAi}
                 checked={values.startWithAi}
@@ -302,14 +304,14 @@ export function JobTemplateDialog({
               />
             </Field>
 
-            <section className="grid gap-3">
-              <h3 className="text-sm font-medium">
+            <Box tagName="section" display="grid" spacing="1.5u">
+              <Title tagName="h3" size="xxsmall" weight="medium">
                 <FormattedMessage {...messages.stepsLabel} />
-              </h3>
+              </Title>
               {stepsError ? (
-                <p role="alert" className="text-xs text-destructive">
+                <Text role="alert" size="xsmall" tone="critical">
                   {stepsError}
-                </p>
+                </Text>
               ) : null}
               <ol className="grid gap-3">
                 {values.steps.map((step, index) => (
@@ -340,7 +342,7 @@ export function JobTemplateDialog({
                 ))}
               </ol>
               {readOnly ? null : (
-                <div className="flex flex-wrap gap-2">
+                <Box display="flex" flexWrap="wrap" spacing="1u">
                   <Button
                     type="button"
                     variant="outline"
@@ -361,9 +363,9 @@ export function JobTemplateDialog({
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.addProofread} />
                   </Button>
-                </div>
+                </Box>
               )}
-            </section>
+            </Box>
           </div>
 
           <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
@@ -449,12 +451,12 @@ function JobTemplateStepEditor({
       aria-label={intl.formatMessage(messages.stepHeading, { index: position })}
       className="grid gap-3 rounded-lg border border-border p-4"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-medium">
+      <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1u">
+        <Title tagName="h4" size="xxsmall" weight="medium">
           <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
-        </h4>
+        </Title>
         {readOnly ? null : (
-          <div className="flex gap-1">
+          <Box display="flex" spacing="0.5u">
             <Button
               type="button"
               variant="ghost"
@@ -485,9 +487,9 @@ function JobTemplateStepEditor({
             >
               <TrashIcon className="size-4" />
             </Button>
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field className="gap-1.5">
@@ -504,7 +506,7 @@ function JobTemplateStepEditor({
               }
             }}
           >
-            <SelectTrigger id={ids.kind} className="w-full">
+            <SelectTrigger id={ids.kind} width="full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -577,7 +579,7 @@ function JobTemplateStepEditor({
                 if (option) onChange({ differentReviewer: option.value });
               }}
             >
-              <SelectTrigger id={ids.reviewer} className="w-full">
+              <SelectTrigger id={ids.reviewer} width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

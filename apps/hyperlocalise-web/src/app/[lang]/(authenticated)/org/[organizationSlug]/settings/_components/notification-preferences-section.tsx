@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
@@ -113,9 +113,9 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
   if (isLoading) {
     return (
       <Rows spacing="3u">
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.saving} />
-        </TypographyP>
+        </Text>
       </Rows>
     );
   }
@@ -123,9 +123,9 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
   if (isError) {
     return (
       <Rows spacing="3u">
-        <TypographyP size="small" tone="critical">
+        <Text size="small" tone="critical">
           <FormattedMessage {...messages.loadError} />
-        </TypographyP>
+        </Text>
       </Rows>
     );
   }

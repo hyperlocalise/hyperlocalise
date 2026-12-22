@@ -22,8 +22,9 @@ import { readableEnumLabel } from "@/components/glossary/glossary-term-property-
 import { LocaleName } from "@/components/locale-name/locale-name";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { glossaryTermUsageStatus } from "@/lib/glossary/glossary";
 import type {
   GlossaryProposal,
@@ -131,11 +132,11 @@ export function GlossaryProposalsTab({
 
   if (proposalsQuery.isPending) {
     return (
-      <div className="grid gap-2" aria-busy="true">
+      <Box display="grid" spacing="1u" aria-busy="true">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} height={14} width="full" />
         ))}
-      </div>
+      </Box>
     );
   }
   if (proposalsQuery.isError) {
@@ -151,12 +152,12 @@ export function GlossaryProposalsTab({
   if (proposals.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border px-5 py-10 text-center">
-        <TypographyP weight="medium">
+        <Text weight="medium">
           <FormattedMessage {...messages.emptyTitle} />
-        </TypographyP>
-        <TypographyP size="small" tone="subtle">
+        </Text>
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.emptyDescription} />
-        </TypographyP>
+        </Text>
       </div>
     );
   }
@@ -165,7 +166,12 @@ export function GlossaryProposalsTab({
   const termIds = selected.map(({ termId }) => termId);
 
   return (
-    <section className="grid gap-3" aria-labelledby="glossary-proposals-heading">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="1.5u"
+      aria-labelledby="glossary-proposals-heading"
+    >
       <h2 id="glossary-proposals-heading" className="sr-only">
         <FormattedMessage {...messages.heading} />
       </h2>
@@ -288,7 +294,7 @@ export function GlossaryProposalsTab({
                   </td>
                   {canReview ? (
                     <td className="px-3 py-2.5">
-                      <div className="flex justify-end gap-1.5">
+                      <Box display="flex" alignX="end" spacing="0.75u">
                         <GlossaryProposalRejectPopover
                           count={1}
                           disabled={review.isPending}
@@ -328,7 +334,7 @@ export function GlossaryProposalsTab({
                           <CheckIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.approve} />
                         </Button>
-                      </div>
+                      </Box>
                     </td>
                   ) : null}
                 </tr>
@@ -348,7 +354,7 @@ export function GlossaryProposalsTab({
           <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
-    </section>
+    </Box>
   );
 }
 

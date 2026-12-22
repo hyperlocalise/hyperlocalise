@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Row } from "@/components/ui/layout/row";
 
 import { leaveWorkspaceDialogMessages as messages } from "./leave-workspace-dialog.messages";
 import { SignOutIcon } from "@phosphor-icons/react";
@@ -160,14 +161,14 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {preview.isError && !isNoLongerMember ? (
-            <div className="flex items-center justify-between gap-3" role="alert">
+            <Row spacing="1.5u" alignX="spaceBetween" alignY="center" role="alert">
               <p className="text-destructive">
                 <FormattedMessage {...messages.checkFailed} />
               </p>
               <Button type="button" variant="outline" size="sm" onClick={() => preview.refetch()}>
                 <FormattedMessage {...messages.tryAgain} />
               </Button>
-            </div>
+            </Row>
           ) : null}
 
           {isLastAdmin ? (

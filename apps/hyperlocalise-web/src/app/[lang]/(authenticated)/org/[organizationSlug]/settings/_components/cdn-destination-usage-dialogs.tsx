@@ -29,8 +29,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { CdnDestination, CdnDestinationUsage } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -72,12 +73,14 @@ function UsageList({
   }
   const headingText = intl.formatMessage(heading);
   return (
-    <section className="grid gap-2" aria-label={headingText}>
-      <h3 className="text-sm font-medium">{headingText}</h3>
+    <Box tagName="section" display="grid" spacing="1u" aria-label={headingText}>
+      <Title tagName="h3" size="xxsmall" weight="medium">
+        {headingText}
+      </Title>
       {help ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...help} />
-        </TypographyP>
+        </Text>
       ) : null}
       <ul className="max-h-60 divide-y overflow-y-auto rounded-lg border">
         {distributions.map((distribution) => (
@@ -92,9 +95,9 @@ function UsageList({
               >
                 {distribution.name}
               </Link>
-              <span className="truncate text-xs text-muted-foreground">
+              <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
                 {distribution.projectName}
-              </span>
+              </Text>
             </div>
             <span className="shrink-0 text-xs text-muted-foreground">
               {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
@@ -112,7 +115,7 @@ function UsageList({
           </li>
         ))}
       </ul>
-    </section>
+    </Box>
   );
 }
 
@@ -221,7 +224,7 @@ export function RemoveCdnDestinationDialog({
             <FormattedMessage {...messages.removeDescription} />
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           {remove.isError ? (
             <Alert announce="urgent" intent="destructive">
               <AlertDescription>
@@ -240,9 +243,9 @@ export function RemoveCdnDestinationDialog({
                     </AlertTitle>
                   </Alert>
                 ) : usage.distributions.length === 0 ? (
-                  <TypographyP size="small" tone="subtle">
+                  <Text size="small" tone="subtle">
                     <FormattedMessage {...messages.notUsed} />
-                  </TypographyP>
+                  </Text>
                 ) : null}
                 <UsageList
                   organizationSlug={organizationSlug}
@@ -270,7 +273,7 @@ export function RemoveCdnDestinationDialog({
               </>
             )}
           </UsageState>
-        </div>
+        </Box>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={remove.isPending} onClick={onClose}>
             <FormattedMessage {...(isBlocked ? messages.close : messages.cancel)} />
@@ -359,14 +362,14 @@ export function CdnDestinationEditImpact({
                       </dl>
                     ) : null}
                     {item.experimentNames.length > 0 ? (
-                      <span className="text-xs">
+                      <Text tagName="span" size="xsmall">
                         <FormattedMessage
                           {...messages.impactExperiments}
                           values={{
                             names: intl.formatList(item.experimentNames, { type: "conjunction" }),
                           }}
                         />
-                      </span>
+                      </Text>
                     ) : null}
                   </li>
                 ))}

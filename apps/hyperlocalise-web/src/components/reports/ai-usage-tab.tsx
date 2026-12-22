@@ -18,6 +18,14 @@ import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { AI_USAGE_DIMENSIONS, type AiUsageDimension } from "@/lib/reporting/ai-usage-origins";
 import { describeChange } from "@/lib/reporting/report-period";
@@ -47,7 +55,6 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import { ReportSelect } from "./reports-filter-bar";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { aiUsageQuery, useReportCsv, useAiUsage, type SectionInput } from "./reports-queries";
@@ -424,7 +431,6 @@ function AiUsageTable({
   const intl = useIntl();
   const csv = useReportCsv(input.organizationSlug);
   const { state } = input;
-  const numeric = "text-right tabular-nums";
   const options = AI_USAGE_DIMENSIONS.map((dimension) => ({
     value: dimension,
     label: dimensionLabel(intl, dimension),
@@ -469,19 +475,17 @@ function AiUsageTable({
           const thenBy = data.thenBy;
           const cells = (totals: Totals) => (
             <>
-              <TableCell className={numeric}>{formatCount(intl, totals.calls)}</TableCell>
-              <TableCell className={numeric}>{formatCompact(intl, totals.inputTokens)}</TableCell>
-              <TableCell className={numeric}>{formatCompact(intl, totals.outputTokens)}</TableCell>
-              <TableCell className={numeric}>
-                {formatCompact(intl, totals.cacheAndReasoningTokens)}
-              </TableCell>
+              <TableCell numeric>{formatCount(intl, totals.calls)}</TableCell>
+              <TableCell numeric>{formatCompact(intl, totals.inputTokens)}</TableCell>
+              <TableCell numeric>{formatCompact(intl, totals.outputTokens)}</TableCell>
+              <TableCell numeric>{formatCompact(intl, totals.cacheAndReasoningTokens)}</TableCell>
               {media ? (
                 <>
-                  <TableCell className={numeric}>{formatCount(intl, totals.images)}</TableCell>
-                  <TableCell className={numeric}>{formatCount(intl, totals.videos)}</TableCell>
+                  <TableCell numeric>{formatCount(intl, totals.images)}</TableCell>
+                  <TableCell numeric>{formatCount(intl, totals.videos)}</TableCell>
                 </>
               ) : null}
-              <TableCell className={numeric}>
+              <TableCell numeric>
                 <ChargeCell totals={totals} />
               </TableCell>
             </>
@@ -507,7 +511,7 @@ function AiUsageTable({
             return (
               <button
                 type="button"
-                className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="rounded-sm text-start underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 aria-label={
                   group
                     ? intl.formatMessage(messages.narrowToUnder, { name: text, group })
@@ -521,35 +525,27 @@ function AiUsageTable({
           };
           return (
             <>
-              <Table aria-label={intl.formatMessage(messages.tableTitle)}>
+              <Table
+                density="compact"
+                rowHover
+                aria-label={intl.formatMessage(messages.tableTitle)}
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>{dimensionLabel(intl, data.groupBy)}</TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.callsColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.inputColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.outputColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
+                    <TableHead numeric>{intl.formatMessage(messages.callsColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.inputColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.outputColumn)}</TableHead>
+                    <TableHead numeric>
                       {intl.formatMessage(messages.cacheAndReasoningColumn)}
                     </TableHead>
                     {media ? (
                       <>
-                        <TableHead className="text-right">
-                          {intl.formatMessage(messages.imagesColumn)}
-                        </TableHead>
-                        <TableHead className="text-right">
-                          {intl.formatMessage(messages.videosColumn)}
-                        </TableHead>
+                        <TableHead numeric>{intl.formatMessage(messages.imagesColumn)}</TableHead>
+                        <TableHead numeric>{intl.formatMessage(messages.videosColumn)}</TableHead>
                       </>
                     ) : null}
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.chargeColumn)}
-                    </TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.chargeColumn)}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -565,7 +561,10 @@ function AiUsageTable({
                           : null;
                     return (
                       <Fragment key={row.key ?? NONE}>
-                        <TableRow className={thenBy ? "bg-muted/30 font-medium" : undefined}>
+                        <TableRow
+                          background={thenBy ? "muted" : "none"}
+                          weight={thenBy ? "medium" : undefined}
+                        >
                           <TableCell>
                             {/* Narrowing to a group shows it by the second detail chosen now. */}
                             {name(
@@ -594,7 +593,7 @@ function AiUsageTable({
                                 : null;
                               return (
                                 <TableRow key={child.other ? "__other__" : (child.key ?? NONE)}>
-                                  <TableCell className="pl-8">
+                                  <TableCell indent>
                                     {name(
                                       child.other
                                         ? intl.formatMessage(messages.otherGroup)
@@ -614,7 +613,7 @@ function AiUsageTable({
                       </Fragment>
                     );
                   })}
-                  <TableRow className="border-t border-border/60 font-medium">
+                  <TableRow weight="medium">
                     <TableCell>{intl.formatMessage(pageMessages.total)}</TableCell>
                     {cells(data.totals)}
                   </TableRow>

@@ -57,11 +57,7 @@ export function QaScanPicker({
         if (next) onSelect(next);
       }}
     >
-      <SelectTrigger
-        size="sm"
-        aria-label={intl.formatMessage(messages.scanPicker)}
-        className="w-fit"
-      >
+      <SelectTrigger size="sm" aria-label={intl.formatMessage(messages.scanPicker)}>
         <SelectValue>
           {selected
             ? intl.formatMessage(messages.scanPickerValue, { date: formatDate(selected) })

@@ -25,7 +25,7 @@ import {
 } from "./memory-matches";
 import { paidPercent, unitCost } from "./money";
 import { memoryUnavailable } from "./memory-unavailable";
-import { markSummaryDays, summaryDay, type SummaryMark } from "./summary";
+import { markSummaryStrings } from "./summary";
 import { reportingStart } from "./reporting-start";
 import {
   memoryEntryContextKey,
@@ -272,20 +272,19 @@ type MemoryOptions = {
 
 /**
  * Writes an analysis like `captureAnalysis`, but throws on failure.
- * Returns the summary days it marked.
  */
 export async function recordAnalysis(
   input: AnalysisInput,
   options: MemoryOptions = {},
-): Promise<SummaryMark[]> {
-  return writeReportingAnalysis(input, { ...options, strict: true });
+): Promise<void> {
+  await writeReportingAnalysis(input, { ...options, strict: true });
 }
 
-/** Writes the analyses and returns the summary days they marked. */
+/** Writes the analyses and marks their strings for the daily summary. */
 async function writeReportingAnalysis(
   input: AnalysisInput,
   options: StrictWriteOptions & MemoryOptions = {},
-): Promise<SummaryMark[]> {
+): Promise<void> {
   await reportingStart(input.organizationId);
   if (input.jobId) {
     const [job] = await db
@@ -300,7 +299,7 @@ async function writeReportingAnalysis(
           isNull(schema.externalJobDetails.jobId),
         ),
       );
-    if (!job) return [];
+    if (!job) return;
   }
   const step = input.step ?? "translation";
   let memoryIds: string[] | null = null;
@@ -369,7 +368,7 @@ async function writeReportingAnalysis(
       : score;
   };
   const revisionOf = (sourceText: string) => createHash("sha256").update(sourceText).digest("hex");
-  return db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     // One writer at a time per job (or, outside a job, project), language and step. Without it,
     // two captures of different source texts for one string can each mark the old row stale
     // before either new row exists, and both new rows stay current. Matching runs before this,
@@ -422,18 +421,11 @@ async function writeReportingAnalysis(
         pairs.map((pair) => sql`(${pair.segmentId}, ${pair.sourceRevision})`),
         sql`, `,
       );
-    const marks: SummaryMark[] = [];
-    // Versions whose other current analyses' days must be worked out again: the earliest one
-    // carries the text's source counts and, for the project, the string's arrival, and whether
-    // any of them is open or done decides if the string is abandoned. So every version written
-    // moves them (a new task taking on a string a cancelled task left unfinished makes it open
-    // again), as does an old version that stopped being current here.
-    const moved: { segmentId: string; sourceRevision: string }[] = [];
     for (let offset = 0; offset < rows.length; offset += REPORTING_BATCH_SIZE) {
       const batch = rows.slice(offset, offset + REPORTING_BATCH_SIZE);
       // Only a current analysis of a different text stops being current: a re-save of the same
       // text keeps its row as it is.
-      const superseded = await tx
+      await tx
         .update(schema.reportingAnalyses)
         .set({ isCurrent: false })
         .where(
@@ -449,14 +441,8 @@ async function writeReportingAnalysis(
             eq(schema.reportingAnalyses.isCurrent, true),
             sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) not in (${versions(batch)})`,
           ),
-        )
-        .returning({
-          projectId: schema.reportingAnalyses.projectId,
-          createdAt: schema.reportingAnalyses.createdAt,
-          segmentId: schema.reportingAnalyses.segmentId,
-          sourceRevision: schema.reportingAnalyses.sourceRevision,
-        });
-      const written = await tx
+        );
+      await tx
         .insert(schema.reportingAnalyses)
         .values(batch)
         .onConflictDoUpdate({
@@ -469,76 +455,14 @@ async function writeReportingAnalysis(
             schema.reportingAnalyses.step,
           ],
           set: { isCurrent: true, ...(input.billable ? { billable: true } : {}) },
-        })
-        .returning({
-          id: schema.reportingAnalyses.id,
-          projectId: schema.reportingAnalyses.projectId,
-          createdAt: schema.reportingAnalyses.createdAt,
-          segmentId: schema.reportingAnalyses.segmentId,
-          sourceRevision: schema.reportingAnalyses.sourceRevision,
-          // An existing row keeps its original day; the write still changes that day.
-          existed: sql<boolean>`xmax <> 0`,
         });
-      if (input.billable) {
-        // Turning an existing analysis billable moves its finished words to "payable" on the
-        // day it was finished, which may be another day than it arrived.
-        const existing = written.filter((row) => row.existed);
-        if (existing.length > 0) {
-          const finished = await tx
-            .select({
-              projectId: schema.reportingActivity.projectId,
-              createdAt: schema.reportingActivity.createdAt,
-            })
-            .from(schema.reportingActivity)
-            .where(
-              and(
-                eq(schema.reportingActivity.organizationId, input.organizationId),
-                inArray(
-                  schema.reportingActivity.operationKey,
-                  existing.map((row) => `completion:${row.id}:${step}`),
-                ),
-              ),
-            );
-          for (const row of finished) {
-            marks.push({ projectId: row.projectId, day: summaryDay(row.createdAt) });
-          }
-        }
-      }
-      for (const row of [...superseded, ...written]) {
-        marks.push({ projectId: row.projectId, day: summaryDay(row.createdAt) });
-      }
-      moved.push(...superseded);
-      moved.push(...written);
     }
-    // In any task of the project: the project's rows count a string once, on its earliest
-    // current analysis across tasks, so a change here can move another task's day too.
-    for (let offset = 0; offset < moved.length; offset += REPORTING_BATCH_SIZE) {
-      const batch = moved.slice(offset, offset + REPORTING_BATCH_SIZE);
-      const others = await tx
-        .select({
-          projectId: schema.reportingAnalyses.projectId,
-          createdAt: schema.reportingAnalyses.createdAt,
-        })
-        .from(schema.reportingAnalyses)
-        .where(
-          and(
-            eq(schema.reportingAnalyses.organizationId, input.organizationId),
-            eq(schema.reportingAnalyses.projectId, input.projectId),
-            eq(schema.reportingAnalyses.step, step),
-            eq(schema.reportingAnalyses.isCurrent, true),
-            // The planner cannot use an index for a list of pairs; the plain list of strings
-            // lets it reach them through `reporting_analysis_segment` rather than scan the project.
-            inArray(schema.reportingAnalyses.segmentId, [
-              ...new Set(batch.map((row) => row.segmentId)),
-            ]),
-            sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) in (${versions(batch)})`,
-          ),
-        );
-      for (const row of others)
-        marks.push({ projectId: row.projectId, day: summaryDay(row.createdAt) });
-    }
-    await markSummaryDays(tx, input.organizationId, marks);
-    return marks;
+    await markSummaryStrings(
+      tx,
+      input.organizationId,
+      input.projectId,
+      Object.keys(input.sourceEntries),
+    );
   });
 }
 
@@ -640,14 +564,14 @@ export async function recordCompletions(input: CompletionsInput) {
   await writeReportingCompletions(input, db);
 }
 
-/** Writes the completions (and people's costs) and returns the summary days they marked. */
+/** Writes the completions (and people's costs) and marks their strings for the daily summary. */
 async function writeReportingCompletions(
   input: CompletionsInput,
   database: DatabaseClient,
-): Promise<SummaryMark[]> {
+): Promise<void> {
   const step = input.step ?? "translation";
   const segmentIds = Object.keys(input.sourceEntries);
-  if (segmentIds.length === 0) return [];
+  if (segmentIds.length === 0) return;
   const analyses = await database
     .select()
     .from(schema.reportingAnalyses)
@@ -671,13 +595,9 @@ async function writeReportingCompletions(
     );
   });
   const analysisById = new Map(finishedAnalyses.map((analysis) => [analysis.id, analysis]));
-  const returnedCompletion = {
-    analysisId: schema.reportingActivity.analysisId,
-    projectId: schema.reportingActivity.projectId,
-    createdAt: schema.reportingActivity.createdAt,
-  };
-  return database.transaction(async (tx) => {
-    const marks: SummaryMark[] = [];
+  const returnedCompletion = { analysisId: schema.reportingActivity.analysisId };
+  await database.transaction(async (tx) => {
+    const finished: typeof finishedAnalyses = [];
     // A person's work is priced when it is finished, at the rate in force then, as the estimate
     // prices it: the task's own card as it was when the task was priced, else its project
     // budget's card now.
@@ -702,46 +622,21 @@ async function writeReportingCompletions(
       }
       return rate;
     };
-    const markCompletion = (completion: {
-      analysisId: string | null;
-      projectId: string | null;
-      createdAt: Date;
-    }) => {
-      marks.push({ projectId: completion.projectId, day: summaryDay(completion.createdAt) });
-      // Finishing a string also changes what is done of the day it arrived on.
+    const finish = (completion: { analysisId: string | null }) => {
       const analysis = completion.analysisId ? analysisById.get(completion.analysisId) : undefined;
-      if (analysis)
-        marks.push({ projectId: analysis.projectId, day: summaryDay(analysis.createdAt) });
+      if (analysis) finished.push(analysis);
     };
-    // The project's rows count a string once, on its earliest current analysis across tasks, so
-    // finishing it here changes the day that analysis arrived on, whichever task holds it.
-    const markSiblingDays = async () => {
-      for (let offset = 0; offset < finishedAnalyses.length; offset += REPORTING_BATCH_SIZE) {
-        const batch = finishedAnalyses.slice(offset, offset + REPORTING_BATCH_SIZE);
-        const siblings = await tx
-          .select({
-            projectId: schema.reportingAnalyses.projectId,
-            createdAt: schema.reportingAnalyses.createdAt,
-          })
-          .from(schema.reportingAnalyses)
-          .where(
-            and(
-              eq(schema.reportingAnalyses.organizationId, input.organizationId),
-              eq(schema.reportingAnalyses.targetLocale, input.targetLocale),
-              eq(schema.reportingAnalyses.step, step),
-              eq(schema.reportingAnalyses.isCurrent, true),
-              // As above: the plain list of strings lets the planner use the segment index.
-              inArray(schema.reportingAnalyses.segmentId, [
-                ...new Set(batch.map((analysis) => analysis.segmentId)),
-              ]),
-              sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) in (${sql.join(
-                batch.map((analysis) => sql`(${analysis.segmentId}, ${analysis.sourceRevision})`),
-                sql`, `,
-              )})`,
-            ),
-          );
-        for (const row of siblings)
-          marks.push({ projectId: row.projectId, day: summaryDay(row.createdAt) });
+    const markFinished = async () => {
+      // The analyses of a job, or of none, can be of more than one project.
+      const byProject = new Map<string, string[]>();
+      for (const { projectId, segmentId } of finished) {
+        if (!projectId) continue;
+        const segments = byProject.get(projectId);
+        if (segments) segments.push(segmentId);
+        else byProject.set(projectId, [segmentId]);
+      }
+      for (const [projectId, segments] of byProject) {
+        await markSummaryStrings(tx, input.organizationId, projectId, segments);
       }
     };
     if (input.provenance === "automated") {
@@ -764,35 +659,10 @@ async function writeReportingCompletions(
           .values(rows.slice(offset, offset + REPORTING_BATCH_SIZE))
           .onConflictDoNothing()
           .returning(returnedCompletion);
-        inserted.forEach(markCompletion);
+        inserted.forEach(finish);
       }
-      if (marks.length > 0) await markSiblingDays();
-      await markSummaryDays(tx, input.organizationId, marks);
-      return marks;
-    }
-    // A person's save moves a completion a job made to the person's day (below), so the day it
-    // leaves must be worked out again too.
-    const earlier = new Map<string, { projectId: string | null; createdAt: Date }>();
-    for (let offset = 0; offset < finishedAnalyses.length; offset += REPORTING_BATCH_SIZE) {
-      const rows = await tx
-        .select({
-          operationKey: schema.reportingActivity.operationKey,
-          projectId: schema.reportingActivity.projectId,
-          createdAt: schema.reportingActivity.createdAt,
-        })
-        .from(schema.reportingActivity)
-        .where(
-          and(
-            eq(schema.reportingActivity.organizationId, input.organizationId),
-            inArray(
-              schema.reportingActivity.operationKey,
-              finishedAnalyses
-                .slice(offset, offset + REPORTING_BATCH_SIZE)
-                .map((analysis) => `completion:${analysis.id}:${step}`),
-            ),
-          ),
-        );
-      for (const row of rows) earlier.set(row.operationKey, row);
+      await markFinished();
+      return;
     }
     const postEditScoreOf = (segmentId: string) => input.postEditScores?.[segmentId] ?? null;
     const postEditBucketOf = (segmentId: string) => {
@@ -843,10 +713,7 @@ async function writeReportingCompletions(
           )`,
         })
         .returning(returnedCompletion);
-      written.forEach(markCompletion);
-      const before = earlier.get(operationKey);
-      if (written.length > 0 && before)
-        marks.push({ projectId: before.projectId, day: summaryDay(before.createdAt) });
+      written.forEach(finish);
       if (written.length === 0) continue;
       if (input.provenance !== "human") continue;
       if (input.jobId) {
@@ -911,14 +778,12 @@ async function writeReportingCompletions(
           },
         });
     }
-    if (marks.length > 0) await markSiblingDays();
-    await markSummaryDays(tx, input.organizationId, marks);
-    return marks;
+    await markFinished();
   });
 }
 /**
  * What Reports does when a task changes status: starts Reports for the workspace, charges a fixed
- * fee when the task succeeds, and recounts its days when it is no longer open.
+ * fee when the task succeeds, and recounts its strings when it is no longer open.
  */
 export async function captureJobStatus(input: { jobId: string; status: string }) {
   try {
@@ -940,35 +805,22 @@ async function applyJobStatus(input: { jobId: string; status: string }) {
 
   await reportingStart(ownedJob.organizationId);
   if (input.status === "succeeded") await captureTaskOverrides(input.jobId);
-  // A task that is no longer open holds its unfinished strings no more: the days they arrived
-  // on are worked out again, so Progress leaves them out. Status changes are not Reports writes,
-  // so nothing else would mark those days.
+  // A task that is no longer open holds its unfinished strings no more: they are counted
+  // again, so Progress leaves them out. Status changes are not Reports writes, so nothing else
+  // would mark them.
   if (!OPEN_TASK_STATUSES.has(input.status))
-    await markTaskDays(ownedJob.organizationId, input.jobId);
+    await markTaskStrings(ownedJob.organizationId, input.jobId);
 }
 
-/**
- * Marks the days of a task's current strings, and of the same strings in other tasks, for their
- * project's summary to be worked out again: the project counts a string on its earliest current
- * analysis, which may be another task's, and whether it is abandoned depends on every task that
- * holds it.
- */
-async function markTaskDays(organizationId: string, jobId: string) {
-  await db.transaction(async (tx) => {
-    // The task's strings by the identity index's first two columns, their siblings by the segment
-    // index.
-    const rows = await tx.execute<{ projectId: string; day: string }>(sql`
-      select distinct s.project_id as "projectId",
-        (s.created_at at time zone 'UTC')::date::text as day
-      from reporting_analyses a
-      join reporting_analyses s on s.organization_id = a.organization_id
-        and s.segment_id = a.segment_id and s.target_locale = a.target_locale
-        and s.step = a.step and s.source_revision = a.source_revision and s.is_current
-      where a.organization_id = ${organizationId} and a.job_id = ${jobId} and a.is_current
-        and s.project_id is not null
-    `);
-    await markSummaryDays(tx, organizationId, rows.rows);
-  });
+/** Marks a task's current strings for the daily summary, which counts them by whether it is open. */
+async function markTaskStrings(organizationId: string, jobId: string) {
+  // By the identity index's first two columns.
+  await db.execute(sql`
+    insert into reporting_summary_strings (organization_id, project_id, segment_id)
+    select distinct organization_id, project_id, segment_id from reporting_analyses
+    where organization_id = ${organizationId} and job_id = ${jobId} and is_current
+      and project_id is not null
+  `);
 }
 
 /** Fixed task fees are recognized once, at job success, never at quote creation. */

@@ -215,11 +215,7 @@ export function TaskOpensAfterField({
           });
         }}
       >
-        <SelectTrigger
-          id="vw-task-after-step"
-          className="w-full"
-          aria-invalid={invalid || undefined}
-        >
+        <SelectTrigger id="vw-task-after-step" width="full" aria-invalid={invalid || undefined}>
           <SelectValue>{items.find((item) => item.value === selected)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>

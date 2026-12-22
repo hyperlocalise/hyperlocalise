@@ -21,7 +21,9 @@ type reportingSettingsProject struct {
 
 // reportingSummaryFreshness says whether recent work is still being added to the summary.
 type reportingSummaryFreshness struct {
-	// Days of recent work the summary has not counted yet.
+	// PendingDays is how much recent work the summary has not counted yet: strings waiting to be
+	// counted and projects being counted from the start. Above zero, figures may still change. It
+	// counted days before strings were marked, and keeps its name for the public API and Iris.
 	PendingDays    int     `json:"pendingDays"`
 	OldestMarkedAt *string `json:"oldestMarkedAt"`
 }
@@ -100,8 +102,14 @@ func reportingSettingsProjects(ctx context.Context, db DB, projectIDs []string) 
 func reportingSummaryFreshnessOf(ctx context.Context, db DB, organizationID string) (reportingSummaryFreshness, error) {
 	var pending reportingSummaryFreshness
 	err := db.QueryRow(ctx, `
-        select count(*)::integer, min(marked_at)::text
-        from reporting_summary_queue where organization_id = $1`, organizationID).
+        select count(*)::integer, min(marked_at)::text from (
+            select marked_at from reporting_summary_strings where organization_id = $1
+            union all
+            select now() from reporting_summary_projects where organization_id = $1 and rebuilding
+            union all
+            -- Marked by a version from before strings were marked, until the next refresh.
+            select marked_at from reporting_summary_queue where organization_id = $1
+        ) pending`, organizationID).
 		Scan(&pending.PendingDays, &pending.OldestMarkedAt)
 	if err != nil {
 		return pending, fmt.Errorf("read reporting summary freshness: %w", err)

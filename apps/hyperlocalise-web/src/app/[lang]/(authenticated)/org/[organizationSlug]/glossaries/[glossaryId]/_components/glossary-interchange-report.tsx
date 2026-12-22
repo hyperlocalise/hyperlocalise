@@ -20,8 +20,10 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -151,13 +153,13 @@ export function GlossaryInterchangeReport({
     run.operation === "import" && run.status === "completed" && run.backupReady;
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Box display="flex" flexWrap="wrap" alignY="end" alignX="spaceBetween" spacing="2u">
         <div>
           <TypographyH1>{runName}</TypographyH1>
-          <TypographyP tone="subtle">
+          <Text tone="subtle">
             {glossaryQuery.data?.glossary.name ? `${glossaryQuery.data.glossary.name} · ` : ""}
             {run.operation} · {run.format.toUpperCase()} · {run.status}
-          </TypographyP>
+          </Text>
         </div>
         <Button
           variant="outline"
@@ -165,9 +167,9 @@ export function GlossaryInterchangeReport({
         >
           <FormattedMessage {...messages.backToHistory} />
         </Button>
-      </div>
+      </Box>
       <section className="grid gap-3 rounded-xl border border-border p-5">
-        <div className="flex flex-wrap gap-2">
+        <Box display="flex" flexWrap="wrap" spacing="1u">
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
           <Badge
             variant={
@@ -180,11 +182,9 @@ export function GlossaryInterchangeReport({
           >
             {run.status}
           </Badge>
-        </div>
-        <TypographyP>
-          {run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}
-        </TypographyP>
-        <div className="flex flex-wrap gap-2">
+        </Box>
+        <Text>{run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}</Text>
+        <Box display="flex" flexWrap="wrap" spacing="1u">
           {canExportDownload ? (
             <Button type="button" disabled={downloadPending} onClick={() => download()}>
               <FormattedMessage {...messages.download} />
@@ -200,32 +200,32 @@ export function GlossaryInterchangeReport({
               <FormattedMessage {...messages.backup} />
             </Button>
           ) : null}
-        </div>
+        </Box>
       </section>
-      <section className="grid gap-3">
-        <TypographyP weight="medium">
+      <Box tagName="section" display="grid" spacing="1.5u">
+        <Text weight="medium">
           <FormattedMessage {...messages.diagnostics} />
-        </TypographyP>
+        </Text>
         {reportQuery.data.entries.length === 0 ? (
-          <TypographyP tone="subtle">
+          <Text tone="subtle">
             <FormattedMessage {...messages.noDiagnostics} />
-          </TypographyP>
+          </Text>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {reportQuery.data.entries.map((entry) => (
               <li key={entry.id} className="space-y-1 p-3">
-                <div className="flex gap-2">
+                <Row spacing="1u">
                   <Badge variant={entry.severity === "error" ? "destructive" : "warning"}>
                     {entry.severity}
                   </Badge>
                   <code className="text-xs text-muted-foreground">{entry.code}</code>
-                </div>
-                <TypographyP size="small">{entry.message}</TypographyP>
+                </Row>
+                <Text size="small">{entry.message}</Text>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Box>
     </main>
   );
 }

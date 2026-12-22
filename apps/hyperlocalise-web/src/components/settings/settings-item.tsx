@@ -13,6 +13,8 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 export function SettingsItem({
   label,
@@ -40,13 +42,19 @@ export function SettingsItem({
             {label}
           </label>
         ) : (
-          <span className="text-sm font-medium text-foreground">{label}</span>
+          <Text tagName="span" size="small" weight="medium" tone="content">
+            {label}
+          </Text>
         )}
         {description ? (
           <p className="text-sm leading-5 text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {children ? <div className="flex shrink-0 items-center gap-2">{children}</div> : null}
+      {children ? (
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+          {children}
+        </Box>
+      ) : null}
     </div>
   );
 }

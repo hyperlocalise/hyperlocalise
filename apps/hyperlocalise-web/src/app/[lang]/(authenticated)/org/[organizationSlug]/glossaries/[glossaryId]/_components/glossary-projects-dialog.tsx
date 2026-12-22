@@ -38,6 +38,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import type { GlossaryProject } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -121,7 +124,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
   return (
     <>
       <div className="-mx-1 grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-1 py-0.5">
-        <div className="grid gap-2">
+        <Box display="grid" spacing="1u">
           <Field className="gap-1.5">
             <FieldLabel htmlFor={searchId}>
               <FormattedMessage {...messages.search} />
@@ -153,26 +156,26 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(store.search.trim() ? messages.noResults : messages.noAvailable)}
               />
-            </p>
+            </Text>
           )}
           {matches.length > shown.length ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...messages.moreResults}
                 values={{ count: matches.length - shown.length }}
               />
-            </p>
+            </Text>
           ) : null}
-        </div>
+        </Box>
 
-        <section className="grid gap-2" aria-labelledby={`${searchId}-assigned`}>
-          <h3 id={`${searchId}-assigned`} className="text-sm font-medium">
+        <Box tagName="section" display="grid" spacing="1u" aria-labelledby={`${searchId}-assigned`}>
+          <Title tagName="h3" id={`${searchId}-assigned`} size="xxsmall" weight="medium">
             <FormattedMessage {...messages.assigned} />
-          </h3>
+          </Title>
           {store.projects.length > 0 ? (
             <ul className="divide-y divide-border rounded-lg border border-border">
               {store.projects.map((project) => (
@@ -186,11 +189,11 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.empty} />
-            </p>
+            </Text>
           )}
-        </section>
+        </Box>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
@@ -262,16 +265,18 @@ const ProjectRow = observer(function ProjectRow({
 
   return (
     <li className="grid gap-3 px-3 py-2.5">
-      <div className="flex items-start gap-3">
+      <Box display="flex" alignY="start" spacing="1.5u">
         <FolderSimpleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium wrap-anywhere">{project.projectName}</p>
-          <p className="text-sm text-pretty text-muted-foreground">
+        <Column alignY="start">
+          <Text size="small" weight="medium" breakBehavior="anywhere">
+            {project.projectName}
+          </Text>
+          <Text size="small" wrapStyle="pretty" tone="subtle">
             {project.isNew
               ? intl.formatMessage(messages.newProjectHelp)
               : projectCoverageLabel(project.targetLocales, glossaryLocales, intl)}
-          </p>
-        </div>
+          </Text>
+        </Column>
         {project.isNew ? (
           <Badge variant="secondary">
             <FormattedMessage {...messages.newProject} />
@@ -305,12 +310,12 @@ const ProjectRow = observer(function ProjectRow({
         >
           <FormattedMessage {...messages.remove} />
         </Button>
-      </div>
+      </Box>
       {expanded && canOrder ? (
         <div className="grid gap-2 ps-7">
-          <p className="text-sm text-pretty text-muted-foreground">
+          <Text size="small" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...messages.orderHelp} />
-          </p>
+          </Text>
           <Reorder.Group
             as="ol"
             axis="y"

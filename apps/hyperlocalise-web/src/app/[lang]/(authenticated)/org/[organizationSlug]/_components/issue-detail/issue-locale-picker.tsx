@@ -203,7 +203,8 @@ export function IssueLocalePicker({
       <SelectContent
         align="start"
         alignItemWithTrigger={false}
-        className={cn("w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]", className)}
+        width="content"
+        className={className}
       >
         {allowAny ? (
           <SelectItem value={ANY_LOCALE_VALUE} label={intl.formatMessage(messages.anyLocale)}>

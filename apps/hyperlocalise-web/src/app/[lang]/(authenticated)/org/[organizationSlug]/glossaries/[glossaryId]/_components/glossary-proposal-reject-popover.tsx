@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import {
   Popover,
   PopoverContent,
@@ -81,10 +82,12 @@ export function GlossaryProposalRejectPopover({
             <FormattedMessage {...messages.rejectDescription} />
           </PopoverDescription>
         </PopoverHeader>
-        <div
+        <Box
           role="group"
           aria-label={intl.formatMessage(messages.rejectReasons)}
-          className="flex flex-wrap gap-1.5"
+          display="flex"
+          flexWrap="wrap"
+          spacing="0.75u"
         >
           {REASONS.map(({ code, message }) => (
             <Button
@@ -98,7 +101,7 @@ export function GlossaryProposalRejectPopover({
               <FormattedMessage {...message} />
             </Button>
           ))}
-        </div>
+        </Box>
         <Field className="gap-1.5">
           <FieldLabel htmlFor={noteId}>
             <FormattedMessage {...messages.rejectNote} />
@@ -112,7 +115,7 @@ export function GlossaryProposalRejectPopover({
             onChange={(event) => setNote(event.currentTarget.value)}
           />
         </Field>
-        <div className="flex justify-end gap-2">
+        <Box display="flex" alignX="end" spacing="1u">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
@@ -130,7 +133,7 @@ export function GlossaryProposalRejectPopover({
           >
             <FormattedMessage {...messages.reject} />
           </Button>
-        </div>
+        </Box>
       </PopoverContent>
     </Popover>
   );

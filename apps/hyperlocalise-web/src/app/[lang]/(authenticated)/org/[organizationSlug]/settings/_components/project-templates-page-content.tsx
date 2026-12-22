@@ -29,8 +29,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -191,12 +192,12 @@ export function ProjectTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
         <div>
           <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+          <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
             <FormattedMessage {...messages.pageDescription} />
-          </TypographyP>
+          </Text>
         </div>
         {canManage ? (
           <Button type="button" disabled={!resources} onClick={openCreate}>
@@ -204,12 +205,12 @@ export function ProjectTemplatesPageContent({
             <FormattedMessage {...messages.addButton} />
           </Button>
         ) : null}
-      </div>
+      </Box>
 
       {canManage && resourcesQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.resourcesLoadFailed} />
-        </TypographyP>
+        </Text>
       ) : null}
 
       {templatesQuery.isPending ? (
@@ -217,14 +218,14 @@ export function ProjectTemplatesPageContent({
           <Spinner />
         </div>
       ) : templatesQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           {templatesQuery.error.message}
-        </TypographyP>
+        </Text>
       ) : templates.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-          </TypographyP>
+          </Text>
         </div>
       ) : (
         <ul className="grid gap-3">
@@ -237,16 +238,18 @@ export function ProjectTemplatesPageContent({
                 <div className="min-w-0">
                   <p className="truncate font-medium">{template.name}</p>
                   {template.description ? (
-                    <p className="text-sm text-muted-foreground">{template.description}</p>
+                    <Text size="small" tone="subtle">
+                      {template.description}
+                    </Text>
                   ) : null}
                 </div>
-                <p className="text-sm">
+                <Text size="small">
                   {intl.formatMessage(messages.locales, {
                     source: template.sourceLocale,
                     targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
                   })}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
+                </Text>
+                <Box display="flex" flexWrap="wrap" spacing="0.75u">
                   {template.memoryIds.map((id) => (
                     <Badge key={id} variant="secondary">
                       {intl.formatMessage(messages.memoryBadge, {
@@ -261,10 +264,10 @@ export function ProjectTemplatesPageContent({
                       })}
                     </Badge>
                   ))}
-                </div>
+                </Box>
               </div>
               {canManage ? (
-                <div className="flex shrink-0 gap-2">
+                <Box display="flex" flexSize="fixed" spacing="1u">
                   <Button
                     type="button"
                     variant="outline"
@@ -284,7 +287,7 @@ export function ProjectTemplatesPageContent({
                   >
                     <TrashIcon />
                   </Button>
-                </div>
+                </Box>
               ) : null}
             </li>
           ))}
