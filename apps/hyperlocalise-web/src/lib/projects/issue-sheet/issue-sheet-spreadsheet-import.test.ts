@@ -55,9 +55,32 @@ describe("issue-sheet-spreadsheet-import", () => {
       ["Fix CTA, primary", "Open", 'He said "ship it"'],
       ["Update glossary term", "Done", "Line one\nline two"],
     ]);
-    expect(
-      parseIssueSheetImportCsv(serializeIssueSheetImportCsv(parsed.headers, parsed.rows)),
-    ).toEqual(parsed);
+    expect(parseIssueSheetImportCsv(parsed.content)).toEqual({
+      headers: parsed.headers,
+      rows: parsed.rows,
+    });
+  });
+
+  it("keeps blank rows in the CSV, so that row numbers match the sheet", () => {
+    const sheet = XLSX.utils.sheet_add_aoa(
+      XLSX.utils.aoa_to_sheet([]),
+      [["Title"], ["First"], [], ["Second"]],
+      { origin: "A2" },
+    );
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, "Issues");
+    const parsed = parseIssueSheetImportWorkbook(
+      new Uint8Array(XLSX.write(workbook, { type: "array", bookType: "xlsx" })),
+    );
+
+    expect(parsed.rows).toEqual([["First"], ["Second"]]);
+    expect(parsed.content.replaceAll(`"`, "").split("\n")).toEqual([
+      "",
+      "Title",
+      "First",
+      "",
+      "Second",
+    ]);
   });
 
   it("parses xls workbooks", () => {
@@ -71,7 +94,7 @@ describe("issue-sheet-spreadsheet-import", () => {
       ),
     );
 
-    expect(parsed).toEqual({
+    expect(parsed).toMatchObject({
       headers: ["Title", "Status"],
       rows: [["Broken checkout", "In Progress"]],
     });
@@ -89,7 +112,7 @@ describe("issue-sheet-spreadsheet-import", () => {
       new Uint8Array(XLSX.write(workbook, { type: "array", bookType: "xlsx" })),
     );
 
-    expect(parsed).toEqual({
+    expect(parsed).toMatchObject({
       headers: ["Title"],
       rows: [["Use the filled sheet"]],
     });
@@ -106,10 +129,10 @@ describe("issue-sheet-spreadsheet-import", () => {
 
   it("rejects serialized spreadsheet CSV that exceeds the byte limit", () => {
     expect(() =>
-      serializeIssueSheetImportCsv(
+      serializeIssueSheetImportCsv([
         ["Title", "Notes"],
-        Array.from({ length: 80 }, () => ["Fix CTA", "y".repeat(40_000)]),
-      ),
+        ...Array.from({ length: 80 }, () => ["Fix CTA", "y".repeat(40_000)]),
+      ]),
     ).toThrow("issue_sheet_import_file_too_large");
   });
 

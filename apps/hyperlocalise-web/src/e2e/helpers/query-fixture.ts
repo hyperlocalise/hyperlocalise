@@ -24,9 +24,10 @@ import { db, schema } from "@/lib/database/client";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
 
 import { organizationPath } from "../constants";
-import { openPage, waitForSettledPage } from "../fixtures/browser";
-import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { chooseOption, type Teammate } from "./job-template-fixture";
+import { getE2ePage, loginAsAdmin, openPage, waitForSettledPage } from "../fixtures/browser";
+import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
+import { displayNameOf } from "./job-page-fixture";
+import { addTeammate, chooseOption, type Teammate } from "./job-template-fixture";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -34,6 +35,22 @@ const UI_TIMEOUT_MS = 30_000;
 type CreateQueryBody = Parameters<IssueSheetService["createIssue"]>[0]["body"];
 
 export type Query = { id: string; title: string };
+
+/** A signed-in admin with a project in the default team, which people added later join. */
+export async function signInWithProject() {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  const project = await provisionNativeProjectFixture(identity, "Queries E2E");
+  const admin: Teammate = {
+    identity,
+    userId: project.userId,
+    displayName: await displayNameOf(project.userId),
+  };
+  const add = (role: Parameters<typeof addTeammate>[2], firstName: string) =>
+    addTeammate(identity, project.organizationId, role, { firstName, lastName: "Queried" });
+  return { page, admin, project, add };
+}
 
 /** Adds a query, reported by the person who owns the project fixture. */
 export async function addQuery(
@@ -60,6 +77,17 @@ export function queryPath(
 export async function openQuery(page: Page, project: NativeProjectFixture, query: Query) {
   await openPage(page, queryPath(project, query), "page-issue-detail");
   await waitForSettledPage(page);
+}
+
+/** Opens a project's own list of queries. */
+export async function openProjectQueries(page: Page, project: NativeProjectFixture) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, `/projects/${project.projectId}/issue-sheet`),
+    "page-project-queries",
+  );
+  await waitForSettledPage(page);
+  return page.getByTestId("page-project-queries");
 }
 
 /** Opens the workspace's Queries page, or a link to it with filters. */
@@ -328,4 +356,83 @@ export async function readLinks(queries: readonly Query[]) {
   return rows
     .map(({ from, kind, to }) => `${titles.get(from)} ${kind} ${titles.get(to) ?? to}`)
     .toSorted();
+}
+
+/** The comments of a query, oldest first, each with the text of the comment it answers. */
+export async function readComments(issueId: string) {
+  const comments = schema.issueSheetComments;
+  const rows = await db
+    .select({
+      id: comments.id,
+      parentId: comments.parentId,
+      authorUserId: comments.authorUserId,
+      body: comments.body,
+    })
+    .from(comments)
+    .where(eq(comments.issueId, issueId))
+    .orderBy(asc(comments.createdAt));
+  const bodies = new Map(rows.map(({ id, body }) => [id, body]));
+  return rows.map(({ parentId, ...comment }) => ({
+    ...comment,
+    answers: parentId ? (bodies.get(parentId) ?? parentId) : null,
+  }));
+}
+
+/** The query columns of a project, in the order the app shows them. */
+export async function readColumns(projectId: string) {
+  const columns = schema.issueSheetColumns;
+  return db
+    .select({
+      id: columns.id,
+      key: columns.key,
+      label: columns.label,
+      type: columns.type,
+      options: columns.config,
+    })
+    .from(columns)
+    .where(eq(columns.projectId, projectId))
+    .orderBy(asc(columns.sortOrder), asc(columns.createdAt), asc(columns.id))
+    .then((rows) =>
+      rows.map(({ options, ...column }) => ({
+        ...column,
+        options: (options.options ?? []).map(({ id, label }) => ({ id, label })),
+      })),
+    );
+}
+
+/** The queries of a project in the order of their numbers, with their custom values by key. */
+export async function readProjectQueries(projectId: string) {
+  const queries = schema.issueSheetIssues;
+  const rows = await db
+    .select({
+      id: queries.id,
+      title: queries.title,
+      description: queries.description,
+      status: queries.status,
+      issueType: queries.issueType,
+      externalRef: queries.externalRef,
+      assigneeUserId: queries.assigneeUserId,
+      templateKey: queries.templateKey,
+    })
+    .from(queries)
+    .where(eq(queries.projectId, projectId))
+    .orderBy(asc(queries.number));
+  const cells = await db
+    .select({
+      issueId: schema.issueSheetRowValues.issueId,
+      key: schema.issueSheetColumns.key,
+      value: schema.issueSheetRowValues.value,
+    })
+    .from(schema.issueSheetRowValues)
+    .innerJoin(
+      schema.issueSheetColumns,
+      eq(schema.issueSheetColumns.id, schema.issueSheetRowValues.columnId),
+    )
+    .where(eq(schema.issueSheetColumns.projectId, projectId));
+  return rows.map((query) => ({
+    ...query,
+    values: Object.fromEntries(
+      cells.filter(({ issueId }) => issueId === query.id).map(({ key, value }) => [key, value]),
+    ),
+  }));
 }

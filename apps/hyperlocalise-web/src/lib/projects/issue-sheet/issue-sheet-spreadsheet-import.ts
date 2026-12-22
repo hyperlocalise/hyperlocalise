@@ -84,9 +84,16 @@ function sheetToRows(sheet: XLSX.WorkSheet) {
     header: 1,
     raw: false,
     defval: "",
-    blankrows: false,
+    blankrows: true,
   });
-  return table.map((row) => (Array.isArray(row) ? row.map(cellToString) : []));
+  // The table starts at the first used row. Blank rows stay, so that go-svc can name a row by its
+  // number in the sheet.
+  const ref = sheet["!ref"];
+  const firstRow = ref ? XLSX.utils.decode_range(ref).s.r : 0;
+  return [
+    ...Array.from({ length: firstRow }, () => [""]),
+    ...table.map((row) => (Array.isArray(row) ? row.map(cellToString) : [])),
+  ];
 }
 
 function firstUsableSheetRows(workbook: XLSX.WorkBook) {
@@ -106,8 +113,8 @@ function firstUsableSheetRows(workbook: XLSX.WorkBook) {
   return [];
 }
 
-export function serializeIssueSheetImportCsv(headers: string[], rows: string[][]) {
-  const content = serializeCsvRows([headers, ...rows]);
+export function serializeIssueSheetImportCsv(rows: string[][]) {
+  const content = serializeCsvRows(rows);
   if (issueSheetImportContentExceedsByteLimit(content)) {
     throw new Error("issue_sheet_import_file_too_large");
   }
@@ -124,6 +131,7 @@ function looksLikeSpreadsheet(content: Uint8Array) {
   return content[0] === 0xd0 && content[1] === 0xcf && content[2] === 0x11 && content[3] === 0xe0;
 }
 
+/** Reads the headers and rows of a workbook, and the whole sheet as the CSV go-svc imports. */
 export function parseIssueSheetImportWorkbook(content: Uint8Array) {
   if (content.byteLength > ISSUE_SHEET_IMPORT_MAX_CONTENT_BYTES) {
     throw new Error("issue_sheet_import_file_too_large");
@@ -146,5 +154,9 @@ export function parseIssueSheetImportWorkbook(content: Uint8Array) {
     throw new Error("issue_sheet_import_invalid_spreadsheet");
   }
 
-  return parseIssueSheetImportTable(firstUsableSheetRows(workbook));
+  const table = firstUsableSheetRows(workbook);
+  const { headers, rows } = parseIssueSheetImportTable(
+    table.filter((row) => row.some((cell) => cell.length > 0)),
+  );
+  return { headers, rows, content: serializeIssueSheetImportCsv(table) };
 }

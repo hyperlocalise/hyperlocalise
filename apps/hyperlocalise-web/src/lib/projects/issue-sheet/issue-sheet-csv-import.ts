@@ -292,5 +292,11 @@ export function parseIssueSheetImportCsv(content: string) {
     throw new Error("issue_sheet_import_file_too_large");
   }
 
+  // Every quote opens or closes a quoted cell, so an odd number leaves one open. The rows after it
+  // would all land in one cell.
+  if ((content.split('"').length - 1) % 2 !== 0) {
+    throw new Error("issue_sheet_import_unclosed_quote");
+  }
+
   return parseIssueSheetImportTable(parseCsvRows(content));
 }

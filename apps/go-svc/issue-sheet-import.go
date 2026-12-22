@@ -198,7 +198,7 @@ func (api *issueSheetAPI) importQueries(ctx context.Context, actor issueSheetAct
 
 // createIssueImportColumns adds the columns the mapping asks for that the board does not have. A
 // dry run only lists them.
-func createIssueImportColumns(ctx context.Context, tx pgx.Tx, actor issueSheetActor, projectID string, body issueImportBody, rows [][]string, result *issueImportResult) error {
+func createIssueImportColumns(ctx context.Context, tx pgx.Tx, actor issueSheetActor, projectID string, body issueImportBody, rows []issueImportCSVRow, result *issueImportResult) error {
 	for _, entry := range body.Mapping {
 		target := entry.Target
 		if target.Kind != "create" {
@@ -233,11 +233,11 @@ func createIssueImportColumns(ctx context.Context, tx pgx.Tx, actor issueSheetAc
 }
 
 // issueImportOptions makes a select column's options from the values in the file.
-func issueImportOptions(rows [][]string, index int) []issueImportOption {
+func issueImportOptions(rows []issueImportCSVRow, index int) []issueImportOption {
 	options := []issueImportOption{}
 	seen := map[string]bool{}
 	for _, row := range rows {
-		value := issueImportCell(row, index)
+		value := issueImportCell(row.cells, index)
 		if value == "" || seen[value] {
 			continue
 		}
@@ -315,7 +315,7 @@ func loadIssueImportBoard(ctx context.Context, tx pgx.Tx, organizationID, projec
 
 // planIssueImport reads each row into the query it creates, and records in result what is skipped
 // and why.
-func planIssueImport(body issueImportBody, rows [][]string, board issueImportBoard, result *issueImportResult) []issueImportRow {
+func planIssueImport(body issueImportBody, rows []issueImportCSVRow, board issueImportBoard, result *issueImportResult) []issueImportRow {
 	skipInvalid := body.Options.SkipInvalidRows == nil || *body.Options.SkipInvalidRows
 	hasRef := false
 	for _, entry := range body.Mapping {
@@ -325,12 +325,10 @@ func planIssueImport(body issueImportBody, rows [][]string, board issueImportBoa
 		result.warn(0, "No External ID column mapped — re-importing the same file may create duplicates")
 	}
 	planned := []issueImportRow{}
-	for index, cells := range rows {
-		// Row 1 of the file is the header.
-		number := index + 2
-		row, reason := readIssueImportRow(body, cells, number, board, result)
+	for _, line := range rows {
+		row, reason := readIssueImportRow(body, line.cells, line.number, board, result)
 		if reason != "" {
-			result.reject(number, reason)
+			result.reject(line.number, reason)
 			if !skipInvalid {
 				return nil
 			}
