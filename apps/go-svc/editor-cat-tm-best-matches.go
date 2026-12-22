@@ -90,7 +90,7 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
 	}
 	// A segment that is one of the project's strings brings its key and context note, so the unit
 	// translated from that same string is found in context.
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         with requested as (
             select * from unnest($5::text[], $6::text[], $7::text[], $8::int[]) as r(id, source, normalized, length)
         )
@@ -109,7 +109,7 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
               and `+editorCatMemoryCandidateSQL("r.normalized", "r.source", "r.length")+`
             order by `+editorCatMemoryCandidateOrderSQL("r.normalized", "r.source")+`, e.updated_at desc, e.id
             limit $9
-        ) candidate`, actor.organizationID, project.ID, body.SourceLocale, body.TargetLocale,
+        ) candidate`, actor.OrganizationID, project.ID, body.SourceLocale, body.TargetLocale,
 		ids, sources, normalized, lengths, editorCatTmBestMatchCandidateLimit)
 	if err != nil {
 		return nil, 0, err

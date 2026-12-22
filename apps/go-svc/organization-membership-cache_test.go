@@ -5,9 +5,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
 )

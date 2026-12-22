@@ -151,6 +151,8 @@ github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.19 h1:FUzXHjsc4tzvrPRCoY
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.19/go.mod h1:S94UR9WHx1p0gigea7Xh02I/0VLnCSNOnMqSJXtCOtM=
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.19 h1:zcdMrup6257dWZ7NJJ3/a6e0M1uB4nAO/5dxLE18/zY=
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.19/go.mod h1:K6c7OLSfgNbxGUsFdBXNFuzpWHiFeLSfJXLcxkDxXlA=
+github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.79.2 h1:J8xNmih6Hvwi3cgE2OCnilkweufEuDM82GSVgTDxdts=
+github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.79.2/go.mod h1:8vgypev7wRHMIkOaNc2WsEqP1ek5u6dsW1jFkZfrr2Q=
 github.com/aws/aws-sdk-go-v2/service/dynamodb v1.44.0 h1:A99gjqZDbdhjtjJVZrmVzVKO2+p3MSg35bDWtbMQVxw=
 github.com/aws/aws-sdk-go-v2/service/dynamodb v1.44.0/go.mod h1:mWB0GE1bqcVSvpW7OtFA0sKuHk52+IqtnsYU2jUfYAs=
 github.com/aws/aws-sdk-go-v2/service/eventbridge v1.40.0 h1:S2zUrIgbvBdHCWP5I5P3Wz8+YfDyp7rpCfGXBwmO3a8=

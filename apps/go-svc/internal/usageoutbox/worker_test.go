@@ -13,8 +13,8 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/meter"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/hyperlocalise/hyperlocalise/proto/billing/v1/billingv1connect"
 	"github.com/jackc/pgx/v5/pgxpool"

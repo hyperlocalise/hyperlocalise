@@ -81,6 +81,10 @@ build-guideline-ingest-lambda: ## build the guideline-ingest Lambda bootstrap bi
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
 
+.PHONY: check-build-harmonia
+check-build-harmonia: ## check Harmonia sync service build
+	@go build -o /dev/null ./apps/harmonia
+
 .PHONY: check-build-go-svc-cgo
 check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell provider (requires libhunspell-dev + pkg-config locally; matches apps/go-svc/Dockerfile.ecs)
 	CGO_ENABLED=1 go build -tags cgo_hunspell -o /dev/null ./apps/go-svc

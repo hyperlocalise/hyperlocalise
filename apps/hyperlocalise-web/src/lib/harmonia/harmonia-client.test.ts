@@ -393,6 +393,63 @@ it("falls back to authenticated protobuf pull and push when sockets are blocked"
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
+it("spreads reconnects over half of the backoff", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  for (const [random, delay] of [
+    [0, 250],
+    [0.5, 375],
+  ]) {
+    const spy = vi.spyOn(Math, "random").mockReturnValue(random);
+    const instance = client();
+    await instance.start();
+    const opened = sockets.length;
+    sockets.at(-1)!.close();
+    await vi.advanceTimersByTimeAsync(delay - 1);
+    expect(sockets).toHaveLength(opened);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.waitFor(() => expect(sockets).toHaveLength(opened + 1));
+    instance.close();
+    spy.mockRestore();
+  }
+});
+
+it("tries a WebSocket again after a while on HTTP", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "setInterval", "clearInterval", "clearTimeout", "Date"],
+  });
+  const instance = client();
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  expect(sockets).toHaveLength(2);
+  errors.mockClear();
+  await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+  await vi.waitFor(() => expect(sockets).toHaveLength(3));
+  expect(errors).not.toHaveBeenCalled();
+  sockets[2].welcome();
+  await instance.saveTranslation(scope, "a", "back", BigInt(0));
+  await vi.waitFor(() => expect(sockets[2].messages("subscribe")).toHaveLength(1));
+});
+
+it("does not say it is offline when a WebSocket is still blocked", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "setInterval", "clearInterval", "clearTimeout", "Date"],
+  });
+  const instance = client();
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  expect(edits.mock.lastCall?.[0].connection).toBe("offline");
+  await instance.start();
+  await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+  await vi.waitFor(() => expect(sockets).toHaveLength(3));
+  sockets[2].close();
+  expect(edits.mock.lastCall?.[0].connection).toBe("connecting");
+});
+
 it("never sends the queue to a different authenticated user or session organization", async () => {
   const instance = client();
   await instance.saveTranslation(scope, "a", "private", BigInt(0));

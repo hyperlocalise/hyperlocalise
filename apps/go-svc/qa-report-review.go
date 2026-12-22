@@ -266,7 +266,7 @@ func (api *qaReportAPI) assertFindingsDismissible(ctx context.Context, organizat
 			checks = qaChecksFromPolicy(raw)
 			policies[finding.ProjectID] = checks
 		}
-		if checks[finding.CheckType].mustFix(finding.TargetLocale) {
+		if checks[finding.CheckType].MustFix(finding.TargetLocale) {
 			return qaReportFailure(403, "qa_finding_must_fix", "Only a project manager can ignore a finding from a must-fix check")
 		}
 	}

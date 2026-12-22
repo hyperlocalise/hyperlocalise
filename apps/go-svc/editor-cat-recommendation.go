@@ -235,18 +235,18 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 		(body.MaxLength != nil && *body.MaxLength <= 0) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.organizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 
 	var projectName, projectContext string
-	if err := api.pool.QueryRow(r.Context(), `select name, coalesce(translation_context, '') from projects where id = $1`, project.ID).Scan(&projectName, &projectContext); err != nil {
+	if err := api.Pool.QueryRow(r.Context(), `select name, coalesce(translation_context, '') from projects where id = $1`, project.ID).Scan(&projectName, &projectContext); err != nil {
 		return nil, 0, err
 	}
 
@@ -308,14 +308,14 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if body.MaxLength != nil && utf8.RuneCountInString(suggestion) > *body.MaxLength {
 		return nil, 0, editorCatFailure(400, "ai_recommendation_failed", "Recommendation exceeds maxLength")
 	}
-	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}, irisCharge{
+	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}, irisCharge{
 		OperationKey: irisOperationKey("editor-cat-recommendation"),
 		Source:       "content_editor_ai_suggestion",
 		Track: autumn.TrackTokensRequest{
 			ModelID:      reply.Model,
 			InputTokens:  reply.InputTokens,
 			OutputTokens: reply.OutputTokens,
-			Properties:   map[string]any{"feature": "content_editor_ai_suggestion", "user_id": actor.userID, "project_id": project.ID},
+			Properties:   map[string]any{"feature": "content_editor_ai_suggestion", "user_id": actor.UserID, "project_id": project.ID},
 		},
 	})
 	return map[string]any{"recommendation": editorCatRecommendationResult{

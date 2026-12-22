@@ -55,7 +55,7 @@ func (api *editorCatAPI) figmaPluginActor(r *http.Request) (editorCatActor, erro
 	var enabled, keyRevoked bool
 	var keyPermissions []string
 	var keyCreator *string
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select c.organization_id::text, c.enabled, k.revoked_at is not null, k.permissions, k.created_by_user_id::text
         from figma_connections c
         join organization_api_keys k on k.id = c.api_key_id and k.organization_id = c.organization_id
@@ -86,14 +86,14 @@ func (api *editorCatAPI) figmaPluginActor(r *http.Request) (editorCatActor, erro
 	if userID == "" {
 		return editorCatActor{}, mapOrganizationAccessError(publicauth.AccessDenied(), editorCatFailure)
 	}
-	member, err := resolveOrganizationActorByID(ctx, api.pool, api.membership, userID, organizationID)
+	member, err := resolveOrganizationActorByID(ctx, api.Pool, api.membership, userID, organizationID)
 	if err != nil {
 		return editorCatActor{}, mapOrganizationAccessError(err, editorCatFailure)
 	}
-	if _, err := api.pool.Exec(ctx, `update figma_connections set last_used_at = now() where id = $1`, credential.connectionID); err != nil {
+	if _, err := api.Pool.Exec(ctx, `update figma_connections set last_used_at = now() where id = $1`, credential.connectionID); err != nil {
 		slog.WarnContext(ctx, "figma_connection_touch_failed", "connection_id", credential.connectionID, "error", err)
 	}
-	return editorCatActor{userID: member.userID, organizationID: member.organizationID, role: member.role}, nil
+	return editorCatActor{UserID: member.UserID, OrganizationID: member.OrganizationID, Role: member.Role}, nil
 }
 
 func figmaPluginConnectionNotFound() error {
@@ -119,7 +119,7 @@ func (api *editorCatAPI) figmaPluginCredential(r *http.Request) (figmaPluginCred
 		return figmaPluginCredential{}, editorCatFailure(http.StatusUnauthorized, "figma_connection_token_required", "A Hyperlocalise access token or Figma connection token is required.")
 	}
 	var credential figmaPluginCredential
-	err := api.pool.QueryRow(r.Context(), `select id::text from figma_connections where connection_token_hash = $1`,
+	err := api.Pool.QueryRow(r.Context(), `select id::text from figma_connections where connection_token_hash = $1`,
 		hashFigmaConnectionToken(connectionToken)).Scan(&credential.connectionID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return figmaPluginCredential{}, figmaPluginConnectionNotFound()

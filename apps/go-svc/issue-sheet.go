@@ -171,7 +171,7 @@ func (api *issueSheetAPI) actor(ctx context.Context, claims AuthClaims, slug str
 	if err != nil {
 		return issueSheetActor{}, mapOrganizationAccessError(err, issueSheetFailure)
 	}
-	return issueSheetActor{userID: resolved.userID, organizationID: resolved.organizationID, organizationSlug: slug, role: resolved.role}, nil
+	return issueSheetActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, organizationSlug: slug, role: resolved.Role}, nil
 }
 
 func localAutumnFeaturesEnabled() bool {

@@ -20,6 +20,8 @@ export type AppShellSession = {
   canDeleteQueries: boolean;
   /** Admins and localization managers select jobs in the list to assign, cancel or delete. */
   canManageJobs?: boolean;
+  /** Admins and localization managers, who alone can open the Guideline pages. */
+  canManageGuidelines?: boolean;
   currentUser: InboxCurrentUser;
   /** An outside person who reaches only their own tasks; pages skip what is closed to them. */
   isVendor?: boolean;
@@ -34,6 +36,7 @@ const AppShellSessionContext = createContext<AppShellSession | null>(null);
 
 export function AppShellSessionProvider({
   canDeleteQueries,
+  canManageGuidelines = false,
   canManageJobs = false,
   children,
   currentUser,
@@ -46,10 +49,11 @@ export function AppShellSessionProvider({
       canDeleteQueries,
       // Present only when true, so the session is unchanged for everyone else.
       ...(canManageJobs ? { canManageJobs } : {}),
+      ...(canManageGuidelines ? { canManageGuidelines } : {}),
       currentUser,
       ...(isVendor ? { isVendor, vendorUserId } : {}),
     }),
-    [canDeleteQueries, canManageJobs, currentUser, isVendor, vendorUserId],
+    [canDeleteQueries, canManageGuidelines, canManageJobs, currentUser, isVendor, vendorUserId],
   );
 
   return (

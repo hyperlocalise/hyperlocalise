@@ -30,10 +30,10 @@ func TestRequireSettingsCapability(t *testing.T) {
 		ran = true
 		return nil, http.StatusNoContent, nil
 	}
-	_, _, err := requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{role: "translator"})
+	_, _, err := requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{Role: "translator"})
 	_ = requireSettingsFailure(t, err, http.StatusForbidden, "forbidden")
 	require.False(t, ran)
-	_, _, err = requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{role: "admin"})
+	_, _, err = requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{Role: "admin"})
 	require.NoError(t, err)
 	require.True(t, ran)
 }
@@ -161,7 +161,7 @@ func TestWebhookHandlersRejectBadInputBeforeTheDatabase(t *testing.T) {
 }
 
 func TestCDNDestinationWorkflow(t *testing.T) {
-	actor := organizationActor{organizationID: "org", userID: "user"}
+	actor := organizationActor{OrganizationID: "org", UserID: "user"}
 	request := func(id, body string) *http.Request {
 		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 		r.SetPathValue("destinationId", id)

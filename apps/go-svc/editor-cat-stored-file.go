@@ -8,7 +8,7 @@ import (
 
 // storedFiles reads stored files with the stores this editor was given.
 func (api *editorCatAPI) storedFiles() *storedFileService {
-	return &storedFileService{pool: api.pool, objects: api.objects}
+	return &storedFileService{pool: api.Pool, objects: api.objects}
 }
 
 func (api *editorCatAPI) resolveStoredFileStore(locationID string) (objectstore.Store, error) {

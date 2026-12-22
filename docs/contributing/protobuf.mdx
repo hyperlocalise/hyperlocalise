@@ -12,6 +12,7 @@ The Harmonia sync protocol is defined once, in protobuf, and generated for Go an
 | `proto/harmonia/v1/*.proto` | The schema. Package `harmonia.v1`. |
 | `proto/harmonia/v1/*.pb.go` | Generated Go, committed. Import as `harmoniav1`. |
 | `apps/hyperlocalise-web/src/lib/harmonia/gen/` | Generated TypeScript (`protobuf-es`), committed. |
+| `apps/harmonia` | The service that speaks it, at `https://harmonia.hyperlocalise.com`. See [Operating Harmonia](/contributing/harmonia). |
 | `internal/harmonia` | Go rules around the messages: frame encoding, cursors, client version checks. |
 | `apps/hyperlocalise-web/src/lib/harmonia/codec.ts` | The TypeScript frame encoding. |
 | `buf.yaml`, `buf.gen.yaml` | Lint, breaking-change and generation settings. |

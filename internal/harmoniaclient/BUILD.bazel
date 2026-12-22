@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "harmoniaclient",
+    srcs = ["client.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniaclient",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/harmonia",
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_coder_websocket//:websocket",
+        "@com_github_google_uuid//:uuid",
+    ],
+)

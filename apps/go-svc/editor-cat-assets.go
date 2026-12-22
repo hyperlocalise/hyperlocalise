@@ -28,7 +28,7 @@ func (api *editorCatAPI) serveProjectAsset(w http.ResponseWriter, r *http.Reques
 		writeEditorCatError(w, r, "origin_guard", editorCatFailure(403, "forbidden", "Cross-origin request denied"))
 		return
 	}
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -57,7 +57,7 @@ func (api *editorCatAPI) serveProjectAsset(w http.ResponseWriter, r *http.Reques
 	}
 
 	var project editorCatProject
-	if actor.isVendor() {
+	if actor.IsVendor() {
 		project, err = api.resolveEditorCatVendorProjectAsset(ctx, actor, r.PathValue("projectId"), fileID)
 	} else {
 		project, err = api.resolveEditorCatTeamProjectAsset(ctx, actor, r.PathValue("projectId"), fileID)
@@ -67,7 +67,7 @@ func (api *editorCatAPI) serveProjectAsset(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	body, contentType, filename, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, fileID)
+	body, contentType, filename, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, fileID)
 	if err != nil {
 		writeEditorCatError(w, r, "read_asset", err)
 		return
@@ -83,14 +83,14 @@ func (api *editorCatAPI) serveProjectAsset(w http.ResponseWriter, r *http.Reques
 }
 
 func (api *editorCatAPI) resolveEditorCatTeamProjectAsset(ctx context.Context, actor editorCatActor, rawProjectID, fileID string) (editorCatProject, error) {
-	if !actor.canRead() {
+	if !actor.CanRead() {
 		return editorCatProject{}, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	project, err := api.ownedProject(ctx, actor, rawProjectID)
+	project, err := api.OwnedProject(ctx, actor, rawProjectID)
 	if err != nil {
 		return editorCatProject{}, err
 	}
-	ok, err := api.storedFileBelongsToProject(ctx, actor.organizationID, project.ID, fileID)
+	ok, err := api.storedFileBelongsToProject(ctx, actor.OrganizationID, project.ID, fileID)
 	if err != nil {
 		return editorCatProject{}, err
 	}
@@ -101,7 +101,7 @@ func (api *editorCatAPI) resolveEditorCatTeamProjectAsset(ctx context.Context, a
 }
 
 func (api *editorCatAPI) resolveEditorCatVendorProjectAsset(ctx context.Context, actor editorCatActor, rawProjectID, fileID string) (editorCatProject, error) {
-	scoped, scope, err := api.taskScopedProject(ctx, actor, rawProjectID)
+	scoped, scope, err := api.TaskScopedProject(ctx, actor, rawProjectID)
 	if err != nil {
 		return editorCatProject{}, err
 	}
@@ -120,7 +120,7 @@ func (api *editorCatAPI) resolveEditorCatVendorProjectAsset(ctx context.Context,
 
 func (api *editorCatAPI) storedFileBelongsToProject(ctx context.Context, organizationID, projectID, fileID string) (bool, error) {
 	var storedProjectID *string
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select project_id from stored_files
         where id=$1 and organization_id=$2
         limit 1`, fileID, organizationID).Scan(&storedProjectID)
@@ -146,7 +146,7 @@ func (api *editorCatAPI) vendorMayReadStoredFile(ctx context.Context, actor edit
               and coalesce(j.input_payload->>'sourceFileId', '') = $4
               and %s
         )`, fileTaskSQL(false))
-	err := api.pool.QueryRow(ctx, query, actor.organizationID, projectID, actor.userID, fileID).Scan(&exists)
+	err := api.Pool.QueryRow(ctx, query, actor.OrganizationID, projectID, actor.UserID, fileID).Scan(&exists)
 	return exists, err
 }
 

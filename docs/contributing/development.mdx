@@ -116,6 +116,10 @@ For local development, start Postgres and Valkey (`docker compose up -d`), run m
 
 Design notes: [`docs/adr/2026-09-22-web-go-svc-api-client-design.md`](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-09-22-web-go-svc-api-client-design.md) and [`docs/adr/2026-09-20-go-svc-workos-access-token-design.md`](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-09-20-go-svc-workos-access-token-design.md).
 
+### Harmonia sync service
+
+[`apps/harmonia`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/harmonia/README.md) is the content editor's sync service, at `https://harmonia.hyperlocalise.com` in production and `http://localhost:8082` locally. Start it with `go run ./apps/harmonia`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http://localhost:8082` in `apps/hyperlocalise-web/.env` to point the editor at it. The editor connects only in workspaces with the `workspace-harmonia-reads` flag, so you need it only to work on live editing. Deploys, logs and metrics: [Operating Harmonia](/contributing/harmonia).
+
 ### Before opening a web PR
 
 Run `vp check --fix` and `vp test` in `apps/hyperlocalise-web`. Go changes in the monorepo still need `make fmt`, `make lint`, and `make test` from the root when touched.

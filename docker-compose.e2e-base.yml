@@ -17,6 +17,11 @@ services:
       args:
         GO_IMAGE: ${E2E_GO_BASE_IMAGE:-not-set}
 
+  harmonia:
+    build:
+      args:
+        GO_IMAGE: ${E2E_GO_BASE_IMAGE:-not-set}
+
   workers:
     build:
       args:

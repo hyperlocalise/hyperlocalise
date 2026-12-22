@@ -23,7 +23,7 @@ func (api *editorCatAPI) registerProjectTranslationDownload(mux *http.ServeMux, 
 
 func (api *editorCatAPI) serveProjectTranslationDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -41,11 +41,11 @@ func (api *editorCatAPI) serveProjectTranslationDownload(w http.ResponseWriter, 
 		writeEditorCatError(w, r, "resolve_actor", err)
 		return
 	}
-	if !actor.canRead() {
+	if !actor.CanRead() {
 		writeEditorCatError(w, r, "forbidden", editorCatFailure(403, "forbidden", "Insufficient permissions"))
 		return
 	}
-	project, err := api.ownedProject(ctx, actor, r.PathValue("projectId"))
+	project, err := api.OwnedProject(ctx, actor, r.PathValue("projectId"))
 	if err != nil {
 		writeEditorCatError(w, r, "resolve_project", err)
 		return
@@ -66,14 +66,14 @@ func (api *editorCatAPI) serveProjectTranslationDownload(w http.ResponseWriter, 
 		writeEditorCatError(w, r, "resolve_branch", err)
 		return
 	}
-	if !project.viaTeam && !actor.hasOrgWideProjectAccess() {
+	if !project.ViaTeam && !actor.HasOrgWideProjectAccess() {
 		// Through grants only: the language must be one the grants share with them.
-		scope, err := loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role)
+		scope, err := loadProjectGrantScope(ctx, api.Pool, actor.OrganizationID, actor.UserID, project.ID, actor.Role)
 		if err != nil {
 			writeEditorCatError(w, r, "resolve_grant_scope", err)
 			return
 		}
-		if scope != nil && !scope.allowsLocale(projectGrantRead, targetLocale) {
+		if scope != nil && !scope.AllowsLocale(projectGrantRead, targetLocale) {
 			writeEditorCatError(w, r, "grant_scope", editorCatFailure(403, "forbidden", "This language is not shared with you on this project"))
 			return
 		}
@@ -142,7 +142,7 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 		return nil, "", "", nil, err
 	}
 	if saved != nil {
-		stringsWin, err := api.editorCatDocumentStringsWin(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale, saved.savedAt)
+		stringsWin, err := api.editorCatDocumentStringsWin(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale, saved.savedAt)
 		if err != nil {
 			return nil, "", "", nil, err
 		}
@@ -150,7 +150,7 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 			return saved.content, editorCatMarkdownContentType, filename, nil, nil
 		}
 	}
-	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale)
+	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -161,19 +161,19 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 		return saved.content, editorCatMarkdownContentType, filename, nil, nil
 	}
 	var storedFileID string
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&storedFileID)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_content_not_found", "Source content not found")
 	}
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, storedFileID)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -214,19 +214,19 @@ func (api *editorCatAPI) loadEditorCatSavedTargetFile(
 ) (*editorCatSavedTargetFile, error) {
 	var storedFileID string
 	var savedAt time.Time
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select v.stored_file_id, f.created_at
         from project_image_variants v
         join stored_files f on f.id=v.stored_file_id and f.organization_id=v.organization_id
         where v.organization_id=$1 and v.project_id=$2 and v.source_path=$3 and v.target_locale=$4
-        limit 1`, actor.organizationID, project.ID, sourcePath, targetLocale).Scan(&storedFileID, &savedAt)
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, targetLocale).Scan(&storedFileID, &savedAt)
 	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	content, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	content, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, storedFileID)
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +241,7 @@ func (api *editorCatAPI) loadEditorCatSavedTargetFile(
 func (api *editorCatAPI) editorCatDocumentStringsWin(ctx context.Context, organizationID, projectID, sourceFileID, targetLocale string, savedAt time.Time) (bool, error) {
 	var changed bool
 	var keyCount, translatedCount int
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select
           exists (
             select 1 from project_translations t
@@ -277,7 +277,7 @@ func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(
 	if sourceFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 	}
-	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale)
+	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -285,23 +285,23 @@ func (api *editorCatAPI) buildEditorCatHtmlTranslationDownload(
 		return nil, "", "", nil, nil
 	}
 	var storedFileID string
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&storedFileID)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_content_not_found", "Source content not found")
 	}
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, storedFileID)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	importOpts, err := api.loadEditorCatImportOptions(ctx, actor.organizationID, project.ID, sourceFileID)
+	importOpts, err := api.loadEditorCatImportOptions(ctx, actor.OrganizationID, project.ID, sourceFileID)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -327,7 +327,7 @@ func (api *editorCatAPI) buildEditorCatOfficeTranslationDownload(
 	if sourceFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 	}
-	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale)
+	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -335,19 +335,19 @@ func (api *editorCatAPI) buildEditorCatOfficeTranslationDownload(
 		return nil, "", "", nil, nil
 	}
 	var storedFileID string
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&storedFileID)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_content_not_found", "Source content not found")
 	}
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, storedFileID)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -367,7 +367,7 @@ func (api *editorCatAPI) buildEditorCatOfficeTranslationDownload(
 		}
 		return out, "application/vnd.openxmlformats-officedocument.presentationml.presentation", officeDownloadFilename(sourcePath, ".pptx"), nil, nil
 	case ".xlsx", ".xls":
-		excelOptions, err := api.loadEditorCatExcelImportOptions(ctx, actor.organizationID, project.ID, sourceFileID)
+		excelOptions, err := api.loadEditorCatExcelImportOptions(ctx, actor.OrganizationID, project.ID, sourceFileID)
 		if err != nil {
 			return nil, "", "", nil, err
 		}
@@ -394,7 +394,7 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 	if sourceFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 	}
-	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.organizationID, project.ID, sourceFileID, targetLocale)
+	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -402,19 +402,19 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 		return nil, "", "", nil, nil
 	}
 	var storedFileID string
-	err = api.pool.QueryRow(ctx, `
+	err = api.Pool.QueryRow(ctx, `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&storedFileID)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) || storedFileID == "" {
 		return nil, "", "", nil, editorCatFailure(404, "source_content_not_found", "Source content not found")
 	}
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.organizationID, project.ID, storedFileID)
+	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, storedFileID)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
@@ -438,7 +438,7 @@ func officeDownloadFilename(sourcePath, ext string) string {
 }
 
 func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context, organizationID, projectID, sourceFileID, targetLocale string) (map[string]string, int, error) {
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select k.key, k.source_text, k.hidden_by_sync_at is not null, t.text, t.status::text
         from project_translation_keys k
         left join project_translations t
@@ -489,10 +489,10 @@ func (api *editorCatAPI) loadEditorCatReadyTranslationValues(ctx context.Context
 func (api *editorCatAPI) sourceFileIDFromQuery(ctx context.Context, actor editorCatActor, project editorCatProject, sourcePath, branch string) (string, error) {
 	branch = nativeproject.ResolveBranchName(branch)
 	var id string
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select id from repository_source_files
         where organization_id=$1 and project_id=$2 and source_path=$3 and branch_name=$4
-        limit 1`, actor.organizationID, project.ID, sourcePath, branch).Scan(&id)
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, branch).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -507,11 +507,11 @@ func (api *editorCatAPI) requireEditorCatDownloadBranch(ctx context.Context, act
 		return nil
 	}
 	var exists bool
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select exists (
             select 1 from project_branches
             where organization_id=$1 and project_id=$2 and name=$3 and status='active'
-        )`, actor.organizationID, project.ID, branch).Scan(&exists)
+        )`, actor.OrganizationID, project.ID, branch).Scan(&exists)
 	if err != nil {
 		return err
 	}
@@ -523,7 +523,7 @@ func (api *editorCatAPI) requireEditorCatDownloadBranch(ctx context.Context, act
 
 func (api *editorCatAPI) loadEditorCatImportOptions(ctx context.Context, organizationID, projectID, sourceFileID string) (translationfileparser.ImportOptions, error) {
 	var raw []byte
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select f.import_settings
         from repository_source_files f
         where f.organization_id=$1 and f.project_id=$2 and f.id=$3`, organizationID, projectID, sourceFileID).Scan(&raw)

@@ -109,7 +109,7 @@ func (api *issueSheetAPI) importQueriesHandler(r *http.Request, actor issueSheet
 		return nil, 0, issueSheetFailure(http.StatusForbidden, "forbidden", "Forbidden")
 	}
 	// A file can name any language, so importing through a grant needs edit access to all of them.
-	if project.grantScope != nil && !project.grantScope.allowsAllLocales(projectGrantEdit) {
+	if project.grantScope != nil && !project.grantScope.AllowsAllLocales(projectGrantEdit) {
 		return nil, 0, issueSheetForbidden()
 	}
 	var body issueImportBody

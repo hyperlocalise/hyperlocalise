@@ -38,7 +38,7 @@ func (api *projectAPI) managedWorkflowProject(r *http.Request, actor projectActo
 	if err != nil {
 		return "", nil, err
 	}
-	if grants != nil && !grants.allowsAllLocales(projectGrantManage) {
+	if grants != nil && !grants.AllowsAllLocales(projectGrantManage) {
 		return "", nil, projectGrantForbidden()
 	}
 	return projectID, grants, nil
@@ -148,7 +148,7 @@ func translationImportStatusOf(body map[string]any, actor projectActor, grants *
 // locale: their role approves, and their grants, if any, let them approve in that language.
 func mayApproveImport(actor projectActor, grants *projectGrantScope, locale string) bool {
 	return authz.HasCapability(actor.role, "reviews:approve") &&
-		(grants == nil || grants.allowsLocale(projectGrantApprove, locale))
+		(grants == nil || grants.AllowsLocale(projectGrantApprove, locale))
 }
 
 // overwriteApprovedForbidden refuses an import that asks to replace approved translations from

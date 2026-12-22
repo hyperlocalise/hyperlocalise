@@ -61,7 +61,7 @@ type editorCatParseBackKey struct {
 // It returns the changed segments and the edits it could not map; the client saves the
 // changes as drafts through the normal translation path.
 func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -101,13 +101,13 @@ func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor
 }
 
 func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, project editorCatProject, sourceFileID, targetLocale string) ([]editorCatParseBackKey, error) {
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select k.id::text, k.key, coalesce(nullif(t.text, ''), k.source_text)
         from project_translation_keys k
         left join project_translations t on t.translation_key_id=k.id and t.target_locale=$4
             and t.organization_id=$1 and t.project_id=$2
         where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3`,
-		actor.organizationID, project.ID, sourceFileID, targetLocale)
+		actor.OrganizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, err
 	}

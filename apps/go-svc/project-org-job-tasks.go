@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
@@ -35,16 +34,6 @@ func accessibleJobSQL() string {
 	return overviewJobsVisibleSQL()
 }
 
-// taskStepSQL is the step of a task for people (aliased j) once a person holds it: edit,
-// proofread or translate, or null for any other job. The web app's taskStepOfJob.
-const taskStepSQL = `case
-            when j.kind = 'proofread' then case
-                when coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'edit' then 'edit'
-                else 'proofread' end
-            when j.kind = 'translation'
-                and coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'translate' then 'translate'
-            end`
-
 // activeJobWorkerSQL matches a workspace membership (aliased om) that is active and whose role
 // works on jobs: who may own a task on a file outside the project's team (job-owner.ts).
 const activeJobWorkerSQL = `om.role::text in ` + taskaudience.JobWorkerRolesSQL + `
@@ -57,14 +46,6 @@ var taskAudienceRoles = map[string]bool{
 }
 
 var taskAutoStrategies = map[string]bool{"least_busy": true, "round_robin": true, "first": true}
-
-func isUUID36(value string) bool {
-	if len(value) != 36 {
-		return false
-	}
-	_, err := uuid.Parse(value)
-	return err == nil
-}
 
 type taskJobResponse struct {
 	ID          string  `json:"id"`
@@ -96,13 +77,6 @@ func (api *projectAPI) publishJobActivity(ctx context.Context, actor projectActo
 		TargetID:          jobID,
 		TargetKind:        "job",
 	})
-}
-
-func taskStepExtra(taskStep *string) map[string]any {
-	if taskStep == nil || *taskStep == "" {
-		return nil
-	}
-	return map[string]any{"taskStep": *taskStep}
 }
 
 func (api *projectAPI) beginJobTx(ctx context.Context) (pgx.Tx, error) {

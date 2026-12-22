@@ -135,6 +135,7 @@ export async function AppShell({
       showMembersLink={hasCapability(auth.membership.role, "workspace:read")}
       canInviteMembers={hasCapability(auth.membership.role, "members:invite")}
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
+      canManageGuidelines={hasCapability(auth.membership.role, "workspace:update")}
       canDeleteQueries={hasCapability(auth.membership.role, "write_back:translation")}
       canManageJobs={
         isWorkspaceOperatorRole(auth.membership.role) &&

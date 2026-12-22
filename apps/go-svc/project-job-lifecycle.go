@@ -29,10 +29,8 @@ import (
 // apps/public-api/jobs-lifecycle-store.go. Keep the rules in step.
 
 const (
-	// jobFollowUpTimeout bounds what is recorded after a job action is committed.
-	jobFollowUpTimeout = 10 * time.Second
-	maxLaterJobDepth   = 50
-	maxLaterJobs       = 500
+	maxLaterJobDepth = 50
+	maxLaterJobs     = 500
 )
 
 // jobScope limits a job action to jobs the actor may act on. where is a condition on the jobs row
@@ -207,13 +205,13 @@ func holdJobActionToGrants(ctx context.Context, db dictionaryDB, actor projectAc
 		if finishing {
 			action = projectGrantEdit
 		}
-		if !scope.allowsAllLocales(action) {
+		if !scope.AllowsAllLocales(action) {
 			return projectGrantForbidden()
 		}
 		return nil
 	}
 	for _, locale := range job.TargetLocales {
-		if !scope.allowsLocale(projectGrantEdit, locale) {
+		if !scope.AllowsLocale(projectGrantEdit, locale) {
 			return projectGrantForbidden()
 		}
 	}

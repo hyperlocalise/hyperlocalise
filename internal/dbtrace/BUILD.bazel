@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "dbtrace",
+    srcs = ["dbtrace.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/dbtrace",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+    ],
+)
+
+go_test(
+    name = "dbtrace_test",
+    srcs = ["dbtrace_test.go"],
+    embed = [":dbtrace"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//require",
+    ],
+)

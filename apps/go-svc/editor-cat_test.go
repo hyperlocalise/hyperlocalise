@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -38,7 +38,7 @@ func editorCatTestAPI(t *testing.T, role string) (*editorCatAPI, *testenv.Scope)
 	}
 	_, err := scope.Pool.Exec(t.Context(), `update users set first_name='Ada', last_name='Lovelace' where id=$1`, scope.UserID)
 	require.NoError(t, err)
-	return &editorCatAPI{pool: scope.Pool, membership: scope.Membership(role)}, scope
+	return &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership(role)}, scope
 }
 
 // editorCatGiveTask gives the scope's user an open task on every string the project has now, in
@@ -510,15 +510,15 @@ func TestParseEditorCatQueueQuery(t *testing.T) {
 }
 
 func TestEditorCatRoles(t *testing.T) {
-	require.False(t, editorCatActor{role: "member"}.canEdit())
-	require.True(t, editorCatActor{role: "translator"}.canEdit())
-	require.True(t, editorCatActor{role: "developer"}.canEdit())
-	require.True(t, editorCatActor{role: "reviewer"}.canReviewApprove())
-	require.False(t, editorCatActor{role: "translator"}.canReviewApprove())
-	require.False(t, editorCatActor{role: "guest"}.canRead())
-	require.True(t, editorCatActor{role: "member"}.canRead())
-	require.False(t, editorCatActor{role: "translator"}.canWriteProjectTeam())
-	require.True(t, editorCatActor{role: "localization_manager"}.canManageGlossaries())
+	require.False(t, editorCatActor{Role: "member"}.CanEdit())
+	require.True(t, editorCatActor{Role: "translator"}.CanEdit())
+	require.True(t, editorCatActor{Role: "developer"}.CanEdit())
+	require.True(t, editorCatActor{Role: "reviewer"}.CanReviewApprove())
+	require.False(t, editorCatActor{Role: "translator"}.CanReviewApprove())
+	require.False(t, editorCatActor{Role: "guest"}.CanRead())
+	require.True(t, editorCatActor{Role: "member"}.CanRead())
+	require.False(t, editorCatActor{Role: "translator"}.CanWriteProjectTeam())
+	require.True(t, editorCatActor{Role: "localization_manager"}.CanManageGlossaries())
 	for _, tc := range []struct {
 		role string
 		ok   bool
@@ -531,7 +531,7 @@ func TestEditorCatRoles(t *testing.T) {
 		{"member", false},
 		{"guest", false},
 	} {
-		require.Equal(t, tc.ok, editorCatActor{role: tc.role}.canEditKeyDetails(), tc.role)
+		require.Equal(t, tc.ok, editorCatActor{Role: tc.role}.CanEditKeyDetails(), tc.role)
 	}
 }
 

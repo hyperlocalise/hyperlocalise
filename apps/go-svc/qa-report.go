@@ -122,7 +122,7 @@ func (api *qaReportAPI) actor(ctx context.Context, claims AuthClaims, slug strin
 	if err != nil {
 		return qaReportActor{}, mapOrganizationAccessError(err, qaReportFailure)
 	}
-	return qaReportActor{userID: resolved.userID, organizationID: resolved.organizationID, organizationSlug: slug, role: resolved.role}, nil
+	return qaReportActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, organizationSlug: slug, role: resolved.Role}, nil
 }
 
 func (api *qaReportAPI) handle(fn func(*http.Request, qaReportActor) (any, int, error)) http.Handler {

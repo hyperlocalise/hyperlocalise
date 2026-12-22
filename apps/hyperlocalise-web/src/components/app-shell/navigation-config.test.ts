@@ -589,6 +589,24 @@ describe("buildProjectNavigationItems", () => {
     expect(guidelineItem?.featureFlagKey).toBe(WORKSPACE_KNOWLEDGE_FLAG);
   });
 
+  it("leaves the Guideline items out for people who do not manage guidelines", () => {
+    const audience = { showGuideline: false };
+    for (const groups of [
+      buildGlobalNavigationGroups("acme", intl, audience),
+      buildProjectNavigationGroups("acme", "proj_1", intl, audience),
+    ]) {
+      const labels = groups.flatMap((group) => group.items).map((item) => item.label);
+      expect(labels).toContain("Overview");
+      expect(labels).not.toContain("Guideline");
+    }
+    // Guideline is the only Review page of a project in another TMS, so the group goes too.
+    expect(
+      buildProjectNavigationGroups("acme", "ext:crowdin:1", intl, audience).map(
+        (group) => group.label,
+      ),
+    ).not.toContain("Review");
+  });
+
   it("includes an Automations item gated by the workspace automations flag", () => {
     const items = buildProjectNavigationItems("acme", "proj_1", intl);
     const automationsItem = items.find((item) => item.label === "Automations");

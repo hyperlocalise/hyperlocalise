@@ -8,8 +8,10 @@ back through the same client. Everything else, such as issues, locks, tags, imag
 a revision, goes over REST, and its result arrives through the feed.
 
 Create one `HarmoniaClient` per signed-in user and active organization. Pass the
-internal user and organization IDs used by go-svc, the API origin, the build's
-semantic version and an `IndexedDbReplica`. The default client kind is web.
+internal user and organization IDs used by go-svc, the build's semantic version,
+an `IndexedDbReplica`, and as `baseUrl` the sync service's own address:
+`https://harmonia.hyperlocalise.com` in production, `http://localhost:8082`
+locally. It is not the go-svc API address. The default client kind is web.
 Iris can supply `ClientKind.IRIS` and its own session provider.
 
 The session callback must return the token and the identity it belongs to together.
@@ -17,6 +19,10 @@ When called with `true`, refresh the token before returning it. HTTP fallback re
 on this identity check because pull and push responses have no welcome frame.
 Call `close()` before changing accounts or organizations. Create a new client on
 sign-in. Starting it replays the owner's pending edits even without open views.
+
+The client reconnects by itself, after a random part of a growing delay, so a
+deploy does not bring everyone back at once. After two failed WebSockets it polls
+over HTTP, and tries a WebSocket again within five minutes.
 
 ## One file and locale
 
@@ -92,7 +98,7 @@ translation input shows it through `ContentEditorPresenceField`:
 "Keep mine" saves over the version shown in the notice, so a third change in between is refused again
 instead of being overwritten.
 
-Deploy go-svc before the web app when `mutation.proto` gains a field: an older server ignores it, and
+Deploy Harmonia (`apps/harmonia`) before the web app when `mutation.proto` gains a field: an older server ignores it, and
 would save an approval as a draft.
 
 ## Who else is here

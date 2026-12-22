@@ -100,9 +100,9 @@ func (api *notificationsAPI) actor(ctx context.Context, claims AuthClaims, slug 
 		return notificationsActor{}, mapOrganizationAccessError(err, notificationsFailure)
 	}
 	return notificationsActor{
-		userID:         resolved.userID,
-		organizationID: resolved.organizationID,
-		role:           resolved.role,
+		userID:         resolved.UserID,
+		organizationID: resolved.OrganizationID,
+		role:           resolved.Role,
 		vendor:         vendor,
 	}, nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,18 +13,6 @@ import (
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 )
-
-func normalizeDictionaryProjectID(raw string) string {
-	value := trimDictionaryInput(raw)
-	for i := 0; i < 2 && strings.Contains(value, "%"); i++ {
-		decoded, err := url.PathUnescape(value)
-		if err != nil || decoded == value {
-			break
-		}
-		value = decoded
-	}
-	return trimDictionaryInput(value)
-}
 
 func (api *dictionaryAPI) ownedProject(ctx context.Context, actor dictionaryActor, raw string) (string, error) {
 	id := normalizeDictionaryProjectID(raw)

@@ -1,0 +1,28 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "harmonia-load_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/tools/harmonia-load",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/harmoniaclient",
+        "//proto/harmonia/v1:harmonia",
+    ],
+)
+
+go_binary(
+    name = "harmonia-load",
+    embed = [":harmonia-load_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "harmonia-load_test",
+    srcs = ["main_test.go"],
+    embed = [":harmonia-load_lib"],
+    deps = [
+        "//internal/harmoniaclient",
+        "@com_github_stretchr_testify//require",
+    ],
+)

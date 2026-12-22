@@ -25,7 +25,6 @@ import {
 import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 
 import { env } from "@/lib/env";
-import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
 
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
@@ -33,6 +32,8 @@ import { IndexedDbReplica } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
 import { tokenSubject } from "./token-subject";
 
+/** The sync service, apps/harmonia. It is not go-svc. */
+const DEFAULT_HARMONIA_BASE_URL = "https://harmonia.hyperlocalise.com";
 /** Sent to the gateway, which can refuse versions it no longer supports. */
 const WEB_CLIENT_VERSION = "0.1.0";
 
@@ -83,7 +84,7 @@ export const useHarmoniaOffOwner = () => useContext(HarmoniaOffContext);
 export const useHarmoniaReads = () => useContext(HarmoniaContext);
 
 type ConnectionProps = {
-  /** go-svc's ids for the person and the workspace. */
+  /** Our own ids for the person and the workspace. */
   userId: string;
   organizationId: string;
   /** Shown on the person's own comments until the server has them. Never an email address. */
@@ -142,7 +143,7 @@ function HarmoniaConnection({
       client = new HarmoniaClient({
         owner,
         version: WEB_CLIENT_VERSION,
-        baseUrl: env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_GO_SVC_BASE_URL,
+        baseUrl: env.NEXT_PUBLIC_HARMONIA_BASE_URL ?? DEFAULT_HARMONIA_BASE_URL,
         replica: new IndexedDbReplica(),
         session: async (renew) => {
           const token = await (renew ? tokens.current.refresh() : tokens.current.getAccessToken());

@@ -1,12 +1,18 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"log/slog"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -15,7 +21,7 @@ import (
 
 func (f taskFixture) pushMutations(t *testing.T, role string, mutations ...*pb.Mutation) *pb.PushResult {
 	t.Helper()
-	m := harmoniaMutator{pool: f.scope.Pool, membership: f.scope.Membership(role)}
+	m := harmoniaservice.Mutator{Pool: f.scope.Pool, Membership: f.scope.Membership(role)}
 	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
 	result, err := m.Push(t.Context(), identity, &pb.ClientInfo{ClientId: "desktop"}, &pb.Push{Mutations: mutations})
 	require.NoError(t, err)
@@ -76,8 +82,8 @@ func TestHarmoniaSaveMatchesREST(t *testing.T) {
 	tx, err := f.scope.Pool.Begin(ctx)
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(ctx) }()
-	api := editorCatAPI{pool: tx}
-	actor := editorCatActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "admin"}
+	api := editorCatAPI{editorCatCore: editorCatCore{Pool: tx}}
+	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	project := editorCatProject{ID: f.scope.ProjectID, Source: "native"}
 	body := `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","targetLocale":"fr","text":"Bonjour"}`
 	_, _, err = api.saveTranslation(httptest.NewRequest("POST", "/", strings.NewReader(body)), actor, project)
@@ -102,7 +108,7 @@ func TestHarmoniaRejections(t *testing.T) {
 
 func TestHarmoniaConcurrentRetry(t *testing.T) {
 	f := newTaskFixture(t, "admin")
-	m := harmoniaMutator{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
+	m := harmoniaservice.Mutator{Pool: f.scope.Pool, Membership: f.scope.Membership("admin")}
 	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
 	batch := &pb.Push{Mutations: []*pb.Mutation{syncSave(f.keyID, "Bonjour", 1, 0)}}
 	type reply struct {
@@ -191,8 +197,8 @@ func TestHarmoniaGroupSaveUndoesAsOneOperation(t *testing.T) {
         where translation_key_id=any($1::uuid[])`, []string{f.keyID, copyID}).Scan(&operations, &revisions, &operationID))
 	require.Equal(t, []int{1, 2}, []int{operations, revisions})
 
-	api := editorCatAPI{pool: f.scope.Pool}
-	actor := editorCatActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "admin"}
+	api := editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}}
+	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	r := httptest.NewRequest("POST", "/", nil)
 	r.SetPathValue("operationId", operationID)
 	_, _, err := api.undoOperation(r, actor, editorCatProject{ID: f.scope.ProjectID, Source: "native"})
@@ -214,4 +220,51 @@ func TestHarmoniaGroupSaveSkipsItsLockedCopy(t *testing.T) {
 	result := f.pushMutations(t, "admin", save).Results[0]
 	require.NotNil(t, result.GetApplied(), result.String())
 	require.Zero(t, result.GetApplied().GetVersion())
+}
+
+// A support question starts from an id, so each mutation has one line with all of them, and never
+// the text.
+func TestHarmoniaMutationLogs(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	var out bytes.Buffer
+	var woken []string
+	m := harmoniaservice.Mutator{
+		Pool: f.scope.Pool, Membership: f.scope.Membership("admin"),
+		Notify: func(_ context.Context, projectID string) { woken = append(woken, projectID) },
+		Logger: slog.New(servicelog.NewHandler(slog.NewJSONHandler(&out, nil), servicelog.Resource{Name: "harmonia"})),
+	}
+	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
+	saved, stale := syncSave(f.keyID, "Texte confidentiel", 1, 0), syncSave(f.keyID, "Autre texte", 2, 0)
+	for range 2 { // the second time is a replay
+		_, err := m.Push(t.Context(), identity, &pb.ClientInfo{ClientId: "desktop"}, &pb.Push{Mutations: []*pb.Mutation{saved, stale}})
+		require.NoError(t, err)
+	}
+	require.NotContains(t, out.String(), "texte")
+	require.NotContains(t, out.String(), "Texte")
+	require.Equal(t, []string{f.scope.ProjectID}, woken, "only what was newly written wakes the feeds")
+
+	var lines []map[string]any
+	for line := range strings.Lines(out.String()) {
+		var fields map[string]any
+		require.NoError(t, json.Unmarshal([]byte(line), &fields))
+		if message, _ := fields["msg"].(string); strings.HasPrefix(message, "harmonia_mutation_") {
+			lines = append(lines, fields)
+		}
+	}
+	require.Len(t, lines, 4)
+	applied, rejected := lines[0], lines[1]
+	require.Equal(t, "harmonia_mutation_applied", applied["msg"])
+	for field, want := range map[string]any{
+		"mutation_id": saved.GetMutationId(), "user_id": f.scope.UserID, "client_id": "desktop",
+		"organization_id": f.scope.OrganizationID, "project_id": f.scope.ProjectID, "translation_key_id": f.keyID,
+		"locale": "fr", "kind": "save_translation", "version": float64(1), "replayed": false,
+	} {
+		require.Equal(t, want, applied[field], field)
+	}
+	require.Equal(t, "harmonia_mutation_rejected", rejected["msg"])
+	require.Equal(t, "conflict", rejected["reason"])
+	require.Equal(t, "stale_base", rejected["code"])
+	require.Equal(t, float64(1), rejected["current_version"])
+	require.Equal(t, true, lines[2]["replayed"])
+	require.Equal(t, true, lines[3]["replayed"])
 }

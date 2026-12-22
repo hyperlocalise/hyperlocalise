@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -51,12 +51,12 @@ func syncLogAfter(t *testing.T, pool syncLogDB, projectID string, after int64) [
 
 func TestEditorSaveFeedsTheSyncLog(t *testing.T) {
 	api, actor, project, keyID := newEditorCatOriginFixture(t)
-	mark := lastSyncSeq(t, api.pool)
+	mark := lastSyncSeq(t, api.Pool)
 	body := `{"sourcePath":"en.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"Sauvegarder","approve":false}`
 	_, status, err := api.saveTranslation(httptest.NewRequest("POST", "/", strings.NewReader(body)), actor, project)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
-	require.Equal(t, []syncLogRow{{Kind: "translation", Branch: "main", Version: 2}}, syncLogAfter(t, api.pool, project.ID, mark))
+	require.Equal(t, []syncLogRow{{Kind: "translation", Branch: "main", Version: 2}}, syncLogAfter(t, api.Pool, project.ID, mark))
 }
 
 // Branch create clones keys and translations into the new branch; merge writes the parent.
@@ -139,13 +139,13 @@ func TestEditorWritesNameTheirActorInTheSyncLog(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, status)
 	}
-	mark := lastSyncSeq(t, api.pool)
+	mark := lastSyncSeq(t, api.Pool)
 	call(api.setHidden, `{"sourcePath":"en.json","externalStringIds":["`+keyID+`"],"isHidden":true}`)
 	call(api.saveComment, `{"sourcePath":"en.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Check this"}`)
 	call(api.setLocked, `{"sourcePath":"en.json","targetLocale":"fr","externalStringIds":["`+keyID+`"],"isLocked":true}`)
 	user := func(kind string) syncActorRow {
-		return syncActorRow{Kind: kind, ActorKind: "user", ActorUserID: actor.userID}
+		return syncActorRow{Kind: kind, ActorKind: "user", ActorUserID: actor.UserID}
 	}
 	require.Equal(t, []syncActorRow{user("translation_key"), user("translation_comment"), user("segment_lock")},
-		syncActorsAfter(t, api.pool, project.ID, mark))
+		syncActorsAfter(t, api.Pool, project.ID, mark))
 }

@@ -132,5 +132,5 @@ func (api *reportingAPI) actorByID(ctx context.Context, userID, organizationID s
 	if err != nil {
 		return reportingActor{}, err
 	}
-	return reporting.NewActor(resolved.userID, resolved.organizationID, resolved.role, workosUser, workosOrg), nil
+	return reporting.NewActor(resolved.UserID, resolved.OrganizationID, resolved.Role, workosUser, workosOrg), nil
 }

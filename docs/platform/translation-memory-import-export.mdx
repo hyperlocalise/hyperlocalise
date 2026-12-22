@@ -92,7 +92,7 @@ TMX and CSV import and export are available with a personal access token on `htt
 | GET | `/v1/translation-memories/{memoryId}/entries/export?format=tmx` | `memories:read` |
 | POST | `/v1/translation-memories/{memoryId}/entries/import` | `memories:write` |
 
-The import body is JSON with `format` (`tmx` or `csv`) and `content`, plus optional `reviewStatus` (`pending`, the default, or `approved`) and `conflictMode` (`add`, the default, or `overwrite`). Exports include approved entries only; pass `reviewStatus=pending`, `rejected`, or `all` for others. See [Files and translation jobs API](/platform/api#translation-memories).
+The import body is JSON with `format` (`tmx` or `csv`) and `content`, plus optional `reviewStatus` (`pending`, the default, or `approved`) and `conflictMode` (`add`, the default, or `overwrite`). Exports include approved entries only; pass `reviewStatus=pending`, `rejected`, or `all` for others. CSV exports have the columns `source_locale`, `target_locale`, `source_text`, `target_text`, `match_score`, `review_status`, and `context`, so importing one again keeps drafts and rejected entries out of approved memory. See [Files and translation jobs API](/platform/api#translation-memories).
 
 ### List TMS memories and import from TMS
 

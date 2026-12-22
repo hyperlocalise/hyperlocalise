@@ -142,11 +142,32 @@ export function buildAutomationsPath(
     : buildOrganizationPath(organizationSlug, "automations");
 }
 
+export type NavigationAudience = {
+  /** False for people who do not manage guidelines: the Guideline pages are closed to them. */
+  showGuideline?: boolean;
+};
+
 export function buildGlobalNavigationGroups(
   organizationSlug: string,
   intl: IntlShape,
+  options: NavigationAudience = {},
 ): readonly NavigationGroup[] {
   const org = (section: string) => buildOrganizationPath(organizationSlug, section);
+  const guideline: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Guideline",
+      id: "D6HJDahz6H",
+      description: "Sidebar navigation item for workspace guideline",
+    }),
+    href: org("knowledge"),
+    icon: ScrollIcon,
+    description: intl.formatMessage({
+      defaultMessage: "Shared guidance for agents and teams",
+      id: "dEzuHMWHq4",
+      description: "Sidebar description for the Guideline navigation item",
+    }),
+    featureFlagKey: WORKSPACE_KNOWLEDGE_FLAG,
+  };
 
   return [
     {
@@ -287,21 +308,7 @@ export function buildGlobalNavigationGroups(
           href: org("dictionaries"),
           icon: TextAaIcon,
         },
-        {
-          label: intl.formatMessage({
-            defaultMessage: "Guideline",
-            id: "D6HJDahz6H",
-            description: "Sidebar navigation item for workspace guideline",
-          }),
-          href: org("knowledge"),
-          icon: ScrollIcon,
-          description: intl.formatMessage({
-            defaultMessage: "Shared guidance for agents and teams",
-            id: "dEzuHMWHq4",
-            description: "Sidebar description for the Guideline navigation item",
-          }),
-          featureFlagKey: WORKSPACE_KNOWLEDGE_FLAG,
-        },
+        ...(options.showGuideline === false ? [] : [guideline]),
       ],
     },
     {
@@ -324,6 +331,7 @@ export function buildProjectNavigationGroups(
   organizationSlug: string,
   projectId: string,
   intl: IntlShape,
+  options: NavigationAudience = {},
 ): readonly NavigationGroup[] {
   const project = (section: string) => buildProjectPath(organizationSlug, projectId, section);
   const providerKind = parseProviderProjectId(projectId)?.providerKind ?? null;
@@ -480,7 +488,11 @@ export function buildProjectNavigationGroups(
         id: "/iuxI1vy1W",
         description: "Project sidebar group label for QA, screenshots and guideline",
       }),
-      items: [...native(qa), ...native(screenshots), guideline],
+      items: [
+        ...native(qa),
+        ...native(screenshots),
+        ...(options.showGuideline === false ? [] : [guideline]),
+      ],
     },
     {
       label: intl.formatMessage({

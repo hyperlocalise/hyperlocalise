@@ -11,9 +11,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
 
 const (
@@ -101,10 +102,7 @@ func (e *Error) Error() string {
 // BaseURLFromEnv returns HYPERLOCALISE_WEB_INTERNAL_URL, or the public web
 // origin when that is unset.
 func BaseURLFromEnv() string {
-	if value := strings.TrimSpace(os.Getenv("HYPERLOCALISE_WEB_INTERNAL_URL")); value != "" {
-		return value
-	}
-	return strings.TrimSpace(os.Getenv("HYPERLOCALISE_PUBLIC_APP_URL"))
+	return webworkflow.BaseURLFromEnv()
 }
 
 // NewClient constructs a Client.

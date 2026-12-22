@@ -210,6 +210,25 @@ describe("listAttachedTeamGlossaries", () => {
   });
 });
 
+describe("project glossary links", () => {
+  it("removes a deleted glossary's link and keeps the project's other links (HL-1738)", async () => {
+    const organization = await createOrganization();
+    const team = await createTeam(organization.id, "alpha", "Alpha");
+    const project = await createProject({ organizationId: organization.id, teamId: team.id });
+    const shared = { organizationId: organization.id, projectId: project.id };
+    const deleted = await attachGlossary({ ...shared, name: "Deleted", controlLevel: "org" });
+    const kept = await attachGlossary({ ...shared, name: "Kept", controlLevel: "org" });
+
+    await db.delete(schema.glossaries).where(eq(schema.glossaries.id, deleted.id));
+
+    const links = await db
+      .select({ glossaryId: schema.projectGlossaries.glossaryId })
+      .from(schema.projectGlossaries)
+      .where(eq(schema.projectGlossaries.projectId, project.id));
+    expect(links).toEqual([{ glossaryId: kept.id }]);
+  });
+});
+
 describe("listContributorTeams", () => {
   it("returns membership teams, or all non-default teams for org-wide access", async () => {
     const organization = await createOrganization();

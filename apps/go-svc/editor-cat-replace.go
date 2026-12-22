@@ -210,13 +210,13 @@ type editorCatReplaceCandidate struct {
 
 func (c editorCatReplaceCandidate) validation(targetText, targetLocale string) editorCatValidationInput {
 	return editorCatValidationInput{
-		sourceText:          c.sourceText,
-		sourcePath:          c.sourcePath,
-		targetText:          targetText,
-		targetLocale:        targetLocale,
-		maxLength:           c.maxLength,
-		messageFormat:       c.messageFormat,
-		placeholderPatterns: c.placeholderPatterns,
+		SourceText:          c.sourceText,
+		SourcePath:          c.sourcePath,
+		TargetText:          targetText,
+		TargetLocale:        targetLocale,
+		MaxLength:           c.maxLength,
+		MessageFormat:       c.messageFormat,
+		PlaceholderPatterns: c.placeholderPatterns,
 	}
 }
 
@@ -225,18 +225,18 @@ func (c editorCatReplaceCandidate) validation(targetText, targetLocale string) e
 func editorCatReplaceBreaksFormat(before, after editorCatValidationInput) bool {
 	failing := func(input editorCatValidationInput) map[string]bool {
 		limit := 0
-		if input.maxLength != nil && *input.maxLength > 0 {
-			limit = *input.maxLength
+		if input.MaxLength != nil && *input.MaxLength > 0 {
+			limit = *input.MaxLength
 		}
 		failed := map[string]bool{}
 		for _, check := range segmentvalidate.ValidateSegment(segmentvalidate.Request{
-			SourceText:          input.sourceText,
-			TargetText:          input.targetText,
-			SourcePath:          input.sourcePath,
+			SourceText:          input.SourceText,
+			TargetText:          input.TargetText,
+			SourcePath:          input.SourcePath,
 			MaxLength:           limit,
-			TargetLocale:        input.targetLocale,
-			MessageFormat:       segmentvalidate.ParseMessageFormat(input.messageFormat),
-			PlaceholderPatterns: input.placeholderPatterns,
+			TargetLocale:        input.TargetLocale,
+			MessageFormat:       segmentvalidate.ParseMessageFormat(input.MessageFormat),
+			PlaceholderPatterns: input.PlaceholderPatterns,
 		}) {
 			if check.Status == segmentvalidate.StatusFail {
 				failed[check.ID] = true
@@ -337,7 +337,7 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 		order = `f.source_path, ` + order
 	}
 	args = append(args, editorCatReplaceMaxScan+1)
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select k.id, k.key, k.source_text, k.max_length, k.is_hidden,
             coalesce(f.source_path, $`+pathN+`), coalesce(f.message_format, 'auto'),
             `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`,
@@ -371,7 +371,7 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 // previewReplace lists the strings a find matches in the queue scope and, when finding in
 // target text, what a replace would write to each or why it would leave one alone.
 func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !roleCanFindReplace(actor.role) {
+	if !roleCanFindReplace(actor.Role) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -388,11 +388,11 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, err
 	}
-	canEdit := actor.canEditLocale(query.targetLocale)
-	canApprove := actor.canApproveLocale(query.targetLocale)
+	canEdit := actor.CanEditLocale(query.targetLocale)
+	canApprove := actor.CanApproveLocale(query.targetLocale)
 	var qaPolicy []byte
 	if body.In == "target" && canEdit {
-		if qaPolicy, err = loadEditorCatQaPolicy(r.Context(), api.pool, actor.organizationID, project.ID); err != nil {
+		if qaPolicy, err = loadEditorCatQaPolicy(r.Context(), api.Pool, actor.OrganizationID, project.ID); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -504,9 +504,9 @@ func (api *editorCatAPI) editorCatReplaceLockedIDs(r *http.Request, actor editor
 	if len(ids) == 0 {
 		return map[string]bool{}, nil
 	}
-	rows, err := api.pool.Query(r.Context(), `select external_string_id from project_cat_segment_locks
+	rows, err := api.Pool.Query(r.Context(), `select external_string_id from project_cat_segment_locks
         where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id=any($4::text[])`,
-		actor.organizationID, project.ID, targetLocale, ids)
+		actor.OrganizationID, project.ID, targetLocale, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -533,7 +533,7 @@ type editorCatReplacedTranslation struct {
 // its text now calls for. Every changed string gets a revision and an activity entry, all under
 // one operation, so the replace can be undone at once or string by string.
 func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditAnyLocale() || !roleCanFindReplace(actor.role) {
+	if !actor.CanEditAnyLocale() || !roleCanFindReplace(actor.Role) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -547,7 +547,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	targetLocale := query.targetLocale
-	if !actor.canEditLocale(targetLocale) {
+	if !actor.CanEditLocale(targetLocale) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	ids := make([]string, 0, len(body.ExternalStringIDs))
@@ -571,18 +571,18 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	for _, c := range candidates {
 		keyIDs = append(keyIDs, c.keyID)
 	}
-	if err := api.rejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
+	if err := api.RejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
 		return nil, 0, err
 	}
 	// A translator replaces only in strings their open tasks give them.
-	if err := requireTranslatorTaskKeys(r.Context(), api.pool, actor, project.ID, targetLocale, keyIDs); err != nil {
+	if err := requireTranslatorTaskKeys(r.Context(), api.Pool, actor, project.ID, targetLocale, keyIDs); err != nil {
 		return nil, 0, err
 	}
-	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), api.pool, actor.organizationID, project.ID)
+	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), api.Pool, actor.OrganizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -594,12 +594,12 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	if err != nil {
 		return nil, 0, err
 	}
-	canApprove := actor.canApproveLocale(targetLocale)
+	canApprove := actor.CanApproveLocale(targetLocale)
 	operationID := ""
 	if len(candidates) > 1 {
 		operationID = uuid.NewString()
 	}
-	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID).WithOperation(operationID)); err != nil {
+	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.UserID).WithOperation(operationID)); err != nil {
 		return nil, 0, err
 	}
 	replaced, unchanged := 0, len(ids)-len(candidates)
@@ -608,7 +608,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	activities := make([]editorCatActivityRow, 0, len(candidates))
 	approvedTranslationIDs := []string{}
 	for _, c := range candidates {
-		before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, c.keyID, targetLocale)
+		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, c.keyID, targetLocale)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -617,7 +617,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			continue
 		}
 		// Find again in the text as it is now, not as the preview read it.
-		c.targetText, c.status = before.text, before.status
+		c.targetText, c.status = before.Text, before.Status
 		text, count := matcher.apply(c.targetText)
 		if count == 0 || text == c.targetText {
 			unchanged++
@@ -633,79 +633,79 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 		if status == "approved" {
 			// The person replacing may approve (the skip above), so they approve the new text.
 			now := time.Now().UTC()
-			reviewedBy, reviewedAt = &actor.userID, &now
+			reviewedBy, reviewedAt = &actor.UserID, &now
 		}
 		written, err := writeEditorCatManualTranslation(r.Context(), tx, editorCatManualTranslationWrite{
-			organizationID: actor.organizationID,
-			projectID:      project.ID,
-			keyID:          c.keyID,
-			targetLocale:   targetLocale,
-			text:           text,
-			status:         status,
-			reviewedBy:     reviewedBy,
-			reviewedAt:     reviewedAt,
-			sourcePath:     c.sourcePath,
-			before:         before,
+			OrganizationID: actor.OrganizationID,
+			ProjectID:      project.ID,
+			KeyID:          c.keyID,
+			TargetLocale:   targetLocale,
+			Text:           text,
+			Status:         status,
+			ReviewedBy:     reviewedBy,
+			ReviewedAt:     reviewedAt,
+			SourcePath:     c.sourcePath,
+			Before:         before,
 		})
 		if err != nil {
 			return nil, 0, err
 		}
 		qaCheck := runEditorCatQaCheck(editorCatQaCheckInput{
-			validation: c.validation(written.text, targetLocale),
-			policy:     qaPolicy,
-			trigger:    "editor_replace",
+			Validation: c.validation(written.Text, targetLocale),
+			Policy:     qaPolicy,
+			Trigger:    "editor_replace",
 		})
-		revisionID, err := recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
-			translationID: written.id,
-			before:        before,
-			afterText:     written.text,
-			afterStatus:   written.status,
-			actorUserID:   actor.userID,
-			operationID:   operationID,
-			qaCheck:       encodeRevisionQaCheck(qaCheck),
+		revisionID, err := recordEditorCatRevision(r.Context(), tx, actor.OrganizationID, editorCatRevisionWrite{
+			TranslationID: written.ID,
+			Before:        before,
+			AfterText:     written.Text,
+			AfterStatus:   written.Status,
+			ActorUserID:   actor.UserID,
+			OperationID:   operationID,
+			QaCheck:       encodeRevisionQaCheck(qaCheck),
 		})
 		if err != nil {
 			return nil, 0, err
 		}
-		groupID, err := queryEditorCatGroupID(r.Context(), tx, actor.organizationID, project.ID, c.keyID)
+		groupID, err := queryEditorCatGroupID(r.Context(), tx, actor.OrganizationID, project.ID, c.keyID)
 		if err != nil {
 			return nil, 0, err
 		}
 		payload := map[string]any{
-			"projectId": project.ID, "segmentId": c.keyID, "sourcePath": written.sourcePath, "targetLocale": targetLocale,
-			"groupId": groupID, "nextStatus": written.status, "replace": true,
+			"projectId": project.ID, "segmentId": c.keyID, "sourcePath": written.SourcePath, "targetLocale": targetLocale,
+			"groupId": groupID, "nextStatus": written.Status, "replace": true,
 		}
-		addEditorCatVersionFields(payload, before, written.version)
+		addEditorCatVersionFields(payload, before, written.Version)
 		if revisionID != "" {
 			payload["revisionId"] = revisionID
-			qaCheck.qaActivityFields(payload)
+			qaCheck.QaActivityFields(payload)
 		}
-		activities = append(activities, editorCatActivityRow{segmentID: c.keyID, payload: payload})
-		if written.status == "approved" {
-			approvedTranslationIDs = append(approvedTranslationIDs, written.id)
+		activities = append(activities, editorCatActivityRow{SegmentID: c.keyID, Payload: payload})
+		if written.Status == "approved" {
+			approvedTranslationIDs = append(approvedTranslationIDs, written.ID)
 		}
 		translation := editorCatTranslation{
-			Text:                  written.text,
-			ExternalTranslationID: &written.id,
-			IsApproved:            written.status == "approved",
-			Status:                written.status,
+			Text:                  written.Text,
+			ExternalTranslationID: &written.ID,
+			IsApproved:            written.Status == "approved",
+			Status:                written.Status,
 		}
-		translation.setVersion(written.version)
-		translations = append(translations, editorCatReplacedTranslation{ExternalStringID: c.keyID, SourcePath: written.sourcePath, Translation: translation})
+		translation.SetVersion(written.Version)
+		translations = append(translations, editorCatReplacedTranslation{ExternalStringID: c.keyID, SourcePath: written.SourcePath, Translation: translation})
 		replaced++
 	}
 	// Each event carries the operation's size, not its members: undo finds them through
 	// revisions.operation_id, and a list on every event would grow with the square of the count.
 	if operationID != "" {
 		for _, activity := range activities {
-			activity.payload["operationId"] = operationID
-			activity.payload["operationMemberCount"] = len(activities)
+			activity.Payload["operationId"] = operationID
+			activity.Payload["operationMemberCount"] = len(activities)
 		}
 	}
 	insertEditorCatActivities(r.Context(), tx, actor, "string_segment_translation_updated", activities)
 	// Text that stays approved replaces the old text in the project's writable memories, as an
 	// approving save does; a memory failure is logged and never fails the replace.
-	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, approvedTranslationIDs)
+	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.OrganizationID, project.ID, approvedTranslationIDs)
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}

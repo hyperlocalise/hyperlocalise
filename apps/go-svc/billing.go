@@ -81,7 +81,7 @@ func (api *billingAPI) authorize(w http.ResponseWriter, r *http.Request, capabil
 		writeBillingError(w, r, "resolve_actor", mapOrganizationAccessError(err, billingFailure))
 		return organizationActor{}, false
 	}
-	if !authz.HasCapability(actor.role, capability) {
+	if !authz.HasCapability(actor.Role, capability) {
 		writeBillingError(w, r, "capability", billingFailure(403, forbiddenCode, forbiddenMessage))
 		return organizationActor{}, false
 	}
@@ -97,7 +97,7 @@ func (api *billingAPI) serveResourceUsage(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	usage, err := countWorkspaceResourceUsage(ctx, api.pool, actor.organizationID)
+	usage, err := countWorkspaceResourceUsage(ctx, api.pool, actor.OrganizationID)
 	if err != nil {
 		writeBillingError(w, r, "count", err)
 		return
@@ -120,7 +120,7 @@ func (api *billingAPI) serveResourceUsageSync(w http.ResponseWriter, r *http.Req
 	}
 	syncCtx, syncCancel := context.WithTimeout(context.WithoutCancel(r.Context()), billingSyncTimeout)
 	defer syncCancel()
-	result, err := syncWorkspaceResourceUsage(syncCtx, api.pool, api.autumn, actor.organizationID)
+	result, err := syncWorkspaceResourceUsage(syncCtx, api.pool, api.autumn, actor.OrganizationID)
 	if err != nil {
 		writeBillingError(w, r, "sync", err)
 		return

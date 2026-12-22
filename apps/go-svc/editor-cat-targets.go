@@ -112,10 +112,10 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 	// A person here through a task is held to the task's branch of the file; everyone else reads
 	// by path as before.
 	scopedBranch := ""
-	if actor.taskScope != nil {
-		scopedBranch = actor.branch
+	if actor.TaskScope != nil {
+		scopedBranch = actor.Branch
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         with requested as (
             select * from unnest($3::text[], $4::text[], $5::text[]) with ordinality as r(id, path, kind, ordinal)
         ), cells as (
@@ -157,7 +157,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind='video_file'
         ) select ordinal, locale, id, text, status, kind, stored_file_id, revision, version, origin, source_outdated, source_text, max_length, file_source_path, message_format, placeholder_patterns from cells`,
-		actor.organizationID, project.ID, ids, paths, kinds, body.TargetLocales, scopedBranch)
+		actor.OrganizationID, project.ID, ids, paths, kinds, body.TargetLocales, scopedBranch)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +198,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 				} else {
 					target.ImageVariantID = id
 					if storedFileID != nil {
-						asset := editorCatAssetPath(actor.organizationSlug, project.ID, *storedFileID)
+						asset := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
 						target.TargetAssetURL, target.Text = &asset, asset
 					}
 				}
@@ -255,7 +255,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 	targetLocales []string,
 	cells []editorCatTargetQaCell,
 ) error {
-	policy, err := loadEditorCatQaPolicy(ctx, api.pool, actor.organizationID, project.ID)
+	policy, err := loadEditorCatQaPolicy(ctx, api.Pool, actor.OrganizationID, project.ID)
 	if err != nil {
 		return err
 	}
@@ -283,7 +283,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 
 		_, parseErr := language.Parse(locale)
 		if editorCatSpellingEnabled(policy, locale) && parseErr == nil {
-			acceptedWords, dictErr := loadProjectSpellcheckAcceptedWords(ctx, api.pool, actor.organizationID, project.ID, locale)
+			acceptedWords, dictErr := loadProjectSpellcheckAcceptedWords(ctx, api.Pool, actor.OrganizationID, project.ID, locale)
 			if dictErr != nil {
 				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
 			}
@@ -376,7 +376,7 @@ func (api *editorCatAPI) resolvedEditorCatTargetKind(r *http.Request, actor edit
 	if !cached {
 		lookedUp, err := api.sourceFileID(r, actor, project, sourcePath)
 		if err != nil {
-			if catErr, ok := err.(*editorCatError); ok && catErr.code == "source_file_not_found" {
+			if catErr, ok := err.(*editorCatError); ok && catErr.Code == "source_file_not_found" {
 				sourceFileIDs[sourcePath] = ""
 				return kind, nil
 			}
