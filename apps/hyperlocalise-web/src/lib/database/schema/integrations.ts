@@ -145,6 +145,8 @@ export const mcpSessions = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     scope: text("scope").notNull().default("mcp"),
+    /** Address the tokens work for. Null on sessions from before it was stored, until they refresh. */
+    resource: text("resource"),
     accessTokenHash: text("access_token_hash").notNull(),
     refreshTokenHash: text("refresh_token_hash").notNull(),
     workosAccessTokenEncrypted: text("workos_access_token_encrypted"),
