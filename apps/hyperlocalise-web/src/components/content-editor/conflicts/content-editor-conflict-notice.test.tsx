@@ -12,6 +12,7 @@
  * Version 2.0 or later.
  */
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
@@ -74,6 +75,15 @@ describe("ContentEditorConflictNotice", () => {
     expect(keepMine).toHaveBeenCalledExactlyOnceWith(notice);
     await press("Take theirs");
     expect(takeTheirs).toHaveBeenCalledExactlyOnceWith(notice);
+  });
+
+  it("says why the checks stop the text, and lets the person try again", async () => {
+    const toastError = vi.spyOn(toast, "error");
+    keepMine.mockRejectedValueOnce(new Error("Fix the glossary term first"));
+    show({ ...cell, kind: "conflict", theirs: "Coucou", changedBy: "", approve: false });
+    await press("Keep mine");
+    expect(toastError).toHaveBeenCalledExactlyOnceWith("Fix the glossary term first");
+    expect(screen.getByRole("button", { name: "Keep mine" })).toHaveProperty("disabled", false);
   });
 
   it("keeps the new text out of the way until it is asked for", async () => {

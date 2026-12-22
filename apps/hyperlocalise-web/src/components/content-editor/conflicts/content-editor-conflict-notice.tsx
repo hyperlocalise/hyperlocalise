@@ -87,9 +87,16 @@ function ChangedNotice({
 
   const keepMine = async () => {
     setIsSaving(true);
-    const isKept = await liveSync?.keepMine(notice);
+    let failure: string | undefined;
+    try {
+      const isKept = await liveSync?.keepMine(notice);
+      if (!isKept) failure = intl.formatMessage(messages.keepFailed);
+    } catch (error) {
+      // The QA checks say why the text may not be saved.
+      failure = error instanceof Error ? error.message : intl.formatMessage(messages.keepFailed);
+    }
     setIsSaving(false);
-    if (!isKept) toast.error(intl.formatMessage(messages.keepFailed));
+    if (failure) toast.error(failure);
   };
 
   let message = intl.formatMessage(messages.changed);

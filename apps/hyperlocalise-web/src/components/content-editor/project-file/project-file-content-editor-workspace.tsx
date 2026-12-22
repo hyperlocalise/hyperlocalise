@@ -1155,6 +1155,20 @@ export function ProjectFileContentEditorWorkspace({
     },
     [collectQaSaveFailures, resolveQaSaveFailures],
   );
+  useLayoutEffect(
+    () =>
+      liveSync?.attachSaveCheck(({ segment, sourcePath, targetLocale, text, reportedChecks }) =>
+        assertQaSaveAllowed(
+          contentEditorFile?.segments.find(
+            (entry) => entry.externalStringId === segment.externalStringId,
+          ) ?? { ...segment, sourcePath },
+          targetLocale,
+          text,
+          reportedChecks,
+        ),
+      ),
+    [assertQaSaveAllowed, contentEditorFile, liveSync],
+  );
   const assertSingleTargetSaveAllowed = useCallback(
     (segment: { occurrenceCount?: number; divergentLocales?: string[] }, locale: string) => {
       if (isGrouped && isGroupTranslationDivergent(segment, locale)) {

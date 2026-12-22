@@ -19,6 +19,7 @@ import {
   CommentType,
   KeySchema,
   SegmentLockSchema,
+  TranslationOrigin,
   TranslationSchema,
   TranslationStatus,
 } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
@@ -37,6 +38,7 @@ import {
   registerContentEditorLiveSync,
 } from "./content-editor-live-registry";
 import {
+  CHANGE_HIGHLIGHT_MS,
   ContentEditorLiveSync,
   LIVE_FOLLOW_DELAY_MS,
   LIVE_LIST_REFRESH_DELAY_MS,
@@ -785,6 +787,8 @@ describe("ContentEditorLiveSync", () => {
       publish();
       expect(text("a")).toMatchObject({ text: "Coucou" });
       expect(sync.edits.conflicts.isHighlighted(["a"], "fr")).toBe(true);
+      vi.advanceTimersByTime(CHANGE_HIGHLIGHT_MS);
+      expect(sync.edits.conflicts.isHighlighted(["a"], "fr")).toBe(false);
       expect(notice()).toBeUndefined();
     });
 
@@ -806,6 +810,89 @@ describe("ContentEditorLiveSync", () => {
       expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
       expect(sent).toEqual([]);
       expect(notice()).toBeUndefined();
+    });
+
+    /** What a read over REST says, however it was started. */
+    const read = async (value: string, version: number, extra = {}) => {
+      await queryClient.fetchQuery({
+        queryKey: targetKey("a"),
+        queryFn: () => Promise.resolve(cached(value, version, extra)),
+        staleTime: 0,
+      });
+      await Promise.resolve();
+    };
+
+    it.each(["live", "unavailable"] as const)(
+      "keeps the version text was typed over when a read lands first (%s)",
+      async (status) => {
+        server = { ...server, status };
+        publish();
+        type("Mon texte");
+        await read("Coucou", 5);
+        expect(notice()).toMatchObject({ kind: "changed", theirs: "Coucou" });
+        expect(text("a")).toMatchObject({ text: "Bonjour", version: 1 });
+        await expect(sync.keepMine(notice()!)).resolves.toBe(true);
+        expect(draft).toBe("Mon texte");
+        expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
+      },
+    );
+
+    it("shows what a read said once the unsaved text is dropped", async () => {
+      type("Mon texte");
+      await read("Coucou", 5);
+      type(undefined);
+      expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
+    });
+
+    it("shows what a read said when REST refuses the save", async () => {
+      server = { ...server, status: "unavailable" };
+      publish();
+      type("Mon texte");
+      await read("Coucou", 5);
+      sync.showConflict(
+        { sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" },
+        false,
+      );
+      expect(notice()).toMatchObject({ kind: "conflict", theirs: "Coucou" });
+      expect(text("a")).toMatchObject({ version: 5 });
+    });
+
+    it("runs the save's checks before keeping the person's text, and sends their report", async () => {
+      await refuse();
+      type("Encore");
+      const check = vi.fn().mockRejectedValueOnce(new Error("Must fix"));
+      sync.attachSaveCheck(check);
+      await expect(sync.keepMine(notice()!)).rejects.toThrow("Must fix");
+      expect(sent).toEqual([]);
+      expect(draft).toBe("Encore");
+      const qa = { failed: [], overridden: true };
+      check.mockImplementationOnce(async () => {
+        // Not seen yet, so the save must not go over it.
+        server = { rows: [translation("a", "Bonsoir", 6)] };
+        publish();
+        return qa;
+      });
+      await expect(sync.keepMine(notice()!)).resolves.toBe(true);
+      expect(check).toHaveBeenLastCalledWith(
+        expect.objectContaining({ text: "Encore", targetLocale: "fr" }),
+      );
+      expect(sent[0].mutation.baseVersion).toBe(BigInt(5));
+      expect(sent[0].mutation.intent.value).toHaveProperty("qa");
+    });
+
+    it("takes the server's word for a confirmed save over its own guess", async () => {
+      await sync.save(save("Bonjour", { approve: true }));
+      answer({ version: BigInt(2) });
+      queryClient.setQueryData(targetKey("a"), {
+        ...cached("Bonjour", 2, { status: "approved", origin: "human", qaChecks: [] }),
+        isApproved: true,
+      });
+      const row = translation("a", "Bonjour", 2);
+      server = {
+        rows: [{ ...row, status: TranslationStatus.APPROVED, origin: TranslationOrigin.MACHINE }],
+      };
+      publish();
+      expect(text("a")).toMatchObject({ origin: "machine", isApproved: true, qaChecks: [] });
     });
 
     it("drops the notice with the unsaved text", () => {

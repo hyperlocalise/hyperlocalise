@@ -35,15 +35,12 @@ export type ContentEditorCellNotice = ContentEditorCell &
     | { kind: "deleted"; mutationId?: string }
   );
 
-/** How long a string changed by someone else stays marked. */
-export const CHANGE_HIGHLIGHT_MS = 2_000;
-
 const cellKey = (segmentId: string, targetLocale: string) => `${segmentId}\0${targetLocale}`;
 
 /** Live sync writes it; the translation inputs and the editor's header show it. */
 export class ContentEditorConflictsStore {
   private readonly notices = observable.map<string, ContentEditorCellNotice>();
-  private readonly highlights = observable.map<string, ReturnType<typeof setTimeout>>();
+  private readonly highlights = observable.set<string>();
   private drafts: ContentEditorLiveDrafts | null = null;
 
   constructor() {
@@ -98,25 +95,19 @@ export class ContentEditorConflictsStore {
   }
 
   /** Marks a string whose text someone else has just replaced. */
-  highlight(segmentId: string, targetLocale: string) {
-    const key = cellKey(segmentId, targetLocale);
-    clearTimeout(this.highlights.get(key));
-    this.highlights.set(
-      key,
-      setTimeout(() => this.endHighlight(key), CHANGE_HIGHLIGHT_MS),
-    );
+  startHighlight(segmentId: string, targetLocale: string) {
+    this.highlights.add(cellKey(segmentId, targetLocale));
+  }
+
+  endHighlight(segmentId: string, targetLocale: string) {
+    this.highlights.delete(cellKey(segmentId, targetLocale));
   }
 
   isHighlighted(segmentIds: readonly string[], targetLocale: string) {
     return segmentIds.some((segmentId) => this.highlights.has(cellKey(segmentId, targetLocale)));
   }
 
-  private endHighlight(key: string) {
-    this.highlights.delete(key);
-  }
-
   reset() {
-    for (const timer of this.highlights.values()) clearTimeout(timer);
     this.highlights.clear();
     this.notices.clear();
   }

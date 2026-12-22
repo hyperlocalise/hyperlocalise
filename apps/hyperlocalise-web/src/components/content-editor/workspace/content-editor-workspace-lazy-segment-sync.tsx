@@ -32,6 +32,7 @@ import {
 import { segmentTargetQueryIdentity } from "@/components/content-editor/project-file/content-editor-segment-target-key";
 
 import type { ContentEditorSegmentQueryPorts } from "./controllers/content-editor-segment-query-controller";
+import { selectSegmentFormatChecks } from "./views/content-editor-workspace-view-model";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 type QueueFileSegment = ProjectFileContentEditorQueueFile["segments"][number];
@@ -228,6 +229,10 @@ export function ContentEditorWorkspaceLazySegmentSync({
           cell.targetLocale === targetLocale ? segments.drafts.get(cell.segmentId) : undefined;
         return draft?.isDirty ? draft.targetText : undefined;
       },
+      reportedChecks: (cell) =>
+        cell.targetLocale === targetLocale
+          ? selectSegmentFormatChecks(store, cell.segmentId)
+          : store.panelLocale.entry?.formatChecks,
       discard: ({ savedText, ...cell }) => {
         dirtyMultilingualCell(cell)?.accept(savedText);
         if (cell.targetLocale === targetLocale) store.discardDraft(cell.segmentId);
