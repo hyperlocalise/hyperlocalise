@@ -32,23 +32,23 @@ type notificationsActor struct {
 }
 
 // notificationAccessSQL limits issue_notifications (aliased n, joined to projects as p) to what
-// the person may read: notifications on projects their team reaches, and notifications about
+// the person may read: notifications on projects they can open, through their team or a grant, and notifications about
 // tasks they own whatever the project's team. A vendor gets only the latter. The arguments are
 // the positions of the org-wide flag, the person's user id and the organization id.
 func notificationAccessSQL(vendor bool, orgWideParam, userParam, orgParam int) string {
-	team := formatQaProjectTeamAccessSQL(orgWideParam, userParam, orgParam)
+	project := formatProjectReadAccessSQL(orgWideParam, userParam, orgParam)
 	ownedTask := fmt.Sprintf(`(n.job_id is not null and exists (
             select 1 from jobs oj
             where oj.id = n.job_id and oj.organization_id = $%d and oj.owner_user_id = $%d
         ))`, orgParam, userParam)
 	if vendor {
-		// Keep the team clause so every argument is still referenced, but never let it match.
-		return fmt.Sprintf("((false and %s) or %s)", team, ownedTask)
+		// Keep the project clause so every argument is still referenced, but never let it match.
+		return fmt.Sprintf("((false and %s) or %s)", project, ownedTask)
 	}
 	glossary := fmt.Sprintf(`(n.glossary_id is not null and exists (
             select 1 from glossaries ng where ng.id = n.glossary_id and %s
         ))`, glossaryAccessPredicate("ng", orgParam, userParam, orgWideParam))
-	return fmt.Sprintf("(%s or %s or %s)", team, ownedTask, glossary)
+	return fmt.Sprintf("(%s or %s or %s)", project, ownedTask, glossary)
 }
 
 func (a notificationsActor) canReadAllTeams() bool {

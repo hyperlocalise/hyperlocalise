@@ -91,7 +91,7 @@ export function IssueAssigneeTableCell({
         queryClient.invalidateQueries({ queryKey: ["issue-sheet", organizationSlug, projectId] }),
         queryClient.invalidateQueries({ queryKey: ["organization-issues", organizationSlug] }),
         queryClient.invalidateQueries({
-          queryKey: issueFeedQueryKey(organizationSlug, projectId, issueId),
+          queryKey: issueFeedQueryKey(organizationSlug, projectId, result.issue.id),
         }),
       ]);
     },

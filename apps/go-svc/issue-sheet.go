@@ -221,7 +221,7 @@ func (api *issueSheetAPI) handle(fn func(*http.Request, issueSheetActor, issueSh
 			return
 		}
 
-		project, err := api.ownedProject(ctx, actor, strings.TrimSpace(r.PathValue("projectId")))
+		project, err := api.readableProject(ctx, actor, strings.TrimSpace(r.PathValue("projectId")))
 		if err != nil {
 			writeIssueSheetError(w, r, "resolve_project", err)
 			return

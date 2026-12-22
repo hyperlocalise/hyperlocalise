@@ -622,8 +622,16 @@ func (api *issueSheetAPI) deleteIssue(ctx context.Context, actor issueSheetActor
 	if err != nil {
 		return nil, 0, err
 	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 	var identifier string
-	if err := api.pool.QueryRow(ctx, `
+	if err := tx.QueryRow(ctx, `
         select identifier from issue_sheet_issues
         where organization_id = $1 and project_id = $2 and id = $3`,
 		actor.organizationID, project.ID, issueID).Scan(&identifier); err != nil {
@@ -632,7 +640,7 @@ func (api *issueSheetAPI) deleteIssue(ctx context.Context, actor issueSheetActor
 		}
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
         delete from issue_sheet_issues
         where organization_id = $1 and project_id = $2 and id = $3`,
 		actor.organizationID, project.ID, issueID)
@@ -641,6 +649,9 @@ func (api *issueSheetAPI) deleteIssue(ctx context.Context, actor issueSheetActor
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, 0, missingIssueSheetIssue()
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
 	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
@@ -698,6 +709,8 @@ func (api *issueSheetAPI) loadIssue(ctx context.Context, actor issueSheetActor, 
             where issue_id = $1 and user_id = $2
         )`, id, actor.userID).Scan(&watching)
 	issue["isWatching"] = watching
+	targetLocale, _ := issue["targetLocale"].(*string)
+	issue["canEdit"] = actor.canMutateIssues() && project.allowsQueryEdit(targetLocale)
 	return issue, nil
 }
 
@@ -705,6 +718,9 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 	var body createIssueBody
 	if err := readIssueSheetBody(r, &body); err != nil {
 		return nil, 0, err
+	}
+	if !project.allowsQueryEdit(body.TargetLocale) {
+		return nil, 0, issueSheetForbidden()
 	}
 	title := strings.TrimSpace(body.Title)
 	if title == "" {
@@ -865,6 +881,10 @@ func (api *issueSheetAPI) updateIssue(ctx context.Context, actor issueSheetActor
 	if err := readIssueSheetBody(r, &body); err != nil {
 		return nil, 0, err
 	}
+	// Nor may a query move to a language they cannot edit.
+	if body.TargetLocale.Present && !project.allowsQueryEdit(body.TargetLocale.Value) {
+		return nil, 0, issueSheetForbidden()
+	}
 	issueID, err := api.resolveIssueID(ctx, actor.organizationID, project.ID, issueRef)
 	if err != nil {
 		var failure *issueSheetError
@@ -890,6 +910,9 @@ func (api *issueSheetAPI) updateIssue(ctx context.Context, actor issueSheetActor
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 
 	var previousStatus, previousIssueType, issueTitle string
 	var previousAssignee *string
@@ -1068,8 +1091,25 @@ func (api *issueSheetAPI) setIssueValue(ctx context.Context, actor issueSheetAct
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
+	previousPriority, err := lockIssuePriority(ctx, tx, body.ColumnKey, project.ID, issueID)
+	if err != nil {
+		return nil, 0, err
+	}
 	if err := setIssueValueTx(ctx, tx, actor.organizationID, project.ID, issueID, body.ColumnKey, body.Value); err != nil {
 		return nil, 0, err
+	}
+	if body.ColumnKey == issuePriorityColumnKey {
+		var next string
+		_ = json.Unmarshal(body.Value, &next)
+		// The feed has no text for a cleared priority, so only a new one is logged.
+		if next != "" && next != stringFromPtr(previousPriority) {
+			if err := insertPriorityChanged(ctx, tx, actor.organizationID, project.ID, issueID, actor.userID, previousPriority, next); err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
@@ -1085,6 +1125,45 @@ func (api *issueSheetAPI) setIssueValue(ctx context.Context, actor issueSheetAct
 			"value":     value,
 		},
 	}, 200, nil
+}
+
+const issuePriorityColumnKey = "priority"
+
+// lockIssuePriority returns a query's priority before it changes, and holds the query so that two
+// changes at once are logged one after the other. It does nothing for another column.
+func lockIssuePriority(ctx context.Context, tx pgx.Tx, columnKey, projectID, issueID string) (*string, error) {
+	if columnKey != issuePriorityColumnKey {
+		return nil, nil
+	}
+	if _, err := tx.Exec(ctx, `select 1 from issue_sheet_issues where id = $1 for update`, issueID); err != nil {
+		return nil, err
+	}
+	var previous *string
+	err := tx.QueryRow(ctx, `
+        select v.value #>> '{}' from issue_sheet_row_values v
+        join issue_sheet_columns c on c.id = v.column_id
+        where v.issue_id = $1 and c.project_id = $2 and c.key = $3`,
+		issueID, projectID, issuePriorityColumnKey).Scan(&previous)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	return previous, nil
+}
+
+func insertPriorityChanged(ctx context.Context, tx pgx.Tx, organizationID, projectID, issueID, actorUserID string, previous *string, next string) error {
+	payload, err := json.Marshal(map[string]any{
+		"previousPriority": nullableAny(previous),
+		"nextPriority":     next,
+	})
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+        insert into issue_sheet_activities (
+            organization_id, project_id, issue_id, actor_user_id, type, payload, created_at
+        ) values ($1, $2, $3, $4, 'priority_changed', $5::jsonb, clock_timestamp())`,
+		organizationID, projectID, issueID, actorUserID, string(payload))
+	return err
 }
 
 func setIssueValueTx(ctx context.Context, tx pgx.Tx, organizationID, projectID, issueID, columnKey string, raw json.RawMessage) error {
