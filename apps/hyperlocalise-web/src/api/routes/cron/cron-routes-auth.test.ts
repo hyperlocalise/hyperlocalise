@@ -35,6 +35,7 @@ const CRON_ROUTES = [
   ["/api/cron/sandbox-cleanup", "sandbox_cleanup"],
   ["/api/cron/snapshot-cleanup", "snapshot_cleanup"],
   ["/api/cron/sync-changes-retention", "sync_changes_retention"],
+  ["/api/cron/work-ledger-partitions", "work_ledger_partitions"],
   ["/api/cron/localisation-audit-schedule", "localisation_audit_schedule"],
   ["/api/cron/issue-notification-digest", "issue_notification_digest"],
   ["/api/cron/reporting-capture", "reporting_capture"],
