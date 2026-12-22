@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Input as InputPrimitive } from "@base-ui/react/input";
+import * as SDK from "@ui-sdk/react/input";
+import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
@@ -60,6 +61,7 @@ type InputProps = Omit<React.ComponentProps<"input">, "size"> &
     font?: InputFont;
     /** `tabular` keeps digits the same width, for amounts and counts. */
     numeric?: "proportional" | "tabular";
+    "data-slot"?: string;
   };
 
 function Input({
@@ -69,16 +71,29 @@ function Input({
   size,
   font = "sans",
   numeric = "proportional",
+  "data-slot": slot = "input",
+  value,
+  defaultValue,
   ...props
 }: InputProps) {
   // Numeric size still controls the native input's character width.
   const nativeSize = typeof size === "number" ? size : undefined;
   const controlSize = typeof size === "number" ? undefined : size;
   return (
-    <InputPrimitive
+    <SDK.Input
       type={type}
       size={nativeSize}
-      data-slot="input"
+      value={value === undefined ? undefined : String(value)}
+      defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
+      // ui-sdk names the slot itself, and only what it renders can rename it. A number stays a
+      // number here, so React doesn't rewrite "1.0" to "1" while someone types "1.05".
+      render={(inputProps) =>
+        renderElement("input", {
+          ...inputProps,
+          ...(value !== undefined && { value }),
+          "data-slot": slot,
+        })
+      }
       data-variant={variant}
       className={cn(
         inputVariants({ variant, size: controlSize }),

@@ -12,7 +12,8 @@
  */
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
-import { createRef } from "react";
+import userEvent from "@testing-library/user-event";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { Input } from "./input";
@@ -33,6 +34,34 @@ describe("Input", () => {
     expect(screen.getByRole("textbox")).toHaveClass("h-8", "bg-transparent", "px-1.5");
     rerender(<Input variant="inline" size="lg" />);
     expect(screen.getByRole("textbox")).toHaveClass("h-10", "px-1.5");
+  });
+
+  it("keeps decimals while someone types into a number field that stores a number", async () => {
+    function Budget() {
+      const [amount, setAmount] = useState(0);
+      return (
+        <Input
+          aria-label="Budget"
+          type="number"
+          step="any"
+          value={amount}
+          onChange={(event) => setAmount(event.target.valueAsNumber || 0)}
+        />
+      );
+    }
+    const user = userEvent.setup();
+    render(<Budget />);
+
+    const field = screen.getByRole("spinbutton", { name: "Budget" });
+    await user.clear(field);
+    await user.type(field, "1.05");
+
+    expect(field).toHaveValue(1.05);
+  });
+
+  it("keeps a slot name its parent gives it", () => {
+    render(<Input data-slot="input-group-control" />);
+    expect(screen.getByRole("textbox")).toHaveAttribute("data-slot", "input-group-control");
   });
 
   it("reveals and masks a password without submitting or replacing the input", () => {
