@@ -36,7 +36,7 @@ describe("IrisPage", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Join the waitlist" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Download for Mac" })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Download for Mac" })[0]).toHaveAttribute(
       "href",
       irisMacDownloadUrl("arm64"),
     );

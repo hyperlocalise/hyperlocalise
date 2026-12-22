@@ -30,6 +30,7 @@ import {
   WORKSPACE_DOMAINS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
+  WORKSPACE_HARMONIA_READS_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
@@ -72,6 +73,13 @@ export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_HYPERLAB_FLAG,
   defaultValue: false,
   description: "Hyperlab experiments and feature flags for customer applications.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceHarmoniaReadsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_HARMONIA_READS_FLAG,
+  defaultValue: false,
+  description: "The content editor follows changes live through Harmonia instead of re-reading.",
   adapter: workosAdapter(),
 });
 

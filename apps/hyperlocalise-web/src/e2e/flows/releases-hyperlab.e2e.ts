@@ -81,10 +81,10 @@ describe("Releases: experiments", () => {
 
       await openReleases(page, project, { tab: "experiments" });
       await page.getByText(uiText(overviewMessages.experimentsEmptyTitle)).waitFor();
-      await page.getByRole("button", { name: uiText(overviewMessages.createInHyperlab) }).click();
+      await page.getByRole("link", { name: uiText(overviewMessages.createInHyperlab) }).click();
       await page.waitForURL((url) => url.pathname.endsWith("/hyperlab/experiments"));
       await page
-        .getByRole("button", { name: uiText(hyperlabMessages.createExperiment) })
+        .getByRole("link", { name: uiText(hyperlabMessages.createExperiment) })
         .first()
         .click();
       await page.waitForURL((url) => url.pathname.endsWith("/hyperlab/experiments/new"));
@@ -425,11 +425,11 @@ describe("Releases: who may do what", () => {
       await page.getByRole("button", { name: "Still here", exact: true }).waitFor();
 
       await openReleases(page, project, { tab: "experiments" });
-      await page.getByRole("button", { name: uiText(overviewMessages.learnMore) }).click();
+      await page.getByRole("link", { name: uiText(overviewMessages.learnMore) }).click();
       await page.waitForURL((url) => url.pathname.endsWith("/hyperlab"));
       await waitForSettledPage(page);
       expect(
-        await page.getByRole("button", { name: uiText(hyperlabMessages.createExperiment) }).count(),
+        await page.getByRole("link", { name: uiText(hyperlabMessages.createExperiment) }).count(),
       ).toBe(0);
     },
   );

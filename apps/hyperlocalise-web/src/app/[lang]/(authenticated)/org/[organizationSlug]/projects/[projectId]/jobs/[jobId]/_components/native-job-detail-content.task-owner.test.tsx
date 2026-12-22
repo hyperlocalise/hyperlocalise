@@ -135,7 +135,7 @@ describe("the task page for a vendor team's manager", () => {
     const picker = await screen.findByRole("button", { name: "Select assignee" });
     await waitFor(() => expect(picker.textContent).toContain("Rita Lopez"));
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Open Editor" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open Editor" })).toBeNull();
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByText("Not handed out"));
@@ -151,7 +151,7 @@ describe("the task page for a vendor team's manager", () => {
     renderPage({ taskOwnerOnly: true, canHandOutTask: true, canMarkOwnTaskDone: true });
 
     expect(await screen.findByRole("button", { name: "Mark done" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open Editor" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Editor" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Select assignee" })).toBeTruthy();
   });
 });
@@ -165,7 +165,7 @@ describe("the task page for someone here through a task they own", () => {
     renderPage(taskOwner);
 
     expect(await screen.findByRole("button", { name: "Mark done" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open Editor" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Editor" })).toBeTruthy();
     // Cancel and Mark as failed sit in the overflow menu, which a task owner does not get.
     expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
     // The task is their own, and the member list is closed to them.
@@ -241,7 +241,7 @@ describe("the task page for someone here through a task they own", () => {
 
     renderPage({ taskOwnerOnly: true, canMarkOwnTaskDone: false });
 
-    expect(await screen.findByRole("button", { name: "Open Editor" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Open Editor" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
   });
 

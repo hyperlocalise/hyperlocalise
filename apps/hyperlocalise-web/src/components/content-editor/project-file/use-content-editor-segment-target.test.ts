@@ -19,9 +19,11 @@ import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-edi
 import {
   createSegmentTargetQuerySource,
   loadedSegmentTargetVersion,
+} from "./use-content-editor-segment-target";
+import {
   projectFileCatSegmentTargetQueryKey,
   segmentTargetQueryIdentity,
-} from "./use-content-editor-segment-target";
+} from "./content-editor-segment-target-key";
 
 const scope = {
   organizationSlug: "acme",

@@ -16,7 +16,12 @@ import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { AppShellClient } from "@/components/app-shell/app-shell-client";
 import { VendorShellClient } from "@/components/app-shell/vendor-shell-client";
-import { evaluateWorkspaceFeatureFlags } from "@/lib/flags/workspace-flags";
+import {
+  evaluateWorkspaceFeatureFlags,
+  getWorkspaceFeatureFlagEnabled,
+  workspaceHarmoniaReadsFlag,
+} from "@/lib/flags/workspace-flags";
+import { HarmoniaProvider } from "@/lib/harmonia/harmonia-provider";
 import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
 import {
   getTmsUserConnectCtaState,
@@ -43,16 +48,33 @@ export async function AppShell({
   const auth = await requireAppAuthContext({ organizationSlug, allowVendor: true });
   const activeOrganizationSlug = auth.activeOrganization.slug ?? organizationSlug;
 
-  const displayName =
-    [auth.sessionUser.firstName, auth.sessionUser.lastName].filter(Boolean).join(" ") ||
-    auth.sessionUser.email;
+  const fullName = [auth.sessionUser.firstName, auth.sessionUser.lastName]
+    .filter(Boolean)
+    .join(" ");
+  const displayName = fullName || auth.sessionUser.email;
+
+  const harmoniaReadsPromise = getWorkspaceFeatureFlagEnabled(workspaceHarmoniaReadsFlag, auth);
+  const withHarmonia = (shell: ReactNode, enabled: boolean) => (
+    <HarmoniaProvider
+      enabled={enabled}
+      userId={auth.user.localUserId}
+      userName={fullName}
+      sessionUserId={auth.sessionUser.id}
+      organizationId={auth.activeOrganization.localOrganizationId}
+    >
+      {shell}
+    </HarmoniaProvider>
+  );
 
   if (isInVendorTeam(auth)) {
-    const isVendorManager = await isVendorTeamManager({
-      organizationId: auth.activeOrganization.localOrganizationId,
-      userId: auth.user.localUserId,
-    });
-    return (
+    const [isVendorManager, harmoniaReads] = await Promise.all([
+      isVendorTeamManager({
+        organizationId: auth.activeOrganization.localOrganizationId,
+        userId: auth.user.localUserId,
+      }),
+      harmoniaReadsPromise,
+    ]);
+    return withHarmonia(
       <VendorShellClient
         activeOrganization={{ name: auth.activeOrganization.name, slug: activeOrganizationSlug }}
         isVendorManager={isVendorManager}
@@ -65,7 +87,8 @@ export async function AppShell({
         }}
       >
         {children}
-      </VendorShellClient>
+      </VendorShellClient>,
+      harmoniaReads,
     );
   }
 
@@ -93,14 +116,15 @@ export async function AppShell({
     }
     return null;
   })();
-  const [workspaceFeatureFlags, tmsUserConnectCta, initialTmsProviderConnection] =
+  const [workspaceFeatureFlags, tmsUserConnectCta, initialTmsProviderConnection, harmoniaReads] =
     await Promise.all([
       workspaceFeatureFlagsPromise,
       tmsUserConnectCtaPromise,
       providerConnectionPromise,
+      harmoniaReadsPromise,
     ]);
 
-  return (
+  return withHarmonia(
     <AppShellClient
       activeOrganization={auth.activeOrganization}
       autumnConfigured={autumnConfigured}
@@ -131,6 +155,7 @@ export async function AppShell({
       >
         {children}
       </OrgTmsQueryProvider>
-    </AppShellClient>
+    </AppShellClient>,
+    harmoniaReads,
   );
 }

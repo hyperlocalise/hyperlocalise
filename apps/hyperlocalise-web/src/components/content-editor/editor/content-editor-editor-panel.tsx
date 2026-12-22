@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
+import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -58,7 +60,7 @@ function isAssetEditorSegment(segment: ContentEditorEditorPanelProps["segment"])
   return isImageEditorSegment(segment) || isVideoEditorSegment(segment);
 }
 
-export function ContentEditorEditorPanel({
+export const ContentEditorEditorPanel = observer(function ContentEditorEditorPanel({
   segment,
   segmentPosition,
   totalSegments,
@@ -243,24 +245,36 @@ export function ContentEditorEditorPanel({
 
           <ContentEditorSectionErrorBoundary section="editor.target" resetKeys={sectionResetKeys}>
             {isVideoEditorSegment(segment) ? (
-              <ContentEditorEditorVideoTargetSection
-                segment={segment}
-                canEdit={actionState.canEditTarget}
-                isBusy={isImageBusy}
-                isLoading={isSegmentTargetLoading}
-                onUpload={onUploadImage}
-                onRegenerate={onRegenerateImage}
-              />
+              <ContentEditorPresenceField
+                segmentIds={[segment.id]}
+                targetLocale={segment.targetLocale}
+                isOpen
+              >
+                <ContentEditorEditorVideoTargetSection
+                  segment={segment}
+                  canEdit={actionState.canEditTarget}
+                  isBusy={isImageBusy}
+                  isLoading={isSegmentTargetLoading}
+                  onUpload={onUploadImage}
+                  onRegenerate={onRegenerateImage}
+                />
+              </ContentEditorPresenceField>
             ) : isImageEditorSegment(segment) ? (
-              <ContentEditorEditorImageTargetSection
-                segment={segment}
-                canEdit={actionState.canEditTarget}
-                isBusy={isImageBusy}
-                isGenerating={isImageGenerating}
-                isLoading={isSegmentTargetLoading}
-                onUpload={onUploadImage}
-                onRegenerate={onRegenerateImage}
-              />
+              <ContentEditorPresenceField
+                segmentIds={[segment.id]}
+                targetLocale={segment.targetLocale}
+                isOpen
+              >
+                <ContentEditorEditorImageTargetSection
+                  segment={segment}
+                  canEdit={actionState.canEditTarget}
+                  isBusy={isImageBusy}
+                  isGenerating={isImageGenerating}
+                  isLoading={isSegmentTargetLoading}
+                  onUpload={onUploadImage}
+                  onRegenerate={onRegenerateImage}
+                />
+              </ContentEditorPresenceField>
             ) : (
               <ContentEditorGroupVariantsGate
                 segment={segment}
@@ -380,6 +394,6 @@ export function ContentEditorEditorPanel({
       {showKeyboardHints ? <ContentEditorEditorShortcutHintBar isMac={isMac} /> : null}
     </div>
   );
-}
+});
 
 export type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";
