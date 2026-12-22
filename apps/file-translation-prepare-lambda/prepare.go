@@ -316,7 +316,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 	if err != nil {
 		return prepareOutcome{}, transient("pretranslation", err)
 	}
-	policy := projecttm.ResolvePretranslation(projectPolicy, input.Pretranslation)
+	policy := projecttm.ResolvePretranslation(projectPolicy, input.Pretranslation, input.IgnoreTranslationMemory)
 	memoryIDs, err := projecttm.AttachedMemoryIDs(ctx, p.pool, job.ProjectID)
 	if err != nil {
 		return prepareOutcome{}, transient("memories", err)

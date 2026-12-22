@@ -29,11 +29,15 @@ func LoadPretranslation(ctx context.Context, db DB, organizationID, projectID st
 
 // ResolvePretranslation is the project's settings with a job's overrides (the job payload's
 // "pretranslation" object) on top. Locking needs confirmation, so nothing is locked without being
-// confirmed (resolvePretranslationPolicy).
-func ResolvePretranslation(project nativeproject.Pretranslation, override *nativeproject.PretranslationPatch) nativeproject.Pretranslation {
+// confirmed. A job that ignores translation memory asks for the model to translate, so only its own
+// override turns AI fill off (resolvePretranslationPolicy).
+func ResolvePretranslation(project nativeproject.Pretranslation, override *nativeproject.PretranslationPatch, ignoreTranslationMemory bool) nativeproject.Pretranslation {
 	resolved := project
+	if ignoreTranslationMemory {
+		resolved.AIFill = true
+	}
 	if override != nil {
-		resolved = override.ApplyTo(project)
+		resolved = override.ApplyTo(resolved)
 	}
 	resolved.LockExactMatches = resolved.ConfirmExactMatches && resolved.LockExactMatches
 	return resolved

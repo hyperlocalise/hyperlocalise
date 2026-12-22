@@ -59,7 +59,7 @@ export type SeededString = {
   sourceText: string;
   /** The French translation the string starts with. Left out, the string is untranslated. */
   text?: string;
-  status?: "draft" | "needs_review" | "approved";
+  status?: "draft" | "needs_review" | "approved" | "rejected";
   locked?: boolean;
 };
 

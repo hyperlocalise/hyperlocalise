@@ -218,11 +218,10 @@ export async function uploadPickedFiles(page: Page, filenames: string[]) {
 }
 
 /**
- * Opens a project's Files page and has the agent translate a file into the languages the dialog
- * suggests. Returns before the job, which runs in the background. The file is the one on `main`, or
- * on the version branch named here.
+ * Opens a project's Files page and the dialog that has the agent translate a file. The file is the
+ * one on `main`, or on the version branch named here.
  */
-export async function translateFileInBrowser(
+export async function openTranslateDialog(
   page: Page,
   project: NativeProjectFixture,
   sourcePath: string,
@@ -233,6 +232,12 @@ export async function translateFileInBrowser(
   const dialog = page.getByRole("dialog", {
     name: uiText(createTranslationJobDialogMessages.title),
   });
+  await dialog.waitFor({ state: "visible", timeout: 30_000 });
+  return dialog;
+}
+
+/** Starts the job of an open translate dialog. Returns before the job, which runs in the background. */
+export async function submitTranslateDialog(dialog: Locator) {
   await dialog
     .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
     .click();
@@ -269,6 +274,20 @@ export async function translateFileAndWait(
     }
     return jobs;
   }, FILE_JOB_WORK);
+}
+
+/**
+ * Opens a project's Files page and has the agent translate a file into the languages the dialog
+ * suggests. Returns before the job, which runs in the background. The file is the one on `main`, or
+ * on the version branch named here.
+ */
+export async function translateFileInBrowser(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+  branch?: string,
+) {
+  await submitTranslateDialog(await openTranslateDialog(page, project, sourcePath, branch));
 }
 
 /**
