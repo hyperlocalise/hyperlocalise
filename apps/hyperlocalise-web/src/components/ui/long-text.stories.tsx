@@ -104,6 +104,8 @@ export const PhoneWidth: Story = {
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
+    // The fallback font has other widths.
+    await document.fonts.ready;
     const overflowing = Array.from(canvasElement.querySelectorAll("[data-testid]"))
       .filter((element) => element.scrollWidth > element.clientWidth)
       .map((element) => element.getAttribute("data-testid"));
