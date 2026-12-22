@@ -8,6 +8,8 @@
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
 // - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
+// - an automation's agent calls each tool the app asks for, with only the input that tool needs. The
+//   issue it creates is titled "Filed by <automation name>"
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
@@ -78,6 +80,22 @@ function refuse(message) {
   return { error: { message, type: "invalid_request_error" }, status: 400 };
 }
 
+/**
+ * The tool call of an automation's agent. The app forces one planned tool on each model call:
+ * `forcedWorkspaceOrchestratorStep` in the web app.
+ */
+function automationToolCall(automationName, request) {
+  const choice = request.tool_choice;
+  // OpenAI's Responses API has the name at the top, and Chat Completions inside `function`.
+  const name = choice?.name ?? choice?.function?.name;
+  if (!name) {
+    return refuse("The AI mock only plays an automation whose tools are forced");
+  }
+  const input =
+    name === "create_issue" ? { issues: [{ title: `Filed by ${automationName}` }] } : {};
+  return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
+}
+
 function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
 
@@ -124,6 +142,11 @@ function reply(request) {
       currentMessageSpecifiesRepository: false,
       confidence: 1,
     });
+  }
+  // A run of an automation: `buildWorkspaceOrchestratorUserMessage` in the web app.
+  const automationName = /^Execute automation "(.+)" using the planned tools/.exec(prompt)?.[1];
+  if (automationName) {
+    return automationToolCall(automationName, request);
   }
   // The assistant, which always has tools.
   if (request.tools?.length) {
