@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,19 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { defineMessages } from "react-intl";
+import { makeAutoObservable } from "mobx";
 
-export const modelSelectorMessages = defineMessages({
-  title: {
-    id: "dIgSyZztAu",
+/** Whether the open list leaves out strings its files gained. Live sync writes it. */
+export class ContentEditorNewStringsStore {
+  isWaiting = false;
 
-    defaultMessage: "Model Selector",
-    description: "Accessible dialog title for the model selector",
-  },
-  providerLogoAlt: {
-    id: "EAcDwSK8G7",
+  constructor() {
+    makeAutoObservable(this);
+  }
 
-    defaultMessage: "{provider} logo",
-    description: "Alt text for a model provider logo image",
-  },
-});
+  setWaiting(isWaiting: boolean) {
+    this.isWaiting = isWaiting;
+  }
+}

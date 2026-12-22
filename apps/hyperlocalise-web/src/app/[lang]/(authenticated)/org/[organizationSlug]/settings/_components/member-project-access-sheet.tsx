@@ -34,6 +34,7 @@ import type { MemberProjectAccess } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   ProjectAccessLanguages,
@@ -184,25 +185,27 @@ export function MemberProjectAccessBody({
           <FormattedMessage {...messages.empty} values={{ name: member.displayName }} />
         </Text>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+        <List variant="divided" frame="outline">
           {data.projects.map((project) => (
-            <li key={project.projectId} className="flex flex-col gap-1.5 px-3.5 py-3">
-              <Link
-                href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.projectId)}/settings?section=people`}
-                className="w-fit text-sm leading-[18px] font-medium text-primary hover:underline"
-              >
-                {project.projectName}
-              </Link>
-              <div className="flex items-start gap-3 text-sm">
-                <ProjectAccessPathList
-                  paths={project.access}
-                  className="flex-1 text-muted-foreground"
-                />
-                <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
-              </div>
-            </li>
+            <ListItem key={project.projectId}>
+              <Rows spacing="0.75u">
+                <Link
+                  href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.projectId)}/settings?section=people`}
+                  className="w-fit text-sm leading-[18px] font-medium text-primary hover:underline"
+                >
+                  {project.projectName}
+                </Link>
+                <div className="flex items-start gap-3 text-sm">
+                  <ProjectAccessPathList
+                    paths={project.access}
+                    className="flex-1 text-muted-foreground"
+                  />
+                  <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
+                </div>
+              </Rows>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       <Text size="small" tone="subtle">
         <FormattedMessage {...messages.changeHint} />

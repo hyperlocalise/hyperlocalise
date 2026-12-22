@@ -55,7 +55,7 @@ export function ContentEditorSegmentKeyMeta({
             className={cn("min-w-0 shrink-[1000] truncate text-muted-foreground", pathClassName)}
             title={sourcePath}
           >
-            <span className="px-1.5 text-muted-foreground/50" aria-hidden>
+            <span className="px-1.5 text-subtle-foreground" aria-hidden>
               ·
             </span>
             {sourcePath}
@@ -82,7 +82,7 @@ export function ContentEditorSegmentKeyMeta({
       {sourcePath ? (
         <p
           className={cn(
-            "min-w-0 truncate font-mono text-2xs leading-4 text-muted-foreground/80",
+            "min-w-0 truncate font-mono text-2xs leading-4 text-subtle-foreground",
             pathClassName,
           )}
           title={sourcePath}

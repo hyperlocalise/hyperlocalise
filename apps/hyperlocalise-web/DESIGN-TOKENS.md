@@ -46,14 +46,18 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token        | Use for                                                             | Light          | Dark           |
-| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background` | Page canvas                                                         | background-100 | background-100 |
-| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token        | Use for                                                             | Light          | Dark            |
+| ------------ | ------------------------------------------------------------------- | -------------- | --------------- |
+| `background` | Page canvas                                                         | background-100 | background-100  |
+| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
+| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
+| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
+| `sidebar`    | App navigation                                                      | background-200 | gray-100        |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | black at 50%   | black at 70%    |
+
+`muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
+muted element covers something that must not show through, such as a sticky header or a stacked
+avatar, use `bg-muted-opaque`. Don't make `muted` fainter with opacity like `bg-muted/40`.
 
 ### Text
 
@@ -72,9 +76,15 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 | `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
 | `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `input`                              | Form field borders                                                  | gray-alpha-400             | gray-alpha-500             |
+| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on controls whose selected or open state is `accent`          | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+`border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
+3:1 that WCAG 1.4.11 asks for: about 1.6:1 in light mode and 1.9:1 in dark mode. `bg-input/30` fills
+use the separate, fainter `--input` value.
 
 ## Intent tokens
 
@@ -102,6 +112,15 @@ The dark success solid uses green-500 with white text for 7.11:1 contrast in sRG
 up from 3.94:1 with green-600. The contrast test checks both appearances for each intent
 in both themes against the 4.5:1 normal-text minimum. All other pairs passed with
 their existing mappings.
+
+### Hover
+
+Solid and muted fills have a `-hover` token. Use it instead of opacity or a `dark:` override:
+
+- `bg-X-solid hover:bg-X-solid-hover`: 12% darker. `warning` and `neutral` move towards white and the
+  page instead, so their text stays readable.
+- `bg-X-muted hover:bg-X-muted-hover`: palette step 200 (`neutral`: 200 light, 300 dark). In light mode
+  the change is slight, because colored text has to keep 4.5:1. Show `border-X-border` too.
 
 Choosing between tokens:
 
@@ -189,9 +208,9 @@ the intent tokens.
 
 ## Brand (marketing only)
 
-`dew-*`, `ice`, `ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
+`ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
 change with the theme. Marketing pages, OG images and emails may use them. Product UI may not.
-`ink` is also the fixed dark used for `warning-foreground`, `overlay`, and text on fixed light
+`ink` is also the fixed dark used for `warning-foreground` and text on fixed light
 marketing surfaces (`bg-white text-ink`).
 
 ## Typography
@@ -248,8 +267,8 @@ level and replacing size overrides with the appropriate role.
 | `rounded-full` | —    | Pills, badges, avatars, dots                               |
 
 Don't use `rounded-[1.75rem]`, `rounded-[1.5rem]`, `rounded-3xl` or arbitrary radii in
-product UI. `--radius` (0.625rem) is set today but nothing reads it: either drive the scale
-above from it, or delete it.
+product UI. There is no plain `--radius` variable: in styles that can't use a class, read
+`var(--radius-lg)` and the other steps.
 
 ## Elevation
 
@@ -292,12 +311,16 @@ inherit the pinned palette.
 
 ## Motion
 
-| Token              | Value | Use for           |
-| ------------------ | ----- | ----------------- |
-| `--duration-exit`  | 120ms | Elements leaving  |
-| `--duration-enter` | 160ms | Elements entering |
+| Token                 | Value                            | Use for                                                 |
+| --------------------- | -------------------------------- | ------------------------------------------------------- |
+| `--duration-exit`     | 120ms                            | Elements leaving                                        |
+| `--duration-enter`    | 160ms                            | Elements entering                                       |
+| `--duration-feedback` | 150ms                            | Hover, press and selected states                        |
+| `--duration-move`     | 200ms                            | Things that change size or position: accordion, sidebar |
+| `--ease-out-quint`    | `cubic-bezier(0.23, 1, 0.32, 1)` | The default curve for all of the above                  |
 
-Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
+Use `duration-enter` and `duration-exit` for overlay entry and exit. DropdownMenu (100ms) and Tooltip (125ms)
+stay faster on purpose, because people open them all day. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 

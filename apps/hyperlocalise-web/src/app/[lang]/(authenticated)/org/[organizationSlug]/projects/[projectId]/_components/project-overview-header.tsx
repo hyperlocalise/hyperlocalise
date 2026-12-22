@@ -208,7 +208,7 @@ function BranchSwitcher({
 
 function Dot() {
   return (
-    <span aria-hidden className="text-muted-foreground/60">
+    <span aria-hidden className="text-subtle-foreground">
       ·
     </span>
   );

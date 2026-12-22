@@ -236,11 +236,12 @@ export class ContentEditorSegmentTargetSync {
 
   /**
    * Drops a clean draft so the row shows the server's text again, for example after the
-   * server refused a save as stale. Unsaved edits are kept. Returns whether it dropped one.
+   * server refused a save as stale. Unsaved edits are kept, unless the person chose to drop
+   * them. Returns whether it dropped a draft.
    */
-  releaseDraft(segmentId: string) {
+  releaseDraft(segmentId: string, options?: { evenIfDirty?: boolean }) {
     const draft = this.stores.segments.drafts.get(segmentId);
-    if (!this.source || !draft || draft.isDirty) return false;
+    if (!this.source || !draft || (draft.isDirty && !options?.evenIfDirty)) return false;
     this.stores.segments.drafts.delete(segmentId);
     this.committedTexts.delete(segmentId);
     this.preSaveTexts.delete(segmentId);

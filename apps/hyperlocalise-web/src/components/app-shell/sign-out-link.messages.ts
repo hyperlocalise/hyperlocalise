@@ -14,15 +14,10 @@
  */
 import { defineMessages } from "react-intl";
 
-export const commandMessages = defineMessages({
-  title: {
-    defaultMessage: "Command Palette",
-    id: "hhGfEPqCUg",
-    description: "Default accessible title for the command palette dialog",
-  },
-  description: {
-    defaultMessage: "Search for a command to run...",
-    id: "JbcBwrXofR",
-    description: "Default accessible description for the command palette dialog",
+export const signOutLinkMessages = defineMessages({
+  confirmUnsaved: {
+    defaultMessage: "You have changes that are not saved. Log out anyway?",
+    id: "q7a3xPoL2O",
+    description: "Browser question shown when someone logs out from a page with unsaved changes",
   },
 });

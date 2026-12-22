@@ -384,9 +384,7 @@ function IssueFeedActivityRow({
       ) : (
         <Avatar className="relative z-10 size-4 ring-2 ring-background after:hidden">
           {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
-          <AvatarFallback className="bg-muted text-2xs leading-none">
-            {initials(actorName)}
-          </AvatarFallback>
+          <AvatarFallback className="text-2xs leading-none">{initials(actorName)}</AvatarFallback>
         </Avatar>
       )}
       <p className="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground">

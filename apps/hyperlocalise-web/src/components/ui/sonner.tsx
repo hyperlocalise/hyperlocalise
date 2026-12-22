@@ -63,14 +63,20 @@ const Toaster = ({ ...props }: ToasterProps) => {
           info: <InfoIcon size={18} weight="regular" />,
           warning: <WarningIcon size={18} weight="regular" />,
           error: <XCircleIcon size={18} weight="regular" />,
-          loading: <CircleNotchIcon size={18} weight="regular" className="animate-spin motion-reduce:animate-pulse" />,
+          loading: (
+            <CircleNotchIcon
+              size={18}
+              weight="regular"
+              className="animate-spin motion-reduce:animate-pulse"
+            />
+          ),
         }}
         style={
           {
             "--normal-bg": "var(--card)",
             "--normal-text": "var(--foreground)",
             "--normal-border": "var(--border)",
-            "--border-radius": "var(--radius)",
+            "--border-radius": "var(--radius-xl)",
             "--width": "300px",
           } as React.CSSProperties
         }

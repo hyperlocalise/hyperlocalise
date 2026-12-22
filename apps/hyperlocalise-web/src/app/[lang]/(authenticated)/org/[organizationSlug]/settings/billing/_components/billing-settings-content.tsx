@@ -43,6 +43,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { billingBalanceFeatureIds } from "@/lib/billing/usage-feature-labels";
+import { List, ListItem } from "@/components/ui/list";
 
 import { billingSettingsContentMessages } from "./billing-settings-content.messages";
 import { BillingAiUsageCard } from "./billing-ai-usage-card";
@@ -527,33 +528,34 @@ function ConfiguredBillingSettingsPanel({
             <FormattedMessage {...billingSettingsContentMessages.noInvoices} />
           </p>
         ) : (
-          <ul className="flex flex-col">
-            {invoices.map((invoice) => (
-              <li
-                key={invoice.id}
-                className="flex h-8.5 items-center gap-3 border-t border-border text-sm"
-              >
-                <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-                  {invoice.hostedInvoiceUrl ? (
-                    <a
-                      href={invoice.hostedInvoiceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:underline"
-                    >
-                      {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
-                    </a>
-                  ) : (
-                    intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
-                  )}
-                </span>
-                <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
-                  {formatBillingUsd(intl, invoice.total, invoice.currency)}
-                </Text>
-                <InvoiceStatus status={invoice.status} />
-              </li>
-            ))}
-          </ul>
+          <Box border="top">
+            <List variant="divided" density="compact" size="small">
+              {invoices.map((invoice) => (
+                <ListItem key={invoice.id}>
+                  <Row spacing="1.5u" alignY="center">
+                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                      {invoice.hostedInvoiceUrl ? (
+                        <a
+                          href={invoice.hostedInvoiceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:underline"
+                        >
+                          {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
+                        </a>
+                      ) : (
+                        intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
+                      )}
+                    </span>
+                    <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+                      {formatBillingUsd(intl, invoice.total, invoice.currency)}
+                    </Text>
+                    <InvoiceStatus status={invoice.status} />
+                  </Row>
+                </ListItem>
+              ))}
+            </List>
+          </Box>
         )}
       </BillingCard>
 

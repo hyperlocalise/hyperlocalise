@@ -57,6 +57,7 @@ import type {
   JobTemplateStepKind,
 } from "@/lib/projects/job-templates/job-template-types";
 import { cn } from "@/lib/primitives/cn";
+import { List, ListItem } from "@/components/ui/list";
 
 import { jobTemplateDialogMessages as messages } from "./job-template-dialog.messages";
 import {
@@ -324,7 +325,7 @@ export function JobTemplateDialog({
                   {stepsError}
                 </Text>
               ) : null}
-              <ol className="grid gap-3">
+              <List ordered spacing="1.5u">
                 {values.steps.map((step, index) => (
                   <JobTemplateStepEditor
                     key={step.key}
@@ -351,7 +352,7 @@ export function JobTemplateDialog({
                     }
                   />
                 ))}
-              </ol>
+              </List>
               {readOnly ? null : (
                 <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <Button
@@ -458,143 +459,68 @@ function JobTemplateStepEditor({
   const hoursError = intl.formatMessage(messages.hoursInvalid);
 
   return (
-    <li
-      aria-label={intl.formatMessage(messages.stepHeading, { index: position })}
-      className="grid gap-3 rounded-lg border border-border p-4"
-    >
-      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-        <Title tagName="h4" size="xxsmall" weight="medium">
-          <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
-        </Title>
-        {readOnly ? null : (
-          <Row spacing="0.5u" width="auto">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || index === 0}
-              aria-label={intl.formatMessage(messages.moveUp, { index: position })}
-              onClick={() => onMove(-1)}
-            >
-              <ArrowUpIcon className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || index === count - 1}
-              aria-label={intl.formatMessage(messages.moveDown, { index: position })}
-              onClick={() => onMove(1)}
-            >
-              <ArrowDownIcon className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || count <= 1}
-              aria-label={intl.formatMessage(messages.removeStep, { index: position })}
-              onClick={onRemove}
-            >
-              <TrashIcon className="size-4" />
-            </Button>
-          </Row>
-        )}
-      </Row>
+    <ListItem aria-label={intl.formatMessage(messages.stepHeading, { index: position })}>
+      <Box display="grid" spacing="1.5u" borderRadius="medium" border="standard" padding="2u">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+          <Title tagName="h4" size="xxsmall" weight="medium">
+            <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
+          </Title>
+          {readOnly ? null : (
+            <Row spacing="0.5u" width="auto">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled || index === 0}
+                aria-label={intl.formatMessage(messages.moveUp, { index: position })}
+                onClick={() => onMove(-1)}
+              >
+                <ArrowUpIcon className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled || index === count - 1}
+                aria-label={intl.formatMessage(messages.moveDown, { index: position })}
+                onClick={() => onMove(1)}
+              >
+                <ArrowDownIcon className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled || count <= 1}
+                aria-label={intl.formatMessage(messages.removeStep, { index: position })}
+                onClick={onRemove}
+              >
+                <TrashIcon className="size-4" />
+              </Button>
+            </Row>
+          )}
+        </Row>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor={ids.kind}>
-            <FormattedMessage {...messages.stepKindLabel} />
-          </FieldLabel>
-          <Select
-            value={step.step}
-            items={kindItems}
-            disabled={disabled}
-            onValueChange={(value) => {
-              if (value === "translate" || value === "post_edit" || value === "proofread") {
-                onChange({ step: value });
-              }
-            }}
-          >
-            <SelectTrigger id={ids.kind} width="full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {kindItems.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor={ids.title}>
-            <FormattedMessage {...messages.stepTitleLabel} />
-          </FieldLabel>
-          <Input
-            id={ids.title}
-            value={step.title}
-            disabled={disabled}
-            maxLength={120}
-            aria-invalid={Boolean(errors?.title)}
-            placeholder={intl.formatMessage(messages.stepTitlePlaceholder)}
-            onChange={(event) => onChange({ title: event.target.value })}
-          />
-          <FieldError
-            errors={
-              errors?.title ? [{ message: intl.formatMessage(messages.nameTooLong) }] : undefined
-            }
-          />
-        </Field>
-      </div>
-
-      <JobTemplateAssignmentFields
-        value={step.assignment}
-        options={assigneeOptions}
-        modes={TEMPLATE_ASSIGNMENT_MODES}
-        disabled={disabled}
-        error={errors?.assignment}
-        onChange={(assignment) => onChange({ assignment })}
-      />
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor={ids.due}>
-            <FormattedMessage {...messages.dueInHoursLabel} />
-          </FieldLabel>
-          <Input
-            id={ids.due}
-            type="number"
-            min={1}
-            max={24 * 365}
-            value={step.dueInHours}
-            disabled={disabled}
-            aria-invalid={Boolean(errors?.dueInHours)}
-            onChange={(event) => onChange({ dueInHours: event.target.value })}
-          />
-          <FieldError errors={errors?.dueInHours ? [{ message: hoursError }] : undefined} />
-        </Field>
-        {index > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field className="gap-1.5">
-            <FieldLabel htmlFor={ids.reviewer}>
-              <FormattedMessage {...messages.differentReviewerLabel} />
+            <FieldLabel htmlFor={ids.kind}>
+              <FormattedMessage {...messages.stepKindLabel} />
             </FieldLabel>
             <Select
-              value={step.differentReviewer}
-              items={reviewerItems}
+              value={step.step}
+              items={kindItems}
               disabled={disabled}
               onValueChange={(value) => {
-                const option = DIFFERENT_REVIEWER_OPTIONS.find((entry) => entry.value === value);
-                if (option) onChange({ differentReviewer: option.value });
+                if (value === "translate" || value === "post_edit" || value === "proofread") {
+                  onChange({ step: value });
+                }
               }}
             >
-              <SelectTrigger id={ids.reviewer} width="full">
+              <SelectTrigger id={ids.kind} width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {reviewerItems.map((item) => (
+                {kindItems.map((item) => (
                   <SelectItem key={item.value} value={item.value} label={item.label}>
                     {item.label}
                   </SelectItem>
@@ -602,26 +528,102 @@ function JobTemplateStepEditor({
               </SelectContent>
             </Select>
           </Field>
-        ) : null}
-        {step.assignment.mode === "claim" ? (
           <Field className="gap-1.5">
-            <FieldLabel htmlFor={ids.claimWithin}>
-              <FormattedMessage {...messages.claimWithinHoursLabel} />
+            <FieldLabel htmlFor={ids.title}>
+              <FormattedMessage {...messages.stepTitleLabel} />
             </FieldLabel>
             <Input
-              id={ids.claimWithin}
+              id={ids.title}
+              value={step.title}
+              disabled={disabled}
+              maxLength={120}
+              aria-invalid={Boolean(errors?.title)}
+              placeholder={intl.formatMessage(messages.stepTitlePlaceholder)}
+              onChange={(event) => onChange({ title: event.target.value })}
+            />
+            <FieldError
+              errors={
+                errors?.title ? [{ message: intl.formatMessage(messages.nameTooLong) }] : undefined
+              }
+            />
+          </Field>
+        </div>
+
+        <JobTemplateAssignmentFields
+          value={step.assignment}
+          options={assigneeOptions}
+          modes={TEMPLATE_ASSIGNMENT_MODES}
+          disabled={disabled}
+          error={errors?.assignment}
+          onChange={(assignment) => onChange({ assignment })}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor={ids.due}>
+              <FormattedMessage {...messages.dueInHoursLabel} />
+            </FieldLabel>
+            <Input
+              id={ids.due}
               type="number"
               min={1}
-              max={24 * 30}
-              value={step.claimWithinHours}
+              max={24 * 365}
+              value={step.dueInHours}
               disabled={disabled}
-              aria-invalid={Boolean(errors?.claimWithinHours)}
-              onChange={(event) => onChange({ claimWithinHours: event.target.value })}
+              aria-invalid={Boolean(errors?.dueInHours)}
+              onChange={(event) => onChange({ dueInHours: event.target.value })}
             />
-            <FieldError errors={errors?.claimWithinHours ? [{ message: hoursError }] : undefined} />
+            <FieldError errors={errors?.dueInHours ? [{ message: hoursError }] : undefined} />
           </Field>
-        ) : null}
-      </div>
-    </li>
+          {index > 0 ? (
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={ids.reviewer}>
+                <FormattedMessage {...messages.differentReviewerLabel} />
+              </FieldLabel>
+              <Select
+                value={step.differentReviewer}
+                items={reviewerItems}
+                disabled={disabled}
+                onValueChange={(value) => {
+                  const option = DIFFERENT_REVIEWER_OPTIONS.find((entry) => entry.value === value);
+                  if (option) onChange({ differentReviewer: option.value });
+                }}
+              >
+                <SelectTrigger id={ids.reviewer} width="full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {reviewerItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value} label={item.label}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : null}
+          {step.assignment.mode === "claim" ? (
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={ids.claimWithin}>
+                <FormattedMessage {...messages.claimWithinHoursLabel} />
+              </FieldLabel>
+              <Input
+                id={ids.claimWithin}
+                type="number"
+                min={1}
+                max={24 * 30}
+                value={step.claimWithinHours}
+                disabled={disabled}
+                aria-invalid={Boolean(errors?.claimWithinHours)}
+                onChange={(event) => onChange({ claimWithinHours: event.target.value })}
+              />
+              <FieldError
+                errors={errors?.claimWithinHours ? [{ message: hoursError }] : undefined}
+              />
+            </Field>
+          ) : null}
+        </div>
+      </Box>
+    </ListItem>
   );
 }

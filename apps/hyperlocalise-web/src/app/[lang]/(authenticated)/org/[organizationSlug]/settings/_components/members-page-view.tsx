@@ -755,7 +755,7 @@ export function MembersPageView({
                     key={member.email}
                     role="row"
                     className={cn(
-                      "group/row grid gap-3 border-t border-border px-2 py-[15px] transition-colors hover:bg-muted/40 md:items-center",
+                      "group/row grid gap-3 border-t border-border px-2 py-4 transition-colors hover:bg-muted/40 md:items-center",
                       membersGrid(lastActive, projectAccess),
                     )}
                   >
@@ -765,7 +765,7 @@ export function MembersPageView({
                         avatarUrl={member.avatarUrl}
                         identity={member.workosUserId}
                       />
-                      <div className="flex min-w-0 flex-col gap-[3px]">
+                      <div className="flex min-w-0 flex-col gap-1">
                         <Text lineClamp={1} size="small" weight="medium" tone="content">
                           {member.displayName}
                           {member.isCurrentUser ? (

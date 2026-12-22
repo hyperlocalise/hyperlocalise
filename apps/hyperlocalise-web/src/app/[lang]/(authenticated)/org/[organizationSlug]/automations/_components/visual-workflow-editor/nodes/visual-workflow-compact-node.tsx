@@ -216,18 +216,18 @@ function DataHandle({ className, connected, ...props }: WorkflowHandleProps) {
 // moves by fractions of a pixel, and a thin solid line flickers between two and three pixels wide
 // as it does, where a wide soft one keeps its look.
 //
-// The band is the shadow of an element set in from the card's edge by half the band's width, so
+// The band is the ring of an element set in from the card's edge by half the band's width, so
 // the edge, and with it every handle, runs down the band's middle.
 const STEP_BAND_CLASS =
   "pointer-events-none absolute inset-[1.5px] rounded-[calc(var(--radius-xl)-1.5px)]";
 const STEP_BAND_TONE_CLASS = {
-  issue: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--destructive)_50%,transparent)]",
-  selected: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_50%,transparent)]",
+  issue: "ring-3 ring-destructive/50",
+  selected: "ring-3 ring-ring/50",
   // A step that appeared or was changed and has not been selected since; the selection's band
   // takes its place once it is.
-  fresh: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--category-2)_50%,transparent)]",
+  fresh: "ring-3 ring-category-2/50",
   // The step a value under the pointer in the settings panel comes from.
-  pointed: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_25%,transparent)]",
+  pointed: "ring-3 ring-foreground/25",
 };
 
 export const DATA_TYPE_CLASS: Record<VisualWorkflowDataPort["type"], string> = {

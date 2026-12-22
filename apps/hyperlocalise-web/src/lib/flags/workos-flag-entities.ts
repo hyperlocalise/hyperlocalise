@@ -43,6 +43,11 @@ export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visu
  * instead of the sandbox workflow. Off until the pipeline's output matches the sandbox's.
  */
 export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translation-pipeline";
+/**
+ * The content editor follows translations, strings, comments and locks through Harmonia instead of
+ * reading them again. Off until the gateway runs in production.
+ */
+export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

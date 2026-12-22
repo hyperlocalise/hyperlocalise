@@ -23,8 +23,11 @@ const (
 
 // Peer is one connection in a scope.
 type Peer struct {
-	ConnectionID string    `json:"connectionId"`
-	UserID       string    `json:"userId"`
+	ConnectionID string `json:"connectionId"`
+	UserID       string `json:"userId"`
+	UserName     string `json:"userName,omitempty"`
+	// VendorTeamID is the vendor team the person is in, or empty for the workspace's own people.
+	VendorTeamID string    `json:"vendorTeamId,omitempty"`
 	KeyID        string    `json:"keyId,omitempty"`
 	Editing      bool      `json:"editing,omitempty"`
 	ExpiresAt    time.Time `json:"expiresAt"`

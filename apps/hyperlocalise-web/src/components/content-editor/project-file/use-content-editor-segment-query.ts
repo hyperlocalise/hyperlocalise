@@ -25,7 +25,15 @@ import {
 } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { reaction } from "mobx";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useIntl } from "react-intl";
 
 import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
@@ -66,6 +74,11 @@ import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
 } from "@/lib/projects/files/source-file-ingest-state";
+import { useContentEditorLiveReads } from "./live-sync/use-content-editor-live-reads";
+import {
+  canKeepRowsAfterError,
+  useContentEditorSavedQueue,
+} from "./live-sync/use-content-editor-saved-queue";
 import {
   ContentEditorQueueSync,
   registerContentEditorQueueSync,
@@ -74,6 +87,9 @@ import {
 type ContentEditorFilePagination = NonNullable<
   ProjectFileContentEditorResponse["contentEditorFile"]["pagination"]
 >;
+
+/** How often a list that could not be read is asked for again while its rows stay on screen. */
+const KEPT_ROWS_RETRY_MS = 30_000;
 
 function useDebouncedValue<T>(value: T, delayMs: number) {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -295,6 +311,8 @@ export function useContentEditorSegmentQuery(input: {
     ],
   );
 
+  const queueHash = useMemo(() => hashKey(baseQueryKey), [baseQueryKey]);
+  const liveRef = useRef<ReturnType<typeof useContentEditorLiveReads>>(null);
   const fetchQueuePage = useCallback(
     async (
       pageParam: ProjectFileContentEditorQueuePageParam,
@@ -315,7 +333,12 @@ export function useContentEditorSegmentQuery(input: {
           signal?.throwIfAborted();
           // The page cache keeps the rows only; their translations live in each row's query.
           const { targets, ...page } = contentEditorQueue;
-          if (targets && onQueueTargets) onQueueTargets(targets);
+          if (targets && onQueueTargets) {
+            const { sync, savedQueues } = liveRef.current ?? {};
+            if (sync) sync.acceptQueueTargets(targets);
+            else onQueueTargets(targets);
+            if (query.offset === 0) void savedQueues?.save(queueHash, { page, targets });
+          }
           return page;
         } catch (error) {
           if (!isCatDeferredToApp(error)) throw error;
@@ -360,6 +383,7 @@ export function useContentEditorSegmentQuery(input: {
       intl,
       limit,
       queueFilterQualifier,
+      queueHash,
       queueQueryAt,
       queueSort,
       resolveExternalResourceId,
@@ -406,6 +430,19 @@ export function useContentEditorSegmentQuery(input: {
     rowsCanMove,
   ]);
 
+  const live = useContentEditorLiveReads({ queueSync, enabled: useGoSvcCat });
+  const liveSync = live?.sync ?? null;
+  useLayoutEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+  const savedQueues = live?.savedQueues;
+  useContentEditorSavedQueue({
+    queryKey: baseQueryKey,
+    enabled: input.enabled !== false && Boolean(input.targetLocale) && Boolean(input.sourcePath),
+    savedQueues,
+    liveSync,
+  });
+
   // The offset of the next page when it is read to find a linked string, not to be shown.
   const seekPageOffsetRef = useRef<number | null>(null);
   const contentEditorQuery = useInfiniteQuery<
@@ -432,6 +469,9 @@ export function useContentEditorSegmentQuery(input: {
       const page = query.state.data?.pages[0];
       if (!page) {
         return false;
+      }
+      if (liveRef.current && canKeepRowsAfterError(query.state.error)) {
+        return KEPT_ROWS_RETRY_MS;
       }
       return isSourceFileIngestInProgress(page.ingestState)
         ? sourceFileIngestPollIntervalMs
@@ -500,15 +540,25 @@ export function useContentEditorSegmentQuery(input: {
   // reader stuck at the end of the list. fetchNextPage cancels that refetch instead.
   const isFetchingPage = contentEditorQuery.isFetchingNextPage;
 
+  // With live reads, the rows on screen stay when the list cannot be read again: the feed keeps
+  // them current, and a save from an old text is refused.
+  const keepsRows =
+    contentEditorQuery.isError &&
+    liveSync !== null &&
+    contentEditorQuery.data !== undefined &&
+    canKeepRowsAfterError(contentEditorQuery.error);
+  // Scrolling would ask for a failed page over and over. The next read of the list clears this.
+  const nextPageFailed = keepsRows && contentEditorQuery.isFetchNextPageError;
+
   /** Returns whether a fetch started, so callers can retry a request that was skipped. */
   const loadNextPage = useCallback((): boolean => {
-    if (!contentEditorQuery.hasNextPage || isFetchingPage || isSearchPending) {
+    if (!contentEditorQuery.hasNextPage || isFetchingPage || isSearchPending || nextPageFailed) {
       return false;
     }
 
     void contentEditorQuery.fetchNextPage({ cancelRefetch: true });
     return true;
-  }, [contentEditorQuery, isFetchingPage, isSearchPending]);
+  }, [contentEditorQuery, isFetchingPage, isSearchPending, nextPageFailed]);
 
   /**
    * Reads the next page to find a linked string: without its translations and QA, which the
@@ -530,7 +580,6 @@ export function useContentEditorSegmentQuery(input: {
    * count is not a place in the new one.
    */
   const { goSvcClient, organizationSlug, projectId } = input;
-  const queueIdentity = useMemo(() => hashKey(baseQueryKey), [baseQueryKey]);
   const showsPreviousList = contentEditorQuery.isPlaceholderData;
   const lastPagination = contentEditorQuery.data?.pages.at(-1)?.pagination;
   const nextOffset = lastPagination ? lastPagination.offset + lastPagination.returnedCount : null;
@@ -616,6 +665,8 @@ export function useContentEditorSegmentQuery(input: {
 
   return {
     contentEditorQuery,
+    /** The list could not be read, but the rows loaded before stay on screen. */
+    keepsRows,
     contentEditorFile,
     search,
     setSearch,
@@ -633,9 +684,11 @@ export function useContentEditorSegmentQuery(input: {
     loadNextPage,
     loadNextSeekPage,
     findNextUntranslated,
-    queueIdentity,
+    queueIdentity: queueHash,
     isFetchingPage,
     queueSync,
+    liveSync,
+    rowsCanMove,
     queryKey,
     baseQueryKey,
     isFetchingNextPage: contentEditorQuery.isFetchingNextPage,

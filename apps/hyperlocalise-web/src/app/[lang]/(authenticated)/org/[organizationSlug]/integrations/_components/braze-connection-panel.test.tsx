@@ -116,7 +116,7 @@ describe("BrazeConnectionPanel", () => {
     expect(screen.getByLabelText("API key")).toBeInTheDocument();
     expect(screen.getByText("REST cluster")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "REST cluster" }));
-    fireEvent.change(screen.getByLabelText("Search or paste a REST endpoint"), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Search or paste a REST endpoint" }), {
       target: { value: "https://rest.iad-03.braze.com/" },
     });
     expect(
@@ -177,10 +177,10 @@ describe("BrazeConnectionPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     fireEvent.click(await screen.findByRole("button", { name: "REST cluster" }));
-    fireEvent.change(screen.getByLabelText("Search or paste a REST endpoint"), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Search or paste a REST endpoint" }), {
       target: { value: "https://dashboard.braze.com" },
     });
-    expect(screen.getByText("No REST cluster matches.")).toBeInTheDocument();
+    expect(await screen.findByText("No REST cluster matches.")).toBeInTheDocument();
   });
 
   it("saves a cluster change without rotating the API key", async () => {
@@ -198,7 +198,7 @@ describe("BrazeConnectionPanel", () => {
       );
     });
     fireEvent.click(screen.getByRole("button", { name: "REST cluster" }));
-    fireEvent.change(screen.getByLabelText("Search or paste a REST endpoint"), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Search or paste a REST endpoint" }), {
       target: { value: "https://rest.fra-02.braze.eu" },
     });
     fireEvent.click(screen.getByRole("option", { name: "EU-02 · https://rest.fra-02.braze.eu" }));

@@ -40,6 +40,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -243,15 +244,6 @@ export function JobsBulkActionBar({
               <Command>
                 <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
                 <CommandList>
-                  <CommandEmpty>
-                    {membersQuery.isLoading ? (
-                      <FormattedMessage {...messages.membersLoading} />
-                    ) : membersQuery.error ? (
-                      membersQuery.error.message
-                    ) : (
-                      <FormattedMessage {...messages.membersEmpty} />
-                    )}
-                  </CommandEmpty>
                   <CommandGroup>
                     <CommandItem value="__unassign__" onSelect={() => assign(null)}>
                       <FormattedMessage {...messages.unassign} />
@@ -259,24 +251,41 @@ export function JobsBulkActionBar({
                   </CommandGroup>
                   {members.length > 0 ? <CommandSeparator /> : null}
                   <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-                    {members.map((member) => (
-                      <CommandItem
-                        key={member.workosUserId}
-                        value={`${member.displayName} ${member.email} ${member.workosUserId}`}
-                        onSelect={() => assign(member.workosUserId)}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          <span className="block truncate">{memberLabel(member)}</span>
-                          {memberLabel(member) !== member.email ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {member.email}
-                            </span>
-                          ) : null}
-                        </span>
-                      </CommandItem>
-                    ))}
+                    <CommandItems
+                      items={members}
+                      search={(member) => ({
+                        label: memberLabel(member),
+                        keywords: [member.email],
+                      })}
+                    >
+                      {(member) => (
+                        <CommandItem
+                          key={member.workosUserId}
+                          value={member.workosUserId}
+                          onSelect={() => assign(member.workosUserId)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            <span className="block truncate">{memberLabel(member)}</span>
+                            {memberLabel(member) !== member.email ? (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {member.email}
+                              </span>
+                            ) : null}
+                          </span>
+                        </CommandItem>
+                      )}
+                    </CommandItems>
                   </CommandGroup>
                 </CommandList>
+                <CommandEmpty>
+                  {membersQuery.isLoading ? (
+                    <FormattedMessage {...messages.membersLoading} />
+                  ) : membersQuery.error ? (
+                    membersQuery.error.message
+                  ) : (
+                    <FormattedMessage {...messages.membersEmpty} />
+                  )}
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>

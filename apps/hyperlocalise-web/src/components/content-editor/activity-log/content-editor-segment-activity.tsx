@@ -26,10 +26,8 @@ import {
 } from "@/components/ui/sheet";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
-import {
-  fetchProjectFileContentEditorSegmentTarget,
-  projectFileCatSegmentTargetQueryKey,
-} from "../project-file/use-content-editor-segment-target";
+import { fetchProjectFileContentEditorSegmentTarget } from "../project-file/use-content-editor-segment-target";
+import { projectFileCatSegmentTargetQueryKey } from "../project-file/content-editor-segment-target-key";
 import {
   ActivityFilterBar,
   activityFilterQuery,

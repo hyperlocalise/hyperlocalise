@@ -10,16 +10,71 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { create } from "@bufbuild/protobuf";
-import { type Translation, TranslationSchema, EntityKind } from "./gen/harmonia/v1/entities_pb";
-import { type Mutation, MutationSchema } from "./gen/harmonia/v1/mutation_pb";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
+import {
+  CommentSchema,
+  CommentType,
+  EntityKind,
+  TranslationOrigin,
+  TranslationSchema,
+  TranslationStatus,
+  type Comment,
+  type Key,
+  type Record as EntityRecord,
+  type SegmentLock,
+  type Translation,
+} from "./gen/harmonia/v1/entities_pb";
+import { type Mutation, MutationSchema, type Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
 import type { Delta } from "./gen/harmonia/v1/delta_pb";
 
 export type Owner = { userId: string; organizationId: string };
-export type Cache = { cursor: string; rows: Map<string, Translation> };
-export type Pending = { scope: Scope; mutation: Mutation };
-export type Queue = { clientId: string; counter: bigint; edits: Pending[] };
+/** One scope's synced rows. Never change a row in place: readers compare them by reference. */
+export type Cache = {
+  cursor: string;
+  /** Translations by key id. */
+  rows: Map<string, Translation>;
+  /** Keys by id. */
+  keys: Map<string, Key>;
+  /** Comments by id. */
+  comments: Map<string, Comment>;
+  /** Segment locks by key id. */
+  locks: Map<string, SegmentLock>;
+};
+/** What the editor knew when the person made an edit. It stays in the browser. */
+export type EditContext = {
+  /** Version of the row the person saw, or 0 for none. */
+  baseVersion?: bigint;
+  /** The translation before a save. A save of the same text only changes its status. */
+  baseText?: string;
+};
+export type Pending = {
+  scope: Scope;
+  mutation: Mutation;
+  baseText?: string;
+  /** Milliseconds since 1970. */
+  createdAt?: number;
+};
+/** An edit the server refused for good, kept so that the person does not lose what they wrote. */
+export type RejectedEdit = Pending & {
+  rejection: Rejected;
+  /** It was never sent: the workspace stopped using Harmonia first. */
+  isUnsent?: boolean;
+};
+export type Outcome = { version: bigint } | { rejection: Rejected };
+export type EditIntent = NonNullable<MessageInitShape<typeof MutationSchema>["intent"]>;
+export type Queue = {
+  clientId: string;
+  counter: bigint;
+  edits: Pending[];
+  /** Missing in queues stored before this existed. */
+  rejected?: RejectedEdit[];
+};
+
+export function emptyCache(cursor = ""): Cache {
+  return { cursor, rows: new Map(), keys: new Map(), comments: new Map(), locks: new Map() };
+}
 
 export function scopeKey(scope: Scope) {
   return JSON.stringify([
@@ -34,58 +89,207 @@ export function scopeKey(scope: Scope) {
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
   store(owner: Owner, scope: Scope, cache: Cache): Promise<void>;
+  /** Forgets a scope's rows, for one the owner may no longer read. */
+  remove(owner: Owner, scope: Scope): Promise<void>;
   queue(owner: Owner): Promise<Queue>;
   enqueue(owner: Owner, edit: Pending): Promise<Queue>;
-  settle(owner: Owner, mutationId: string, appliedVersion?: bigint): Promise<Queue>;
+  /**
+   * Takes the first edit off the queue. One the server refused is kept in `rejected` when it holds
+   * text the person wrote.
+   */
+  settle(owner: Owner, mutationId: string, outcome: Outcome): Promise<Queue>;
+  /** Forgets refused edits the person has dealt with. */
+  dismiss(owner: Owner, mutationIds: readonly string[]): Promise<Queue>;
 }
 
-export function saveIntent(
+export function pendingEdit(
   scope: Scope,
-  keyId: string,
-  text: string,
-  baseVersion: bigint,
+  intent: EditIntent,
+  { baseVersion = BigInt(0), baseText }: EditContext = {},
 ): Pending {
   return {
     scope,
-    mutation: create(MutationSchema, {
-      mutationId: crypto.randomUUID(),
-      baseVersion,
-      intent: { case: "saveTranslation", value: { keyId, text, locale: scope.locale } },
-    }),
+    mutation: create(MutationSchema, { mutationId: crypto.randomUUID(), baseVersion, intent }),
+    baseText,
+    createdAt: Date.now(),
   };
 }
 
-export function overlay(rows: Map<string, Translation>, mutation: Mutation, version?: bigint) {
-  if (mutation.intent.case !== "saveTranslation") return;
-  const { keyId, locale, text } = mutation.intent.value;
-  const existing = rows.get(keyId);
-  if (version !== undefined && existing && existing.version >= version) return;
-  rows.set(
-    keyId,
-    create(TranslationSchema, {
-      ...(existing ?? create(TranslationSchema)),
-      keyId,
-      locale,
-      text,
-      version: version ?? existing?.version ?? BigInt(0),
-    }),
+/** Text only this edit holds, which must not be lost when the server refuses it. */
+export function ownText({ mutation, baseText }: Pending): string | undefined {
+  const { intent } = mutation;
+  if (intent.case === "addComment") return intent.value.text;
+  if (intent.case === "saveTranslation" && intent.value.text !== baseText) return intent.value.text;
+  return undefined;
+}
+
+/** The text an edit carries, also when the server may have it already. */
+export function editText({ mutation: { intent } }: Pending): string | undefined {
+  return intent.case === "addComment" || intent.case === "saveTranslation"
+    ? intent.value.text
+    : undefined;
+}
+
+/** Whether both edits save the same string in the same language. */
+export function savesSameCell(left: Pending, right: Pending) {
+  const [a, b] = [left.mutation.intent, right.mutation.intent];
+  return (
+    a.case === "saveTranslation" &&
+    b.case === "saveTranslation" &&
+    a.value.keyId === b.value.keyId &&
+    scopeKey(left.scope) === scopeKey(right.scope)
   );
 }
 
+type EditedRows = Pick<Cache, "rows" | "comments">;
+
+/**
+ * Shows an edit in the rows as the server will write it: before it is confirmed, or at `version`
+ * once it is, until the feed brings the server's own row.
+ */
+export function overlay(cache: EditedRows, edit: Pending, owner: Owner, version?: bigint) {
+  const { intent } = edit.mutation;
+  switch (intent.case) {
+    case "saveTranslation": {
+      const { keyId, locale, text, approve } = intent.value;
+      const existing = cache.rows.get(keyId);
+      if (isKnown(existing, version)) return;
+      // Saving the same text again leaves its status and review as they are.
+      const unchanged = !approve && existing?.text === text;
+      cache.rows.set(
+        keyId,
+        create(TranslationSchema, {
+          ...(existing ?? create(TranslationSchema)),
+          keyId,
+          locale,
+          text,
+          version: version ?? existing?.version ?? BigInt(0),
+          ...(unchanged
+            ? {}
+            : {
+                status: approve ? TranslationStatus.APPROVED : TranslationStatus.DRAFT,
+                origin: TranslationOrigin.HUMAN,
+                sourceOutdated: false,
+              }),
+        }),
+      );
+      return;
+    }
+    case "setTranslationStatus": {
+      const existing = cache.rows.get(intent.value.keyId);
+      if (!existing || isKnown(existing, version)) return;
+      cache.rows.set(
+        intent.value.keyId,
+        create(TranslationSchema, {
+          ...existing,
+          status: intent.value.status,
+          version: version ?? existing.version,
+        }),
+      );
+      return;
+    }
+    case "addComment": {
+      const { commentId, keyId, locale, text, parentId, mentionedUserIds } = intent.value;
+      const existing = cache.comments.get(commentId);
+      if (existing && (version === undefined || isKnown(existing, version))) return;
+      const createdAt = timestampFromMs(edit.createdAt ?? 0);
+      cache.comments.set(
+        commentId,
+        create(CommentSchema, {
+          id: commentId,
+          keyId,
+          locale,
+          text,
+          parentId,
+          mentionedUserIds,
+          type: CommentType.COMMENT,
+          authorUserId: owner.userId,
+          createdAt,
+          updatedAt: createdAt,
+          version: version ?? BigInt(0),
+        }),
+      );
+      return;
+    }
+    case "resolveComment": {
+      const existing = cache.comments.get(intent.value.commentId);
+      if (!existing || isKnown(existing, version)) return;
+      const { resolved } = intent.value;
+      cache.comments.set(
+        existing.id,
+        create(CommentSchema, {
+          ...existing,
+          resolvedAt: resolved ? timestampFromMs(edit.createdAt ?? 0) : undefined,
+          resolvedByUserId: resolved ? owner.userId : "",
+          resolvedByName: "",
+          version: version ?? existing.version,
+        }),
+      );
+    }
+  }
+}
+
+/** The feed can bring an edit's row, or a newer one, before the edit's own answer. */
+function isKnown(row: { version: bigint } | undefined, version: bigint | undefined) {
+  return row !== undefined && version !== undefined && row.version >= version;
+}
+
 export function upsert(rows: Map<string, Translation>, row: Translation) {
-  if ((rows.get(row.keyId)?.version ?? BigInt(0)) <= row.version) rows.set(row.keyId, row);
+  const existing = rows.get(row.keyId);
+  // A translation deleted and written again is a new row, whose version starts over.
+  const replaced = Boolean(existing?.id && row.id && existing.id !== row.id);
+  if (!existing || replaced || existing.version <= row.version) rows.set(row.keyId, row);
+}
+
+function upsertVersion<T extends { version: bigint }>(rows: Map<string, T>, id: string, row: T) {
+  if ((rows.get(id)?.version ?? BigInt(0)) <= row.version) rows.set(id, row);
+}
+
+export function applyRecord(cache: Cache, { entity }: EntityRecord) {
+  switch (entity.case) {
+    case "translation":
+      return upsert(cache.rows, entity.value);
+    case "key":
+      return upsertVersion(cache.keys, entity.value.id, entity.value);
+    case "comment":
+      return upsertVersion(cache.comments, entity.value.id, entity.value);
+    case "segmentLock": {
+      // Unlocking and locking again makes a new row, whose version starts over.
+      const { keyId, id } = entity.value;
+      if (cache.locks.get(keyId)?.id !== id) cache.locks.set(keyId, entity.value);
+      else upsertVersion(cache.locks, keyId, entity.value);
+    }
+  }
+}
+
+function applyTombstone(
+  cache: Cache,
+  { kind, id, keyId }: { kind: EntityKind; id: string; keyId: string },
+) {
+  switch (kind) {
+    case EntityKind.KEY:
+      cache.keys.delete(id);
+      cache.rows.delete(id);
+      cache.locks.delete(id);
+      for (const comment of cache.comments.values())
+        if (comment.keyId === id) cache.comments.delete(comment.id);
+      return;
+    case EntityKind.TRANSLATION:
+      if (cache.rows.get(keyId)?.id === id) cache.rows.delete(keyId);
+      return;
+    case EntityKind.COMMENT:
+      cache.comments.delete(id);
+      return;
+    case EntityKind.SEGMENT_LOCK:
+      // The log does not say which key a deleted lock was on.
+      for (const lock of cache.locks.values()) if (lock.id === id) cache.locks.delete(lock.keyId);
+  }
 }
 
 export function applyDelta(cache: Cache, delta: Delta) {
   for (const { change } of delta.changes) {
-    if (change.case === "upsert" && change.value.entity.case === "translation") {
-      upsert(cache.rows, change.value.entity.value);
-    } else if (change.case === "tombstone") {
-      const { kind, id, keyId } = change.value;
-      if (kind === EntityKind.KEY) cache.rows.delete(id);
-      if (kind === EntityKind.TRANSLATION && cache.rows.get(keyId)?.id === id)
-        cache.rows.delete(keyId);
-    }
+    if (change.case === "upsert") applyRecord(cache, change.value);
+    else if (change.case === "tombstone") applyTombstone(cache, change.value);
   }
   cache.cursor = delta.cursor;
 }

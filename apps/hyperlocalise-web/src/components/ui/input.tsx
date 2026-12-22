@@ -23,7 +23,7 @@ const inputAppearance = cva(
     variants: {
       variant: {
         default:
-          "border border-border bg-muted enabled:not-focus-visible:not-aria-invalid:hover:border-foreground/25 py-1 not-aria-invalid:focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
+          "border border-input bg-muted enabled:not-focus-visible:not-aria-invalid:hover:border-foreground/40 py-1 not-aria-invalid:focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
         inline:
           "border border-transparent bg-transparent shadow-none enabled:hover:bg-muted/60 not-aria-invalid:focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
       },

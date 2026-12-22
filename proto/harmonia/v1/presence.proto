@@ -28,6 +28,9 @@ message Peer {
   string user_id = 2;
   string key_id = 3;
   bool editing = 4;
-  // Drop the peer after this time if no newer Presence arrives.
+  // When the server drops the peer unless it hears from them again. The server sends a new Presence
+  // when a peer goes, and none for a renewal, so clients must not drop peers by this time.
   google.protobuf.Timestamp expires_at = 5;
+  // The person's name, or empty when they have none. Never an email address.
+  string user_name = 6;
 }

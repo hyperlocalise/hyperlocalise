@@ -24,6 +24,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
@@ -312,25 +313,29 @@ function LibraryPicker({
           <PopoverContent align="start" width="anchor" padding="0">
             <Command>
               <CommandInput placeholder="Search" />
-              <CommandList label={label} aria-multiselectable={true}>
-                <CommandEmpty>No items found.</CommandEmpty>
+              <CommandList aria-label={label} aria-multiselectable={true}>
                 <CommandGroup>
-                  {items.map((item) => {
-                    const checked = selectedIds.includes(item.id);
-                    return (
-                      <CommandItem
-                        key={item.id}
-                        value={`${item.id} ${item.name}`}
-                        data-checked={checked || undefined}
-                        aria-checked={checked}
-                        onSelect={() => onToggle(item.id)}
-                      >
-                        <span className="truncate">{item.name}</span>
-                      </CommandItem>
-                    );
-                  })}
+                  <CommandItems
+                    items={items}
+                    search={(item) => ({ label: item.name, keywords: [item.id] })}
+                  >
+                    {(item) => {
+                      const checked = selectedIds.includes(item.id);
+                      return (
+                        <CommandItem
+                          key={item.id}
+                          value={item.id}
+                          checked={checked}
+                          onSelect={() => onToggle(item.id)}
+                        >
+                          <span className="truncate">{item.name}</span>
+                        </CommandItem>
+                      );
+                    }}
+                  </CommandItems>
                 </CommandGroup>
               </CommandList>
+              <CommandEmpty>No items found.</CommandEmpty>
             </Command>
           </PopoverContent>
         </Popover>

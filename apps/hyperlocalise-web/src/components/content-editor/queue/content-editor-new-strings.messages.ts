@@ -14,23 +14,15 @@
  */
 import { defineMessages } from "react-intl";
 
-export const voiceSelectorMessages = defineMessages({
-  title: {
-    id: "8xFCdSWcA4",
-
-    defaultMessage: "Voice Selector",
-    description: "Accessible dialog title for the voice selector",
+export const contentEditorNewStringsMessages = defineMessages({
+  added: {
+    defaultMessage: "New strings were added to this list.",
+    id: "iWrh76wVO1",
+    description: "Notice over a filtered or grouped string list that has gained strings",
   },
-  pausePreviewAria: {
-    id: "Tp/KX38QSn",
-
-    defaultMessage: "Pause preview",
-    description: "Accessible label for pausing a voice preview",
-  },
-  playPreviewAria: {
-    id: "kuwnF7iUJu",
-
-    defaultMessage: "Play preview",
-    description: "Accessible label for playing a voice preview",
+  show: {
+    defaultMessage: "Show new strings",
+    id: "7zIPU8TXQ5",
+    description: "Button that reloads the string list so that its new strings appear in it",
   },
 });

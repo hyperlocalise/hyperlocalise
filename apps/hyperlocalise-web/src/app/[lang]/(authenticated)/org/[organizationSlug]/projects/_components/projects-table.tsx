@@ -40,6 +40,16 @@ import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableGroupRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 
 import { formatRelativeTimestamp } from "../../_components/workspace-files-shared";
 import { ProjectAvatar } from "./project-avatar";
@@ -129,17 +139,14 @@ function ProjectRow({
   const projectHref = `/org/${organizationSlug}/projects/${project.id}`;
 
   return (
-    <tr
-      className={cn(
-        "group border-b border-border last:border-b-0 hover:bg-muted/50",
-        highlighted && "animate-suggestion-flash motion-reduce:animate-none",
-      )}
+    <TableRow
+      flash={highlighted}
       onAnimationEnd={(event) => {
         // Tooltip and menu animations bubble here through their portals.
         if (highlighted && event.target === event.currentTarget) onHighlightEnd?.();
       }}
     >
-      <td className="px-4 py-3">
+      <TableRowHeader weight="regular">
         <div className="flex min-w-0 items-center gap-2.5">
           <ProjectAvatar project={project} />
           <div className="min-w-0">
@@ -162,8 +169,8 @@ function ProjectRow({
             </Badge>
           ) : null}
         </div>
-      </td>
-      <td className="px-2 py-3">
+      </TableRowHeader>
+      <TableCell>
         <span
           className={cn(
             "inline-flex rounded-full px-2 py-0.5 text-xs",
@@ -172,12 +179,12 @@ function ProjectRow({
         >
           {isNativeProject ? intl.formatMessage(projectsTableMessages.nativeSource) : providerName}
         </span>
-      </td>
-      <td className="px-2 py-3 text-right text-sm tabular-nums" title={localeRoute}>
+      </TableCell>
+      <TableCell numeric title={localeRoute}>
         {intl.formatNumber(project.targetLocales.length)}
         <span className="sr-only">{localeRoute}</span>
-      </td>
-      <td className="px-2 py-3 text-right text-sm tabular-nums">
+      </TableCell>
+      <TableCell numeric>
         {project.openJobCount > 0 ? (
           <OrgNavLink
             href={`${projectHref}/jobs`}
@@ -192,11 +199,11 @@ function ProjectRow({
         ) : (
           intl.formatNumber(0)
         )}
-      </td>
-      <td className="whitespace-nowrap px-2 py-3 text-right text-sm text-muted-foreground">
+      </TableCell>
+      <TableCell align="end" tone="subtle" overflow="nowrap">
         {activityLabel}
-      </td>
-      <td className="px-2 py-3">
+      </TableCell>
+      <TableCell>
         <div className="flex shrink-0 items-center gap-1">
           {project.externalProjectUrl ? (
             <Tooltip>
@@ -281,37 +288,35 @@ function ProjectRow({
             </DropdownMenu>
           ) : null}
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
 export function ProjectsTableHeader() {
   return (
-    <thead className="border-b border-border bg-muted text-xs font-medium text-muted-foreground">
-      <tr>
-        <th scope="col" className="px-4 py-2.5 text-left font-medium">
+    <TableHeader background="muted">
+      <TableRow>
+        <TableHead>
           <FormattedMessage {...projectsTableMessages.projectLabel} />
-        </th>
-        <th scope="col" className="w-24 px-2 py-2.5 text-left font-medium">
+        </TableHead>
+        <TableHead width="narrow">
           <FormattedMessage {...projectsTableMessages.sourceLabel} />
-        </th>
-        <th scope="col" className="w-20 px-2 py-2.5 text-right font-medium">
+        </TableHead>
+        <TableHead width="narrow" numeric>
           <FormattedMessage {...projectsTableMessages.localesLabel} />
-        </th>
-        <th scope="col" className="w-22 px-2 py-2.5 text-right font-medium">
+        </TableHead>
+        <TableHead width="narrow" numeric>
           <FormattedMessage {...projectsTableMessages.openJobsLabel} />
-        </th>
-        <th scope="col" className="w-28 px-2 py-2.5 text-right font-medium">
+        </TableHead>
+        <TableHead width="narrow" align="end">
           <FormattedMessage {...projectsTableMessages.updatedLabel} />
-        </th>
-        <th scope="col" className="w-10">
-          <span className="sr-only">
-            <FormattedMessage {...projectsTableMessages.actionsLabel} />
-          </span>
-        </th>
-      </tr>
-    </thead>
+        </TableHead>
+        <TableHead width="icon" hideLabel>
+          <FormattedMessage {...projectsTableMessages.actionsLabel} />
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 
@@ -364,49 +369,45 @@ export function ProjectsTable({
   const rows = (
     // Remounts once loading ends so the rows fade in over the skeleton (opacity only; this page is
     // opened many times a day). Searching and paging keep the same tbody and do not fade.
-    <tbody
+    <TableBody
       key={projectsQuery.isLoading ? "loading" : "ready"}
-      className={cn(!projectsQuery.isLoading && "fade-in-on-mount")}
+      fadeIn={!projectsQuery.isLoading}
     >
       {groupLabel ? (
-        <tr className="border-b border-border bg-muted">
-          <th
-            colSpan={6}
-            scope="rowgroup"
-            className="px-4 py-2 text-left text-2xs font-medium text-muted-foreground"
-          >
-            <span className="tracking-[0.08em] uppercase">{groupLabel}</span>
-            {projectsQuery.isSuccess ? (
-              <span className="ml-2 font-normal">
-                <FormattedMessage
-                  {...projectsTableMessages.projectCount}
-                  values={{ count: totalCount }}
-                />
-              </span>
-            ) : null}
-          </th>
-        </tr>
+        <TableGroupRow
+          colSpan={6}
+          count={
+            projectsQuery.isSuccess ? (
+              <FormattedMessage
+                {...projectsTableMessages.projectCount}
+                values={{ count: totalCount }}
+              />
+            ) : undefined
+          }
+        >
+          {groupLabel}
+        </TableGroupRow>
       ) : null}
       {projectsQuery.isLoading
         ? Array.from({ length: 3 }, (_, index) => (
-            <tr
+            <TableRow
               key={index}
               aria-busy="true"
               aria-label={intl.formatMessage(projectsTableMessages.loadingProjects)}
             >
-              <td colSpan={6} className="px-4 py-3">
+              <TableCell colSpan={6}>
                 <div className="flex items-center gap-3">
                   <Skeleton shape="tile" size={8} />
                   <Skeleton height={8} width="1/3" />
                   <Skeleton height={4} width="1/4" align="end" />
                 </div>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))
         : null}
       {projectsQuery.isError ? (
-        <tr>
-          <td colSpan={6} className="px-4 py-4">
+        <TableRow>
+          <TableCell colSpan={6}>
             {variant === "tms" && isTmsUserConnectionRequiredError(projectsQuery.error) ? (
               <TmsUserConnectionErrorPanel
                 organizationSlug={organizationSlug}
@@ -424,12 +425,12 @@ export function ProjectsTable({
                 </TypographyP>
               </div>
             )}
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ) : null}
       {projectsQuery.isSuccess && projects.length === 0 && !suppressEmpty ? (
-        <tr>
-          <td colSpan={6} className="px-4 py-4">
+        <TableRow>
+          <TableCell colSpan={6}>
             {variant === "native" ? (
               <NativeEmptyState compact={compactEmptyNative} onCreateProject={onCreateProject} />
             ) : (
@@ -442,8 +443,8 @@ export function ProjectsTable({
                 </TypographyP>
               </div>
             )}
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ) : null}
       {projectsQuery.isSuccess
         ? projects.map((project) => (
@@ -463,24 +464,22 @@ export function ProjectsTable({
           ))
         : null}
       {hasMore && projectsQuery.isSuccess && onLoadMore ? (
-        <tr>
-          <td colSpan={6} className="px-4 py-3 text-center">
+        <TableRow>
+          <TableCell colSpan={6} align="center">
             <Button type="button" variant="outline" size="sm" onClick={onLoadMore}>
               <FormattedMessage {...projectsTableMessages.loadMore} />
             </Button>
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ) : null}
-    </tbody>
+    </TableBody>
   );
   return grouped ? (
     rows
   ) : (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full min-w-180 table-fixed">
-        <ProjectsTableHeader />
-        {rows}
-      </table>
-    </div>
+    <Table layout="fixed" minWidth="xlarge" frame="outline" rowHover>
+      <ProjectsTableHeader />
+      {rows}
+    </Table>
   );
 }

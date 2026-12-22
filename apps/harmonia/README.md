@@ -42,8 +42,9 @@ export HYPERLOCALISE_PUBLIC_APP_URL=http://localhost:3000
 go run ./apps/harmonia
 ```
 
-It listens on `http://localhost:8082`. The editor pages do not use Harmonia yet, so there is no web
-setting to change; a `HarmoniaClient` takes the address as `baseUrl`.
+It listens on `http://localhost:8082`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http://localhost:8082` in
+`apps/hyperlocalise-web/.env`. The editor connects only in workspaces with the
+`workspace-harmonia-reads` flag, which the web app checks. This service does not read the flag.
 
 ## Settings
 

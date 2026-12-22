@@ -25,6 +25,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Row } from "@/components/ui/layout/row";
@@ -296,31 +297,39 @@ function AddLanguageMenu({
       <PopoverContent align="start" padding="0">
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchLanguages)} />
-          <CommandList label={intl.formatMessage(messages.addLanguage)}>
-            <CommandEmpty>
-              <FormattedMessage {...messages.noLanguages} />
-            </CommandEmpty>
+          <CommandList aria-label={intl.formatMessage(messages.addLanguage)}>
             <CommandGroup>
-              {locales.map((locale) => {
-                const name = formatLocaleDisplayName(intl, locale);
-                return (
-                  <CommandItem
-                    key={locale}
-                    value={`${name} ${locale}`}
-                    onSelect={() => {
-                      setOpen(false);
-                      onAdd(locale);
-                    }}
-                  >
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {name}
-                    </Text>
-                    <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={locales}
+                search={(locale) => ({
+                  label: formatLocaleDisplayName(intl, locale),
+                  keywords: [locale],
+                })}
+              >
+                {(locale) => {
+                  const name = formatLocaleDisplayName(intl, locale);
+                  return (
+                    <CommandItem
+                      key={locale}
+                      value={locale}
+                      onSelect={() => {
+                        setOpen(false);
+                        onAdd(locale);
+                      }}
+                    >
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {name}
+                      </Text>
+                      <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...messages.noLanguages} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>
