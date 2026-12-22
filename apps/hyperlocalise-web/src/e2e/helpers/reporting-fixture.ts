@@ -1,0 +1,502 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { randomUUID } from "node:crypto";
+
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import { expect, vi } from "vite-plus/test";
+
+import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
+import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { timeTabMessages } from "@/components/reports/time-tab.messages";
+import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
+import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
+import { db, schema } from "@/lib/database/client";
+import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
+
+import { organizationPath } from "../constants";
+import { openPage } from "../fixtures/browser";
+import { runCron } from "./cron";
+import { downloadWith } from "./glossary-interchange-fixture";
+import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { BACKGROUND_WORK } from "./public-api";
+import { uiText } from "./ui-text";
+
+const UI_TIMEOUT_MS = 30_000;
+/** Long enough before any seeded work for the 28 days a report covers by default. */
+const STARTED_DAYS_AGO = 60;
+const SAVE_EVENTS = ["string_segment_translation_updated", "string_segment_approved"] as const;
+const FIRST_EVENT_ID = "00000000-0000-0000-0000-000000000000";
+
+type ProjectRef = Pick<NativeProjectFixture, "organizationId" | "projectId">;
+
+// ---------------------------------------------------------------------------------------------
+// Work, dated in the past: Reports leaves out saves from the last two minutes
+// ---------------------------------------------------------------------------------------------
+
+/** The UTC day this many days ago, as `YYYY-MM-DD`. Reports counts in UTC days. */
+export function utcDay(daysAgo: number) {
+  return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** A time on a UTC day, noon unless another is given. */
+export function utcTime(day: string, time = "12:00:00") {
+  return new Date(`${day}T${time}Z`);
+}
+
+/**
+ * Makes a workspace one that Reports has recorded for weeks. The first run that sees a workspace
+ * records nothing: it only notes where to start.
+ */
+export async function startReporting(organizationId: string) {
+  const startedAt = utcTime(utcDay(STARTED_DAYS_AGO));
+  await db
+    .insert(schema.reportingWorkspaces)
+    .values({ organizationId, startedAt })
+    .onConflictDoUpdate({
+      target: schema.reportingWorkspaces.organizationId,
+      set: { startedAt },
+    });
+  const position = { lastEventCreatedAt: startedAt, lastEventId: FIRST_EVENT_ID, startedAt };
+  await db
+    .insert(schema.reportingCaptureCursors)
+    .values({ organizationId, ...position })
+    .onConflictDoUpdate({ target: schema.reportingCaptureCursors.organizationId, set: position });
+}
+
+/**
+ * Makes the next run read the workspace's saves from the start again. A run moves on to two
+ * minutes ago, so it would pass over work seeded after it, which is older than that.
+ */
+export async function readSavesAgain(organizationId: string) {
+  await startReporting(organizationId);
+}
+
+/** One save of a string by a person, as the editor records it. */
+export type SeededSave = {
+  userId: string;
+  keyId: string;
+  at: Date;
+  locale?: string;
+  text?: string;
+};
+
+/**
+ * Seeds people's saves of draft translations as the editor writes them: the translation, its
+ * version in the history and the event in the activity log that Reports reads.
+ */
+export async function seedSaves(
+  { organizationId, projectId }: ProjectRef,
+  saves: readonly SeededSave[],
+) {
+  for (const save of saves) {
+    const targetLocale = save.locale ?? "fr-FR";
+    const text = save.text ?? `Translation ${randomUUID().slice(0, 8)}`;
+    await db.transaction(async (tx) => {
+      const [translation] = await tx
+        .insert(schema.projectTranslations)
+        .values({
+          organizationId,
+          projectId,
+          translationKeyId: save.keyId,
+          targetLocale,
+          text,
+          status: "draft",
+          provenance: "manual",
+          origin: "human",
+        })
+        .onConflictDoUpdate({
+          target: [
+            schema.projectTranslations.translationKeyId,
+            schema.projectTranslations.targetLocale,
+          ],
+          set: { text },
+        })
+        .returning({ id: schema.projectTranslations.id });
+      const [revision] = await tx
+        .insert(schema.projectTranslationRevisions)
+        .values({
+          organizationId,
+          projectId,
+          translationId: translation!.id,
+          translationKeyId: save.keyId,
+          targetLocale,
+          text,
+          status: "draft",
+          provenance: "manual",
+          origin: "human",
+          actorKind: "user",
+          actorUserId: save.userId,
+          createdAt: save.at,
+        })
+        .returning({ id: schema.projectTranslationRevisions.id });
+      await tx.insert(schema.organizationActivityEvents).values({
+        organizationId,
+        actorKind: "user",
+        actorUserId: save.userId,
+        eventType: "string_segment_translation_updated",
+        targetKind: "string_segment",
+        targetId: save.keyId,
+        payload: {
+          projectId,
+          segmentId: save.keyId,
+          targetLocale,
+          nextStatus: "draft",
+          revisionId: revision!.id,
+        },
+        createdAt: save.at,
+      });
+    });
+  }
+}
+
+/**
+ * Moves the work people did in the editor to an earlier time, keeping its order: the newest save
+ * lands on `at`. Waits for `approvals` first, which reach the activity log through a queue.
+ */
+export async function moveWorkBack(
+  { organizationId, projectId }: ProjectRef,
+  { at, approvals }: { at: Date; approvals: number },
+) {
+  const events = schema.organizationActivityEvents;
+  const revisions = schema.projectTranslationRevisions;
+  const saves = and(
+    eq(events.organizationId, organizationId),
+    inArray(events.eventType, [...SAVE_EVENTS]),
+  );
+  const rows = await vi.waitFor(async () => {
+    const found = await db
+      .select({ eventType: events.eventType, createdAt: events.createdAt })
+      .from(events)
+      .where(saves);
+    expect(found.filter(({ eventType }) => eventType === "string_segment_approved")).toHaveLength(
+      approvals,
+    );
+    return found;
+  }, BACKGROUND_WORK);
+  const newest = Math.max(...rows.map(({ createdAt }) => createdAt.getTime()));
+  const back = sql`make_interval(secs => ${(newest - at.getTime()) / 1_000}::double precision)`;
+  await db.transaction(async (tx) => {
+    await tx
+      .update(events)
+      .set({ createdAt: sql`${events.createdAt} - ${back}` })
+      .where(saves);
+    await tx
+      .update(revisions)
+      .set({ createdAt: sql`${revisions.createdAt} - ${back}` })
+      .where(and(eq(revisions.organizationId, organizationId), eq(revisions.projectId, projectId)));
+  });
+}
+
+/**
+ * Gives a person an open task to translate these strings into French, made before any seeded
+ * work: a save counts for a task only when the task was there. (A post-edit task, such as
+ * `seedStringsTask` makes, turns every save into review work.)
+ */
+export async function seedTranslateTask(
+  { organizationId, projectId }: ProjectRef,
+  input: { ownerUserId: string; keyIds: readonly string[]; title: string },
+) {
+  const taskId = `job_${randomUUID()}`;
+  await db.transaction(async (tx) => {
+    await insertJobs(tx, {
+      values: {
+        id: taskId,
+        organizationId,
+        projectId,
+        ownerUserId: input.ownerUserId,
+        assigneeType: "user",
+        kind: "translation",
+        status: "waiting_for_review",
+        createdAt: utcTime(utcDay(STARTED_DAYS_AGO - 1)),
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+          metadata: { title: input.title, workflowTaskStep: "translate" },
+        },
+      },
+    });
+    await tx.insert(schema.translationJobDetails).values({ jobId: taskId, type: "keys" });
+    await tx
+      .insert(schema.translationJobKeys)
+      .values(input.keyIds.map((translationKeyId) => ({ jobId: taskId, translationKeyId })));
+  });
+  return taskId;
+}
+
+type CaptureAnswer = {
+  results: { stopped: string | null; summary: Record<string, unknown> };
+};
+
+/** Runs the scheduled job that records people's work and rebuilds the numbers Reports shows. */
+export async function captureWork() {
+  const { results } = await runCron<CaptureAnswer>("reporting-capture");
+  expect(results.stopped).toBeNull();
+  expect(results.summary).not.toHaveProperty("error");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The numbers, in one shape for the page, its CSV and the API
+// ---------------------------------------------------------------------------------------------
+
+/** A line of Word counts. Bands without words are left out. */
+export type WordLine = {
+  project: string;
+  locale: string;
+  bands: Partial<Record<MatchBucket, number>>;
+  total: number;
+};
+
+/** A line of Contributors. */
+export type PersonLine = {
+  person: string;
+  languages: string[];
+  finished: number;
+  unchanged: number;
+  minutes: number;
+};
+
+/** A line of the Time report. */
+export type TimeLine = { task: string; locale: string; minutes: number; people: number };
+
+type ApiAnswer = {
+  activity: {
+    current: { source: number; arrived: number; finished: number; reviewed: number };
+  };
+  wordCounts: {
+    rows: {
+      projectName: string;
+      targetLocale: string;
+      bands: Partial<Record<MatchBucket, number>>;
+      total: number;
+    }[];
+  };
+  contributors: { rows: PersonLine[] };
+  time: {
+    logged: {
+      rows: { jobTitle: string; targetLocale: string; minutes: number; people: number }[];
+    };
+  };
+};
+
+/** What go-svc and public-api answer for a report. */
+export type ReportAnswer<Report extends keyof ApiAnswer> = Pick<ApiAnswer, Report>;
+
+const BAND_LABELS = Object.fromEntries(
+  MATCH_BUCKETS.map((bucket) => [bucket, uiText(reportsPageMessages[`band_${bucket}`])]),
+) as Record<MatchBucket, string>;
+
+function count(text: string | undefined) {
+  const value = Number((text ?? "").replaceAll(",", ""));
+  if (!text || Number.isNaN(value)) throw new Error(`Not a number in a report: "${text}"`);
+  return value;
+}
+
+function wordLine(
+  project: string,
+  locale: string,
+  total: number,
+  bandOf: (bucket: MatchBucket) => number,
+): WordLine {
+  const bands = MATCH_BUCKETS.map((bucket) => [bucket, bandOf(bucket)] as const);
+  return {
+    project,
+    locale,
+    bands: Object.fromEntries(bands.filter(([, words]) => words > 0)),
+    total,
+  };
+}
+
+const byText =
+  <Line>(text: (line: Line) => string) =>
+  (left: Line, right: Line) =>
+    text(left) < text(right) ? -1 : 1;
+
+/** Word counts in a fixed order: by project, then language. */
+export function sortWords(lines: readonly WordLine[]) {
+  return [...lines].sort(byText((line) => `${line.project} ${line.locale}`));
+}
+
+export function sortPeople(lines: readonly PersonLine[]) {
+  return lines
+    .map((line) => ({ ...line, languages: [...line.languages].sort() }))
+    .sort(byText((line) => line.person));
+}
+
+/** A table's rows, each by column heading, without the row of totals. */
+async function readTable(table: Locator): Promise<Record<string, string>[]> {
+  const [head = [], ...rows] = await table.evaluate((element) =>
+    [...element.querySelectorAll("tr")]
+      // Only the row of totals has a cell across columns.
+      .filter((row) => !row.querySelector("td[colspan]:not([colspan='1'])"))
+      .map((row) => [...row.children].map((cell) => cell.textContent ?? "")),
+  );
+  return rows.map((row) => Object.fromEntries(head.map((name, index) => [name, row[index] ?? ""])));
+}
+
+/** Minutes from a duration the page shows, such as "1 h 30 m". */
+function minutesOf(text: string | undefined) {
+  const [hours, minutes] = (text ?? "").match(/\d+/g) ?? [];
+  if (!hours || !minutes) throw new Error(`Not a duration in a report: "${text}"`);
+  return Number(hours) * 60 + Number(minutes);
+}
+
+/** Opens Reports on one report. `query` is the page's own, such as `project` and `language`. */
+export async function openReport(
+  page: Page,
+  organizationSlug: string,
+  tab: "activity" | "words" | "contributors" | "time",
+  query: Record<string, string> = {},
+) {
+  await openPage(
+    page,
+    organizationPath(organizationSlug, `/reports?${new URLSearchParams({ tab, ...query })}`),
+    "page-reports",
+  );
+}
+
+/** Waits for a figure at the top of a report, found by its label. */
+export async function expectFigure(page: Page, label: string, value: string) {
+  await page
+    .locator('[data-slot="report-stat-card"]')
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .getByText(value, { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** Clicks the open report's Download CSV and returns its rows by column heading. */
+async function downloadRows(page: Page) {
+  const { body } = await downloadWith(
+    page,
+    page.getByRole("button", { name: uiText(reportsPageMessages.downloadCsv) }),
+  );
+  const [head = [], ...rows] = parseCsvRows(body.toString("utf8"));
+  return rows.map((row) => Object.fromEntries(head.map((name, index) => [name, row[index] ?? ""])));
+}
+
+/** The lines of the Word counts table. */
+export async function readWordsTable(page: Page) {
+  const rows = await readTable(
+    page.getByRole("table", { name: uiText(wordCountsTabMessages.tableLabel), exact: true }),
+  );
+  return sortWords(
+    rows.map((row) =>
+      wordLine(
+        row[uiText(wordCountsTabMessages.projectColumn)]!,
+        row[uiText(wordCountsTabMessages.languageColumn)]!,
+        count(row[uiText(wordCountsTabMessages.totalColumn)]),
+        // Two bands have a column only when some work is in them.
+        (bucket) => (BAND_LABELS[bucket] in row ? count(row[BAND_LABELS[bucket]]) : 0),
+      ),
+    ),
+  );
+}
+
+/** The lines of the CSV of the open Word counts report. */
+export async function downloadWords(page: Page) {
+  const rows = await downloadRows(page);
+  return sortWords(
+    rows.map((row) =>
+      wordLine(row.projectName!, row.targetLocale!, count(row.total), (bucket) =>
+        bucket in row ? count(row[bucket]) : 0,
+      ),
+    ),
+  );
+}
+
+/** The lines of a `words` report from an API. */
+export function wordsOf({ wordCounts }: ReportAnswer<"wordCounts">) {
+  return sortWords(
+    wordCounts.rows.map((row) =>
+      wordLine(row.projectName, row.targetLocale, row.total, (bucket) => row.bands[bucket] ?? 0),
+    ),
+  );
+}
+
+/** The lines of the Contributors table. */
+export async function readPeopleTable(page: Page) {
+  const rows = await readTable(
+    page.getByRole("table", { name: uiText(contributorsTabMessages.tableLabel), exact: true }),
+  );
+  return sortPeople(
+    rows.map((row) => ({
+      person: row[uiText(contributorsTabMessages.personColumn)]!,
+      languages: row[uiText(contributorsTabMessages.languagesColumn)]!.split(", "),
+      finished: count(row[uiText(contributorsTabMessages.finishedColumn)]),
+      unchanged: count(row[uiText(contributorsTabMessages.unchangedColumn)]),
+      minutes: minutesOf(row[uiText(contributorsTabMessages.timeColumn)]),
+    })),
+  );
+}
+
+/** The lines of the CSV of the open Contributors report. */
+export async function downloadPeople(page: Page) {
+  const rows = await downloadRows(page);
+  return sortPeople(
+    rows.map((row) => ({
+      person: row.Person!,
+      languages: row.Languages!.split(" "),
+      finished: count(row["Finished (words)"]),
+      unchanged: count(row["Unchanged (words)"]),
+      minutes: count(row["Minutes logged"]),
+    })),
+  );
+}
+
+/** The lines of a `contributors` report from an API. */
+export function peopleOf({ contributors }: ReportAnswer<"contributors">) {
+  return sortPeople(
+    contributors.rows.map(({ person, languages, finished, unchanged, minutes }) => ({
+      person,
+      languages,
+      finished,
+      unchanged,
+      minutes,
+    })),
+  );
+}
+
+/** The lines of the Time table. */
+export async function readTimeTable(page: Page): Promise<TimeLine[]> {
+  const rows = await readTable(
+    page.getByRole("table", { name: uiText(timeTabMessages.tableLabel), exact: true }),
+  );
+  return rows.map((row) => ({
+    task: row[uiText(timeTabMessages.taskColumn)]!,
+    locale: row[uiText(timeTabMessages.languageColumn)]!,
+    minutes: minutesOf(row[uiText(timeTabMessages.timeColumn)]),
+    people: count(row[uiText(timeTabMessages.peopleColumn)]),
+  }));
+}
+
+/** The lines of the CSV of the open Time report. */
+export async function downloadTime(page: Page): Promise<TimeLine[]> {
+  const rows = await downloadRows(page);
+  return rows.map((row) => ({
+    task: row.jobTitle!,
+    locale: row.targetLocale!,
+    minutes: count(row.minutes),
+    people: count(row.people),
+  }));
+}
+
+/** The lines of a `time` report from an API. */
+export function timeOf({ time }: ReportAnswer<"time">): TimeLine[] {
+  return time.logged.rows.map(({ jobTitle, targetLocale, minutes, people }) => ({
+    task: jobTitle,
+    locale: targetLocale,
+    minutes,
+    people,
+  }));
+}
