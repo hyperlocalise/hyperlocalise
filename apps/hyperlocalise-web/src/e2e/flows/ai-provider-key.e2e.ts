@@ -25,6 +25,7 @@ import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/or
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
+import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
 import { decryptProviderCredential } from "@/lib/security/provider-credential-crypto";
 
 import { organizationPath } from "../constants";
@@ -47,6 +48,7 @@ import {
   openAiEngine,
   openAiRow,
   OPENAI_MODEL,
+  OPENAI_NAME,
   OPENAI_SERVICE,
   openOpenAiKey,
   providerKeyRequest,
@@ -321,17 +323,16 @@ describe("AI provider keys", () => {
     expect(job.lastError).toContain("Incorrect API key provided");
     await expectAllRequests(text, refused);
 
-    // HL-1705: a file job says "This is usually temporary" instead of naming the key. Expect the
-    // reason here once that is fixed.
     const fileText = uniqueText();
     const fileJob = await translateFile(workspace, fileText);
-    expect(fileJob.status).toBe("failed");
-    expect(fileJob.lastError).toBeTruthy();
+    expect(fileJob).toMatchObject({
+      status: "failed",
+      lastError: providerKeyRejectedMessage(OPENAI_NAME),
+      outcome: { code: "provider_key_rejected", failedLocales: ["fr-FR"] },
+    });
+    // Trying again would not help, so the app starts no follow-up job.
+    expect(fileJob.outcome.followUpJobId).toBeUndefined();
     expect(fileJob.outcome.outputFiles).toBeUndefined();
-    // The app tries a failed file once more, in a job of its own.
-    if (fileJob.outcome.followUpJobId) {
-      expect((await waitForFileJob(fileJob.outcome.followUpJobId)).status).toBe("failed");
-    }
     await expectAllRequests(fileText, refused);
   }, 480_000);
 

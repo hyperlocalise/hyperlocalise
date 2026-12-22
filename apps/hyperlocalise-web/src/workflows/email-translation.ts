@@ -12,6 +12,8 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
+import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
+import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
 import {
   resolveSandboxLlmProfile,
   resolveSandboxTranslationEnv,
@@ -19,6 +21,7 @@ import {
 } from "@/lib/translation/sandbox-llm";
 import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { EmailAgentTask, EmailAgentTaskAttachment } from "@/lib/workflow/types";
+import { rejectedKeyProvider } from "./file-translation-cli-output";
 import {
   markEmailTranslationJobFailed,
   markEmailTranslationJobRunning,
@@ -328,7 +331,7 @@ async function sendFailureReplyEmail(
   }
 }
 
-function userFacingFailureReason(error: unknown): string {
+export function userFacingFailureReason(error: unknown): string {
   const message = error instanceof Error ? error.message : "Unknown translation failure";
 
   if (
@@ -340,6 +343,11 @@ function userFacingFailureReason(error: unknown): string {
 
   if (message.includes("failed to download attachment")) {
     return "the attachment couldn't be retrieved from the email. It may have been too large or the link expired.";
+  }
+
+  const refusedBy = rejectedKeyProvider(message);
+  if (refusedBy) {
+    return providerKeyRejectedMessage(llmProviderContentEditoralog[refusedBy].label);
   }
 
   if (message.includes("translation failed")) {
