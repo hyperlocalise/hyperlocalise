@@ -15,11 +15,13 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
+import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { app } from "@/api/app";
 import { checkFigmaAccessTokenResponseSchema } from "@/api/routes/internal-figma/internal-figma.schema";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { issueFigmaOauthTokens } from "@/lib/figma/oauth";
@@ -30,15 +32,16 @@ import {
 
 const fixture = createProjectTestFixture();
 
-function check(body: unknown, serviceToken = mintGoSvcServiceToken(env.WORKOS_COOKIE_PASSWORD!)) {
-  return app.request("/api/internal/figma/access-token", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      [GO_SVC_SERVICE_TOKEN_HEADER]: serviceToken,
-    },
-    body: JSON.stringify(body),
-  });
+const client = testClient<AppType>(app);
+
+function check(
+  json: { accessToken: string },
+  serviceToken = mintGoSvcServiceToken(env.WORKOS_COOKIE_PASSWORD!),
+) {
+  return client.api.internal.figma["access-token"].$post(
+    { json },
+    { headers: { [GO_SVC_SERVICE_TOKEN_HEADER]: serviceToken } },
+  );
 }
 
 /** Signs a translator in to a connection whose key belongs to the admin. */
@@ -88,7 +91,7 @@ describe("internal Figma access-token route", () => {
   });
 
   it("rejects a body without a token", async () => {
-    const response = await check({});
+    const response = await check({ accessToken: "" });
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       error: "invalid_figma_access_token_payload",

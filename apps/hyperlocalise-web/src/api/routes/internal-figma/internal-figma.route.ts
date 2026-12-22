@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { validator } from "hono/validator";
 
 import {
@@ -26,51 +27,51 @@ import { createLogger } from "@/lib/log";
 
 const logger = createLogger("internal-figma");
 
+const goSvcServiceTokenMiddleware = createMiddleware(async (c, next) => {
+  const auth = verifyGoSvcServiceToken(c.req.raw);
+  if (!auth.ok) {
+    if (auth.reason === "misconfigured") {
+      logger.warn(
+        { reason: "misconfigured" },
+        "Figma token check rejected; service token is not configured",
+      );
+      return serviceUnavailableResponse(c, "figma_access_token_check_misconfigured");
+    }
+    return unauthorizedResponse(c, "unauthorized", "missing server call token");
+  }
+
+  await next();
+});
+
 /**
  * go-svc asks here whether a Figma plugin access token is valid. The stored digests are keyed
  * by PROVIDER_CREDENTIALS_MASTER_KEY, which go-svc does not have.
  */
 export function createInternalFigmaRoutes() {
-  return new Hono()
-    .use("*", async (c, next) => {
-      const auth = verifyGoSvcServiceToken(c.req.raw);
-      if (!auth.ok) {
-        if (auth.reason === "misconfigured") {
-          logger.warn(
-            { reason: "misconfigured" },
-            "Figma token check rejected; service token is not configured",
-          );
-          return serviceUnavailableResponse(c, "figma_access_token_check_misconfigured");
-        }
-        return unauthorizedResponse(c, "unauthorized", "missing server call token");
+  return new Hono().use("*", goSvcServiceTokenMiddleware).post(
+    "/access-token",
+    validator("json", (value, c) => {
+      const parsed = checkFigmaAccessTokenBodySchema.safeParse(value);
+      if (!parsed.success) {
+        return badRequestResponse(c, "invalid_figma_access_token_payload");
       }
-
-      await next();
-    })
-    .post(
-      "/access-token",
-      validator("json", (value, c) => {
-        const parsed = checkFigmaAccessTokenBodySchema.safeParse(value);
-        if (!parsed.success) {
-          return badRequestResponse(c, "invalid_figma_access_token_payload");
-        }
-        return parsed.data;
-      }),
-      async (c) => {
-        const connection = await getFigmaConnectionByOauthAccessToken(
-          c.req.valid("json").accessToken,
+      return parsed.data;
+    }),
+    async (c) => {
+      const connection = await getFigmaConnectionByOauthAccessToken(
+        c.req.valid("json").accessToken,
+      );
+      if (!connection) {
+        return notFoundResponse(
+          c,
+          "figma_access_token_invalid",
+          "Hyperlocalise access token is invalid or expired.",
         );
-        if (!connection) {
-          return notFoundResponse(
-            c,
-            "figma_access_token_invalid",
-            "Hyperlocalise access token is invalid or expired.",
-          );
-        }
-        return c.json(
-          { figmaAccessToken: { connectionId: connection.id, userId: connection.userId } },
-          200,
-        );
-      },
-    );
+      }
+      return c.json(
+        { figmaAccessToken: { connectionId: connection.id, userId: connection.userId } },
+        200,
+      );
+    },
+  );
 }

@@ -126,6 +126,9 @@ func TestFigmaPreviewUploadAndReexport(t *testing.T) {
 	require.NotEqual(t, first.RevisionID, second.RevisionID)
 	require.Len(t, second.Warnings, 1)
 	require.Equal(t, previewbundle.CodeActiveContentRemoved, second.Warnings[0].Code)
+	// Sending it again, as after a lost answer, still names what was removed.
+	resent := figmaTestPreview(t, figmaTestRequest(api, scope.ProjectID, "", headers, changed), http.StatusOK)
+	require.Equal(t, second, resent)
 	captures, revisions := countFigmaTestRevisions(t, scope)
 	require.Equal(t, []int{1, 2}, []int{captures, revisions})
 }

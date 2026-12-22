@@ -118,7 +118,7 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(r.Context(), `
+	_, err = api.pool.Exec(r.Context(), `
         update project_visual_context_asset_revisions
         set status = 'ready', content_digest = $2, preview_object_key = $3, preview_manifest = $4,
             thumbnail_object_key = $5, validation_problems = null, updated_at = now()
@@ -126,10 +126,7 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() == 0 {
-		// Another finalize of the same revision won the race and stored the same content.
-		return map[string]any{"revision": map[string]any{"id": revision.id, "status": "ready", "digest": result.Digest}}, http.StatusOK, nil
-	}
+	// No row changes when another finalize of the revision won the race: it stored the same content.
 	return map[string]any{
 		"revision": map[string]any{"id": revision.id, "status": "ready", "digest": result.Digest},
 		"warnings": visualContextProblems(result.Warnings),

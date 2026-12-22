@@ -158,6 +158,15 @@ func (api *editorCatAPI) storeFigmaPreview(r *http.Request, actor editorCatActor
 		Unresolved: recorded.unresolved, Warnings: []previewbundle.Problem{},
 	}
 	if recorded.revision.Status != "upload_pending" {
+		// Warnings are not stored. These are the bytes the revision was made from, so checking
+		// them again finds the same ones, for a plugin that lost the first answer.
+		result, err := previewbundle.Validate(raw, visualContextBundleLimits())
+		if err != nil && !errors.As(err, &invalid) {
+			return nil, 0, err
+		}
+		if err == nil {
+			preview.Warnings = visualContextProblems(result.Warnings)
+		}
 		return map[string]any{"preview": preview}, http.StatusOK, nil
 	}
 
