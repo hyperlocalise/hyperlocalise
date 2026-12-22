@@ -438,6 +438,9 @@ func TestResetMarkerEndsSubscription(t *testing.T) {
 	}})
 	require.Equal(t, harmoniav1.ResetReason_RESET_REASON_BULK_CHANGE, c.next().GetReset_().GetReason(),
 		"a reset of another branch is skipped; this branch's resets the scope")
+	// The client subscribes again as soon as it reads the reset, with the same id and scope.
+	c.write(subscribe(3, "s1", ""))
+	require.NotNil(t, c.next().GetSnapshot())
 }
 
 func TestSubscribeDenied(t *testing.T) {

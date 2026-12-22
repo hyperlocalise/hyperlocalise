@@ -45,7 +45,7 @@ type subscription struct {
 	deltas   int64
 
 	mu           sync.Mutex
-	failure      *harmoniav1.Error // sent when the subscription ends, if set
+	last         *harmoniav1.ServerMessage // sent when the subscription ends, if set
 	ended        bool
 	cause        string // why it ended, for its closing line
 	peer         harmoniafeed.Peer
@@ -172,10 +172,20 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 
 // end stops the subscription. The first cause is the one logged. failure, when set, is the last frame its client gets for it.
 func (s *subscription) end(cause string, failure *harmoniav1.Error) {
+	var last *harmoniav1.ServerMessage
+	if failure != nil {
+		last = errorMessage(0, failure)
+	}
+	s.endWith(cause, last)
+}
+
+// endWith is end with any last frame. finish sends it once the subscription's id and scope are
+// free, because the client may subscribe with them again as soon as it reads the frame.
+func (s *subscription) endWith(cause string, last *harmoniav1.ServerMessage) {
 	s.mu.Lock()
 	if !s.ended {
 		s.ended = true
-		s.failure = failure
+		s.last = last
 		s.cause = cause
 	}
 	s.mu.Unlock()
@@ -322,8 +332,7 @@ func (s *subscription) reset(requestID uint64, reason harmoniav1.ResetReason) {
 	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_reset", "reason", resetReason(reason), "mode", s.mode,
 		"open_ms", time.Since(s.started).Milliseconds())
 	s.c.totals.resets.Add(1)
-	s.send(resetMessage(requestID, s.id, reason))
-	s.end(causeReset, nil)
+	s.endWith(causeReset, resetMessage(requestID, s.id, reason))
 }
 
 // logOpened records that the client is caught up and now follows the feed live.
@@ -337,7 +346,7 @@ func (s *subscription) logOpened() {
 	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_opened", attrs...)
 }
 
-// finish removes the subscription from its connection and sends its failure, if any.
+// finish removes the subscription from its connection and sends its last frame, if any.
 func (s *subscription) finish() {
 	s.cancel()
 	c := s.c
@@ -349,15 +358,15 @@ func (s *subscription) finish() {
 	c.g.releaseOrganization(s.scope.GetOrganizationId())
 	s.leavePresence()
 	s.mu.Lock()
-	failure, cause := s.failure, s.cause
+	last, cause := s.last, s.cause
 	s.mu.Unlock()
 	if cause == "" {
 		cause = causeConnectionClosed
 	}
 	c.g.log.InfoContext(s.ctx, "harmonia_subscription_closed", "reason", cause,
 		"duration_ms", time.Since(s.started).Milliseconds(), "changes_delivered", s.changes, "deltas", s.deltas)
-	if failure != nil {
-		c.send(c.ctx, errorMessage(0, failure))
+	if last != nil {
+		c.send(c.ctx, last)
 	}
 }
 
