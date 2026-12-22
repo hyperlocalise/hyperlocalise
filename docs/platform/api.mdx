@@ -909,7 +909,7 @@ Exports many source files in many languages into one zip, in the background. Eve
 }
 ```
 
-`locales` defaults to every target locale and `sourcePaths` to every source file on the branch. The response is `202` with a `build`. Poll `GET /v1/projects/{projectId}/translations/builds/{buildId}` until its `status` is `finished` or `failed`. The build lists its `progress`, the files it `skipped` (with a `reason`), and per-file `failures`. Then download the zip with `GET /v1/projects/{projectId}/translations/builds/{buildId}/download`. A build that is still running returns `409 build_not_finished`, and a failed one `409 build_failed`.
+`locales` defaults to every target locale and `sourcePaths` to every source file on the branch. The response is `202` with a `build`. Poll `GET /v1/projects/{projectId}/translations/builds/{buildId}` until its `status` is `finished` or `failed`. The build lists its `progress`, the files it `skipped` (with a `reason`), and per-file `failures`. Then download the zip with `GET /v1/projects/{projectId}/translations/builds/{buildId}/download`. A build that is still running returns `409 build_not_finished`, and a failed one `409 build_failed`. When the key's owner may read only some of the project's languages, name those in `locales`: a build that holds any other language returns `403 locale_forbidden`.
 
 `pathTemplate` sets each file's path in the zip. It accepts `{{sourcePath}}`, `{{sourceDir}}`, `{{sourceName}}` (the base name without its extension), `{{sourceExt}}` (the extension with its dot), and the locale tokens below. The default is `{{target}}/{{sourcePath}}`.
 
@@ -945,7 +945,7 @@ Imports a translated file for one source file and one language, in the backgroun
 - `allowEqualToSource`: `true` imports translations identical to their source text, which are skipped by default.
 - `overwriteApproved`: `true` replaces translations that are already approved, which are kept by default. Only a key whose owner can approve translations in that language may send it (`403 overwrite_approved_forbidden` otherwise).
 
-The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` for its state. Other errors are `403 overwrite_approved_forbidden`, `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
+The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` for its state. Other errors are `403 overwrite_approved_forbidden`, `403 locale_forbidden` (the key's owner may not translate that language), `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
 
 ```bash
 curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/translations/imports" \
