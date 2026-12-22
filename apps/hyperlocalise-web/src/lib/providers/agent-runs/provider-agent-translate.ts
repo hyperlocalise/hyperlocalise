@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { addAiTokenUsage } from "@/lib/billing/agent-runtime-usage";
+import { addAiTokenUsage, singleCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { ensureAiFeaturesAllowed, type AiFeaturesError } from "@/lib/billing/ai-features";
 import type { AiTokenUsage } from "@/lib/billing/usage-control";
 import { createLogger } from "@/lib/log";
@@ -70,14 +70,17 @@ function accumulateProviderAgentStringTokenUsage(
   current: ProviderAgentStringTokenUsage | null,
   next: NonNullable<StringTranslationJobResult["tokenUsage"]>,
 ): ProviderAgentStringTokenUsage | null {
-  const aggregated = addAiTokenUsage(current, {
-    inputTokens: next.inputTokens,
-    outputTokens: next.outputTokens,
-    totalTokens: next.totalTokens,
-    cacheReadTokens: next.cacheReadTokens,
-    cacheWriteTokens: next.cacheWriteTokens,
-    reasoningTokens: next.reasoningTokens,
-  });
+  const aggregated = addAiTokenUsage(
+    current,
+    singleCallTokenUsage({
+      inputTokens: next.inputTokens,
+      outputTokens: next.outputTokens,
+      totalTokens: next.totalTokens,
+      cacheReadTokens: next.cacheReadTokens,
+      cacheWriteTokens: next.cacheWriteTokens,
+      reasoningTokens: next.reasoningTokens,
+    }),
+  );
   if (!aggregated) {
     return null;
   }

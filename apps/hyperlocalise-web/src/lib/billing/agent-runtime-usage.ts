@@ -35,7 +35,7 @@ function logAgentRuntimeUsageError(message: string, input: Record<string, unknow
   console.error(`[agent-runtime-usage] ${message}`, input);
 }
 
-export function extractAiSdkTokenUsage(usage: unknown): AiTokenUsage | null {
+function normalizeAiSdkTokenUsage(usage: unknown): AiTokenUsage | null {
   if (!usage || typeof usage !== "object") {
     return null;
   }
@@ -95,6 +95,24 @@ export function extractAiSdkTokenUsage(usage: unknown): AiTokenUsage | null {
   };
 }
 
+function hasLongPrompt(call: AiTokenUsage) {
+  return promptTokens(call) > MAX_COMBINED_PROMPT_TOKENS;
+}
+
+/** Marks usage as coming from one model call, so that the meter never splits a long prompt. */
+export function singleCallTokenUsage(call: AiTokenUsage): AiTokenUsage {
+  return hasLongPrompt(call) ? { ...call, longCalls: [call] } : call;
+}
+
+/**
+ * The usage of one model call. For an agent or a tool loop, whose usage adds up several calls, use
+ * `extractGenerateResultTokenUsage`.
+ */
+export function extractAiSdkTokenUsage(usage: unknown): AiTokenUsage | null {
+  const call = normalizeAiSdkTokenUsage(usage);
+  return call && singleCallTokenUsage(call);
+}
+
 /**
  * Prefer AI SDK 7 `usage`, then its deprecated `totalUsage` alias. Both add up every step, so the
  * steps tell which single calls had a long prompt.
@@ -105,11 +123,11 @@ export function extractGenerateResultTokenUsage(result: {
   steps?: readonly { usage?: unknown }[];
 }): AiTokenUsage | null {
   const tokenUsage =
-    extractAiSdkTokenUsage(result.usage) ?? extractAiSdkTokenUsage(result.totalUsage);
+    normalizeAiSdkTokenUsage(result.usage) ?? normalizeAiSdkTokenUsage(result.totalUsage);
   const longCalls = (Array.isArray(result.steps) ? result.steps : [])
-    .map((step: { usage?: unknown }) => extractAiSdkTokenUsage(step.usage))
-    .filter((call) => call !== null && promptTokens(call) > MAX_COMBINED_PROMPT_TOKENS)
-    .map((call) => call!);
+    .map((step: { usage?: unknown }) => normalizeAiSdkTokenUsage(step.usage))
+    .filter((call) => call !== null)
+    .filter(hasLongPrompt);
   return tokenUsage && longCalls.length > 0 ? { ...tokenUsage, longCalls } : tokenUsage;
 }
 
@@ -404,7 +422,7 @@ export async function trackStringTranslationTokenUsage(input: {
     organizationId: input.organizationId,
     source: input.source,
     lineItemId: "ai.translate.tokens",
-    tokenUsage,
+    tokenUsage: singleCallTokenUsage(tokenUsage),
     modelId: tokenUsage.modelId,
     credentialSource: tokenUsage.credentialSource,
     projectId: input.projectId,

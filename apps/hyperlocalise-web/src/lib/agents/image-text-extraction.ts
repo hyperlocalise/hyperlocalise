@@ -72,6 +72,7 @@ export async function extractImageText(input: {
             })),
           ),
           usage: result.usage,
+          steps: result.steps,
         };
       },
       meter: { lineItemId: "ai.translate.tokens" },

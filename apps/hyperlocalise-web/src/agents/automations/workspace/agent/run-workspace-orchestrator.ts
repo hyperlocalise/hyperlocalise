@@ -651,6 +651,7 @@ export async function completeWorkspaceOrchestratorRun(
     planTools: WorkspaceOrchestratorToolName[];
     state: WorkspaceOrchestratorToolState;
     usage: unknown;
+    steps?: { usage: unknown }[];
   },
 ): Promise<Result<WorkspaceOrchestratorExecutionSuccess, WorkspaceOrchestratorExecutionError>> {
   const context = await loadWorkspaceOrchestratorContext(input);
