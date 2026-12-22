@@ -235,7 +235,8 @@ export const repositorySourceFileVersions = pgTable(
     keepApprovedTranslations: boolean("keep_approved_translations").notNull().default(false),
     /**
      * The uploader asked to delete the file's keys this version no longer has, with their
-     * translations. Otherwise ingest hides them and shows them again when they come back.
+     * translations. Otherwise ingest hides them and shows them again when they come back. Reading
+     * the version again after its file settings change only hides keys.
      */
     deleteMissingKeys: boolean("delete_missing_keys").notNull().default(false),
     ingestState: repositorySourceFileIngestStateEnum("ingest_state").notNull().default("pending"),

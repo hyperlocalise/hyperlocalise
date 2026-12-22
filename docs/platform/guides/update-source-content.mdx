@@ -28,6 +28,8 @@ To delete the strings an upload no longer has, with their translations, history 
 - On the **Files** page, tick **Delete strings missing from this upload** before you select **Upload**.
 - Through the [API](/platform/api#upload-a-source-file) (`POST /v1/files`), send the form field `deleteMissingKeys=true`.
 
+The option covers that upload only. If you later change the file's **Import filters**, the strings the new filters leave out are hidden, not deleted.
+
 ## Rename or move a file
 
 Renaming or moving a file keeps its strings, translations, history and comments; later uploads go to the new path. Uploading the file at a new path instead starts a new file with no translations, and deleting the old one deletes its translations.
@@ -57,8 +59,8 @@ Turning the setting off asks first: source text edits that haven't reached the f
 
 When a string's source text changes, what happens to its approved translations depends on the project setting **When source text changes**, under **Translation & Content Editor behavior** in the project settings. Administrators and localization managers can change it.
 
-- **Stays approved** (the default): approved translations keep their status and their old text. Inspect them yourself whenever the source meaning changes. A successful rerun doesn't replace approved targets.
-- **Needs review**: approved translations of every changed string move to **Needs review**. Their text is kept, so a reviewer can update it to the new source and approve it again. Drafts, translations already in review, rejected translations and locked translations aren't touched, and the translation's history records the change. A locked translation keeps its old text approved, and unlocking it later doesn't send it to review, so recheck it yourself. Through the API, a source change to a string locked in any language is refused instead.
+- **Stays approved**: approved translations keep their status and their old text. Inspect them yourself whenever the source meaning changes. A successful rerun doesn't replace approved targets.
+- **Needs review** (the default for new projects): approved translations of every changed string move to **Needs review**. Their text is kept, so a reviewer can update it to the new source and approve it again. Drafts, translations already in review, rejected translations and locked translations aren't touched, and the translation's history records the change. A locked translation keeps its old text approved, and unlocking it later doesn't send it to review, so recheck it yourself. Through the API, a source change to a string locked in any language is refused instead.
 
 The setting applies to every way source text changes: file uploads, repository syncs, CLI pushes, integration imports, the Content Editor and the API. A source text edit that an upload keeps, or a clash, isn't a change, so it leaves translations as they are. A change to surrounding spaces only doesn't count. An integration import that brings back a translation's current text, unchanged, leaves it in review; new text from the integration is approved as before. Importing a translation file yourself approves what it contains, as before. Re-importing a bilingual file approves only the rows whose text you changed, by default; rows you left as they were keep their status.
 
