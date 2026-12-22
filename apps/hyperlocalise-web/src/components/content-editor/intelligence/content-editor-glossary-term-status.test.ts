@@ -60,6 +60,18 @@ describe("normalizedCatGlossaryTermStatus", () => {
     ).toBe("admitted");
   });
 
+  it.each(["preferred", "admitted", "draft"])("shows a forbidden %s term as banned", (status) => {
+    expect(
+      normalizedCatGlossaryTermStatus({
+        id: "term-6",
+        locale: "fr",
+        text: "chariot",
+        status,
+        forbidden: true,
+      }),
+    ).toBe("not_recommended");
+  });
+
   it("preserves an explicit obsolete status over a derived forbidden flag", () => {
     expect(
       normalizedCatGlossaryTermStatus({
