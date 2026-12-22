@@ -141,7 +141,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 
 | Service | Stand-in | Limits |
 | --- | --- | --- |
-| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. |
+| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. Connecting a provider through Pipes works only in part: see [Pipes connections](#pipes-connections). |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
@@ -174,6 +174,19 @@ curl -H "Authorization: Bearer e2e-mock" -d '{"customer_id":"<organization id>",
 ```
 
 public-api remembers for a minute whether a workspace has Queries.
+
+### Pipes connections
+
+The emulator connects a provider without contacting it. Its sign-in window shows an **Allow** button in place of the provider's own page, then returns to the app. `pipes-connection.e2e.ts` connects and disconnects HubSpot this way.
+
+| Case | Here |
+| --- | --- |
+| Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. |
+| Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. |
+| Connecting with an API key | Refused, as the emulator has no such call. |
+| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. |
+
+The emulator's version is set in two places: the image in `docker-compose.e2e.yml`, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together.
 
 ### File translation pipeline
 

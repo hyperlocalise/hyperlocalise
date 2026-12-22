@@ -3,7 +3,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${WORKOS_EMULATE_VERSION:-0.19.1}"
+# Keep in sync with the image in docker-compose.e2e.yml.
+VERSION="${WORKOS_EMULATE_VERSION:-0.23.0}"
 PORT="${WORKOS_EMULATE_PORT:-4100}"
 HOST="${WORKOS_EMULATE_HOST:-127.0.0.1}"
 CACHE_DIR="${ROOT}/.cache/workos-emulate"
