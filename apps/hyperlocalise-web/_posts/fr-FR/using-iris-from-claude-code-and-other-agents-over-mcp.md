@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 Cela devrait décrire ce qui s’affiche à l’écran dans l’application. Si les outils ne sont pas disponibles, assurez-vous qu’Iris est en cours d’exécution. Le serveur n’existe que lorsque l’application est ouverte.
 
-> **Le serveur MCP d’Iris est différent du [serveur MCP Hyperlocalise hébergé](/use-cases/localisation-for-ai-coding-agents).** Le serveur hébergé à `hyperlocalise.com/mcp`permet aux agents d’accéder à vos projets, fichiers source et clés de traduction depuis n’importe où. Le serveur local d’Iris ajoute les contenus créatifs (images, vidéos et voix) sur votre Mac. De nombreuses équipes connectent les deux.
+> **Le serveur MCP d’Iris est différent du [serveur MCP Hyperlocalise hébergé](/use-cases/localisation-for-ai-coding-agents).** Le serveur hébergé à `www.hyperlocalise.com/mcp`permet aux agents d’accéder à vos projets, fichiers source et clés de traduction depuis n’importe où. Le serveur local d’Iris ajoute les contenus créatifs (images, vidéos et voix) sur votre Mac. De nombreuses équipes connectent les deux.
 
 ## Donnez à l’agent une tâche qu’il peut mener à bien.
 

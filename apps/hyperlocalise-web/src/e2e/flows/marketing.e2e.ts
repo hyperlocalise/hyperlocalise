@@ -66,6 +66,7 @@ describe("marketing pages", () => {
 
     await openMarketingPage("/privacy", "page-privacy");
     await openMarketingPage("/terms", "page-terms");
+    await openMarketingPage("/support", "page-support");
 
     await openMarketingPage("/contact", "page-contact");
     await page

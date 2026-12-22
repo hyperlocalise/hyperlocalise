@@ -35,7 +35,7 @@ export function createLegalMetadata({
   title: string;
   description: string;
   locale: AppLocale;
-  path: "/terms" | "/privacy";
+  path: "/terms" | "/privacy" | "/support";
 }): Metadata {
   return {
     title,

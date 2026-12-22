@@ -720,14 +720,14 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Zernio connections let Hyperlocalise automations and agents create paid ads after translation, using one API for Meta, Google Ads, TikTok, LinkedIn, Pinterest, X, and OpenAI Ads.",
-        id: "Z6e0MN7dHa",
+          "Zernio connections let Hyperlocalise automations create paid ads after translation, using one API for Meta, Google Ads, TikTok, LinkedIn, Pinterest, X, and OpenAI Ads.",
+        id: "nu5JclRlte",
         description: "Zernio integration marketing overview paragraph",
       }),
       defineMessage({
         defaultMessage:
-          "Store an API key in Integrations, then add the Zernio tool on an automation or call zernio_* tools from the hosted MCP server.",
-        id: "qBQ4HqxTC5",
+          "Store an API key in Integrations, then add the Zernio tool on an automation.",
+        id: "jLbzyrJHuJ",
         description: "Zernio integration marketing overview paragraph",
       }),
     ],
