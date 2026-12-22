@@ -17,6 +17,7 @@ import Link from "next/link";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -618,26 +619,19 @@ export function MoveDistributionDialog({
               <FormattedMessage {...messages.noDestinations} />
             </TypographyP>
           ) : (
-            <fieldset className="grid gap-2" disabled={isRunning}>
-              <legend className="mb-2 text-sm font-medium">
-                <FormattedMessage {...messages.moveTo} />
-              </legend>
+            <RadioGroup
+              label={<FormattedMessage {...messages.moveTo} />}
+              variant="card"
+              disabled={isRunning}
+              value={target}
+              onValueChange={setTarget}
+            >
               {options.map((option) => (
-                <label
-                  key={option.value}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm has-checked:border-primary has-checked:bg-primary-muted/40"
-                >
-                  <input
-                    type="radio"
-                    name="move-distribution-destination"
-                    className="accent-primary"
-                    checked={target === option.value}
-                    onChange={() => setTarget(option.value)}
-                  />
-                  <span className="min-w-0 font-medium break-words">{option.name}</span>
-                </label>
+                <RadioGroupItem key={option.value} value={option.value}>
+                  {option.name}
+                </RadioGroupItem>
               ))}
-            </fieldset>
+            </RadioGroup>
           )}
           {current.manifestUrl ? (
             <CopyableValue label={messages.currentManifest} value={current.manifestUrl} />

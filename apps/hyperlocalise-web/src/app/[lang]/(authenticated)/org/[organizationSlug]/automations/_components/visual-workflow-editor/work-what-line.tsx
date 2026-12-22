@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -112,7 +113,7 @@ type Choice<T extends string> = {
   disabled?: boolean;
 };
 
-/** A short list where one choice is always made; the chosen one carries a tick. */
+/** A short list where one choice is always made. */
 function ChoiceList<T extends string>({
   label,
   value,
@@ -125,40 +126,20 @@ function ChoiceList<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid">
-      {choices.map((choice) => {
-        const chosen = choice.value === value;
-        return (
-          <button
-            key={choice.value}
-            type="button"
-            role="radio"
-            aria-checked={chosen}
-            disabled={choice.disabled}
-            className={cn(
-              "flex items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-              chosen && "bg-muted/60",
-            )}
-            onClick={() => onChange(choice.value)}
-          >
-            <CheckIcon
-              aria-hidden
-              className={cn("mt-0.5 size-4 shrink-0 text-primary", !chosen && "invisible")}
-            />
-            <span className="grid min-w-0 gap-0.5">
-              <span>
-                <FormattedMessage {...choice.label} />
-              </span>
-              {choice.hint && chosen ? (
-                <span className="text-xs text-muted-foreground">
-                  <FormattedMessage {...choice.hint} />
-                </span>
-              ) : null}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <RadioGroup aria-label={label} variant="menu" value={value} onValueChange={onChange}>
+      {choices.map((choice) => (
+        <RadioGroupItem
+          key={choice.value}
+          value={choice.value}
+          disabled={choice.disabled}
+          description={
+            choice.hint && choice.value === value ? <FormattedMessage {...choice.hint} /> : null
+          }
+        >
+          <FormattedMessage {...choice.label} />
+        </RadioGroupItem>
+      ))}
+    </RadioGroup>
   );
 }
 

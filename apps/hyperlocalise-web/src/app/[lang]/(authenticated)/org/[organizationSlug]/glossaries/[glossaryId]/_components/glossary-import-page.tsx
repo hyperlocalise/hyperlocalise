@@ -19,6 +19,7 @@ import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -245,7 +246,6 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       ) : (
         <>
           <RadioCards
-            name="glossary-import-source"
             legend={<FormattedMessage {...messages.sourceLegend} />}
             disabled={busy}
             value={store.source}
@@ -290,7 +290,6 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
           )}
 
           <RadioCards
-            name="glossary-import-mode"
             legend={<FormattedMessage {...detailMessages.importModeLabel} />}
             disabled={busy}
             value={store.mode}
@@ -365,14 +364,12 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
 });
 
 function RadioCards<Value extends string>({
-  name,
   legend,
   value,
   options,
   disabled,
   onChange,
 }: {
-  name: string;
   legend: ReactNode;
   value: Value | null;
   options: Array<{
@@ -385,52 +382,25 @@ function RadioCards<Value extends string>({
   onChange: (value: Value) => void;
 }) {
   return (
-    <fieldset disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium text-foreground">{legend}</legend>
-      <div className="max-h-96 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <label
-              key={option.value}
-              className={cn(
-                "flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-muted/50",
-                selected && "bg-primary-muted hover:bg-primary-muted",
-              )}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={selected}
-                onChange={() => onChange(option.value)}
-                className="mt-0.5 size-4 accent-primary"
-              />
-              <span className="grid min-w-0 gap-0.5">
-                <span
-                  className={cn(
-                    "font-medium wrap-anywhere text-foreground",
-                    option.destructive && "text-destructive",
-                  )}
-                >
-                  {option.label}
-                </span>
-                {option.description ? (
-                  <span
-                    className={cn(
-                      "text-xs text-muted-foreground",
-                      option.destructive && "text-destructive",
-                    )}
-                  >
-                    {option.description}
-                  </span>
-                ) : null}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+    <RadioGroup
+      label={legend}
+      variant="list"
+      scroll
+      value={value}
+      disabled={disabled}
+      onValueChange={onChange}
+    >
+      {options.map((option) => (
+        <RadioGroupItem
+          key={option.value}
+          value={option.value}
+          description={option.description}
+          tone={option.destructive ? "critical" : "default"}
+        >
+          {option.label}
+        </RadioGroupItem>
+      ))}
+    </RadioGroup>
   );
 }
 
@@ -629,7 +599,6 @@ const TmsStep = observer(function TmsStep({
   }
   return (
     <RadioCards
-      name="glossary-import-tms-glossary"
       legend={
         <FormattedMessage
           {...messages.tmsLegend}

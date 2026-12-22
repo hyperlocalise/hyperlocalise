@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -342,42 +343,23 @@ export function DownloadTranslationsDialog({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.targetLocaleLabel} />
-              </p>
-              <div className="space-y-2">
-                {targetLocales.map((targetLocale) => (
-                  <label
-                    key={targetLocale}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
-                  >
-                    <input
-                      type="radio"
-                      name="download-target-locale"
-                      className="size-4 border border-input accent-primary"
-                      checked={locale === targetLocale}
-                      onChange={() => setLocale(targetLocale)}
-                    />
-                    <span>{targetLocale}</span>
-                  </label>
-                ))}
-                {targetLocales.length > 1 ? (
-                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
-                    <input
-                      type="radio"
-                      name="download-target-locale"
-                      className="size-4 border border-input accent-primary"
-                      checked={locale === ALL_LOCALES}
-                      onChange={() => setLocale(ALL_LOCALES)}
-                    />
-                    <span>
-                      <FormattedMessage {...messages.allLocales} />
-                    </span>
-                  </label>
-                ) : null}
-              </div>
-            </div>
+            <RadioGroup
+              label={<FormattedMessage {...messages.targetLocaleLabel} />}
+              variant="card"
+              value={locale}
+              onValueChange={setLocale}
+            >
+              {targetLocales.map((targetLocale) => (
+                <RadioGroupItem key={targetLocale} value={targetLocale}>
+                  {targetLocale}
+                </RadioGroupItem>
+              ))}
+              {targetLocales.length > 1 ? (
+                <RadioGroupItem value={ALL_LOCALES}>
+                  <FormattedMessage {...messages.allLocales} />
+                </RadioGroupItem>
+              ) : null}
+            </RadioGroup>
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">

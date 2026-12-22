@@ -14,6 +14,7 @@
 import { useId } from "react";
 import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -223,31 +224,19 @@ export function QaFindingFilterBar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <div
-          role="radiogroup"
+        <SegmentedControl
           aria-label={intl.formatMessage(m.status)}
-          className="flex flex-wrap items-center gap-1.5"
+          variant="pill"
+          size="compact"
+          value={values.status}
+          onValueChange={(status) => onChange("status", status)}
         >
-          {statusOptions.map((option) => {
-            const on = option.value === values.status;
-            return (
-              <Button
-                key={option.value}
-                variant="pill"
-                size="compact"
-                role="radio"
-                aria-checked={on}
-                data-pressed={on || undefined}
-                onClick={() => {
-                  if (!on) onChange("status", option.value);
-                }}
-                className="gap-1.5 text-sm"
-              >
-                {option.label}
-              </Button>
-            );
-          })}
-        </div>
+          {statusOptions.map((option) => (
+            <SegmentedControlItem key={option.value} value={option.value}>
+              {option.label}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
         <div className="ms-auto flex items-center gap-3">
           {total !== undefined ? (
             <p className="text-xs text-muted-foreground tabular-nums" role="status">
