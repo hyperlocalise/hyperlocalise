@@ -19,6 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -360,56 +361,58 @@ export function ReleaseReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6">
-          {phase.kind === "published" ? (
-            <ReleaseReceiptView
-              receipt={phase.receipt}
-              cachePurge={phase.cachePurge}
-              alreadyPublished={phase.alreadyPublished}
-            />
-          ) : (
-            <>
-              <PublishStatus phase={phase} destination={destinationLabel} />
-              {reviewQuery.isPending ? (
-                <Box display="grid" spacing="1u" aria-busy="true">
-                  <Skeleton height={8} width="full" />
-                  <Skeleton height={24} width="full" />
-                  <Skeleton height={24} width="full" />
-                </Box>
-              ) : reviewQuery.isError ? (
-                <Alert announce="urgent" intent="destructive">
-                  <AlertTitle>
-                    <FormattedMessage {...messages.loadFailed} />
-                  </AlertTitle>
-                  <AlertDescription className="flex flex-col items-start gap-2">
-                    {reviewQuery.error.message}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void reviewQuery.refetch()}
-                    >
-                      <FormattedMessage {...messages.retry} />
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <ReviewBody
-                  review={reviewQuery.data}
-                  filters={filters}
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  branchName={distribution.branchName}
-                  acknowledged={acknowledged}
-                  onAcknowledgedChange={(checked) =>
-                    setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
-                  }
-                  onFiltersChange={onFiltersChange}
-                />
-              )}
-            </>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
+          <div className="flex flex-col gap-4 px-6">
+            {phase.kind === "published" ? (
+              <ReleaseReceiptView
+                receipt={phase.receipt}
+                cachePurge={phase.cachePurge}
+                alreadyPublished={phase.alreadyPublished}
+              />
+            ) : (
+              <>
+                <PublishStatus phase={phase} destination={destinationLabel} />
+                {reviewQuery.isPending ? (
+                  <Box display="grid" spacing="1u" aria-busy="true">
+                    <Skeleton height={8} width="full" />
+                    <Skeleton height={24} width="full" />
+                    <Skeleton height={24} width="full" />
+                  </Box>
+                ) : reviewQuery.isError ? (
+                  <Alert announce="urgent" intent="destructive">
+                    <AlertTitle>
+                      <FormattedMessage {...messages.loadFailed} />
+                    </AlertTitle>
+                    <AlertDescription className="flex flex-col items-start gap-2">
+                      {reviewQuery.error.message}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void reviewQuery.refetch()}
+                      >
+                        <FormattedMessage {...messages.retry} />
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <ReviewBody
+                    review={reviewQuery.data}
+                    filters={filters}
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    branchName={distribution.branchName}
+                    acknowledged={acknowledged}
+                    onAcknowledgedChange={(checked) =>
+                      setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
+                    }
+                    onFiltersChange={onFiltersChange}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </ScrollArea>
 
         <DialogFooter>
           {phase.kind === "published" ? (

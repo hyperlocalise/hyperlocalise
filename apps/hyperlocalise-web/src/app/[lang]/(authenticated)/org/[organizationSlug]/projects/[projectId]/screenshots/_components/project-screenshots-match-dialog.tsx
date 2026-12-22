@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -238,36 +239,38 @@ export function ProjectScreenshotsMatchDialog({
                   />
                 ) : null}
               </div>
-              <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border">
-                {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
-                  <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
-                    <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
-                      <Checkbox
-                        checked={pickedIds.has(key.id)}
-                        onCheckedChange={() => togglePicked(key)}
-                        aria-label={key.key}
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate">{key.sourceText}</span>
-                        <span className="truncate font-mono text-xs text-muted-foreground">
-                          {key.key}
+              <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
+                <ul className="divide-y">
+                  {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
+                    <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
+                      <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
+                        <Checkbox
+                          checked={pickedIds.has(key.id)}
+                          onCheckedChange={() => togglePicked(key)}
+                          aria-label={key.key}
+                        />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">{key.sourceText}</span>
+                          <span className="truncate font-mono text-xs text-muted-foreground">
+                            {key.key}
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                  </li>
-                ))}
-                {isSearching ? (
-                  <li className="flex justify-center py-3">
-                    <Spinner />
-                  </li>
-                ) : results.length === 0 && picked.length === 0 ? (
-                  <li className="px-3 py-3">
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.scopeKeysNoResults} />
-                    </TypographyP>
-                  </li>
-                ) : null}
-              </ul>
+                      </label>
+                    </li>
+                  ))}
+                  {isSearching ? (
+                    <li className="flex justify-center py-3">
+                      <Spinner />
+                    </li>
+                  ) : results.length === 0 && picked.length === 0 ? (
+                    <li className="px-3 py-3">
+                      <TypographyP size="small" tone="subtle">
+                        <FormattedMessage {...messages.scopeKeysNoResults} />
+                      </TypographyP>
+                    </li>
+                  ) : null}
+                </ul>
+              </ScrollArea>
             </div>
           ) : null}
         </div>

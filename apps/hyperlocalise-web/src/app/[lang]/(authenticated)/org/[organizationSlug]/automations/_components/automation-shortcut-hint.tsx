@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
@@ -88,7 +89,7 @@ export function ShortcutHintAnchor({
               <Kbd key={`${key}-${index}`}>{key}</Kbd>
             ))}
           </KbdGroup>
-          <span className="sr-only">{keys.join(" + ")}</span>
+          <VisuallyHidden>{keys.join(" + ")}</VisuallyHidden>
         </span>
       ) : null}
     </span>

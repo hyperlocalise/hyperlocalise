@@ -280,6 +280,7 @@ export const Uploading: Story = {
     selectedFiles: selectedUploadFiles,
     isUploading: true,
     uploadProgress: { completed: 1, total: selectedUploadFiles.length },
+    onStopUpload: () => undefined,
   },
 };
 

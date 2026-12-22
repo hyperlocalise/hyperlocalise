@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -277,7 +279,9 @@ function PickerBody({
               ) : (
                 <FileIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               )}
-              <span className="truncate font-mono text-xs">{node.name}</span>
+              <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
+                {node.name}
+              </Text>
               {state.checked === true && !state.inherited && node.kind === "folder" ? (
                 <span className="ms-auto shrink-0 text-xs text-muted-foreground">
                   <FormattedMessage {...messages.wholeFolder} />
@@ -305,8 +309,8 @@ function PickerBody({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="grid min-w-0 gap-3">
-        <div className="grid gap-1.5">
+      <Box display="grid" minWidth="0" spacing="1.5u">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor="vw-source-picker-project">
             <FormattedMessage {...messages.projectLabel} />
           </Label>
@@ -332,11 +336,11 @@ function PickerBody({
               </SelectContent>
             </Select>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.noProjects} />
-            </p>
+            </Text>
           )}
-        </div>
+        </Box>
 
         {projectId ? (
           <>
@@ -386,21 +390,21 @@ function PickerBody({
               )}
             </div>
             {paths && paths.length >= SOURCE_UPLOAD_FILE_LIMIT ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...messages.truncated}
                   values={{ limit: SOURCE_UPLOAD_FILE_LIMIT }}
                 />
-              </p>
+              </Text>
             ) : null}
           </>
         ) : null}
 
         {picks.length > 0 ? (
-          <div className="grid gap-1.5">
-            <p className="text-xs font-medium text-foreground">
+          <Box display="grid" spacing="0.75u">
+            <Text size="xsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
-            </p>
+            </Text>
             <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
               {picks.map((pick) => {
                 const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
@@ -411,7 +415,9 @@ function PickerBody({
                     className="flex max-w-full items-center gap-1 rounded-md bg-muted py-0.5 ps-2 pe-0.5 font-mono text-xs"
                   >
                     <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{label}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {label}
+                    </Text>
                     <Button
                       type="button"
                       variant="ghost"
@@ -432,14 +438,14 @@ function PickerBody({
                 );
               })}
             </ul>
-          </div>
+          </Box>
         ) : null}
         {tooMany ? (
-          <p className="text-xs text-destructive">
+          <Text size="xsmall" tone="critical">
             <FormattedMessage {...messages.tooMany} values={{ max: maxPicks }} />
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Box>
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>

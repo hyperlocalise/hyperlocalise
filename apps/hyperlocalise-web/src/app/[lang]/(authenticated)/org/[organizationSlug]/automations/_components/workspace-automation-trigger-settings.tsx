@@ -49,6 +49,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { FieldError } from "@/components/ui/field";
 import {
@@ -121,7 +125,11 @@ type TriggerOption = {
 };
 
 function Prose({ children }: { children: ReactNode }) {
-  return <span className="text-sm text-foreground">{children}</span>;
+  return (
+    <Text tagName="span" size="small" tone="content">
+      {children}
+    </Text>
+  );
 }
 
 const pillClassName = "h-8 max-w-xs rounded-lg";
@@ -240,7 +248,9 @@ function BranchPatternSelector({
           />
         }
       >
-        <span className="truncate">{formatBranchPatternLabel(intl, branches)}</span>
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {formatBranchPatternLabel(intl, branches)}
+        </Text>
         <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-56" align="start">
@@ -336,14 +346,14 @@ function GithubTriggerFields({ context, disabled, errors, form, onChange }: Trig
         <PillSelectTrigger
           aria-label={intl.formatMessage(workspaceAutomationFormMessages.repositoryLabel)}
         >
-          <span className="truncate">
+          <Text tagName="span" lineClamp={1} size="inherit">
             {selectedRepositoryLabel(
               intl,
               form.githubInstallationRepositoryId,
               context.repositories,
               intl.formatMessage(workspaceAutomationFormMessages.selectRepository),
             )}
-          </span>
+          </Text>
         </PillSelectTrigger>
         <SelectContent>
           {context.repositories.map((repository) => (
@@ -382,9 +392,9 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
         <PillSelectTrigger
           aria-label={intl.formatMessage(workspaceAutomationTriggerMessages.cadenceAriaLabel)}
         >
-          <span className="truncate">
+          <Text tagName="span" lineClamp={1} size="inherit">
             <FormattedMessage {...CADENCE_MESSAGE_BY_VALUE[form.scheduledCadence]} />
-          </span>
+          </Text>
         </PillSelectTrigger>
         <SelectContent>
           <SelectItem value="hourly">
@@ -411,9 +421,9 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
             <PillSelectTrigger
               aria-label={intl.formatMessage(workspaceAutomationTriggerMessages.weekdayAriaLabel)}
             >
-              <span className="truncate">
+              <Text tagName="span" lineClamp={1} size="inherit">
                 {intl.formatMessage(weekdayMessage(form.scheduledDayOfWeek))}
-              </span>
+              </Text>
             </PillSelectTrigger>
             <SelectContent>
               {AUTOMATION_WEEKDAY_OPTIONS.map((option) => (
@@ -438,7 +448,9 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
             <PillSelectTrigger
               aria-label={intl.formatMessage(workspaceAutomationTriggerMessages.hourAriaLabel)}
             >
-              <span className="truncate">{formatHour(form.scheduledHourUtc)}</span>
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {formatHour(form.scheduledHourUtc)}
+              </Text>
             </PillSelectTrigger>
             <SelectContent className="max-h-72">
               {Array.from({ length: 24 }, (_, hour) => (
@@ -518,11 +530,11 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
   if (!context.contentfulConnected) {
     return (
       <TriggerDetailRow>
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...workspaceAutomationFormMessages.contentfulWebhookDisconnectedDescription}
           />
-        </span>
+        </Text>
       </TriggerDetailRow>
     );
   }
@@ -530,11 +542,11 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
   if (resolved.state === "connection_unavailable") {
     return (
       <TriggerDetailRow>
-        <span className="text-xs text-destructive">
+        <Text tagName="span" size="xsmall" tone="critical">
           <FormattedMessage
             {...workspaceAutomationTriggerMessages.contentfulConnectionUnavailable}
           />
-        </span>
+        </Text>
       </TriggerDetailRow>
     );
   }
@@ -593,13 +605,13 @@ function GoogleDriveTriggerDetails({ form }: TriggerFieldsProps) {
   const watchesFiles = form.googleDriveFolderIds.length > 0 || form.googleDriveFileIds.length > 0;
   return (
     <TriggerDetailRow>
-      <span className="text-xs text-pretty text-muted-foreground">
+      <Text tagName="span" size="xsmall" wrapStyle="pretty" tone="subtle">
         <FormattedMessage
           {...(watchesFiles
             ? workspaceAutomationTriggerMessages.googleDriveWatching
             : workspaceAutomationTriggerMessages.googleDriveChooseFiles)}
         />
-      </span>
+      </Text>
     </TriggerDetailRow>
   );
 }
@@ -610,9 +622,9 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
   if (!automationId) {
     return (
       <TriggerDetailRow>
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.webChatUrlPending} />
-        </span>
+        </Text>
       </TriggerDetailRow>
     );
   }
@@ -782,13 +794,15 @@ const TRIGGER_OPTIONS: TriggerOption[] = [
 
 function TriggerDetailRow({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2 ps-3">
+    <Box display="flex" alignY="start" spacing="1u" paddingStart="1.5u">
       <span
         aria-hidden
-        className="mt-0.5 h-4 w-3 shrink-0 rounded-bl-md border-b border-l border-border"
+        className="mt-0.5 h-4 w-3 shrink-0 rounded-es-md border-b border-s border-border"
       />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
-    </div>
+      <Box display="flex" minWidth="0" flexSize="grow" flexWrap="wrap" alignY="center" spacing="1u">
+        {children}
+      </Box>
+    </Box>
   );
 }
 
@@ -903,9 +917,9 @@ function TriggerMenu({
           />
         }
       >
-        <span className="truncate">
+        <Text tagName="span" lineClamp={1} size="inherit">
           <FormattedMessage {...selected.label} />
-        </span>
+        </Text>
         <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72" align="start" sideOffset={4}>
@@ -956,12 +970,21 @@ export function TriggerSettings({
   };
 
   return (
-    <section className="flex flex-col gap-2">
+    <Rows tagName="section" spacing="1u">
       <h2 className="px-2 text-xs font-medium text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.triggerSection} />
       </h2>
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted px-3 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        background="muted"
+        paddingX="1.5u"
+        paddingY="1.5u"
+      >
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <AutomationIconTile tone="trigger">
             <selected.icon className="size-4" />
           </AutomationIconTile>
@@ -973,10 +996,10 @@ export function TriggerSettings({
             selected={selected}
           />
           {selected.Fields ? <selected.Fields {...fieldsProps} /> : null}
-        </div>
+        </Row>
         {selected.Details ? <selected.Details {...fieldsProps} /> : null}
-      </div>
+      </Box>
       <FieldError className="text-xs">{errors.trigger}</FieldError>
-    </section>
+    </Rows>
   );
 }

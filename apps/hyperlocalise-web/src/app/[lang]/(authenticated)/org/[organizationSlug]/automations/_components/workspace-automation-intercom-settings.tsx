@@ -28,6 +28,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -285,9 +286,9 @@ export function WorkspaceAutomationIntercomSettings({
   return (
     <div className="space-y-4 rounded-lg border border-border p-4">
       {connectedRestEndpoint ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           Connected region: {intercomRestEndpointLabel(connectedRestEndpoint)}
-        </p>
+        </Text>
       ) : null}
 
       <div className="space-y-2">
@@ -298,7 +299,9 @@ export function WorkspaceAutomationIntercomSettings({
             Loading help centers…
           </div>
         ) : helpCentersQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load Intercom help centers.</p>
+          <Text size="small" tone="critical">
+            Failed to load Intercom help centers.
+          </Text>
         ) : (
           <Select
             value={form.intercomHelpCenterId || undefined}
@@ -379,10 +382,10 @@ export function WorkspaceAutomationIntercomSettings({
             {errors.intercomSourceLocale}
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             The Help Center language for original article copy. It must be the same language as the
             project source, for example English (United States) maps to English (en).
-          </p>
+          </Text>
         )}
         {localeMappingRows.length > 0 ? (
           <ul className="space-y-1 text-xs text-muted-foreground">
@@ -403,14 +406,18 @@ export function WorkspaceAutomationIntercomSettings({
       <div className="space-y-2">
         <Label htmlFor="intercom-collections">Collections (optional)</Label>
         {!form.intercomHelpCenterId ? (
-          <p className="text-sm text-muted-foreground">Select a help center first.</p>
+          <Text size="small" tone="subtle">
+            Select a help center first.
+          </Text>
         ) : canLoadCollections && collectionsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading collections…
           </div>
         ) : collectionsQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load Intercom collections.</p>
+          <Text size="small" tone="critical">
+            Failed to load Intercom collections.
+          </Text>
         ) : (
           <Popover open={collectionPickerOpen} onOpenChange={setCollectionPickerOpen}>
             <PopoverTrigger
@@ -426,7 +433,7 @@ export function WorkspaceAutomationIntercomSettings({
                 />
               }
             >
-              <span className="truncate text-left">
+              <span className="truncate text-start">
                 {selectedCollectionNames.length > 0
                   ? selectedCollectionNames.join(", ")
                   : "All collections"}
@@ -453,7 +460,9 @@ export function WorkspaceAutomationIntercomSettings({
                             checked={checked}
                             onSelect={() => toggleCollection(collection.id)}
                           >
-                            <span className="truncate">{collection.name}</span>
+                            <Text tagName="span" lineClamp={1} size="inherit">
+                              {collection.name}
+                            </Text>
                           </CommandItem>
                         );
                       }}
@@ -465,9 +474,9 @@ export function WorkspaceAutomationIntercomSettings({
             </PopoverContent>
           </Popover>
         )}
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           Leave empty to import every collection in the Help Center.
-        </p>
+        </Text>
       </div>
 
       <label className="flex items-center gap-2 text-sm">
@@ -512,10 +521,10 @@ export function WorkspaceAutomationIntercomSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When an Intercom article already has a translation, import it into the project. The
           default never overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
 
       <label className="flex items-center gap-2 text-sm">

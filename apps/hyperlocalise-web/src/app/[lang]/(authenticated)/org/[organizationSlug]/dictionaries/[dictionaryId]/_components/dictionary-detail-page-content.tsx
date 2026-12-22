@@ -77,11 +77,12 @@ import {
   useDictionariesPageStore,
 } from "../../store/dictionaries-store-context";
 import { DictionaryActivitySheet } from "./dictionary-activity-sheet";
-import { DictionaryAddManyDialog, type DictionaryImportRunner } from "./dictionary-add-many-dialog";
+import { DictionaryAddManyDialog } from "./dictionary-add-many-dialog";
 import { dictionaryDetailMessages as messages } from "./dictionary-detail-page-content.messages";
 import { DictionaryEditDetailsDialog } from "./dictionary-edit-details-dialog";
 import { DictionaryImportDialog } from "./dictionary-import-dialog";
 import { dictionaryImportMessages } from "./dictionary-import.messages";
+import type { DictionaryImportRunner } from "./dictionary-import-run";
 import { DictionaryImportResult } from "./dictionary-import-result";
 import { DictionaryLocalePicker } from "./dictionary-locale-picker";
 import { DictionaryProjectsPanel } from "./dictionary-projects-panel";
@@ -887,6 +888,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               );
               void invalidateDictionary();
             }}
+            onPartlySaved={() => void invalidateDictionary()}
           />
           <DictionaryImportDialog
             open={store.detailDialog === "import"}
@@ -901,6 +903,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               store.setImportResult({ summary, fileName });
               void invalidateDictionary();
             }}
+            onPartlySaved={() => void invalidateDictionary()}
           />
           <DictionaryActivitySheet
             open={store.detailDialog === "activity"}

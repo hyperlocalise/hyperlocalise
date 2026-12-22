@@ -63,6 +63,10 @@ import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationS
 import { IntegrationLogo } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-logo";
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import {
@@ -405,7 +409,7 @@ function EditorSection({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2">
+    <Rows tagName="section" spacing="1u">
       {titleAside === undefined && titleEnd === undefined ? (
         <h2 className="px-2 text-xs font-medium text-muted-foreground">{title}</h2>
       ) : (
@@ -419,7 +423,7 @@ function EditorSection({
         </div>
       )}
       {children}
-    </section>
+    </Rows>
   );
 }
 
@@ -458,17 +462,21 @@ function EditorRow({
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center">
         <AutomationIconTile tone={tone}>{icon}</AutomationIconTile>
-        <div className="min-w-0 flex-1">
+        <Box minWidth="0" flexSize="grow">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-foreground">
             {title}
           </div>
           {description ? (
             <div className="mt-1 text-xs text-pretty text-muted-foreground">{description}</div>
           ) : null}
-        </div>
+        </Box>
       </div>
       {children ? <div className="min-w-0 md:max-w-xl md:flex-1">{children}</div> : null}
-      {action ? <div className="flex shrink-0 items-center justify-end gap-2">{action}</div> : null}
+      {action ? (
+        <Box display="flex" flexSize="fixed" alignY="center" alignX="end" spacing="1u">
+          {action}
+        </Box>
+      ) : null}
     </div>
   );
 }
@@ -733,7 +741,7 @@ function GithubRepositorySelect({
   const triggerId = useId();
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
       </Label>
@@ -752,11 +760,11 @@ function GithubRepositorySelect({
         disabled={disabled || repositories.length === 0}
       >
         <SelectTrigger id={triggerId} size="sm" width="full">
-          <span className="truncate">
+          <Text tagName="span" lineClamp={1} size="inherit">
             {repositories.length === 0
               ? intl.formatMessage(workspaceAutomationFormMessages.connectGithubForRepository)
               : selectedRepositoryLabel(intl, form.githubInstallationRepositoryId, repositories)}
-          </span>
+          </Text>
         </SelectTrigger>
         <SelectContent>
           {repositories.map((repository) => (
@@ -771,7 +779,7 @@ function GithubRepositorySelect({
         </SelectContent>
       </Select>
       <FieldError className="text-xs">{error}</FieldError>
-    </div>
+    </Box>
   );
 }
 
@@ -795,7 +803,7 @@ function GitlabProjectSelect({
   const selectedValue = formGitlabProjectValue(form);
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.gitlabProjectLabel} />
       </Label>
@@ -814,7 +822,7 @@ function GitlabProjectSelect({
         disabled={disabled || projects.length === 0}
       >
         <SelectTrigger id={triggerId} size="sm" width="full">
-          <span className="truncate">
+          <Text tagName="span" lineClamp={1} size="inherit">
             {projects.length === 0
               ? intl.formatMessage(
                   loadFailed
@@ -830,7 +838,7 @@ function GitlabProjectSelect({
                     )
                   : form.gitlabPathWithNamespace
                 : intl.formatMessage(workspaceAutomationFormMessages.selectGitlabProject)}
-          </span>
+          </Text>
         </SelectTrigger>
         <SelectContent>
           {projects.map((project) => (
@@ -845,7 +853,7 @@ function GitlabProjectSelect({
         </SelectContent>
       </Select>
       <FieldError className="text-xs">{error}</FieldError>
-    </div>
+    </Box>
   );
 }
 
@@ -876,7 +884,7 @@ function BitbucketRepositorySelect({
       : workspaceAutomationFormMessages.connectBitbucketForRepository;
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.bitbucketRepositoryLabel} />
       </Label>
@@ -895,12 +903,12 @@ function BitbucketRepositorySelect({
         disabled={disabled || repositories.length === 0}
       >
         <SelectTrigger id={triggerId} size="sm" width="full">
-          <span className="truncate">
+          <Text tagName="span" lineClamp={1} size="inherit">
             {repositories.length === 0
               ? intl.formatMessage(emptyMessage)
               : selectedValue ||
                 intl.formatMessage(workspaceAutomationFormMessages.selectBitbucketRepository)}
-          </span>
+          </Text>
         </SelectTrigger>
         <SelectContent>
           {repositories.map((repository) => (
@@ -915,7 +923,7 @@ function BitbucketRepositorySelect({
         </SelectContent>
       </Select>
       <FieldError className="text-xs">{error}</FieldError>
-    </div>
+    </Box>
   );
 }
 
@@ -1150,7 +1158,7 @@ function AddToolMenu({
   crowdinProjects: ProjectOption[];
 }) {
   return (
-    <div className="w-full">
+    <Box width="full">
       <DropdownMenu>
         <DropdownMenuTrigger
           className="w-full"
@@ -2007,7 +2015,7 @@ function AddToolMenu({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </Box>
   );
 }
 
@@ -2047,12 +2055,23 @@ function ContentfulTargetLocalesPicker({
   }
 
   if (availableLocales.length === 0) {
-    return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
+    return (
+      <Text size="small" tone="subtle">
+        {emptyMessage}
+      </Text>
+    );
   }
 
   return (
     <>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={labelledBy}>
+      <Row
+        spacing="0.75u"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+        role="group"
+        aria-labelledby={labelledBy}
+      >
         {availableLocales.map((locale) => {
           const isSelected = selected.has(locale.toLowerCase());
           return (
@@ -2069,7 +2088,7 @@ function ContentfulTargetLocalesPicker({
             </Button>
           );
         })}
-      </div>
+      </Row>
       <FieldError className="text-xs">{error}</FieldError>
     </>
   );
@@ -2285,21 +2304,21 @@ function SkillsSettings({
                                   <span>{skill.name}</span>
                                   {/* Under the name: beside it, the wording squeezes the name onto two lines. */}
                                   {availability === "trigger_mismatch" ? (
-                                    <span className="text-xs font-medium">
+                                    <Text tagName="span" size="xsmall" weight="medium">
                                       <FormattedMessage
                                         {...workspaceAutomationFormMessages.skillNotApplicableHint}
                                       />
-                                    </span>
+                                    </Text>
                                   ) : availability === "skill_exclusive" ? (
-                                    <span className="text-xs font-medium">
+                                    <Text tagName="span" size="xsmall" weight="medium">
                                       <FormattedMessage
                                         {...workspaceAutomationFormMessages.skillExclusiveHint}
                                       />
-                                    </span>
+                                    </Text>
                                   ) : missingIntegrations.length > 0 ? (
-                                    <span className="text-xs font-medium">
+                                    <Text tagName="span" size="xsmall" weight="medium">
                                       {formatSkillConnectFirstHint(intl, missingIntegrations)}
-                                    </span>
+                                    </Text>
                                   ) : null}
                                 </span>
                                 {availability === "attached" ? (
@@ -2392,7 +2411,7 @@ function SuggestionChip({
           name,
         })}
         shape="pill"
-        className="gap-1.5 pr-1.5 pl-2.5"
+        className="gap-1.5 pe-1.5 ps-2.5"
         onClick={() => onAdd(suggestion)}
       >
         {suggestion.kind === "skill" ? (
@@ -2401,7 +2420,11 @@ function SuggestionChip({
           <PlusIcon className="size-3.5" />
         )}
         {name}
-        {unavailableHint ? <span className="text-muted-foreground">{unavailableHint}</span> : null}
+        {unavailableHint ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            {unavailableHint}
+          </Text>
+        ) : null}
       </Button>
       <Button
         type="button"
@@ -2412,7 +2435,7 @@ function SuggestionChip({
           name,
         })}
         shape="pill"
-        className="mr-0.5"
+        className="me-0.5"
         onClick={() => onDismiss(suggestion)}
       >
         <XIcon />
@@ -2440,10 +2463,10 @@ function SuggestionChips({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted-foreground">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+      <Text tagName="span" size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.suggestionsLabel} />
-      </span>
+      </Text>
       {suggestions.map((suggestion) => (
         <SuggestionChip
           key={suggestion.key}
@@ -2454,7 +2477,7 @@ function SuggestionChips({
           onDismiss={onDismiss}
         />
       ))}
-    </div>
+    </Row>
   );
 }
 
@@ -2760,7 +2783,7 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               <GithubRepositorySelect
                 disabled={disabled}
                 error={errors.githubRepository}
@@ -2770,9 +2793,9 @@ function ToolsSettings({
               />
               <div className="grid gap-2 md:grid-cols-3">
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-foreground">
+                  <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.pushSource} />
-                  </span>
+                  </Text>
                   <Switch
                     size="sm"
                     checked={form.pushSourceEnabled}
@@ -2781,9 +2804,9 @@ function ToolsSettings({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-foreground">
+                  <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.pullTranslations} />
-                  </span>
+                  </Text>
                   <Switch
                     size="sm"
                     checked={form.pullTranslationsEnabled}
@@ -2797,9 +2820,9 @@ function ToolsSettings({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-foreground">
+                  <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.validation} />
-                  </span>
+                  </Text>
                   <Switch
                     size="sm"
                     checked={form.validationEnabled}
@@ -2808,7 +2831,7 @@ function ToolsSettings({
                   />
                 </label>
               </div>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -2957,8 +2980,8 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-3">
-              <div className="grid gap-1.5">
+            <Box display="grid" spacing="1.5u">
+              <Box display="grid" spacing="0.75u">
                 <Label className="text-xs text-muted-foreground">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailProviderLabel} />
                 </Label>
@@ -2990,8 +3013,8 @@ function ToolsSettings({
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="grid gap-1.5">
+              </Box>
+              <Box display="grid" spacing="0.75u">
                 <Label htmlFor="email-from" className="text-xs text-muted-foreground">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailFromLabel} />
                 </Label>
@@ -3006,8 +3029,8 @@ function ToolsSettings({
                   onChange={(event) => onChange({ ...form, emailFrom: event.target.value })}
                 />
                 <FieldError className="text-xs">{errors.emailFrom}</FieldError>
-              </div>
-              <div className="grid gap-1.5">
+              </Box>
+              <Box display="grid" spacing="0.75u">
                 <Label htmlFor="email-recipients" className="text-xs text-muted-foreground">
                   <FormattedMessage {...workspaceAutomationFormMessages.recipientsLabel} />
                 </Label>
@@ -3028,8 +3051,8 @@ function ToolsSettings({
                   }
                 />
                 <FieldError className="text-xs">{errors.emailRecipients}</FieldError>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -3076,8 +3099,8 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-3">
-              <div className="grid gap-1.5">
+            <Box display="grid" spacing="1.5u">
+              <Box display="grid" spacing="0.75u">
                 <Label className="text-xs text-muted-foreground">
                   <FormattedMessage {...workspaceAutomationFormMessages.connectionLabel} />
                 </Label>
@@ -3098,13 +3121,13 @@ function ToolsSettings({
                   }}
                 >
                   <SelectTrigger size="sm" width="full">
-                    <span className="truncate">
+                    <Text tagName="span" lineClamp={1} size="inherit">
                       {selectedContentfulConnectionLabel(
                         intl,
                         form.contentfulConnectionId,
                         contentfulConnections,
                       )}
-                    </span>
+                    </Text>
                   </SelectTrigger>
                   <SelectContent>
                     {contentfulConnections.map((connection) => (
@@ -3131,9 +3154,9 @@ function ToolsSettings({
                   </SelectContent>
                 </Select>
                 <FieldError className="text-xs">{errors.contentfulConnectionId}</FieldError>
-              </div>
+              </Box>
               {showContentfulEntryId ? (
-                <div className="grid gap-1.5">
+                <Box display="grid" spacing="0.75u">
                   <Label htmlFor="contentful-entry-id" className="text-xs text-muted-foreground">
                     <FormattedMessage {...workspaceAutomationFormMessages.entryIdLabel} />
                   </Label>
@@ -3151,9 +3174,9 @@ function ToolsSettings({
                     }
                   />
                   <FieldError className="text-xs">{errors.contentfulEntryId}</FieldError>
-                </div>
+                </Box>
               ) : null}
-              <div className="grid gap-1.5">
+              <Box display="grid" spacing="0.75u">
                 <Label
                   id={contentfulTargetLocalesFieldId}
                   className="text-xs text-muted-foreground"
@@ -3173,12 +3196,12 @@ function ToolsSettings({
                     onChange({ ...form, contentfulTargetLocales })
                   }
                 />
-              </div>
+              </Box>
               <div className="grid gap-2 md:grid-cols-3">
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-foreground">
+                  <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.runQa} />
-                  </span>
+                  </Text>
                   <Switch
                     size="sm"
                     checked={form.contentfulRunQa}
@@ -3187,9 +3210,9 @@ function ToolsSettings({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-foreground">
+                  <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.writeDrafts} />
-                  </span>
+                  </Text>
                   <Switch
                     size="sm"
                     checked={form.contentfulWriteDrafts}
@@ -3200,9 +3223,9 @@ function ToolsSettings({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <span className="text-xs text-foreground">
+                  <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.overwriteTargets} />
-                  </span>
+                  </Text>
                   <Switch
                     size="sm"
                     checked={form.contentfulOverwriteDraftLocales}
@@ -3213,7 +3236,7 @@ function ToolsSettings({
                   />
                 </label>
               </div>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -3681,7 +3704,7 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label className="text-xs text-muted-foreground">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectProject} />
               </Label>
@@ -3712,7 +3735,7 @@ function ToolsSettings({
                 </SelectContent>
               </Select>
               <FieldError className="text-xs">{errors.crowdinProjectId}</FieldError>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -3744,11 +3767,11 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                <span className="text-xs text-foreground">
+                <Text tagName="span" size="xsmall" tone="content">
                   <FormattedMessage {...workspaceAutomationFormMessages.useProjectTargetLocales} />
-                </span>
+                </Text>
                 <Switch
                   size="sm"
                   checked={form.createNativeTmsJobUseProjectTargetLocales}
@@ -3765,7 +3788,7 @@ function ToolsSettings({
                 />
               </label>
               {!form.createNativeTmsJobUseProjectTargetLocales ? (
-                <div className="grid gap-1.5">
+                <Box display="grid" spacing="0.75u">
                   <Label
                     id={createNativeTmsJobTargetLocalesFieldId}
                     className="text-xs text-muted-foreground"
@@ -3785,9 +3808,9 @@ function ToolsSettings({
                       onChange({ ...form, createNativeTmsJobTargetLocales })
                     }
                   />
-                </div>
+                </Box>
               ) : null}
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -3881,7 +3904,7 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label className="text-xs text-muted-foreground">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
@@ -3920,7 +3943,7 @@ function ToolsSettings({
                 </SelectContent>
               </Select>
               <FieldError className="text-xs">{errors.mcpConnectionId}</FieldError>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -3948,7 +3971,7 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label className="text-xs text-muted-foreground">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
@@ -3987,7 +4010,7 @@ function ToolsSettings({
                 </SelectContent>
               </Select>
               <FieldError className="text-xs">{errors.semrushConnectionId}</FieldError>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -4015,7 +4038,7 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label className="text-xs text-muted-foreground">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
@@ -4054,7 +4077,7 @@ function ToolsSettings({
                 </SelectContent>
               </Select>
               <FieldError className="text-xs">{errors.zernioConnectionId}</FieldError>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -4106,7 +4129,7 @@ function ToolsSettings({
               />
             }
           >
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label className="text-xs text-muted-foreground">
                 <FormattedMessage {...workspaceAutomationFormMessages.webSearchProvider} />
               </Label>
@@ -4145,7 +4168,7 @@ function ToolsSettings({
                   </SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
           </EditorRow>
         ) : null}
 
@@ -4193,10 +4216,10 @@ function ToolsSettings({
               <FormattedMessage {...workspaceAutomationFormMessages.manageMemoriesDescription} />
             </SheetDescription>
           </SheetHeader>
-          <div className="px-6 pb-6">
-            <p className="text-sm text-muted-foreground">
+          <Box paddingX="3u" paddingBottom="3u">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...workspaceAutomationFormMessages.manageMemoriesDescription} />
-            </p>
+            </Text>
             <Button
               type="button"
               nativeButton={false}
@@ -4208,7 +4231,7 @@ function ToolsSettings({
             >
               <FormattedMessage {...workspaceAutomationFormMessages.openGuideline} />
             </Button>
-          </div>
+          </Box>
         </SheetContent>
       </Sheet>
     </EditorSection>
@@ -4783,9 +4806,15 @@ export function WorkspaceAutomationEditor({
 
   const editor = (
     <div ref={editorRef} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         {/* The actions drop under the name when both do not fit, as with the assistant open. */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           <div className="min-w-64 flex-1">
             <Label htmlFor="automation-name" className="sr-only">
               <FormattedMessage {...workspaceAutomationFormMessages.automationNameLabel} />
@@ -4805,7 +4834,7 @@ export function WorkspaceAutomationEditor({
           {actions ? (
             <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
           ) : null}
-        </div>
+        </Row>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
           <label className="flex items-center gap-2 text-foreground">
@@ -4865,12 +4894,12 @@ export function WorkspaceAutomationEditor({
         </div>
         <FieldError className="text-xs">{errors.projectId}</FieldError>
         {!canActivate ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...workspaceAutomationFormMessages.activateRequiresTool} />
-          </p>
+          </Text>
         ) : null}
         <FieldError className="text-xs">{errors.form}</FieldError>
-      </section>
+      </Rows>
 
       <AutomationAssistantSummary organizationSlug={organizationSlug} />
 
@@ -4881,7 +4910,7 @@ export function WorkspaceAutomationEditor({
         {/* A new automation has settings only, and one tab is no choice to offer. */}
         {hasHistory ? (
           // The rule runs the editor's width, and the active tab's underline sits on it.
-          <div className="border-b border-border">
+          <Box border="bottom">
             <TabsList variant="line" className="-ms-[3px]">
               <TabsTrigger value="settings">
                 <FormattedMessage {...workspaceAutomationFormMessages.settingsTab} />
@@ -4890,7 +4919,7 @@ export function WorkspaceAutomationEditor({
                 <FormattedMessage {...workspaceAutomationFormMessages.runHistoryTab} />
               </TabsTrigger>
             </TabsList>
-          </div>
+          </Box>
         ) : null}
 
         <TabsContent
@@ -4996,7 +5025,7 @@ export function WorkspaceAutomationEditor({
         {hasHistory ? (
           <TabsContent value="history" className="mt-4 flex flex-col gap-3">
             {onRefreshRunHistory ? (
-              <div className="flex justify-end">
+              <Row spacing="0" alignX="end" width="auto">
                 <Button
                   type="button"
                   size="sm"
@@ -5007,7 +5036,7 @@ export function WorkspaceAutomationEditor({
                   {runHistoryRefreshing ? <Spinner className="size-3.5" /> : <ArrowClockwiseIcon />}
                   <FormattedMessage {...workspaceAutomationFormMessages.refreshRunHistory} />
                 </Button>
-              </div>
+              </Row>
             ) : null}
             <RunHistoryTable runs={runHistory ?? []} />
           </TabsContent>

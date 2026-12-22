@@ -22,6 +22,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -302,7 +303,7 @@ function DriveFolderTreeRow({
   onToggle: (node: GoogleDriveTreeNode, pathLabel: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-2 py-1">
+    <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
       {node.isFolder && (node.children.length > 0 || !node.childrenLoaded) ? (
         <Button
           type="button"
@@ -335,7 +336,7 @@ function DriveFolderTreeRow({
       <span className={cn("min-w-0 truncate text-sm", !node.selectable && "text-muted-foreground")}>
         {node.name}
       </span>
-    </div>
+    </Box>
   );
 }
 
@@ -558,7 +559,7 @@ export function GoogleDriveFolderTree({
         { name: node.name },
       );
       return (
-        <div key={key} className="pl-4">
+        <div key={key} className="ps-4">
           <DriveFolderTreeRow
             node={node}
             pathLabel={pathLabel}
@@ -575,7 +576,7 @@ export function GoogleDriveFolderTree({
             node.children.length > 0 ? (
               renderTree(node.children, pathLabel, isSelected)
             ) : (
-              <TypographyP size="small" tone="subtle" className="py-1 pl-12">
+              <TypographyP size="small" tone="subtle" className="py-1 ps-12">
                 <FormattedMessage {...googleDriveFolderManagementMessages.emptyChildFolders} />
               </TypographyP>
             )

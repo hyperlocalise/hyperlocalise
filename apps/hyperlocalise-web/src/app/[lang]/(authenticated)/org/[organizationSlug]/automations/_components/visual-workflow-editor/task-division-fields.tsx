@@ -16,6 +16,8 @@ import { cn } from "@/lib/primitives/cn";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,7 +85,7 @@ export function TaskSplitField({
   const groupsFiles = split === "language" || split === "all";
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label id="vw-create-task-split-label">
         <FormattedMessage {...messages.splitLabel} />
       </Label>
@@ -99,9 +101,9 @@ export function TaskSplitField({
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...SPLIT_HINTS[split]} />
-      </p>
+      </Text>
       {count?.status === "ready" ? (
         <p
           data-testid="vw-create-task-makes"
@@ -118,11 +120,11 @@ export function TaskSplitField({
         </p>
       ) : null}
       {groupsFiles ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.perFileVendor} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -135,9 +137,9 @@ export function TaskClaimAccessNote({ config }: { config: CreateTaskConfig }) {
   if (!config.scope || (mode !== "claim" && mode !== "auto")) return null;
   if (config.split === "file" || config.split === "file_and_language") return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <Text size="xsmall" tone="subtle">
       <FormattedMessage {...messages.claimAccessNote} />
-    </p>
+    </Text>
   );
 }
 
@@ -191,7 +193,7 @@ export function TaskOpensAfterField({
   ];
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor="vw-task-after-step">
         <FormattedMessage {...messages.afterLabel} />
       </Label>
@@ -229,14 +231,14 @@ export function TaskOpensAfterField({
           onChange={(event) => onChangeConfig({ ...config, afterJobId: event.target.value })}
         />
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           {waited
             ? intl.formatMessage(messages.afterStepHint, {
                 step: workStepName(intl, waited, stepTitle),
               })
             : intl.formatMessage(messages.afterNoneHint)}
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }

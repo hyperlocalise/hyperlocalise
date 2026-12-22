@@ -16,6 +16,8 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel, FieldDescription, FieldGroup } from "@/components/ui/field";
 import { NODE_CONTRACTS } from "@/lib/visual-workflows/catalog/node-contracts";
@@ -104,8 +106,10 @@ export function WorkflowDataPanel({
               })}
             </FieldLabel>
             {listHttpSecretBindings(node.data.inputs).map(([name]) => (
-              <div key={name} className="flex items-center justify-between gap-2">
-                <span className="text-sm">{name}</span>
+              <Row key={name} spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                <Text tagName="span" size="small">
+                  {name}
+                </Text>
                 <Button type="button" variant="ghost" size="sm" onClick={() => removeInput(name)}>
                   {intl.formatMessage({
                     defaultMessage: "Remove",
@@ -113,7 +117,7 @@ export function WorkflowDataPanel({
                     description: "Remove a workflow secret binding",
                   })}
                 </Button>
-              </div>
+              </Row>
             ))}
             <Input
               aria-label={intl.formatMessage({
@@ -184,13 +188,13 @@ export function WorkflowDataPanel({
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground text-sm">
+              <Text tone="subtle" size="small">
                 {intl.formatMessage({
                   description: "Empty graph-derived collection-region body",
                   id: "qAIm+dJ8lo",
                   defaultMessage: "No nodes are connected to the Each item region.",
                 })}
-              </p>
+              </Text>
             )}
           </Field>
         ) : null}
@@ -221,13 +225,13 @@ export function WorkflowDataPanel({
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground text-sm">
+              <Text tone="subtle" size="small">
                 {intl.formatMessage({
                   description: "Empty graph-derived retry body",
                   id: "fW53zWBv5R",
                   defaultMessage: "No nodes are connected to the Attempt port.",
                 })}
-              </p>
+              </Text>
             )}
           </Field>
         ) : null}

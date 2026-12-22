@@ -20,17 +20,37 @@ export class ContentEditorBulkActionStore {
   action: ContentEditorBulkAction | null = null;
   completedCount = 0;
   totalCount = 0;
+  /** The rows are saved one by one, so the run can end part way. */
+  canStop = false;
+  isStopping = false;
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
   /** Pass a total only when each row reports back; one request for all rows has no count. */
-  begin(action: ContentEditorBulkAction, totalCount = 0) {
+  begin(
+    action: ContentEditorBulkAction,
+    totalCount = 0,
+    { canStop = false }: { canStop?: boolean } = {},
+  ) {
     this.action = action;
     this.isPending = true;
     this.completedCount = 0;
     this.totalCount = totalCount;
+    this.canStop = canStop;
+    this.isStopping = false;
+  }
+
+  /** For rows sent in several requests: how many are saved so far. */
+  setProgress(completedCount: number, totalCount: number) {
+    this.completedCount = completedCount;
+    this.totalCount = totalCount;
+  }
+
+  /** Lets the rows being saved finish, and starts no more. */
+  stop() {
+    if (this.isPending && this.canStop) this.isStopping = true;
   }
 
   recordCompleted() {
@@ -39,10 +59,12 @@ export class ContentEditorBulkActionStore {
 
   end() {
     this.isPending = false;
+    this.isStopping = false;
   }
 
   resetForFileScope() {
     this.isPending = false;
+    this.isStopping = false;
     this.completedCount = 0;
     this.totalCount = 0;
   }

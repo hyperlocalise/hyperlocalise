@@ -40,10 +40,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
@@ -489,10 +491,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }),
     ]);
 
-  const [uploadProgress, setUploadProgress] = useState<{
-    completed: number;
-    total: number;
-  } | null>(null);
+  const uploadRun = useBulkRun<"upload">();
   const uploadFiles = useMutation({
     mutationFn: async ({
       files,
@@ -514,12 +513,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     }) => {
       // Files dropped together share one id, so a workflow set to run once per upload starts one
       // run for the drop. A file on its own is its own batch and needs none.
-      let completed = 0;
-      const total = files.length + translationImports.length;
-      const recordUploaded = () => setUploadProgress({ completed: ++completed, total });
-      setUploadProgress({ completed, total });
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
-      for (const file of files) {
+      const started: StartedTranslationImport[] = [];
+      const uploadSource = async (file: File) => {
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
           sourcePath: sourcePathForFile(file),
         });
@@ -552,12 +548,15 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             { cause: error },
           );
         }
-        recordUploaded();
-      }
-
-      // The import waits for the source to be read, so it can start right away.
-      const started: StartedTranslationImport[] = [];
-      for (const { file, locale, status, protections } of translationImports) {
+      };
+      // An import that can't start is listed with the other imports. Its source file is saved, so
+      // it must not send the file again.
+      const startImport = async ({
+        file,
+        locale,
+        status,
+        protections,
+      }: (typeof translationImports)[number]) => {
         const sourcePath = sourcePathForFile(file);
         const key = `${fileKey(file)}:${locale}`;
         try {
@@ -585,35 +584,51 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                 : intl.formatMessage(importTranslationsDialogMessages.importFailed),
           });
         }
-        recordUploaded();
-      }
-      return { started };
+      };
+      const result = await uploadRun.run("upload", {
+        items: [...files],
+        run: async ([file]) => {
+          await uploadSource(file);
+          // The import waits for the source to be read, so it can start right away.
+          for (const translationImport of translationImports) {
+            if (translationImport.file === file) await startImport(translationImport);
+          }
+        },
+      });
+      return { result, started };
     },
-    onSuccess: async ({ started }, { files }) => {
-      setKeepApprovedTranslations(false);
-      setDeleteMissingKeys(false);
-      setBilingualExcluded(new Set());
-      setBilingualImportStatus(defaultTranslationImportStatus);
-      setBilingualImportProtections(defaultTranslationImportProtections);
+    onSuccess: async ({ result, started }) => {
+      // Files that did not upload stay in the list with their options, so Upload sends only those.
+      for (const file of result.succeeded) pageStore.removeSelectedFile(file);
+      if (result.failed.length + result.skipped.length === 0) {
+        setKeepApprovedTranslations(false);
+        setDeleteMissingKeys(false);
+        setBilingualExcluded(new Set());
+        setBilingualImportStatus(defaultTranslationImportStatus);
+        setBilingualImportProtections(defaultTranslationImportProtections);
+      }
       if (started.length > 0) {
         setImportDialog({ initialImports: started });
       }
-      const lastUploadedPath = files.at(-1) ? sourcePathForFile(files.at(-1) as File) : null;
-      pageStore.clearSelectedFiles();
       await refreshUploadedFiles();
-      if (lastUploadedPath) {
-        setSelectedSourcePath(lastUploadedPath);
+      const lastUploaded = result.succeeded.at(-1);
+      if (lastUploaded) {
+        setSelectedSourcePath(sourcePathForFile(lastUploaded));
       }
-      toast.success(intl.formatMessage(messages.uploadSuccess, { count: files.length }));
+      const reason =
+        result.firstError instanceof Error
+          ? result.firstError.message
+          : intl.formatMessage(messages.uploadFailed);
+      toastBulkResult(intl, result, {
+        success: (count) => intl.formatMessage(messages.uploadSuccess, { count }),
+        partial: ({ succeeded, total }) =>
+          intl.formatMessage(messages.uploadPartial, { succeeded, total, reason }),
+        failure: (count) =>
+          count === 1 ? reason : intl.formatMessage(messages.uploadNone, { count, reason }),
+        stopped: ({ succeeded, total }) =>
+          intl.formatMessage(messages.uploadStopped, { succeeded, total }),
+      });
     },
-    onError: (error) => {
-      // The files before the one that failed are saved.
-      void refreshUploadedFiles();
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
-      );
-    },
-    onSettled: () => setUploadProgress(null),
   });
 
   const addSelectedFiles = useCallback(
@@ -928,7 +943,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         isProviderProject={isProviderProject}
         selectedFiles={selectedFiles}
         isUploading={uploadFiles.isPending}
-        uploadProgress={uploadProgress}
+        uploadProgress={uploadRun.progress}
+        onStopUpload={uploadRun.stop}
+        isStoppingUpload={uploadRun.isStopping}
         canUploadSources={canUploadSources}
         onSelectSourcePath={setSelectedSourcePath}
         onSelectBranch={setSelectedBranch}
@@ -1026,6 +1043,8 @@ export function ProjectFilesPageContentView({
   selectedFiles,
   isUploading,
   uploadProgress = null,
+  onStopUpload,
+  isStoppingUpload = false,
   canUploadSources = true,
   onSelectSourcePath,
   onSelectBranch,
@@ -1070,7 +1089,10 @@ export function ProjectFilesPageContentView({
   selectedFiles: File[];
   isUploading: boolean;
   /** Files uploaded so far; null when nothing is uploading. */
-  uploadProgress?: { completed: number; total: number } | null;
+  uploadProgress?: { completed: number; failed?: number; total: number } | null;
+  /** Ends the upload after the file being sent. The files left stay in the list. */
+  onStopUpload?: () => void;
+  isStoppingUpload?: boolean;
   /** Whether the person's role may upload source files. */
   canUploadSources?: boolean;
   onSelectSourcePath: (sourcePath: string | null) => void;
@@ -1240,6 +1262,8 @@ export function ProjectFilesPageContentView({
               <OperationProgress
                 label={<FormattedMessage {...messages.uploadProgress} />}
                 {...uploadProgress}
+                onStop={onStopUpload}
+                isStopping={isStoppingUpload}
               />
             </Box>
           ) : null}

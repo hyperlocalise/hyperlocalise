@@ -422,7 +422,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       expect(screen.getByRole("tab", { name: "AI" })).toBeInTheDocument();
 
       await user.click(screen.getByRole("tab", { name: "Queue" }));
-      expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("data-active");
+      expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("aria-selected", "true");
       expect(
         screen.queryByRole("separator", { name: "Resize queue panel" }),
       ).not.toBeInTheDocument();

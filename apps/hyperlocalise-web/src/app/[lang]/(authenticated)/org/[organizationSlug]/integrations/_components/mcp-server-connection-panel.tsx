@@ -22,6 +22,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -209,7 +213,7 @@ export function McpServerConnectionPanel({
       isLoading={connectionsQuery.isLoading}
       isLast={isLast}
     >
-      <div className="flex flex-col gap-5">
+      <Rows spacing="2.5u">
         {connections.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {connections.map((connection) => (
@@ -217,23 +221,25 @@ export function McpServerConnectionPanel({
                 key={connection.id}
                 className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2"
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-medium text-foreground">
+                <Box minWidth="0">
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                    <Text lineClamp={1} size="small" weight="medium" tone="content">
                       {connection.displayName}
-                    </p>
+                    </Text>
                     <Badge variant="outline">{connection.transport.toUpperCase()}</Badge>
                     <Badge variant="outline">{connection.authKind}</Badge>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">{connection.serverUrl}</p>
+                  </Row>
+                  <Text lineClamp={1} size="xsmall" tone="subtle">
+                    {connection.serverUrl}
+                  </Text>
                   {connection.authKind !== "none" ? (
-                    <p className="text-xs text-muted-foreground">
+                    <Text size="xsmall" tone="subtle">
                       {intl.formatMessage(mcpServerConnectionPanelMessages.tokenConfigured, {
                         suffix: connection.maskedTokenSuffix,
                       })}
-                    </p>
+                    </Text>
                   ) : null}
-                </div>
+                </Box>
                 <Button
                   type="button"
                   size="icon-sm"
@@ -250,7 +256,7 @@ export function McpServerConnectionPanel({
         ) : null}
 
         {isConnected && !adding ? (
-          <div className="flex justify-end">
+          <Row spacing="0" alignX="end">
             <Button
               type="button"
               variant="outline"
@@ -260,11 +266,11 @@ export function McpServerConnectionPanel({
             >
               <FormattedMessage {...mcpServerConnectionPanelMessages.addServer} />
             </Button>
-          </div>
+          </Row>
         ) : null}
 
         {showForm ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <Field>
               <FieldLabel>
                 <FormattedMessage {...mcpServerConnectionPanelMessages.displayNameLabel} />
@@ -396,7 +402,7 @@ export function McpServerConnectionPanel({
                 />
               </Field>
             ) : null}
-            <div className="flex flex-wrap justify-end gap-2">
+            <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
               {isConnected ? (
                 <Button
                   type="button"
@@ -420,10 +426,10 @@ export function McpServerConnectionPanel({
                 <FloppyDiskIcon />
                 <FormattedMessage {...mcpServerConnectionPanelMessages.save} />
               </Button>
-            </div>
-          </div>
+            </Row>
+          </Box>
         ) : null}
-      </div>
+      </Rows>
     </CollapsibleIntegrationRow>
   );
 }

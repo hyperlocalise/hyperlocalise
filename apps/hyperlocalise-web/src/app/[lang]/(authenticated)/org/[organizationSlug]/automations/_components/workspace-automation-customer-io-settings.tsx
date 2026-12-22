@@ -14,6 +14,7 @@
  */
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -52,14 +53,16 @@ export function WorkspaceAutomationCustomerIoSettings({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         Email (including drag-and-drop), in-app, push, SMS (including Twilio), WhatsApp, and Slack
         actions are eligible. Multilingual A/B variants and webhook actions are skipped. Locales
         must already exist on the Customer.io action, except on Design Studio emails, where push
         creates missing languages automatically.
-      </p>
+      </Text>
       <div className="space-y-2">
-        <span className="text-sm font-medium">Content to translate (optional)</span>
+        <Text tagName="span" size="small" weight="medium">
+          Content to translate (optional)
+        </Text>
         <CustomerIoResourceTree
           organizationSlug={organizationSlug}
           enabled={pickersEnabled}
@@ -91,11 +94,11 @@ export function WorkspaceAutomationCustomerIoSettings({
             );
           }}
         />
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and
           transactional messages. Tick a resource for all its actions, or expand it to pick
           individual actions. Push only updates content — it never sends.
-        </p>
+        </Text>
       </div>
 
       <div className="space-y-2">
@@ -126,10 +129,10 @@ export function WorkspaceAutomationCustomerIoSettings({
             )}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When Customer.io already has a locale, import it into the project. The default never
           overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
 
       <label className="flex items-center gap-2 text-sm">

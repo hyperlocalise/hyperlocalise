@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectTrigger,
@@ -108,7 +109,7 @@ export function WorkflowCredentialField({
             description: "Open new workflow credential form",
           })}
         </summary>
-        <div className="flex flex-col gap-2 py-2">
+        <Box display="flex" flexDirection="column" spacing="1u" paddingY="1u">
           <Field>
             <Input
               aria-label={intl.formatMessage({
@@ -145,7 +146,7 @@ export function WorkflowCredentialField({
               description: "Save encrypted workflow credential",
             })}
           </Button>
-        </div>
+        </Box>
       </details>
       {query.error || mutation.error ? (
         <FieldDescription role="alert">

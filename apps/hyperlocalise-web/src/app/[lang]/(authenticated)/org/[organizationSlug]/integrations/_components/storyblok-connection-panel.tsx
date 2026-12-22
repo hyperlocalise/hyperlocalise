@@ -23,6 +23,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -250,17 +253,17 @@ export function StoryblokConnectionPanel({
       isLoading={connectionsQuery.isPending}
       isLast={isLast}
     >
-      <div className="flex flex-col gap-4 p-4 pt-0">
+      <Box display="flex" flexDirection="column" spacing="2u" padding="2u" paddingTop="0">
         {connection?.validationStatus !== "valid" && connection?.validationMessage ? (
           <Badge variant="destructive">{connection.validationMessage}</Badge>
         ) : null}
         {connection?.maskedTokenSuffix ? (
-          <p className="text-muted-foreground text-sm">
+          <Text tone="subtle" size="small">
             <FormattedMessage
               {...messages.maskedToken}
               values={{ suffix: connection.maskedTokenSuffix }}
             />
-          </p>
+          </Text>
         ) : null}
 
         <Field>
@@ -313,7 +316,7 @@ export function StoryblokConnectionPanel({
           <FieldDescription>
             <FormattedMessage {...messages.accessTokenDescription} />
           </FieldDescription>
-          <div className="flex gap-2">
+          <Row spacing="1u" width="auto">
             <Input
               id={accessTokenId}
               type={showAccessToken ? "text" : "password"}
@@ -337,10 +340,10 @@ export function StoryblokConnectionPanel({
             >
               {showAccessToken ? <EyeSlashIcon /> : <EyeIcon />}
             </Button>
-          </div>
+          </Row>
         </Field>
 
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <Button
             type="button"
             variant="secondary"
@@ -349,7 +352,7 @@ export function StoryblokConnectionPanel({
           >
             <FormattedMessage {...messages.loadSpaces} />
           </Button>
-        </div>
+        </Row>
 
         {spaces.length > 0 ? (
           <Field>
@@ -392,7 +395,7 @@ export function StoryblokConnectionPanel({
 
         {discoveredSelectedSpace ? (
           languages.length > 0 ? (
-            <p className="text-muted-foreground text-sm">
+            <Text tone="subtle" size="small">
               <FormattedMessage
                 {...messages.languagesLabel}
                 values={{
@@ -402,11 +405,11 @@ export function StoryblokConnectionPanel({
                   ),
                 }}
               />
-            </p>
+            </Text>
           ) : (
-            <p className="text-muted-foreground text-sm">
+            <Text tone="subtle" size="small">
               <FormattedMessage {...messages.noLanguages} />
-            </p>
+            </Text>
           )
         ) : null}
 
@@ -436,7 +439,9 @@ export function StoryblokConnectionPanel({
                     />
                     <span>
                       {folder.name}{" "}
-                      <span className="text-muted-foreground">({folder.fullSlug})</span>
+                      <Text tagName="span" tone="subtle" size="inherit">
+                        ({folder.fullSlug})
+                      </Text>
                     </span>
                   </label>
                 );
@@ -445,7 +450,7 @@ export function StoryblokConnectionPanel({
           </FieldSet>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           {canSave ? (
             <Button
               type="button"
@@ -466,8 +471,8 @@ export function StoryblokConnectionPanel({
               <FormattedMessage {...messages.disconnect} />
             </Button>
           ) : null}
-        </div>
-      </div>
+        </Row>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }

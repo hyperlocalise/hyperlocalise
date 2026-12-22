@@ -60,6 +60,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -69,6 +71,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -116,6 +119,10 @@ import {
   type CreateJobStringScope,
 } from "./create-job-plan";
 
+/** Long enough to read the count and the reason. */
+const PARTIAL_CREATE_TOAST_MS = 10_000;
+
+/** The TMS made some jobs before it failed. It doesn't say for which files. */
 class PartialCreateJobsError extends Error {
   readonly createdCount: number;
 
@@ -835,8 +842,20 @@ export function CreateJobDialog({
     });
   }, [agentOnJob, assigneeOptions, intl, selectedAssignees]);
 
+  const createRun = useBulkRun<"create">();
   const createJob = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<{
+      count: number;
+      jobIds: string[];
+      /** Set when some jobs were not made, after a failure or a stop. */
+      unfinished?: {
+        total: number;
+        filesWithJob: ReadonlySet<string>;
+        filesLeft: number;
+        /** Null when the person stopped and nothing failed. */
+        errorMessage: string | null;
+      };
+    }> => {
       if (titleRequired && !title.trim()) {
         throw new Error(intl.formatMessage(createJobDialogMessages.titleRequired));
       }
@@ -924,22 +943,11 @@ export function CreateJobDialog({
             { idempotencyKey },
           ));
         } catch (error) {
-          const failure = goSvcTaskCreateError(
+          throw goSvcTaskCreateError(
             intl,
             error,
             intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
           );
-          if (createdIds.length > 0) {
-            throw new PartialCreateJobsError(
-              intl.formatMessage(createJobDialogMessages.partialCreateNative, {
-                createdCount: createdIds.length,
-                totalCount: jobCount,
-                errorMessage: failure.message,
-              }),
-              createdIds.length,
-            );
-          }
-          throw failure;
         }
         for (const chain of application.chains) {
           for (const job of chain.jobs) {
@@ -1016,79 +1024,83 @@ export function CreateJobDialog({
           json,
         });
         if (!response.ok) {
-          const failure = await readTaskCreateError(
+          throw await readTaskCreateError(
             intl,
             response,
             intl.formatMessage(createJobDialogMessages.createNativeFailed),
           );
-          if (createdIds.length > 0) {
-            throw new PartialCreateJobsError(
-              intl.formatMessage(createJobDialogMessages.partialCreateNative, {
-                createdCount: createdIds.length,
-                totalCount: jobCount,
-                errorMessage: failure.message,
-              }),
-              createdIds.length,
-            );
-          }
-          throw failure;
         }
         const body = (await response.json()) as { job: { id: string } };
         createdIds.push(body.job.id);
         return body.job.id;
       }
 
-      for (const group of planGroups) {
-        const owner = group.assigneeId ? { ownerWorkosUserId: group.assigneeId } : {};
-        if (scope === "all") {
-          for (const file of group.files) {
-            const fileInput = {
-              sourceFileId: file.storedFileId,
-              fileFormat: file.fileFormat,
+      // A file with its main job leaves the selection, even if its review step failed, so creating
+      // the rest never makes that job twice.
+      const filesWithJob = new Set<string>();
+      const units = planGroups.flatMap((group) =>
+        scope === "all"
+          ? group.files.map((file) => ({ assigneeId: group.assigneeId, files: [file] }))
+          : [{ assigneeId: group.assigneeId, files: group.files }],
+      );
+      if (units.length === 0) {
+        throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+      }
+
+      async function createFileJobs(
+        file: CreateJobPlanFile,
+        owner: { ownerWorkosUserId?: string },
+      ) {
+        const fileInput = {
+          sourceFileId: file.storedFileId,
+          fileFormat: file.fileFormat,
+          sourceLocale,
+          targetLocales: selectedLocales,
+          ...(branch ? { branch } : {}),
+        };
+        const jobId = await postJob({
+          type: "file",
+          ...sharedFields,
+          kind,
+          ...(kind === "translation"
+            ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+            : {}),
+          ...owner,
+          fileInput,
+        });
+        filesWithJob.add(file.id);
+        if (reviewStep) {
+          await postJob({ type: "file", ...reviewFields, afterJobId: jobId, fileInput });
+        }
+        if (humanStepsTemplate && overrides?.ok) {
+          // The template's chains for this file wait for the job just made.
+          await applyTemplate(
+            humanStepsTemplate,
+            buildApplyBody({
+              template: humanStepsTemplate,
+              projectId,
+              sourceFileIds: [file.storedFileId],
               sourceLocale,
               targetLocales: selectedLocales,
-              ...(branch ? { branch } : {}),
-            };
-            const jobId = await postJob({
-              type: "file",
-              ...sharedFields,
-              kind,
-              ...(kind === "translation"
-                ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
-                : {}),
-              ...owner,
-              fileInput,
-            });
-            if (reviewStep) {
-              await postJob({ type: "file", ...reviewFields, afterJobId: jobId, fileInput });
-            }
-            if (humanStepsTemplate && overrides?.ok) {
-              // The template's chains for this file wait for the job just made.
-              await applyTemplate(
-                humanStepsTemplate,
-                buildApplyBody({
-                  template: humanStepsTemplate,
-                  projectId,
-                  sourceFileIds: [file.storedFileId],
-                  sourceLocale,
-                  targetLocales: selectedLocales,
-                  branch,
-                  steps: overrides.steps,
-                  dueAt,
-                  after: jobId,
-                }),
-                `create-job:${submissionKey}:${jobId}`,
-              );
-            }
-          }
-          continue;
+              branch,
+              steps: overrides.steps,
+              dueAt,
+              after: jobId,
+            }),
+            `create-job:${submissionKey}:${jobId}`,
+          );
         }
+      }
 
-        const needing = scopeNeeding[scope];
+      async function createKeyJobs(
+        files: CreateJobPlanFile[],
+        needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
+        owner: { ownerWorkosUserId?: string },
+      ) {
         const keysInput = {
           sourceLocale,
           targetLocales: selectedLocales,
-          sourceFileIds: group.files.map((file) => file.storedFileId),
+          sourceFileIds: files.map((file) => file.storedFileId),
           ...(branch ? { branch } : {}),
         };
         const jobId = await postJob({
@@ -1108,6 +1120,7 @@ export function CreateJobDialog({
               : {}),
           },
         });
+        for (const file of files) filesWithJob.add(file.id);
         if (reviewStep) {
           // Everything the translation step takes is not approved yet, so this matches it.
           await postJob({
@@ -1119,11 +1132,40 @@ export function CreateJobDialog({
         }
       }
 
+      const run = await createRun.run("create", {
+        items: units,
+        run: async ([{ assigneeId, files }]) => {
+          const owner = assigneeId ? { ownerWorkosUserId: assigneeId } : {};
+          if (scope === "all") await createFileJobs(files[0], owner);
+          else await createKeyJobs(files, scopeNeeding[scope], owner);
+        },
+      });
       if (createdIds.length === 0) {
-        throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+        throw run.firstError instanceof Error
+          ? run.firstError
+          : new Error(intl.formatMessage(createJobDialogMessages.createNativeFailed));
       }
 
-      return { count: createdIds.length, jobIds: createdIds };
+      if (run.failed.length + run.skipped.length === 0) {
+        return { count: createdIds.length, jobIds: createdIds };
+      }
+      return {
+        count: createdIds.length,
+        jobIds: createdIds,
+        unfinished: {
+          total: jobCount,
+          filesWithJob,
+          filesLeft: units
+            .flatMap((unit) => unit.files)
+            .filter((file) => !filesWithJob.has(file.id)).length,
+          errorMessage:
+            run.failed.length === 0
+              ? null
+              : run.firstError instanceof Error
+                ? run.firstError.message
+                : intl.formatMessage(createJobDialogMessages.createNativeFailed),
+        },
+      };
     },
     onSuccess: async (result) => {
       await Promise.all([
@@ -1133,12 +1175,31 @@ export function CreateJobDialog({
         }),
         queryClient.invalidateQueries({ queryKey: ["project-files", organizationSlug, projectId] }),
       ]);
+      onCreated?.(result.jobIds);
+      if (result.unfinished) {
+        const { total, filesWithJob, filesLeft, errorMessage } = result.unfinished;
+        const counts = { createdCount: result.count, totalCount: total, filesLeft };
+        if (errorMessage === null) {
+          toast.info(intl.formatMessage(createJobDialogMessages.createStopped, counts));
+        } else {
+          toast.warning(
+            intl.formatMessage(createJobDialogMessages.partialCreateNative, {
+              ...counts,
+              errorMessage,
+            }),
+            { duration: PARTIAL_CREATE_TOAST_MS },
+          );
+        }
+        // The files still without a job stay picked, so Create job makes only theirs.
+        setSelectedFileIds((current) => current.filter((id) => !filesWithJob.has(id)));
+        if (filesLeft === 0) onOpenChange(false);
+        return;
+      }
       toast.success(
         result.count === 1
           ? intl.formatMessage(createJobDialogMessages.createSuccessOne)
           : intl.formatMessage(createJobDialogMessages.createSuccessMany, { count: result.count }),
       );
-      onCreated?.(result.jobIds);
       onOpenChange(false);
     },
     onError: async (error) => {
@@ -1165,6 +1226,10 @@ export function CreateJobDialog({
       );
     },
   });
+
+  // One request makes every job here, so there is no count to show and nothing to stop.
+  const isSingleRequest = isProviderProject || applyOnly;
+  const createProgress = createRun.progress;
 
   const canSubmit =
     !createJob.isPending &&
@@ -1201,7 +1266,12 @@ export function CreateJobDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !createJob.isPending) onOpenChange(next);
+      }}
+    >
       <DialogContent size="xl" scroll="body" padding="0" spacing="0">
         <form
           onSubmit={submit}
@@ -1548,6 +1618,28 @@ export function CreateJobDialog({
             ) : null}
           </div>
 
+          {createJob.isPending && (isSingleRequest || (createProgress?.total ?? 0) > 1) ? (
+            <Box paddingX="2.5u" paddingBottom="1.5u">
+              <OperationProgress
+                label={
+                  <FormattedMessage
+                    {...(isSingleRequest
+                      ? createJobDialogMessages.creatingJobs
+                      : scope === "all"
+                        ? createJobDialogMessages.creatingJobsByFile
+                        : createJobDialogMessages.creatingJobsByAssignee)}
+                  />
+                }
+                {...(isSingleRequest
+                  ? {}
+                  : {
+                      ...createProgress,
+                      onStop: createRun.stop,
+                      isStopping: createRun.isStopping,
+                    })}
+              />
+            </Box>
+          ) : null}
           <DialogFooter inset="compact" divider layout="row">
             <p
               aria-live="polite"

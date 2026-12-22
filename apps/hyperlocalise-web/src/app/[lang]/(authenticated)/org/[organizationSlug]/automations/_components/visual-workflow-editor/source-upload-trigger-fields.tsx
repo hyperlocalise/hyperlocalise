@@ -26,6 +26,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -117,8 +120,8 @@ export function SourceUploadTriggerFields({
   const testMatches = sourcePathMatches(trimmedTestPath, { syntax, patterns });
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-1.5">
+    <Box display="grid" spacing="2.5u">
+      <Box display="grid" spacing="0.75u">
         <Label id="vw-source-uploads-label">
           <FormattedMessage {...messages.uploadsLabel} />
         </Label>
@@ -140,9 +143,9 @@ export function SourceUploadTriggerFields({
             </TabsTrigger>
           </TabsList>
         </Tabs>
-      </div>
+      </Box>
 
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label id="vw-source-start-run-label">
           <FormattedMessage {...messages.startRunLabel} />
         </Label>
@@ -166,13 +169,13 @@ export function SourceUploadTriggerFields({
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage
             {...(startRun === "batch" ? messages.startRunBatchHelp : messages.startRunFileHelp)}
           />
-        </p>
+        </Text>
         {startRun === "batch" ? (
-          <div className="flex items-center gap-2 pt-1">
+          <Box display="flex" alignY="center" spacing="1u" paddingTop="0.5u">
             <Checkbox
               id="vw-source-skip-unchanged"
               checked={config.skipUnchanged === true}
@@ -183,12 +186,12 @@ export function SourceUploadTriggerFields({
             <Label htmlFor="vw-source-skip-unchanged">
               <FormattedMessage {...messages.skipUnchanged} />
             </Label>
-          </div>
+          </Box>
         ) : null}
-      </div>
+      </Box>
 
       <fieldset className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
           <legend className="text-sm font-medium text-foreground">
             <FormattedMessage {...messages.filterLabel} />
           </legend>
@@ -207,7 +210,7 @@ export function SourceUploadTriggerFields({
               </TabsTrigger>
             </TabsList>
           </Tabs>
-        </div>
+        </Row>
 
         {patterns.length > 0 ? (
           <ul className="grid gap-2">
@@ -216,7 +219,7 @@ export function SourceUploadTriggerFields({
               const errorId = `vw-source-pattern-${index}-error`;
               return (
                 <li key={index} className="grid gap-1">
-                  <div className="flex items-center gap-2">
+                  <Row spacing="1u" alignY="center" width="auto">
                     <Input
                       value={pattern}
                       autoFocus={!pattern && index === patterns.length - 1}
@@ -245,23 +248,23 @@ export function SourceUploadTriggerFields({
                     >
                       <XIcon aria-hidden />
                     </Button>
-                  </div>
+                  </Row>
                   {error ? (
-                    <p id={errorId} className="text-xs text-destructive">
+                    <Text id={errorId} size="xsmall" tone="critical">
                       <FormattedMessage {...PATTERN_ERROR_MESSAGES[error]} />
-                    </p>
+                    </Text>
                   ) : null}
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.filterEmptyHint} />
-          </p>
+          </Text>
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           {canBrowse ? (
             <Button type="button" variant="outline" size="xs" onClick={() => setPickerOpen(true)}>
               <FolderOpenIcon aria-hidden data-icon="inline-start" />
@@ -295,11 +298,11 @@ export function SourceUploadTriggerFields({
               {example}
             </Button>
           ))}
-        </div>
+        </Row>
 
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...(syntax === "glob" ? messages.globHint : messages.regexHint)} />
-        </p>
+        </Text>
 
         {projectFiles && usablePatterns.length > 0 ? (
           <ProjectMatchSummary
@@ -335,7 +338,7 @@ export function SourceUploadTriggerFields({
       ) : null}
 
       {usablePatterns.length > 0 ? (
-        <div className="grid gap-1.5">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor="vw-source-test-path">
             <FormattedMessage {...messages.testLabel} />
           </Label>
@@ -368,9 +371,9 @@ export function SourceUploadTriggerFields({
               )
             ) : null}
           </p>
-        </div>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -397,9 +400,9 @@ function ProjectMatchSummary({
 
   if (!projectId) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.matchPickProject} />
-      </p>
+      </Text>
     );
   }
   if (filesQuery.isPending) {
@@ -433,23 +436,23 @@ function ProjectMatchSummary({
       {examples.length > 0 ? (
         <ul className="grid gap-0.5">
           {examples.map((path) => (
-            <li key={path} className="truncate font-mono text-xs text-muted-foreground">
+            <Text tagName="li" key={path} lineClamp={1} font="mono" size="xsmall" tone="subtle">
               {path}
-            </li>
+            </Text>
           ))}
           {matched.length > examples.length ? (
-            <li className="text-xs text-muted-foreground">
+            <Text tagName="li" size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.matchMore}
                 values={{ count: matched.length - examples.length }}
               />
-            </li>
+            </Text>
           ) : null}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.matchNone} />
-        </p>
+        </Text>
       )}
     </div>
   );
