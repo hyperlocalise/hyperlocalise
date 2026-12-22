@@ -48,7 +48,10 @@ const FILE_SETTINGS = {
 
 export type FileSetting = keyof typeof FILE_SETTINGS;
 
-/** Opens the Files page and one of a file's settings, and waits until its dialog has loaded. */
+/**
+ * Opens the Files page and one of a file's settings, and waits until its dialog has loaded. The
+ * file is the one on `main`, or on the version branch named here.
+ */
 export async function openFileSetting(
   page: Page,
   project: NativeProjectFixture,
@@ -90,7 +93,10 @@ export async function saveFileSetting(dialog: Locator, setting: FileSetting) {
   await dialog.waitFor({ state: "hidden", timeout: DIALOG_TIMEOUT_MS });
 }
 
-/** What is saved for a file: its settings, and which version of it the strings were read from. */
+/**
+ * What is saved for a file on `main`, or on the version branch named here: its settings, and which
+ * version of it the strings were read from.
+ */
 export async function readFileSettings(projectId: string, sourcePath: string, branch = "main") {
   const [file] = await db
     .select({

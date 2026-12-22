@@ -1,10 +1,12 @@
 package nativeproject
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -285,26 +287,40 @@ func UpdateBranch(ctx context.Context, db DB, input UpdateBranchInput) (BranchRe
 			return BranchRecord{}, err
 		}
 	}
-	protected := row.IsProtected
-	if input.IsProtected != nil {
-		protected = *input.IsProtected
-	}
+	// Protection is written only when asked for, so a new title cannot undo a change made meanwhile.
 	updated, err := scanBranch(db.QueryRow(ctx, `
 		update project_branches
-		set title = $2, is_protected = $3, updated_at = now()
+		set title = $2, is_protected = coalesce($3, is_protected), updated_at = now()
 		where id = $1
-		returning `+branchColumns, row.ID, title, protected))
+		returning `+branchColumns, row.ID, title, input.IsProtected))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return BranchRecord{}, branchErr("branch_not_found")
+	}
 	if err != nil {
 		return BranchRecord{}, err
 	}
 	return recordWithCounts(ctx, db, input.ProjectID, updated)
 }
 
-// DeleteBranch removes a non-default branch that has no active children, and its files, keys
-// and screenshots. It returns the screenshot images the caller deletes from object storage.
+// DeleteBranch removes an unprotected, non-default branch that has no active children, and its
+// files, keys and screenshots. It returns the screenshot images the caller deletes from object storage.
 // actorUserID names the person deleting it in the sync change log; empty records the system.
 func DeleteBranch(ctx context.Context, pool Pool, projectID, name, actorUserID string) ([]ScreenshotObject, error) {
-	row, err := findActiveByName(ctx, pool, projectID, NormalizeBranchName(name))
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	name = NormalizeBranchName(name)
+	// Locked before it is read, so protecting the branch at the same time is either seen here or
+	// finds the branch gone.
+	if _, err := tx.Exec(ctx, `
+		select 1 from project_branches
+		where project_id = $1 and name = $2 and status = 'active'
+		for update`, projectID, name); err != nil {
+		return nil, err
+	}
+	row, err := findActiveByName(ctx, tx, projectID, name)
 	if err != nil {
 		return nil, err
 	}
@@ -314,16 +330,14 @@ func DeleteBranch(ctx context.Context, pool Pool, projectID, name, actorUserID s
 	if row.IsDefault {
 		return nil, branchErr("cannot_delete_default")
 	}
-	if child, err := hasActiveChild(ctx, pool, row.ID); err != nil {
+	if row.IsProtected {
+		return nil, branchErr("protected_branch")
+	}
+	if child, err := hasActiveChild(ctx, tx, row.ID); err != nil {
 		return nil, err
 	} else if child {
 		return nil, branchErr("cannot_delete_with_children")
 	}
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
 	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actorUserID)); err != nil {
 		return nil, err
 	}
@@ -819,11 +833,17 @@ type keySnapshot struct {
 	pluralTarget   bool
 	tags           []string
 	isHidden       bool
-	hiddenBySyncAt *time.Time
 	createdAt      time.Time
 	updatedAt      time.Time
 	baseSourceText *string
 	translations   []translationSnapshot
+	// What an import and the editor recorded for the string, which a merge or sync carries over.
+	importedSourceText *string
+	designURL          *string
+	hiddenBySyncAt     *time.Time
+	metadata           string
+	inlineTags         *string
+	position           *int
 }
 
 type translationSnapshot struct {
@@ -866,7 +886,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
-			k.hidden_by_sync_at,
+			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.metadata::text, k.inline_tags::text, k.position,
 			coalesce((
 				select json_agg(json_build_object(
 					'locale', t.target_locale, 'text', t.text, 'status', t.status, 'provenance', t.provenance,
@@ -890,7 +910,9 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 		if err := rows.Scan(
 			&snap.id, &snap.key, &snap.sourceText, &snap.context, &snap.keyType, &snap.maxLength,
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
-			&snap.pluralCategory, &snap.pluralTarget, &snap.hiddenBySyncAt, &translations,
+			&snap.pluralCategory, &snap.pluralTarget,
+			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.metadata, &snap.inlineTags, &snap.position,
+			&translations,
 		); err != nil {
 			return nil, err
 		}
@@ -1188,10 +1210,12 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 	if _, err := db.Exec(ctx, `
 		insert into repository_source_files (
 			organization_id, project_id, source_path, branch_name,
-			segmentation_settings, segment_edits, message_format, placeholder_patterns, import_settings, is_hidden
+			segmentation_settings, message_format, placeholder_patterns, import_settings,
+			segment_edits, is_hidden
 		)
 		select organization_id, project_id, source_path, $3,
-			segmentation_settings, segment_edits, message_format, placeholder_patterns, import_settings, is_hidden
+			segmentation_settings, message_format, placeholder_patterns, import_settings,
+			segment_edits, is_hidden
 		from repository_source_files
 		where project_id = $1 and branch_name = $2`, projectID, fromName, toName); err != nil {
 		return err
@@ -1272,10 +1296,10 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 		)
 		insert into project_translations (
 			organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata,
-			source_outdated, branch_base_text, branch_base_status
+			reviewed_by_user_id, reviewed_at, source_outdated, branch_base_text, branch_base_status
 		)
 		select t.organization_id, t.project_id, copied.id, t.target_locale, t.text, t.status, t.provenance, t.origin, t.metadata,
-			t.source_outdated, t.text, t.status
+			t.reviewed_by_user_id, t.reviewed_at, t.source_outdated, t.text, t.status
 		from copied
 		join source s on s.id = copied.id
 		join project_translations t on t.translation_key_id = s.source_id`, projectID, fromName, toName)
@@ -1368,6 +1392,8 @@ func applyBranchChanges(
 		return err
 	}
 
+	// The strings this adds to each file, by key, to place among the target's own afterwards.
+	addedByPath := map[string]map[string]string{}
 	for _, change := range accepted {
 		snapshot, ok := sourceByID[keyIdentity(change.SourcePath, change.Key)]
 		if !ok {
@@ -1411,16 +1437,23 @@ func applyBranchChanges(
 			err = db.QueryRow(ctx, `
 				insert into project_translation_keys (
 					organization_id, project_id, repository_source_file_id, key, branch_name,
-					source_text, normalized_source_text, imported_source_text, context, type, max_length,
-					position, tags, design_url, is_hidden, metadata, inline_tags, plural_category, plural_target_only
+					source_text, normalized_source_text, context, type, max_length, tags, is_hidden,
+					plural_category, plural_target_only,
+					imported_source_text, design_url, hidden_by_sync_at, metadata, inline_tags
 				)
-				select organization_id, project_id, $2::uuid, key, $3,
-					source_text, $4, imported_source_text, context, type, max_length,
-					position, tags, design_url, is_hidden, metadata, inline_tags, plural_category, plural_target_only
-				from project_translation_keys
-				where id = $1
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18::jsonb, $19::jsonb)
 				returning id::text`,
-				snapshot.id, fileID, targetBranch, normalized).Scan(&keyID)
+				organizationID, projectID, fileID, snapshot.key, targetBranch, snapshot.sourceText, normalized,
+				snapshot.context, snapshot.keyType, snapshot.maxLength, snapshot.tags, snapshot.isHidden,
+				snapshot.pluralCategory, snapshot.pluralTarget,
+				snapshot.importedSourceText, snapshot.designURL, snapshot.hiddenBySyncAt, snapshot.metadata, snapshot.inlineTags,
+			).Scan(&keyID)
+			if err == nil && change.SourcePath != nil {
+				if addedByPath[*change.SourcePath] == nil {
+					addedByPath[*change.SourcePath] = map[string]string{}
+				}
+				addedByPath[*change.SourcePath][snapshot.key] = keyID
+			}
 		} else if err == nil && writesSource {
 			var base *branchSettings
 			switch opts.baseSide {
@@ -1434,13 +1467,13 @@ func applyBranchChanges(
 				update project_translation_keys
 				set source_text = $2, normalized_source_text = $3, context = $4, type = $5,
 					max_length = $6, tags = $7, plural_category = $9, plural_target_only = $10,
-					inline_tags = (select f.inline_tags from project_translation_keys f where f.id = $11),
+					inline_tags = $11::jsonb,
 					is_hidden = case when $12 then is_hidden or ($8 and not $13) else $8 end,
 					hidden_by_sync_at = case when $12 then hidden_by_sync_at else null end,
 					updated_at = now()
 				where id = $1`,
 				keyID, snapshot.sourceText, normalized, settings.Context, snapshot.keyType, settings.MaxLength, settings.Tags, snapshot.isHidden,
-				snapshot.pluralCategory, snapshot.pluralTarget, snapshot.id, opts.keepHidden, snapshot.removedByUpload())
+				snapshot.pluralCategory, snapshot.pluralTarget, snapshot.inlineTags, opts.keepHidden, snapshot.removedByUpload())
 		}
 		if err != nil {
 			return err
@@ -1495,7 +1528,142 @@ func applyBranchChanges(
 			}
 		}
 	}
+	for path, added := range addedByPath {
+		if err := placeAddedKeys(ctx, db, projectID, targetBranch, path, positionedSnapshots(sourceKeys, path), added); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// positionedKey is a string with its place in its file, from 1.
+type positionedKey struct {
+	id       string
+	key      string
+	position int
+}
+
+// placeAddedKeys gives the strings a merge or sync added to a file their place in it. added maps
+// each key to its id on the target.
+func placeAddedKeys(ctx context.Context, db DB, projectID, targetBranch, path string, source []positionedKey, added map[string]string) error {
+	target, total, err := loadPositionedKeys(ctx, db, projectID, targetBranch, path)
+	if err != nil {
+		return err
+	}
+	// The target's own strings have no order, as on a branch made before branches copied it.
+	// Placed strings would jump ahead of them, so these stay unordered too.
+	if len(target) == 0 && total > len(added) {
+		return nil
+	}
+	moved := positionsWithAdded(source, target, added)
+	if len(moved) == 0 {
+		return nil
+	}
+	ids := make([]string, len(moved))
+	positions := make([]int, len(moved))
+	for i, key := range moved {
+		ids[i], positions[i] = key.id, key.position
+	}
+	// A new place is not an edit, so updated_at stays: diffBranchKeys compares it with the cut.
+	if _, err := db.Exec(ctx, `
+		update project_translation_keys k
+		set position = placed.position
+		from unnest($1::uuid[], $2::int[]) as placed(id, position)
+		where k.id = placed.id`, ids, positions); err != nil {
+		return fmt.Errorf("place added branch keys: %w", err)
+	}
+	return nil
+}
+
+// positionedSnapshots returns the strings of a file that have a place, in order, as they were read.
+func positionedSnapshots(snapshots []keySnapshot, path string) []positionedKey {
+	keys := []positionedKey{}
+	for _, snap := range snapshots {
+		if snap.position != nil && snap.sourcePath != nil && *snap.sourcePath == path {
+			keys = append(keys, positionedKey{id: snap.id, key: snap.key, position: *snap.position})
+		}
+	}
+	slices.SortFunc(keys, func(a, b positionedKey) int {
+		return cmp.Or(cmp.Compare(a.position, b.position), cmp.Compare(a.key, b.key), cmp.Compare(a.id, b.id))
+	})
+	return keys
+}
+
+// loadPositionedKeys returns the strings of a file on a branch that have a place, in order, and
+// how many strings the file has in all.
+func loadPositionedKeys(ctx context.Context, db DB, projectID, branchName, path string) ([]positionedKey, int, error) {
+	rows, err := db.Query(ctx, `
+		select k.id::text, k.key, k.position
+		from project_translation_keys k
+		join repository_source_files f on f.id = k.repository_source_file_id
+		where f.project_id = $1 and f.branch_name = $2 and f.source_path = $3
+		order by k.position, k.key, k.id`, projectID, branchName, path)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	keys := []positionedKey{}
+	total := 0
+	for rows.Next() {
+		var key positionedKey
+		var position *int
+		if err := rows.Scan(&key.id, &key.key, &position); err != nil {
+			return nil, 0, err
+		}
+		total++
+		if position != nil {
+			key.position = *position
+			keys = append(keys, key)
+		}
+	}
+	return keys, total, rows.Err()
+}
+
+// positionsWithAdded puts each added string after the string it follows on the source branch, or
+// first when it follows none the target has. The target's strings keep their order, and move down
+// only where there is no gap. It returns the strings whose position is new. source and target are
+// in order; added strings the source has no place for are left out.
+func positionsWithAdded(source, target []positionedKey, added map[string]string) []positionedKey {
+	onTarget := make(map[string]bool, len(target))
+	for _, key := range target {
+		onTarget[key.key] = true
+	}
+	first := []positionedKey{}
+	after := map[string][]positionedKey{}
+	previous := ""
+	hasPrevious := false
+	for _, key := range source {
+		if id, ok := added[key.key]; ok {
+			placed := positionedKey{id: id, key: key.key}
+			if hasPrevious {
+				after[previous] = append(after[previous], placed)
+			} else {
+				first = append(first, placed)
+			}
+		} else if onTarget[key.key] {
+			previous, hasPrevious = key.key, true
+		}
+	}
+	moved := []positionedKey{}
+	last := 0
+	place := func(key positionedKey) {
+		position := max(key.position, last+1)
+		last = position
+		if position != key.position {
+			key.position = position
+			moved = append(moved, key)
+		}
+	}
+	for _, key := range first {
+		place(key)
+	}
+	for _, key := range target {
+		place(key)
+		for _, next := range after[key.key] {
+			place(next)
+		}
+	}
+	return moved
 }
 
 // lockedSegmentLocales returns the locales in which a key's segment is locked.

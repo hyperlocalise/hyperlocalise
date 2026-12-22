@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
@@ -460,8 +462,65 @@ func TestProjectBranchRoutesAcceptEncodedSlashInBranchName(t *testing.T) {
 	preview := projectMutationRequest(api, scope, http.MethodGet, branches+"/feature%2Fcheckout/merge", nil)
 	require.Equal(t, http.StatusOK, preview.Code, preview.Body.String())
 
+	refused := projectMutationRequest(api, scope, http.MethodDelete, branches+"/feature%2Fcheckout", nil)
+	require.Equal(t, http.StatusConflict, refused.Code, refused.Body.String())
+	require.Contains(t, refused.Body.String(), "protected_branch")
+
+	unprotected := projectMutationRequest(api, scope, http.MethodPatch, branches+"/feature%2Fcheckout", map[string]any{"isProtected": false})
+	require.Equal(t, http.StatusOK, unprotected.Code, unprotected.Body.String())
 	deleted := projectMutationRequest(api, scope, http.MethodDelete, branches+"/feature%2Fcheckout", nil)
 	require.Equal(t, http.StatusNoContent, deleted.Code, deleted.Body.String())
+}
+
+// A branch starts with everything its parent has: the order of the strings, the inline tags,
+// segments split in the editor, hidden files and strings, and who approved a translation.
+func TestProjectBranchCreateCopiesStringOrderEditsAndReviews(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+
+	var fileID, keyID string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		insert into repository_source_files (
+			organization_id, project_id, source_path, branch_name, segment_edits, is_hidden
+		) values ($1, $2, 'guide.md', 'main', '[{"kind":"split","key":"intro","parts":["One. ","Two."]}]', true)
+		returning id::text`, scope.OrganizationID, scope.ProjectID).Scan(&fileID))
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		insert into project_translation_keys (
+			organization_id, project_id, repository_source_file_id, key, branch_name, source_text,
+			normalized_source_text, position, inline_tags, is_hidden, hidden_by_sync_at
+		) values ($1, $2, $3, 'intro#srx.1', 'main', 'One. ', 'one.', 7, '{"PH_0":"<b>"}', true, now())
+		returning id::text`, scope.OrganizationID, scope.ProjectID, fileID).Scan(&keyID))
+	_, err := scope.Pool.Exec(ctx, `
+		insert into project_translations (
+			organization_id, project_id, translation_key_id, target_locale, text, status, reviewed_by_user_id, reviewed_at
+		) values ($1, $2, $3, 'fr', 'Un. ', 'approved', $4, now())`,
+		scope.OrganizationID, scope.ProjectID, keyID, scope.UserID)
+	require.NoError(t, err)
+
+	created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches"), map[string]any{
+		"name": "feature",
+	})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	contentOn := func(branch string) string {
+		var content string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			select jsonb_build_object(
+				'segmentEdits', f.segment_edits, 'fileHidden', f.is_hidden, 'position', k.position,
+				'inlineTags', k.inline_tags, 'hidden', k.is_hidden, 'hiddenBySyncAt', k.hidden_by_sync_at,
+				'status', t.status, 'reviewer', t.reviewed_by_user_id, 'reviewedAt', t.reviewed_at
+			)::text
+			from repository_source_files f
+			join project_translation_keys k on k.repository_source_file_id = f.id
+			join project_translations t on t.translation_key_id = k.id
+			where f.project_id = $1 and f.branch_name = $2`, scope.ProjectID, branch).Scan(&content))
+		return content
+	}
+	main := contentOn("main")
+	require.Contains(t, main, scope.UserID)
+	require.JSONEq(t, main, contentOn("feature"))
 }
 
 func TestProjectFileBranchesHidesInaccessibleProject(t *testing.T) {
@@ -900,6 +959,89 @@ func TestProjectBranchMergeCarriesRemovalsFilesAndIssues(t *testing.T) {
 	require.Equal(t, "main", issueBranch)
 }
 
+// Strings and files a merge or sync adds keep their place in the file and what ingest and the
+// editor recorded for them, and a reworded string takes the inline tags of its new text.
+func TestProjectBranchMergeAndSyncKeepStringOrderAndTags(t *testing.T) {
+	testenv.Require(t)
+	for _, tc := range []struct{ action, from, to string }{
+		{"merge", "feature", "main"},
+		{"sync", "main", "feature"},
+	} {
+		t.Run(tc.action, func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+			api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+			ctx := t.Context()
+			branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+			addFile := func(branch, path, edits string, hidden bool) {
+				_, err := scope.Pool.Exec(ctx, `
+					insert into repository_source_files (
+						organization_id, project_id, source_path, branch_name, segment_edits, is_hidden
+					) values ($1, $2, $3, $4, $5::jsonb, $6)`,
+					scope.OrganizationID, scope.ProjectID, path, branch, edits, hidden)
+				require.NoError(t, err)
+			}
+			addKey := func(branch, path, key string, position int) {
+				_, err := scope.Pool.Exec(ctx, `
+					insert into project_translation_keys (
+						organization_id, project_id, repository_source_file_id, key, branch_name, source_text,
+						normalized_source_text, imported_source_text, position, inline_tags, design_url, metadata
+					)
+					select $1, $2, id, $5, $4, $5, $5, $5, $6, '{"PH_0":"<b>"}', 'https://example.test/design', '{"note":"kept"}'
+					from repository_source_files
+					where project_id = $2 and source_path = $3 and branch_name = $4`,
+					scope.OrganizationID, scope.ProjectID, path, branch, key, position)
+				require.NoError(t, err)
+			}
+			addFile("main", "guide.md", "[]", false)
+			addKey("main", "guide.md", "zebra", 1)
+			addKey("main", "guide.md", "apple", 2)
+			created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "feature"})
+			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+			// One side adds a string between the two, rewords the last, and adds a file.
+			_, err := scope.Pool.Exec(ctx, `
+				update project_translation_keys
+				set position = 3, source_text = 'pear', normalized_source_text = 'pear', inline_tags = '{"PH_0":"<i>"}'
+				where project_id = $1 and branch_name = $2 and key = 'apple'`, scope.ProjectID, tc.from)
+			require.NoError(t, err)
+			addKey(tc.from, "guide.md", "middle", 2)
+			const edits = `[{"kind":"split","key":"intro","parts":["One. ","Two."]}]`
+			addFile(tc.from, "new.md", edits, true)
+			addKey(tc.from, "new.md", "intro#srx.2", 2)
+			addKey(tc.from, "new.md", "intro#srx.1", 1)
+
+			applied := projectMutationRequest(api, scope, http.MethodPost, branches+"/feature/"+tc.action, map[string]any{"strategy": "use_base"})
+			require.Equal(t, http.StatusOK, applied.Code, applied.Body.String())
+
+			var got string
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select string_agg(
+					concat_ws('|', f.source_path, k.position, k.key, k.source_text, k.imported_source_text,
+						k.inline_tags->>'PH_0', k.design_url, k.metadata->>'note'),
+					E'\n' order by f.source_path, k.position)
+				from project_translation_keys k
+				join repository_source_files f on f.id = k.repository_source_file_id
+				where f.project_id = $1 and f.branch_name = $2`, scope.ProjectID, tc.to).Scan(&got))
+			require.Equal(t, strings.Join([]string{
+				"guide.md|1|zebra|zebra|zebra|<b>|https://example.test/design|kept",
+				"guide.md|2|middle|middle|middle|<b>|https://example.test/design|kept",
+				"guide.md|3|apple|pear|apple|<i>|https://example.test/design|kept",
+				"new.md|1|intro#srx.1|intro#srx.1|intro#srx.1|<b>|https://example.test/design|kept",
+				"new.md|2|intro#srx.2|intro#srx.2|intro#srx.2|<b>|https://example.test/design|kept",
+			}, "\n"), got)
+
+			var newFileEdits string
+			var newFileHidden bool
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select segment_edits::text, is_hidden from repository_source_files
+				where project_id = $1 and branch_name = $2 and source_path = 'new.md'`,
+				scope.ProjectID, tc.to).Scan(&newFileEdits, &newFileHidden))
+			require.JSONEq(t, edits, newFileEdits)
+			require.True(t, newFileHidden)
+		})
+	}
+}
+
 // A sync brings the parent's work into the branch, and neither the sync nor the merge after it
 // undoes work on either side.
 func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
@@ -1306,4 +1448,45 @@ func TestProjectBranchesWorkWithoutTheSyncedKeysTables(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []string{"banner", "promo", "total"}, keys("main"))
+}
+
+func TestProjectBranchDeleteSeesProtectionSetMeanwhile(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+	branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+	created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "feature"})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	// Someone else is protecting the branch, and has not committed when the delete starts.
+	tx, err := scope.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	var protecting int
+	require.NoError(t, tx.QueryRow(ctx, `select pg_backend_pid()`).Scan(&protecting))
+	_, err = tx.Exec(ctx, `
+		update project_branches set is_protected = true where project_id = $1 and name = 'feature'`, scope.ProjectID)
+	require.NoError(t, err)
+
+	deleted := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		deleted <- projectMutationRequest(api, scope, http.MethodDelete, branches+"/feature", nil)
+	}()
+	require.Eventually(t, func() bool {
+		var waiting bool
+		err := scope.Pool.QueryRow(ctx, `
+			select exists(select 1 from pg_stat_activity where $1::int = any(pg_blocking_pids(pid)))`, protecting).Scan(&waiting)
+		return err == nil && waiting
+	}, 10*time.Second, 10*time.Millisecond, "the delete should wait for the protection change")
+	require.NoError(t, tx.Commit(ctx))
+
+	response := <-deleted
+	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
+	require.Contains(t, response.Body.String(), "protected_branch")
+	var kept bool
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select exists(select 1 from project_branches where project_id = $1 and name = 'feature' and is_protected)`,
+		scope.ProjectID).Scan(&kept))
+	require.True(t, kept)
 }

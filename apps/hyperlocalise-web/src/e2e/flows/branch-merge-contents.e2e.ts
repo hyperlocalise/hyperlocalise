@@ -46,11 +46,11 @@ import {
   mergeButton,
   openBranchesPage,
   openMergeDialog,
-  protectBranch,
   readBranchStatus,
   readHiddenKeys,
   readStringRows,
   readStrings,
+  setBranchProtected,
   SOURCE_FILE_NAME,
   type Strings,
   submitMerge,
@@ -346,7 +346,7 @@ describe("what merging a version branch carries to its parent", () => {
     async () => {
       const { page, project, projectId } = await provisionBranch("Branch child E2E");
       const child = "hotfix-payment";
-      await createBranch(page, project, child, BRANCH);
+      await createBranch(page, project, child, { copyFrom: BRANCH });
       const reworded = { ...WITHOUT_HELP.pay, sourceText: "Pay today" };
       await uploadSource(page, project, child, { ...WITHOUT_HELP, pay: reworded });
 
@@ -392,7 +392,7 @@ describe("what merging a version branch carries to its parent", () => {
       await uploadSource(page, project, BRANCH, reworded);
 
       const branchesPage = await openBranchesPage(page, project);
-      await protectBranch(branchesPage, "main");
+      await setBranchProtected(branchesPage, "main", true);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, {
         added: 0,
         changed: 1,
