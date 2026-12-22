@@ -98,6 +98,44 @@ export async function readGlossaryConcepts(glossaryId: string): Promise<Intercha
   return [...byId.values()];
 }
 
+/**
+ * Each live concept's live terms as `locale: term | status | review status`, with `, forbidden`
+ * after the status of a forbidden term. Terms and concepts are sorted, so two glossaries with the
+ * same content read the same, whatever their ids.
+ */
+export async function readTermStates(glossaryId: string): Promise<string[][]> {
+  const rows = await db
+    .select({
+      conceptId: schema.glossaryTerms.conceptId,
+      locale: schema.glossaryTerms.locale,
+      term: schema.glossaryTerms.term,
+      status: schema.glossaryTerms.status,
+      forbidden: schema.glossaryTerms.forbidden,
+      reviewStatus: schema.glossaryTerms.reviewStatus,
+    })
+    .from(schema.glossaryTerms)
+    .innerJoin(
+      schema.glossaryConcepts,
+      eq(schema.glossaryConcepts.id, schema.glossaryTerms.conceptId),
+    )
+    .where(
+      and(
+        eq(schema.glossaryTerms.glossaryId, glossaryId),
+        isNull(schema.glossaryTerms.archivedAt),
+        isNull(schema.glossaryConcepts.archivedAt),
+      ),
+    );
+  const byConcept = new Map<string, string[]>();
+  for (const { conceptId, locale, term, status, forbidden, reviewStatus } of rows) {
+    const terms = byConcept.get(conceptId!) ?? [];
+    terms.push(`${locale}: ${term} | ${status}${forbidden ? ", forbidden" : ""} | ${reviewStatus}`);
+    byConcept.set(conceptId!, terms);
+  }
+  return [...byConcept.values()]
+    .map((terms) => terms.sort())
+    .sort((left, right) => (left.join() < right.join() ? -1 : 1));
+}
+
 /** The ids of a concept and its terms, by the concept's primary term and the term's locale. */
 export async function readTermIds(glossaryId: string) {
   const rows = await db

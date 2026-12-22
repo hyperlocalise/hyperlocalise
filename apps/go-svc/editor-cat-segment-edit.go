@@ -155,7 +155,7 @@ type segmentEditPlanner func(ctx context.Context, tx pgx.Tx, file segmentEditFil
 
 func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, project editorCatProject, split bool, planner segmentEditPlanner) (any, int, error) {
 	// The edit changes the segment for every language, so it needs edit on all of them.
-	if actor.isVendor() || !actor.canEdit() {
+	if actor.IsVendor() || !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -168,21 +168,21 @@ func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, pro
 	if r.PathValue("externalStringId") != trimEditorCat(body.ExternalStringID) || (split && body.Offset == nil) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 
 	ctx := r.Context()
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.UserID)); err != nil {
 		return nil, 0, err
 	}
 	// The lock ingest takes, so an upload and an edit never interleave.
@@ -193,7 +193,7 @@ func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, pro
         from project_translation_keys k
         join repository_source_files f on f.id = k.repository_source_file_id
         where k.id=$1 and k.organization_id=$2 and k.project_id=$3
-        for update of f`, keyID, actor.organizationID, project.ID).Scan(&file.id, &file.sourcePath, &editsJSON)
+        for update of f`, keyID, actor.OrganizationID, project.ID).Scan(&file.id, &file.sourcePath, &editsJSON)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "cat_segment_not_found", "CAT segment not found")
 	}
@@ -239,7 +239,7 @@ func (api *editorCatAPI) editSegments(r *http.Request, actor editorCatActor, pro
         select exists (
             select 1 from project_cat_segment_locks
             where organization_id=$1 and project_id=$2 and external_string_id = any($3::text[])
-        )`, actor.organizationID, project.ID, affectedIDs).Scan(&locked); err != nil {
+        )`, actor.OrganizationID, project.ID, affectedIDs).Scan(&locked); err != nil {
 		return nil, 0, err
 	}
 	if locked {
@@ -693,7 +693,7 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
                 source_file_version_id
             ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
             returning id`,
-			actor.organizationID, project.ID, file.id, first.branch, added.key,
+			actor.OrganizationID, project.ID, file.id, first.branch, added.key,
 			added.text, foldProjectKeySourceText(added.text), first.context, first.keyType, position, tagsJSON,
 			first.sourceFileVersionID,
 		).Scan(&id); err != nil {
@@ -989,7 +989,7 @@ func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor
 				return err
 			}
 		}
-		if err := appendSegmentEditRevision(ctx, tx, targetTranslationID, actor.userID, operationID); err != nil {
+		if err := appendSegmentEditRevision(ctx, tx, targetTranslationID, actor.UserID, operationID); err != nil {
 			return err
 		}
 	}
@@ -1044,7 +1044,7 @@ func preserveSplitSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatAct
 						return err
 					}
 				}
-				if err := appendSegmentEditRevision(ctx, tx, tr.id, actor.userID, operationID); err != nil {
+				if err := appendSegmentEditRevision(ctx, tx, tr.id, actor.UserID, operationID); err != nil {
 					return err
 				}
 				if rightText != "" {
@@ -1056,13 +1056,13 @@ func preserveSplitSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatAct
                             reviewed_at, source_outdated
                         ) values ($1, $2, $3, $4, $5, $6::project_translation_status, $7::project_translation_provenance, $8::project_translation_origin, $9, $10, $11, $12)
                         returning id`,
-						actor.organizationID, project.ID, secondKeyID, loc, rightText,
+						actor.OrganizationID, project.ID, secondKeyID, loc, rightText,
 						tr.status, tr.provenance, tr.origin, tr.sourceJobID, tr.reviewedByUserID,
 						tr.reviewedAt, tr.sourceOutdated,
 					).Scan(&secondTrID); err != nil {
 						return err
 					}
-					if err := appendSegmentEditRevision(ctx, tx, secondTrID, actor.userID, operationID); err != nil {
+					if err := appendSegmentEditRevision(ctx, tx, secondTrID, actor.UserID, operationID); err != nil {
 						return err
 					}
 				}
@@ -1083,7 +1083,7 @@ func preserveSplitSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatAct
                 where id=$1`, tr.id); err != nil {
 				return err
 			}
-			if err := appendSegmentEditRevision(ctx, tx, tr.id, actor.userID, operationID); err != nil {
+			if err := appendSegmentEditRevision(ctx, tx, tr.id, actor.UserID, operationID); err != nil {
 				return err
 			}
 		} else if !tr.sourceOutdated {

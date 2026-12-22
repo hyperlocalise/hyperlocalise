@@ -27,6 +27,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/primitives/cn";
+import {
+  formatRelativeTimestamp as formatRelativeTime,
+  type TimestampIntl,
+} from "@/lib/time-zone/format-timestamp";
 
 import { toneClass, type Tone } from "./workspace-resource-shared";
 import {
@@ -132,29 +136,19 @@ const PROVIDER_LABELS: Record<string, string> = {
   lokalise: "Lokalise",
 };
 
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-
-export function formatRelativeTimestamp(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const deltaSeconds = Math.round((date.getTime() - Date.now()) / 1000);
-  const absoluteSeconds = Math.abs(deltaSeconds);
-  if (absoluteSeconds < 60) return RELATIVE_TIME_FORMATTER.format(deltaSeconds, "second");
-  if (absoluteSeconds < 3_600)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 60), "minute");
-  if (absoluteSeconds < 86_400)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 3_600), "hour");
-  if (absoluteSeconds < 2_592_000)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 86_400), "day");
-  return date.toLocaleDateString();
+export function formatRelativeTimestamp(value: string | null, intl: TimestampIntl) {
+  return value ? formatRelativeTime(value, intl) : "—";
 }
 
 /**
  * Compact relative age for dense table columns (Linear-style): `now`, `1m`, `8h`, `3d`, `1w`.
- * Older than ~8 weeks falls back to a locale date.
+ * Older than ~8 weeks falls back to a date.
  */
-export function formatCompactRelativeTimestamp(value: string | null, now = Date.now()) {
+export function formatCompactRelativeTimestamp(
+  value: string | null,
+  intl: Pick<IntlShape, "formatDate" | "formatNumber" | "formatRelativeTime">,
+  now = Date.now(),
+) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -165,12 +159,14 @@ export function formatCompactRelativeTimestamp(value: string | null, now = Date.
   const diffDay = Math.floor(diffHour / 24);
   const diffWeek = Math.floor(diffDay / 7);
 
-  if (diffMin < 1) return "now";
-  if (diffMin < 60) return `${diffMin}m`;
-  if (diffHour < 24) return `${diffHour}h`;
-  if (diffDay < 7) return `${diffDay}d`;
-  if (diffWeek < 8) return `${diffWeek}w`;
-  return date.toLocaleDateString();
+  const compact = (count: number, unit: "minute" | "hour" | "day" | "week") =>
+    intl.formatNumber(count, { style: "unit", unit, unitDisplay: "narrow" });
+  if (diffMin < 1) return intl.formatRelativeTime(0, "second", { numeric: "auto" });
+  if (diffMin < 60) return compact(diffMin, "minute");
+  if (diffHour < 24) return compact(diffHour, "hour");
+  if (diffDay < 7) return compact(diffDay, "day");
+  if (diffWeek < 8) return compact(diffWeek, "week");
+  return intl.formatDate(date);
 }
 
 export function providerLabel(kind: string) {

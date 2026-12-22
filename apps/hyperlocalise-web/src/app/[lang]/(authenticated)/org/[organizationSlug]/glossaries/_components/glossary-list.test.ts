@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -22,6 +23,8 @@ import {
   sortGlossaryRows,
 } from "./glossary-list";
 import { createGlossaryListRow } from "./glossaries.fixture";
+
+const intl = createIntl({ locale: "en", messages: {} });
 
 describe("glossary-list", () => {
   it("maps native and provider glossaries with project links", () => {
@@ -66,6 +69,7 @@ describe("glossary-list", () => {
         updatedAt: "2026-05-01T00:00:00.000Z",
       },
       projectMap,
+      intl,
     );
 
     const provider = mapGlossaryToListRow(
@@ -98,6 +102,7 @@ describe("glossary-list", () => {
         updatedAt: "2026-05-20T12:00:00.000Z",
       },
       projectMap,
+      intl,
     );
 
     expect(native.resourceTypeLabel).toBe("Org");
@@ -137,6 +142,7 @@ describe("glossary-list", () => {
         createdAt: "2026-08-20T00:00:00.000Z",
       },
       "crowdin",
+      intl,
     );
 
     expect(row.isLiveApi).toBe(true);
@@ -178,6 +184,7 @@ describe("glossary-list", () => {
         updatedAt: "2026-05-01T00:00:00.000Z",
       },
       new Map(),
+      intl,
     );
 
     expect(row.externalUrl).toBeNull();
@@ -215,6 +222,7 @@ describe("glossary-list", () => {
         updatedAt: "2026-05-01T00:00:00.000Z",
       },
       new Map(),
+      intl,
     );
 
     expect(row.resourceTypeLabel).toBe("Product");
@@ -253,6 +261,7 @@ describe("glossary-list", () => {
         updatedAt: "2026-05-01T00:00:00.000Z",
       },
       new Map(),
+      intl,
     );
 
     expect(row.resourceTypeLabel).toBe("Team");

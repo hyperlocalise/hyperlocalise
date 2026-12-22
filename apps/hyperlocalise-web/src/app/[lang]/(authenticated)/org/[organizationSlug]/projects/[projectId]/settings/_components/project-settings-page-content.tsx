@@ -262,11 +262,14 @@ export function ProjectSettingsPageContent({
   projectId,
   canManageCatBehavior,
   canManageSync = false,
+  canManageQueries = false,
 }: {
   organizationSlug: string;
   projectId: string;
   canManageCatBehavior: boolean;
   canManageSync?: boolean;
+  /** Whether the person may change query columns and templates. go-svc refuses anyone else. */
+  canManageQueries?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -522,11 +525,10 @@ export function ProjectSettingsPageContent({
   // Live (unsynced) external-TMS projects have no row in `projects` — id is an encoded
   // "ext:provider:externalId" string — so issue templates and CAT policy have nowhere to persist.
   const hasPersistedProjectRow = !isEncodedProviderProjectId(project.id);
-  const visibleNavItems = new Set<ProjectSettingsNavItemId>([
-    "general",
-    "locales",
-    "issue-columns",
-  ]);
+  const visibleNavItems = new Set<ProjectSettingsNavItemId>(["general", "locales"]);
+  if (canManageQueries) {
+    visibleNavItems.add("issue-columns");
+  }
   if (metadataEditable) {
     visibleNavItems.add("style-guide");
     visibleNavItems.add("repositories");
@@ -535,7 +537,9 @@ export function ProjectSettingsPageContent({
   }
   if (hasPersistedProjectRow) {
     visibleNavItems.add("people");
-    visibleNavItems.add("issue-templates");
+    if (canManageQueries) {
+      visibleNavItems.add("issue-templates");
+    }
     visibleNavItems.add("content-editor");
     visibleNavItems.add("translation-memories");
   }

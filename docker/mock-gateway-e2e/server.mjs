@@ -6,11 +6,16 @@
 //   after a 421.
 // - A mock that cannot be reached gets 502 and a log line.
 //
+// It is also the stack's DNS server (dns.mjs): any other outside name does not exist, unless
+// E2E_ALLOWED_HOSTS holds it.
+//
 // Controls, over plain HTTP on 4070:
 //
 // - GET /requests?host=<host>&token=<token>: the requests received, oldest first, as
 //   { host, method, path, token, userAgent, status }. `token` is the bearer token. Both filters are
 //   optional.
+// - GET /blocked?host=<host>: the outside names that were asked for and refused, each once. The filter
+//   is optional.
 import { copyFileSync, readFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
@@ -18,6 +23,7 @@ import { createServer as createHttpsServer } from "node:https";
 import { networkInterfaces } from "node:os";
 import { pipeline } from "node:stream";
 
+import { startDns } from "./dns.mjs";
 import { ROUTES } from "./routes.mjs";
 
 const SERVICE_PORT = 443;
@@ -26,7 +32,25 @@ const CERT_DIR = "/app/certs";
 /** Older requests are forgotten, so a long run does not fill the memory. */
 const MAX_RECORDED_REQUESTS = 10_000;
 
+/** The outside hosts that the stack may reach, separated by commas. */
+const ALLOWED_HOSTS = (process.env.E2E_ALLOWED_HOSTS ?? "")
+  .split(",")
+  .map((host) => host.trim().toLowerCase())
+  .filter(Boolean);
+
 const recorded = [];
+const blocked = new Set();
+
+/** A client asks for a name more than once, for IPv4 and IPv6. It gets one log line. */
+function recordBlocked(host) {
+  if (blocked.has(host)) {
+    return;
+  }
+  blocked.add(host);
+  console.error(
+    `mock-gateway: blocked ${host}, which has no mock. To allow it, add it to E2E_ALLOWED_HOSTS.`,
+  );
+}
 
 function sendJson(res, status, value) {
   res.writeHead(status, { "content-type": "application/json" });
@@ -119,6 +143,11 @@ function handleControl(req, res) {
     sendJson(res, 200, { requests });
     return;
   }
+  if (req.method === "GET" && url.pathname === "/blocked") {
+    const host = url.searchParams.get("host");
+    sendJson(res, 200, { hosts: [...blocked].filter((name) => !host || name === host) });
+    return;
+  }
   sendJson(res, 404, { error: "not_found" });
 }
 
@@ -142,6 +171,8 @@ const servers = [
 for (const [server, port] of servers) {
   server.listen(port, "0.0.0.0", () => console.log(`mock-gateway listening on ${port}`));
 }
+
+startDns({ allowed: ALLOWED_HOSTS, onBlocked: recordBlocked });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => process.exit(0));

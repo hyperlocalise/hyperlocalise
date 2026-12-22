@@ -110,9 +110,13 @@ func (api *issueSheetAPI) createColumn(ctx context.Context, actor issueSheetActo
         insert into issue_sheet_columns (
             organization_id, project_id, key, label, layer, type, config, sort_order, hidden, icon, created_by_user_id
         ) values ($1,$2,$3,$4,'custom',$5,$6::jsonb,$7,$8,$9,$10)
+        on conflict (project_id, key) do nothing
         returning id, created_at, updated_at`,
 		actor.organizationID, project.ID, key, label, typ, config, sortOrder, hidden, body.Icon, actor.userID,
 	).Scan(&id, &created, &updated)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, issueSheetFailure(409, "column_key_taken", "Another column already uses this key")
+	}
 	if err != nil {
 		return nil, 0, err
 	}

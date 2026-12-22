@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { asc, eq, inArray } from "drizzle-orm";
+import type { Page } from "playwright";
+import { expect, vi } from "vite-plus/test";
+
+import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
+import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { db, schema } from "@/lib/database/client";
+
+import { e2eUrl, organizationPath } from "../constants";
+import { uiText } from "./ui-text";
+
+const PAGE_TIMEOUT_MS = 60_000;
+const SHOWN = { timeout: 30_000, interval: 250 };
+/** Longer than the five minutes a digest waits before it mentions a notification. */
+const OLD_NOTICE_AGE_MS = 10 * 60 * 1000;
+
+/** Opens the Inbox, or the link to one notification that an email holds. */
+export async function openInbox(page: Page, organizationSlug: string, notificationId?: string) {
+  const path = notificationId ? `/inbox/notifications/${notificationId}` : "/inbox";
+  await page.goto(e2eUrl(organizationPath(organizationSlug, path)), {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT_MS,
+  });
+  await readFilters(page).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+}
+
+/** The All, Unread and Read buttons above the list. */
+export function readFilters(page: Page) {
+  return page.getByRole("group", { name: uiText(inboxListMessages.filterReadAria), exact: true });
+}
+
+function notificationRows(page: Page) {
+  // The open notification's panel can hold links with the same title, so only the list's rows.
+  return page.locator('a[data-inbox-row^="notification:"]');
+}
+
+/** The row of the list about the query or task with this title. */
+export function inboxRow(page: Page, title: string) {
+  return notificationRows(page).filter({ hasText: title });
+}
+
+/** Waits until the list has one row for each of these titles, in this order, and no other. */
+export async function expectInboxRows(page: Page, titles: readonly string[]) {
+  await vi.waitFor(async () => {
+    const rows = await notificationRows(page).allTextContents();
+    expect(rows).toEqual(titles.map((title) => expect.stringContaining(title)));
+  }, SHOWN);
+}
+
+/** Waits until exactly these of the listed rows are marked as unread. */
+export async function expectUnreadRows(page: Page, titles: readonly string[]) {
+  await vi.waitFor(async () => {
+    const unreadDot = page.getByRole("img", {
+      name: uiText(inboxListMessages.unreadLabel),
+      exact: true,
+    });
+    const rows = await notificationRows(page).filter({ has: unreadDot }).allTextContents();
+    expect(rows).toEqual(titles.map((title) => expect.stringContaining(title)));
+  }, SHOWN);
+}
+
+/** Waits until the sidebar counts this many unread notifications. It shows no zero. */
+export async function expectUnreadBadge(page: Page, organizationSlug: string, count: number) {
+  // The sidebar's labels are not exported, so its Inbox item is found by where it leads.
+  const badge = page
+    .getByRole("listitem")
+    .filter({ has: page.locator(`a[href$="/org/${organizationSlug}/inbox"]`) })
+    .locator('[data-slot="sidebar-menu-badge"]');
+  await vi.waitFor(async () => {
+    expect(await badge.allTextContents()).toEqual(count === 0 ? [] : [String(count)]);
+  }, SHOWN);
+}
+
+/** Waits for the message that the notification in the address cannot be shown. */
+export async function expectNotificationUnavailable(page: Page) {
+  await page
+    .getByRole("region", {
+      name: uiText(inboxNotificationsMessages.notificationUnavailableTitle),
+      exact: true,
+    })
+    .waitFor({ state: "visible", timeout: SHOWN.timeout });
+}
+
+export type InboxNotice = {
+  id: string;
+  type: string;
+  /** What it is about. */
+  title: string;
+  read: boolean;
+  emailed: boolean;
+};
+
+/** Everything saved for a person's Inbox, oldest first. */
+export async function readInbox(userId: string): Promise<InboxNotice[]> {
+  const rows = await db
+    .select()
+    .from(schema.issueNotifications)
+    .where(eq(schema.issueNotifications.recipientUserId, userId))
+    .orderBy(asc(schema.issueNotifications.createdAt));
+  return rows.map(({ id, type, payload, readAt, emailedAt }) => ({
+    id,
+    type,
+    title: payload.issueTitle,
+    read: readAt !== null,
+    emailed: emailedAt !== null,
+  }));
+}
+
+/** The one notification a person has about the query or task with this title. */
+export async function readNotice(userId: string, title: string) {
+  const notices = (await readInbox(userId)).filter((notice) => notice.title === title);
+  expect(notices).toHaveLength(1);
+  return notices[0]!;
+}
+
+/** Makes notifications old enough for the digest. */
+export async function ageNotices(notices: readonly Pick<InboxNotice, "id">[]) {
+  await db
+    .update(schema.issueNotifications)
+    .set({ createdAt: new Date(Date.now() - OLD_NOTICE_AGE_MS) })
+    .where(
+      inArray(
+        schema.issueNotifications.id,
+        notices.map(({ id }) => id),
+      ),
+    );
+}

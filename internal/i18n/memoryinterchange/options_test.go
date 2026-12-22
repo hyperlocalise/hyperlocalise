@@ -168,9 +168,9 @@ func TestSerializeTMXRoundTripsMetadata(t *testing.T) {
 	body := string(SerializeTMX(rows))
 	for _, want := range []string{
 		`srclang="*all*"`,
-		`<tu tuid="1" srclang="en" creationdate="20240102T030405Z" creationid="alice" changedate="20240203T040506Z" changeid="bob">`,
+		`<tu srclang="en" creationdate="20240102T030405Z" creationid="alice" changedate="20240203T040506Z" changeid="bob">`,
 		`<prop type="x-context">cta</prop>`,
-		`<tu tuid="2" srclang="de">`,
+		`<tu srclang="de">`,
 		`<prop type="x-review-status">pending</prop>`,
 	} {
 		if !strings.Contains(body, want) {
@@ -179,6 +179,10 @@ func TestSerializeTMXRoundTripsMetadata(t *testing.T) {
 	}
 	if strings.Contains(body, `<prop type="x-review-status">approved</prop>`) {
 		t.Fatalf("approved status should be implied:\n%s", body)
+	}
+	// A made-up tuid would match unrelated entries when the file is imported.
+	if strings.Contains(body, "tuid=") {
+		t.Fatalf("entries without a key should have no tuid:\n%s", body)
 	}
 	parsed, issues, _ := ParseTMX(body)
 	if len(issues) != 0 || len(parsed) != 2 {

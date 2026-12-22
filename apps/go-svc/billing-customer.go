@@ -91,7 +91,7 @@ func (api *billingAPI) serveBilling(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	snapshot, err := api.billingSnapshot(ctx, actor.organizationID)
+	snapshot, err := api.billingSnapshot(ctx, actor.OrganizationID)
 	if err != nil {
 		writeBillingError(w, r, "customer", err)
 		return
@@ -113,7 +113,7 @@ func (api *billingAPI) serveInvoices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	listed, err := api.autumn.ListInvoices(ctx, autumn.ListInvoicesRequest{
-		CustomerID:  actor.organizationID,
+		CustomerID:  actor.OrganizationID,
 		Limit:       billingInvoiceLimit,
 		StartCursor: strings.TrimSpace(r.URL.Query().Get("cursor")),
 	})
@@ -167,7 +167,7 @@ func (api *billingAPI) serveCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	attached, err := api.autumn.Attach(ctx, autumn.AttachRequest{
-		CustomerID:   actor.organizationID,
+		CustomerID:   actor.OrganizationID,
 		PlanID:       planID,
 		SuccessURL:   strings.TrimSpace(body.SuccessURL),
 		RedirectMode: autumnCheckoutRedirectAlways,
@@ -220,7 +220,7 @@ func (api *billingAPI) openPortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	opened, err := api.autumn.OpenPortal(ctx, autumn.OpenPortalRequest{
-		CustomerID: actor.organizationID,
+		CustomerID: actor.OrganizationID,
 		ReturnURL:  strings.TrimSpace(body.ReturnURL),
 	})
 	if err != nil {

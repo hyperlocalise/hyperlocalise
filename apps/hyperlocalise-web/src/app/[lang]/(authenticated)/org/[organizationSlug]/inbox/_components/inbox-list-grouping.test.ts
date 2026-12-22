@@ -99,7 +99,8 @@ describe("groupInboxIndexItems", () => {
 
 describe("sectionInboxRows", () => {
   it("pins unread overdue tasks, then splits the rest by day", () => {
-    const now = new Date(2026, 11, 6, 15, 0);
+    // Pago Pago is eleven hours behind UTC, so its December 6 starts at 11:00 UTC.
+    const now = new Date("2026-12-07T02:00:00Z");
     const rows = groupInboxIndexItems(
       buildInboxIndexItems(
         [],
@@ -108,30 +109,30 @@ describe("sectionInboxRows", () => {
             id: "overdue",
             jobId: "job-1",
             type: "job_overdue",
-            createdAt: new Date(2026, 11, 6, 9, 0).toISOString(),
+            createdAt: "2026-12-06T20:00:00Z",
           }),
           notification({
             id: "read-overdue",
             jobId: "job-2",
             type: "job_overdue",
-            createdAt: new Date(2026, 11, 6, 8, 0).toISOString(),
-            readAt: "2026-12-06T09:00:00Z",
+            createdAt: "2026-12-06T11:00:00Z",
+            readAt: "2026-12-06T21:00:00Z",
           }),
           notification({
             id: "yesterday",
             jobId: "job-3",
-            createdAt: new Date(2026, 11, 5, 20, 0).toISOString(),
+            createdAt: "2026-12-06T10:59:00Z",
           }),
           notification({
             id: "old",
             jobId: "job-4",
-            createdAt: new Date(2026, 11, 1, 20, 0).toISOString(),
+            createdAt: "2026-12-05T10:59:00Z",
           }),
         ],
       ),
     );
 
-    const sections = sectionInboxRows(rows, now);
+    const sections = sectionInboxRows(rows, "Pacific/Pago_Pago", now);
 
     expect(
       sections.map((section) => [

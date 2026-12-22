@@ -14,7 +14,7 @@ func TestParseEditorCatKeyContext(t *testing.T) {
 	failureCode := func(err error) string {
 		var catErr *editorCatError
 		require.True(t, errors.As(err, &catErr), err)
-		return catErr.code
+		return catErr.Code
 	}
 
 	saved, err := parseEditorCatKeyContext("key-1", editorCatKeyContextBody{

@@ -45,6 +45,7 @@ import {
   readAutomation,
   readAutomationRuns,
   seedUploadAutomation,
+  setAutomationActive,
   waitForAutomationRuns,
   waitForUploadTriggers,
 } from "../helpers/automation-fixture";
@@ -91,17 +92,6 @@ async function createAutomation(page: Page) {
 
 function nameField(page: Page) {
   return page.getByRole("textbox", { name: uiText(formMessages.automationNameLabel) });
-}
-
-/** Turns the automation on or off with its switch, and saves. */
-async function setActive(page: Page, project: NativeProjectFixture, id: string, active: boolean) {
-  await openAutomation(page, project.organizationSlug, id);
-  const before = active ? formMessages.statusPaused : formMessages.statusActive;
-  await page.getByRole("switch", { name: uiText(before), exact: true }).click();
-  await formButton(page, uiText(detailMessages.saveChanges)).click();
-  await vi.waitFor(async () => {
-    expect((await readAutomation(id)).status).toBe(active ? "active" : "paused");
-  }, SAVED);
 }
 
 async function readIssueTitles(projectId: string) {
@@ -274,9 +264,9 @@ describe("automations", () => {
       expect(await waitForFileJob(jobId)).toMatchObject({ status: "succeeded" });
 
       // Paused, an upload starts nothing, also not once the automation is active again.
-      await setActive(page, project, id, false);
+      await setAutomationActive(page, project.organizationSlug, id, false);
       await upload(project.projectId, "paused");
-      await setActive(page, project, id, true);
+      await setAutomationActive(page, project.organizationSlug, id, true);
       const resumed = await upload(project.projectId, "resumed");
       expect(await waitForAutomationRuns(id, 2)).toMatchObject({
         status: "succeeded",

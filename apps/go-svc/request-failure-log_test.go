@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
@@ -23,12 +24,12 @@ func TestWriteEditorCatErrorLogsQueryCallSite(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/orgs/acme/projects/project_1/files/detail/cat/queue?sourcePath=lang/en-US.json&queueFilter=all&queueSort=file_order", nil)
 	req = req.WithContext(context.WithValue(req.Context(), authContextKey{}, AuthClaims{UserID: "user_01"}))
 	req.Header.Set("X-Request-Id", "req-1")
-	err := &dbError{
-		caller:       "editor-cat-queue.go:410 listKeys",
-		sql:          "select count(*) from project_translation_keys k where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3",
-		argCount:     4,
-		placeholders: 3,
-		err:          errors.New("expected 3 arguments, got 4"),
+	err := &dbtrace.Error{
+		Caller:       "editor-cat-queue.go:410 listKeys",
+		SQL:          "select count(*) from project_translation_keys k where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3",
+		ArgCount:     4,
+		Placeholders: 3,
+		Err:          errors.New("expected 3 arguments, got 4"),
 	}
 	rec := httptest.NewRecorder()
 	writeEditorCatError(rec, req, "handle", err)

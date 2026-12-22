@@ -19,6 +19,7 @@ import { testClient } from "hono/testing";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OAuthProtectedResourceMetadataSchema } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -183,6 +184,11 @@ const apiApp = createApp();
 const fixture = createProjectTestFixture();
 const originalMcpAuthEnabled = env.MCP_AUTH_ENABLED;
 const originalMcpAllowDynamicRegistration = env.MCP_ALLOW_DYNAMIC_REGISTRATION;
+const originalMcpZernioToolsEnabled = env.MCP_ZERNIO_TOOLS_ENABLED;
+
+function setMcpZernioToolsEnabled(value: boolean) {
+  Object.defineProperty(env, "MCP_ZERNIO_TOOLS_ENABLED", { configurable: true, value });
+}
 
 function setMcpAllowDynamicRegistration(value: boolean) {
   Object.defineProperty(env, "MCP_ALLOW_DYNAMIC_REGISTRATION", {
@@ -354,6 +360,7 @@ describe("mcpRoutes", () => {
     resolveMcpClientMetadataMock.mockReset();
     setMcpAuthEnabled(originalMcpAuthEnabled);
     setMcpAllowDynamicRegistration(originalMcpAllowDynamicRegistration);
+    setMcpZernioToolsEnabled(originalMcpZernioToolsEnabled);
     await fixture.cleanup();
     await db.delete(schema.usedAuthorizationCodes);
     await db.delete(schema.mcpOAuthClients);
@@ -368,6 +375,7 @@ describe("mcpRoutes", () => {
       authorization_endpoint: "http://localhost/mcp/authorize",
       token_endpoint: "http://localhost/mcp/token",
       code_challenge_methods_supported: ["S256"],
+      authorization_response_iss_parameter_supported: true,
       client_id_metadata_document_supported: true,
     });
   });
@@ -596,6 +604,33 @@ describe("mcpRoutes", () => {
     await expect(response.json()).resolves.toEqual({ error: "invalid_client" });
   });
 
+  it("keeps the requested loopback port through sign-in", async () => {
+    const registerResponse = await app.request("http://localhost/mcp/register", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        redirect_uris: ["http://localhost/callback"],
+      }),
+    });
+    const { client_id: clientId } = await registerResponse.json();
+    const redirectUri = "http://localhost:60351/callback";
+    const authorizeUrl = new URL("http://localhost/mcp/authorize");
+    authorizeUrl.searchParams.set("response_type", "code");
+    authorizeUrl.searchParams.set("client_id", clientId);
+    authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+    authorizeUrl.searchParams.set("code_challenge", pkceChallenge("a".repeat(64)));
+    authorizeUrl.searchParams.set("code_challenge_method", "S256");
+
+    const response = await app.request(authorizeUrl);
+
+    expect(response.status).toBe(302);
+    const signInUrl = new URL(response.headers.get("location") ?? "");
+    const callbackUrl = new URL(signInUrl.searchParams.get("returnTo") ?? "", signInUrl);
+    expect(callbackUrl.searchParams.get("redirect_uri")).toBe(redirectUri);
+  });
+
   it("does not expose MCP through the API alias", async () => {
     const response = await apiApp.request("http://localhost/api/mcp");
 
@@ -775,6 +810,8 @@ describe("mcpRoutes", () => {
     expect(response.status).toBe(302);
     const location = response.headers.get("location");
     expect(location).toMatch(/^http:\/\/localhost:8787\/callback\?code=/);
+    // Clients compare this with the issuer in the server metadata, character for character.
+    expect(new URL(location!).searchParams.get("iss")).toBe("http://localhost");
   });
 
   it("returns the persisted session scope when refreshing tokens", async () => {
@@ -924,6 +961,67 @@ describe("mcpRoutes", () => {
 
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
+  });
+
+  describe("tool labels", () => {
+    async function listTools() {
+      const headers = await authenticatedMcpHeaders();
+      const response = await app.request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          ...headers,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      const body = (await response.json()) as { result: ListToolsResult };
+      return body.result.tools;
+    }
+
+    // The Claude and ChatGPT directories refuse a server whose tools miss any of these.
+    it("gives every tool a unique title and explicit hints", async () => {
+      setMcpZernioToolsEnabled(true);
+      const tools = await listTools();
+
+      expect(tools.length).toBeGreaterThan(0);
+      for (const tool of tools) {
+        expect(tool, tool.name).toMatchObject({
+          title: expect.stringMatching(/\S/),
+          description: expect.stringMatching(/\S/),
+          annotations: {
+            readOnlyHint: expect.any(Boolean),
+            destructiveHint: expect.any(Boolean),
+            openWorldHint: expect.any(Boolean),
+          },
+        });
+      }
+      expect(new Set(tools.map((tool) => tool.title)).size).toBe(tools.length);
+    });
+
+    it("marks tools that can replace or stop existing work as destructive", async () => {
+      const destructive = (await listTools()).filter((tool) => tool.annotations?.destructiveHint);
+
+      expect(destructive.map((tool) => tool.name)).toEqual(
+        expect.arrayContaining([
+          "cancel_job",
+          "run_workflow",
+          "set_translation_status",
+          "update_issue",
+          "update_job",
+          "update_translation",
+          "update_translations",
+          "upload_sources",
+        ]),
+      );
+      expect(destructive.filter((tool) => tool.annotations?.readOnlyHint)).toEqual([]);
+    });
+
+    it("leaves out the Zernio tools unless they are turned on", async () => {
+      const names = (await listTools()).map((tool) => tool.name);
+
+      expect(names.filter((name) => name.startsWith("zernio_"))).toEqual([]);
+    });
   });
 
   it("closes the MCP server when POST handling fails", async () => {
@@ -10241,6 +10339,22 @@ describe("mcpRoutes", () => {
       documents: [],
     });
   });
+
+  it.each(["developer", "reviewer", "translator", "member"] as const)(
+    "refuses to read guidelines out to a %s",
+    async (role) => {
+      const headers = await authenticatedMcpHeaders(fixture.createWorkosIdentityWithRole(role));
+      loadUploadedGuidelinesContextMock.mockClear();
+
+      const result = await readMcpToolResult(
+        await callMcpTool(headers, "get_knowledge_memory", { query: "tone" }),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.output).toMatchObject({ error: "forbidden" });
+      expect(loadUploadedGuidelinesContextMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects project guideline requests without a project ID", async () => {
     const headers = await authenticatedMcpHeaders();

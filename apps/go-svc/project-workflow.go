@@ -1,24 +1,18 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"os"
 	"strings"
-	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
 
 const (
 	projectWorkflowPath    = "/api/internal/iris/project-action"
-	jobWorkflowPath        = "/api/internal/iris/job-action"
-	projectWorkflowTimeout = 2 * time.Minute
+	jobWorkflowPath        = webworkflow.JobActionPath
+	projectWorkflowTimeout = webworkflow.Timeout
 )
 
 // callProjectWorkflow asks the web app to run a file action with the signed-in member. The web
@@ -41,64 +35,15 @@ func callJobWorkflow(ctx context.Context, actor projectActor, action string, ext
 }
 
 func callWebWorkflow(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
-	baseURL := strings.TrimRight(tmsauth.BaseURLFromEnv(), "/")
-	if baseURL == "" || strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) == "" {
+	result, status, err := webworkflow.Call(ctx, path, action, payload)
+	var failure *webworkflow.Error
+	if errors.As(err, &failure) {
 		return nil, 0, &projectError{
-			status: http.StatusServiceUnavailable, code: "project_workflow_unconfigured",
-			message: "This action needs the web app workflow service.", workflowRejected: true,
+			status: failure.Status, code: failure.Code, message: failure.Message, details: failure.Details,
+			workflowRejected: failure.Rejected,
 		}
 	}
-	body, err := json.Marshal(map[string]any{"action": action, "payload": payload})
-	if err != nil {
-		return nil, 0, err
-	}
-	ctx, cancel := context.WithTimeout(ctx, projectWorkflowTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+path, bytes.NewReader(body))
-	if err != nil {
-		return nil, 0, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(serverCallTokenHeader, serverCallToken())
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, 0, projectFailure(http.StatusBadGateway, "project_workflow_unavailable", "The web app workflow service did not respond.")
-	}
-	defer func() { _ = resp.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
-	if err != nil {
-		return nil, 0, err
-	}
-	var decoded map[string]any
-	decodeErr := error(nil)
-	if len(raw) > 0 {
-		decodeErr = json.Unmarshal(raw, &decoded)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		// A non-2xx status is an answer even when its body is not JSON.
-		code, _ := decoded["error"].(string)
-		message, _ := decoded["message"].(string)
-		if code == "" {
-			code = "project_workflow_failed"
-		}
-		if message == "" {
-			message = "The web app workflow service rejected the action."
-		}
-		details, _ := decoded["details"].(map[string]any)
-		return nil, 0, &projectError{
-			status: resp.StatusCode, code: code, message: message, details: details,
-			workflowRejected: resp.StatusCode >= 400 && resp.StatusCode < 500,
-		}
-	}
-	if decodeErr != nil {
-		return nil, 0, fmt.Errorf("project workflow: %w", decodeErr)
-	}
-	if result, ok := decoded["result"]; ok {
-		return result, resp.StatusCode, nil
-	}
-	return decoded, resp.StatusCode, nil
+	return result, status, err
 }
 
 // workflowRejected reports whether err says the web app definitely did not run a workflow

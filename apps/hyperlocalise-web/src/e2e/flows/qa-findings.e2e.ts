@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -20,9 +22,11 @@ import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messa
 import { qaMessages } from "@/components/qa/qa.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
+import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 
 import { organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
   editorRow,
   forgetEditorTips,
@@ -499,6 +503,84 @@ describe("QA scan findings", () => {
       await openWorkspaceQa();
       await expectListedFindings(page, ["shared.title", "hidden.title"]);
       expect(await projectNames()).toEqual([project.projectName, hidden.projectName].toSorted());
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "scores translations with AI, marks a serious error and asks about each text once",
+    async () => {
+      const estimates = schema.translationQualityEstimates;
+      const findings = schema.translationQaFindings;
+      const id = randomUUID().slice(0, 8);
+      const major = `Payer MOCK_AI_MQM_major ${id}`;
+      const { page, project } = await provisionQaProject([
+        { key: "quality.clean", sourceText: "Save your changes", text: `Enregistrer ${id}` },
+        { key: "quality.minor", sourceText: "Read more", text: `Lire MOCK_AI_MQM_minor ${id}` },
+        { key: "quality.major", sourceText: "Pay now", text: major },
+      ]);
+      await db
+        .update(schema.projects)
+        .set({
+          qaCheckPolicy: {
+            ...DEFAULT_QA_POLICY,
+            quality_estimate: { enabled: true, severity: "warning" },
+          },
+        })
+        .where(eq(schema.projects.id, project.projectId));
+
+      const run = await runScan(page, project);
+      const scores = await db
+        .select({ key: schema.projectTranslationKeys.key, score: estimates.score })
+        .from(estimates)
+        .innerJoin(
+          schema.projectTranslationKeys,
+          eq(schema.projectTranslationKeys.id, estimates.translationKeyId),
+        )
+        .where(eq(estimates.projectId, project.projectId));
+      expect(Object.fromEntries(scores.map(({ key, score }) => [key, score]))).toEqual({
+        "quality.clean": 97,
+        "quality.minor": 75,
+        "quality.major": 55,
+      });
+
+      // A project's threshold is 70 at first, so the small error is no finding.
+      const message = "The AI mock calls this a major mistranslation.";
+      const readErrors = (runId: string) =>
+        db
+          .select({
+            key: findings.key,
+            severity: findings.severity,
+            message: findings.message,
+            dimension: findings.mqmDimension,
+            mqmSeverity: findings.mqmSeverity,
+            words: findings.relatedTokens,
+          })
+          .from(findings)
+          .where(and(eq(findings.runId, runId), eq(findings.checkType, "quality_estimate")));
+      const expected = [
+        {
+          key: "quality.major",
+          severity: "error",
+          message,
+          dimension: "accuracy",
+          mqmSeverity: "major",
+          words: ["MOCK_AI_MQM_major"],
+        },
+      ];
+      expect(await readErrors(run.id)).toEqual(expected);
+      const row = await expandFindingRow(page, "quality.major");
+      await row
+        .getByText(message, { exact: true })
+        .first()
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // One request for the scores and one for the explanation. The next scan reuses both.
+      const asked = await aiRequestsWithText(major);
+      expect(asked.map(({ status }) => status)).toEqual([200, 200]);
+      const secondRun = await runScan(page, project);
+      expect(await readErrors(secondRun.id)).toEqual(expected);
+      expect(await aiRequestsWithText(major)).toHaveLength(asked.length);
     },
     TEST_TIMEOUT_MS,
   );

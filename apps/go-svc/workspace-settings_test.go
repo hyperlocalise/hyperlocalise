@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -211,7 +211,7 @@ func TestWorkspaceSettingsUnavailableWithoutDatabase(t *testing.T) {
 
 func TestWorkspaceSettingsUpdateAuthorization(t *testing.T) {
 	for role, allowed := range map[string]bool{
-		"admin": true, "localization_manager": true,
+		"admin": true, "localization_manager": false,
 		"developer": false, "reviewer": false, "translator": false, "member": false,
 	} {
 		t.Run(role, func(t *testing.T) {
@@ -310,7 +310,7 @@ func TestWorkspaceSettingsUpdateSuccess(t *testing.T) {
 	})
 
 	t.Run("slug only", func(t *testing.T) {
-		f := newWorkspaceSettingsFixture(t, "localization_manager")
+		f := newWorkspaceSettingsFixture(t, "admin")
 		f.api.workos = nil
 		slug := "renamed-" + strings.TrimPrefix(f.scope.Slug, "org-")
 		rec := f.patch(`{"slug":" ` + strings.ToUpper(slug) + ` "}`)
@@ -478,37 +478,39 @@ func TestWorkspaceSettingsConcurrentUpdatesSerialize(t *testing.T) {
 }
 
 func TestWorkspaceSettingsArchive(t *testing.T) {
-	for _, role := range []string{"admin", "localization_manager"} {
+	t.Run("admin", func(t *testing.T) {
+		f := newWorkspaceSettingsFixture(t, "admin")
+		rec := f.do(workspaceSettingsRequest{method: http.MethodDelete})
+		require.Equal(t, http.StatusNoContent, rec.Code)
+		require.Empty(t, rec.Body.Bytes())
+		require.Empty(t, rec.Header().Get("Content-Type"))
+
+		after := f.stored(t)
+		require.Equal(t, "archived", after.lifecycleStatus)
+		require.NotNil(t, after.archivedAt)
+		require.True(t, after.archivedAt.Equal(after.updatedAt))
+		require.Equal(t, f.scope.Slug, after.slug, "archive does not clear or hard-delete the row")
+		require.Equal(t, []activityLogEventInput{{
+			ActorKind: "user", ActorUserID: f.scope.UserID, EventType: "workspace_archived",
+			OrganizationID: f.scope.OrganizationID, TargetID: f.scope.OrganizationID, TargetKind: "organization",
+			Payload: map[string]any{"lifecycleStatus": "archived"},
+		}}, f.activity.recorded())
+
+		for _, method := range []string{http.MethodDelete, http.MethodGet, http.MethodPatch} {
+			rec := f.do(workspaceSettingsRequest{method: method, body: `{"name":"Revived Co"}`, contentType: "application/json"})
+			requireWorkspaceError(t, rec, http.StatusForbidden, "organization_access_denied", "Organization access denied")
+		}
+		require.Len(t, f.activity.recorded(), 1)
+	})
+
+	for _, role := range []string{"localization_manager", "developer"} {
 		t.Run(role, func(t *testing.T) {
 			f := newWorkspaceSettingsFixture(t, role)
-			rec := f.do(workspaceSettingsRequest{method: http.MethodDelete})
-			require.Equal(t, http.StatusNoContent, rec.Code)
-			require.Empty(t, rec.Body.Bytes())
-			require.Empty(t, rec.Header().Get("Content-Type"))
-
-			after := f.stored(t)
-			require.Equal(t, "archived", after.lifecycleStatus)
-			require.NotNil(t, after.archivedAt)
-			require.True(t, after.archivedAt.Equal(after.updatedAt))
-			require.Equal(t, f.scope.Slug, after.slug, "archive does not clear or hard-delete the row")
-			require.Equal(t, []activityLogEventInput{{
-				ActorKind: "user", ActorUserID: f.scope.UserID, EventType: "workspace_archived",
-				OrganizationID: f.scope.OrganizationID, TargetID: f.scope.OrganizationID, TargetKind: "organization",
-				Payload: map[string]any{"lifecycleStatus": "archived"},
-			}}, f.activity.recorded())
-
-			for _, method := range []string{http.MethodDelete, http.MethodGet, http.MethodPatch} {
-				rec := f.do(workspaceSettingsRequest{method: method, body: `{"name":"Revived Co"}`, contentType: "application/json"})
-				requireWorkspaceError(t, rec, http.StatusForbidden, "organization_access_denied", "Organization access denied")
-			}
-			require.Len(t, f.activity.recorded(), 1)
+			requireWorkspaceError(t, f.do(workspaceSettingsRequest{method: http.MethodDelete}), http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
+			require.Equal(t, "active", f.stored(t).lifecycleStatus)
+			require.Empty(t, f.activity.recorded())
 		})
 	}
-
-	f := newWorkspaceSettingsFixture(t, "developer")
-	requireWorkspaceError(t, f.do(workspaceSettingsRequest{method: http.MethodDelete}), http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
-	require.Equal(t, "active", f.stored(t).lifecycleStatus)
-	require.Empty(t, f.activity.recorded())
 }
 
 func TestWorkspaceSettingsArchiveWaitsForInFlightUpdate(t *testing.T) {

@@ -247,7 +247,7 @@ func (api *projectAPI) actorFor(ctx context.Context, claims AuthClaims, slug str
 	if err != nil {
 		return projectActor{}, mapOrganizationAccessError(err, projectFailure)
 	}
-	return projectActor{userID: resolved.userID, organizationID: resolved.organizationID, role: resolved.role, vendor: vendor}, nil
+	return projectActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role, vendor: vendor}, nil
 }
 
 func (api *projectAPI) handle(fn func(*http.Request, projectActor) (any, int, error)) http.Handler {

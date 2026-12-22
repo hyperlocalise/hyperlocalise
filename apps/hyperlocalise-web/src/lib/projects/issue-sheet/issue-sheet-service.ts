@@ -1476,6 +1476,11 @@ export class IssueSheetService {
     body: IssueSheetUpdateIssueBody;
     priority?: "P0" | "P1" | "P2";
     returnOutcome?: boolean;
+    /**
+     * Whether the caller may change issues in a language. It is checked against the locked row and
+     * the language the issue moves to, and a refusal throws `issue_locale_forbidden`.
+     */
+    allowsLocale?: (locale: string | null) => boolean;
   }): Promise<IssueSheetIssue | IssueSheetUpdateIssueOutcome | null> {
     const nextStatus = input.body.status;
     const resolvedAt =
@@ -1547,6 +1552,15 @@ export class IssueSheetService {
 
       if (!current) {
         return null;
+      }
+
+      if (
+        input.allowsLocale &&
+        (!input.allowsLocale(current.targetLocale) ||
+          (Object.hasOwn(input.body, "targetLocale") &&
+            !input.allowsLocale(input.body.targetLocale ?? null)))
+      ) {
+        throw new Error("issue_locale_forbidden");
       }
 
       const nextAssigneeUserId = assigneeChanging

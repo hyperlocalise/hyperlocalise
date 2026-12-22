@@ -187,7 +187,7 @@ func (api *settingsAPI) listJobTemplates(r *http.Request, actor organizationActo
 	includeArchived := r.URL.Query().Get("includeArchived") == "true"
 	rows, err := api.pool.Query(r.Context(), `select `+jobTemplateColumns+` from job_templates
 		where organization_id = $1 and ($2 or archived_at is null)
-		order by name asc`, actor.organizationID, includeArchived)
+		order by name asc`, actor.OrganizationID, includeArchived)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -220,7 +220,7 @@ func (api *settingsAPI) getJobTemplate(r *http.Request, actor organizationActor)
 	if err != nil {
 		return nil, 0, err
 	}
-	record, err := api.loadJobTemplate(r, actor.organizationID, templateID)
+	record, err := api.loadJobTemplate(r, actor.OrganizationID, templateID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -261,7 +261,7 @@ func (api *settingsAPI) createJobTemplate(r *http.Request, actor organizationAct
 	if err := checkJobTemplateStepOrder(head, steps); err != nil {
 		return nil, 0, err
 	}
-	if err := api.checkJobTemplateSteps(r, actor.organizationID, steps); err != nil {
+	if err := api.checkJobTemplateSteps(r, actor.OrganizationID, steps); err != nil {
 		return nil, 0, err
 	}
 	stepsJSON, err := json.Marshal(steps)
@@ -272,7 +272,7 @@ func (api *settingsAPI) createJobTemplate(r *http.Request, actor organizationAct
 		(organization_id, created_by_user_id, updated_by_user_id, name, description, head, steps)
 		values ($1, $2, $2, $3, $4, $5, $6::jsonb)
 		returning `+jobTemplateColumns,
-		actor.organizationID, actor.userID, name, description, head, string(stepsJSON)))
+		actor.OrganizationID, actor.UserID, name, description, head, string(stepsJSON)))
 	if isJobTemplateNameTaken(err) {
 		return nil, 0, jobTemplateNameTaken()
 	}
@@ -337,7 +337,7 @@ func (api *settingsAPI) updateJobTemplate(r *http.Request, actor organizationAct
 		}
 	}
 
-	current, err := api.loadJobTemplate(r, actor.organizationID, templateID)
+	current, err := api.loadJobTemplate(r, actor.OrganizationID, templateID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -361,7 +361,7 @@ func (api *settingsAPI) updateJobTemplate(r *http.Request, actor organizationAct
 		return nil, 0, err
 	}
 	if steps != nil {
-		if err := api.checkJobTemplateSteps(r, actor.organizationID, steps); err != nil {
+		if err := api.checkJobTemplateSteps(r, actor.OrganizationID, steps); err != nil {
 			return nil, 0, err
 		}
 		encoded, marshalErr := json.Marshal(steps)
@@ -381,13 +381,13 @@ func (api *settingsAPI) updateJobTemplate(r *http.Request, actor organizationAct
 		updated_at = now()
 		where organization_id = $1 and id = $2 and revision = $3
 		returning `+jobTemplateColumns,
-		actor.organizationID, templateID, expected, name, description, head, stepsJSON, actor.userID))
+		actor.OrganizationID, templateID, expected, name, description, head, stepsJSON, actor.UserID))
 	if isJobTemplateNameTaken(err) {
 		return nil, 0, jobTemplateNameTaken()
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Someone saved, archived or deleted it between the read and the write.
-		latest, loadErr := api.loadJobTemplate(r, actor.organizationID, templateID)
+		latest, loadErr := api.loadJobTemplate(r, actor.OrganizationID, templateID)
 		if loadErr != nil {
 			return nil, 0, loadErr
 		}
@@ -419,7 +419,7 @@ func (api *settingsAPI) setJobTemplateArchived(r *http.Request, actor organizati
 		updated_at = now()
 		where organization_id = $1 and id = $2
 		returning `+jobTemplateColumns,
-		actor.organizationID, templateID, archived, actor.userID))
+		actor.OrganizationID, templateID, archived, actor.UserID))
 	if isJobTemplateNameTaken(err) {
 		return nil, 0, jobTemplateNameTaken()
 	}

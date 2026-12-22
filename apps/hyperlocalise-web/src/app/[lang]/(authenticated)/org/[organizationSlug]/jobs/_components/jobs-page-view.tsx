@@ -30,6 +30,7 @@ import {
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
+import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
 import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
 import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
@@ -138,24 +139,23 @@ export function formatJobStatusLabel(status: ApiJob["status"]) {
   return jobStatusLabels[status];
 }
 
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const MONTH_SECONDS = 2_592_000;
+const YEAR_SECONDS = 31_536_000;
 
-export function formatRelativeTime(value: string | null, now = Date.now()) {
+export function formatRelativeTime(value: string | null, intl: TimestampIntl, now = Date.now()) {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const deltaSeconds = Math.round((date.getTime() - now) / 1000);
-  const absoluteSeconds = Math.abs(deltaSeconds);
-  if (absoluteSeconds < 60) return RELATIVE_TIME_FORMATTER.format(deltaSeconds, "second");
-  if (absoluteSeconds < 3_600)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 60), "minute");
-  if (absoluteSeconds < 86_400)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 3_600), "hour");
-  if (absoluteSeconds < 2_592_000)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 86_400), "day");
-  if (absoluteSeconds < 31_536_000)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 2_592_000), "month");
-  return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 31_536_000), "year");
+  const seconds = Math.round((new Date(value).getTime() - now) / 1000);
+  const distance = Math.abs(seconds);
+  // Far due dates read better as "in 2 months" than as a date.
+  if (distance >= YEAR_SECONDS) {
+    return intl.formatRelativeTime(Math.round(seconds / YEAR_SECONDS), "year", { numeric: "auto" });
+  }
+  if (distance >= MONTH_SECONDS) {
+    return intl.formatRelativeTime(Math.round(seconds / MONTH_SECONDS), "month", {
+      numeric: "auto",
+    });
+  }
+  return formatRelativeTimestamp(value, intl, now);
 }
 
 export function sourceLabel(job: ApiJob) {

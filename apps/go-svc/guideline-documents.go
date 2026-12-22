@@ -116,6 +116,16 @@ func (api *guidelineDocumentAPI) requireKnowledgeMemoryAdmin(actor workspaceActo
 	return nil
 }
 
+// requireReader holds the guideline library to the people who manage it. Everyone else meets
+// guidelines through checks, and through the editor's guidance for the project they work in
+// (editor-cat-guidance.go), never by opening documents here.
+func (api *guidelineDocumentAPI) requireReader(actor workspaceActor) error {
+	if !canUpdateKnowledgeMemory(actor.role) {
+		return knowledgeMemoryFailure(403, "forbidden", "Only workspace admins and localization managers can open guideline documents")
+	}
+	return nil
+}
+
 func (api *guidelineDocumentAPI) requireWriter(actor workspaceActor) error {
 	if err := api.requireKnowledgeMemoryAdmin(actor); err != nil {
 		return err
@@ -161,6 +171,9 @@ func guidelineDocumentListFilterFromQuery(r *http.Request, api *guidelineDocumen
 }
 
 func (api *guidelineDocumentAPI) list(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	scope, err := api.scope(r.Context(), r, actor)
 	if err != nil {
 		return 0, nil, err
@@ -201,6 +214,9 @@ func (api *guidelineDocumentAPI) list(_ http.ResponseWriter, r *http.Request, ac
 }
 
 func (api *guidelineDocumentAPI) get(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	id, err := parseGuidelineDocumentID(r.PathValue("documentId"))
 	if err != nil {
 		return 0, nil, err
@@ -220,6 +236,9 @@ func (api *guidelineDocumentAPI) get(_ http.ResponseWriter, r *http.Request, act
 }
 
 func (api *guidelineDocumentAPI) download(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	id, err := parseGuidelineDocumentID(r.PathValue("documentId"))
 	if err != nil {
 		return 0, nil, err

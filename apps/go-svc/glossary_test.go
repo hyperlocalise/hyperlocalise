@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -315,4 +315,27 @@ func TestGlossaryCreateUsesTransactionConnection(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDeleteGlossaryRemovesItsProjectLinks(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	projectID := scope.MustProject(t, "", "Website")
+	deleted := scope.MustGlossary(t, "", "Deleted", "en-US")
+	kept := scope.MustGlossary(t, "", "Kept", "en-US")
+	mustAttachGlossary(t, scope, projectID, deleted)
+	mustAttachGlossary(t, scope, projectID, kept)
+
+	glossaryCall(t, api, scope, http.MethodDelete, scope.OrgPath("/glossaries/"+deleted), "", http.StatusNoContent)
+
+	require.Equal(t, []string{kept}, projectLinks(t, scope, "project_glossaries", "glossary_id", projectID))
+}
+
+// projectLinks returns what a link table attaches to a project.
+func projectLinks(t *testing.T, scope *testenv.Scope, table, column, projectID string) []string {
+	t.Helper()
+	rows, err := scope.Pool.Query(t.Context(), `select `+column+`::text from `+table+` where project_id=$1`, projectID)
+	require.NoError(t, err)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	return ids
 }

@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   glossaryTermFlagsFromStatus,
+  isBannedGlossaryTerm,
   normalizedGlossaryTermStatusFromStatus,
 } from "@/lib/providers/contracts/glossary-term-status";
 import { buildGlossaryTsQuery } from "@/lib/glossary/glossary";
@@ -63,6 +64,18 @@ describe("glossaryTermFlagsFromStatus", () => {
   });
 });
 
+describe("isBannedGlossaryTerm", () => {
+  it.each([
+    { status: "admitted", forbidden: true, banned: true },
+    { status: "preferred", forbidden: true, banned: true },
+    { status: "not_recommended", forbidden: false, banned: true },
+    { status: "admitted", forbidden: false, banned: false },
+    { status: null, forbidden: null, banned: false },
+  ])("reads $status with forbidden $forbidden as $banned", ({ banned, ...term }) => {
+    expect(isBannedGlossaryTerm(term)).toBe(banned);
+  });
+});
+
 describe("pickPreferredTermForLocale", () => {
   const terms: NormalizedGlossaryConceptTerm[] = [
     { id: "1", locale: "fr", text: "draft term", status: "draft" },
@@ -78,6 +91,22 @@ describe("pickPreferredTermForLocale", () => {
         "fr",
       )?.text,
     ).toBe("admitted term");
+  });
+
+  it("never picks a forbidden term over a usable one, whatever its status", () => {
+    const withForbidden = terms.map((term) =>
+      term.status === "draft" ? term : { ...term, forbidden: true },
+    );
+    expect(pickPreferredTermForLocale(withForbidden, "fr")?.text).toBe("draft term");
+  });
+
+  it("falls back to a forbidden term when the locale has no other", () => {
+    expect(
+      pickPreferredTermForLocale(
+        [{ id: "1", locale: "fr", text: "chariot", status: "admitted", forbidden: true }],
+        "fr",
+      )?.text,
+    ).toBe("chariot");
   });
 });
 

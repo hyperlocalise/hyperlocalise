@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
 )

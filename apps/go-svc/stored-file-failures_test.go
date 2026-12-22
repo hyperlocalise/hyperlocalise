@@ -535,8 +535,8 @@ func TestEditorReadsTheSourceFileFromItsRowsProvider(t *testing.T) {
 		for key, body := range put {
 			putStoredFileTestObject(t, blobs, key, body)
 		}
-		api := &editorCatAPI{pool: pool, objects: service.objects}
-		content := api.loadLatestHTMLSourceBytes(httptest.NewRequest(http.MethodGet, "/", nil), editorCatActor{organizationID: "org_1"}, editorCatProject{}, "a.html")
+		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}, objects: service.objects}
+		content := api.loadLatestHTMLSourceBytes(httptest.NewRequest(http.MethodGet, "/", nil), editorCatActor{OrganizationID: "org_1"}, editorCatProject{}, "a.html")
 		require.NoError(t, pool.failed)
 		return content
 	}
@@ -558,7 +558,7 @@ func TestEditorReportsAnUnconfiguredStore(t *testing.T) {
 	_, err = api.resolveStoredFileStore("gone")
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, http.StatusServiceUnavailable, failure.status)
+	require.Equal(t, http.StatusServiceUnavailable, failure.Status)
 }
 
 func TestNewFilesGoToTheRequestedProvider(t *testing.T) {

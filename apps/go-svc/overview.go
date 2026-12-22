@@ -101,15 +101,15 @@ func (api *overviewAPI) actor(ctx context.Context, claims AuthClaims, slug strin
 		return overviewActor{}, mapOrganizationAccessError(err, overviewFailure)
 	}
 	var organizationSlug string
-	if err := api.pool.QueryRow(ctx, `select slug from organizations where id=$1`, resolved.organizationID).
+	if err := api.pool.QueryRow(ctx, `select slug from organizations where id=$1`, resolved.OrganizationID).
 		Scan(&organizationSlug); err != nil {
 		return overviewActor{}, err
 	}
 	return overviewActor{
-		userID:           resolved.userID,
-		organizationID:   resolved.organizationID,
+		userID:           resolved.UserID,
+		organizationID:   resolved.OrganizationID,
 		organizationSlug: organizationSlug,
-		role:             resolved.role,
+		role:             resolved.Role,
 	}, nil
 }
 

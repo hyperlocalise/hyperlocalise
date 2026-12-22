@@ -295,7 +295,7 @@ export function ReplyComposerView({
               rows={1}
             />
           </PromptInputBody>
-          <PromptInputFooter className="min-h-10 flex-wrap gap-2 border-0 bg-transparent px-2 pb-2 sm:flex-nowrap">
+          <PromptInputFooter className="min-h-10 flex-wrap gap-2 border-0 bg-transparent px-2 pb-2">
             <PromptInputTools className="gap-2 text-sm text-muted-foreground">
               <PromptInputButton
                 className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
@@ -308,7 +308,7 @@ export function ReplyComposerView({
               </PromptInputButton>
             </PromptInputTools>
 
-            <PromptInputTools className="min-w-0 flex-1 flex-wrap justify-end gap-2 text-sm text-muted-foreground sm:flex-nowrap">
+            <PromptInputTools className="min-w-0 flex-1 flex-wrap justify-end gap-2 text-sm text-muted-foreground [&_button]:max-w-[min(100%,14rem)] [&_button]:whitespace-normal [&_button]:wrap-anywhere">
               <ProjectSelector
                 projects={projects}
                 projectsIsError={projectsIsError}

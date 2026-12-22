@@ -35,20 +35,14 @@ import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[
 import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  loginAsIdentity,
-  openPage,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { displayNameOf, expectToast } from "../helpers/job-page-fixture";
-import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
+import { expectToast } from "../helpers/job-page-fixture";
+import { switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import {
@@ -77,6 +71,7 @@ import {
   searchLinks,
   searchQueries,
   setQueryField,
+  signInWithProject,
   unlinkQuery,
   type Query,
 } from "../helpers/query-fixture";
@@ -86,22 +81,6 @@ import { uiText } from "../helpers/ui-text";
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
 const TEST_TIMEOUT_MS = 300_000;
-
-/** A signed-in admin with a project in the default team, which people added later join. */
-async function signInWithProject() {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const identity = await loginAsAdmin(page);
-  const project = await provisionNativeProjectFixture(identity, "Query workflow E2E");
-  const admin: Teammate = {
-    identity,
-    userId: project.userId,
-    displayName: await displayNameOf(project.userId),
-  };
-  const add = (role: Parameters<typeof addTeammate>[2], firstName: string) =>
-    addTeammate(identity, project.organizationId, role, { firstName, lastName: "Queried" });
-  return { page, admin, project, add };
-}
 
 /** Opens someone's session next to the admin's. */
 async function signInBeside(page: Page, person: Teammate) {

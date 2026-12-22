@@ -91,6 +91,7 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import { cn } from "@/lib/primitives/cn";
+import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { createJobDialogMessages } from "./create-job-dialog.messages";
 import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
@@ -175,14 +176,18 @@ const kindTriggerClassName = {
   proofread: "text-purple-900 hover:text-purple-900",
 } as const;
 
-/** A picked day means "due by the end of that day" in the viewer's time zone. */
-function endOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
+/** The end of the day picked in the calendar, in the viewer's time zone. */
+function endOfPickedDay(date: Date, timeZone: string) {
+  // The calendar gives a day as its midnight in the browser's own time zone.
+  const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+  return endOfCalendarDay(day, timeZone);
 }
 
-function startOfToday() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+/** Today in the viewer's time zone, as the calendar gives a day. */
+function calendarToday(timeZone: string) {
+  return new Date(`${calendarDay(new Date(), timeZone)}T00:00:00`);
 }
 
 const scopeNeeding = {
@@ -403,6 +408,8 @@ export function CreateJobDialog({
   const [agentAssigned, setAgentAssigned] = useState(true);
   const [kind, setKind] = useState<"translation" | "proofread">("translation");
   const [dueDate, setDueDate] = useState<Date | undefined>();
+  const timeZone = displayTimeZone(intl);
+  const dueAt = dueDate ? endOfPickedDay(dueDate, timeZone) : undefined;
   const [dueDateOpen, setDueDateOpen] = useState(false);
   const [scope, setScope] = useState<CreateJobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
@@ -887,7 +894,6 @@ export function CreateJobDialog({
 
       const createdIds: string[] = [];
       const trimmedDescription = description.trim();
-      const dueAt = dueDate ? endOfDay(dueDate).toISOString() : undefined;
 
       const overrides = humanStepsTemplate
         ? stepOverrides(humanStepsTemplate, atApplyDrafts)
@@ -1414,9 +1420,9 @@ export function CreateJobDialog({
                     }
                   >
                     <CalendarBlankIcon data-icon="inline-start" />
-                    {dueDate
+                    {dueAt
                       ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
-                          date: intl.formatDate(dueDate, { month: "short", day: "numeric" }),
+                          date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
                         })
                       : intl.formatMessage(createJobDialogMessages.noDueDate)}
                   </PopoverTrigger>
@@ -1425,7 +1431,7 @@ export function CreateJobDialog({
                       mode="single"
                       selected={dueDate}
                       defaultMonth={dueDate}
-                      disabled={{ before: startOfToday() }}
+                      disabled={{ before: calendarToday(timeZone) }}
                       onSelect={(date) => {
                         setDueDate(date);
                         setDueDateOpen(false);
@@ -1521,7 +1527,7 @@ export function CreateJobDialog({
                 sourceLocale={sourceLocale}
                 targetLocales={selectedLocales}
                 branch={branch}
-                dueAt={dueDate ? endOfDay(dueDate).toISOString() : undefined}
+                dueAt={dueAt}
                 disabled={createJob.isPending}
               />
             ) : null}

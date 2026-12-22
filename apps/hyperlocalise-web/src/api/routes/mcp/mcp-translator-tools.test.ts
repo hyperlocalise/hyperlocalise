@@ -848,6 +848,119 @@ describe("MCP translator tools", () => {
       .limit(1);
     expect(spanish).toEqual({ text: "Título", status: "draft" });
   });
+  it("holds jobs and issues to the owning team's languages", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const translator = fixture.createWorkosIdentityForOrganization(
+      stored.identity.organization,
+      "translator",
+    );
+
+    if (!stored.project.teamId) {
+      throw new Error("expected project team");
+    }
+
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr-FR", "es-ES"], owningTeamLocales: ["fr-FR"] })
+      .where(eq(schema.projects.id, stored.project.id));
+    const translatorAuth = await grantTeamAccess(translator, stored.project.teamId);
+
+    const [spanishIssue] = await db
+      .insert(schema.issueSheetIssues)
+      .values({
+        organizationId: stored.organization.id,
+        projectId: stored.project.id,
+        number: 900,
+        title: "Spanish issue",
+        targetLocale: "es-ES",
+      })
+      .returning({ id: schema.issueSheetIssues.id });
+    const ownJobId = `job_${randomUUID()}`;
+    await insertJobs(db, {
+      values: {
+        id: ownJobId,
+        organizationId: stored.organization.id,
+        projectId: stored.project.id,
+        createdByUserId: translatorAuth.user.localUserId,
+        kind: "translation",
+        status: "queued",
+        inputPayload: { targetLocales: ["es-ES"] },
+      },
+    });
+
+    const headers = await authenticatedMcpHeaders(translator);
+    const call = async (name: string, args: Record<string, unknown>) =>
+      readToolResult<{ error?: string; id?: string }>(await callMcpTool(headers, name, args));
+    const projectId = stored.project.id;
+
+    for (const targetLocales of [["es-ES"], ["fr-FR", "es-ES"]]) {
+      const workflow = await call("run_workflow", {
+        projectId,
+        type: "string",
+        sourceText: "Hello",
+        sourceLocale: "en-US",
+        targetLocales,
+      });
+      expect(workflow).toMatchObject({ isError: true, output: { error: "forbidden" } });
+    }
+    for (const [name, args] of [
+      ["update_job", { title: "Renamed" }],
+      ["cancel_job", {}],
+    ] as const) {
+      const result = await call(name, { jobId: ownJobId, ...args });
+      expect(result, name).toMatchObject({ isError: true, output: { error: "forbidden" } });
+    }
+
+    const refused = { isError: true, output: { error: "locale_forbidden" } };
+    expect(
+      await call("create_issue", { projectId, title: "Spanish", targetLocale: "es-ES" }),
+    ).toMatchObject(refused);
+    expect(
+      await call("update_issue", { projectId, issueId: spanishIssue!.id, title: "Changed" }),
+    ).toMatchObject(refused);
+
+    const french = await call("create_issue", {
+      projectId,
+      title: "French",
+      targetLocale: "fr-FR",
+    });
+    expect(french.isError).toBe(false);
+    expect(
+      await call("update_issue", { projectId, issueId: french.output.id, title: "French again" }),
+    ).toMatchObject({ isError: false });
+    // Nor may an issue move to a language they cannot edit.
+    expect(
+      await call("update_issue", {
+        projectId,
+        issueId: french.output.id,
+        targetLocale: "es-ES",
+      }),
+    ).toMatchObject(refused);
+    expect(await call("create_issue", { projectId, title: "No language" })).toMatchObject({
+      isError: false,
+    });
+
+    const issues = await db
+      .select({
+        title: schema.issueSheetIssues.title,
+        targetLocale: schema.issueSheetIssues.targetLocale,
+      })
+      .from(schema.issueSheetIssues)
+      .where(eq(schema.issueSheetIssues.projectId, projectId));
+    expect(issues).toHaveLength(3);
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        { title: "Spanish issue", targetLocale: "es-ES" },
+        { title: "French again", targetLocale: "fr-FR" },
+        { title: "No language", targetLocale: null },
+      ]),
+    );
+    const jobs = await db
+      .select({ id: schema.jobs.id, status: schema.jobs.status })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.projectId, projectId));
+    expect(jobs).toEqual([{ id: ownJobId, status: "queued" }]);
+  });
   it("lets a translator grant edit but not approve beyond the owning team's languages", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const reviewer = fixture.createWorkosIdentityForOrganization(

@@ -87,6 +87,14 @@ describe("settings nav config", () => {
     ]);
   });
 
+  it("shows Integrations to reviewers, who connect their own Linear account there", () => {
+    const visible = filterVisibleSettingsNavGroups(settingsNavGroups, ["reviews:approve"]);
+
+    expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
+      "integrations",
+    );
+  });
+
   it("shows project templates to every workspace member", () => {
     const visible = filterVisibleSettingsNavGroups(settingsNavGroups, ["projects:read"]);
 

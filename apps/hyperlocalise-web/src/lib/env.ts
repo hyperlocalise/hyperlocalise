@@ -203,6 +203,15 @@ export const env = createEnv({
       .default("false")
       .transform((value) => value === "true"),
 
+    /** Token OpenAI issues to verify our domain for the ChatGPT plugin directory. */
+    OPENAI_APPS_CHALLENGE_TOKEN: z.string().trim().min(1).optional(),
+
+    /** Adds the Zernio paid ads tools to the hosted MCP server. Automations do not need it. */
+    MCP_ZERNIO_TOOLS_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+
     /** MCP opaque access token lifetime in minutes. */
     MCP_TOKEN_LIFETIME_MINUTES: z.coerce.number().int().positive().default(60),
 
@@ -452,6 +461,8 @@ export const env = createEnv({
     MCP_AUTH_ENABLED: process.env.MCP_AUTH_ENABLED ?? "true",
     MCP_ALLOW_DYNAMIC_REGISTRATION:
       process.env.MCP_ALLOW_DYNAMIC_REGISTRATION ?? (isTestEnv ? "true" : "false"),
+    OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN,
+    MCP_ZERNIO_TOOLS_ENABLED: process.env.MCP_ZERNIO_TOOLS_ENABLED,
     MCP_TOKEN_LIFETIME_MINUTES: process.env.MCP_TOKEN_LIFETIME_MINUTES,
     MCP_REFRESH_TOKEN_LIFETIME_DAYS: process.env.MCP_REFRESH_TOKEN_LIFETIME_DAYS,
     MCP_ENCRYPTION_KEY:

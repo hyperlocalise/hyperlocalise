@@ -90,7 +90,7 @@ const (
 // text. The query narrows candidates by substring; glossarymatch then keeps only terms on token
 // boundaries ("art" is not in "start"), with the term's case sensitivity.
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
@@ -102,7 +102,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
-        limit $6`, actor.organizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit)
+        limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +188,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if includePending {
 		reviewStatusSQL = editorCatMatchableReviewStatusSQL
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
                e.review_status <> 'approved'
         from project_memories pm
@@ -199,7 +199,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
           and `+reviewStatusSQL+`
           and `+editorCatMemoryCandidateSQL("$5", "$6", "$7")+`
         order by `+editorCatMemoryCandidateOrderSQL("$5", "$6")+`, (e.review_status = 'approved') desc, e.updated_at desc, e.id
-        limit $8`, actor.organizationID, project.ID, sourceLocale, targetLocale,
+        limit $8`, actor.OrganizationID, project.ID, sourceLocale, targetLocale,
 		normalizeMemorySourceText(sourceText), sourceText, utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
@@ -216,7 +216,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 		if match.MatchPercent < memoryinterchange.LowestBandScore {
 			continue
 		}
-		match.CanEdit = actor.canWriteMemories()
+		match.CanEdit = actor.CanWriteMemories()
 		match.CanDelete = match.CanEdit
 		match.SegmentRef = &editorCatTmSegmentRef{Kind: "native", MemoryID: memoryID, EntryID: match.ID}
 		matches = append(matches, match)
@@ -339,7 +339,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 	if actorKind != "" || actorUserID != "" || len(query["eventTypes"]) > 0 || rawSince != "" {
 		fingerprint += ":" + actorKind + ":" + actorUserID + ":" + strings.Join(eventTypes, ",") + ":" + rawSince
 	}
-	args := []any{actor.organizationID, eventTypes, project.ID}
+	args := []any{actor.OrganizationID, eventTypes, project.ID}
 	conditions := []string{
 		"e.organization_id = $1",
 		"e.event_type = any($2::text[])",
@@ -422,7 +422,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		argN += 2
 	}
 	args = append(args, limit+1)
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select e.actor_credential_id, e.actor_kind, e.actor_user_id, e.created_at, e.event_type, e.id,
                e.payload, e.target_id, e.target_kind, u.first_name, u.last_name, u.email
         from organization_activity_events e
@@ -483,11 +483,11 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		})
 		credentialIDPtrs = append(credentialIDPtrs, row.actorCredentialID)
 	}
-	targets, err := loadActivityLogTargetViews(r.Context(), api.pool, actor.organizationID, actor.organizationSlug, targetInputs)
+	targets, err := loadActivityLogTargetViews(r.Context(), api.Pool, actor.OrganizationID, actor.OrganizationSlug, targetInputs)
 	if err != nil {
 		return nil, 0, err
 	}
-	credentials, err := loadActivityLogCredentialViews(r.Context(), api.pool, actor.organizationID, uniqueActivityLogCredentialIDs(credentialIDPtrs))
+	credentials, err := loadActivityLogCredentialViews(r.Context(), api.Pool, actor.OrganizationID, uniqueActivityLogCredentialIDs(credentialIDPtrs))
 	if err != nil {
 		return nil, 0, err
 	}

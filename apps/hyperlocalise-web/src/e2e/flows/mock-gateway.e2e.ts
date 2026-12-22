@@ -14,6 +14,8 @@
  * The mock gateway, docker/mock-gateway-e2e: the web app, go-svc and a worker Lambda each reach it at
  * a service's real HTTPS address, with the app's own address checks on. Contentful and GitLab have no
  * mock yet, so those calls are refused. When one gets a mock, move its case to that service's flow.
+ *
+ * Any other outside host is blocked: its name does not exist in the stack.
  */
 import { createHash, randomUUID } from "node:crypto";
 
@@ -26,7 +28,7 @@ import {
   provisionGuidelineWorld,
   seedGuideline,
 } from "../helpers/guideline-fixture";
-import { gatewayRequests } from "../helpers/mock-gateway";
+import { gatewayRequests, wasBlocked } from "../helpers/mock-gateway";
 
 const NO_MOCK = 400;
 const WORKER_TIMEOUT_MS = 240_000;
@@ -76,6 +78,31 @@ describe("mock gateway", () => {
         status: NO_MOCK,
       }),
     );
+  });
+
+  it("blocks a host that is not in the stack", async () => {
+    const page = getE2ePage();
+    const identity = await loginAsAdmin(page);
+    const credentialUrl = e2eUrl(
+      `/api/orgs/${identity.organizationSlug}/external-tms-provider-credential`,
+    );
+    const saved = await page.request.put(credentialUrl, {
+      data: {
+        providerKind: "smartling",
+        displayName: "Smartling",
+        secretMaterial: JSON.stringify({ userIdentifier: "e2e", userSecret: randomUUID() }),
+      },
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+
+    const response = await page.request.post(`${credentialUrl}/smartling/health-check`);
+
+    // The real service would answer that the secret is wrong.
+    expect(response.status(), await response.text()).toBe(200);
+    expect(await response.json()).toMatchObject({
+      externalTmsProviderHealth: { errorCode: "provider_unavailable" },
+    });
+    expect(await wasBlocked("api.smartling.com")).toBe(true);
   });
 
   it("passes a worker's calls on to their mock", { timeout: WORKER_TIMEOUT_MS }, async () => {

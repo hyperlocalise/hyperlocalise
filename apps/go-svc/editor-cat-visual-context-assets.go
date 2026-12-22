@@ -357,7 +357,7 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.objects.ObjectStorage() == nil {
@@ -444,7 +444,7 @@ func (api *editorCatAPI) recordVisualContextRevision(
 		return none, err
 	}
 	location := api.objects.ObjectStorage().DefaultLocationID()
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return none, err
 	}
@@ -464,8 +464,8 @@ func (api *editorCatAPI) recordVisualContextRevision(
             set title = coalesce(excluded.title, project_visual_context_captures.title),
                 updated_at = now()
         returning id::text, source, title`,
-		actor.organizationID, project.ID, branch.id, body.Source, body.SourceInstance, body.ScreenID,
-		body.Locale, body.Viewport.Width, body.Viewport.Height, *body.Variant, body.Title, actor.userID,
+		actor.OrganizationID, project.ID, branch.id, body.Source, body.SourceInstance, body.ScreenID,
+		body.Locale, body.Viewport.Width, body.Viewport.Height, *body.Variant, body.Title, actor.UserID,
 	).Scan(&capture.ID, &capture.Source, &capture.Title)
 	if err != nil {
 		return none, err
@@ -538,7 +538,7 @@ func insertVisualContextRevision(
 		DurationMs:           body.Asset.DurationMs,
 	}
 	objectKey := fmt.Sprintf("visual-context/%s/%s/captures/%s/%s/%s",
-		actor.organizationID, project.ID, captureID, revision.ID, objectName)
+		actor.OrganizationID, project.ID, captureID, revision.ID, objectName)
 	err := tx.QueryRow(r.Context(), `
         insert into project_visual_context_asset_revisions (
             id, organization_id, project_id, capture_id, revision, media_type, content_type,
@@ -549,9 +549,9 @@ func insertVisualContextRevision(
                coalesce((select max(revision) from project_visual_context_asset_revisions where capture_id = $4), 0) + 1,
                $5, $6, $7, $8, $9, $10, 'upload_pending', $11, $12, $13
         returning revision`,
-		revision.ID, actor.organizationID, project.ID, captureID, body.Asset.MediaType, body.Asset.ContentType,
+		revision.ID, actor.OrganizationID, project.ID, captureID, body.Asset.MediaType, body.Asset.ContentType,
 		body.Asset.ContentSHA256, body.Asset.ByteSize, location, objectKey,
-		body.FallbackScreenshotID, body.Asset.DurationMs, actor.userID,
+		body.FallbackScreenshotID, body.Asset.DurationMs, actor.UserID,
 	).Scan(&revision.Revision)
 	if err != nil {
 		return revision, "", err
@@ -566,7 +566,7 @@ func insertVisualContextRevision(
 			left, top, width, height = &occurrence.Region.Left, &occurrence.Region.Top, &occurrence.Region.Width, &occurrence.Region.Height
 		}
 		rows = append(rows, []any{
-			uuid.NewString(), actor.organizationID, project.ID, revision.ID, keyIDs[i], len(rows),
+			uuid.NewString(), actor.OrganizationID, project.ID, revision.ID, keyIDs[i], len(rows),
 			visualContextOccurrenceKindForMedia[body.Asset.MediaType],
 			left, top, width, height, occurrence.NodeID, occurrence.StartMs, occurrence.EndMs, chosenFor[i],
 		})
@@ -728,14 +728,14 @@ func (api *editorCatAPI) resolveVisualContextOccurrenceKeys(
 	}
 	candidates := map[string][]visualContextKeyCandidate{}
 	if len(keys) > 0 {
-		rows, err := api.pool.Query(r.Context(), `
+		rows, err := api.Pool.Query(r.Context(), `
             select k.id::text, k.key, f.source_path
             from project_translation_keys k
             left join repository_source_files f on f.id = k.repository_source_file_id
             where k.organization_id = $1 and k.project_id = $2 and k.branch_name = $3
               and k.key = any($4::text[])
             order by f.source_path, k.id`,
-			actor.organizationID, project.ID, branch.name, keys,
+			actor.OrganizationID, project.ID, branch.name, keys,
 		)
 		if err != nil {
 			return nil, nil, err
@@ -765,12 +765,12 @@ func (api *editorCatAPI) requireVisualContextFallback(r *http.Request, actor edi
 		return editorCatFailure(404, "visual_context_screenshot_not_found", "Visual context screenshot not found")
 	}
 	var ok bool
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select exists (
             select 1 from project_visual_context_screenshots
             where id = $1 and organization_id = $2 and project_id = $3 and status = 'ready'
               and (branch_id is null or branch_id = $4::uuid)
-        )`, id, actor.organizationID, project.ID, branch.id,
+        )`, id, actor.OrganizationID, project.ID, branch.id,
 	).Scan(&ok)
 	if err != nil {
 		return err
@@ -790,7 +790,7 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.objects == nil {
@@ -804,13 +804,13 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	var byteSize int64
 	var durationMs *int
 	bundle := visualContextBundleRevision{id: revisionID}
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select v.object_location, v.object_key, v.content_sha256, v.byte_size, v.status, v.media_type, v.duration_ms,
                c.screen_id, c.locale, c.variant, c.viewport_width, c.viewport_height
         from project_visual_context_asset_revisions v
         join project_visual_context_captures c on c.id = v.capture_id
         where v.id = $1 and v.organization_id = $2 and v.project_id = $3`,
-		revisionID, actor.organizationID, project.ID,
+		revisionID, actor.OrganizationID, project.ID,
 	).Scan(&location, &key, &sha, &byteSize, &status, &mediaType, &durationMs,
 		&bundle.screenID, &bundle.locale, &bundle.variant, &bundle.width, &bundle.height)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -846,7 +846,7 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 		api.deleteVisualContextObject(r, location, key)
 		return nil, 0, editorCatFailure(422, "visual_context_asset_content_mismatch", "The uploaded asset does not match its registered size and SHA-256")
 	}
-	if _, err = api.pool.Exec(r.Context(), `
+	if _, err = api.Pool.Exec(r.Context(), `
         update project_visual_context_asset_revisions
         set status = 'ready', updated_at = now()
         where id = $1 and status = 'upload_pending'`, revisionID); err != nil {
@@ -877,14 +877,14 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	captureID, err := parseEditorCatUUID(r.PathValue("captureId"))
 	if err != nil {
 		return nil, 0, err
 	}
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -892,7 +892,7 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	rows, err := tx.Query(r.Context(), `
         delete from project_visual_context_asset_revisions
         where capture_id = $1 and organization_id = $2 and project_id = $3
-        returning object_location, object_key, preview_object_key, thumbnail_object_key`, captureID, actor.organizationID, project.ID)
+        returning object_location, object_key, preview_object_key, thumbnail_object_key`, captureID, actor.OrganizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -910,7 +910,7 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	}
 	tag, err := tx.Exec(r.Context(), `
         delete from project_visual_context_captures
-        where id = $1 and organization_id = $2 and project_id = $3`, captureID, actor.organizationID, project.ID)
+        where id = $1 and organization_id = $2 and project_id = $3`, captureID, actor.OrganizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -937,7 +937,7 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 // whose captions are the string's file is listed too, with or without occurrences. A video's
 // fallback image is its linked screenshot, else its poster.
 func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCatActor, project editorCatProject, keyID string) ([]editorCatVisualContextAsset, error) {
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         with main_key as (
             select mk.id
             from project_translation_keys k
@@ -983,7 +983,7 @@ func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCa
         where o.id is not null or cf.id is not null
         order by (c.branch_id is null), c.screen_id, c.locale, c.viewport_width, c.viewport_height,
                  c.variant, c.id, (o.translation_key_id = $3) desc, o.position`,
-		actor.organizationID, project.ID, keyID,
+		actor.OrganizationID, project.ID, keyID,
 	)
 	if err != nil {
 		return nil, err

@@ -347,7 +347,7 @@ export function RepositoryAutomationSettingsPanel({
   const formDisabled =
     readOnly || !repositoryEnabled || repositoryArchived || saveSettings.isPending;
   const workflowsEnabled = form ? hasAnyAutomationWorkflowEnabled(form) : false;
-  const formattedNextRun = formatAutomationNextRunAt(metadata.nextRunAt);
+  const formattedNextRun = formatAutomationNextRunAt(metadata.nextRunAt, intl);
 
   const triggerChoices = useMemo(
     () => [

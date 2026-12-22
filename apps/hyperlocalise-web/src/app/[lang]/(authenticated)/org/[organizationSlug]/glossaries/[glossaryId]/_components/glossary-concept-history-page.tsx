@@ -37,6 +37,7 @@ import type {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import {
   collapseGlossaryHistoryRuns,
@@ -139,7 +140,8 @@ export function GlossaryConceptHistoryPage({
     () => historyQuery.data?.pages.flatMap((page) => page.events) ?? [],
     [historyQuery.data?.pages],
   );
-  const runs = useMemo(() => collapseGlossaryHistoryRuns(events), [events]);
+  const timeZone = displayTimeZone(intl);
+  const runs = useMemo(() => collapseGlossaryHistoryRuns(events, timeZone), [events, timeZone]);
   const conceptName = conceptQuery.data?.primaryTerm ?? events[0]?.primaryTerm ?? null;
 
   useAppShellBreadcrumbAppend({

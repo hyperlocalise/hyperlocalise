@@ -10,11 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
+import { requireAppCapability } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 import { KnowledgePageContent } from "./_components/knowledge-page-content";
@@ -33,7 +32,7 @@ export default function KnowledgePage({
 
 async function KnowledgePageLoader({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
-  const auth = await requireAppAuthContext({ organizationSlug });
+  const auth = await requireAppCapability("workspace:update", { organizationSlug });
   const knowledgeEnabled = await getAutumnWorkspaceBooleanFeatureEnabled(
     autumnFeatureIds.guidelines,
     auth,
@@ -43,10 +42,5 @@ async function KnowledgePageLoader({ params }: { params: Promise<{ organizationS
     return <FeatureTeaserPage feature="guideline" />;
   }
 
-  return (
-    <KnowledgePageContent
-      organizationSlug={organizationSlug}
-      canUpdateKnowledgeMemory={hasCapability(auth.membership.role, "workspace:update")}
-    />
-  );
+  return <KnowledgePageContent organizationSlug={organizationSlug} canUpdateKnowledgeMemory />;
 }

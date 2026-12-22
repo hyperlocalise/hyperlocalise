@@ -433,8 +433,11 @@ async function queryForbiddenGlossaryTargetTerms(input: {
         isNotNull(schema.glossaryTerms.term),
         isNull(schema.glossaryTerms.archivedAt),
         eq(schema.glossaryTerms.reviewStatus, "approved"),
-        // The statuses `glossaryTermFlagsFromStatus` reads as not recommended, in any spelling.
-        sql`lower(replace(trim(${schema.glossaryTerms.status}), '_', ' ')) in ('not recommended', 'obsolete', 'deprecated', 'forbidden')`,
+        // As `isBannedGlossaryTerm`: marked forbidden, or a not recommended status in any spelling.
+        or(
+          eq(schema.glossaryTerms.forbidden, true),
+          sql`lower(replace(trim(${schema.glossaryTerms.status}), '_', ' ')) in ('not recommended', 'obsolete', 'deprecated', 'forbidden')`,
+        ),
         inArray(sql`lower(replace(trim(${schema.glossaryTerms.locale}), '_', '-'))`, locales),
       ),
     )

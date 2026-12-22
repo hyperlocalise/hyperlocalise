@@ -68,7 +68,7 @@ func (api *editorCatAPI) loadVisualContextScreenshotDetail(r *http.Request, acto
 	var shot editorCatVisualContextDetailScreenshot
 	var location, key string
 	var processID, processStatus *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select s.id, s.name, s.filename, s.object_location, s.object_key, s.width, s.height,
                `+visualContextSourceSQL+`, s.figma_url, s.created_at, s.updated_at, p.id, p.status
         from project_visual_context_screenshots s
@@ -79,7 +79,7 @@ func (api *editorCatAPI) loadVisualContextScreenshotDetail(r *http.Request, acto
             limit 1
         ) p on true
         where s.id=$1 and s.organization_id=$2 and s.project_id=$3 and s.status='ready'`,
-		screenshotID, actor.organizationID, project.ID,
+		screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&shot.ID, &shot.Name, &shot.Filename, &location, &key, &shot.Width, &shot.Height,
 		&shot.Source, &shot.FigmaURL, &shot.CreatedAt, &shot.UpdatedAt, &processID, &processStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -88,7 +88,7 @@ func (api *editorCatAPI) loadVisualContextScreenshotDetail(r *http.Request, acto
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select b.id, b.translation_key_id, k.key, k.source_text, f.source_path,
                b.marker_left, b.marker_top, b.marker_width, b.marker_height,
                b.source, b.missing_from_image
@@ -97,7 +97,7 @@ func (api *editorCatAPI) loadVisualContextScreenshotDetail(r *http.Request, acto
         left join repository_source_files f on f.id = k.repository_source_file_id
         where b.screenshot_id=$1 and b.organization_id=$2 and b.project_id=$3
         order by b.created_at, b.id`,
-		screenshotID, actor.organizationID, project.ID,
+		screenshotID, actor.OrganizationID, project.ID,
 	)
 	if err != nil {
 		return nil, 0, err
@@ -129,7 +129,7 @@ func (api *editorCatAPI) loadVisualContextScreenshotDetail(r *http.Request, acto
 		"screenshot":         shot,
 		"bindings":           bindings,
 		"activeMatchProcess": active,
-		"canManage":          actor.canEdit(),
+		"canManage":          actor.CanEdit(),
 	}, http.StatusOK, nil
 }
 
@@ -150,12 +150,12 @@ func (api *editorCatAPI) updateVisualContextBinding(r *http.Request, actor edito
 	if err := validateVisualContextMarker(body.Marker); err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(r.Context(), `
+	tag, err := api.Pool.Exec(r.Context(), `
         update project_visual_context_bindings
         set marker_left=$5, marker_top=$6, marker_width=$7, marker_height=$8,
             source='manual', match_process_id=null, missing_from_image=false, updated_at=now()
         where id=$1 and screenshot_id=$2 and organization_id=$3 and project_id=$4`,
-		bindingID, screenshotID, actor.organizationID, project.ID,
+		bindingID, screenshotID, actor.OrganizationID, project.ID,
 		body.Marker.Left, body.Marker.Top, body.Marker.Width, body.Marker.Height,
 	)
 	if err != nil {
@@ -180,12 +180,12 @@ func (api *editorCatAPI) acceptVisualContextBinding(r *http.Request, actor edito
 		return nil, 0, err
 	}
 	var left, top, width, height *float64
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         update project_visual_context_bindings
         set source='manual', match_process_id=null, updated_at=now()
         where id=$1 and screenshot_id=$2 and organization_id=$3 and project_id=$4
         returning marker_left, marker_top, marker_width, marker_height`,
-		bindingID, screenshotID, actor.organizationID, project.ID,
+		bindingID, screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&left, &top, &width, &height)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, visualContextBindingNotFound()
@@ -206,7 +206,7 @@ func (api *editorCatAPI) requireEditableVisualContextBinding(r *http.Request, ac
 	if err := requireNativeEditorCat(project); err != nil {
 		return "", "", "", err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return "", "", "", editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	screenshotID, err := parseEditorCatUUID(r.PathValue("screenshotId"))
@@ -218,10 +218,10 @@ func (api *editorCatAPI) requireEditableVisualContextBinding(r *http.Request, ac
 		return "", "", "", err
 	}
 	var keyID string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select translation_key_id from project_visual_context_bindings
         where id=$1 and screenshot_id=$2 and organization_id=$3 and project_id=$4`,
-		bindingID, screenshotID, actor.organizationID, project.ID,
+		bindingID, screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&keyID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", "", visualContextBindingNotFound()
@@ -229,7 +229,7 @@ func (api *editorCatAPI) requireEditableVisualContextBinding(r *http.Request, ac
 	if err != nil {
 		return "", "", "", err
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return "", "", "", err
 	}
 	return screenshotID, bindingID, keyID, nil
@@ -251,7 +251,7 @@ func (api *editorCatAPI) createVisualContextReplacement(r *http.Request, actor e
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.objects == nil {
@@ -276,10 +276,10 @@ func (api *editorCatAPI) createVisualContextReplacement(r *http.Request, actor e
 		return nil, 0, err
 	}
 	var location string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select object_location from project_visual_context_screenshots
         where id=$1 and organization_id=$2 and project_id=$3 and status='ready'`,
-		screenshotID, actor.organizationID, project.ID,
+		screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&location)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_screenshot_not_found", "Visual context screenshot not found")
@@ -293,7 +293,7 @@ func (api *editorCatAPI) createVisualContextReplacement(r *http.Request, actor e
 	}
 	replacementID := uuid.NewString()
 	signed, err := signer.PresignUpload(r.Context(), objectstore.Upload{
-		Key:           visualContextReplacementKey(actor.organizationID, project.ID, screenshotID, replacementID, filename),
+		Key:           visualContextReplacementKey(actor.OrganizationID, project.ID, screenshotID, replacementID, filename),
 		ContentType:   contentType,
 		ContentLength: body.ByteSize,
 		IfAbsent:      true,
@@ -319,7 +319,7 @@ func (api *editorCatAPI) finalizeVisualContextReplacement(r *http.Request, actor
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.objects == nil {
@@ -346,11 +346,11 @@ func (api *editorCatAPI) finalizeVisualContextReplacement(r *http.Request, actor
 	}
 	var location, oldKey string
 	var oldStoredFileID *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select object_location, object_key, stored_file_id
         from project_visual_context_screenshots
         where id=$1 and organization_id=$2 and project_id=$3 and status='ready'`,
-		screenshotID, actor.organizationID, project.ID,
+		screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&location, &oldKey, &oldStoredFileID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_screenshot_not_found", "Visual context screenshot not found")
@@ -358,7 +358,7 @@ func (api *editorCatAPI) finalizeVisualContextReplacement(r *http.Request, actor
 	if err != nil {
 		return nil, 0, err
 	}
-	newKey := visualContextReplacementKey(actor.organizationID, project.ID, screenshotID, replacementID, filename)
+	newKey := visualContextReplacementKey(actor.OrganizationID, project.ID, screenshotID, replacementID, filename)
 	if newKey == oldKey {
 		return nil, 0, editorCatFailure(409, "visual_context_replacement_already_applied", "This replacement is already the screenshot's image")
 	}
@@ -419,7 +419,7 @@ func lockVisualContextScreenshot(r *http.Request, tx pgx.Tx, actor editorCatActo
         select id from project_visual_context_screenshots
         where id=$1 and organization_id=$2 and project_id=$3
         for update`,
-		screenshotID, actor.organizationID, project.ID,
+		screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return editorCatFailure(404, "visual_context_screenshot_not_found", "Visual context screenshot not found")
@@ -437,13 +437,13 @@ func lockVisualContextScreenshot(r *http.Request, tx pgx.Tx, actor editorCatActo
 // a screenshot without its image.
 func (api *editorCatAPI) discardVisualContextReplacement(r *http.Request, actor editorCatActor, project editorCatProject, screenshotID, location, newKey string, cause error) error {
 	applied := false
-	err := pgx.BeginFunc(r.Context(), api.pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(r.Context(), api.Pool, func(tx pgx.Tx) error {
 		var currentKey string
 		err := tx.QueryRow(r.Context(), `
             select object_key from project_visual_context_screenshots
             where id=$1 and organization_id=$2 and project_id=$3
             for update`,
-			screenshotID, actor.organizationID, project.ID,
+			screenshotID, actor.OrganizationID, project.ID,
 		).Scan(&currentKey)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -474,7 +474,7 @@ type visualContextImageSwap struct {
 // swapVisualContextImage points the screenshot at the new object in one transaction and,
 // when matching is configured, queues the relocation run with it.
 func (api *editorCatAPI) swapVisualContextImage(r *http.Request, actor editorCatActor, project editorCatProject, screenshotID, oldKey string, oldStoredFileID *string, swap visualContextImageSwap) (*editorCatVisualContextMatchProcess, error) {
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -501,7 +501,7 @@ func (api *editorCatAPI) swapVisualContextImage(r *http.Request, actor editorCat
             id, organization_id, project_id, created_by_user_id, role, source_kind,
             storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
         ) values ($1,$2,$3,$4,'reference','editor_upload',$5,$6,$7,$8,$9,$10,$11)`,
-		storedFileID, actor.organizationID, project.ID, actor.userID,
+		storedFileID, actor.OrganizationID, project.ID, actor.UserID,
 		swap.location, swap.key, fmt.Sprintf("object://%s/%s", swap.location, swap.key),
 		swap.filename, swap.contentType, swap.size, swap.digest,
 	)
@@ -513,7 +513,7 @@ func (api *editorCatAPI) swapVisualContextImage(r *http.Request, actor editorCat
         set stored_file_id=$5, object_key=$6, filename=$7, content_type=$8,
             width=$9, height=$10, updated_at=now()
         where id=$1 and organization_id=$2 and project_id=$3 and status='ready' and object_key=$4`,
-		screenshotID, actor.organizationID, project.ID, oldKey,
+		screenshotID, actor.OrganizationID, project.ID, oldKey,
 		storedFileID, swap.key, swap.filename, swap.contentType, swap.width, swap.height,
 	)
 	if err != nil {
@@ -525,7 +525,7 @@ func (api *editorCatAPI) swapVisualContextImage(r *http.Request, actor editorCat
 	if oldStoredFileID != nil && trimEditorCat(*oldStoredFileID) != "" {
 		if _, err = tx.Exec(r.Context(), `
             delete from stored_files where id=$1 and organization_id=$2 and project_id=$3`,
-			*oldStoredFileID, actor.organizationID, project.ID,
+			*oldStoredFileID, actor.OrganizationID, project.ID,
 		); err != nil {
 			return nil, err
 		}

@@ -1,12 +1,13 @@
-# Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin and turbopuffer mocks, a gateway for services with a fixed
-# HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
+# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend, Slack and turbopuffer mocks, a
+# gateway for services with a fixed HTTPS address, Postgres behind PgBouncer, Valkey and Floci (local
+# AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -45,7 +46,7 @@ x-turbopuffer-env: &turbopuffer-env
 
 x-stack-env: &stack-env
   <<: [*aws-env, *turbopuffer-env]
-  DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+  DATABASE_URL: &database-url postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
   WORKOS_API_KEY: sk_test_default
   WORKOS_API_HTTPS: "false"
   WORKOS_API_PORT: "4100"
@@ -57,6 +58,17 @@ x-stack-env: &stack-env
   HYPERLOCALISE_PUBLIC_APP_URL: http://localhost:3000
   HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
   DD_TRACE_ENABLED: "false"
+
+# The Slack app, for web and slack-mock, which must agree on it. None of it is real, and it wins over
+# real keys in .env.e2e.
+x-slack-env: &slack-env
+  SLACK_CLIENT_ID: e2e-slack-client
+  SLACK_CLIENT_SECRET: e2e-slack-client-secret
+  SLACK_SIGNING_SECRET: e2e-slack-signing-secret
+  SLACK_REDIRECT_URI: http://localhost:3000/api/auth/slack/callback
+  # Hyperlocalise's own Slack workspace, where Slack Connect channels are made, and who joins them.
+  SLACK_CONNECT_BOT_TOKEN: xoxb-e2e-slack-connect
+  SLACK_CONNECT_HOST_USER_IDS: U0SUPPORT
 
 # How the Go services trust mock-gateway. Go still reads the system bundle file, then every file in
 # this folder. git, which go-svc runs, trusts only the gateway.
@@ -82,8 +94,14 @@ x-object-storage-env: &object-storage-env
   VERCEL_BLOB_API_URL: http://blob.localhost:4030/api/blob
   VERCEL_BLOB_STORE_URL: http://blob.localhost:4030
 
+# Who answers for a name outside the stack: mock-gateway, which blocks it. For the services that run
+# our code, and for Floci, whose functions ask it.
+x-outside-dns: &outside-dns
+  - &gateway-address 192.88.99.250
+
 x-app: &app
   init: true
+  dns: *outside-dns
   depends_on:
     ai-mock:
       condition: service_healthy
@@ -93,6 +111,14 @@ x-app: &app
       condition: service_healthy
     crowdin-mock:
       condition: service_healthy
+    hubspot-mock:
+      condition: service_healthy
+    linear-mock:
+      condition: service_healthy
+    resend-mock:
+      condition: service_healthy
+    slack-mock:
+      condition: service_healthy
     turbopuffer-mock:
       condition: service_healthy
     mock-gateway:
@@ -100,6 +126,8 @@ x-app: &app
     workos-emulator:
       condition: service_healthy
     floci:
+      condition: service_healthy
+    pgbouncer:
       condition: service_healthy
     valkey:
       condition: service_healthy
@@ -126,6 +154,26 @@ services:
     tmpfs:
       - /var/lib/postgresql
 
+  # What the app and the worker Lambdas query through, in transaction mode, as a pooler works in
+  # production. Its settings are in docker/pgbouncer-e2e/pgbouncer.ini. Migrations, the seed, the tests
+  # and the lock of file-translation-finish go to Postgres directly. A test reads who is connected on
+  # the published port.
+  pgbouncer:
+    build:
+      context: .
+      dockerfile: docker/pgbouncer-e2e/Dockerfile
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:56432:6432"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "6432"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   valkey:
     image: valkey/valkey:9
     healthcheck:
@@ -135,25 +183,14 @@ services:
       retries: 30
 
   workos-emulator:
-    # Official image: https://workos.com/docs/cli/emulate. Keep the version in sync with
-    # apps/hyperlocalise-web/scripts/start-workos-emulator.sh. From 0.19.1 it serves feature flags in
-    # the format @workos-inc/node 12 reads.
-    image: ghcr.io/workos/emulate:0.23.0
+    # The official emulator, https://workos.com/docs/cli/emulate, with a test control that makes an
+    # invitation expire. Its options are in docker/workos-emulator-e2e/server.mjs and its version in
+    # package.json there: keep both in sync with
+    # apps/hyperlocalise-web/scripts/start-workos-emulator.sh.
+    build:
+      context: .
+      dockerfile: docker/workos-emulator-e2e/Dockerfile
     init: true
-    # The same options as apps/hyperlocalise-web/scripts/start-workos-emulator.sh, plus --issuer.
-    command:
-      - --host=0.0.0.0
-      - --port=4100
-      - --interactive
-      - --seed=/app/workos-emulate.config.yaml
-      - --signing-key=/app/workos-emulate-signing-key
-      - --kid=hyperlocalise_e2e
-      # The `iss` of its tokens. go-svc requires it to equal the WorkOS URL it calls.
-      - --issuer=http://workos-emulator:4100
-      # The emulator allows 1,000 requests a minute per API key and answers the rest with 429 and a
-      # Retry-After of up to 60 s, which the WorkOS SDK sleeps through. The web app, go-svc, the
-      # workers and every parallel test share one key, so a busy run would stall for half a minute.
-      - --requests-per-minute=1000000
     # Without create_host_path: false, Docker replaces a missing file with an empty folder.
     volumes:
       - type: bind
@@ -170,6 +207,8 @@ services:
           create_host_path: false
     ports:
       - "127.0.0.1:4100:4100"
+      # The test control.
+      - "127.0.0.1:4090:4090"
     healthcheck:
       test:
         - CMD
@@ -258,6 +297,69 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs holds one
+  # marketing email, the same for every account.
+  hubspot-mock:
+    build:
+      context: .
+      dockerfile: docker/hubspot-mock-e2e/Dockerfile
+    init: true
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4061/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
+  # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
+  # Linear fail, and read the issues it received on the published control port.
+  linear-mock:
+    build:
+      context: .
+      dockerfile: docker/linear-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4110:4110"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4110/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory. Tests
+  # read them on the published port.
+  resend-mock:
+    build:
+      context: .
+      dockerfile: docker/resend-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4080:4080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/emails"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Slack, behind mock-gateway at https://slack.com: Vercel's emulator, once for each Slack
+  # workspace that a test makes. docker/slack-mock-e2e/server.mjs says what it adds. It sends signed
+  # events to web. Tests make workspaces, sign in and post messages on the published port.
+  slack-mock:
+    build:
+      context: .
+      dockerfile: docker/slack-mock-e2e/Dockerfile
+    init: true
+    environment:
+      <<: *slack-env
+      SLACK_EVENTS_URL: http://web:3000/api/webhooks/slack
+    ports:
+      - "127.0.0.1:4120:4120"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4120/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for turbopuffer, behind mock-gateway. docker/turbopuffer-mock-e2e/server.mjs keeps the
   # guideline index in memory. Tests read it on the published port.
   turbopuffer-mock:
@@ -277,22 +379,33 @@ services:
   # its mock. docker/mock-gateway-e2e/routes.mjs says which. A host without a mock gets an error and a
   # log line. Tests read the requests it received on the published control port. It writes its CA
   # certificate to the mock-gateway-ca volume, which web, the Go services and the workers trust.
+  #
+  # It is also the DNS server for names outside the stack, and blocks each one that is not in
+  # E2E_ALLOWED_HOSTS.
   mock-gateway:
     build:
       context: .
       dockerfile: docker/mock-gateway-e2e/Dockerfile
     init: true
+    # For E2E_ALLOWED_HOSTS.
+    env_file: *e2e-env-file
     volumes:
       - mock-gateway-ca:/ca
     ports:
       - "127.0.0.1:4070:4070"
     networks:
       default:
+        # Fixed, because `dns:` takes no name.
+        ipv4_address: *gateway-address
         # Every host in routes.mjs. The gateway does not start when one is missing.
         aliases:
           - api.crowdin.com
           - api.crowdin-mock.test
+          - api.hubapi.com
           - e2e.turbopuffer.com
+          - api.linear.app
+          - slack.com
+          - storage.customer-bucket.test
           - api.contentful.com
           - upload.contentful.com
           - gitlab.com
@@ -322,6 +435,7 @@ services:
     image: floci/floci:2.7.0-compat
     # For WORKOS_COOKIE_PASSWORD, which signs the calls of the file translation pipeline to go-svc.
     env_file: *e2e-env-file
+    dns: *outside-dns
     depends_on:
       workers:
         condition: service_completed_successfully
@@ -334,10 +448,13 @@ services:
       FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
       FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: "180"
       FLOCI_STORAGE_MODE: memory
+      # Otherwise functions also ask a public DNS server, which would find a blocked name.
+      FLOCI_DNS_CONTAINER_FALLBACK_ENABLED: "false"
       E2E_BUCKET: hyperlocalise-e2e
       E2E_OTA_BUCKET: &ota-bucket hyperlocalise-e2e-ota
       E2E_WEB_ORIGIN: http://localhost:3000
       E2E_DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+      E2E_DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=worker
       # What the guideline worker calls, through mock-gateway. These win over a real key in .env.e2e.
       <<: *turbopuffer-env
       # What the functions of the file translation pipeline call.
@@ -413,10 +530,11 @@ services:
     environment:
       <<: [*stack-env, *object-storage-env, *gateway-ca-env]
       PORT: "8080"
+      DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=go-svc
       VALKEY_URL: redis://valkey:6379
       AI_GATEWAY_BASE_URL: http://ai-mock:4010/v1
-      # Decisions use the gateway's own protocol, which the mock refuses. Without this they would go
-      # to the real service.
+      # Decisions use the gateway's own protocol. The mock answers guideline checks and
+      # quality estimates and refuses other decisions. Without this they would go to the real service.
       AI_GATEWAY_EVALUATE_BASE_URL: http://ai-mock:4010/v1
       WORKOS_API_HOSTNAME: workos-emulator
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
@@ -439,6 +557,7 @@ services:
     environment:
       <<: [*stack-env, *object-storage-env, *gateway-ca-env]
       PORT: "8081"
+      DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=public-api
       WORKOS_API_HOSTNAME: workos-emulator
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
       VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
@@ -446,6 +565,24 @@ services:
       - mock-gateway-ca:/mock-gateway-ca:ro
     ports:
       - "127.0.0.1:8081:8081"
+
+  # The content editor's sync service. No page uses it yet.
+  harmonia:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/harmonia/Dockerfile
+    env_file: *e2e-env-file
+    environment:
+      <<: [*stack-env, *gateway-ca-env]
+      PORT: "8082"
+      DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=harmonia
+      VALKEY_URL: redis://valkey:6379
+      WORKOS_API_HOSTNAME: workos-emulator
+    volumes:
+      - mock-gateway-ca:/mock-gateway-ca:ro
+    ports:
+      - "127.0.0.1:8082:8082"
 
   web:
     <<: *app
@@ -455,9 +592,10 @@ services:
       dockerfile: Dockerfile.e2e
     env_file: *e2e-env-file
     environment:
-      <<: *stack-env
+      <<: [*stack-env, *slack-env]
       NODE_ENV: production
       PORT: "3000"
+      DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=web
       WORKOS_API_HOSTNAME: localhost
       # Forwarded to ai-mock below: `hl` sends a key over plain HTTP to a loopback host only.
       AI_GATEWAY_BASE_URL: http://localhost:4010/v1
@@ -465,6 +603,13 @@ services:
       # Used only by workspaces with the workspace-file-translation-pipeline flag.
       FILE_TRANSLATION_PREPARE_QUEUE_URL: http://floci:4566/000000000000/file-translation-prepare
       MEMORY_MATCH_LAMBDA_FUNCTION: memory-match
+      # Not a real key: resend-mock takes any. Both win over a real key in .env.e2e.
+      RESEND_API_KEY: e2e-mock
+      RESEND_BASE_URL: http://resend-mock:4080
+      SLACK_OAUTH_STATE_SECRET: e2e-slack-oauth-state-secret
+      # Where the Slack bot keeps its installations. Without it they are in memory, once for the bot
+      # and once for the code that posts to channels, which then finds none.
+      CHAT_STATE_DATABASE_URL: *database-url
       # Published distributions, in Floci. There is no CDN in front of it, so every publish says that
       # the CDN cache could not be cleared.
       OTA_S3_BUCKET: *ota-bucket
@@ -499,7 +644,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
-      # The go-svc and public-api images are distroless and cannot probe themselves, so this covers
+      # The go-svc, public-api and harmonia images are distroless and cannot probe themselves, so this covers
       # them, web and the emulator forwarder, and `up --wait` returns when the stack is usable.
       test:
         - CMD
@@ -507,7 +652,7 @@ services:
         - -e
         - >-
           Promise.all(['http://localhost:3000/api/health', 'http://go-svc:8080/health',
-          'http://public-api:8081/health', 'http://localhost:4100/health'].map((url) => fetch(url)
+          'http://public-api:8081/health', 'http://harmonia:8082/health', 'http://localhost:4100/health'].map((url) => fetch(url)
           .then((r) => { if (!r.ok) throw new Error(url + ' returned ' + r.status); })))
           .then(() => process.exit(0), (error) => { console.error(error); process.exit(1); })
       interval: 5s
@@ -523,6 +668,8 @@ networks:
         # private. This one is public but retired (RFC 7526), so nothing real is hidden by it, and the
         # app's checks accept it.
         - subnet: 192.88.99.0/24
+          # Docker gives out the first half. mock-gateway has a fixed address in the other.
+          ip_range: 192.88.99.0/25
 
 volumes:
   workers:

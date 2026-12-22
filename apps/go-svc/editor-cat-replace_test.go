@@ -51,7 +51,7 @@ func TestEditorCatReplaceMatcherRejectsBadPatterns(t *testing.T) {
 	_, err = newEditorCatReplaceMatcher("(", "x", false, false, true)
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, "invalid_find_pattern", failure.code)
+	require.Equal(t, "invalid_find_pattern", failure.Code)
 }
 
 func TestEditorCatReplaceBreaksFormat(t *testing.T) {

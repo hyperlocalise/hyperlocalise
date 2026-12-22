@@ -41,7 +41,6 @@ import type { GoSvcIssueSheetImportResult } from "@/lib/go-svc/go-svc-issue-shee
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   ISSUE_SHEET_IMPORT_MAX_CONTENT_BYTES,
-  issueSheetImportContentExceedsByteLimit,
   issueSheetSystemFields,
   parseIssueSheetImportCsv,
   suggestIssueSheetImportMappings,
@@ -249,13 +248,11 @@ export function IssueSheetImportDialog({
       } else {
         const spreadsheet =
           await import("@/lib/projects/issue-sheet/issue-sheet-spreadsheet-import");
-        parsed = spreadsheet.parseIssueSheetImportWorkbook(
+        const workbook = spreadsheet.parseIssueSheetImportWorkbook(
           new Uint8Array(await file.arrayBuffer()),
         );
-        content = spreadsheet.serializeIssueSheetImportCsv(parsed.headers, parsed.rows);
-        if (issueSheetImportContentExceedsByteLimit(content)) {
-          throw new Error("issue_sheet_import_file_too_large");
-        }
+        parsed = workbook;
+        content = workbook.content;
       }
 
       const suggestions = suggestIssueSheetImportMappings({
@@ -279,6 +276,7 @@ export function IssueSheetImportDialog({
         code === "issue_sheet_import_invalid_spreadsheet" ||
           code === "issue_sheet_import_file_too_large" ||
           code === "issue_sheet_import_too_many_rows" ||
+          code === "issue_sheet_import_unclosed_quote" ||
           code === "issue_sheet_import_empty_csv"
           ? intl.formatMessage(messages.parseFileFailed)
           : error instanceof Error
@@ -431,6 +429,17 @@ export function IssueSheetImportDialog({
                           <div className="flex flex-col gap-2">
                             <Select
                               value={mappingToSelectValue(entry.target)}
+                              items={
+                                createLabel
+                                  ? [
+                                      ...mappingOptions,
+                                      {
+                                        value: mappingToSelectValue(entry.target),
+                                        label: createLabel,
+                                      },
+                                    ]
+                                  : mappingOptions
+                              }
                               onValueChange={(value) => updateMapping(columnIndex, value ?? "skip")}
                             >
                               <SelectTrigger className="w-full min-w-48">
@@ -461,6 +470,7 @@ export function IssueSheetImportDialog({
                             {entry.target.kind === "create" ? (
                               <Select
                                 value={entry.target.type}
+                                items={createTypeItems}
                                 onValueChange={(value) =>
                                   updateCreateType(
                                     columnIndex,

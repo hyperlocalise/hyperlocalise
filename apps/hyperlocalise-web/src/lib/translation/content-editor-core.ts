@@ -55,7 +55,10 @@ import {
   buildGlossaryConceptDetailUrl,
   buildGlossaryDetailUrl,
 } from "@/lib/glossary/glossary-detail-id";
-import { normalizedGlossaryTermStatusFromStatus } from "@/lib/providers/contracts/glossary-term-status";
+import {
+  glossaryTermFlagsFromStatus,
+  isBannedGlossaryTerm,
+} from "@/lib/providers/contracts/glossary-term-status";
 import {
   GlossaryConcordanceService,
   TranslationMemoryConcordanceService,
@@ -125,11 +128,11 @@ function toCatGlossaryConceptTerm(
   term: NormalizedGlossaryConceptTerm,
 ): ContentEditorGlossaryConceptTerm {
   if (term.status?.trim()) {
-    const flags = normalizedGlossaryTermStatusFromStatus(term.status);
+    const forbidden = isBannedGlossaryTerm(term);
     return {
       ...term,
-      preferred: flags.preferred,
-      forbidden: flags.forbidden,
+      preferred: !forbidden && glossaryTermFlagsFromStatus(term.status).preferred,
+      forbidden,
     };
   }
 

@@ -10,12 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
 import { KnowledgePageContent } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-page-content";
 import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
+import { requireAppCapability } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -36,7 +35,7 @@ async function ProjectKnowledgePageLoader({
   params: Promise<{ organizationSlug: string; projectId: string }>;
 }) {
   const { organizationSlug, projectId } = await params;
-  const auth = await requireAppAuthContext({ organizationSlug });
+  const auth = await requireAppCapability("workspace:update", { organizationSlug });
   const knowledgeEnabled = await getAutumnWorkspaceBooleanFeatureEnabled(
     autumnFeatureIds.guidelines,
     auth,
@@ -50,7 +49,7 @@ async function ProjectKnowledgePageLoader({
     <KnowledgePageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
-      canUpdateKnowledgeMemory={hasCapability(auth.membership.role, "workspace:update")}
+      canUpdateKnowledgeMemory
     />
   );
 }

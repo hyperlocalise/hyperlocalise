@@ -69,6 +69,7 @@ const rowMessages = {
   "manage-integrations": messages.rowManageIntegrations,
   "manage-credentials": messages.rowManageCredentials,
   "update-settings": messages.rowUpdateSettings,
+  "manage-workspace": messages.rowManageWorkspace,
   "manage-billing": messages.rowManageBilling,
 } as const satisfies Record<RolePermissionRowId, typeof messages.rowViewWorkspace>;
 

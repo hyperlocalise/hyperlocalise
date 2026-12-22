@@ -1,20 +1,16 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/jackc/pgx/v5"
 )
@@ -89,15 +85,6 @@ func memoryExportSlug(name string) string {
 	return out
 }
 
-// escapeMemoryCSVFormula follows go-svc's escapeGlossaryCSVFormula, which memoryinterchange's
-// CSV parser reverses on import.
-func escapeMemoryCSVFormula(value string) string {
-	if strings.HasPrefix(value, memoryinterchange.FormulaEscapePrefix) || csvsafe.HasFormulaTrigger(value) {
-		return memoryinterchange.FormulaEscapePrefix + value
-	}
-	return value
-}
-
 // exportMemoryEntries ports go-svc's exportMemoryEntries: TMX 1.4 keyed by external key, or
 // the Hyperlocalise CSV row layout.
 func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal, memoryID string, query memoryExportQuery) (interchangeFile, error) {
@@ -130,24 +117,11 @@ func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal
 		slug += "-" + query.SourceLocale + "-" + query.TargetLocale
 	}
 	if query.Format == "csv" {
-		var buf bytes.Buffer
-		buf.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n")
-		w := csv.NewWriter(&buf)
-		w.UseCRLF = true
-		for _, row := range entries {
-			_ = w.Write([]string{
-				escapeMemoryCSVFormula(row.SourceLocale),
-				escapeMemoryCSVFormula(row.TargetLocale),
-				escapeMemoryCSVFormula(row.SourceText),
-				escapeMemoryCSVFormula(row.TargetText),
-				strconv.Itoa(row.MatchScore),
-			})
-		}
-		w.Flush()
-		if err := w.Error(); err != nil {
+		body, err := memoryinterchange.SerializeCSV(entries)
+		if err != nil {
 			return interchangeFile{}, fmt.Errorf("write memory csv: %w", err)
 		}
-		return interchangeFile{ContentType: "text/csv; charset=utf-8", Filename: slug + ".csv", Body: buf.Bytes()}, nil
+		return interchangeFile{ContentType: "text/csv; charset=utf-8", Filename: slug + ".csv", Body: body}, nil
 	}
 	return interchangeFile{
 		ContentType: "application/x-tmx+xml; charset=utf-8",
@@ -322,20 +296,23 @@ func recordMemoryImportAttempt(ctx context.Context, tx pgx.Tx, actor principal, 
 	if err != nil {
 		return "", fmt.Errorf("encode import options: %w", err)
 	}
-	status := "completed"
-	if result.Failed > 0 {
-		status = "partially_successful"
+	status := memoryinterchange.ImportStatus(result.TotalRead, result.Failed)
+	var failureCode, failureMessage *string
+	if status == memoryinterchange.ImportStatusFailed {
+		code, message := memoryinterchange.ImportFailureCode, memoryinterchange.ImportFailureNoImportableEntries
+		failureCode, failureMessage = &code, &message
 	}
 	sum := sha256.Sum256([]byte(input.Content))
 	size := len(input.Content)
 	var attemptID string
 	if err := tx.QueryRow(ctx, `INSERT INTO memory_import_attempts (
 			organization_id, memory_id, created_by_user_id, status, format, options, source_filename,
-			source_byte_size, source_sha256, counts, header_srclang, completed_at
-		) VALUES ($1, $2, $3, $4, $5, $11::jsonb, $6, $7, $8, $9::jsonb, $10, now())
+			source_byte_size, source_sha256, counts, header_srclang, failure_code, failure_message, completed_at
+		) VALUES ($1, $2, $3, $4, $5, $11::jsonb, $6, $7, $8, $9::jsonb, $10, $12, $13, now())
 		RETURNING id`,
 		actor.OrganizationID, memoryID, actor.UserID, status, input.Format, input.SourceFilename, size,
 		hex.EncodeToString(sum[:]), string(counts), result.HeaderSrclang, string(options),
+		failureCode, failureMessage,
 	).Scan(&attemptID); err != nil {
 		return "", fmt.Errorf("record import attempt: %w", err)
 	}

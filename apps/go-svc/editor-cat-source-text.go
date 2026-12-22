@@ -13,23 +13,13 @@ import (
 // editorCatMaxSourceText matches the public API's limit on a string's source text.
 const editorCatMaxSourceText = 100_000
 
-// canEditSourceText is the projects:write roles: the people who manage a project's files.
-func (a editorCatActor) canEditSourceText() bool {
-	switch a.role {
-	case "admin", "localization_manager", "developer":
-		return a.grantAllowsManage()
-	default:
-		return false
-	}
-}
-
 // setSourceText changes a string's source text from the content editor. The project must allow
 // editing source text here, and the string must be one the platform can write back
 // (`sourcetext`); a string locked in any language refuses it. With the project set to send approved
 // translations to review on a source change, they go to review unless the editor marks the
 // change as a small fix.
 func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditSourceText() {
+	if !actor.CanEditSourceText() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -48,28 +38,28 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
 		len(body.SourceText) > editorCatMaxSourceText || !sourcetext.ValidText(body.SourceText) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 
 	ctx := r.Context()
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.UserID)); err != nil {
 		return nil, 0, err
 	}
 	var editable, needsReview bool
 	if err := tx.QueryRow(ctx, `
         select p.source_text_editable, p.approved_translations_on_source_change = 'needs_review'
         from projects p where p.id=$1 and p.organization_id=$2`,
-		project.ID, actor.organizationID,
+		project.ID, actor.OrganizationID,
 	).Scan(&editable, &needsReview); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, 0, missingEditorCatProject()
@@ -87,7 +77,7 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
         select k.source_text, `+sourcetext.KeyEditableSQL("k")+`
         from project_translation_keys k
         where k.id=$1 and k.organization_id=$2 and k.project_id=$3
-        for no key update of k`, keyID, actor.organizationID, project.ID).Scan(&current, &editableHere)
+        for no key update of k`, keyID, actor.OrganizationID, project.ID).Scan(&current, &editableHere)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "cat_segment_not_found", "CAT segment not found")
 	}
@@ -102,7 +92,7 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
         select exists (
             select 1 from project_cat_segment_locks
             where organization_id=$1 and project_id=$2 and external_string_id=$3::text
-        )`, actor.organizationID, project.ID, keyID).Scan(&locked); err != nil {
+        )`, actor.OrganizationID, project.ID, keyID).Scan(&locked); err != nil {
 		return nil, 0, err
 	}
 	if locked {
@@ -136,7 +126,7 @@ func (api *editorCatAPI) setSourceText(r *http.Request, actor editorCatActor, pr
             update project_translations set source_outdated=true
             where organization_id=$1 and project_id=$2 and translation_key_id=$3
                 and not source_outdated and text <> ''`,
-			actor.organizationID, project.ID, keyID); err != nil {
+			actor.OrganizationID, project.ID, keyID); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -166,7 +156,7 @@ func sendEditorCatApprovedTranslationsToReview(r *http.Request, tx pgx.Tx, actor
         where t.organization_id=$1 and t.project_id=$2 and t.translation_key_id=$3
             and t.status='approved'
             and not exists (select 1 from project_translation_revisions r where r.translation_id = t.id)`,
-		actor.organizationID, project.ID, keyID,
+		actor.OrganizationID, project.ID, keyID,
 	); err != nil {
 		return err
 	}
@@ -186,7 +176,7 @@ func sendEditorCatApprovedTranslationsToReview(r *http.Request, tx pgx.Tx, actor
         select organization_id, project_id, id, translation_key_id, target_locale, text, status,
             provenance, origin, source_job_id, 'user', $4::uuid, clock_timestamp()
         from moved`,
-		actor.organizationID, project.ID, keyID, actor.userID,
+		actor.OrganizationID, project.ID, keyID, actor.UserID,
 	)
 	return err
 }

@@ -45,6 +45,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
+import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
@@ -57,11 +58,6 @@ function keyJobTitle(job: OpenKeyJob) {
   const payload = job.inputPayload as { metadata?: { title?: unknown } } | null;
   const title = payload?.metadata?.title;
   return typeof title === "string" && title.trim() ? title : job.id;
-}
-
-/** The end of the chosen day in the viewer's time zone. */
-function dueAtFromDate(value: string) {
-  return value ? new Date(`${value}T23:59:59`).toISOString() : undefined;
 }
 
 type TaskKind = "proofread" | "ai";
@@ -224,7 +220,7 @@ export function ContentEditorKeyTaskDialog({
         type: "keys",
         title: title.trim(),
         ...(description.trim() ? { description: description.trim() } : {}),
-        ...(dueDate ? { dueAt: dueAtFromDate(dueDate) } : {}),
+        ...(dueDate ? { dueAt: endOfCalendarDay(dueDate, displayTimeZone(intl)) } : {}),
         keysInput: { sourceLocale, targetLocales: locales, stringIds: stringIds },
       },
     });

@@ -16,6 +16,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
@@ -225,7 +226,7 @@ func main() {
 		h.postgres = pool
 		guidelinePool = pool
 		servicePool = pool
-		traced := tracedPool{inner: pool}
+		traced := dbtrace.Wrap(pool)
 		h.dictionaries.pool = traced
 		h.glossaries.pool = traced
 		h.memories.pool = traced
@@ -246,7 +247,7 @@ func main() {
 		h.settings.pool = traced
 		h.activityLogs.pool = traced
 		h.billing.pool = traced
-		h.contentEditor.pool = traced
+		h.contentEditor.Pool = traced
 		h.projects.pool = traced
 		h.conversations.pool = traced
 		h.automations.pool = traced
@@ -288,8 +289,8 @@ func main() {
 	h.contentEditor.objects = files
 	h.projects.objects = h.objects
 	h.storedFiles = &storedFileService{objects: files}
-	if h.contentEditor.pool != nil {
-		h.storedFiles.pool = h.contentEditor.pool
+	if h.contentEditor.Pool != nil {
+		h.storedFiles.pool = h.contentEditor.Pool
 	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
@@ -317,7 +318,7 @@ func main() {
 	h.guidelines = guidelineSearch
 	h.guidelineCheck = &guidelineCheckAPI{knowledge: h.knowledgeMemories}
 	if workosClient != nil && servicePool != nil {
-		flag := newWorkosUsageBillingFlag(tracedPool{inner: servicePool}, workosClient)
+		flag := newWorkosUsageBillingFlag(dbtrace.Wrap(servicePool), workosClient)
 		h.guidelineCheck.usageBilling = flag
 		if h.irisGeneration != nil {
 			h.irisGeneration.usageBilling = flag
@@ -407,19 +408,11 @@ func main() {
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
 
-	harmoniaCtx, stopHarmonia := context.WithCancel(context.Background())
-	defer stopHarmonia()
-	harmoniaGateway, err := harmoniaGatewayFromEnv(harmoniaCtx, servicePool, valkeyClient, verifier, membershipLookup)
-	if err != nil {
-		fatal("configure harmonia gateway", err)
-	}
-	registerHarmoniaRoutes(mux, harmoniaGateway)
-
 	outboxCtx, stopOutbox := context.WithCancel(context.Background())
 	defer stopOutbox()
 	waitForOutbox := func(context.Context) {}
 	if meterClient != nil && servicePool != nil {
-		waitForOutbox = startUsageOutbox(outboxCtx, tracedPool{inner: servicePool}, meterClient)
+		waitForOutbox = startUsageOutbox(outboxCtx, dbtrace.Wrap(servicePool), meterClient)
 	}
 
 	addr := ":" + port
@@ -458,8 +451,6 @@ func main() {
 		}
 		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
-		// Sync sockets are hijacked, so server.Shutdown would not close them.
-		harmoniaShutdown(serverShutdownCtx, harmoniaGateway)
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			slog.Warn("graceful shutdown failed", "error", err)
 		}

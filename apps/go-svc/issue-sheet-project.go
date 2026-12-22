@@ -24,15 +24,15 @@ func (p issueSheetProject) allowsQueryEdit(targetLocale *string) bool {
 		return true
 	}
 	if targetLocale == nil || strings.TrimSpace(*targetLocale) == "" {
-		return p.grantScope.allowsAny(projectGrantEdit)
+		return p.grantScope.AllowsAny(projectGrantEdit)
 	}
-	return p.grantScope.allowsLocale(projectGrantEdit, strings.TrimSpace(*targetLocale))
+	return p.grantScope.AllowsLocale(projectGrantEdit, strings.TrimSpace(*targetLocale))
 }
 
 // allowsColumnChanges reports whether the person's access to the project lets them change its
 // query columns and templates.
 func (p issueSheetProject) allowsColumnChanges() bool {
-	return p.grantScope == nil || p.grantScope.allowsAllLocales(projectGrantManage)
+	return p.grantScope == nil || p.grantScope.AllowsAllLocales(projectGrantManage)
 }
 
 func issueSheetForbidden() error {

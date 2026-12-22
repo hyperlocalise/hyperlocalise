@@ -21,12 +21,12 @@ func TestParseEditorCatAdvancedFilter(t *testing.T) {
 	_, err = parseEditorCatAdvancedFilter("{")
 	var catErr *editorCatError
 	require.ErrorAs(t, err, &catErr)
-	require.Equal(t, 400, catErr.status)
-	require.Equal(t, "invalid_project_payload", catErr.code)
+	require.Equal(t, 400, catErr.Status)
+	require.Equal(t, "invalid_project_payload", catErr.Code)
 
 	_, err = parseEditorCatAdvancedFilter(strings.Repeat("x", 4097))
 	require.ErrorAs(t, err, &catErr)
-	require.Equal(t, 400, catErr.status)
+	require.Equal(t, 400, catErr.Status)
 
 	compacted, err := parseEditorCatAdvancedFilter(`{
 		"addedFrom":"2026-02-31",

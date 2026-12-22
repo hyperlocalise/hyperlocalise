@@ -46,6 +46,7 @@ export type RolePermissionRowId =
   | "manage-integrations"
   | "manage-credentials"
   | "update-settings"
+  | "manage-workspace"
   | "manage-billing";
 
 export type RolePermissionRow = {
@@ -75,6 +76,7 @@ export const ROLE_PERMISSION_ROWS: readonly RolePermissionRow[] = [
   { id: "manage-integrations", group: "workspace", capability: "integrations:write" },
   { id: "manage-credentials", group: "workspace", capability: "provider_credentials:write" },
   { id: "update-settings", group: "workspace", capability: "workspace:update" },
+  { id: "manage-workspace", group: "workspace", capability: "workspace:manage" },
   { id: "manage-billing", group: "workspace", capability: "billing:write" },
 ];
 

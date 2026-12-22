@@ -13,6 +13,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
+import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -20,12 +21,16 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 
 const NO_DOCUMENTS: GuidelineDocument[] = [];
 
+const liveDocumentsRoute = () =>
+  apiClient.api.orgs[":organizationSlug"].projects[":projectId"].files.detail.cat.guidance
+    .documents;
+
 /**
  * The style guide and guidelines of the project open in the editor.
  *
  * A project stored here has one editor route for both, which someone who reaches the project
- * through a task can read too. A project read live from another TMS has an encoded id and no row
- * for that route, so it keeps the project and workspace guideline reads.
+ * through a task can read too. A project read live from another TMS has an encoded id and may have
+ * no row for that route, so this app serves its guidelines after checking the project there.
  */
 export function useContentEditorGuidance({
   organizationSlug,
@@ -62,29 +67,35 @@ export function useContentEditorGuidance({
     queryKey: ["guideline-sheet-live-documents", organizationSlug, projectId],
     enabled: enabled && isLiveTmsProject && withDocuments,
     queryFn: async ({ signal }) => {
-      const [documents, { assignments }] = await Promise.all([
-        client.guidelines.listDocuments(organizationSlug, undefined, { signal }),
-        client.guidelines.listAllDocumentAssignments(organizationSlug, { signal }),
-      ]);
-      const assigned = new Set(
-        assignments
-          .filter((assignment) => assignment.projectIds.includes(projectId))
-          .map((assignment) => assignment.documentId),
+      const response = await liveDocumentsRoute().$get(
+        { param: { organizationSlug, projectId } },
+        { init: { signal } },
       );
-      return documents.filter(
-        (document) =>
-          document.projectId == null && (document.isGlobal || assigned.has(document.id)),
-      );
+      if (response.status !== 200) {
+        throw new Error(`Failed to load guidelines (${response.status})`);
+      }
+      return (await response.json()).guidelineDocuments;
     },
   });
 
   const loadDocument = async (documentId: string, signal: AbortSignal) => {
-    const document = isLiveTmsProject
-      ? await client.guidelines.getDocument(organizationSlug, documentId, undefined, { signal })
-      : await client.guidelines.getEditorGuidanceDocument(organizationSlug, projectId, documentId, {
-          signal,
-        });
-    return document.content ?? "";
+    if (!isLiveTmsProject) {
+      const document = await client.guidelines.getEditorGuidanceDocument(
+        organizationSlug,
+        projectId,
+        documentId,
+        { signal },
+      );
+      return document.content ?? "";
+    }
+    const response = await liveDocumentsRoute()[":documentId"].$get(
+      { param: { organizationSlug, projectId, documentId } },
+      { init: { signal } },
+    );
+    if (response.status !== 200) {
+      throw new Error(`Failed to load guideline (${response.status})`);
+    }
+    return (await response.json()).guidelineDocument.content ?? "";
   };
 
   if (isLiveTmsProject) {

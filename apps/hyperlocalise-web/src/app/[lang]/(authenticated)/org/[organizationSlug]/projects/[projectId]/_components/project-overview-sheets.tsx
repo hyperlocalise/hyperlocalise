@@ -295,7 +295,7 @@ export function FailedJobSheet({
                       />
                     </Text>
                     <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
-                      {formatRelativeTimestamp(event.createdAt)}
+                      {formatRelativeTimestamp(event.createdAt, intl)}
                     </Text>
                   </Row>
                 </li>

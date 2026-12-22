@@ -483,14 +483,14 @@ function teamMetrics({
 }
 
 /** How many of the person's assignments are late, and how many are due later today. */
-function countDueAssignments(assignments: readonly JobRow[], now: number) {
+function countDueAssignments(assignments: readonly JobRow[], now: number, intl: IntlShape) {
   let overdue = 0;
   let dueToday = 0;
   for (const job of assignments) {
     const due = jobDueDate(job);
     if (!due || Number.isNaN(Date.parse(due))) continue;
     if (Date.parse(due) < now) overdue += 1;
-    else if (calendarDaysUntil(due, now) === 0) dueToday += 1;
+    else if (calendarDaysUntil(due, now, intl) === 0) dueToday += 1;
   }
   return { overdue, dueToday };
 }
@@ -523,7 +523,7 @@ function personalMetrics(
     }
   }
   if (!mode.isPartial && !mode.isCapped && !mode.isOutdated) {
-    const { overdue, dueToday } = countDueAssignments(mode.assignments, adaptive.now);
+    const { overdue, dueToday } = countDueAssignments(mode.assignments, adaptive.now, intl);
     metrics.push({
       key: "assigned",
       label: intl.formatMessage(stateMessages.assignedMetric),
@@ -627,7 +627,7 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
       if (mode.isPartial || mode.isCapped || mode.isOutdated) return null;
       const locales = [...new Set(mode.assignments.flatMap(getJobTargetLocaleIds))];
       const count = mode.assignments.length;
-      const { overdue, dueToday } = countDueAssignments(mode.assignments, now);
+      const { overdue, dueToday } = countDueAssignments(mode.assignments, now, intl);
       return [
         locales.length === 0
           ? intl.formatMessage(stateMessages.personalSummary, { count })
@@ -1257,7 +1257,7 @@ function OverviewBoardRow({
           </p>
         </div>
         <span className="flex w-8 shrink-0 justify-end text-right text-xs leading-4 text-muted-foreground">
-          {formatCompactRelativeTimestamp(issue.updatedAt)}
+          {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
         </span>
       </>
     ),

@@ -705,9 +705,8 @@ export const integrationFaqCopy = {
         description: "Zernio integration FAQ about API keys",
       }),
       answer: defineMessage({
-        defaultMessage:
-          "In Integrations. Then attach the Zernio tool to an automation, or call it from the hosted MCP server.",
-        id: "HymvRKrjf8",
+        defaultMessage: "In Integrations. Then attach the Zernio tool to an automation.",
+        id: "PbLPwOTjOq",
         description: "Zernio integration FAQ answer about API keys",
       }),
     },

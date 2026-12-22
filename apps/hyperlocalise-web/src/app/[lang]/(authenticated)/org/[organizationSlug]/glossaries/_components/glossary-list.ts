@@ -20,23 +20,23 @@ import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organi
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import { toNativeGlossaryLocale } from "@/lib/providers/adapters/crowdin/crowdin-glossary-language";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { glossaryListMessages } from "./glossary-list.messages";
 
 export type ApiGlossary = GlossaryRecord;
 
-export type GlossaryListIntl = Pick<IntlShape, "formatMessage">;
+export type GlossaryListIntl = Pick<
+  IntlShape,
+  "formatMessage" | "formatDate" | "formatRelativeTime"
+>;
 
 function resolveMessage(
-  intl: GlossaryListIntl | undefined,
+  intl: GlossaryListIntl,
   descriptor: (typeof glossaryListMessages)[keyof typeof glossaryListMessages],
   values?: Record<string, string | number>,
 ) {
-  if (intl) {
-    return intl.formatMessage(descriptor, values);
-  }
-
-  return typeof descriptor.defaultMessage === "string" ? descriptor.defaultMessage : "";
+  return intl.formatMessage(descriptor, values);
 }
 
 export type GlossaryListRow = {
@@ -95,8 +95,6 @@ const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   lokalise: "/images/tms/lokalise.webp",
 };
 
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-
 export function providerLabel(kind: string) {
   return PROVIDER_LABELS[kind] ?? kind;
 }
@@ -105,23 +103,11 @@ export function providerLogoSource(kind: string | null | undefined) {
   return kind ? (PROVIDER_LOGO_SOURCES[kind] ?? null) : null;
 }
 
-export function formatRelativeTimestamp(value: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const deltaSeconds = Math.round((date.getTime() - Date.now()) / 1000);
-  const absoluteSeconds = Math.abs(deltaSeconds);
-  if (absoluteSeconds < 60) return RELATIVE_TIME_FORMATTER.format(deltaSeconds, "second");
-  if (absoluteSeconds < 3_600)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 60), "minute");
-  if (absoluteSeconds < 86_400)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 3_600), "hour");
-  if (absoluteSeconds < 2_592_000)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 86_400), "day");
-  return date.toLocaleDateString();
+function relativeTimestamp(value: string | null | undefined, intl: GlossaryListIntl) {
+  return value ? formatRelativeTimestamp(value, intl) : null;
 }
 
-function formatTermCount(count: number | null, intl?: GlossaryListIntl) {
+function formatTermCount(count: number | null, intl: GlossaryListIntl) {
   if (count === null) return resolveMessage(intl, glossaryListMessages.unknownTermCount);
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
   if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
@@ -132,7 +118,7 @@ function formatLocaleCoverage(
   locales: string[],
   sourceLocale: string,
   targetLocale: string | null,
-  intl?: GlossaryListIntl,
+  intl: GlossaryListIntl,
 ) {
   const coverage =
     locales.length > 0
@@ -152,7 +138,7 @@ function formatLocaleCoverage(
   return `${preview} +${overflowCount}`;
 }
 
-function formatLanguages(languages: ApiGlossary["languages"], intl?: GlossaryListIntl) {
+function formatLanguages(languages: ApiGlossary["languages"], intl: GlossaryListIntl) {
   if (languages.length === 0) return resolveMessage(intl, glossaryListMessages.noLocalesListed);
   const labels = languages.map(({ locale, name }) => `${name} (${locale})`);
   if (labels.length <= 3) return labels.join(", ");
@@ -167,7 +153,7 @@ function formatLanguages(languages: ApiGlossary["languages"], intl?: GlossaryLis
   return `${preview} +${overflowCount}`;
 }
 
-function resourceTypeLabelFor(glossary: ApiGlossary, intl?: GlossaryListIntl) {
+function resourceTypeLabelFor(glossary: ApiGlossary, intl: GlossaryListIntl) {
   if (glossary.source === "native") {
     if (glossary.controlLevel === "team") {
       const teamName = glossary.teamName?.trim();
@@ -202,7 +188,7 @@ export function externalProjectLookupKey(
 export function mapGlossaryToListRow(
   glossary: ApiGlossary,
   projectIdByExternalKey: ReadonlyMap<string, string>,
-  intl?: GlossaryListIntl,
+  intl: GlossaryListIntl,
 ): GlossaryListRow {
   const resolvedLanguages =
     glossary.source === "native" && glossary.languages.length === 0
@@ -268,15 +254,15 @@ export function mapGlossaryToListRow(
     termCountLabel: formatTermCount(glossary.termCount, intl),
     projectCount: glossary.projectCount ?? 0,
     createdAt:
-      formatRelativeTimestamp(glossary.createdAt) ??
+      relativeTimestamp(glossary.createdAt, intl) ??
       resolveMessage(intl, glossaryListMessages.unavailableTimestamp),
     syncState: glossary.syncState,
     externalUrl: glossary.externalProviderKind === "crowdin" ? null : glossary.externalUrl,
-    lastSyncedAt: formatRelativeTimestamp(glossary.lastSyncedAt),
-    lastSyncErrorAt: formatRelativeTimestamp(glossary.lastSyncErrorAt),
+    lastSyncedAt: relativeTimestamp(glossary.lastSyncedAt, intl),
+    lastSyncErrorAt: relativeTimestamp(glossary.lastSyncErrorAt, intl),
     lastSyncErrorMessage: glossary.lastSyncErrorMessage,
     updatedAt:
-      formatRelativeTimestamp(glossary.updatedAt) ??
+      relativeTimestamp(glossary.updatedAt, intl) ??
       resolveMessage(intl, glossaryListMessages.unavailableTimestamp),
     updatedBy:
       glossary.source === "external_tms"
@@ -291,7 +277,7 @@ export function mapGlossaryToListRow(
 export function mapLiveTmsProviderGlossaryToListRow(
   glossary: TmsProviderLiveGlossary,
   providerKind: ExternalTmsProviderKind,
-  intl?: GlossaryListIntl,
+  intl: GlossaryListIntl,
 ): GlossaryListRow {
   const isCrowdin = providerKind === "crowdin";
   const sourceLocale = isCrowdin
@@ -351,7 +337,7 @@ export function mapLiveTmsProviderGlossaryToListRow(
     termCountLabel: formatTermCount(glossary.termCount, intl),
     projectCount: null,
     createdAt:
-      formatRelativeTimestamp(glossary.createdAt) ??
+      relativeTimestamp(glossary.createdAt, intl) ??
       resolveMessage(intl, glossaryListMessages.unavailableTimestamp),
     syncState: null,
     externalUrl: isCrowdin ? null : glossary.externalUrl,

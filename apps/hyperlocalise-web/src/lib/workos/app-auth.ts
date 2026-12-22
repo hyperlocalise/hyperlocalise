@@ -31,7 +31,6 @@ import {
   setStoredActiveOrganizationSlug,
 } from "@/lib/workos/active-organization";
 import { redirectForMissingOrganizationAccess } from "@/lib/workos/missing-organization-access";
-import { hasPendingInvitationToOrganization } from "@/lib/workos/pending-invitations";
 
 export type AppAuthContext = ApiAuthContext & {
   sessionUser: NonNullable<Awaited<ReturnType<typeof withAuth>>["user"]>;
@@ -74,6 +73,33 @@ export async function getAppAuthContextAllowingNoWorkspace(
   return resolveAppAuthContext({ ...options, allowVendor: true }, true);
 }
 
+/**
+ * Opens the workspace remembered in the cookie. Its slug may have changed since, which the
+ * person did not ask for by link, so the session's workspace, or their only one, opens instead.
+ */
+async function resolveStoredOrganization(
+  session: Awaited<ReturnType<typeof withAuth>>,
+  allowVendor?: boolean,
+) {
+  const organizationSlug = (await getStoredActiveOrganizationSlug()) ?? undefined;
+  try {
+    return await resolveApiAuthContextFromSession({ organizationSlug, session, allowVendor });
+  } catch (error) {
+    if (!(error instanceof OrganizationSlugUnresolvableError)) {
+      throw error;
+    }
+
+    const auth = await resolveApiAuthContextFromSession({ session, allowVendor });
+    const isCertain =
+      auth?.organizations.length === 1 ||
+      auth?.activeOrganization.workosOrganizationId === session.organizationId;
+    if (!isCertain) {
+      throw error;
+    }
+    return auth;
+  }
+}
+
 async function resolveAppAuthContext(
   options: RequireAppAuthContextOptions,
   allowNoWorkspace: boolean,
@@ -88,29 +114,16 @@ async function resolveAppAuthContext(
 
   let auth: ApiAuthContext | null;
   try {
-    const shouldReadStoredOrganizationSlug =
-      !options.organizationSlug && !options.ignoreStoredActiveOrganization;
-    const storedOrganizationSlug = shouldReadStoredOrganizationSlug
-      ? ((await getStoredActiveOrganizationSlug()) ?? undefined)
-      : undefined;
-
-    auth = await resolveApiAuthContextFromSession({
-      organizationSlug: options.organizationSlug ?? storedOrganizationSlug,
-      session,
-      allowVendor: options.allowVendor,
-    });
+    auth =
+      options.organizationSlug || options.ignoreStoredActiveOrganization
+        ? await resolveApiAuthContextFromSession({
+            organizationSlug: options.organizationSlug,
+            session,
+            allowVendor: options.allowVendor,
+          })
+        : await resolveStoredOrganization(session, options.allowVendor);
   } catch (error) {
     if (error instanceof StaleOrganizationSlugError) {
-      // A workspace the person is invited to but has not joined yet: offer the invitation
-      // instead of sending them to another workspace.
-      if (
-        options.organizationSlug &&
-        sessionUser.emailVerified &&
-        (await hasPendingInvitationToOrganization(sessionUser.id, options.organizationSlug))
-      ) {
-        redirect("/auth/select-organization");
-      }
-
       try {
         await setStoredActiveOrganizationSlug(error.currentSlug);
       } catch {
@@ -122,6 +135,7 @@ async function resolveAppAuthContext(
       );
     }
 
+    // An old slug, or a workspace the person is not in. The picker also lists their invitations.
     if (error instanceof OrganizationSlugUnresolvableError) {
       redirect("/auth/select-organization");
     }

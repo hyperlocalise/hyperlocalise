@@ -52,6 +52,8 @@ const SERIAL_FLOWS = [
   // Both run the global job-change-events and reminder jobs, and count the notices they send.
   "src/e2e/flows/team-tasks.e2e.ts",
   "src/e2e/flows/job-notifications.e2e.ts",
+  // Runs the same two jobs. The reminder job also sends everyone's email digest.
+  "src/e2e/flows/notification-settings.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
   "src/e2e/flows/qa-daily-scan.e2e.ts",
   // Runs the global jobs that restart lost uploads, guidelines and scans, and pauses a worker.
@@ -60,6 +62,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/visual-workflow-events.e2e.ts",
   // Runs the global reporting-capture job, which records every workspace's work for Reports.
   "src/e2e/flows/report-numbers.e2e.ts",
+  // Runs the same job.
+  "src/e2e/flows/report-raw-data.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);

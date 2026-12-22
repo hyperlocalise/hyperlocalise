@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -532,4 +532,20 @@ func TestIssueSheetNotificationsStartImmediateEmails(t *testing.T) {
 			require.Equal(t, scope.OrganizationID, payload["organizationId"])
 		})
 	}
+}
+
+func TestIssueSheetColumnKeyIsUsedOnce(t *testing.T) {
+	api, scope := issueSheetTestAPI(t, true)
+	add := func(label string) *httptest.ResponseRecorder {
+		body := `{"key":"severity","label":"` + label + `","type":"text"}`
+		return issueSheetServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPost, issueSheetPath(scope, "/columns"), body))
+	}
+	require.Equal(t, http.StatusCreated, add("Severity").Code)
+	again := add("Other")
+	require.Equal(t, http.StatusConflict, again.Code)
+	require.Contains(t, again.Body.String(), `"error":"column_key_taken"`)
+	var label string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`select label from issue_sheet_columns where project_id = $1 and key = 'severity'`, scope.ProjectID).Scan(&label))
+	require.Equal(t, "Severity", label)
 }

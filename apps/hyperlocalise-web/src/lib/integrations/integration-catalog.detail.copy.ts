@@ -2423,9 +2423,8 @@ export const integrationDetailCopy = {
           description: "Zernio setup step title",
         }),
         description: defineMessage({
-          defaultMessage:
-            "Enable Zernio on an automation, or call zernio_* tools from the hosted MCP server.",
-          id: "0UofvDO5st",
+          defaultMessage: "Enable Zernio on the automation that should create ads.",
+          id: "l6rJKZ2dyv",
           description: "Zernio setup step description",
         }),
       },

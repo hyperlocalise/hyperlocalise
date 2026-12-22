@@ -215,6 +215,7 @@ function renderSettings(project: ProjectListRow = createProject()) {
       organizationSlug="acme"
       projectId={project.id}
       canManageCatBehavior
+      canManageQueries
     />,
     { wrapper: Wrapper },
   );
@@ -441,6 +442,25 @@ describe("ProjectSettingsPageContent", () => {
     );
 
     expect(await screen.findByLabelText("Identifier")).toHaveValue("EDIT");
+  });
+
+  it("shows query columns and templates only to people who may change them", async () => {
+    const project = createProject();
+    const view = renderSettings(project);
+    const nav = await screen.findByRole("navigation", { name: "Project settings sections" });
+    const section = (name: RegExp) => within(nav).queryByRole("button", { name });
+    expect(section(/^Issue columns/)).toBeInTheDocument();
+    expect(section(/^Issue templates/)).toBeInTheDocument();
+
+    view.rerender(
+      <ProjectSettingsPageContent
+        organizationSlug="acme"
+        projectId={project.id}
+        canManageCatBehavior={false}
+      />,
+    );
+    expect(section(/^Issue columns/)).not.toBeInTheDocument();
+    expect(section(/^Issue templates/)).not.toBeInTheDocument();
   });
 
   it("keeps dirty general edits when a newer locale snapshot arrives", async () => {

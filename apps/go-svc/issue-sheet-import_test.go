@@ -39,11 +39,17 @@ func TestParseIssueImportCSV(t *testing.T) {
 			headers, rows, err := parseIssueImportCSV(tc.content)
 			require.NoError(t, err)
 			require.Equal(t, tc.headers, headers)
-			require.Equal(t, tc.rows, rows)
+			cells := [][]string{}
+			for _, row := range rows {
+				cells = append(cells, row.cells)
+			}
+			require.Equal(t, tc.rows, cells)
 		})
 	}
 
 	_, _, err := parseIssueImportCSV(" \n,,\n")
+	requireIssueFailure(t, err, http.StatusBadRequest, "invalid_csv")
+	_, _, err = parseIssueImportCSV("Title,Notes\nOne,\"never closed\nTwo,fine\n")
 	requireIssueFailure(t, err, http.StatusBadRequest, "invalid_csv")
 	_, _, err = parseIssueImportCSV("Title" + strings.Repeat("\nx", maxIssueImportRows+1))
 	requireIssueFailure(t, err, http.StatusBadRequest, "invalid_csv")
@@ -101,7 +107,7 @@ func TestIssueImportNames(t *testing.T) {
 	require.Equal(t, "general_question", issueType)
 }
 
-func planBody(t *testing.T, content string, mapping ...issueImportMapping) (issueImportBody, [][]string) {
+func planBody(t *testing.T, content string, mapping ...issueImportMapping) (issueImportBody, []issueImportCSVRow) {
 	t.Helper()
 	headers, rows, err := parseIssueImportCSV(content)
 	require.NoError(t, err)
@@ -161,6 +167,14 @@ func TestPlanIssueImport(t *testing.T) {
 	result = &issueImportResult{}
 	planIssueImport(body, rows, board(), result)
 	require.Len(t, result.Warnings, 1, "an import with no external ID says it may create duplicates")
+}
+
+func TestPlanIssueImportCountsBlankRows(t *testing.T) {
+	content := "\nTitle,Status\n\nOne,open\n,\n\"Two\nlines\",paused\n,open\n"
+	body, rows := planBody(t, content, systemMapping("Title", "title"), systemMapping("Status", "status"))
+	result := &issueImportResult{}
+	require.Len(t, planIssueImport(body, rows, issueImportBoard{refs: map[string]bool{}}, result), 1)
+	require.Equal(t, []issueImportNote{{6, "Unknown status: paused"}, {7, "Title is required"}}, result.Errors)
 }
 
 func TestImportQueriesNeedsToAddQueries(t *testing.T) {

@@ -10,19 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// canEditKeyDetails is the projects:write roles, who manage a project's strings. Tags and the
-// design link describe the string itself, so translators and reviewers only read them.
-func (a editorCatActor) canEditKeyDetails() bool {
-	switch a.role {
-	case "admin", "localization_manager", "developer":
-		return a.grantAllowsManage()
-	default:
-		return false
-	}
-}
-
 func (api *editorCatAPI) setTags(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditKeyDetails() {
+	if !actor.CanEditKeyDetails() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -49,19 +38,19 @@ func (api *editorCatAPI) setTags(r *http.Request, actor editorCatActor, project 
 		!keymeta.ValidTags(body.RemoveTags, keymeta.MaxTagsPerChange) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if err := api.rejectProtectedKeys(r.Context(), project.ID, ids); err != nil {
+	if err := api.RejectProtectedKeys(r.Context(), project.ID, ids); err != nil {
 		return nil, 0, err
 	}
 	tags := keymeta.TagsAfterChangeSQL("tags", 4, 5)
 	sql := `update project_translation_keys set tags = ` + tags + `, updated_at=now()
         where organization_id=$1 and project_id=$2 and id = any($3::uuid[]) and tags is distinct from ` + tags
-	args := []any{actor.organizationID, project.ID, ids, body.AddTags, body.RemoveTags}
+	args := []any{actor.OrganizationID, project.ID, ids, body.AddTags, body.RemoveTags}
 	if !isEditorCatAllFiles(body.SourcePath) {
 		args = append(args, trimEditorCat(body.SourcePath))
 		sql += editorCatSourcePathScopeSQL("project_translation_keys", 6)
 	}
 	var tag pgconn.CommandTag
-	err := synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err := synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		var err error
 		tag, err = tx.Exec(r.Context(), sql, args...)
 		return err
@@ -69,9 +58,9 @@ func (api *editorCatAPI) setTags(r *http.Request, actor editorCatActor, project 
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := api.pool.Query(r.Context(), `select id::text, tags from project_translation_keys
+	rows, err := api.Pool.Query(r.Context(), `select id::text, tags from project_translation_keys
         where organization_id=$1 and project_id=$2 and id = any($3::uuid[])`,
-		actor.organizationID, project.ID, ids)
+		actor.OrganizationID, project.ID, ids)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -90,7 +79,7 @@ func (api *editorCatAPI) setTags(r *http.Request, actor editorCatActor, project 
 }
 
 func (api *editorCatAPI) setDesignURL(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditKeyDetails() {
+	if !actor.CanEditKeyDetails() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -117,15 +106,15 @@ func (api *editorCatAPI) setDesignURL(r *http.Request, actor editorCatActor, pro
 			link = &trimmed
 		}
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
 	if err != nil {
 		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 	var saved *string
-	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `
             update project_translation_keys set design_url=$2, updated_at=now()
             where id=$1 returning design_url`, keyID, link).Scan(&saved)
@@ -164,7 +153,7 @@ func parseEditorCatKeyContext(pathStringID string, body editorCatKeyContextBody)
 
 // setKeyContext sets the note that tells translators where and how a string is used.
 func (api *editorCatAPI) setKeyContext(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditKeyDetails() {
+	if !actor.CanEditKeyDetails() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -178,15 +167,15 @@ func (api *editorCatAPI) setKeyContext(r *http.Request, actor editorCatActor, pr
 	if err != nil {
 		return nil, 0, err
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
 	if err != nil {
 		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 	var saved *string
-	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `
             update project_translation_keys set context=$2, updated_at=now()
             where id=$1 returning context`, keyID, note).Scan(&saved)

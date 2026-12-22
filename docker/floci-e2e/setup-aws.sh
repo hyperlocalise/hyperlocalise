@@ -38,7 +38,10 @@ create_secret() {
     --query ARN --output text
 }
 
-database_arn="$(create_secret e2e/database DATABASE_URL "$E2E_DATABASE_URL")"
+# Both addresses of the database: through PgBouncer, and direct.
+database_arn="$(aws secretsmanager create-secret --name e2e/database \
+  --secret-string '{"DATABASE_URL": "'"$E2E_DATABASE_URL"'", "DATABASE_POOLER_URL": "'"$E2E_DATABASE_POOLER_URL"'"}' \
+  --query ARN --output text)"
 autumn_arn="$(create_secret e2e/autumn API_KEY "$E2E_AUTUMN_API_KEY")"
 ai_gateway_arn="$(create_secret e2e/ai-gateway API_KEY "$E2E_AI_GATEWAY_API_KEY")"
 blob_arn="$(create_secret e2e/blob TOKEN "$E2E_BLOB_READ_WRITE_TOKEN")"
@@ -47,7 +50,8 @@ turbopuffer_arn="$(create_secret e2e/turbopuffer API_KEY "$TURBOPUFFER_API_KEY")
 
 # Environment of the functions, as members of a JSON object.
 database_env='"DATABASE_URL_SECRET_ARN": "'"$database_arn"'",
-  "DATABASE_SECRET_KEY": "DATABASE_URL"'
+  "DATABASE_SECRET_KEY": "DATABASE_URL",
+  "DATABASE_POOLER_SECRET_KEY": "DATABASE_POOLER_URL"'
 storage_env="$database_env"',
   "OBJECT_STORAGE_DEFAULT_LOCATION": "s3-files",
   "OBJECT_STORAGE_S3_FILES_BUCKET": "'"$E2E_BUCKET"'",

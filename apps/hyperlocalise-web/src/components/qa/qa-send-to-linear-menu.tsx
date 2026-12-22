@@ -30,7 +30,9 @@ import {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { LinearTeamOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
+import { openPipesSignInWindow, waitForSignInWindowToClose } from "@/lib/pipes/sign-in-window";
 
 import { qaSendToLinearMenuMessages as messages } from "./qa-send-to-linear-menu.messages";
 
@@ -57,16 +59,19 @@ export function QaSendToLinearMenu({
   organizationSlug: string;
   findingIds: readonly string[];
   disabled: boolean;
-  onSent: () => void;
+  /** The findings that now have a Linear issue. */
+  onSent: (findingIds: string[]) => void;
 }) {
   const intl = useIntl();
   const { client: goSvcClient, loading } = useGoSvcClient();
   const [open, setOpen] = useState(false);
+  const tooMany = findingIds.length > LINEAR_QA_FINDING_ISSUES_MAX;
 
   const teamsQuery = useQuery({
     queryKey: ["linear-teams", organizationSlug],
-    enabled: open && !loading,
-    staleTime: 5 * 60_000,
+    enabled: open && !loading && !tooMany,
+    // Anything but a list of teams is asked for again: the person may have connected since.
+    staleTime: (query) => (query.state.data?.kind === "ready" ? 5 * 60_000 : 0),
     queryFn: async (): Promise<TeamsState> => {
       try {
         const body = await goSvcClient.devTools.listLinearTeams(organizationSlug);
@@ -78,28 +83,15 @@ export function QaSendToLinearMenu({
   });
 
   const send = useMutation({
-    mutationFn: async (team: LinearTeamOption) => {
-      const issues: { identifier: string; url: string }[] = [];
-      let missed = 0;
-      for (let offset = 0; offset < findingIds.length; offset += LINEAR_QA_FINDING_ISSUES_MAX) {
-        const batch = findingIds.slice(offset, offset + LINEAR_QA_FINDING_ISSUES_MAX);
-        try {
-          const body = await goSvcClient.devTools.createLinearQaFindingIssues(organizationSlug, {
-            teamId: team.id,
-            findingIds: [...batch],
-          });
-          issues.push(...body.issues);
-          missed += body.failedCount + body.skippedCount;
-        } catch (error) {
-          if (issues.length === 0) {
-            throw error;
-          }
-          missed += batch.length;
-        }
-      }
-      return { team, issues, missed };
-    },
-    onSuccess: ({ team, issues, missed }) => {
+    mutationFn: async (team: LinearTeamOption) => ({
+      team,
+      ...(await goSvcClient.devTools.createLinearQaFindingIssues(organizationSlug, {
+        teamId: team.id,
+        findingIds: [...findingIds],
+      })),
+    }),
+    onSuccess: ({ team, issues, failedCount, skippedCount }) => {
+      const missed = failedCount + skippedCount;
       const first = issues[0];
       const values = { count: issues.length, total: issues.length + missed, team: team.name };
       toast.success(
@@ -113,16 +105,45 @@ export function QaSendToLinearMenu({
             }
           : undefined,
       );
-      onSent();
+      onSent(issues.map((issue) => issue.findingId));
     },
     onError: (error) => {
-      toast.error(
-        intl.formatMessage(
-          isNotConnectedCode(errorCode(error)) ? messages.notConnected : messages.sendError,
-        ),
-      );
+      const notConnected = isNotConnectedCode(errorCode(error));
+      toast.error(intl.formatMessage(notConnected ? messages.notConnected : messages.sendError));
+      // So that the menu offers to connect again instead of the teams it has kept.
+      if (notConnected) void teamsQuery.refetch();
     },
   });
+
+  const connect = useMutation({
+    mutationFn: async (signInWindow: Window) => {
+      try {
+        const { url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, LINEAR_PIPES_SLUG);
+        signInWindow.location.href = url;
+      } catch (error) {
+        signInWindow.close();
+        throw error;
+      }
+      await waitForSignInWindowToClose(signInWindow);
+    },
+    onSuccess: async () => {
+      const { data } = await teamsQuery.refetch();
+      // Back to where the person was, now with teams to choose from.
+      if (data?.kind === "ready") setOpen(true);
+    },
+    onError: () => {
+      toast.error(intl.formatMessage(messages.connectError));
+    },
+  });
+
+  function connectLinear() {
+    const signInWindow = openPipesSignInWindow(LINEAR_PIPES_SLUG);
+    if (signInWindow) {
+      connect.mutate(signInWindow);
+    } else {
+      toast.error(intl.formatMessage(messages.connectBlocked));
+    }
+  }
 
   const state = teamsQuery.data;
 
@@ -144,16 +165,25 @@ export function QaSendToLinearMenu({
       <DropdownMenuContent align="end" className="w-auto min-w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(messages.chooseTeam)}</DropdownMenuLabel>
-          {teamsQuery.isPending ? (
+          {tooMany ? (
+            <DropdownMenuItem disabled>
+              {intl.formatMessage(messages.tooMany, { max: LINEAR_QA_FINDING_ISSUES_MAX })}
+            </DropdownMenuItem>
+          ) : teamsQuery.isPending ? (
             <DropdownMenuItem disabled>
               {intl.formatMessage(messages.loadingTeams)}
             </DropdownMenuItem>
           ) : teamsQuery.isError || state?.kind === "error" ? (
             <DropdownMenuItem disabled>{intl.formatMessage(messages.loadError)}</DropdownMenuItem>
           ) : state?.kind === "not_connected" ? (
-            <DropdownMenuItem disabled>
-              {intl.formatMessage(messages.notConnected)}
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem disabled>
+                {intl.formatMessage(messages.notConnected)}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={connectLinear}>
+                {intl.formatMessage(messages.connect)}
+              </DropdownMenuItem>
+            </>
           ) : state?.kind === "ready" && state.teams.length === 0 ? (
             <DropdownMenuItem disabled>{intl.formatMessage(messages.noTeams)}</DropdownMenuItem>
           ) : state?.kind === "ready" ? (

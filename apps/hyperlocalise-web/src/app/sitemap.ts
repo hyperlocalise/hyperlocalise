@@ -68,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
     { path: "/company", changeFrequency: "monthly", priority: 0.8 },
     { path: "/contact", changeFrequency: "monthly", priority: 0.6 },
+    { path: "/support", changeFrequency: "monthly", priority: 0.6 },
     { path: "/startups", changeFrequency: "monthly", priority: 0.8 },
     { path: "/iris", changeFrequency: "weekly", priority: 0.85 },
     { path: "/localisation-audit", changeFrequency: "weekly", priority: 0.85 },

@@ -1,10 +1,8 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -107,21 +105,11 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 		slug = slug + "-" + sourceLocale + "-" + targetLocale
 	}
 	if format == "csv" {
-		var buf bytes.Buffer
-		buf.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n")
-		w := csv.NewWriter(&buf)
-		w.UseCRLF = true
-		for _, row := range entries {
-			_ = w.Write([]string{
-				escapeGlossaryCSVFormula(row.SourceLocale),
-				escapeGlossaryCSVFormula(row.TargetLocale),
-				escapeGlossaryCSVFormula(row.SourceText),
-				escapeGlossaryCSVFormula(row.TargetText),
-				strconv.Itoa(row.MatchScore),
-			})
+		body, err := memoryinterchange.SerializeCSV(entries)
+		if err != nil {
+			return nil, 0, err
 		}
-		w.Flush()
-		return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: slug + ".csv", body: buf.Bytes()}, 200, w.Error()
+		return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: slug + ".csv", body: body}, 200, nil
 	}
 	body := memoryinterchange.SerializeTMX(entries)
 	return interchangeDownload{contentType: "application/x-tmx+xml; charset=utf-8", filename: slug + ".tmx", body: body}, 200, nil
@@ -282,10 +270,9 @@ func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memor
 }
 
 func memoryImportAttemptStatus(report map[string]any) string {
-	if failed, _ := report["failed"].(int); failed > 0 {
-		return "partially_successful"
-	}
-	return "completed"
+	failed, _ := report["failed"].(int)
+	totalRead, _ := report["totalRead"].(int)
+	return memoryinterchange.ImportStatus(totalRead, failed)
 }
 
 func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, db dictionaryDB, actor memoryActor, m memoryRecord, payload memoryImportPayload, format string, report map[string]any, issues []memoryImportIssue, headerSrclang *string, importOptions memoryinterchange.ImportOptions) (string, error) {
@@ -294,9 +281,14 @@ func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, db diction
 	sum := sha256.Sum256([]byte(payload.Content))
 	sha := hex.EncodeToString(sum[:])
 	status := memoryImportAttemptStatus(report)
+	var failureCode, failureMessage *string
+	if status == memoryinterchange.ImportStatusFailed {
+		code, message := memoryinterchange.ImportFailureCode, memoryinterchange.ImportFailureNoImportableEntries
+		failureCode, failureMessage = &code, &message
+	}
 	var attemptID string
-	err := db.QueryRow(ctx, `insert into memory_import_attempts (organization_id, memory_id, created_by_user_id, status, format, options, source_filename, source_byte_size, source_sha256, counts, header_srclang, completed_at) values ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10::jsonb,$11,now()) returning id`,
-		actor.organizationID, m.ID, actor.userID, status, format, options, payload.SourceFilename, payload.SourceByteSize, sha, counts, headerSrclang,
+	err := db.QueryRow(ctx, `insert into memory_import_attempts (organization_id, memory_id, created_by_user_id, status, format, options, source_filename, source_byte_size, source_sha256, counts, header_srclang, failure_code, failure_message, completed_at) values ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10::jsonb,$11,$12,$13,now()) returning id`,
+		actor.organizationID, m.ID, actor.userID, status, format, options, payload.SourceFilename, payload.SourceByteSize, sha, counts, headerSrclang, failureCode, failureMessage,
 	).Scan(&attemptID)
 	if err != nil {
 		return "", err

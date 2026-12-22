@@ -75,9 +75,10 @@ const OPERATOR_CAPABILITIES: OrganizationCapability[] = [
   "activity_logs:read",
 ];
 
-const ADMIN_ONLY_CAPABILITIES: OrganizationCapability[] = ["billing:write"];
+const ADMIN_ONLY_CAPABILITIES: OrganizationCapability[] = ["billing:write", "workspace:manage"];
 
 const SENSITIVE_ADMIN_CAPABILITIES: OrganizationCapability[] = [
+  "workspace:manage",
   "billing:write",
   "billing:read",
   "members:invite",

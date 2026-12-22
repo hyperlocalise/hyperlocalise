@@ -67,7 +67,7 @@ func (api *editorCatAPI) getVisualContextCoverage(r *http.Request, actor editorC
 		return nil, 0, err
 	}
 	branch := nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
-	rows, err := api.pool.Query(r.Context(), visualContextCoverageSQL, actor.organizationID, project.ID, branch)
+	rows, err := api.Pool.Query(r.Context(), visualContextCoverageSQL, actor.OrganizationID, project.ID, branch)
 	if err != nil {
 		return nil, 0, err
 	}

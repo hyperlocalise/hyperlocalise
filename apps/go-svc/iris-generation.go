@@ -155,7 +155,7 @@ func (api *irisGenerationAPI) scope(w http.ResponseWriter, r *http.Request) (iri
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not resolve the workspace"})
 		return irisOrgScope{}, false
 	}
-	return irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role, ThreadID: threadID, ThreadTitle: threadTitle}, true
+	return irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role, ThreadID: threadID, ThreadTitle: threadTitle}, true
 }
 
 func (api *irisGenerationAPI) autumnEstimate(ctx context.Context, orgID string, estimate irisEstimate) irisEstimate {

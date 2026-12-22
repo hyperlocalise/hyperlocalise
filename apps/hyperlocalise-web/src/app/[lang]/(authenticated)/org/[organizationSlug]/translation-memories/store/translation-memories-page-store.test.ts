@@ -14,7 +14,36 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { TranslationMemoriesPageStore } from "./translation-memories-page-store";
+import {
+  emptyMemoryCreateForm,
+  TranslationMemoriesPageStore,
+  withMemoryImportFile,
+} from "./translation-memories-page-store";
+
+describe("withMemoryImportFile", () => {
+  const notes = new File(["notes"], "notes.pdf");
+  const launch = new File(["source,target"], "launch.csv", { type: "text/csv" });
+
+  it("names the memory after the file it has now, not after one that was removed", () => {
+    const refused = withMemoryImportFile(emptyMemoryCreateForm(), notes);
+    expect(refused.name).toBe("notes.pdf");
+
+    const removed = withMemoryImportFile(refused, null);
+    expect(removed).toEqual({ name: "", description: "", importFile: null });
+
+    expect(withMemoryImportFile(removed, launch)).toMatchObject({ name: "launch" });
+    expect(withMemoryImportFile(refused, launch)).toMatchObject({ name: "launch" });
+  });
+
+  it("keeps a name the person typed, before or after choosing a file", () => {
+    const typedFirst = withMemoryImportFile({ ...emptyMemoryCreateForm(), name: "Brand" }, notes);
+    expect(typedFirst.name).toBe("Brand");
+    expect(withMemoryImportFile(typedFirst, null).name).toBe("Brand");
+
+    const typedLater = { ...withMemoryImportFile(emptyMemoryCreateForm(), notes), name: "Brand" };
+    expect(withMemoryImportFile(typedLater, launch).name).toBe("Brand");
+  });
+});
 
 describe("TranslationMemoriesPageStore", () => {
   it("reads list filters from the URL and ignores unknown values", () => {

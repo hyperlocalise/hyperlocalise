@@ -14,7 +14,7 @@ _SERVICES = [
     Label("//tools/itest:valkey"),
 ]
 
-# Same names and shapes as CI and docker-compose, read by apps/go-svc/internal/testenv.
+# Same names and shapes as CI and docker-compose, read by internal/testenv.
 _ENV = {
     "DATABASE_URL": "postgres://hyperlocalise@127.0.0.1:$${@@//tools/itest:postgres}/hyperlocalise?sslmode=disable",
     "VALKEY_URL": "redis://127.0.0.1:$${@@//tools/itest:valkey}",

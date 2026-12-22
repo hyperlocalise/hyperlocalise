@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -564,7 +564,7 @@ func TestEditorCatImageURLTranslationIsMeteredOnce(t *testing.T) {
 			api.ai = &irisGenerationAPI{pool: tx, meter: meter, usageBilling: fixedUsageBilling(metered), provider: &stubIrisProvider{outputs: []irisProviderOutput{{
 				Bytes: irisTestPNG(t, 1024, 1024), ServedModel: "google/gemini-nano-banana-3",
 			}}}}
-			actor := editorCatActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "translator"}
+			actor := editorCatActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID, Role: "translator"}
 			project := editorCatProject{ID: scope.ProjectID}
 			r := httptest.NewRequest(http.MethodPost, "/", nil)
 			_, usage, err := api.runEditorCatImageLocalise(r, actor, project, "key", "fr-FR", []byte("png"), "image/png", "")

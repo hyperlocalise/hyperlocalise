@@ -224,7 +224,7 @@ function ActivityList({
             tone={{ Icon: ArrowsClockwiseIcon, className: "bg-muted text-muted-foreground" }}
             title={intl.formatMessage(messages.activitySynced)}
             subtitle={providerLabel}
-            trailing={formatRelativeTimestamp(project.lastSyncedAt)}
+            trailing={formatRelativeTimestamp(project.lastSyncedAt, intl)}
             trailingTitle={intl.formatDate(project.lastSyncedAt, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -253,7 +253,7 @@ function ActivityList({
               tone={activityTone(item.kind)}
               title={jobTitle(job, intl)}
               subtitle={[statusLabel(item.kind, intl), locales].filter(Boolean).join(" · ")}
-              trailing={formatRelativeTimestamp(job.updatedAt)}
+              trailing={formatRelativeTimestamp(job.updatedAt, intl)}
               trailingTitle={intl.formatDate(job.updatedAt, {
                 dateStyle: "medium",
                 timeStyle: "short",
@@ -348,7 +348,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
                 {...messages.activityLatest}
                 values={{
                   name: jobTitle(latest, intl),
-                  when: formatRelativeTimestamp(latest.updatedAt),
+                  when: formatRelativeTimestamp(latest.updatedAt, intl),
                 }}
               />
             ) : (

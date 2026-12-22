@@ -85,7 +85,7 @@ func (api *reportingAPI) actor(ctx context.Context, claims AuthClaims, slug stri
 	if err != nil {
 		return reportingActor{}, mapOrganizationAccessError(err, reportingFailure)
 	}
-	return reporting.NewActor(resolved.userID, resolved.organizationID, resolved.role, claims.UserID, ""), nil
+	return reporting.NewActor(resolved.UserID, resolved.OrganizationID, resolved.Role, claims.UserID, ""), nil
 }
 
 func (api *reportingAPI) handle(capability, deniedCode string, fn func(*http.Request, reportingActor) (any, int, error)) http.Handler {

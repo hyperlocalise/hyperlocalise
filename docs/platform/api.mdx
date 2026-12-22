@@ -704,7 +704,7 @@ Send the same `x-api-key`. These routes wrap the native workspace memory the own
 
 Permission: `memories:read`
 
-Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop.
+Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop, and CSV has `review_status` and `context` columns.
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/translation-memories/$MEMORY_ID/entries/export?format=tmx" \
@@ -844,7 +844,7 @@ Breakdowns:
 
 **`mt-usage`** measures `mtCharacters` and `mtCharactersWithSpaces` (finished text that came from AI), `translatedCharacters` and `translatedCharactersWithSpaces` (all finished text), `mtWords`, `machineWords` (finished with no person), `humanWords` and `finishedWords`. `engine` is the AI model a task used most and `profile` is whose key it ran on: `our_ai`, `own_key` or `not_recorded`. Work outside a task has no engine. `step` defaults to `translation`.
 
-**`delivery`** lists every task for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each task counts on its own, so a translate task and the proofread task after it are two deliveries; a task for several languages counts in each language. `dateBy=completed` counts tasks by when they finished instead of when they were due. The CSV is the task list; add `table=groups` for the counts.
+**`delivery`** lists every task for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each task counts on its own, so a translate task and the proofread task after it are two deliveries; a task for several languages counts in each language. The period ends today unless `to` names a later day, which adds tasks still to come as `pending`. `dateBy=completed` counts tasks by when they finished instead of when they were due. The CSV is the task list; add `table=groups` for the counts.
 
 Raw reports answer at most 50,000 rows. Past that you get `422 report_too_large`: choose fewer days, a longer `interval` or fewer breakdowns.
 

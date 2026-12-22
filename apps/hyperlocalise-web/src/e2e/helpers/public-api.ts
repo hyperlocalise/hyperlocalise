@@ -142,13 +142,14 @@ type ApiString = { id: string; key: string; sourceText: string; filePath: string
 /** Media types of the uploads the flows send; any other file goes as plain text, as before. */
 const UPLOAD_TYPES: Record<string, string> = {
   ".json": "application/json",
+  ".png": "image/png",
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 
 /**
  * Uploads a source file to a native project, as JSON unless `filename` says otherwise. Office
- * files are bytes; the rest can be text.
+ * files and images are bytes; the rest can be text.
  */
 export async function uploadSourceFile(
   apiKey: string,

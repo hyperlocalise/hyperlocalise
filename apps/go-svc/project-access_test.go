@@ -10,44 +10,44 @@ import (
 )
 
 func TestProjectGrantScopeLimitsToLanguages(t *testing.T) {
-	scope := buildProjectGrantScope("translator", []projectGrantEntry{{role: "translator", locales: []string{"fr-FR"}}})
-	if !scope.allowsLocale(projectGrantEdit, "fr-FR") {
+	scope := buildProjectGrantScope("translator", []projectGrantEntry{{Role: "translator", Locales: []string{"fr-FR"}}})
+	if !scope.AllowsLocale(projectGrantEdit, "fr-FR") {
 		t.Fatal("expected edit on fr-FR")
 	}
-	if scope.allowsLocale(projectGrantEdit, "de-DE") {
+	if scope.AllowsLocale(projectGrantEdit, "de-DE") {
 		t.Fatal("expected no edit on de-DE")
 	}
-	if scope.allowsAny(projectGrantApprove) || scope.allowsAny(projectGrantManage) {
+	if scope.AllowsAny(projectGrantApprove) || scope.AllowsAny(projectGrantManage) {
 		t.Fatal("translator grant must not approve or manage")
 	}
 }
 
 func TestProjectGrantScopeWorkspaceRoleIsCeiling(t *testing.T) {
-	scope := buildProjectGrantScope("translator", []projectGrantEntry{{role: "manager"}})
-	if !scope.allowsAllLocales(projectGrantEdit) {
+	scope := buildProjectGrantScope("translator", []projectGrantEntry{{Role: "manager"}})
+	if !scope.AllowsAllLocales(projectGrantEdit) {
 		t.Fatal("expected edit everywhere")
 	}
-	if scope.allowsAny(projectGrantApprove) || scope.allowsAny(projectGrantManage) {
+	if scope.AllowsAny(projectGrantApprove) || scope.AllowsAny(projectGrantManage) {
 		t.Fatal("a manager grant must not lift a translator above their role")
 	}
-	member := buildProjectGrantScope("member", []projectGrantEntry{{role: "reviewer"}})
-	if !member.allowsAny(projectGrantRead) || member.allowsAny(projectGrantEdit) {
+	member := buildProjectGrantScope("member", []projectGrantEntry{{Role: "reviewer"}})
+	if !member.AllowsAny(projectGrantRead) || member.AllowsAny(projectGrantEdit) {
 		t.Fatal("member reads only")
 	}
 }
 
 func TestProjectGrantScopeAddsUpGrants(t *testing.T) {
 	scope := buildProjectGrantScope("reviewer", []projectGrantEntry{
-		{role: "translator", locales: []string{"fr-FR"}},
-		{role: "reviewer", locales: []string{"de-DE"}},
+		{Role: "translator", Locales: []string{"fr-FR"}},
+		{Role: "reviewer", Locales: []string{"de-DE"}},
 	})
-	if !scope.allowsLocale(projectGrantEdit, "fr-FR") || !scope.allowsLocale(projectGrantEdit, "de-DE") {
+	if !scope.AllowsLocale(projectGrantEdit, "fr-FR") || !scope.AllowsLocale(projectGrantEdit, "de-DE") {
 		t.Fatal("expected edit on both languages")
 	}
-	if !scope.allowsLocale(projectGrantApprove, "de-DE") || scope.allowsLocale(projectGrantApprove, "fr-FR") {
+	if !scope.AllowsLocale(projectGrantApprove, "de-DE") || scope.AllowsLocale(projectGrantApprove, "fr-FR") {
 		t.Fatal("approve only where the reviewer grant applies")
 	}
-	if scope.allowsAllLocales(projectGrantEdit) {
+	if scope.AllowsAllLocales(projectGrantEdit) {
 		t.Fatal("named languages are not every language")
 	}
 }
@@ -70,7 +70,7 @@ func TestNormalizeGrantLocales(t *testing.T) {
 }
 
 func TestHoldEditorRequestToGrantLocales(t *testing.T) {
-	scope := buildProjectGrantScope("translator", []projectGrantEntry{{role: "viewer", locales: []string{"fr-FR"}}})
+	scope := buildProjectGrantScope("translator", []projectGrantEntry{{Role: "viewer", Locales: []string{"fr-FR"}}})
 
 	allowed := httptest.NewRequest(http.MethodGet, "/cat/queue?targetLocale=fr-FR", nil)
 	if err := holdEditorRequestToGrantLocales(allowed, scope); err != nil {
@@ -96,9 +96,9 @@ func TestHoldEditorRequestToGrantLocales(t *testing.T) {
 }
 
 func TestGrantCoversEditorRequest(t *testing.T) {
-	frTranslator := buildProjectGrantScope("translator", []projectGrantEntry{{role: "translator", locales: []string{"fr-FR"}}})
-	viewer := buildProjectGrantScope("translator", []projectGrantEntry{{role: "viewer"}})
-	reviewer := buildProjectGrantScope("reviewer", []projectGrantEntry{{role: "reviewer"}})
+	frTranslator := buildProjectGrantScope("translator", []projectGrantEntry{{Role: "translator", Locales: []string{"fr-FR"}}})
+	viewer := buildProjectGrantScope("translator", []projectGrantEntry{{Role: "viewer"}})
+	reviewer := buildProjectGrantScope("reviewer", []projectGrantEntry{{Role: "reviewer"}})
 
 	read := func(locale string) *http.Request {
 		return httptest.NewRequest(http.MethodGet, "/cat/queue?sourcePath=a.json&targetLocale="+locale, nil)

@@ -82,8 +82,9 @@ export const NotConnected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
     await expect(
-      await screen.findByText("Connect Linear in Integrations to send findings there."),
+      await screen.findByText("Connect your Linear account to send findings there."),
     ).toBeVisible();
+    await expect(screen.getByText("Connect Linear")).toBeVisible();
   },
 };
 
@@ -92,6 +93,17 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
     await expect(await screen.findByText("Could not load Linear teams.")).toBeVisible();
+  },
+};
+
+export const TooMany: Story = {
+  args: { findingIds: Array.from({ length: 26 }, (_, index) => `f${index}`) },
+  parameters: { msw: { handlers: [] } },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
+    await expect(
+      await screen.findByText("Select 25 findings or fewer to send them to Linear."),
+    ).toBeVisible();
   },
 };
 

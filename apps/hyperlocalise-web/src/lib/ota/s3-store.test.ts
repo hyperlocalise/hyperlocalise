@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createServer, type AddressInfo } from "node:net";
+
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const sendMock = vi.hoisted(() => vi.fn());
@@ -37,7 +39,10 @@ vi.mock("@/lib/env", async (importOriginal) => {
   };
 });
 
-import { classifyS3ProbeError, invalidateOtaCloudFront } from "./s3-store";
+const dnsMock = vi.hoisted(() => ({ lookup: vi.fn() }));
+vi.mock("node:dns/promises", () => ({ lookup: dnsMock.lookup }));
+
+import { classifyS3ProbeError, invalidateOtaCloudFront, probeS3Location } from "./s3-store";
 
 afterEach(() => {
   sendMock.mockReset();
@@ -80,5 +85,35 @@ describe("classifyS3ProbeError", () => {
     [null, "unknown"],
   ])("reads %j as %s", (error, reason) => {
     expect(classifyS3ProbeError(error)).toBe(reason);
+  });
+});
+
+describe("probeS3Location", () => {
+  it("does not connect to a customer endpoint whose name leads to a private address", async () => {
+    let connections = 0;
+    const server = createServer((socket) => {
+      connections += 1;
+      socket.destroy();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    dnsMock.lookup.mockResolvedValue([{ address: "127.0.0.1", family: 4 }]);
+
+    try {
+      const error = await probeS3Location({
+        bucket: "acme-ota-prod",
+        region: "us-east-1",
+        endpoint: `https://storage.example.test:${port}`,
+        usePathStyle: true,
+        credentials: { accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "a".repeat(40) },
+      }).catch((caught: unknown) => caught);
+
+      expect(error).toMatchObject({ code: "EHOSTUNREACH" });
+      expect(classifyS3ProbeError(error)).toBe("unreachable");
+      expect(dnsMock.lookup).toHaveBeenCalledWith("storage.example.test", expect.anything());
+      expect(connections).toBe(0);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
