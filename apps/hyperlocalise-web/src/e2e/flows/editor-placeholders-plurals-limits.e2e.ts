@@ -54,6 +54,7 @@ import {
   typeTranslation,
   filterQueue,
 } from "../helpers/content-editor-fixture";
+import { expectNoBlockingFinding } from "../helpers/editor-actions";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
 import {
@@ -178,16 +179,6 @@ async function waitForCheckToStart(row: Locator) {
   await checking(row)
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => undefined);
-}
-
-/** Waits for the row to report no blocking finding for the text just typed. */
-async function expectNoBlockingFinding(row: Locator) {
-  await waitForCheckToStart(row);
-  await row
-    .getByRole("button", { name: uiText(contentEditorSideBySidePanelMessages.qaStatusClear) })
-    .or(qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn))
-    .waitFor({ timeout: EDITOR_TIMEOUT_MS });
-  expect(await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).count()).toBe(0);
 }
 
 /** Types a translation and waits for the row to report a blocking finding for it. */

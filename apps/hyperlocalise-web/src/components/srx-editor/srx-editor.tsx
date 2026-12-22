@@ -187,7 +187,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-[minmax(0,8rem)_1fr_1fr_auto]"
                 >
                   <div>
-                    <Label className="text-xs">
+                    <Label htmlFor={`srx-rule-break-${rule.id}`} className="text-xs">
                       <FormattedMessage {...messages.breakLabel} />
                     </Label>
                     <Select
@@ -207,7 +207,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger id={`srx-rule-break-${rule.id}`} className="h-8 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -221,10 +221,11 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-xs">
+                    <Label htmlFor={`srx-rule-before-${rule.id}`} className="text-xs">
                       <FormattedMessage {...messages.beforeBreakLabel} />
                     </Label>
                     <Input
+                      id={`srx-rule-before-${rule.id}`}
                       className="font-mono text-xs"
                       disabled={disabled}
                       spellCheck={false}
@@ -245,10 +246,11 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     />
                   </div>
                   <div>
-                    <Label className="text-xs">
+                    <Label htmlFor={`srx-rule-after-${rule.id}`} className="text-xs">
                       <FormattedMessage {...messages.afterBreakLabel} />
                     </Label>
                     <Input
+                      id={`srx-rule-after-${rule.id}`}
                       className="font-mono text-xs"
                       disabled={disabled}
                       spellCheck={false}
@@ -330,10 +332,11 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             className="grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_1fr_auto]"
           >
             <div>
-              <Label className="text-xs">
+              <Label htmlFor={`srx-map-pattern-${map.id}`} className="text-xs">
                 <FormattedMessage {...messages.patternLabel} />
               </Label>
               <Input
+                id={`srx-map-pattern-${map.id}`}
                 className="font-mono text-xs"
                 disabled={disabled}
                 spellCheck={false}
@@ -347,7 +350,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               />
             </div>
             <div>
-              <Label className="text-xs">
+              <Label htmlFor={`srx-map-target-${map.id}`} className="text-xs">
                 <FormattedMessage {...messages.targetRuleLabel} />
               </Label>
               <Select
@@ -360,7 +363,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   updateModel({ ...model, languageMaps });
                 }}
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger id={`srx-map-target-${map.id}`} className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
