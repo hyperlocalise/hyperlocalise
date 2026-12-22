@@ -25,6 +25,18 @@ export const workspaceSettingsFormMessages = defineMessages({
     id: "94S5baAyIV",
     description: "Fallback error when updating workspace name or slug fails",
   },
+  nameInvalid: {
+    defaultMessage:
+      "Choose a workspace name of up to 120 characters without profanity or reserved words, such as “test” or “demo”.",
+    id: "cvGXGk5soj",
+    description: "Error when the new workspace name is too long or not allowed",
+  },
+  slugInvalid: {
+    defaultMessage:
+      "Use 2 to 80 lowercase letters and numbers, with single hyphens between words, and no reserved words, such as “test” or “demo”.",
+    id: "RB2NYrfq9z",
+    description: "Error when the new workspace slug has a wrong format or is not allowed",
+  },
   updatedToast: {
     defaultMessage: "Workspace updated",
     id: "Jtv0kZNXI2",
