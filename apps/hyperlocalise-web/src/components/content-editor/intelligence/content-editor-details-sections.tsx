@@ -33,6 +33,7 @@ import {
 } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorDetailsSectionsMessages as messages } from "./content-editor-details-sections.messages";
@@ -255,7 +256,7 @@ export function ContentEditorDetailsJumpChips({
     }
     sections.store.setCollapsed(id, false);
     const element = document.getElementById(sectionElementId(sections.idPrefix, id));
-    element?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    element?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" });
   }
 
   return (

@@ -12,17 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  CircleNotchIcon,
-  ArrowClockwiseIcon,
-  UploadSimpleIcon,
-  VideoIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, UploadSimpleIcon, VideoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Spinner } from "@/components/ui/spinner";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import { ContentEditorVideoPreview } from "./content-editor-video-preview";
@@ -113,7 +109,7 @@ export function ContentEditorEditorVideoSourceSection({
             onClick={onRegenerate}
           >
             {isBusy ? (
-              <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+              <Spinner className="size-3" aria-hidden />
             ) : (
               <ArrowClockwiseIcon className="size-3" aria-hidden />
             )}
@@ -158,7 +154,7 @@ export function ContentEditorEditorVideoTargetSection({
 
       {isLoading ? (
         <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-          <CircleNotchIcon className="size-5 animate-spin" aria-hidden />
+          <Spinner className="size-5" />
         </div>
       ) : (
         <ContentEditorVideoPreview
@@ -177,7 +173,7 @@ export function ContentEditorEditorVideoTargetSection({
             onClick={onRegenerate}
           >
             {isBusy ? (
-              <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+              <Spinner className="size-3" aria-hidden />
             ) : (
               <ArrowClockwiseIcon className="size-3" aria-hidden />
             )}

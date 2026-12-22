@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
 
 import type { DocumentAssistantServices } from "./document-editor-assistant.types";
@@ -242,7 +243,7 @@ export function DocumentTranslateDialog({
 
 function scrollToSuggestion(editor: Editor, id: string) {
   const card = editor.view.dom.querySelector(`[data-suggestion-id="${CSS.escape(id)}"]`);
-  card?.scrollIntoView({ behavior: "smooth", block: "center" });
+  card?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
 }
 
 /** Floating bar while suggestions or a translation run are pending. */

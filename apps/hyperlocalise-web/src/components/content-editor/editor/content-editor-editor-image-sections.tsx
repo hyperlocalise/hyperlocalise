@@ -12,12 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ImageIcon,
-  CircleNotchIcon,
-  ArrowClockwiseIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
+import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +21,7 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Spinner } from "@/components/ui/spinner";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import { ContentEditorImagePreview } from "./content-editor-image-preview";
@@ -117,7 +113,7 @@ export function ContentEditorEditorImageSourceSection({
             onClick={onRegenerate}
           >
             {isBusy ? (
-              <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+              <Spinner className="size-3" aria-hidden />
             ) : (
               <ArrowClockwiseIcon className="size-3" aria-hidden />
             )}
@@ -182,7 +178,7 @@ export function ContentEditorEditorImageTargetSection({
         />
       ) : isLoading ? (
         <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-          <CircleNotchIcon className="size-5 animate-spin" aria-hidden />
+          <Spinner className="size-5" />
         </div>
       ) : (
         <ContentEditorImagePreview
@@ -202,7 +198,7 @@ export function ContentEditorEditorImageTargetSection({
             onClick={onRegenerate}
           >
             {isBusy ? (
-              <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+              <Spinner className="size-3" aria-hidden />
             ) : (
               <ArrowClockwiseIcon className="size-3" aria-hidden />
             )}

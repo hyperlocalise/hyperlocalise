@@ -37,6 +37,7 @@ import type {
   MemoryImportReviewStatus,
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { Spinner } from "@/components/ui/spinner";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   memoryImportFormatFromFilename,
@@ -458,7 +459,7 @@ export function TmImportExportPanel({
               aria-busy={startImport.isPending}
             >
               {startImport.isPending ? (
-                <span className="size-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                <Spinner className="size-5" aria-hidden />
               ) : (
                 <UploadSimpleIcon className="size-5" />
               )}

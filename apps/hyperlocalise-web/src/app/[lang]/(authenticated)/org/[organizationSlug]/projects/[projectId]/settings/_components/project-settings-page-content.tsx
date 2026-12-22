@@ -37,6 +37,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import {
@@ -160,13 +161,13 @@ function focusFirstProjectFormError(errors: ProjectFormErrors) {
       const element = document.getElementById(fieldId);
       if (element) {
         element.focus({ preventScroll: true });
-        element.scrollIntoView({ behavior: "smooth", block: "center" });
+        element.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
         return;
       }
     }
 
     const alert = document.querySelector<HTMLElement>("[data-slot=field-error]");
-    alert?.scrollIntoView({ behavior: "smooth", block: "center" });
+    alert?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
     return;
   }
 }
