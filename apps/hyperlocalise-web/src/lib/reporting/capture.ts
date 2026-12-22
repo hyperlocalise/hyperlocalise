@@ -421,6 +421,17 @@ async function writeAnalysisGroups(
     from (select key from unnest(${sql.param([...scopes.keys()].sort())}::text[]) as k(key) order by key) keys
   `);
   const recorded = await recordedRevisions(tx, organizationId, groups);
+  // The other way round: under which of those keys each string is recorded.
+  const keysOf = new Map<string, Set<string>>();
+  const record = (scope: string, segmentId: string, key: string) => {
+    const identity = `${scope}\u0000${segmentId}`;
+    recorded.set(key, (recorded.get(key) ?? new Set()).add(segmentId));
+    keysOf.set(identity, (keysOf.get(identity) ?? new Set()).add(key));
+  };
+  for (const [key, holders] of recorded) {
+    const scope = key.slice(0, key.lastIndexOf("\u0000"));
+    for (const segmentId of holders) record(scope, segmentId, key);
+  }
   const rows = new Map<string, typeof schema.reportingAnalyses.$inferInsert>();
   for (const group of groups) {
     const { projectId, jobId, step, sourceLocale, targetLocale } = group;
@@ -466,12 +477,12 @@ async function writeAnalysisGroups(
         createdAt: group.occurredAt?.[segmentId],
       });
     }
-    // What the next group of the scope finds recorded.
+    // What the next group of the scope finds recorded: each string under its new text only.
     for (const [segmentId, sourceText] of Object.entries(group.sourceEntries)) {
-      const key = `${scope}\u0000${revisionOf(sourceText)}`;
-      const holders = recorded.get(key);
-      if (holders) holders.add(segmentId);
-      else recorded.set(key, new Set([segmentId]));
+      const identity = `${scope}\u0000${segmentId}`;
+      for (const key of keysOf.get(identity) ?? []) recorded.get(key)?.delete(segmentId);
+      keysOf.delete(identity);
+      record(scope, segmentId, `${scope}\u0000${revisionOf(sourceText)}`);
     }
   }
   for (const batch of batches([...rows.values()])) {

@@ -321,6 +321,37 @@ describe("captureEditorSaves", () => {
     expect(analyses.find((row) => row.segmentId === keyIds[1])?.bucket).toBe("repetition");
   });
 
+  it("does not count a string as a repetition of a text that a save in the same run replaced", async () => {
+    const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
+    const [replaced, added] = keyIds as [string, string];
+    const save = (segmentId: string, createdAt?: Date, actorKind?: "agent") =>
+      insertSaveEvent({
+        organizationId: organization.id,
+        projectId: project.id,
+        actorUserId: user.id,
+        segmentId,
+        createdAt,
+        actorKind,
+      });
+    await save(replaced);
+    await captureEditorSaves({ now: minutesFromNow(3), organizationIds: [organization.id] });
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Goodbye" })
+      .where(eq(schema.projectTranslationKeys.id, replaced));
+    // The agent's save is recorded in a group of its own, after the person's.
+    await save(replaced, minutesFromNow(2));
+    await save(added, minutesFromNow(2.5), "agent");
+    await captureEditorSaves({ now: minutesFromNow(5), organizationIds: [organization.id] });
+
+    const analyses = await db
+      .select({ bucket: schema.reportingAnalyses.bucket })
+      .from(schema.reportingAnalyses)
+      .where(eq(schema.reportingAnalyses.segmentId, added));
+    expect(analyses).toHaveLength(1);
+    expect(analyses[0]?.bucket).not.toBe("repetition");
+  });
+
   it("records an approval made by an agent as automated, not billable, with no person", async () => {
     const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
     await insertSaveEvent({
