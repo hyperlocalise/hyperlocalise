@@ -11,6 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
 
@@ -1005,13 +1006,66 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		require.Equal(t, "Grand total", source)
 		require.Equal(t, "Total final", text)
 	})
+
+	t.Run("an edit on the parent while a branch is created comes whole with the next sync", func(t *testing.T) {
+		f := setup(t)
+		read := func() (source, text string) {
+			t.Helper()
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+				select k.source_text, t.text from project_translation_keys k
+				join project_translations t on t.translation_key_id = k.id and t.target_locale = 'fr'
+				where k.project_id = $1 and k.branch_name = 'second'`, f.scope.ProjectID).Scan(&source, &text))
+			return source, text
+		}
+		edited := false
+		pool := afterQueryPool{Pool: f.scope.Pool, after: func(sql string) {
+			if edited || !strings.Contains(sql, "insert into project_translation_keys") {
+				return
+			}
+			edited = true
+			reword(f)
+			f.exec(`update project_translations set text = 'Total final', updated_at = now() where translation_key_id = $1`, f.mainKey)
+		}}
+		_, err := nativeproject.CreateBranch(t.Context(), pool, nativeproject.CreateBranchInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: f.scope.ProjectID, Name: "second",
+		})
+		require.NoError(t, err)
+		require.True(t, edited)
+		source, text := read()
+		require.Equal(t, "Total", source)
+		require.Equal(t, "Total fr", text)
+
+		_, err = nativeproject.SyncBranch(t.Context(), f.scope.Pool, f.scope.ProjectID, "second", "use_base")
+		require.NoError(t, err)
+		source, text = read()
+		require.Equal(t, "Order total", source)
+		require.Equal(t, "Total final", text)
+	})
 }
 
-// afterQueryPool calls after once a query outside a transaction has started, so that it no longer
-// sees what after writes.
+// afterQueryPool calls after once a query outside a transaction has started, or a statement in one
+// has run, so that it no longer sees what after writes.
 type afterQueryPool struct {
 	nativeproject.Pool
 	after func(sql string)
+}
+
+type afterExecTx struct {
+	pgx.Tx
+	after func(sql string)
+}
+
+func (p afterQueryPool) Begin(ctx context.Context) (pgx.Tx, error) {
+	tx, err := p.Pool.Begin(ctx)
+	return afterExecTx{Tx: tx, after: p.after}, err
+}
+
+func (t afterExecTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	tag, err := t.Tx.Exec(ctx, sql, args...)
+	if err == nil {
+		t.after(sql)
+	}
+	return tag, err
 }
 
 func (p afterQueryPool) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {

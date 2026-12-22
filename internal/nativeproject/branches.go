@@ -1197,40 +1197,40 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 			)`, projectID, fromName, toName); err != nil {
 		return err
 	}
-	if _, err := db.Exec(ctx, `
-		insert into project_translation_keys (
-			organization_id, project_id, repository_source_file_id, key, branch_name,
-			source_text, normalized_source_text, imported_source_text, context, type,
-			plural_category, plural_target_only,
-			max_length, tags, design_url, is_hidden, metadata, branch_base_source_text
-		)
-		select k.organization_id, k.project_id, nf.id, k.key, $3,
-			k.source_text, k.normalized_source_text, k.imported_source_text, k.context, k.type,
-			k.plural_category, k.plural_target_only,
-			k.max_length, k.tags, k.design_url, k.is_hidden, k.metadata, k.source_text
-		from project_translation_keys k
-		left join repository_source_files ofile on ofile.id = k.repository_source_file_id
-		left join repository_source_files nf
-			on nf.project_id = k.project_id and nf.branch_name = $3 and nf.source_path = ofile.source_path
-		where k.project_id = $1 and k.branch_name = $2`, projectID, fromName, toName); err != nil {
-		return err
-	}
+	// One statement copies the strings with their translations, so both come from the same moment. An
+	// edit on the parent that commits meanwhile comes whole with the next sync.
 	_, err := db.Exec(ctx, `
+		with source as materialized (
+			select k.id as source_id, gen_random_uuid() as id, nf.id as file_id
+			from project_translation_keys k
+			left join repository_source_files ofile on ofile.id = k.repository_source_file_id
+			left join repository_source_files nf
+				on nf.project_id = k.project_id and nf.branch_name = $3 and nf.source_path = ofile.source_path
+			where k.project_id = $1 and k.branch_name = $2
+		), copied as (
+			insert into project_translation_keys (
+				id, organization_id, project_id, repository_source_file_id, key, branch_name,
+				source_text, normalized_source_text, imported_source_text, context, type,
+				plural_category, plural_target_only,
+				max_length, tags, design_url, is_hidden, metadata, branch_base_source_text
+			)
+			select s.id, k.organization_id, k.project_id, s.file_id, k.key, $3,
+				k.source_text, k.normalized_source_text, k.imported_source_text, k.context, k.type,
+				k.plural_category, k.plural_target_only,
+				k.max_length, k.tags, k.design_url, k.is_hidden, k.metadata, k.source_text
+			from source s
+			join project_translation_keys k on k.id = s.source_id
+			returning id
+		)
 		insert into project_translations (
 			organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata,
 			source_outdated, branch_base_text, branch_base_status
 		)
-		select t.organization_id, t.project_id, nk.id, t.target_locale, t.text, t.status, t.provenance, t.origin, t.metadata,
+		select t.organization_id, t.project_id, copied.id, t.target_locale, t.text, t.status, t.provenance, t.origin, t.metadata,
 			t.source_outdated, t.text, t.status
-		from project_translations t
-		join project_translation_keys ok on ok.id = t.translation_key_id
-		left join repository_source_files ofile on ofile.id = ok.repository_source_file_id
-		left join repository_source_files nf
-			on nf.project_id = ok.project_id and nf.branch_name = $3 and nf.source_path = ofile.source_path
-		join project_translation_keys nk
-			on nk.project_id = ok.project_id and nk.branch_name = $3 and nk.key = ok.key
-			and nk.repository_source_file_id is not distinct from nf.id
-		where ok.project_id = $1 and ok.branch_name = $2`, projectID, fromName, toName)
+		from copied
+		join source s on s.id = copied.id
+		join project_translations t on t.translation_key_id = s.source_id`, projectID, fromName, toName)
 	return err
 }
 
