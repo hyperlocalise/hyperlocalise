@@ -51,12 +51,20 @@ export function ProjectBranchesPageContent({
   const [mergeStrategy, setMergeStrategy] = useState<"use_branch" | "use_base">("use_base");
   const [propagateRemovals, setPropagateRemovals] = useState(false);
   const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
+  const [deleteBranchName, setDeleteBranchName] = useState<string | null>(null);
 
   const branchesQuery = useQuery({
     queryKey: projectBranchesQueryKey(organizationSlug, projectId),
     enabled: !isProviderProject && !loading,
     queryFn: async () => (await client.projectBranch.list(organizationSlug, projectId)).branches,
   });
+
+  // The branch chosen to copy from may have been deleted or merged since.
+  const copyFromBranchName = branchesQuery.data?.some(
+    (branch) => branch.name === baseBranchName && branch.status === "active",
+  )
+    ? baseBranchName
+    : DEFAULT_PROJECT_BRANCH_NAME;
 
   const invalidate = () =>
     Promise.all([
@@ -74,7 +82,7 @@ export function ProjectBranchesPageContent({
       client.projectBranch.create(organizationSlug, projectId, {
         name,
         title: title.trim() || null,
-        baseBranchName,
+        baseBranchName: copyFromBranchName,
       }),
     onSuccess: async (body) => {
       setName("");
@@ -119,10 +127,13 @@ export function ProjectBranchesPageContent({
       return branchName;
     },
     onSuccess: async (branchName) => {
+      setDeleteBranchName(null);
       await invalidate();
       toast.success(intl.formatMessage(messages.deleteSuccess, { name: branchName }));
     },
     onError: (error) => {
+      // The refusals (protected, or has child branches) need a change on the page first.
+      setDeleteBranchName(null);
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
@@ -184,7 +195,7 @@ export function ProjectBranchesPageContent({
       branches={branchesQuery.data ?? []}
       name={name}
       title={title}
-      baseBranchName={baseBranchName}
+      baseBranchName={copyFromBranchName}
       onNameChange={setName}
       onTitleChange={setTitle}
       onBaseBranchNameChange={setBaseBranchName}
@@ -196,7 +207,10 @@ export function ProjectBranchesPageContent({
       onCloseSync={() => setSyncBranchName(null)}
       onConfirmSync={() => syncBranchName && syncBranch.mutate(syncBranchName)}
       isSyncing={syncBranch.isPending}
-      onDelete={(branchName) => deleteBranch.mutate(branchName)}
+      onDelete={setDeleteBranchName}
+      deleteBranch={deleteBranchName}
+      onCloseDelete={() => setDeleteBranchName(null)}
+      onConfirmDelete={() => deleteBranchName && deleteBranch.mutate(deleteBranchName)}
       isDeleting={deleteBranch.isPending}
       mergeBranch={mergeBranch}
       mergeStrategy={mergeStrategy}

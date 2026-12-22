@@ -28,7 +28,33 @@ export const CROWDIN_MOCK_BASE_URL = "https://api.crowdin-mock.test/api/v2";
 
 export type CrowdinMockMode = "normal" | "empty" | "fail";
 
-export type CrowdinMockProject = { id: number; name: string };
+export type CrowdinMockTranslation = {
+  id: number;
+  stringId: number;
+  languageId: string;
+  text: string;
+};
+
+/** A Crowdin project. The glossary flows need only its id and name. */
+export type CrowdinMockProject = {
+  id: number;
+  name: string;
+  sourceLanguageId?: string;
+  targetLanguageIds?: string[];
+  branches?: { id: number; name: string }[];
+  directories?: { id: number; name: string; branchId?: number; directoryId?: number }[];
+  files?: { id: number; name: string; type?: string; branchId?: number; directoryId?: number }[];
+  strings?: {
+    id: number;
+    fileId: number;
+    identifier: string;
+    text: string;
+    context?: string;
+    isHidden?: boolean;
+  }[];
+  translations?: CrowdinMockTranslation[];
+  approvals?: { id: number; translationId: number }[];
+};
 
 export type CrowdinMockTerm = {
   id: number;
@@ -59,6 +85,8 @@ export type CrowdinMockRequest = {
   method: string;
   path: string;
   query: Record<string, string>;
+  /** The JSON body of a write. */
+  body?: unknown;
 };
 
 /** A Crowdin concept with its source term and its translations. */
@@ -257,6 +285,13 @@ export async function readCrowdinRequests(token: string): Promise<CrowdinMockReq
   const response = await control("GET", `/connections/${encodeURIComponent(token)}/requests`);
   const body = (await response.json()) as { requests: CrowdinMockRequest[] };
   return body.requests;
+}
+
+/** The projects of the account behind this token as Crowdin holds them now, the app's edits included. */
+export async function readCrowdinProjects(token: string): Promise<Required<CrowdinMockProject>[]> {
+  const response = await control("GET", `/connections/${encodeURIComponent(token)}/projects`);
+  const body = (await response.json()) as { projects: Required<CrowdinMockProject>[] };
+  return body.projects;
 }
 
 /** Forgets the token, so the mock answers it with 401 as Crowdin does for a revoked token. */
