@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -29,17 +28,6 @@ const (
 // drizzle.__drizzle_migrations.created_at; 0124's `when` was lower than 0123's
 // while 0125 still applied afterward. See spellcheck-dictionaries.ts and
 // scripts/check-drizzle-journal-monotonic.ts.
-
-type dictionaryDB interface {
-	Query(context.Context, string, ...any) (pgx.Rows, error)
-	QueryRow(context.Context, string, ...any) pgx.Row
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
-}
-
-type dictionaryPool interface {
-	dictionaryDB
-	Begin(context.Context) (pgx.Tx, error)
-}
 
 type dictionaryAPI struct {
 	pool        dictionaryPool
@@ -149,7 +137,7 @@ func (api *dictionaryAPI) actor(ctx context.Context, claims AuthClaims, slug str
 	if err != nil {
 		return dictionaryActor{}, mapOrganizationAccessError(err, dictionaryFailure)
 	}
-	return dictionaryActor(resolved), nil
+	return dictionaryActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *dictionaryAPI) handle(fn func(*http.Request, dictionaryActor) (any, int, error)) http.Handler {

@@ -70,11 +70,11 @@ func TestQaChecksFromPolicyCarriesFormatOverToWhitespace(t *testing.T) {
 	no := false
 	checks = qaChecksFromPolicy([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`))
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["whitespace_mismatch"])
-	require.False(t, checks["whitespace_mismatch"].mustFix("fr"))
+	require.False(t, checks["whitespace_mismatch"].MustFix("fr"))
 
 	checks = qaChecksFromPolicy([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`))
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, checks["whitespace_mismatch"])
-	require.True(t, checks["whitespace_mismatch"].mustFix("fr"))
+	require.True(t, checks["whitespace_mismatch"].MustFix("fr"))
 }
 
 func TestQaChecksFromPolicyMakesTheCharacterLimitMustFix(t *testing.T) {
@@ -82,30 +82,30 @@ func TestQaChecksFromPolicyMakesTheCharacterLimitMustFix(t *testing.T) {
 	// A policy saved before the limit was must fix by default stores length with no dismissible.
 	checks := qaChecksFromPolicy([]byte(`{"length":{"enabled":true,"severity":"error"}}`))
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}, checks["length"])
-	require.True(t, checks["length"].mustFix("fr"))
+	require.True(t, checks["length"].MustFix("fr"))
 	// No policy reads as the default.
-	require.True(t, qaChecksFromPolicy(nil)["length"].mustFix("fr"))
+	require.True(t, qaChecksFromPolicy(nil)["length"].MustFix("fr"))
 	// An admin's explicit choice stays, and other checks keep a missing dismissible.
 	checks = qaChecksFromPolicy([]byte(`{"length":{"enabled":true,"severity":"error","dismissible":true},"placeholder_mismatch":{"enabled":true,"severity":"error"}}`))
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}, checks["length"])
-	require.False(t, checks["length"].mustFix("fr"))
+	require.False(t, checks["length"].MustFix("fr"))
 	require.Nil(t, checks["placeholder_mismatch"].Dismissible)
 }
 
 func TestEditorCatRejectMustFixCharacterLimit(t *testing.T) {
 	limit := 6
-	over := editorCatValidationInput{sourceText: "Save", targetText: "Enregistrer", targetLocale: "fr", sourcePath: "messages/en.json", maxLength: &limit}
+	over := editorCatValidationInput{SourceText: "Save", TargetText: "Enregistrer", TargetLocale: "fr", SourcePath: "messages/en.json", MaxLength: &limit}
 	err := editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error"}}`), over)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "qa_must_fix_failed")
 	require.NoError(t, editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error","dismissible":true}}`), over))
 	within := over
-	within.targetText = "Sauver"
+	within.TargetText = "Sauver"
 	require.NoError(t, editorCatRejectMustFix([]byte(`{"length":{"enabled":true,"severity":"error"}}`), within))
 }
 
 func TestEditorCatRejectMustFixWhitespace(t *testing.T) {
-	input := editorCatValidationInput{sourceText: "Welcome back", targetText: " Bon retour", targetLocale: "fr", sourcePath: "messages/en.json"}
+	input := editorCatValidationInput{SourceText: "Welcome back", TargetText: " Bon retour", TargetLocale: "fr", SourcePath: "messages/en.json"}
 	require.NoError(t, editorCatRejectMustFix([]byte(`{"format":{"enabled":true,"severity":"error","dismissible":false}}`), input))
 	err := editorCatRejectMustFix([]byte(`{"whitespace_mismatch":{"enabled":true,"severity":"error","dismissible":false}}`), input)
 	require.Error(t, err)
@@ -385,8 +385,8 @@ func TestValidQaPolicyNormalizesLocaleOverrides(t *testing.T) {
 	}
 	require.True(t, validQaPolicy(checks))
 	require.Equal(t, map[string]qaCheckLocaleSetting{"ja-jp": {Enabled: false, Severity: "warning"}}, checks["character_case_mismatch"].Locales)
-	require.False(t, checks["character_case_mismatch"].forLocale("ja-JP").Enabled)
-	require.True(t, checks["character_case_mismatch"].forLocale("fr-FR").Enabled)
+	require.False(t, checks["character_case_mismatch"].ForLocale("ja-JP").Enabled)
+	require.True(t, checks["character_case_mismatch"].ForLocale("fr-FR").Enabled)
 
 	checks["character_case_mismatch"] = qaCheckSetting{
 		Enabled:  true,
@@ -406,10 +406,10 @@ func TestValidQaPolicyNormalizesLocaleOverrides(t *testing.T) {
 func TestQaCheckSettingMustFix(t *testing.T) {
 	no := false
 	yes := true
-	require.False(t, qaCheckSetting{Enabled: true, Severity: "error"}.mustFix("fr-FR"), "nil dismissible reads as dismissible")
-	require.False(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}.mustFix("fr-FR"))
-	require.False(t, qaCheckSetting{Enabled: true, Severity: "warning", Dismissible: &no}.mustFix("fr-FR"))
-	require.True(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}.mustFix("fr-FR"))
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "error"}.MustFix("fr-FR"), "nil dismissible reads as dismissible")
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}.MustFix("fr-FR"))
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "warning", Dismissible: &no}.MustFix("fr-FR"))
+	require.True(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}.MustFix("fr-FR"))
 
 	setting := qaCheckSetting{
 		Enabled:     true,
@@ -417,8 +417,8 @@ func TestQaCheckSettingMustFix(t *testing.T) {
 		Dismissible: &no,
 		Locales:     map[string]qaCheckLocaleSetting{"ja-jp": {Enabled: true, Severity: "warning"}},
 	}
-	require.False(t, setting.mustFix("ja_JP"))
-	require.True(t, setting.mustFix("de-DE"))
+	require.False(t, setting.MustFix("ja_JP"))
+	require.True(t, setting.MustFix("de-DE"))
 }
 
 func TestQaCheckSettingRoundTripsNewFields(t *testing.T) {

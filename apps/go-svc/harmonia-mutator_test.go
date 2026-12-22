@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
 	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -14,7 +15,7 @@ import (
 
 func (f taskFixture) pushMutations(t *testing.T, role string, mutations ...*pb.Mutation) *pb.PushResult {
 	t.Helper()
-	m := harmoniaMutator{pool: f.scope.Pool, membership: f.scope.Membership(role)}
+	m := harmoniaservice.Mutator{Pool: f.scope.Pool, Membership: f.scope.Membership(role)}
 	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
 	result, err := m.Push(t.Context(), identity, &pb.ClientInfo{ClientId: "desktop"}, &pb.Push{Mutations: mutations})
 	require.NoError(t, err)
@@ -75,8 +76,8 @@ func TestHarmoniaSaveMatchesREST(t *testing.T) {
 	tx, err := f.scope.Pool.Begin(ctx)
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(ctx) }()
-	api := editorCatAPI{pool: tx}
-	actor := editorCatActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "admin"}
+	api := editorCatAPI{editorCatCore: editorCatCore{Pool: tx}}
+	actor := editorCatActor{UserID: f.scope.UserID, OrganizationID: f.scope.OrganizationID, Role: "admin"}
 	project := editorCatProject{ID: f.scope.ProjectID, Source: "native"}
 	body := `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","targetLocale":"fr","text":"Bonjour"}`
 	_, _, err = api.saveTranslation(httptest.NewRequest("POST", "/", strings.NewReader(body)), actor, project)
@@ -101,7 +102,7 @@ func TestHarmoniaRejections(t *testing.T) {
 
 func TestHarmoniaConcurrentRetry(t *testing.T) {
 	f := newTaskFixture(t, "admin")
-	m := harmoniaMutator{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
+	m := harmoniaservice.Mutator{Pool: f.scope.Pool, Membership: f.scope.Membership("admin")}
 	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
 	batch := &pb.Push{Mutations: []*pb.Mutation{syncSave(f.keyID, "Bonjour", 1, 0)}}
 	type reply struct {

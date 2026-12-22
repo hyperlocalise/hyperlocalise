@@ -100,7 +100,7 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 	if err != nil {
 		return nil, 0, err
 	}
-	args := []any{actor.organizationID, project.ID}
+	args := []any{actor.OrganizationID, project.ID}
 	arg := func(value any) string {
 		args = append(args, value)
 		return "$" + strconv.Itoa(len(args))
@@ -180,11 +180,11 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 	where := `
         where ` + strings.Join(conditions, " and ")
 	var total int
-	if err := api.pool.QueryRow(r.Context(), `select count(*)::int `+from+where, args...).Scan(&total); err != nil {
+	if err := api.Pool.QueryRow(r.Context(), `select count(*)::int `+from+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	limitArg, offsetArg := arg(limit), arg(offset)
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select s.id, s.name, s.filename, s.object_location, s.object_key, s.width, s.height,
                `+visualContextSourceSQL+`, s.figma_url, br.name,
                coalesce(c.manual_count, 0), coalesce(c.auto_count, 0),
@@ -240,7 +240,7 @@ func (api *editorCatAPI) listProjectVisualContextScreenshots(r *http.Request, ac
 	return map[string]any{
 		"screenshots": screenshots,
 		"total":       total,
-		"canManage":   actor.canEdit(),
+		"canManage":   actor.CanEdit(),
 	}, http.StatusOK, nil
 }
 
@@ -266,7 +266,7 @@ func (api *editorCatAPI) renameVisualContextScreenshot(r *http.Request, actor ed
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	screenshotID, err := parseEditorCatUUID(r.PathValue("screenshotId"))
@@ -281,11 +281,11 @@ func (api *editorCatAPI) renameVisualContextScreenshot(r *http.Request, actor ed
 	if name == nil {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Screenshot name is required")
 	}
-	tag, err := api.pool.Exec(r.Context(), `
+	tag, err := api.Pool.Exec(r.Context(), `
         update project_visual_context_screenshots
         set name=$4, updated_at=now()
         where id=$1 and organization_id=$2 and project_id=$3`,
-		screenshotID, actor.organizationID, project.ID, *name,
+		screenshotID, actor.OrganizationID, project.ID, *name,
 	)
 	if err != nil {
 		return nil, 0, err
@@ -333,12 +333,12 @@ func (api *editorCatAPI) downloadVisualContextScreenshots(r *http.Request, actor
 		seen[id] = struct{}{}
 		ids = append(ids, id)
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select id, coalesce(name, ''), filename, object_location, object_key
         from project_visual_context_screenshots
         where organization_id=$1 and project_id=$2 and status='ready' and id = any($3::uuid[])
         order by created_at desc, id`,
-		actor.organizationID, project.ID, ids,
+		actor.OrganizationID, project.ID, ids,
 	)
 	if err != nil {
 		return nil, 0, err

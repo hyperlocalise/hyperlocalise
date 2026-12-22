@@ -47,22 +47,6 @@ func missingQaProject() error {
 	return qaReportFailure(404, "project_not_found", "Project not found")
 }
 
-// qaProjectTeamAccessSQL is the same team gate as ownedNativeProject: org-wide
-// for teams:write roles, otherwise membership on the project team (or default).
-const qaProjectTeamAccessSQL = `($%d or exists(
-            select 1 from team_memberships m
-            join teams t on t.id = m.team_id
-            where m.user_id = $%d and t.organization_id = $%d
-            and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-        ))`
-
-// formatQaProjectTeamAccessSQL is the team gate: org-wide or the owning team. Routes that change
-// a project keep it. Read routes that also open to project access grants use
-// formatProjectReadAccessSQL (project-access.go).
-func formatQaProjectTeamAccessSQL(orgWideParam, userParam, orgParam int) string {
-	return fmt.Sprintf(qaProjectTeamAccessSQL, orgWideParam, userParam, orgParam)
-}
-
 func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportActor, rawProjectID string) (nativeQaProject, error) {
 	projectID := normalizeDictionaryProjectID(rawProjectID)
 	if projectID == "" {
@@ -321,31 +305,6 @@ func resolveQaScoringSetting(raw []byte) qaScoringSetting {
 
 func validQaScoring(setting *qaScoringSetting) bool {
 	return qapolicy.ValidScoring((*qapolicy.ScoringSetting)(setting))
-}
-
-// qaCheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
-// Its validation lives in internal/qapolicy, shared with project templates.
-type qaCheckSetting qapolicy.CheckSetting
-
-type qaCheckLocaleSetting = qapolicy.CheckLocaleSetting
-
-// normalizeQaLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
-func normalizeQaLocale(locale string) string {
-	return qapolicy.NormalizeLocale(locale)
-}
-
-// forLocale is the check's level for one target locale.
-func (setting qaCheckSetting) forLocale(locale string) qaCheckLocaleSetting {
-	if override, ok := setting.Locales[normalizeQaLocale(locale)]; ok {
-		return override
-	}
-	return qaCheckLocaleSetting{Enabled: setting.Enabled, Severity: setting.Severity}
-}
-
-// mustFix is whether the check blocks a locale and only a project manager may set it aside.
-func (setting qaCheckSetting) mustFix(locale string) bool {
-	level := setting.forLocale(locale)
-	return level.Enabled && level.Severity == "error" && setting.Dismissible != nil && !*setting.Dismissible
 }
 
 var qaPolicyCheckTypes = qapolicy.CheckTypes

@@ -172,7 +172,7 @@ func TestAPIKeyRevokeRejectsMalformedIDsWithoutQuery(t *testing.T) {
 
 	pool := &unreachableAPIKeyPool{}
 	api := &apiKeyAPI{pool: pool}
-	actor := organizationActor{userID: "user-1", organizationID: "org-1", role: "admin"}
+	actor := organizationActor{UserID: "user-1", OrganizationID: "org-1", Role: "admin"}
 	ids := []string{
 		"",
 		"not-a-uuid",

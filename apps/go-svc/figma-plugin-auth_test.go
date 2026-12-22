@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -127,7 +127,7 @@ func TestFigmaPluginCredentials(t *testing.T) {
 		})
 		actor, err := api.figmaPluginActor(req)
 		require.NoError(t, err)
-		require.Equal(t, scope.UserID, actor.userID)
+		require.Equal(t, scope.UserID, actor.UserID)
 		requireFigmaTestError(t, send(byConnection), http.StatusForbidden, "organization_access_denied")
 	})
 	t.Run("no credentials", func(t *testing.T) {

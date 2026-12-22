@@ -179,9 +179,9 @@ func (api *automationAPI) actor(ctx context.Context, claims AuthClaims, slug str
 		return automationActor{}, mapOrganizationAccessError(err, automationFailure)
 	}
 	return automationActor{
-		userID:         resolved.userID,
-		organizationID: resolved.organizationID,
-		role:           resolved.role,
+		userID:         resolved.UserID,
+		organizationID: resolved.OrganizationID,
+		role:           resolved.Role,
 		workosUserID:   claims.UserID,
 	}, nil
 }

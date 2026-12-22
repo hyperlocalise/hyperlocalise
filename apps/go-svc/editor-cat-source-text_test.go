@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -114,10 +114,10 @@ func TestEditorCatSetSourceTextRefusesLockedStringsAndOtherRoles(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"segment_locked"`)
 
 	for _, role := range []string{"translator", "reviewer", "member"} {
-		require.False(t, editorCatActor{role: role}.canEditSourceText(), role)
+		require.False(t, editorCatActor{Role: role}.CanEditSourceText(), role)
 	}
 	for _, role := range []string{"admin", "localization_manager", "developer"} {
-		require.True(t, editorCatActor{role: role}.canEditSourceText(), role)
+		require.True(t, editorCatActor{Role: role}.CanEditSourceText(), role)
 	}
 	translatorAPI, translatorScope := editorCatTestAPI(t, "translator")
 	_, err = translatorScope.Pool.Exec(t.Context(), `update projects set source_text_editable=true where id=$1`, translatorScope.ProjectID)

@@ -131,7 +131,7 @@ func writeSampleWorkspaceError(w http.ResponseWriter, r *http.Request, phase str
 }
 
 func (api *sampleWorkspaceAPI) requireManage(actor organizationActor) error {
-	if !authz.HasCapability(actor.role, sampleWorkspaceManageCapability) {
+	if !authz.HasCapability(actor.Role, sampleWorkspaceManageCapability) {
 		return sampleWorkspaceForbidden()
 	}
 	return nil
@@ -141,7 +141,7 @@ func (api *sampleWorkspaceAPI) getStatus(r *http.Request, actor organizationActo
 	if err := api.requireManage(actor); err != nil {
 		return nil, 0, err
 	}
-	status, err := api.status(r.Context(), actor.organizationID)
+	status, err := api.status(r.Context(), actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
 	}

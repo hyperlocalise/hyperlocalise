@@ -227,7 +227,7 @@ func (api *activityLogAPI) actor(ctx context.Context, claims AuthClaims, slug st
 	if err != nil {
 		return activityLogActor{}, mapOrganizationAccessError(err, activityLogFailure)
 	}
-	return activityLogActor{userID: resolved.userID, organizationID: resolved.organizationID, organizationSlug: slug, role: resolved.role}, nil
+	return activityLogActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, organizationSlug: slug, role: resolved.Role}, nil
 }
 
 func (api *activityLogAPI) serveHTTP(w http.ResponseWriter, r *http.Request) {

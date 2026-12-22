@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 )
 
 func valkeyConfigFromEnv() gosvcvalkey.Config {

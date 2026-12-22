@@ -14,10 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
-	"github.com/jackc/pgx/v5"
 	"github.com/workos/workos-go/v11"
 )
 
@@ -26,12 +24,12 @@ const (
 	editorCatRequestTimeout = 30 * time.Second
 	editorCatDefaultLimit   = 50
 	editorCatMaxLimit       = 100
-	editorCatMaxHiddenBatch = 200
-	editorCatMaxSearchLen   = 256
+
+	editorCatMaxSearchLen = 256
 )
 
 type editorCatAPI struct {
-	pool       dictionaryPool
+	editorCatCore
 	membership func(context.Context, string) (*workos.UserOrganizationMembership, error)
 	// objects also reads the stored files kept in Vercel Blob. The editor writes to
 	// objects.ObjectStorage() only.
@@ -47,197 +45,11 @@ type editorCatAPI struct {
 	autumn autumnChecker
 }
 
-type editorCatActor struct {
-	mutationID                                     string // Harmonia operation for sync_changes only.
-	userID, organizationID, organizationSlug, role string
-	// vendor is set for a person in a vendor team, who reaches the editor only through open tasks
-	// they own (vendor-access.go). Their role decides what they may do there.
-	vendor bool
-	// taskScope is set when the person reaches the project through open tasks they own and not
-	// through the team rule (vendor-access.go). The request was already held to those tasks'
-	// files and languages; branch is the file branch it named.
-	taskScope *editorTaskScope
-	branch    string
-	// grantScope is set when the person reaches the project only through project access grants
-	// (project-access.go): their edits and approvals are held to the grants' roles and languages.
-	grantScope *projectGrantScope
-}
-
-func (a editorCatActor) isVendor() bool {
-	return a.vendor
-}
-
-func (a editorCatActor) canRead() bool {
-	// A vendor reaches the editor only through a task: the wrapper lets one in only with a task
-	// scope. Within it their role decides, as for anyone.
-	if a.isVendor() && a.taskScope == nil {
-		return false
-	}
-	switch a.role {
-	case "admin", "localization_manager", "member", "developer", "translator", "reviewer":
-		return true
-	default:
-		return false
-	}
-}
-
-func (a editorCatActor) canEdit() bool {
-	if a.isVendor() && a.taskScope == nil {
-		return false
-	}
-	if !a.roleCanEdit() {
-		return false
-	}
-	// A change that names no language needs edit on every language of the project.
-	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantEdit)
-}
-
-func (a editorCatActor) roleCanEdit() bool {
-	switch a.role {
-	case "admin", "localization_manager", "developer", "translator", "reviewer":
-		return true
-	default:
-		return false
-	}
-}
-
-// canEditAnyLocale is the first check of a change that names its language, which then also
-// calls canEditLocale.
-func (a editorCatActor) canEditAnyLocale() bool {
-	if a.isVendor() && a.taskScope == nil {
-		return false
-	}
-	if !a.roleCanEdit() {
-		return false
-	}
-	return a.grantScope == nil || a.grantScope.allowsAny(projectGrantEdit)
-}
-
-func (a editorCatActor) canEditLocale(locale string) bool {
-	return a.canEditAnyLocale() && (a.grantScope == nil || a.grantScope.allowsLocale(projectGrantEdit, locale))
-}
-
 // roleCanFindReplace says whether the role may use find and replace. A translator changes
 // strings one at a time, so a bulk replace never reaches text outside their own work. Other
 // roles that cannot edit may still find; the preview tells them nothing can be replaced.
 func roleCanFindReplace(role string) bool {
 	return role != "translator"
-}
-
-// roleCanApprove is the reviews:approve roles. Translators and developers never approve.
-func (a editorCatActor) roleCanApprove() bool {
-	switch a.role {
-	case "admin", "localization_manager", "reviewer":
-		return true
-	default:
-		return false
-	}
-}
-
-// canApproveLocale needs an approving role, and holds grant-only people to their grants.
-func (a editorCatActor) canApproveLocale(locale string) bool {
-	if a.isVendor() && a.taskScope == nil {
-		return false
-	}
-	if !a.roleCanApprove() {
-		return false
-	}
-	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
-}
-
-// canResolveComment lets the person who started a thread resolve and reopen it, and anyone who
-// can approve in its language. An older issue without an author is open to every editor. It is
-// judged on the comment's own language, which can differ from the one the editor is open in.
-func (a editorCatActor) canResolveComment(commentType string, authorUserID, parentID *string, locale string) bool {
-	// The resolve and reopen routes are closed to someone here only through a task.
-	if a.taskScope != nil || parentID != nil || !a.canEditLocale(locale) {
-		return false
-	}
-	if authorUserID == nil && commentType == "issue" {
-		return true
-	}
-	return (authorUserID != nil && *authorUserID == a.userID) || a.canApproveLocale(locale)
-}
-
-// canManageSegments is the manager roles: hiding, locking, unlocking and limiting the length of
-// strings shape what translators may change, so translators, reviewers and developers do not.
-func (a editorCatActor) canManageSegments() bool {
-	if a.isVendor() {
-		return false
-	}
-	switch a.role {
-	case "admin", "localization_manager":
-		return a.grantAllowsManage()
-	default:
-		return false
-	}
-}
-
-func (a editorCatActor) canReviewApprove() bool {
-	if !a.roleCanApprove() {
-		return false
-	}
-	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantApprove)
-}
-
-// grantAllowsManage is false for a grant-only person without a manager grant on every language.
-func (a editorCatActor) grantAllowsManage() bool {
-	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantManage)
-}
-
-// hasOrgWideProjectAccess mirrors Hono hasOrganizationWideProjectAccess: the teams:write roles,
-// never a vendor.
-func (a editorCatActor) hasOrgWideProjectAccess() bool {
-	if a.isVendor() {
-		return false
-	}
-	return a.role == "admin" || a.role == "localization_manager"
-}
-
-// canWriteMemories is memories:write: translation memories are shared across projects, so
-// deleting an entry from one project's editor is for managers only.
-func (a editorCatActor) canWriteMemories() bool {
-	if a.isVendor() {
-		return false
-	}
-	return (a.role == "admin" || a.role == "localization_manager") && a.grantAllowsManage()
-}
-
-func (a editorCatActor) canManageGlossaries() bool {
-	return a.role == "admin" || a.role == "localization_manager"
-}
-
-func (a editorCatActor) canWriteProjectTeam() bool {
-	// A vendor never has the whole workspace, whatever their role (vendor-access.go).
-	return !a.vendor && (a.role == "admin" || a.role == "localization_manager")
-}
-
-type editorCatProject struct {
-	ID           string
-	Source       string
-	SourceLocale string
-	TeamID       *string
-	TeamName     *string
-	TeamSlug     *string
-	// viaTeam is true when the caller reaches all of it org-wide or through its team, not through
-	// project access grants alone or an owning team limited to some languages, so the editor
-	// need not look the grants up.
-	viaTeam bool
-}
-
-type editorCatError struct {
-	status        int
-	code, message string
-}
-
-func (e *editorCatError) Error() string { return e.code }
-
-func editorCatFailure(status int, code, message string) error {
-	return &editorCatError{status: status, code: code, message: message}
-}
-
-func missingEditorCatProject() error {
-	return editorCatFailure(404, "project_not_found", "Project not found")
 }
 
 func editorCatProviderDeferred() error {
@@ -284,12 +96,12 @@ func writeEditorCatError(w http.ResponseWriter, r *http.Request, phase string, e
 	var failure *editorCatError
 	if !errors.As(err, &failure) {
 		logRequestFailure(r, "editor_cat_request_failed", phase, err, editorCatFailureAttrs(r)...)
-		failure = &editorCatError{500, "internal_error", "Internal server error"}
+		failure = &editorCatError{Status: 500, Code: "internal_error", Message: "Internal server error"}
 	} else {
-		attrs := append(editorCatFailureAttrs(r), "status", failure.status, "code", failure.code)
+		attrs := append(editorCatFailureAttrs(r), "status", failure.Status, "code", failure.Code)
 		logRequestFailure(r, "editor_cat_request_failed", phase, err, attrs...)
 	}
-	editorJSON(r.Context(), w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
+	editorJSON(r.Context(), w, failure.Status, map[string]string{"error": failure.Code, "message": failure.Message})
 }
 
 func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
@@ -394,41 +206,17 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 }
 
 func (api *editorCatAPI) actorFor(ctx context.Context, claims AuthClaims, slug string, allowVendor bool) (editorCatActor, error) {
-	resolved, vendor, err := resolveOrganizationActorAllowingVendorIf(ctx, api.pool, api.membership, claims, slug, allowVendor)
+	resolved, vendor, err := resolveOrganizationActorAllowingVendorIf(ctx, api.Pool, api.membership, claims, slug, allowVendor)
 	if err != nil {
 		return editorCatActor{}, mapOrganizationAccessError(err, editorCatFailure)
 	}
 	return editorCatActor{
-		userID:           resolved.userID,
-		organizationID:   resolved.organizationID,
-		organizationSlug: slug,
-		role:             resolved.role,
-		vendor:           vendor,
+		UserID:           resolved.UserID,
+		OrganizationID:   resolved.OrganizationID,
+		OrganizationSlug: slug,
+		Role:             resolved.Role,
+		Vendor:           vendor,
 	}, nil
-}
-
-func (api *editorCatAPI) ownedProject(ctx context.Context, actor editorCatActor, rawProjectID string) (editorCatProject, error) {
-	projectID := normalizeDictionaryProjectID(rawProjectID)
-	if projectID == "" {
-		return editorCatProject{}, missingEditorCatProject()
-	}
-	var project editorCatProject
-	err := api.pool.QueryRow(ctx, `
-        select p.id, p.source, coalesce(p.source_locale, ''), p.team_id, t.name, t.slug,
-               (`+formatQaProjectTeamAccessSQL(3, 4, 2)+` and ($3 or cardinality(p.owning_team_locales) = 0))
-        from projects p
-        left join teams t on t.id = p.team_id
-        where p.id = $1 and p.organization_id = $2
-        and `+formatProjectReadAccessSQL(3, 4, 2),
-		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
-	).Scan(&project.ID, &project.Source, &project.SourceLocale, &project.TeamID, &project.TeamName, &project.TeamSlug, &project.viaTeam)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return editorCatProject{}, missingEditorCatProject()
-	}
-	if err != nil {
-		return editorCatProject{}, err
-	}
-	return project, nil
 }
 
 func requireNativeEditorCat(project editorCatProject) error {
@@ -436,34 +224,6 @@ func requireNativeEditorCat(project editorCatProject) error {
 		return editorCatProviderDeferred()
 	}
 	return nil
-}
-
-// taskScopedProject is the project for a person who reaches it through open tasks they own,
-// with those tasks' files and languages. It returns a nil scope when they own none there.
-func (api *editorCatAPI) taskScopedProject(ctx context.Context, actor editorCatActor, rawProjectID string) (editorCatProject, *editorTaskScope, error) {
-	projectID := normalizeDictionaryProjectID(rawProjectID)
-	if projectID == "" {
-		return editorCatProject{}, nil, nil
-	}
-	scope, err := loadEditorTaskScope(ctx, api.pool, actor.organizationID, actor.userID, projectID)
-	if err != nil || scope == nil {
-		return editorCatProject{}, nil, err
-	}
-	// The team's name is not theirs to see, so it is left out.
-	var project editorCatProject
-	err = api.pool.QueryRow(ctx, `
-        select p.id, p.source, coalesce(p.source_locale, '')
-        from projects p
-        where p.id = $1 and p.organization_id = $2`,
-		projectID, actor.organizationID,
-	).Scan(&project.ID, &project.Source, &project.SourceLocale)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return editorCatProject{}, nil, nil
-	}
-	if err != nil {
-		return editorCatProject{}, nil, err
-	}
-	return project, scope, nil
 }
 
 // preferTaskScopeOverGrant moves a grant-only person onto the scope of an open task they own
@@ -481,10 +241,10 @@ func (api *editorCatAPI) preferTaskScopeOverGrant(ctx context.Context, r *http.R
 		}
 		r.Body = io.NopCloser(bytes.NewReader(rawBody))
 	}
-	if grantCoversEditorRequest(r, rawBody, actor.grantScope) {
+	if grantCoversEditorRequest(r, rawBody, actor.GrantScope) {
 		return false, nil
 	}
-	scope, err := loadEditorTaskScope(ctx, api.pool, actor.organizationID, actor.userID, projectID)
+	scope, err := loadEditorTaskScope(ctx, api.Pool, actor.OrganizationID, actor.UserID, projectID)
 	if err != nil || scope == nil {
 		return false, err
 	}
@@ -492,9 +252,9 @@ func (api *editorCatAPI) preferTaskScopeOverGrant(ctx context.Context, r *http.R
 		// Not part of their task: the grants decide, and refuse it.
 		return false, nil
 	}
-	actor.grantScope = nil
-	actor.taskScope = scope
-	actor.branch = nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
+	actor.GrantScope = nil
+	actor.TaskScope = scope
+	actor.Branch = nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
 	noteRequest(r, "task_scoped", true)
 	return true, nil
 }
@@ -514,7 +274,7 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 			writeEditorCatError(w, r, "origin_guard", editorCatFailure(403, "forbidden", "Cross-origin request denied"))
 			return
 		}
-		if api.pool == nil {
+		if api.Pool == nil {
 			writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 			return
 		}
@@ -531,24 +291,24 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 			writeEditorCatError(w, r, "resolve_actor", err)
 			return
 		}
-		noteRequest(r, "role", actor.role, "user_id", actor.userID)
+		noteRequest(r, "role", actor.Role, "user_id", actor.UserID)
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		// The team rule first. A vendor never passes it: a team they were left in gives nothing.
 		project, err := editorCatProject{}, missingEditorCatProject()
-		if !actor.isVendor() {
-			if !actor.canRead() {
+		if !actor.IsVendor() {
+			if !actor.CanRead() {
 				writeEditorCatError(w, r, "role", editorCatFailure(403, "forbidden", "Insufficient permissions"))
 				return
 			}
-			project, err = api.ownedProject(ctx, actor, r.PathValue("projectId"))
-			if err == nil && !project.viaTeam && !actor.hasOrgWideProjectAccess() {
+			project, err = api.OwnedProject(ctx, actor, r.PathValue("projectId"))
+			if err == nil && !project.ViaTeam && !actor.HasOrgWideProjectAccess() {
 				// In the owning team they have the whole project; through grants only, their part.
-				actor.grantScope, err = loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role)
+				actor.GrantScope, err = loadProjectGrantScope(ctx, api.Pool, actor.OrganizationID, actor.UserID, project.ID, actor.Role)
 				if err != nil {
 					writeEditorCatError(w, r, "resolve_grant_scope", err)
 					return
 				}
-				if actor.grantScope != nil {
+				if actor.GrantScope != nil {
 					noteRequest(r, "grant_scoped", true)
 					// Extra access must never take access away: when the grants fall short of
 					// this request and an open task they own covers it, the task decides.
@@ -559,8 +319,8 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 							return
 						}
 					}
-					if !taskScoped && !actor.grantScope.allowsAllLocales(projectGrantRead) {
-						if err = holdEditorRequestToGrantLocales(r, actor.grantScope); err != nil {
+					if !taskScoped && !actor.GrantScope.AllowsAllLocales(projectGrantRead) {
+						if err = holdEditorRequestToGrantLocales(r, actor.GrantScope); err != nil {
 							writeEditorCatError(w, r, "grant_scope", err)
 							return
 						}
@@ -569,9 +329,9 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 			}
 		}
 		var missing *editorCatError
-		if errors.As(err, &missing) && missing.code == "project_not_found" && scopeRule != editorScopeClosed {
+		if errors.As(err, &missing) && missing.Code == "project_not_found" && scopeRule != editorScopeClosed {
 			// Not through a team: through an open task they own in this project, if any.
-			scoped, scope, scopeErr := api.taskScopedProject(ctx, actor, r.PathValue("projectId"))
+			scoped, scope, scopeErr := api.TaskScopedProject(ctx, actor, r.PathValue("projectId"))
 			if scopeErr != nil {
 				writeEditorCatError(w, r, "resolve_task_scope", scopeErr)
 				return
@@ -590,14 +350,14 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 					writeEditorCatError(w, r, "task_scope", scopeErr)
 					return
 				}
-				actor.taskScope = scope
-				actor.branch = nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
+				actor.TaskScope = scope
+				actor.Branch = nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
 				project, err = scoped, nil
 				noteRequest(r, "task_scoped", true)
 			}
 		}
 		if err != nil {
-			if actor.isVendor() {
+			if actor.IsVendor() {
 				// Their only way in is an open task of their own. It may also be waiting for an
 				// earlier task, so the message does not claim to know which.
 				err = editorCatFailure(404, "task_not_open", "This task is not open for you. It may be finished, waiting for an earlier task, or given to someone else")
@@ -641,10 +401,6 @@ func readEditorCatJSON(r *http.Request, dest any) error {
 	return nil
 }
 
-func trimEditorCat(value string) string {
-	return strings.TrimSpace(value)
-}
-
 func requireEditorCatQuery(values url.Values, key string, max int) (string, error) {
 	value := trimEditorCat(values.Get(key))
 	if value == "" || len(value) > max {
@@ -665,11 +421,6 @@ func parseEditorCatIntQuery(values url.Values, key string, fallback, min, max in
 	return n, nil
 }
 
-func isEditorCatAllFiles(sourcePath string) bool {
-	trimmed := trimEditorCat(sourcePath)
-	return trimmed == "" || trimmed == "*"
-}
-
 // editorCatSourcePathScopeSQL keeps a mutation on keys whose file has this source path,
 // on any version branch. Callers bind organization_id=$1, project_id=$2, and sourcePath
 // at argN. Matching by path (not a single file id) lets a version-branch key stay
@@ -680,14 +431,6 @@ func editorCatSourcePathScopeSQL(keyTable string, argN int) string {
         where f.id = ` + keyTable + `.repository_source_file_id
             and f.organization_id=$1 and f.project_id=$2 and f.source_path=$` + strconv.Itoa(argN) + `
     )`
-}
-
-func filenameFromSourcePath(sourcePath string) string {
-	base := path.Base(strings.ReplaceAll(sourcePath, "\\", "/"))
-	if base == "." || base == "/" || base == "" {
-		return sourcePath
-	}
-	return base
 }
 
 func editorCatAssetPath(organizationSlug, projectID, fileID string) string {
@@ -718,28 +461,6 @@ func looksLikeEditorCatImageURL(value string) bool {
 
 func looksLikeEditorCatVideoURL(value string) bool {
 	return looksLikeEditorCatHTTPURL(value, ".mp4")
-}
-
-// editorCatSourceLooksLikeMediaURLSQL mirrors looksLikeEditorCatImageURL and
-// looksLikeEditorCatVideoURL for SQL grouping (pathname suffix after host).
-func editorCatSourceLooksLikeMediaURLSQL(sourceTextColumn string) string {
-	trimmed := "trim(" + sourceTextColumn + ")"
-	path := "split_part(split_part(lower(regexp_replace(" + trimmed + ", '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1)"
-	return "((" + trimmed + " like 'http://%' or " + trimmed + " like 'https://%') and " + path + " ~ '\\.(png|jpe?g|webp|mp4)$')"
-}
-
-func editorCatGroupSeparatesMediaSQL(alias string) string {
-	return "(coalesce(" + alias + ".metadata->>'contentKind', '') in ('image_url','video_url') or " + editorCatSourceLooksLikeMediaURLSQL(alias+".source_text") + ")"
-}
-
-// editorCatGroupIdentitySQL is what makes strings identical. Media strings only match
-// themselves. An Office string also carries its inline tags, because its placeholders record
-// only their position: a bold label and an italic one share text but not tags. HTML
-// placeholder names already encode their markup, so HTML tags add nothing.
-func editorCatGroupIdentitySQL(alias string) string {
-	officeTags := "case when strpos(" + alias + ".source_text, chr(30) || 'HLOXPH_') > 0 and " + alias + ".inline_tags is not null" +
-		" then chr(31) || " + alias + ".inline_tags::text else '' end"
-	return "case when " + editorCatGroupSeparatesMediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text || " + officeTags + " end"
 }
 
 func editorCatExcludeCalloutFenceSQL(alias string) string {
@@ -831,20 +552,4 @@ func binaryEditorCatStringID(sourceFileID, sourcePath string) string {
 		return sourceFileID
 	}
 	return "binary:" + sourcePath
-}
-
-func parseEditorCatUUID(raw string) (string, error) {
-	id := trimEditorCat(raw)
-	if uuid.Validate(id) != nil {
-		return "", editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
-	}
-	return id, nil
-}
-
-func canonicalEditorCatID(id string) string {
-	parsed, err := uuid.Parse(trimEditorCat(id))
-	if err != nil {
-		return trimEditorCat(id)
-	}
-	return parsed.String()
 }

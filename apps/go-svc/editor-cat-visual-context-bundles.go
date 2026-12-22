@@ -118,7 +118,7 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 	if err != nil {
 		return nil, 0, err
 	}
-	_, err = api.pool.Exec(r.Context(), `
+	_, err = api.Pool.Exec(r.Context(), `
         update project_visual_context_asset_revisions
         set status = 'ready', content_digest = $2, preview_object_key = $3, preview_manifest = $4,
             thumbnail_object_key = $5, validation_problems = null, updated_at = now()
@@ -149,7 +149,7 @@ func (api *editorCatAPI) recordVisualContextProblems(r *http.Request, revisionID
 	if err != nil {
 		return err
 	}
-	_, err = api.pool.Exec(r.Context(), `
+	_, err = api.Pool.Exec(r.Context(), `
         update project_visual_context_asset_revisions
         set validation_problems = $2, updated_at = now()
         where id = $1 and status = 'upload_pending'`, revisionID, recorded)
@@ -241,7 +241,7 @@ func (api *editorCatAPI) checkVisualContextBundleFits(r *http.Request, revision 
 	for _, node := range manifest.Nodes {
 		nodes[node.ID] = node
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select o.node_id, k.key, f.source_path, o.chosen_for_key
         from project_visual_context_occurrences o
         join project_translation_keys k on k.id = o.translation_key_id
@@ -322,7 +322,7 @@ func (api *editorCatAPI) checkVisualContextDigests(r *http.Request, actor editor
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	var body editorCatVisualContextDigestCheckBody
@@ -347,7 +347,7 @@ func (api *editorCatAPI) checkVisualContextDigests(r *http.Request, actor editor
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select w.idx::int - 1, c.id::text, v.id::text, v.revision, v.content_digest
         from unnest($4::text[], $5::text[], $6::text[], $7::int[], $8::int[], $9::text[])
             with ordinality as w(source_instance, screen_id, locale, width, height, variant, idx)
@@ -364,7 +364,7 @@ func (api *editorCatAPI) checkVisualContextDigests(r *http.Request, actor editor
             limit 1
         ) v on true
         order by w.idx`,
-		actor.organizationID, project.ID, branch.id, instances, screens, locales, widths, heights, variants,
+		actor.OrganizationID, project.ID, branch.id, instances, screens, locales, widths, heights, variants,
 	)
 	if err != nil {
 		return nil, 0, err
@@ -448,12 +448,12 @@ func (api *editorCatAPI) loadVisualContextPreview(r *http.Request, actor editorC
 	}
 	var preview editorCatVisualContextPreview
 	var location, key string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select id::text, capture_id::text, revision, content_digest, preview_manifest, object_location, preview_object_key
         from project_visual_context_asset_revisions
         where id = $1 and organization_id = $2 and project_id = $3
           and media_type = 'html' and status = 'ready' and preview_object_key is not null`,
-		revisionID, actor.organizationID, project.ID,
+		revisionID, actor.OrganizationID, project.ID,
 	).Scan(&preview.RevisionID, &preview.CaptureID, &preview.Revision, &preview.Digest, &preview.Manifest, &location, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_preview_not_found", "Visual context preview not found")
