@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type { ProjectIcon } from "@/lib/projects/project-icon";
@@ -690,7 +691,7 @@ export type MemoryInterchangeAttempt = {
   status: MemoryInterchangeAttemptStatus;
   importBatchId: string;
   mode: string;
-  format: "csv" | "tmx";
+  format: MemoryInterchangeFormat;
   options: GoSvcRecord;
   sourceFilename: string | null;
   sourceByteSize: number | null;
@@ -763,10 +764,12 @@ export type MemoryImportQueueRequest = {
 };
 
 export type MemoryExportQuery = {
-  format?: "csv" | "tmx";
+  format?: MemoryInterchangeFormat;
   sourceLocale?: string;
   targetLocale?: string;
   reviewStatus?: MemoryExportReviewStatus;
+  /** Optional fields to include, from memoryExportMetadataParam. Asynchronous exports only. */
+  metadata?: string;
 };
 
 export type MemoryImportQueueResponse = {

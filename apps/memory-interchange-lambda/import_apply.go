@@ -16,6 +16,9 @@ const (
 	memoryImportApplyItemSavepoint = "memory_import_apply_item"
 )
 
+// loadExistingEntriesForImport finds the entries the candidates could update. A candidate whose
+// external key belongs to an entry in another target locale loses the key: files from other tools
+// can use one key for every language, and the import must not replace another language's entry.
 func loadExistingEntriesForImport(
 	ctx context.Context,
 	tx pgx.Tx,
@@ -29,37 +32,48 @@ func loadExistingEntriesForImport(
 		if candidate.ExternalKey == nil || strings.TrimSpace(*candidate.ExternalKey) == "" {
 			continue
 		}
-		key := strings.TrimSpace(*candidate.ExternalKey)
+		key := *candidate.ExternalKey
 		if _, ok := seenExternal[key]; ok {
 			continue
 		}
 		seenExternal[key] = struct{}{}
 		externalKeys = append(externalKeys, key)
 	}
+	keyLocales := map[string]string{}
 	for start := 0; start < len(externalKeys); start += memoryImportLookupBatchSize {
 		end := start + memoryImportLookupBatchSize
 		if end > len(externalKeys) {
 			end = len(externalKeys)
 		}
 		batch := externalKeys[start:end]
-		rows, err := tx.Query(ctx, `select id::text, external_key from memory_entries where memory_id=$1 and external_key = any($2::text[])`, memoryID, batch)
+		rows, err := tx.Query(ctx, `select id::text, external_key, target_locale from memory_entries where memory_id=$1 and external_key = any($2::text[])`, memoryID, batch)
 		if err != nil {
 			return nil, nil, err
 		}
 		for rows.Next() {
-			var id string
+			var id, targetLocale string
 			var externalKey *string
-			if err := rows.Scan(&id, &externalKey); err != nil {
+			if err := rows.Scan(&id, &externalKey, &targetLocale); err != nil {
 				rows.Close()
 				return nil, nil, err
 			}
 			if externalKey != nil && strings.TrimSpace(*externalKey) != "" {
 				existingByExternalKey[*externalKey] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey}
+				keyLocales[*externalKey] = targetLocale
 			}
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return nil, nil, err
+		}
+	}
+
+	for i, candidate := range candidates {
+		if candidate.ExternalKey == nil {
+			continue
+		}
+		if locale, ok := keyLocales[*candidate.ExternalKey]; ok && locale != candidate.TargetLocale {
+			candidates[i].ExternalKey = nil
 		}
 	}
 

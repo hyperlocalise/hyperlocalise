@@ -161,3 +161,18 @@ func TestMemoryInterchangeKeysUnitsByContext(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
 	require.Equal(t, 2, count)
 }
+
+func TestMemoryImportKeepsOtherLanguagesWhenAKeyRepeats(t *testing.T) {
+	f := newDBFixture(t)
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	header := "source_locale,target_locale,source_text,target_text,external_key\n"
+	for _, row := range []string{"en,fr,Home,Accueil,home\n", "en,de,Home,Startseite,home\n"} {
+		_, err := f.store.importMemoryEntries(t.Context(), f.actor, memoryID, memoryImportInput{Format: "csv", Content: header + row, Options: memoryinterchange.DefaultImportOptions()})
+		require.NoError(t, err)
+	}
+	var count int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
+	require.Equal(t, 2, count)
+}

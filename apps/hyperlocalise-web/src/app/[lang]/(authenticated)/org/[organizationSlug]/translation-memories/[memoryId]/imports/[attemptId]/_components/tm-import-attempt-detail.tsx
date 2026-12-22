@@ -347,8 +347,8 @@ export function TmImportAttemptDetail({
       const response = await fetch(signed.url);
       if (!response.ok) throw new Error("download failed");
       saveBlob(await response.blob(), signed.filename ?? `translation-memory.${attempt.format}`);
-    } catch {
-      toast.error(intl.formatMessage(messages.downloadFailed));
+    } catch (error) {
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
     } finally {
       setDownloadPending(false);
     }

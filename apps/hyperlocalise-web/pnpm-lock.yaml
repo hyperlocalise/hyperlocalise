@@ -293,6 +293,9 @@ importers:
       '@chat-adapter/web':
         specifier: 4.35.0
         version: 4.35.0(@ai-sdk/react@4.0.211(react@19.3.1)(zod@4.6.7))(ai@7.1.15(zod@4.6.7))(react@19.3.1)(supports-color@8.1.1)(workflow@5.13.1(@aws-sdk/credential-provider-web-identity@3.972.94)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(next@16.5.3(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.1.2)(ws@8.23.4))(zod@4.6.7)
+      '@connectrpc/connect':
+        specifier: 2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)
       '@floating-ui/dom':
         specifier: ^1.8.0
         version: 1.8.1
@@ -1275,6 +1278,11 @@ packages:
         optional: true
       vue:
         optional: true
+
+  '@connectrpc/connect@2.4.2':
+    resolution: {integrity: sha512-ohZcxVOCxUsBfb7j6odZFsJivykWRkqCQLv76tOlBp+3ni35SRiIqLcFZoUjB1NmzHLzuYNE5lzx5Q2Jg0QEqg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
 
   '@datadog/libdatadog-extras@0.21.0':
     resolution: {integrity: sha512-VgAlNdNtilutWsEoDy6cAtn1iRLVQuj84lppjGlrwfvMwoCJ40B4pIttrZr0R7n01a6H83zv2SNt7SiH3smJRg==}
@@ -10971,6 +10979,10 @@ snapshots:
       - supports-color
       - workflow
       - zod
+
+  '@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0)':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
 
   '@datadog/libdatadog-extras@0.21.0':
     optional: true
