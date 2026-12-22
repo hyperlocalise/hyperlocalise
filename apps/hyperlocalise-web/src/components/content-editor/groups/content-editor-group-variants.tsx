@@ -40,7 +40,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
@@ -329,48 +329,43 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
   const hint = intl.formatMessage(m.variantsHint);
 
   return (
-    <TooltipProvider>
-      <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)}>
-        {/* Compact keeps the header one line tall so it lines up with the source and row marks. */}
-        <div
-          className={cn(
-            "flex items-center gap-1",
-            compact ? "h-(--editor-line-height)" : "min-h-8",
-          )}
-        >
-          <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
-            <FormattedMessage {...m.variantsHeading} values={{ count: group.variants.length }} />
-          </p>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className={cn("text-muted-foreground", compact && "size-5")}
-                  aria-label={hint}
-                />
-              }
-            >
-              <InfoIcon className="size-3.5" aria-hidden />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-64">{hint}</TooltipContent>
-          </Tooltip>
-          <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
-            {ai ? <GroupVariantsAiTrigger group={group} ai={ai} /> : null}
-            {actions}
-          </div>
-        </div>
-        {ai ? <GroupVariantsAiSuggestion group={group} ai={ai} /> : null}
-        {group.applyError ? <p className="text-destructive text-xs">{group.applyError}</p> : null}
-        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-          {group.variants.map((variant) => (
-            <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
-          ))}
+    <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)}>
+      {/* Compact keeps the header one line tall so it lines up with the source and row marks. */}
+      <div
+        className={cn("flex items-center gap-1", compact ? "h-(--editor-line-height)" : "min-h-8")}
+      >
+        <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
+          <FormattedMessage {...m.variantsHeading} values={{ count: group.variants.length }} />
+        </p>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className={cn("text-muted-foreground", compact && "size-5")}
+                aria-label={hint}
+              />
+            }
+          >
+            <InfoIcon className="size-3.5" aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent className="max-w-64">{hint}</TooltipContent>
+        </Tooltip>
+        <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
+          {ai ? <GroupVariantsAiTrigger group={group} ai={ai} /> : null}
+          {actions}
         </div>
       </div>
-    </TooltipProvider>
+      {ai ? <GroupVariantsAiSuggestion group={group} ai={ai} /> : null}
+      {group.applyError ? <p className="text-destructive text-xs">{group.applyError}</p> : null}
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+        {group.variants.map((variant) => (
+          <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
+        ))}
+      </div>
+    </div>
   );
 });
 

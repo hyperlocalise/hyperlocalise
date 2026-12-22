@@ -12,56 +12,93 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import * as React from "react";
+import * as SDK from "@ui-sdk/react/tooltip";
 
+import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { cn } from "@/lib/primitives/cn";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
-function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {
-  return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />;
-}
+/** Long enough that crossing a control on the way elsewhere opens nothing. */
+const TOOLTIP_DELAY_MS = 400;
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
-}
+const TooltipDelayContext = React.createContext(TOOLTIP_DELAY_MS);
+const TooltipMountedContext = React.createContext(false);
 
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
-}
-
-function TooltipContent({
-  className,
-  side = "top",
-  sideOffset = 4,
-  align = "center",
-  alignOffset = 0,
+/**
+ * Sets the hover delay for the app. Mount it once, at the root: tooltips already group on their
+ * own, so once one is open its neighbours open at once.
+ */
+function TooltipProvider({
+  delay = TOOLTIP_DELAY_MS,
   children,
-  ...props
-}: TooltipPrimitive.Popup.Props &
-  Pick<TooltipPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
-  const popoutContainer = usePopoutPortalContainer();
+}: {
+  delay?: number;
+  children?: React.ReactNode;
+}) {
+  return <TooltipDelayContext value={delay}>{children}</TooltipDelayContext>;
+}
+
+function Tooltip({ onOpenChange, onOpenChangeComplete, ...props }: SDK.TooltipProps) {
+  const delay = React.useContext(TooltipDelayContext);
+  const [mounted, setMounted] = React.useState(props.defaultOpen ?? false);
+
   return (
-    <TooltipPrimitive.Portal container={popoutContainer}>
-      <TooltipPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-50"
-      >
-        <TooltipPrimitive.Popup
-          data-slot="tooltip-content"
-          className={cn(
-            "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-2xl bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-lg data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 ease-out-quint data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-            className,
-          )}
-          {...props}
-        >
-          {children}
-          <TooltipPrimitive.Arrow className="z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-start-1 data-[side=inline-end]:translate-x-[1.5px] rtl:data-[side=inline-end]:-translate-x-[1.5px] data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-end-1 data-[side=inline-start]:translate-x-[-1.5px] rtl:data-[side=inline-start]:-translate-x-[-1.5px] data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:translate-x-[-1.5px] rtl:data-[side=left]:-translate-x-[-1.5px] data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:translate-x-[1.5px] rtl:data-[side=right]:-translate-x-[1.5px] data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
-        </TooltipPrimitive.Popup>
-      </TooltipPrimitive.Positioner>
-    </TooltipPrimitive.Portal>
+    <TooltipMountedContext value={mounted || Boolean(props.open)}>
+      <SDK.Tooltip
+        delay={delay}
+        onOpenChange={(open, details) => {
+          onOpenChange?.(open, details);
+          if (open && !details.canceled) setMounted(true);
+        }}
+        onOpenChangeComplete={(open) => {
+          if (!open) setMounted(false);
+          onOpenChangeComplete?.(open);
+        }}
+        {...props}
+      />
+    </TooltipMountedContext>
+  );
+}
+
+function TooltipTrigger(props: React.ComponentProps<typeof SDK.TooltipTrigger>) {
+  return <SDK.TooltipTrigger data-slot="tooltip-trigger" {...props} />;
+}
+
+type TooltipContentProps = Omit<
+  React.ComponentProps<typeof SDK.TooltipContent>,
+  "className" | "children" | "container"
+> & {
+  className?: string;
+  children?: React.ReactNode;
+};
+
+/**
+ * ui-sdk keeps closed content in the page. Dense screens hold hundreds of tooltips, most of them
+ * repeating their trigger's own label, so this one is in the page only while it shows.
+ */
+function TooltipContent(props: TooltipContentProps) {
+  const mounted = React.useContext(TooltipMountedContext);
+  // A tooltip that starts open has no body to render into on the server.
+  return mounted && typeof document !== "undefined" ? <TooltipPopup {...props} /> : null;
+}
+
+function TooltipPopup({ className, children, ...props }: TooltipContentProps) {
+  const popoutDocument = React.useContext(PopoutDocumentContext);
+  return (
+    <SDK.TooltipContent
+      // In the body, so it takes no text styles from around the trigger and never counts as a
+      // sibling there (`last:`, `space-y-*`).
+      container={(popoutDocument ?? document).body}
+      data-slot="tooltip-content"
+      className={cn(
+        "inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 overflow-visible rounded-2xl bg-foreground px-3 py-1.5 text-xs text-background transition-[opacity,scale] duration-125 ease-out-quint has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:rounded-lg data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97 data-instant:transition-none",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <SDK.TooltipArrow className="size-2.5 rotate-45 rounded-[2px] bg-foreground data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1" />
+    </SDK.TooltipContent>
   );
 }
 
