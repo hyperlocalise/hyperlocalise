@@ -44,6 +44,7 @@ import {
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   inspectBilingualFile,
+  isDifferentLanguage,
   matchProjectLocale,
   type BilingualFileSummary,
 } from "@/lib/projects/files/bilingual-file-inspection";
@@ -115,6 +116,8 @@ export type BilingualUploadOption = {
   locales: Array<{ locale: string; translatedUnits: number }>;
   /** Locales the file translates that the project does not. */
   skippedLocales: string[];
+  /** The file's source language when it is not the project's: its text is not source text here. */
+  wrongSourceLocale: string | null;
   include: boolean;
 };
 
@@ -123,6 +126,7 @@ export function bilingualUploadOption(
   summary: BilingualFileSummary,
   targetLocales: readonly string[],
   include: boolean,
+  projectSourceLocale: string | null = null,
 ): BilingualUploadOption {
   const locales: BilingualUploadOption["locales"] = [];
   const skippedLocales: string[] = [];
@@ -135,7 +139,16 @@ export function bilingualUploadOption(
       skippedLocales.push(target.locale);
     }
   }
-  return { summary, locales, skippedLocales, include: include && locales.length > 0 };
+  const wrongSourceLocale = isDifferentLanguage(summary.sourceLocale, projectSourceLocale)
+    ? summary.sourceLocale
+    : null;
+  return {
+    summary,
+    locales,
+    skippedLocales,
+    wrongSourceLocale,
+    include: include && locales.length > 0 && !wrongSourceLocale,
+  };
 }
 
 function ProjectFileDialogHost({
@@ -647,11 +660,22 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     for (const [key, summary] of bilingualSummaries) {
       uploads.set(
         key,
-        bilingualUploadOption(summary, projectTargetLocales ?? [], !bilingualExcluded.has(key)),
+        bilingualUploadOption(
+          summary,
+          projectTargetLocales ?? [],
+          !bilingualExcluded.has(key),
+          projectQuery.data?.sourceLocale,
+        ),
       );
     }
     return uploads;
-  }, [bilingualExcluded, bilingualSummaries, isProviderProject, projectTargetLocales]);
+  }, [
+    bilingualExcluded,
+    bilingualSummaries,
+    isProviderProject,
+    projectQuery.data?.sourceLocale,
+    projectTargetLocales,
+  ]);
   const contentEditorOpenHint = selectedFileForTree
     ? (() => {
         const targetLocaleResolution = resolveProjectFileContentEditorTargetLocaleResolution(
@@ -913,7 +937,7 @@ export function ProjectFilesPageContentView({
   highlightLocale: _highlightLocale,
   selectedBranch: _selectedBranch = null,
   projectTargetLocales: _projectTargetLocales,
-  projectSourceLocale: _projectSourceLocale = "en",
+  projectSourceLocale = "en",
   isProviderProject: isProviderProjectProp,
   selectedFiles,
   isUploading,
@@ -992,6 +1016,9 @@ export function ProjectFilesPageContentView({
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
   const isProviderProject = isProviderProjectProp ?? projectCapabilities.isProviderProject;
   const canUploadFiles = projectCapabilities.canUploadFiles;
+  const hasWrongSourceLocale = selectedFiles.some(
+    (file) => bilingualUploads?.get(fileKey(file))?.wrongSourceLocale,
+  );
 
   return (
     <ProjectPageShell className="gap-4">
@@ -1057,7 +1084,7 @@ export function ProjectFilesPageContentView({
             </div>
             <Button
               type="button"
-              disabled={isUploading}
+              disabled={isUploading || hasWrongSourceLocale}
               onClick={onUploadSelectedFiles}
               className="w-full sm:w-fit"
             >
@@ -1168,6 +1195,7 @@ export function ProjectFilesPageContentView({
                     <BilingualUploadControl
                       file={file}
                       option={bilingual}
+                      projectSourceLocale={projectSourceLocale}
                       disabled={isUploading}
                       onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
                     />
@@ -1260,11 +1288,13 @@ export function ProjectFilesPageContentView({
 function BilingualUploadControl({
   file,
   option,
+  projectSourceLocale,
   disabled,
   onIncludeChange,
 }: {
   file: File;
   option: BilingualUploadOption;
+  projectSourceLocale?: string | null;
   disabled: boolean;
   onIncludeChange: (include: boolean) => void;
 }) {
@@ -1275,6 +1305,18 @@ function BilingualUploadControl({
     option.skippedLocales.length > 0
       ? intl.formatList(option.skippedLocales, { type: "conjunction" })
       : null;
+
+  if (option.wrongSourceLocale) {
+    return (
+      <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
+        <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+        <FormattedMessage
+          {...messages.bilingualWrongSource}
+          values={{ fileLocale: option.wrongSourceLocale, projectLocale: projectSourceLocale }}
+        />
+      </p>
+    );
+  }
 
   if (option.locales.length === 0) {
     return (

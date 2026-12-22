@@ -58,11 +58,10 @@ export async function chooseFileAction(page: Page, sourcePath: string, label: Me
 }
 
 /**
- * Opens a project's Files page and uploads a file there, as a person does. A file at the same path
- * becomes a new version of it. Returns before the import, which runs in the background. The file
+ * Opens a project's Files page and picks a file to upload there, without uploading it. The file
  * goes to `main`, or to the version branch named here.
  */
-export async function uploadFileInBrowser(
+export async function pickUploadFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
   file: { name: string; mimeType: string; content: string },
@@ -88,15 +87,40 @@ export async function uploadFileInBrowser(
     mimeType: file.mimeType,
     buffer: Buffer.from(file.content),
   });
-  await page
-    .getByRole("button", { name: uiText(projectFilesPageContentMessages.upload), exact: true })
-    .click();
+}
+
+/** The button that uploads the picked files. */
+export function uploadButton(page: Page): Locator {
+  return page.getByRole("button", {
+    name: uiText(projectFilesPageContentMessages.upload),
+    exact: true,
+  });
+}
+
+/**
+ * Opens a project's Files page and uploads a file there, as a person does. A file at the same path
+ * becomes a new version of it. Returns before the import, which runs in the background. The file
+ * goes to `main`, or to the version branch named here.
+ */
+export async function uploadFileInBrowser(
+  page: Page,
+  project: NativeProjectFixture,
+  file: { name: string; mimeType: string; content: string },
+  branch?: string,
+) {
+  await pickUploadFileInBrowser(page, project, file, branch);
+  await uploadPickedFile(page, file.name);
+}
+
+/** Uploads the picked file and waits until the page says it is uploaded and lists it. */
+export async function uploadPickedFile(page: Page, filename: string) {
+  await uploadButton(page).click();
   // The row of a file that was there before shows at once, so it does not prove the upload.
   await page
     .locator("[data-sonner-toast]")
     .filter({ hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: 1 }) })
     .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
-  await fileRow(page, file.name).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
 }
 
 /**

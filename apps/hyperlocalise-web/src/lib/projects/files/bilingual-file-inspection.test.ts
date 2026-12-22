@@ -17,7 +17,9 @@ import {
   inspectBilingualXliff,
   inspectXcstrings,
   isTranslationFileCompatible,
+  isDifferentLanguage,
   matchProjectLocale,
+  matchProjectLocaleInFilename,
   matchSourcePathForTranslationFile,
   xliffUnitKeyAliases,
 } from "./bilingual-file-inspection";
@@ -270,6 +272,49 @@ describe("matchProjectLocale", () => {
   it("does not guess a region the project lacks", () => {
     expect(matchProjectLocale("fr-CA", ["fr-FR"])).toBeNull();
     expect(matchProjectLocale(null, ["fr-FR"])).toBeNull();
+  });
+});
+
+describe("isDifferentLanguage", () => {
+  it("compares languages, not regions", () => {
+    expect(isDifferentLanguage("de-DE", "en-US")).toBe(true);
+    expect(isDifferentLanguage("en", "en-US")).toBe(false);
+    expect(isDifferentLanguage("en_GB", "en-US")).toBe(false);
+  });
+
+  it("does not object to an unknown locale", () => {
+    expect(isDifferentLanguage(null, "en-US")).toBe(false);
+    expect(isDifferentLanguage("de-DE", null)).toBe(false);
+  });
+});
+
+describe("matchProjectLocaleInFilename", () => {
+  const targets = ["fr-FR", "de-DE", "it-IT"];
+
+  it.each([
+    ["fr-FR.json", "fr-FR"],
+    ["fr_fr.json", "fr-FR"],
+    ["app.de-DE.json", "de-DE"],
+    ["app_de_DE.json", "de-DE"],
+    ["de-DE.app.json", "de-DE"],
+    ["fr.json", "fr-FR"],
+    ["app.fr.json", "fr-FR"],
+    ["fr.app.json", "fr-FR"],
+  ])("reads the locale of %s", (filename, locale) => {
+    expect(matchProjectLocaleInFilename(filename, targets)).toBe(locale);
+  });
+
+  it.each(["messages.json", "sign-it.json", "es-ES.json", "fr-CA.json"])(
+    "does not guess for %s",
+    (filename) => {
+      expect(matchProjectLocaleInFilename(filename, targets)).toBeNull();
+    },
+  );
+
+  it("prefers the most specific locale", () => {
+    expect(matchProjectLocaleInFilename("app.zh-Hant-TW.json", ["zh-TW", "zh-Hant-TW"])).toBe(
+      "zh-Hant-TW",
+    );
   });
 });
 

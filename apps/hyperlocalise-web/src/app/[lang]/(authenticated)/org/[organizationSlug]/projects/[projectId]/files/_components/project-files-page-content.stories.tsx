@@ -241,6 +241,37 @@ export const ReadyToUploadBilingualLocaleMissing: Story = {
   },
 };
 
+export const ReadyToUploadBilingualWrongSource: Story = {
+  args: {
+    selectedFiles: [bilingualUploadFile],
+    projectSourceLocale: "de-DE",
+    bilingualUploads: new Map([
+      [
+        uploadKey(bilingualUploadFile),
+        bilingualUploadOption(
+          {
+            format: "xliff",
+            sourceLocale: "en-US",
+            totalUnits: 150,
+            targets: [{ locale: "fr-FR", translatedUnits: 142 }],
+          },
+          PROJECT_LOCALES,
+          true,
+          "de-DE",
+        ),
+      ],
+    ]),
+    onImportTranslations: () => undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/source language is en-US, but this project translates from de-DE/),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Upload" })).toBeDisabled();
+  },
+};
+
 export const ReadyToUploadStringCatalog: Story = {
   args: {
     selectedFiles: [catalogUploadFile],

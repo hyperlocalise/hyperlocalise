@@ -262,6 +262,49 @@ export function matchProjectLocale(
   return sameLanguage.length === 1 ? (sameLanguage[0] ?? null) : null;
 }
 
+/**
+ * Says whether two locales name different languages. Regions of one language are the same
+ * language, and an unknown locale differs from nothing.
+ */
+export function isDifferentLanguage(
+  left: string | null | undefined,
+  right: string | null | undefined,
+): boolean {
+  if (!left?.trim() || !right?.trim()) return false;
+  return normalizeLocale(left).split("-")[0] !== normalizeLocale(right).split("-")[0];
+}
+
+/**
+ * Finds the project target locale a file name carries, as in `fr-FR.json`, `app.fr-FR.json`,
+ * `app_fr_FR.json` or `fr.app.json`. A bare language counts only as a whole part between dots,
+ * because `sign-it.json` is not Italian.
+ */
+export function matchProjectLocaleInFilename(
+  filename: string,
+  targetLocales: readonly string[],
+): string | null {
+  const stem = normalizeLocale(stemOf(basenameOf(filename)));
+  const regional = targetLocales
+    .filter((target) => {
+      const locale = normalizeLocale(target);
+      if (!locale.includes("-")) return false;
+      return (
+        stem === locale ||
+        [".", "-"].some(
+          (separator) =>
+            stem.endsWith(`${separator}${locale}`) || stem.startsWith(`${locale}${separator}`),
+        )
+      );
+    })
+    .toSorted((left, right) => right.length - left.length);
+  if (regional[0]) return regional[0];
+
+  const parts = stem.split(".");
+  return (
+    matchProjectLocale(parts.at(-1), targetLocales) ?? matchProjectLocale(parts[0], targetLocales)
+  );
+}
+
 function basenameOf(path: string) {
   const normalized = path.replace(/\\/g, "/");
   return normalized.slice(normalized.lastIndexOf("/") + 1);
