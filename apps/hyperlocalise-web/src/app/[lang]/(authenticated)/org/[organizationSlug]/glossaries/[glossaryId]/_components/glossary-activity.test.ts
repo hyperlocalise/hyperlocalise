@@ -24,7 +24,7 @@ import {
   groupGlossaryEventsByDay,
 } from "./glossary-activity";
 
-const intl = createIntl({ locale: "en", messages: {} });
+const intl = createIntl({ locale: "en", messages: {}, timeZone: "Pacific/Pago_Pago" });
 
 function event(overrides: Partial<GlossaryHistoryEventRecord> = {}): GlossaryHistoryEventRecord {
   return {
@@ -102,13 +102,16 @@ describe("glossaryFieldValue", () => {
 
 describe("history grouping", () => {
   it("splits days and names the recent ones", () => {
-    const now = new Date(2026, 8, 10, 15);
-    const at = (day: number, hour: number) => new Date(2026, 8, day, hour).toISOString();
-    const days = groupGlossaryEventsByDay([
-      event({ id: "a", occurredAt: at(10, 14) }),
-      event({ id: "b", occurredAt: at(10, 9) }),
-      event({ id: "c", occurredAt: at(9, 23) }),
-    ]);
+    // Pago Pago is eleven hours behind UTC, so its September 10 starts at 11:00 UTC.
+    const now = new Date("2026-09-11T02:00:00Z");
+    const days = groupGlossaryEventsByDay(
+      [
+        event({ id: "a", occurredAt: "2026-09-11T01:00:00Z" }),
+        event({ id: "b", occurredAt: "2026-09-10T11:00:00Z" }),
+        event({ id: "c", occurredAt: "2026-09-10T10:59:00Z" }),
+      ],
+      "Pacific/Pago_Pago",
+    );
     expect(days.map((day) => day.events.map(({ id }) => id))).toEqual([["a", "b"], ["c"]]);
     expect(glossaryDayLabel(days[0]!.occurredAt, intl, now)).toBe("Today");
     expect(glossaryDayLabel(days[1]!.occurredAt, intl, now)).toBe("Yesterday");
@@ -119,7 +122,7 @@ describe("history grouping", () => {
       Array.from({ length: count }, (_, index) =>
         event({ id: `${actorUserId}-${index}`, actorUserId }),
       );
-    const runs = collapseGlossaryHistoryRuns([...run(6, "ada"), ...run(4, "grace")]);
+    const runs = collapseGlossaryHistoryRuns([...run(6, "ada"), ...run(4, "grace")], "UTC");
     expect(runs.map(({ shown, hidden }) => [shown.length, hidden.length])).toEqual([
       [2, 4],
       [4, 0],

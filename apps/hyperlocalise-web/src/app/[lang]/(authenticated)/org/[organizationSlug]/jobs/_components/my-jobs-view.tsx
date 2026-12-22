@@ -187,7 +187,7 @@ function JobTime({ job, now }: { job: JobRow; now: number }) {
   const intl = useIntl();
   const dueDate = jobDueDate(job);
   const value = dueDate ?? job.completedAt ?? job.updatedAt;
-  const relative = formatRelativeTime(value, now);
+  const relative = formatRelativeTime(value, intl, now);
   const label = dueDate
     ? intl.formatMessage(jobsPageViewMessages.dueMeta, { due: relative })
     : intl.formatMessage(messages.updatedMeta, { time: relative });
@@ -695,7 +695,7 @@ function AvailableJobsCard({
                     jobSubtitle(job, intl),
                     due
                       ? intl.formatMessage(messages.availableDue, {
-                          when: formatRelativeTime(due, context.now),
+                          when: formatRelativeTime(due, intl, context.now),
                         })
                       : null,
                   ]

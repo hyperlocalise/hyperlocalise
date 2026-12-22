@@ -10,8 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { IntlShape } from "react-intl";
+
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type JobDetailRecord = {
   id: string;
@@ -180,16 +183,11 @@ export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">)
   return job.kind.replace("_", " ");
 }
 
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-export function formatJobDetailDate(value: string | null | undefined) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return DATE_FORMATTER.format(date);
+export function formatJobDetailDate(
+  value: string | null | undefined,
+  intl: Pick<IntlShape, "formatDate">,
+) {
+  return value ? formatTimestamp(value, intl) : "—";
 }
 
 export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {

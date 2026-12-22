@@ -1257,7 +1257,7 @@ function OverviewBoardRow({
           </p>
         </div>
         <span className="flex w-8 shrink-0 justify-end text-right text-xs leading-4 text-muted-foreground">
-          {formatCompactRelativeTimestamp(issue.updatedAt)}
+          {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
         </span>
       </>
     ),

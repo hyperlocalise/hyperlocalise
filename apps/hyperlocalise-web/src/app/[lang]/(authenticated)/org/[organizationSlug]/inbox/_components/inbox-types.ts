@@ -145,13 +145,6 @@ export const statusStyles: Record<Conversation["status"], string> = {
   archived: "border-border bg-muted text-muted-foreground",
 };
 
-/**
- * BOLT OPTIMIZATION: Reuse Intl.DateTimeFormat instance.
- * Creating Intl objects is expensive (~0.18ms per instance).
- * Reusing a single instance reduces overhead by >95%.
- */
-const DATE_FORMATTER = new Intl.DateTimeFormat();
-
 export function formatRelativeTime(value: string | Date | null, intl: IntlShape) {
   if (!value) return intl.formatMessage(inboxTypesMessages.relativeUnavailable);
 
@@ -176,5 +169,5 @@ export function formatRelativeTime(value: string | Date | null, intl: IntlShape)
   if (diffDay < 7) {
     return intl.formatNumber(diffDay, { style: "unit", unit: "day", unitDisplay: "narrow" });
   }
-  return DATE_FORMATTER.format(date);
+  return intl.formatDate(date);
 }

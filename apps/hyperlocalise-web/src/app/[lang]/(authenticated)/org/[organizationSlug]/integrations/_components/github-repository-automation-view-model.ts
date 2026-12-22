@@ -389,7 +389,10 @@ const NEXT_RUN_AT_FORMAT: Intl.DateTimeFormatOptions = {
   timeZoneName: "short",
 };
 
-export function formatAutomationNextRunAt(nextRunAt: string | null) {
+export function formatAutomationNextRunAt(
+  nextRunAt: string | null,
+  intl: Pick<IntlShape, "formatDate">,
+) {
   if (!nextRunAt) {
     return null;
   }
@@ -399,5 +402,5 @@ export function formatAutomationNextRunAt(nextRunAt: string | null) {
     return null;
   }
 
-  return new Intl.DateTimeFormat(undefined, NEXT_RUN_AT_FORMAT).format(date);
+  return intl.formatDate(date, NEXT_RUN_AT_FORMAT);
 }

@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
+
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
 
 import {
@@ -18,6 +20,7 @@ import {
   type GlossaryListRow,
 } from "./glossary-list";
 
+const intl = createIntl({ locale: "en", messages: {} });
 const fixedNow = "2026-06-07T12:00:00.000Z";
 
 const projectMap = buildProjectIdByExternalKey([
@@ -65,7 +68,7 @@ function createApiGlossary(overrides: Partial<GlossaryRecord> = {}): GlossaryRec
 
 export function createGlossaryListRow(overrides: Partial<GlossaryListRow> = {}): GlossaryListRow {
   return {
-    ...mapGlossaryToListRow(createApiGlossary(), projectMap),
+    ...mapGlossaryToListRow(createApiGlossary(), projectMap, intl),
     ...overrides,
   };
 }
@@ -85,6 +88,7 @@ export const glossariesFixture: GlossaryListRow[] = [
       termCount: 18,
     }),
     projectMap,
+    intl,
   ),
   mapGlossaryToListRow(
     createApiGlossary({
@@ -103,6 +107,7 @@ export const glossariesFixture: GlossaryListRow[] = [
       lastSyncedAt: "2026-05-20T12:00:00.000Z",
     }),
     projectMap,
+    intl,
   ),
   mapGlossaryToListRow(
     createApiGlossary({
@@ -121,6 +126,7 @@ export const glossariesFixture: GlossaryListRow[] = [
       lastSyncErrorMessage: "Provider API rate limit exceeded",
     }),
     projectMap,
+    intl,
   ),
 ];
 

@@ -163,7 +163,7 @@ function IssueCommentBody({
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-sm font-medium text-foreground">{authorName}</span>
           <span className="text-xs text-muted-foreground">
-            {formatRelativeTimestamp(comment.createdAt)}
+            {formatRelativeTimestamp(comment.createdAt, intl)}
           </span>
         </div>
 
@@ -363,6 +363,7 @@ function IssueFeedActivityRow({
   icon?: ReactNode;
   children: ReactNode;
 }) {
+  const intl = useIntl();
   return (
     <div className="relative flex items-center gap-3 py-2">
       <div
@@ -391,7 +392,7 @@ function IssueFeedActivityRow({
       <p className="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground">
         {children}
         {" · "}
-        {formatRelativeTimestamp(createdAt)}
+        {formatRelativeTimestamp(createdAt, intl)}
       </p>
     </div>
   );

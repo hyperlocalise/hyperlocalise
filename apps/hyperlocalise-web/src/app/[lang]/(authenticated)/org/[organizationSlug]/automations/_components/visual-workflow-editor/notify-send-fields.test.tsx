@@ -29,7 +29,7 @@ import {
   NotifySlackSendFields,
 } from "./notify-send-fields";
 
-function renderSend(initial?: VisualNotifySend) {
+function renderSend(initial?: VisualNotifySend, timeZone = "UTC") {
   const onChange = vi.fn();
   function Harness() {
     const [send, setSend] = useState(initial);
@@ -45,7 +45,7 @@ function renderSend(initial?: VisualNotifySend) {
     );
   }
   render(
-    <IntlProvider locale="en" messages={{}} timeZone="UTC">
+    <IntlProvider locale="en" messages={{}} timeZone={timeZone}>
       <Harness />
     </IntlProvider>,
   );
@@ -114,6 +114,20 @@ describe("NotifySendFields", () => {
     await user.click(await screen.findByRole("option", { name: "8:00 AM" }));
 
     expect(onChange).toHaveBeenLastCalledWith({ mode: "daily", hourUtc: 8 });
+  });
+
+  it("starts a daily summary at 9 AM and lists the hours in the chosen time zone", async () => {
+    const { onChange, user } = renderSend(undefined, "Pacific/Pago_Pago");
+    await user.click(screen.getByRole("combobox", { name: "Send" }));
+    await user.click(await screen.findByRole("option", { name: "A summary every day at" }));
+    // Eleven hours behind UTC all year.
+    expect(onChange).toHaveBeenLastCalledWith({ mode: "daily", hourUtc: 20 });
+
+    await user.click(screen.getByRole("combobox", { name: "Time of day" }));
+    await screen.findByRole("option", { name: "12:00 AM" });
+    const hours = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(hours[0]).toMatch(/^12:00\sAM$/);
+    expect(hours.at(-1)).toMatch(/^11:00\sPM$/);
   });
 
   it("turns a local hour into the UTC hour it is", () => {

@@ -30,6 +30,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { dictionaryStatusLabel, type DictionaryStatus } from "../../_components/dictionary-status";
 import { dictionaryActivityMessages as messages } from "./dictionary-activity-sheet.messages";
@@ -161,10 +162,6 @@ function describe(item: ActivityLogItem, intl: IntlShape): ReactNode {
   }
 }
 
-function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-}
-
 export function DictionaryActivitySheet({
   open,
   onOpenChange,
@@ -209,22 +206,20 @@ export function DictionaryActivitySheet({
     .map((item) => ({ item, sentence: describe(item, intl) }))
     .filter((entry) => entry.sentence !== null);
 
-  const today = dayKey(now);
-  const yesterdayDate = new Date(now);
-  yesterdayDate.setDate(now.getDate() - 1);
-  const yesterday = dayKey(yesterdayDate);
+  const timeZone = displayTimeZone(intl);
   const groups: { key: string; label: string; entries: typeof items }[] = [];
   for (const entry of items) {
     const date = new Date(entry.item.createdAt);
-    const key = dayKey(date);
+    const key = calendarDay(date, timeZone);
+    const daysAgo = calendarDaysBetween(date, now, timeZone);
     let group = groups.find((candidate) => candidate.key === key);
     if (!group) {
       group = {
         key,
         label:
-          key === today
+          daysAgo === 0
             ? intl.formatMessage(messages.today)
-            : key === yesterday
+            : daysAgo === 1
               ? intl.formatMessage(messages.yesterday)
               : intl.formatDate(date, { weekday: "long", month: "short", day: "numeric" }),
         entries: [],
@@ -236,15 +231,15 @@ export function DictionaryActivitySheet({
 
   function when(createdAt: string): string {
     const date = new Date(createdAt);
-    const key = dayKey(date);
+    const daysAgo = calendarDaysBetween(date, now, timeZone);
     const minutes = Math.round((now.getTime() - date.getTime()) / 60_000);
-    if (key === today) {
+    if (daysAgo === 0) {
       return minutes < 60
         ? intl.formatRelativeTime(-Math.max(minutes, 0), "minute", { numeric: "auto" })
         : intl.formatRelativeTime(-Math.round(minutes / 60), "hour", { numeric: "auto" });
     }
     const time = intl.formatTime(date, { hour: "2-digit", minute: "2-digit" });
-    return key === yesterday
+    return daysAgo === 1
       ? intl.formatMessage(messages.yesterdayAt, { time })
       : intl.formatDate(date, {
           month: "short",

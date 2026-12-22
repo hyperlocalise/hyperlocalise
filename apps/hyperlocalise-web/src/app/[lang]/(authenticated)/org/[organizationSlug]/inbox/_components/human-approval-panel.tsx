@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { humanApprovalPanelMessages as messages } from "./human-approval-panel.messages";
 
@@ -30,6 +31,7 @@ export function HumanApprovalPanel({
   interactionId: string;
   organizationSlug: string;
 }) {
+  const intl = useIntl();
   const queryClient = useQueryClient();
   const queryKey = ["workflow-approval", organizationSlug, interactionId] as const;
   const approvalQuery = useQuery({
@@ -95,7 +97,7 @@ export function HumanApprovalPanel({
         <span>
           <FormattedMessage
             {...messages.deadline}
-            values={{ value: new Date(approval.expiresAt).toLocaleString() }}
+            values={{ value: formatTimestamp(approval.expiresAt, intl) }}
           />
         </span>
       </div>

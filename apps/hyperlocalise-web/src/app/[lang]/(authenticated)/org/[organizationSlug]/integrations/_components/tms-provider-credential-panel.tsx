@@ -54,6 +54,7 @@ import {
 } from "@/components/ui/input-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 const baseUrlGuidanceMessages = {
   crowdin: tmsProviderCredentialPanelMessages.baseUrlGuidanceCrowdin,
@@ -403,7 +404,7 @@ export function TmsProviderCredentialPanel({
           {credential.oauthExpiresAt ? (
             <p className="text-xs text-muted-foreground">
               {intl.formatMessage(tmsProviderCredentialPanelMessages.accessTokenExpires, {
-                expiresAt: new Date(credential.oauthExpiresAt).toLocaleString(),
+                expiresAt: formatTimestamp(credential.oauthExpiresAt, intl),
               })}
             </p>
           ) : null}

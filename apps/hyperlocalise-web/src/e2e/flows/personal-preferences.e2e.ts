@@ -39,9 +39,10 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
+import { openActivityLog, seedActivityEntries } from "../helpers/activity-log-fixture";
 import { provisionEditorFixture, SAVED, seedStringsTask } from "../helpers/content-editor-fixture";
 import { activityRow, expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
-import { localIds } from "../helpers/library-fixture";
+import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { memberRow, openMembersPage } from "../helpers/members";
 import {
   choosePreference,
@@ -256,6 +257,57 @@ describe("personal preferences", () => {
           { timeout: UI_TIMEOUT_MS },
         )
         .toBe(plainSpaces(days));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "shows the activity log's and a list's times in the chosen time zone and format",
+    async () => {
+      const { page, slug, organizationId, userId } = await signInAdmin();
+      const changedAt = new Date("2026-01-05T08:30:00Z");
+      const entryName = "Preferences times project";
+      await seedActivityEntries(organizationId, [
+        { name: entryName, actorUserId: userId, createdAt: changedAt },
+      ]);
+      const glossary = await seedGlossary(organizationId, { name: "Preferences times glossary" });
+      await db
+        .update(schema.glossaries)
+        .set({ updatedAt: changedAt })
+        .where(eq(schema.glossaries.id, glossary.id));
+      const expectTimes = async (expected: { entry: string; glossary: string }) => {
+        await openActivityLog(page, slug);
+        const entry = page
+          .getByTestId("page-activity-logs")
+          .getByRole("listitem")
+          .filter({ hasText: entryName });
+        await expect
+          .poll(async () => plainSpaces(await entry.locator("time").getAttribute("title")), {
+            timeout: UI_TIMEOUT_MS,
+          })
+          .toBe(expected.entry);
+        await openPage(page, organizationPath(slug, "/glossaries"), "page-glossaries");
+        // Older than a month, so the list shows the date.
+        const row = page.getByRole("row").filter({ hasText: glossary.name });
+        await expect
+          .poll(async () => plainSpaces(await row.locator("time").textContent()), {
+            timeout: UI_TIMEOUT_MS,
+          })
+          .toContain(expected.glossary);
+      };
+
+      await openPreferences(page, slug);
+      await chooseTimeZone(page, "Asia/Tokyo");
+      await waitForPreferences(userId, { timezone: "Asia/Tokyo", hourCycle: "h12" });
+      await expectTimes({ entry: "Jan 5, 2026, 5:30 PM", glossary: "1/5/2026" });
+
+      await openPreferences(page, slug);
+      await chooseTimeZone(page, PAGO_PAGO);
+      await waitForPreferences(userId, { timezone: PAGO_PAGO });
+      await choosePreference(page, "clockLabel", uiText(preferencesFormMessages.clock24));
+      await waitForPreferences(userId, { timezone: PAGO_PAGO, hourCycle: "h23" });
+      // The day before the one in UTC.
+      await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "1/4/2026" });
     },
     TEST_TIMEOUT_MS,
   );

@@ -45,13 +45,9 @@ import {
   resolveFileLocaleReadiness,
   summarizeNativeLocaleReadiness,
 } from "@/lib/projects/files/native-locale-readiness";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
-
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 function projectFileDetailQueryKey(
   organizationSlug: string,
@@ -89,7 +85,7 @@ function fileMetadataLine(
     formatBytes(byteSize, intl),
     revision ? intl.formatMessage(messages.revision, { revision }) : null,
     intl.formatMessage(messages.updatedAt, {
-      date: DATE_FORMATTER.format(new Date(uploadedAt)),
+      date: formatTimestamp(uploadedAt, intl),
     }),
   ]
     .filter(Boolean)
