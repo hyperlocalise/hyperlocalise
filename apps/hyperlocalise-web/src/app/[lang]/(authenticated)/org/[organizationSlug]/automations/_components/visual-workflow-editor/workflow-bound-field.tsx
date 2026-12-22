@@ -24,6 +24,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -100,7 +102,9 @@ function FieldOption({ field }: { field: UpstreamField }) {
     <>
       <PortMark type={field.type} filled />
       <span className="min-w-0 truncate font-mono text-xs">{field.path}</span>
-      <span className="text-xs text-muted-foreground">{field.type}</span>
+      <Text tagName="span" size="xsmall" tone="subtle">
+        {field.type}
+      </Text>
       <span className="ms-auto max-w-28 truncate text-xs text-muted-foreground">
         {sampleText(field.sample)}
       </span>
@@ -235,7 +239,7 @@ export function WorkflowBoundField({
 
   return (
     <div className="grid gap-1.5" data-slot="bound-field">
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={port.source !== undefined} />
         <Label
           id={labelId}
@@ -243,8 +247,10 @@ export function WorkflowBoundField({
         >
           {label}
         </Label>
-        <span className="text-xs text-muted-foreground">{port.type}</span>
-      </div>
+        <Text tagName="span" size="xsmall" tone="subtle">
+          {port.type}
+        </Text>
+      </Row>
       {port.source ? (
         <div
           data-slot="bound-source"
@@ -254,9 +260,14 @@ export function WorkflowBoundField({
         >
           <PlugsConnectedIcon className="size-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1 truncate">
-            <span className="font-medium">{port.source.label}</span>
+            <Text tagName="span" weight="medium" size="inherit">
+              {port.source.label}
+            </Text>
             {port.source.detail ? (
-              <span className="text-muted-foreground"> › {port.source.detail}</span>
+              <Text tagName="span" tone="subtle" size="inherit">
+                {" "}
+                › {port.source.detail}
+              </Text>
             ) : null}
           </span>
           {port.source.onRemove ? (
@@ -355,7 +366,11 @@ export function WorkflowBoundField({
           ) : null}
         </div>
       )}
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
     </div>
   );
 }

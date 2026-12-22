@@ -33,6 +33,8 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -130,7 +132,7 @@ function LocaleCatalogFieldSuggestions({
   onPick: (value: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
       {options.map((option) => (
         <Button
           key={option}
@@ -143,7 +145,7 @@ function LocaleCatalogFieldSuggestions({
           {option}
         </Button>
       ))}
-    </div>
+    </Row>
   );
 }
 
@@ -629,7 +631,9 @@ export function WorkspaceAutomationSanitySettings({
           </Select>
         )}
         {errors.sanityProjectId ? (
-          <p className="text-sm text-destructive">{errors.sanityProjectId}</p>
+          <Text size="small" tone="critical">
+            {errors.sanityProjectId}
+          </Text>
         ) : null}
       </div>
 
@@ -673,26 +677,32 @@ export function WorkspaceAutomationSanitySettings({
           </Select>
         )}
         {errors.sanityDataset ? (
-          <p className="text-sm text-destructive">{errors.sanityDataset}</p>
+          <Text size="small" tone="critical">
+            {errors.sanityDataset}
+          </Text>
         ) : null}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="sanity-document-types">Document types</Label>
         {!form.sanityDataset ? (
-          <p className="text-sm text-muted-foreground">Select a dataset first.</p>
+          <Text size="small" tone="subtle">
+            Select a dataset first.
+          </Text>
         ) : canLoadDataset && translatableDocumentTypesQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading translatable document types…
           </div>
         ) : translatableDocumentTypesQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load document types.</p>
+          <Text size="small" tone="critical">
+            Failed to load document types.
+          </Text>
         ) : translatableDocumentTypes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             No translatable document types found. Configure document- or field-level i18n in your
             Sanity schema.
-          </p>
+          </Text>
         ) : (
           <Combobox
             items={translatableDocumentTypes}
@@ -724,10 +734,18 @@ export function WorkspaceAutomationSanitySettings({
                 {(type: (typeof translatableDocumentTypes)[number]) => (
                   <ComboboxItem key={type.name} value={type}>
                     <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{type.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                        {type.title}
+                      </Text>
+                      <Text
+                        tagName="span"
+                        display="block"
+                        lineClamp={1}
+                        size="xsmall"
+                        tone="subtle"
+                      >
                         {sanityDocumentI18nModeLabel(type.i18nMode)}
-                      </span>
+                      </Text>
                     </span>
                   </ComboboxItem>
                 )}
@@ -736,12 +754,14 @@ export function WorkspaceAutomationSanitySettings({
           </Combobox>
         )}
         {errors.sanityDocumentTypes ? (
-          <p className="text-sm text-destructive">{errors.sanityDocumentTypes}</p>
+          <Text size="small" tone="critical">
+            {errors.sanityDocumentTypes}
+          </Text>
         ) : form.sanityDataset ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             Only types with document- or field-level i18n in this dataset. Studio can list more that
             are not localized.
-          </p>
+          </Text>
         ) : null}
       </div>
 
@@ -750,7 +770,7 @@ export function WorkspaceAutomationSanitySettings({
         onOpenChange={setLocaleCatalogOpen}
         className="rounded-lg border border-border p-3"
       >
-        <CollapsibleTrigger className="flex w-full items-start justify-between gap-3 text-left">
+        <CollapsibleTrigger className="flex w-full items-start justify-between gap-3 text-start">
           <span className="flex min-w-0 items-start gap-2">
             <CaretRightIcon
               className={cn(
@@ -759,10 +779,12 @@ export function WorkspaceAutomationSanitySettings({
               )}
             />
             <span className="min-w-0 space-y-0.5">
-              <span className="block text-sm font-medium">Locales collection</span>
-              <span className="block text-xs font-normal text-muted-foreground">
+              <Text tagName="span" display="block" size="small" weight="medium">
+                Locales collection
+              </Text>
+              <Text tagName="span" display="block" size="xsmall" weight="regular" tone="subtle">
                 {localeCatalogSummary}
-              </span>
+              </Text>
             </span>
           </span>
           {!isDefaultLocaleCatalog(form) ? (
@@ -773,24 +795,26 @@ export function WorkspaceAutomationSanitySettings({
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-4 pt-4">
           <div className="space-y-2 rounded-md border border-border/60 bg-muted/30 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">Preview</p>
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
+              <Text size="small" weight="medium">
+                Preview
+              </Text>
               {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && (
                 <Spinner className="size-4" />
               )}
-            </div>
+            </Row>
             {!form.sanityDataset ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 Select a Sanity dataset to query locale documents in Content Lake.
-              </p>
+              </Text>
             ) : localeCatalogPreviewLocales.length > 0 ? (
               <>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   Language tags for the picker below come from published{" "}
                   <code className="text-xs">{localeCatalogFields.documentType}</code> documents (
                   <code className="text-xs">{localeCatalogFields.tagField}</code> → tag,{" "}
                   <code className="text-xs">{localeCatalogFields.titleField}</code> → label).
-                </p>
+                </Text>
                 <ul className="flex flex-wrap gap-1.5">
                   {localeCatalogPreviewLocales.slice(0, 12).map((entry) => (
                     <li
@@ -808,7 +832,7 @@ export function WorkspaceAutomationSanitySettings({
                 </ul>
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 No published documents matched{" "}
                 <code className="text-xs">
                   _type == &quot;{localeCatalogFields.documentType}&quot;
@@ -818,14 +842,21 @@ export function WorkspaceAutomationSanitySettings({
                 {isDefaultLocaleCatalog(form)
                   ? " Add locale documents in Studio or map a custom type below."
                   : " Try another document type or field name, or reset to Sanity defaults."}
-              </p>
+              </Text>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">
+          <Row
+            spacing="1u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <Text size="xsmall" tone="subtle">
               Map how Hyperlocalise reads your Studio Locales collection.
-            </p>
+            </Text>
             {!isDefaultLocaleCatalog(form) ? (
               <Button
                 type="button"
@@ -843,7 +874,7 @@ export function WorkspaceAutomationSanitySettings({
                 Reset to Sanity defaults
               </Button>
             ) : null}
-          </div>
+          </Row>
 
           <div className="grid gap-4 sm:grid-cols-1">
             <div className="space-y-2">
@@ -892,10 +923,10 @@ export function WorkspaceAutomationSanitySettings({
                   }
                 />
               )}
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 Sanity document type that stores each language (usually{" "}
                 <code className="text-xs">locale</code>).
-              </p>
+              </Text>
             </div>
 
             <div className="space-y-2">
@@ -919,11 +950,11 @@ export function WorkspaceAutomationSanitySettings({
                 current={localeCatalogFields.tagField}
                 onPick={(tagField) => onChange({ ...form, sanityLocaleCatalogTagField: tagField })}
               />
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 Field whose value becomes the BCP-47 tag (for example{" "}
                 <code className="text-xs">en-US</code>
                 ).
-              </p>
+              </Text>
             </div>
 
             <div className="space-y-2">
@@ -949,9 +980,9 @@ export function WorkspaceAutomationSanitySettings({
                   onChange({ ...form, sanityLocaleCatalogTitleField: titleField })
                 }
               />
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 Optional label shown in the locale picker (falls back to the tag).
-              </p>
+              </Text>
             </div>
           </div>
         </CollapsibleContent>
@@ -1002,15 +1033,15 @@ export function WorkspaceAutomationSanitySettings({
             {errors.sanitySourceLocale}
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {localeSourceDescription(resolvedLocaleSource, languageOptions.length)}
-          </p>
+          </Text>
         )}
         {!errors.sanitySourceLocale ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             The Sanity language for original copy. It must be the same language as the project
             source, for example English (United States) maps to English (en).
-          </p>
+          </Text>
         ) : null}
         {localeMappingRows.length > 0 ? (
           <ul className="space-y-1 text-xs text-muted-foreground">

@@ -46,6 +46,7 @@ import {
   fieldReference,
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
+import { Text } from "@/components/ui/typography";
 
 /** How a field reference reads as a pill. */
 export type FieldReferenceDescription = {
@@ -108,7 +109,9 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
           </span>
         </>
       ) : null}
-      <span className="truncate">{description?.field ?? raw}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {description?.field ?? raw}
+      </Text>
     </NodeViewWrapper>
   );
 }

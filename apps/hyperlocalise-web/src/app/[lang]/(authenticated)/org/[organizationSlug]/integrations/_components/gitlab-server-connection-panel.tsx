@@ -23,6 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -104,7 +107,7 @@ function ConnectionStatus({
   });
   const result = checkQuery.data;
   return (
-    <p className="text-xs text-muted-foreground" role="status">
+    <Text size="xsmall" tone="subtle" role="status">
       {checkQuery.isFetching ? (
         <FormattedMessage {...messages.checking} />
       ) : checkQuery.isError ? (
@@ -120,7 +123,7 @@ function ConnectionStatus({
           <TokenAbilities check={result} />
         </>
       ) : null}
-    </p>
+    </Text>
   );
 }
 
@@ -159,9 +162,9 @@ function TokenAbilities({ check }: { check: GitLabConnectionCheckResult }) {
       {check.readsProjects === false ? (
         <>
           {" "}
-          <span className="text-destructive">
+          <Text tagName="span" tone="critical" size="inherit">
             <FormattedMessage {...messages.tokenReadsNothing} />
-          </span>
+          </Text>
         </>
       ) : null}
     </>
@@ -385,7 +388,7 @@ export function GitLabServerConnectionPanel({
       isLoading={connectionsQuery.isLoading}
       isLast={isLast}
     >
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         {connectionsQuery.isError ? null : connections.length === 0 ? (
           <p className="text-sm leading-6 text-muted-foreground">
             <FormattedMessage {...messages.intro} />
@@ -398,15 +401,23 @@ export function GitLabServerConnectionPanel({
                 className="grid gap-1 rounded-md border border-border bg-background p-3"
                 aria-label={connection.name}
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium">{connection.name}</span>
+                <Row
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
+                  <Text tagName="span" size="small" weight="medium">
+                    {connection.name}
+                  </Text>
                   {connection.isDefault ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...messages.defaultBadge} />
                     </Badge>
                   ) : null}
-                </div>
-                <p className="text-xs text-muted-foreground">
+                </Row>
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.connectedDescription}
                     values={{
@@ -420,14 +431,14 @@ export function GitLabServerConnectionPanel({
                       values={{ count: connection.syncCount }}
                     />
                   ) : null}
-                </p>
+                </Text>
                 <ConnectionStatus
                   organizationSlug={organizationSlug}
                   connection={connection}
                   expanded={expanded}
                 />
                 {canEdit ? (
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
                     {confirmingRemove === connection.id ? (
                       <>
                         <p className="basis-full text-end text-xs text-muted-foreground">
@@ -509,20 +520,20 @@ export function GitLabServerConnectionPanel({
                         </Button>
                       </>
                     )}
-                  </div>
+                  </Row>
                 ) : null}
               </li>
             ))}
           </ul>
         )}
         {canEdit && editing === null ? (
-          <div className="grid gap-2">
+          <Box display="grid" spacing="1u">
             {connections.length > 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.addIntro} />
-              </p>
+              </Text>
             ) : null}
-            <div className="flex justify-end">
+            <Row spacing="0" alignX="end" width="auto">
               <Button
                 type="button"
                 variant={connections.length > 0 ? "outline" : "default"}
@@ -533,8 +544,8 @@ export function GitLabServerConnectionPanel({
                 <PlusIcon />
                 <FormattedMessage {...messages.addConnection} />
               </Button>
-            </div>
-          </div>
+            </Row>
+          </Box>
         ) : null}
         {showForm ? (
           <form
@@ -563,9 +574,9 @@ export function GitLabServerConnectionPanel({
                 disabled={busy}
                 onChange={(event) => setName(event.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.nameHint} />
-              </p>
+              </Text>
             </Field>
             <Field>
               <FieldLabel htmlFor={hostFieldId}>
@@ -632,7 +643,7 @@ export function GitLabServerConnectionPanel({
                   size="icon-xs"
                   onClick={() => setShowToken((current) => !current)}
                   disabled={busy}
-                  className="absolute inset-y-0 right-1.5 my-auto"
+                  className="absolute inset-y-0 end-1.5 my-auto"
                   aria-label={intl.formatMessage(
                     showToken ? messages.hideToken : messages.showToken,
                   )}
@@ -641,7 +652,7 @@ export function GitLabServerConnectionPanel({
                 </Button>
               </div>
               {host ? (
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...(changing && host === savedHost
                       ? messages.tokenReplaceHint
@@ -649,11 +660,11 @@ export function GitLabServerConnectionPanel({
                         ? messages.tokenHint
                         : messages.tokenHintGitLabCom)}
                   />
-                </p>
+                </Text>
               ) : null}
             </Field>
             {changing ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.replaceWarning} />
                 {changing.isDefault ? (
                   <>
@@ -661,9 +672,9 @@ export function GitLabServerConnectionPanel({
                     <FormattedMessage {...messages.replaceWarningDefault} />
                   </>
                 ) : null}
-              </p>
+              </Text>
             ) : null}
-            <div className="flex flex-wrap justify-end gap-2">
+            <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
               <Button type="button" variant="ghost" disabled={busy} onClick={clearForm}>
                 <FormattedMessage {...messages.cancel} />
               </Button>
@@ -671,10 +682,10 @@ export function GitLabServerConnectionPanel({
                 <FloppyDiskIcon />
                 <FormattedMessage {...(save.isPending ? messages.saving : messages.save)} />
               </Button>
-            </div>
+            </Row>
           </form>
         ) : null}
-      </div>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }

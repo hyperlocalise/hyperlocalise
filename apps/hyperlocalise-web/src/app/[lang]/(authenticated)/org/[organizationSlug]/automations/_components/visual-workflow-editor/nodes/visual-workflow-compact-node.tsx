@@ -49,6 +49,10 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   useVisualWorkflowCanvasActions,
@@ -636,7 +640,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           title={intl.formatMessage(messages.stepRunsForReal)}
         >
           <BroadcastIcon weight="bold" className="size-3.5" />
-          <span className="sr-only">{intl.formatMessage(messages.stepRunsForReal)}</span>
+          <VisuallyHidden>{intl.formatMessage(messages.stepRunsForReal)}</VisuallyHidden>
         </span>
       ) : null}
       {isTrigger ? (
@@ -736,7 +740,14 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       {summary.rows.length > 0 ? (
         <dl className="mt-2 grid gap-1 border-t border-border pt-2 text-xs">
           {summary.rows.map((row, index) => (
-            <div key={index} className="flex min-w-0 items-baseline justify-between gap-3">
+            <Row
+              key={index}
+              spacing="1.5u"
+              alignX="spaceBetween"
+              alignY="baseline"
+              width="auto"
+              minWidth="0"
+            >
               <dt className="min-w-0 truncate text-muted-foreground" title={row.label}>
                 {row.label}
               </dt>
@@ -749,7 +760,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               >
                 {row.value}
               </dd>
-            </div>
+            </Row>
           ))}
         </dl>
       ) : null}
@@ -789,7 +800,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
-          <div className="min-w-0">
+          <Box minWidth="0">
             <p className="mb-1 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
@@ -808,9 +819,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ))}
             </div>
-          </div>
+          </Box>
 
-          <div className="min-w-0">
+          <Box minWidth="0">
             <p className="mb-1 text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
@@ -835,7 +846,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ))}
             </div>
-          </div>
+          </Box>
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (
@@ -868,7 +879,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {data.lastOutput && Object.keys(data.lastOutput).length > 0 ? (
         <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-2xs text-muted-foreground">
-          <p className="line-clamp-3 font-mono break-all">{JSON.stringify(data.lastOutput)}</p>
+          <Text lineClamp={3} font="mono" breakBehavior="all" size="inherit">
+            {JSON.stringify(data.lastOutput)}
+          </Text>
         </div>
       ) : null}
     </Card>

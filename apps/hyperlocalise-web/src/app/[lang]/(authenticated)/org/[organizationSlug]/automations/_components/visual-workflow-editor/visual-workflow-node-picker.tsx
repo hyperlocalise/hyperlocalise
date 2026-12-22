@@ -16,6 +16,8 @@ import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   VISUAL_CATALOG_CATEGORY_ORDER,
@@ -68,11 +70,11 @@ export function VisualWorkflowNodePicker({
   }, [allowedTypes, intl, normalized]);
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-sm font-medium text-foreground">
+    <Box display="flex" height="full" minHeight="0" flexSize="grow" flexDirection="column">
+      <Box border="bottom" paddingX="2u" paddingY="1.5u">
+        <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
-        </h2>
+        </Title>
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -80,16 +82,16 @@ export function VisualWorkflowNodePicker({
           className="mt-3"
           autoFocus={autoFocusSearch}
         />
-      </div>
+      </Box>
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-4 p-3">
+        <Box display="flex" flexDirection="column" spacing="2u" padding="1.5u">
           {grouped.length === 0 ? (
             <p className="px-1 text-sm text-muted-foreground">
               <FormattedMessage {...messages.pickerEmpty} />
             </p>
           ) : (
             grouped.map((group) => (
-              <section key={group.category} className="grid gap-1.5">
+              <Box tagName="section" key={group.category} display="grid" spacing="0.75u">
                 <h3 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   {intl.formatMessage(categoryMessage(group.category))}
                 </h3>
@@ -101,12 +103,12 @@ export function VisualWorkflowNodePicker({
                     onPick={onPick}
                   />
                 ))}
-              </section>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
       </ScrollArea>
-    </div>
+    </Box>
   );
 }
 
@@ -132,7 +134,7 @@ function PickerRow({
         event.dataTransfer.effectAllowed = "copy";
       }}
       className={cn(
-        "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-left hover:border-border hover:bg-muted/60",
+        "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-start hover:border-border hover:bg-muted/60",
         disabled
           ? "cursor-not-allowed opacity-50 hover:border-transparent hover:bg-transparent"
           : null,
@@ -142,14 +144,14 @@ function PickerRow({
         {createElement(item.icon, { className: "size-4" })}
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">
+        <Text tagName="span" display="block" size="small" weight="medium" tone="content">
           {intl.formatMessage(titleFor(item.type))}
-        </span>
-        <span className="block text-xs text-muted-foreground">
+        </Text>
+        <Text tagName="span" display="block" size="xsmall" tone="subtle">
           {disabled && !item.enabled
             ? intl.formatMessage(messages.comingSoon)
             : intl.formatMessage(hintFor(item.type))}
-        </span>
+        </Text>
       </span>
     </button>
   );

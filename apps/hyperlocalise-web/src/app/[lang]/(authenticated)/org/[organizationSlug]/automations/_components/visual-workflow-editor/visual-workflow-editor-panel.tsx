@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { sheetMessages } from "@/components/ui/sheet.messages";
 import { cn } from "@/lib/primitives/cn";
 
@@ -57,7 +58,7 @@ export function VisualWorkflowEditorPanel({
       <aside
         className={cn(
           "flex min-h-0 flex-col border-border bg-background",
-          "md:relative md:z-auto md:flex md:w-[360px] md:max-h-none md:shrink-0 md:rounded-none md:border-l md:shadow-none",
+          "md:relative md:z-auto md:flex md:w-[360px] md:max-h-none md:shrink-0 md:rounded-none md:border-s md:shadow-none",
           open
             ? "absolute inset-x-0 bottom-0 z-30 max-h-[min(28rem,80%)] rounded-t-xl border-t shadow-floating md:static"
             : "hidden md:flex",
@@ -74,7 +75,9 @@ export function VisualWorkflowEditorPanel({
             <XIcon className="size-4" />
           </Button>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
+          {children}
+        </Box>
       </aside>
     </>
   );

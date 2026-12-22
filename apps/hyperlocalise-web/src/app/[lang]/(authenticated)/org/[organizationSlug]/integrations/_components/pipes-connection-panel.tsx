@@ -23,6 +23,8 @@ import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import { closeReturnedSignInWindow } from "@/lib/pipes/sign-in-window";
 import type { PipesConnectionStatus } from "@/lib/pipes/types";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { IntegrationLogo } from "./integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
@@ -139,17 +141,17 @@ export function PipesConnectionPanel({
       isLoading={statusQuery.isLoading || accessTokenLoading}
       isLast={isLast}
     >
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
             />
-          </p>
+          </Text>
         ) : null}
         <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
-      </div>
+      </Rows>
     </CollapsibleIntegrationRow>
   );
 }

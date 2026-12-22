@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Sheet,
   SheetContent,
@@ -32,7 +34,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
 import { AutomationIconTile } from "./automation-icon-tile";
@@ -119,7 +121,7 @@ function GithubAutoReviewSettingsForm({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
+      <Row spacing="2u" alignX="spaceBetween" alignY="center">
         <Label htmlFor="github-auto-review-enabled" className="text-sm font-medium">
           <FormattedMessage {...messages.enabledLabel} />
         </Label>
@@ -130,7 +132,7 @@ function GithubAutoReviewSettingsForm({
           onCheckedChange={setEnabled}
           aria-label={intl.formatMessage(messages.enabledLabel)}
         />
-      </div>
+      </Row>
 
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.mentionNote} />
@@ -226,7 +228,7 @@ function GithubAutoReviewState({
   }
 
   return (
-    <span className="text-sm text-muted-foreground">
+    <Text tagName="span" size="small" tone="subtle">
       {settings.enabled ? (
         <FormattedMessage
           {...messages.stateOn}
@@ -235,7 +237,7 @@ function GithubAutoReviewState({
       ) : (
         <FormattedMessage {...messages.stateOff} />
       )}
-    </span>
+    </Text>
   );
 }
 
@@ -265,24 +267,24 @@ export function GithubAutoReviewRow({
       aria-labelledby="github-auto-review-title"
       className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.5u">
         <AutomationIconTile tone="builtIn">
           <GithubLogoIcon className="size-4" />
         </AutomationIconTile>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+        <Box minWidth="0">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <h2 id="github-auto-review-title" className="font-sans text-sm font-medium">
               <FormattedMessage {...messages.rowTitle} />
             </h2>
             <Badge variant="secondary">
               <FormattedMessage {...messages.builtIn} />
             </Badge>
-          </div>
-          <p className="truncate text-xs text-muted-foreground">
+          </Row>
+          <Text lineClamp={1} size="xsmall" tone="subtle">
             <FormattedMessage {...messages.rowDescription} />
-          </p>
-        </div>
-      </div>
+          </Text>
+        </Box>
+      </Box>
       <div className="flex items-center justify-between gap-4 sm:justify-end">
         <GithubAutoReviewState settings={settings} isLoading={isLoading} />
         <Button type="button" variant="outline" size="sm" onClick={() => setConfigOpen(true)}>
@@ -299,7 +301,7 @@ export function GithubAutoReviewRow({
               <FormattedMessage {...messages.description} />
             </SheetDescription>
           </SheetHeader>
-          <div className="px-6 pb-6">
+          <Box paddingX="3u" paddingBottom="3u">
             <GithubAutoReviewSettingsForm
               key={configOpen ? "open" : "closed"}
               organizationSlug={organizationSlug}
@@ -309,7 +311,7 @@ export function GithubAutoReviewRow({
               isSaving={isSaving}
               onSave={onSave}
             />
-          </div>
+          </Box>
         </SheetContent>
       </Sheet>
     </section>
