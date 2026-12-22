@@ -43,6 +43,13 @@ export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visu
  * instead of the sandbox workflow. Off until the pipeline's output matches the sandbox's.
  */
 export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translation-pipeline";
+/**
+ * New billing: the billing service charges the workspace's AI usage instead of Autumn directly.
+ * go-svc reads the same flag. See `docs/contributing/usage-metering.mdx`.
+ */
+export const WORKSPACE_USAGE_BILLING_FLAG = "workspace-usage-billing";
+/** Records AI usage for the billing service to compare, and still charges it the old way. */
+export const WORKSPACE_USAGE_BILLING_SHADOW_FLAG = "workspace-usage-billing-shadow";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

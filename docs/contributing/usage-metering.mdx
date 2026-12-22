@@ -54,50 +54,31 @@ An invalid record writes nothing and leaves the transaction usable: Go returns `
 
 The billing service accepts connections only from inside our AWS network, so the web app asks through go-svc.
 
-## The switch
+## The feature flags
 
-One row in `usage_meter_switch` decides how AI usage is charged. The web app, go-svc and the Lambdas read it for every charge, so they all change at the same moment, without a deploy.
+Two WorkOS feature flags decide how a workspace's AI usage is charged. Both can be on for one workspace or for all of them, and need no deploy.
 
-| `mode` | Records usage | Charges the old way |
-| --- | --- | --- |
-| `off` (default) | No | Yes |
-| `shadow` | Yes | Yes |
-| `live` | Yes | No |
+| Flag | Mode | Records usage | Charged by |
+| --- | --- | --- | --- |
+| Neither (default) | `off` | No | The old way |
+| `workspace-usage-billing-shadow` | `shadow` | Yes | The old way |
+| `workspace-usage-billing` | `live` | Yes | The billing service |
 
-`organization_ids` limits the mode to some workspaces. The others are `off`. Null means every workspace.
+When both are on, `live` wins.
 
-```sql
--- One workspace first
-UPDATE usage_meter_switch SET mode = 'live', organization_ids = ARRAY['<organization ID>']::uuid[];
--- Then everyone
-UPDATE usage_meter_switch SET organization_ids = NULL;
--- Back to the old charges
-UPDATE usage_meter_switch SET mode = 'off';
-```
+Each server downloads the flags on its own, so a change reaches them at slightly different times. That cannot charge anything twice, because every charge keeps the mode it started with. Turning a flag off affects new work only: what was recorded in `live` is still charged by the billing service.
 
 <Warning>
-The billing service cannot tell a shadow record from a live one: it charges for every record it receives. While the mode is `shadow`, the service must charge a test account and not real customers.
+A shadow record is sent with `shadow` set, and the billing service must never charge it. Do not turn on `workspace-usage-billing-shadow` until a billing service that knows the field is deployed.
 </Warning>
 
-To go from `shadow` to `live`:
+### Follow them in code
 
-1. Set the mode to `off`. Customers keep paying the old way.
-2. Wait until every row in `usage_outbox` is `sent`. Look into rows that are `failed`, then delete them.
-3. Point the billing service at the account that charges real customers.
-4. Set the mode to `live`.
+TypeScript reads the flags with `readUsageMeterMode`.
 
-Run each `UPDATE` on its own, not inside a longer transaction: new charges wait until it is committed. The `UPDATE` itself waits for the charges that are being saved.
-
-The database refuses to go straight from one to the other, or to start one while the outbox still holds rows of the other.
-
-Going back to `off` affects new work only. What was already recorded in `live` is still charged by the billing service.
-
-### Follow it in code
-
-Go reads the switch with `meter.ModeFor`, and TypeScript with `readUsageMeterMode`.
-
-- Read it in the transaction that writes the `usage_events` and `usage_outbox` rows, and never cache it. The read locks the switch until the transaction ends, so keep the transaction short.
-- Save the mode in `usage_events.meter_mode`. A retry follows the saved mode, and does not read the switch or record again.
+- Read them before the transaction that writes the `usage_events` and `usage_outbox` rows, because the read can wait for WorkOS. A flag that cannot be read counts as off, so the usage is charged the old way.
+- Save the mode in `usage_events.meter_mode`, in that transaction. A retry follows the saved mode, and does not record again.
+- The file translation Lambdas cannot read the flags. The web app sends the mode with the message that starts a job, and the run keeps it in `file_translation_runs.meter_mode`.
 - In `live`, the row is `tracking_succeeded` with no `amount_usd`. The billing service sets the amount in `usage_outbox`.
 - If the meter refuses the record, leave `meter_mode` empty and charge the old way.
 - The outbox key is the operation key of the `usage_events` row. A charge with several records adds `:call:0`, `:call:1` and so on.

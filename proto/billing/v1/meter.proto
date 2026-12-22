@@ -119,6 +119,10 @@ message RecordRequest {
 
   // Set for image and video line items.
   MediaDetails media = 21;
+
+  // The usage was also charged another way, and is reported only to compare the
+  // two. The billing service prices it but must never charge the customer.
+  bool shadow = 22;
 }
 
 enum RecordStatus {

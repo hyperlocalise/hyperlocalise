@@ -25,6 +25,7 @@ import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
+import type { UsageMeterMode } from "./meter-mode";
 import {
   AuthorizeRequestSchema,
   AuthorizeResponseSchema,
@@ -57,7 +58,7 @@ export type AuthorizeUsageError =
 /**
  * Saves one finished unit of work in `usage_outbox`. Pass the transaction that saves the work
  * itself, so that neither exists without the other. go-svc sends the row to the billing service
- * later.
+ * later. In `shadow` the billing service prices the record and never charges it.
  *
  * The operation key must be the same on every attempt at the same work: a key that was already
  * recorded is left as it is, and the call succeeds.
@@ -66,9 +67,11 @@ export type AuthorizeUsageError =
  */
 export async function recordUsage(
   database: DatabaseClient,
+  mode: Exclude<UsageMeterMode, "off">,
   init: MessageInitShape<typeof RecordRequestSchema>,
 ): Promise<Result<void, InvalidUsageRecordError>> {
   const record = create(RecordRequestSchema, init);
+  record.shadow = mode === "shadow";
   const problem = findProblem(record);
   if (problem) return err({ code: "invalid_usage_record", message: problem });
 
