@@ -55,6 +55,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
+import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
 import type { NavigationGroup } from "./navigation-config";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
@@ -270,9 +271,7 @@ export function VendorShellClient({
                         <FormattedMessage {...vendorShellMessages.leaveWorkspace} />
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        render={<Link href="/auth/sign-out?returnTo=/" prefetch={false} />}
-                      >
+                      <DropdownMenuItem render={<SignOutLink />}>
                         <SignOutIcon className="size-4" />
                         <FormattedMessage {...navUserMessages.logOut} />
                       </DropdownMenuItem>

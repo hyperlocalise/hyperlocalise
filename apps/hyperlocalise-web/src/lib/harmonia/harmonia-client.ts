@@ -517,7 +517,7 @@ export class HarmoniaClient {
         const current = outcome.rejection.current?.entity;
         if (current?.case === "translation") upsert(sub.cache.rows, current.value);
       }
-      await replica.store(owner, sub.scope, sub.cache);
+      await this.saveRows(sub);
     }
     this.queue = await replica.settle(owner, id, outcome);
     this.sending = undefined;
@@ -658,8 +658,13 @@ export class HarmoniaClient {
         if (version !== undefined) return this.settle(head.mutation.mutationId, { version });
       }
     }
-    await this.options.replica.store(this.options.owner, sub.scope, sub.cache);
+    await this.saveRows(sub);
     this.publish(sub);
     this.flush();
+  }
+
+  /** Nothing is saved once closed: the person may have signed out, which drops the saved rows. */
+  private async saveRows({ scope, cache }: Subscription) {
+    if (!this.closed) await this.options.replica.store(this.options.owner, scope, cache);
   }
 }

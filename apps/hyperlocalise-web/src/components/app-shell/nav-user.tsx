@@ -46,6 +46,7 @@ import {
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 
+import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
 
 export function NavUser({
@@ -171,7 +172,7 @@ export function NavUser({
             ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem render={<Link href="/auth/sign-out?returnTo=/" prefetch={false} />}>
+          <DropdownMenuItem render={<SignOutLink />}>
             <SignOutIcon className="size-4" />
             <FormattedMessage {...navUserMessages.logOut} />
           </DropdownMenuItem>

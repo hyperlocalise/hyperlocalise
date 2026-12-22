@@ -88,7 +88,8 @@ it("offers the text of edits left from when the flag was on, and deletes the cop
   expect(screen.getByText("Salut")).toBeTruthy();
   expect(screen.getByText(/Live editing was turned off/)).toBeTruthy();
   expect((await replica.load(owner, scope)).cursor).toBe("");
-  expect((await replica.load(other, scope)).cursor).toBe("8");
+  // Nobody else's are kept in this browser either.
+  expect((await replica.load(other, scope)).cursor).toBe("");
   // A new client, because the server expects the old one's edits without a gap.
   const queue = await replica.queue(owner);
   expect(queue).toMatchObject({ edits: [], counter: BigInt(0) });

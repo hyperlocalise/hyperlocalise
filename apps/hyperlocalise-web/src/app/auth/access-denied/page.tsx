@@ -13,6 +13,7 @@
 import type { IntlShape } from "@formatjs/intl";
 import Link from "next/link";
 
+import { SignOutLink } from "@/components/app-shell/sign-out-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TypographyP } from "@/components/ui/typography";
@@ -234,10 +235,7 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
             >
               {chooseOrganizationLabel}
             </Button>
-            <Button
-              nativeButton={false}
-              render={<Link href="/auth/sign-out?returnTo=/" prefetch={false} />}
-            >
+            <Button nativeButton={false} render={<SignOutLink />}>
               {signOutLabel}
             </Button>
             <Button variant="outline" nativeButton={false} render={<Link href="/" />}>

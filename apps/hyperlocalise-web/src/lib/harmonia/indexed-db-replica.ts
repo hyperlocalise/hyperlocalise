@@ -101,6 +101,29 @@ export class IndexedDbReplica implements Replica {
     });
   }
 
+  /** Drops the saved rows of everyone, or of everyone else. Unsent edits stay: they are nowhere else. */
+  async clearRows(except?: Owner): Promise<void> {
+    const db = await this.database;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(CACHE, "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      const store = tx.objectStore(CACHE);
+      if (!except) {
+        store.clear();
+        return;
+      }
+      const { lower, upper } = ownerRange(except);
+      store.delete(IDBKeyRange.upperBound(lower, true));
+      store.delete(IDBKeyRange.lowerBound(upper, true));
+    });
+  }
+
+  /** Lets go of the database, so that a short use does not hold it open. */
+  async close() {
+    (await this.database).close();
+  }
+
   // Allocate counters and persist intents in the same transaction, even across tabs.
   // Each owner gets a separate client ID because the server expects gapless counters.
   private async update(owner: Owner, change?: (queue: Queue) => void): Promise<Queue> {

@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { leaveWorkspaceDialogMessages as messages } from "./leave-workspace-dialog.messages";
@@ -93,6 +94,7 @@ export function LeaveWorkspaceDialog({
         // The dashboard finds the person's next workspace on its own.
       }
       // A full load: memberships and the session cookie have changed under this page.
+      if (redirectTo.startsWith("/auth/sign-out")) await clearSavedRowsForSignOut();
       window.location.assign(redirectTo);
     },
   });

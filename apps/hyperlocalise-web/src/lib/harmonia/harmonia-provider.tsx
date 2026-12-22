@@ -30,6 +30,7 @@ import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
+import { clearSavedRows, onSignOut } from "./saved-rows";
 import { tokenSubject } from "./token-subject";
 
 /** The sync service, apps/harmonia. It is not go-svc. */
@@ -105,6 +106,10 @@ export function HarmoniaProvider({
     () => (enabled ? null : { userId, organizationId }),
     [enabled, userId, organizationId],
   );
+  // What an earlier person, or this one in another workspace, left in this browser.
+  useEffect(() => {
+    void clearSavedRows({ userId, organizationId }).catch(() => {});
+  }, [userId, organizationId]);
   return (
     <HarmoniaOffContext.Provider value={offOwner}>
       <HarmoniaContext.Provider value={reads}>
@@ -132,6 +137,7 @@ function HarmoniaConnection({
   useEffect(() => {
     const owner = { userId, organizationId };
     let client: HarmoniaClient | undefined;
+    let signedOut = false;
     let edits: EditsState | undefined;
     const editsListeners = new Set<(state: EditsState) => void>();
     const settledListeners = new Set<SettledListener>();
@@ -160,7 +166,8 @@ function HarmoniaConnection({
           for (const listener of editsListeners) listener(state);
         },
       });
-      void client.start().catch(() => {});
+      if (signedOut) client.close();
+      else void client.start().catch(() => {});
       return client;
     };
     const toScope = (scope: HarmoniaScopeInput) =>
@@ -195,9 +202,14 @@ function HarmoniaConnection({
     });
     const wake = () => client?.wake();
     window.addEventListener("online", wake);
+    const stopSignOut = onSignOut(() => {
+      signedOut = true;
+      client?.close();
+    });
     return () => {
       disposed = true;
       window.removeEventListener("online", wake);
+      stopSignOut();
       client?.close();
       setReads(null);
     };
