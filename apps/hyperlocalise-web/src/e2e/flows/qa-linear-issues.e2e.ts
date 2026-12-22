@@ -31,11 +31,13 @@ import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   connectLinear,
   expireLinearConnection,
+  loadLinearTeams,
   readLinearIssues,
   setLinearMode,
   type LinearTeam,
 } from "../helpers/linear-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
+import { allowInSignInWindow, integrationRow, openIntegrations } from "../helpers/pipes-fixture";
 import {
   findingCheckbox,
   openProjectQa,
@@ -310,10 +312,66 @@ describe("Linear issues from QA findings", () => {
 
       const refused = { status: 403, body: { error: "forbidden" } };
       expect(await requestAs(translator, "GET", TEAMS_PATH)).toMatchObject(refused);
+      expect(await requestAs(translator, "GET", "/pipes/linear/authorize-url")).toMatchObject(
+        refused,
+      );
       expect(
         await requestAs(translator, "POST", CREATE_PATH, { teamId: team.id, findingIds }),
       ).toMatchObject(refused);
       expect(await readLinearIssues(linear)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "lets a reviewer connect their own Linear account from the menu, and no other provider",
+    async () => {
+      const { page, admin, project } = await provisionQaProject();
+      await seedScannedFindings(project, KEYS);
+      const reviewer = await signInMember(page, admin, "reviewer");
+      const [key] = KEYS;
+
+      await expectMenuSays(page, project, key, messages.notConnected);
+      await sendButton(page).click();
+      // The page asks for the teams once the sign-in window has closed. Linear has none for this
+      // new account until the test loads them, so the menu stays closed.
+      const askedAgain = page.waitForResponse((response) => response.url().endsWith(TEAMS_PATH), {
+        timeout: UI_TIMEOUT_MS,
+      });
+      await allowInSignInWindow(
+        page,
+        page.getByRole("menuitem", { name: uiText(messages.connect), exact: true }),
+      );
+      await askedAgain;
+      const team = linearTeam("LOC", "Localization");
+      const linear = await loadLinearTeams(reviewer.identity, [team]);
+
+      // The finding is still selected.
+      await sendToTeam(page, team);
+      await toast(page, uiPattern(messages.sent, { count: 1, team: team.name })).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect((await readLinearIssues(linear)).map(({ title }) => title)).toEqual([issueTitle(key)]);
+
+      await openIntegrations(page, reviewer.identity);
+      await integrationRow(page, "linear").manage.waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      const atlassian = integrationRow(page, "atlassian");
+      await atlassian.row.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await atlassian.connect.count()).toBe(0);
+      expect(await requestAs(reviewer, "GET", "/pipes/atlassian/authorize-url")).toMatchObject({
+        status: 403,
+        body: { error: "forbidden" },
+      });
+
+      expect((await requestAs(reviewer, "DELETE", "/pipes/linear")).status).toBe(204);
+      expect(await requestAs(reviewer, "GET", TEAMS_PATH)).toMatchObject({
+        status: 400,
+        body: { error: "linear_not_connected" },
+      });
     },
     TEST_TIMEOUT_MS,
   );

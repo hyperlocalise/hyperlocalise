@@ -3,13 +3,13 @@ title: "Connect Linear"
 description: "Connect your Linear workspace so Hyperlocalise can read your teams and create issues for translation blockers."
 ---
 
-Connect Linear once in workspace **Integrations**. Hyperlocalise uses the connection to read your Linear teams and to create issues for localisation work, such as translation blockers. It does not change or delete existing issues.
+Connect your Linear account in workspace **Integrations**, or from **Send to Linear** on a QA page. Hyperlocalise uses the connection to read your Linear teams and to create issues for localisation work, such as translation blockers. It does not change or delete existing issues.
 
 ## Prerequisites
 
 | Requirement | Description |
 | --- | --- |
-| Admin or localization manager | Only [these roles](/platform/workspace/roles) can connect or disconnect Linear. |
+| Reviewer, localization manager, or admin | Each person connects and disconnects their own Linear account. [Other roles](/platform/workspace/roles) can't. |
 | Linear account | A Linear account that can create issues in the teams you want to use. You sign in to Linear to approve access. Hyperlocalise never sees your Linear password. |
 
 ## Connect Linear
@@ -28,13 +28,13 @@ When Linear is connected, reviewers can turn [project QA findings](/platform/hel
 
 1. On a native project's **QA** page, or on the workspace **QA** overview, open the findings table.
 2. Select one or more open findings (at most 25 per action).
-3. Choose **Send to Linear** and pick the Linear team.
+3. Choose **Send to Linear** and pick the Linear team. If you haven't connected Linear yet, choose **Connect Linear** there first and approve access in the window that opens.
 
 Hyperlocalise creates one issue per finding as **you**, the signed-in user whose Linear account is connected. Issues use the check type, locale, and string key in the title, include the finding message plus fenced source and translation text in the description, and link back to the project **QA** page when your workspace URL is known. Error-level findings get **High** priority in Linear; warnings get **Medium**.
 
 If Linear creates only some of the issues, the findings without one stay selected, so you can send them again.
 
-You need a role that can [approve translations](/platform/workspace/roles) (for example **Reviewer**, **Localization manager**, or **Admin**). Translators can read findings but cannot file Linear issues. If Linear is not connected, access expired, or Linear is temporarily unavailable, the action fails with a short message; reconnect from **Integrations** and try again.
+You need a role that can [approve translations](/platform/workspace/roles) (for example **Reviewer**, **Localization manager**, or **Admin**). Translators can read findings but cannot file Linear issues. If Linear is not connected, access expired, or Linear is temporarily unavailable, the action fails with a short message; connect again from the **Send to Linear** menu or **Integrations**, then try again.
 
 Hyperlocalise does not sync issue status back into QA. Close or reopen findings in the workspace when the work in Linear is done.
 

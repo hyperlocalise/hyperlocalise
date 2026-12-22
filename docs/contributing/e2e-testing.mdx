@@ -213,7 +213,7 @@ The emulator connects a provider without contacting it. Its sign-in window shows
 | Case | Here |
 | --- | --- |
 | Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. |
-| Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. |
+| Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. **Connect Linear** in the **Send to Linear** menu on a QA page has its own sign-in window, which works. |
 | Connecting with an API key | Refused, as the emulator has no such call. |
 | An expired connection | A test sets the state itself, with `expireLinearConnection` in `helpers/linear-fixture.ts`. The app then asks the person to connect again. |
 | Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Only HubSpot, for importing an email, and Linear have one. |
@@ -406,7 +406,7 @@ Start from these helpers:
 | `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/activity-log-fixture.ts` | Open the activity log, find an entry by its sentence, read or wait for the stored events of one type, and add entries with chosen times. |
 | `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, turn it on or off, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
-| `helpers/pipes-fixture.ts` | Connect HubSpot on the Integrations page, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
+| `helpers/pipes-fixture.ts` | Find a provider's row on the Integrations page, allow access in a sign-in window, connect HubSpot, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
 | `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |

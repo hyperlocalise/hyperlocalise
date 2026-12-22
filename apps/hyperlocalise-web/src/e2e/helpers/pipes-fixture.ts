@@ -10,12 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
 import { getIntegrationCopyDescriptors } from "@/lib/integrations/integration-catalog.copy";
+import type { PipesProviderSlug } from "@/lib/pipes/providers";
 
 import { organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
@@ -44,11 +45,16 @@ export async function openIntegrations(page: Page, identity: EmulatorIdentity) {
   );
 }
 
-/** HubSpot's row on the Integrations page, with the button that connects it and the one that opens it. */
+/** HubSpot's row on the Integrations page. */
 export function hubspotRow(page: Page) {
-  const descriptors = getIntegrationCopyDescriptors(HUBSPOT_PIPES_SLUG);
+  return integrationRow(page, HUBSPOT_PIPES_SLUG);
+}
+
+/** A provider's row on the Integrations page, with the button that connects it and the one that opens it. */
+export function integrationRow(page: Page, provider: PipesProviderSlug) {
+  const descriptors = getIntegrationCopyDescriptors(provider);
   if (!descriptors) {
-    throw new Error("HubSpot is not in the integration catalog");
+    throw new Error(`${provider} is not in the integration catalog`);
   }
   const row = page
     .getByTestId("integration-row")
@@ -63,9 +69,15 @@ export function hubspotRow(page: Page) {
 /** Connects HubSpot for the signed-in person on the Integrations page, which must be open. */
 export async function connectHubspot(page: Page) {
   const { connect, manage } = hubspotRow(page);
+  await allowInSignInWindow(page, connect);
+  await manage.waitFor({ state: "visible", timeout: UI_TIMEOUT });
+}
+
+/** Clicks what opens a provider's sign-in window, allows access there, and waits until it closes. */
+export async function allowInSignInWindow(page: Page, opensWindow: Locator) {
   const [signIn] = await Promise.all([
     page.waitForEvent("popup", { timeout: UI_TIMEOUT }),
-    connect.click({ timeout: UI_TIMEOUT }),
+    opensWindow.click({ timeout: UI_TIMEOUT }),
   ]);
   // The emulator's own page, so there is no app message for this label. The window closes itself
   // once the emulator has sent it back to the app.
@@ -73,7 +85,6 @@ export async function connectHubspot(page: Page) {
     signIn.waitForEvent("close", { timeout: UI_TIMEOUT }),
     signIn.getByRole("button", { name: "Allow", exact: true }).click({ timeout: UI_TIMEOUT }),
   ]);
-  await manage.waitFor({ state: "visible", timeout: UI_TIMEOUT });
 }
 
 /** What the app gets when it asks WorkOS for this person's HubSpot token. */

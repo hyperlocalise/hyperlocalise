@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 import { Pipes, WorkOsWidgets } from "@workos-inc/widgets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
+import { closeReturnedSignInWindow } from "@/lib/pipes/sign-in-window";
 import type { PipesConnectionStatus } from "@/lib/pipes/types";
 
 import { IntegrationLogo } from "./integration-logo";
@@ -108,6 +109,8 @@ export function PipesConnectionPanel({
     [intl, provider],
   );
   const providerName = summary?.name ?? provider;
+
+  useEffect(() => closeReturnedSignInWindow(provider), [provider]);
 
   const isConnected = Boolean(statusQuery.data?.connected);
   const needsReauthorization = Boolean(statusQuery.data?.needsReauthorization);

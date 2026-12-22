@@ -286,6 +286,55 @@ func TestPipesWriteRequiresCapability(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, rec.Code)
 }
 
+// A reviewer files QA findings in Linear as themselves, so they manage that one connection.
+func TestPipesReviewerConnectsOnlyLinear(t *testing.T) {
+	oauth := []workos.ConnectedAccountAuthMethod{workos.ConnectedAccountAuthMethodOAuth}
+	newAccounts := func() *stubPipesAccounts {
+		return &stubPipesAccounts{
+			accounts:     map[string]*workos.ConnectedAccount{"linear": {State: workos.ConnectedAccountStateConnected}},
+			availability: map[string]*workos.DataIntegration{"linear": {Enabled: true}, "notion": {Enabled: true}},
+			methods:      map[string][]workos.ConnectedAccountAuthMethod{"linear": oauth, "notion": oauth},
+			authorizeURL: "https://workos.test/authorize",
+		}
+	}
+
+	reviewer := testenv.Seed(t, testenv.Options{Role: "reviewer"})
+	accounts := newAccounts()
+	h := pipesHandler(reviewer, "reviewer", accounts)
+	rec := pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes/linear/authorize-url"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "https://workos.test/authorize")
+	require.Len(t, accounts.authorizeParams, 1)
+	require.Equal(t, reviewer.WorkOSUserID, accounts.authorizeParams[0].UserID)
+	rec = pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes/linear"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"connected":true`)
+	rec = pipesRequest(t, h, reviewer, http.MethodDelete, reviewer.OrgPath("/pipes/linear"), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	require.Equal(t, []string{"linear"}, accounts.deleted)
+
+	refused := func(scope *testenv.Scope, h *handler, provider string) {
+		t.Helper()
+		for _, route := range []struct{ method, path string }{
+			{http.MethodGet, "/pipes/" + provider},
+			{http.MethodGet, "/pipes/" + provider + "/authorize-url"},
+			{http.MethodPut, "/pipes/" + provider},
+			{http.MethodDelete, "/pipes/" + provider},
+		} {
+			requirePipesError(t, pipesRequest(t, h, scope, route.method, scope.OrgPath(route.path), `{"secret":"key"}`), http.StatusForbidden, "forbidden")
+		}
+	}
+	refused(reviewer, h, "notion")
+	requirePipesError(t, pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes"), ""), http.StatusForbidden, "forbidden")
+
+	translator := testenv.Seed(t, testenv.Options{Role: "translator"})
+	refused(translator, pipesHandler(translator, "translator", newAccounts()), "linear")
+
+	// A developer may see connections but not change them, Linear included.
+	developer := testenv.Seed(t, testenv.Options{Role: "developer"})
+	requirePipesError(t, pipesRequest(t, pipesHandler(developer, "developer", newAccounts()), developer, http.MethodGet, developer.OrgPath("/pipes/linear/authorize-url"), ""), http.StatusForbidden, "forbidden")
+}
+
 func TestPipesAPIKeyAndBrazeSettings(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	accounts := &stubPipesAccounts{
