@@ -45,7 +45,8 @@ export type SettingsNavGroupId = (typeof settingsNavGroupIds)[number];
 export type SettingsNavItemConfig = {
   id: SettingsNavItemId;
   href: string;
-  requiredCapability?: OrganizationCapability;
+  /** Any one of these shows the item. */
+  requiredCapability?: OrganizationCapability | readonly OrganizationCapability[];
 };
 
 export type SettingsNavGroupConfig = {
@@ -83,7 +84,12 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
   {
     id: "integrations-features",
     items: [
-      { id: "integrations", href: "integrations", requiredCapability: "integrations:read" },
+      {
+        id: "integrations",
+        href: "integrations",
+        // Everyone who approves translations connects their own Linear account there.
+        requiredCapability: ["integrations:read", "reviews:approve"],
+      },
       { id: "ai-engine", href: "ai-engine" },
       { id: "domains", href: "domains" },
       { id: "hyperlab", href: "hyperlab", requiredCapability: "experiments:read" },
@@ -114,7 +120,9 @@ export function filterVisibleSettingsNavGroups(
       if (!item.requiredCapability) {
         return true;
       }
-      return capabilities.includes(item.requiredCapability);
+      return [item.requiredCapability]
+        .flat()
+        .some((capability) => capabilities.includes(capability));
     });
 
     if (items.length === 0) {

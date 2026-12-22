@@ -30,7 +30,9 @@ import {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { LinearTeamOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
+import { openPipesSignInWindow, waitForSignInWindowToClose } from "@/lib/pipes/sign-in-window";
 
 import { qaSendToLinearMenuMessages as messages } from "./qa-send-to-linear-menu.messages";
 
@@ -68,7 +70,8 @@ export function QaSendToLinearMenu({
   const teamsQuery = useQuery({
     queryKey: ["linear-teams", organizationSlug],
     enabled: open && !loading && !tooMany,
-    staleTime: 5 * 60_000,
+    // Anything but a list of teams is asked for again: the person may have connected since.
+    staleTime: (query) => (query.state.data?.kind === "ready" ? 5 * 60_000 : 0),
     queryFn: async (): Promise<TeamsState> => {
       try {
         const body = await goSvcClient.devTools.listLinearTeams(organizationSlug);
@@ -105,13 +108,42 @@ export function QaSendToLinearMenu({
       onSent(issues.map((issue) => issue.findingId));
     },
     onError: (error) => {
-      toast.error(
-        intl.formatMessage(
-          isNotConnectedCode(errorCode(error)) ? messages.notConnected : messages.sendError,
-        ),
-      );
+      const notConnected = isNotConnectedCode(errorCode(error));
+      toast.error(intl.formatMessage(notConnected ? messages.notConnected : messages.sendError));
+      // So that the menu offers to connect again instead of the teams it has kept.
+      if (notConnected) void teamsQuery.refetch();
     },
   });
+
+  const connect = useMutation({
+    mutationFn: async (signInWindow: Window) => {
+      try {
+        const { url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, LINEAR_PIPES_SLUG);
+        signInWindow.location.href = url;
+      } catch (error) {
+        signInWindow.close();
+        throw error;
+      }
+      await waitForSignInWindowToClose(signInWindow);
+    },
+    onSuccess: async () => {
+      const { data } = await teamsQuery.refetch();
+      // Back to where the person was, now with teams to choose from.
+      if (data?.kind === "ready") setOpen(true);
+    },
+    onError: () => {
+      toast.error(intl.formatMessage(messages.connectError));
+    },
+  });
+
+  function connectLinear() {
+    const signInWindow = openPipesSignInWindow(LINEAR_PIPES_SLUG);
+    if (signInWindow) {
+      connect.mutate(signInWindow);
+    } else {
+      toast.error(intl.formatMessage(messages.connectBlocked));
+    }
+  }
 
   const state = teamsQuery.data;
 
@@ -144,9 +176,14 @@ export function QaSendToLinearMenu({
           ) : teamsQuery.isError || state?.kind === "error" ? (
             <DropdownMenuItem disabled>{intl.formatMessage(messages.loadError)}</DropdownMenuItem>
           ) : state?.kind === "not_connected" ? (
-            <DropdownMenuItem disabled>
-              {intl.formatMessage(messages.notConnected)}
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem disabled>
+                {intl.formatMessage(messages.notConnected)}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={connectLinear}>
+                {intl.formatMessage(messages.connect)}
+              </DropdownMenuItem>
+            </>
           ) : state?.kind === "ready" && state.teams.length === 0 ? (
             <DropdownMenuItem disabled>{intl.formatMessage(messages.noTeams)}</DropdownMenuItem>
           ) : state?.kind === "ready" ? (
