@@ -222,7 +222,7 @@ curl -H "Authorization: Bearer e2e-local-cron-secret" http://localhost:3000/api/
 Limits:
 
 - A job covers every workspace in the stack. Check the rows your test created, not the totals in the answer.
-- `reporting-capture` leaves out editor saves from the last two minutes.
+- `reporting-capture` leaves out editor saves from the last two minutes, and records nothing the first time it sees a workspace. `helpers/reporting-fixture.ts` seeds work that is old enough.
 - `localisation-audit-schedule` does nothing except between midnight and 1 am in Sydney.
 - `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine.
 
@@ -359,6 +359,7 @@ Start from these helpers:
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/cron.ts` | Run a scheduled job now. |
+| `helpers/reporting-fixture.ts` | Seed people's work for Reports with dates in the past, or move work done in the editor back, record it, and read a report's numbers in one shape from the page, its CSV and the API. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 
 - Sign in before you add a project. The first sign-in creates the person's database row.
