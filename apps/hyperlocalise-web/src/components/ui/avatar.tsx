@@ -13,19 +13,27 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
+import * as SDK from "@ui-sdk/react/avatar";
 
 import { cn } from "@/lib/primitives/cn";
+
+type SlotProps<T extends React.ElementType> = Omit<
+  React.ComponentProps<T>,
+  "children" | "className"
+> & {
+  children?: React.ReactNode;
+  className?: string;
+};
 
 function Avatar({
   className,
   size = "default",
   ...props
-}: AvatarPrimitive.Root.Props & {
+}: SlotProps<typeof SDK.Avatar> & {
   size?: "default" | "sm" | "lg";
 }) {
   return (
-    <AvatarPrimitive.Root
+    <SDK.Avatar
       data-slot="avatar"
       data-size={size}
       className={cn(
@@ -37,9 +45,9 @@ function Avatar({
   );
 }
 
-function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
+function AvatarImage({ className, ...props }: SlotProps<typeof SDK.AvatarImage>) {
   return (
-    <AvatarPrimitive.Image
+    <SDK.AvatarImage
       data-slot="avatar-image"
       className={cn("aspect-square size-full rounded-full object-cover", className)}
       {...props}
@@ -47,9 +55,9 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   );
 }
 
-function AvatarFallback({ className, ...props }: AvatarPrimitive.Fallback.Props) {
+function AvatarFallback({ className, ...props }: SlotProps<typeof SDK.AvatarFallback>) {
   return (
-    <AvatarPrimitive.Fallback
+    <SDK.AvatarFallback
       data-slot="avatar-fallback"
       className={cn(
         "flex size-full items-center justify-center rounded-full bg-muted-opaque text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
