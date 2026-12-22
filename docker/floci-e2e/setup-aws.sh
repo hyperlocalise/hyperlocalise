@@ -9,6 +9,7 @@ region="$AWS_DEFAULT_REGION"
 queue_base_url="http://$FLOCI_HOSTNAME:4566/000000000000"
 
 aws s3api create-bucket --bucket "$E2E_BUCKET" >/dev/null
+aws s3api create-bucket --bucket "$E2E_OTA_BUCKET" >/dev/null
 # The browser sends files straight to presigned URLs.
 aws s3api put-bucket-cors --bucket "$E2E_BUCKET" --cors-configuration '{
   "CORSRules": [{
