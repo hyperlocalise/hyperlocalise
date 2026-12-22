@@ -427,7 +427,7 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 	dimensions["input_tokens"] = input.TokenUsage.InputTokens
 	dimensions["output_tokens"] = input.TokenUsage.OutputTokens
 	dimensions["parent_operation_key"] = input.ParentOperationKey
-	if _, err := s.ReserveUsageEvent(ctx, db, ReserveUsageInput{
+	reservation := ReserveUsageInput{
 		OrganizationID:   input.OrganizationID,
 		FeatureID:        FeatureAITokens,
 		OperationKey:     operationKey,
@@ -438,7 +438,13 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		CredentialSource: credentialSource,
 		JobID:            input.JobID,
 		InteractionID:    input.InteractionID,
-	}); err != nil {
+	}
+	if mode, err := s.meterAICredit(ctx, reservation, input.TokenUsage); err != nil {
+		return "", err
+	} else if !mode.ChargesOldWay() {
+		return TrackSucceeded, nil
+	}
+	if _, err := s.ReserveUsageEvent(ctx, db, reservation); err != nil {
 		return "", err
 	}
 	if err := markUsageEventSucceeded(ctx, db, operationKey, input.TokenUsage.TotalTokens, dimensions); err != nil {

@@ -85,7 +85,7 @@ message RecordRequest {
   // the line item is defined in. Required.
   string unit = 5;
 
-  // Set for token line items.
+  // Set for token line items, and for media whose model also reports tokens.
   TokenUsage tokens = 6;
   // The model that did the work, for example "openai/gpt-5". Required with
   // tokens.

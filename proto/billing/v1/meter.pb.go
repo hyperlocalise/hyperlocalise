@@ -359,7 +359,7 @@ type RecordRequest struct {
 	// The unit of quantity, for example "token" or "gb_day". It must be the unit
 	// the line item is defined in. Required.
 	Unit string `protobuf:"bytes,5,opt,name=unit,proto3" json:"unit,omitempty"`
-	// Set for token line items.
+	// Set for token line items, and for media whose model also reports tokens.
 	Tokens *TokenUsage `protobuf:"bytes,6,opt,name=tokens,proto3" json:"tokens,omitempty"`
 	// The model that did the work, for example "openai/gpt-5". Required with
 	// tokens.

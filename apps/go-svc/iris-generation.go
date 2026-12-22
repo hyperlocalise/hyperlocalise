@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 )
@@ -242,9 +243,46 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 		slog.WarnContext(trackCtx, "iris_generation_usage_track_failed", "organization_id", job.OrgID, "job_id", job.ID, "error", err)
 	}
 	scope := irisOrgScope{OrganizationID: job.OrgID, UserID: job.UserID, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle}
-	for _, charge := range api.jobCharges(ctx, job) {
-		api.charge(ctx, scope, charge)
+	charger := usageCharger{meter: api.meter, pool: api.pool}
+	if api.meterMode(ctx, job.OrgID) == meter.ModeLive && charger.chargeJobLive(ctx, scope, irisJobCharges(job, api.creditModels())) {
+		return
 	}
+	for _, charge := range api.jobCharges(ctx, job) {
+		charger.charge(ctx, scope, charge)
+	}
+}
+
+// meterMode is the switch as it is now, for deciding what to prepare. The
+// charge reads it again in its own transaction, and that reading decides.
+func (api *irisGenerationAPI) meterMode(ctx context.Context, organizationID string) meter.Mode {
+	if api.pool == nil {
+		return meter.ModeOff
+	}
+	readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	mode, err := meter.ModeFor(readCtx, api.pool, organizationID)
+	if err != nil {
+		return meter.ModeOff
+	}
+	return mode
+}
+
+// chargeJobLive records a job with the usage meter, without waiting for its
+// price as the old way does. It returns false, with nothing written, when the
+// meter does not take it.
+func (c usageCharger) chargeJobLive(ctx context.Context, scope irisOrgScope, charges []irisCharge) bool {
+	if len(charges) == 0 || len(charges[0].Records) == 0 {
+		return false
+	}
+	charges[0].LiveOnly = true
+	for i, charge := range charges {
+		// Once the first is recorded the rest follow one by one, whatever
+		// the switch says by then.
+		if !c.charge(ctx, scope, charge) && i == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // jobCharges bills a Gateway job what Gateway charged for it, else the tokens
@@ -286,6 +324,7 @@ func irisCostCharge(job irisJobRecord, model irisModelInfo, credits irisCreditCo
 		CostUSD:     cost,
 		CostSource:  source,
 		Dimensions:  irisJobDimensions(job, model),
+		Records:     irisJobRecords(job),
 	}
 }
 
@@ -298,6 +337,7 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 		return nil
 	}
 	source := irisGenerationSource(model)
+	records := irisJobRecords(job)
 	if len(job.TokenUsage) > 0 {
 		charges := make([]irisCharge, 0, len(job.TokenUsage))
 		for i, usage := range job.TokenUsage {
@@ -313,6 +353,11 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 				Dimensions: irisJobDimensions(job, model),
 			})
 		}
+		// A job billed on tokens has a record for each. A media job has one.
+		for i, record := range records {
+			charge := &charges[min(i, len(charges)-1)]
+			charge.Records = append(charge.Records, record)
+		}
 		return charges
 	}
 	tokens, ok := irisSyntheticCredit(job, credits)
@@ -325,6 +370,7 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 		Track:        tokens,
 		Units:        true,
 		Dimensions:   irisJobDimensions(job, model),
+		Records:      records,
 	}}
 }
 
@@ -912,7 +958,7 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 			aspect = irisNearestAspect(matchW, matchH)
 		}
 	}
-	outputs, err := api.provider.Generate(ctx, irisProviderRequest{
+	providerRequest := irisProviderRequest{
 		Model:          model,
 		Prompt:         prompt,
 		Voice:          irisProviderVoice(job.Voices, job.Request.voice()),
@@ -926,11 +972,14 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 		Pronunciations: job.Pronunciations,
 		Keyterms:       job.Keyterms,
 		Voices:         job.Voices,
-	})
+	}
+	outputs, err := api.provider.Generate(ctx, providerRequest)
 	if err != nil {
 		api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
 		return
 	}
+	// Measured before matchSize changes the outputs.
+	job.MeterRecords = irisGenerationRecords(providerRequest, outputs)
 	if matchSize {
 		if outputs, err = irisMatchOutputsToSize(outputs, matchW, matchH); err != nil {
 			api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())

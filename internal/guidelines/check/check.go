@@ -101,6 +101,8 @@ type Result struct {
 	// InputTokens and OutputTokens are set when the reasoning model reports usage.
 	InputTokens  int `json:"-"`
 	OutputTokens int `json:"-"`
+	// Details are set with them.
+	Details TokenDetails `json:"-"`
 }
 
 type Retriever interface {
@@ -112,6 +114,15 @@ type Completion struct {
 	Text         string
 	InputTokens  int
 	OutputTokens int
+	Details      TokenDetails
+}
+
+// TokenDetails says how many of the input tokens came from a cache, and how many of the output
+// tokens were reasoning. ResponseID is the provider's ID for the call.
+type TokenDetails struct {
+	CachedTokens    int
+	ReasoningTokens int
+	ResponseID      string
 }
 
 // Model returns JSON matching Schema for the given prompts.

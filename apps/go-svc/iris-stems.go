@@ -89,7 +89,7 @@ func generateStems(ctx context.Context, client *elevenlabs.Client, req irisProvi
 			ContentType: defaultType(stem.Audio.ContentType, "audio/mpeg"),
 		})
 	}
-	return outputs, nil
+	return withIrisMeterModel(outputs, "elevenlabs:"+variation), nil
 }
 
 // irisStemName names a stem the way Iris asks for it: the speech is always

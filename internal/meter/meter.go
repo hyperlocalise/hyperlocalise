@@ -21,6 +21,9 @@ import (
 // refuse it. Nothing was written, and the caller's transaction is still usable.
 var ErrInvalidRecord = errors.New("invalid usage record")
 
+// tokenUnit is the unit of the line items that are measured in tokens.
+const tokenUnit = "token"
+
 var plainDecimal = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
 // Execer is the part of a pgx transaction that Record needs.
@@ -123,7 +126,8 @@ func validateTokens(record *billingv1.RecordRequest) error {
 		}
 		total += count
 	}
-	if record.GetQuantity() != strconv.FormatInt(total, 10) {
+	// A media line item is measured in images or seconds, and its tokens only help to price it.
+	if record.GetUnit() == tokenUnit && record.GetQuantity() != strconv.FormatInt(total, 10) {
 		return fmt.Errorf("quantity must be the sum of the token pools, %d", total)
 	}
 	return nil

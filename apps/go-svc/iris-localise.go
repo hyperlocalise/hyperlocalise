@@ -107,14 +107,20 @@ type irisChatReply struct {
 	Model        string
 	InputTokens  int
 	OutputTokens int
+	Details      irisTokenDetails
 }
 
 // tokenUsage is the reply's usage for billing; nothing when it used none.
+// usage is the reply's tokens as a charge counts them.
+func (r irisChatReply) usage() irisTokenUsage {
+	return irisTokenUsage{Model: r.Model, InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, Details: r.Details}
+}
+
 func (r irisChatReply) tokenUsage() []irisTokenUsage {
 	if strings.TrimSpace(r.Model) == "" || r.InputTokens+r.OutputTokens == 0 {
 		return nil
 	}
-	return []irisTokenUsage{{Model: r.Model, InputTokens: r.InputTokens, OutputTokens: r.OutputTokens}}
+	return []irisTokenUsage{r.usage()}
 }
 
 type irisChatRequest struct {
@@ -455,6 +461,7 @@ func (api *irisGenerationAPI) trackTranslation(ctx context.Context, scope irisOr
 			OutputTokens: usage.OutputTokens,
 			Properties:   map[string]any{"feature": "iris_translate", "user_id": scope.UserID},
 		},
+		Records: irisTokenRecords(meterTranslateTokens, usage.usage()),
 	})
 }
 
@@ -805,6 +812,7 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 		return irisChatReply{}, err
 	}
 	var parsed struct {
+		ID      string `json:"id"`
 		Choices []struct {
 			Message struct {
 				Content json.RawMessage `json:"content"`
@@ -813,12 +821,13 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 		Usage struct {
 			PromptTokens     int `json:"prompt_tokens"`
 			CompletionTokens int `json:"completion_tokens"`
+			irisUsageDetails
 		} `json:"usage"`
 	}
 	if err := json.Unmarshal(body, &parsed); err != nil {
 		return irisChatReply{}, err
 	}
-	reply := irisChatReply{Model: req.Model, InputTokens: parsed.Usage.PromptTokens, OutputTokens: parsed.Usage.CompletionTokens}
+	reply := irisChatReply{Model: req.Model, InputTokens: parsed.Usage.PromptTokens, OutputTokens: parsed.Usage.CompletionTokens, Details: parsed.Usage.tokenDetails(parsed.ID)}
 	if len(parsed.Choices) == 0 {
 		return reply, fmt.Errorf("gateway chat returned no reply")
 	}

@@ -88,6 +88,13 @@ describe("recordUsage", () => {
     expect(equals(RecordRequestSchema, stored, create(RecordRequestSchema, record))).toBe(true);
   });
 
+  it("keeps the tokens of an image without counting them as its quantity", async () => {
+    const record = usage({ lineItemId: "media.image", unit: "image", quantity: "2" });
+    const recorded = await db.transaction((tx) => recordUsage(tx, record));
+    expect(recorded.ok).toBe(true);
+    expect(await savedRows()).toHaveLength(1);
+  });
+
   it("saves nothing when the caller's transaction rolls back", async () => {
     await expect(
       db.transaction(async (tx) => {

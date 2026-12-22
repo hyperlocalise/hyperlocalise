@@ -38,6 +38,8 @@ type Info struct {
 	Height     int
 	// Codec is the sample entry's four-character code, such as avc1.
 	Codec string
+	// HasAudio reports whether there is a sound track.
+	HasAudio bool
 }
 
 // H.264, HEVC, AV1 and VP9 sample entries.
@@ -191,11 +193,17 @@ func parseMovie(movie []byte) (Info, error) {
 	var info Info
 	hasVideo := false
 	err := eachBox(movie, func(boxType string, payload []byte) {
-		if boxType != "trak" || hasVideo {
+		if boxType != "trak" {
 			return
 		}
 		handler := child(payload, "mdia", "hdlr")
-		if len(handler) < 12 || string(handler[8:12]) != "vide" {
+		if len(handler) < 12 {
+			return
+		}
+		if string(handler[8:12]) == "soun" {
+			info.HasAudio = true
+		}
+		if hasVideo || string(handler[8:12]) != "vide" {
 			return
 		}
 		// stsd: version and flags, entry count, then the first sample entry.
@@ -223,6 +231,12 @@ func parseMovie(movie []byte) (Info, error) {
 		return Info{}, ErrNoDuration
 	}
 	return info, nil
+}
+
+// DurationMs is the length of an MP4, M4A or QuickTime file held in memory, whatever its codecs.
+// It is 0 when the file does not say.
+func DurationMs(file []byte) int64 {
+	return movieDurationMs(child(file, "moov"))
 }
 
 // movieDurationMs reads `mvhd`, or `mehd` for a fragmented file. It returns 0 when neither

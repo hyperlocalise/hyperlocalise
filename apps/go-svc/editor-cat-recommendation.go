@@ -317,6 +317,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 			OutputTokens: reply.OutputTokens,
 			Properties:   map[string]any{"feature": "content_editor_ai_suggestion", "user_id": actor.userID, "project_id": project.ID},
 		},
+		Records: meterForProject(project.ID, "", "", irisTokenRecords(meterTranslateTokens, reply.usage())),
 	})
 	return map[string]any{"recommendation": editorCatRecommendationResult{
 		AISuggestion: suggestion,
