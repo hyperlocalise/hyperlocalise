@@ -165,3 +165,46 @@ func TestEditorCatQueueSearchFindsEveryStringWithACommonWord(t *testing.T) {
 		require.Contains(t, rec.Body.String(), decomposed)
 	})
 }
+
+// PostgreSQL knows nothing yet about a project that was just imported. The list must not depend on
+// that knowledge: a plan that compares every copy of a text with every other copy times out here.
+func TestEditorCatQueueGroupsManyCopiesRightAfterAnImport(t *testing.T) {
+	const copies, others = 6000, 300
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, position)
+        select $1, $2, $3, 'k' || i, case when i < $4::int then 'Save changes' else 'Text ' || i end, '', i
+        from generate_series(0, $4::int + $5::int - 1) i`,
+		scope.OrganizationID, scope.ProjectID, fileID, copies, others)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+        select organization_id, project_id, id, locale, case when locale = 'de' and position = 7 then 'Sichern' else 'Speichern' end, 'approved'
+        from project_translation_keys, unnest(array['fr', 'de', 'es']) locale
+        where project_id = $1 and position < $2 and not (locale = 'es' and position = 9)`, scope.ProjectID, copies)
+	require.NoError(t, err)
+
+	read := func(query string) editorCatQueueFile {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=*&targetLocale=fr&limit=100"+query), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.ContentEditorQueue
+	}
+
+	for _, query := range []string{"&grouped=true", "&grouped=true&search=e"} {
+		grouped := read(query)
+		require.Equal(t, others+1, grouped.Pagination.TotalCount)
+		require.Len(t, grouped.Segments, 100)
+		row := grouped.Segments[0]
+		require.Equal(t, copies, *row.OccurrenceCount)
+		require.Equal(t, "reviewed", *row.GroupStatus)
+		require.Equal(t, []string{"de", "es"}, row.DivergentLocales, "German has two texts, Spanish misses one")
+		require.Equal(t, 1, *grouped.Segments[1].OccurrenceCount)
+	}
+	require.Equal(t, copies, *read("").Segments[0].RepetitionCount)
+}

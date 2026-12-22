@@ -102,10 +102,9 @@ func editorCatNextUntranslatedSQL(scope editorCatQueueScope, query editorCatQueu
         )
         select k.id, k.position
         from (
-            select k.id, k.is_hidden, m.group_identity, row_number() over (order by ` + order + `) - 1 as position
-            from matched m
-            join project_translation_keys k on k.id = m.id` + scope.join + `
-            where m.group_rank = 1
+            select id, is_hidden, group_identity, row_number() over (order by queue_rank) - 1 as position
+            from matched
+            where group_rank = 1
         ) k
         where k.position >= $` + offsetN + ` and not k.is_hidden
             and k.group_identity in (select group_identity from untranslated_groups)
