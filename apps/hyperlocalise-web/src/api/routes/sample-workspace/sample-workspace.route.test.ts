@@ -131,6 +131,29 @@ describe("sampleWorkspaceRoutes", () => {
     expect(await after.json()).toEqual({ sampleWorkspace: { loaded: false, projects: [] } });
   });
 
+  it("loads one set when two loads run at once", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const auth = await headers(admin);
+
+    const loads = await Promise.all([
+      sampleWorkspace.$post({ param: param(admin) }, auth),
+      sampleWorkspace.$post({ param: param(admin) }, auth),
+    ]);
+    expect(loads.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 409]);
+
+    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    const projects = await db
+      .select({ id: schema.projects.id })
+      .from(schema.projects)
+      .where(eq(schema.projects.organizationId, organizationId));
+    expect(projects).toHaveLength(SAMPLE_PROJECTS.length);
+    const glossaries = await db
+      .select({ id: schema.glossaries.id })
+      .from(schema.glossaries)
+      .where(eq(schema.glossaries.organizationId, organizationId));
+    expect(glossaries).toHaveLength(1);
+  });
+
   it("refuses members who cannot manage the workspace", async () => {
     const member = fixture.createWorkosIdentityWithRole("member");
 
@@ -138,7 +161,7 @@ describe("sampleWorkspaceRoutes", () => {
     expect(response.status).toBe(403);
   });
 
-  it("loads sample projects even when the workspace already has a project", async () => {
+  it("loads and removes sample data beside a project that uses the sample glossary and memory", async () => {
     const admin = fixture.createWorkosIdentityWithRole("admin");
     const auth = await headers(admin);
     const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
@@ -172,5 +195,36 @@ describe("sampleWorkspaceRoutes", () => {
       .from(schema.projects)
       .where(eq(schema.projects.organizationId, organizationId));
     expect(projects).toHaveLength(SAMPLE_PROJECTS.length + 1);
+
+    // The real project can use the sample glossary and memory. Removal must take those links too.
+    const inOrganization = { organizationId, projectId: existing!.id };
+    const [glossary] = await db
+      .select({ id: schema.glossaries.id })
+      .from(schema.glossaries)
+      .where(eq(schema.glossaries.organizationId, organizationId));
+    const [memory] = await db
+      .select({ id: schema.memories.id })
+      .from(schema.memories)
+      .where(eq(schema.memories.organizationId, organizationId));
+    await db
+      .insert(schema.projectGlossaries)
+      .values({ ...inOrganization, glossaryId: glossary!.id });
+    await db.insert(schema.projectMemories).values({ ...inOrganization, memoryId: memory!.id });
+
+    const removed = await sampleWorkspace.$delete({ param: param(admin) }, auth);
+    expect(removed.status).toBe(204);
+    const remaining = await db
+      .select({ id: schema.projects.id })
+      .from(schema.projects)
+      .where(eq(schema.projects.organizationId, organizationId));
+    expect(remaining).toEqual([existing]);
+    for (const links of [schema.projectGlossaries, schema.projectMemories]) {
+      expect(
+        await db
+          .select({ id: links.id })
+          .from(links)
+          .where(eq(links.organizationId, organizationId)),
+      ).toEqual([]);
+    }
   });
 });

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
@@ -190,4 +191,40 @@ func TestSampleWorkspaceSeedGetAndRemove(t *testing.T) {
 
 	after := f.do(http.MethodGet, "")
 	require.JSONEq(t, `{"sampleWorkspace":{"loaded":false,"projects":[]}}`, after.Body.String())
+}
+
+func TestSampleWorkspaceConcurrentSeedsGiveOneSet(t *testing.T) {
+	f := newSampleWorkspaceFixture(t, "admin")
+
+	codes := make([]int, 2)
+	var wg sync.WaitGroup
+	for i := range codes {
+		wg.Go(func() { codes[i] = f.do(http.MethodPost, "").Code })
+	}
+	wg.Wait()
+	require.ElementsMatch(t, []int{http.StatusCreated, http.StatusConflict}, codes)
+
+	for _, table := range []string{"glossaries", "memories", "spellcheck_word_libraries"} {
+		var count int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select count(*) from `+table+` where organization_id=$1`, f.scope.OrganizationID).Scan(&count))
+		require.Equal(t, 1, count, table)
+	}
+}
+
+func TestSampleWorkspaceRemoveDetachesRealProjects(t *testing.T) {
+	f := newSampleWorkspaceFixture(t, "admin")
+	projectID := f.scope.MustProject(t, "", "Website")
+	require.Equal(t, http.StatusCreated, f.do(http.MethodPost, "").Code)
+	var glossaryID, memoryID string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+		`select g.id::text, m.id::text from glossaries g, memories m where g.organization_id=$1 and m.organization_id=$1`,
+		f.scope.OrganizationID).Scan(&glossaryID, &memoryID))
+	mustAttachGlossary(t, f.scope, projectID, glossaryID)
+	mustAttachMemory(t, f.scope, projectID, memoryID)
+
+	require.Equal(t, http.StatusNoContent, f.do(http.MethodDelete, "").Code)
+
+	require.Empty(t, projectLinks(t, f.scope, "project_glossaries", "glossary_id", projectID))
+	require.Empty(t, projectLinks(t, f.scope, "project_memories", "memory_id", projectID))
 }

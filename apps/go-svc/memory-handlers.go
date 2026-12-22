@@ -221,7 +221,9 @@ func (api *memoryAPI) deleteMemory(ctx context.Context, actor memoryActor, m mem
 	if denied, err := api.denyMemoryAction(ctx, actor, m, "delete", true, true); denied {
 		return nil, 0, err
 	}
-	_, err := api.pool.Exec(ctx, `delete from memories where id=$1 and organization_id=$2 and source='native'`, m.ID, actor.organizationID)
+	// The projects' links have no foreign key. One left behind blocks saving the project as a template.
+	_, err := api.pool.Exec(ctx, `with deleted as (delete from memories where id=$1 and organization_id=$2 and source='native' returning id)
+delete from project_memories where memory_id in (select id from deleted)`, m.ID, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}

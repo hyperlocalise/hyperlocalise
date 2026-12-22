@@ -531,6 +531,12 @@ export const SAMPLE_GUIDELINE_DOCUMENTS: SampleGuidelineDocument[] = [
   },
 ];
 
-export const SAMPLE_GUIDELINE_FILENAMES = new Set(
-  SAMPLE_GUIDELINE_DOCUMENTS.map((document) => document.filename),
-);
+/**
+ * Whether a guideline is one the sample data added. The title counts too: a person's own version
+ * of a downloaded sample keeps its file name, but not its title.
+ */
+export function isSampleGuideline(document: { filename: string; title: string }) {
+  return SAMPLE_GUIDELINE_DOCUMENTS.some(
+    ({ filename, title }) => document.filename === filename && document.title === title,
+  );
+}
