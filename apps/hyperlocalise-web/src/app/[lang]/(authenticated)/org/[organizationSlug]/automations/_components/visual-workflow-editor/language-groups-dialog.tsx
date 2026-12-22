@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -244,135 +245,139 @@ function GroupsBody({
           <FormattedMessage {...messages.groupsDialogDescription} />
         </DialogDescription>
       </DialogHeader>
-      <div className="grid max-h-[60vh] gap-4 overflow-y-auto">
-        {groupsQuery.isPending ? (
-          <Spinner className="size-4" />
-        ) : groupsQuery.isError ? (
-          <Text role="alert" size="small" tone="critical">
-            <FormattedMessage {...messages.groupsLoadFailed} />
-          </Text>
-        ) : groups.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.groupNone} />
-          </Text>
-        ) : (
-          <ul className="grid gap-2">
-            {groups.map((group) => (
-              <li key={group.id} className="grid gap-2 rounded-lg border border-border p-3">
-                {editingId === group.id ? (
-                  <GroupForm
-                    idPrefix={`vw-language-group-${group.id}`}
-                    initial={{ name: group.name, locales: group.locales.join(", ") }}
-                    submitLabel={messages.groupSave}
-                    pending={update.isPending}
-                    error={update.isError ? errorMessage(update.error) : null}
-                    onSubmit={(body) => update.mutate({ groupId: group.id, body })}
-                    onCancel={() => {
-                      update.reset();
-                      setEditingId(null);
-                    }}
-                  />
-                ) : (
-                  <>
-                    <Row spacing="1u" alignX="spaceBetween" alignY="start" width="auto">
-                      <Box display="grid" minWidth="0" spacing="0.25u">
-                        <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-                          {group.name}
-                        </Text>
-                        <Text
-                          tagName="span"
-                          font="mono"
-                          size="xsmall"
-                          breakBehavior="word"
-                          tone="subtle"
-                        >
-                          {group.locales.join(", ")}
-                        </Text>
-                      </Box>
-                      <span className="flex shrink-0 items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={intl.formatMessage(messages.groupEdit, { name: group.name })}
-                          onClick={() => {
-                            update.reset();
-                            setDeletingId(null);
-                            setEditingId(group.id);
-                          }}
-                        >
-                          <PencilSimpleIcon aria-hidden />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={intl.formatMessage(messages.groupDelete, {
-                            name: group.name,
-                          })}
-                          onClick={() => {
-                            remove.reset();
-                            setDeletingId(group.id);
-                          }}
-                        >
-                          <TrashIcon aria-hidden />
-                        </Button>
-                      </span>
-                    </Row>
-                    {deletingId === group.id ? (
-                      <Box display="grid" spacing="1u">
-                        <Text size="xsmall" tone="subtle">
-                          <FormattedMessage
-                            {...messages.groupDeleteWarning}
-                            values={{ name: group.name }}
-                          />
-                        </Text>
-                        {remove.isError ? (
-                          <Text role="alert" size="xsmall" tone="critical">
-                            <FormattedMessage {...errorMessage(remove.error)} />
+      <ScrollArea overscroll="contain" className="max-h-[60vh]">
+        <div className="grid gap-4">
+          {groupsQuery.isPending ? (
+            <Spinner className="size-4" />
+          ) : groupsQuery.isError ? (
+            <Text role="alert" size="small" tone="critical">
+              <FormattedMessage {...messages.groupsLoadFailed} />
+            </Text>
+          ) : groups.length === 0 ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.groupNone} />
+            </Text>
+          ) : (
+            <ul className="grid gap-2">
+              {groups.map((group) => (
+                <li key={group.id} className="grid gap-2 rounded-lg border border-border p-3">
+                  {editingId === group.id ? (
+                    <GroupForm
+                      idPrefix={`vw-language-group-${group.id}`}
+                      initial={{ name: group.name, locales: group.locales.join(", ") }}
+                      submitLabel={messages.groupSave}
+                      pending={update.isPending}
+                      error={update.isError ? errorMessage(update.error) : null}
+                      onSubmit={(body) => update.mutate({ groupId: group.id, body })}
+                      onCancel={() => {
+                        update.reset();
+                        setEditingId(null);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <Row spacing="1u" alignX="spaceBetween" alignY="start" width="auto">
+                        <Box display="grid" minWidth="0" spacing="0.25u">
+                          <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                            {group.name}
                           </Text>
-                        ) : null}
-                        <Row spacing="1u" alignY="center" width="auto">
+                          <Text
+                            tagName="span"
+                            font="mono"
+                            size="xsmall"
+                            breakBehavior="word"
+                            tone="subtle"
+                          >
+                            {group.locales.join(", ")}
+                          </Text>
+                        </Box>
+                        <span className="flex shrink-0 items-center gap-1">
                           <Button
                             type="button"
-                            variant="destructive"
-                            size="sm"
-                            disabled={remove.isPending}
-                            onClick={() => remove.mutate(group.id)}
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={intl.formatMessage(messages.groupEdit, {
+                              name: group.name,
+                            })}
+                            onClick={() => {
+                              update.reset();
+                              setDeletingId(null);
+                              setEditingId(group.id);
+                            }}
                           >
-                            <FormattedMessage {...messages.groupDeleteConfirm} />
+                            <PencilSimpleIcon aria-hidden />
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
-                            onClick={() => setDeletingId(null)}
+                            size="icon-sm"
+                            aria-label={intl.formatMessage(messages.groupDelete, {
+                              name: group.name,
+                            })}
+                            onClick={() => {
+                              remove.reset();
+                              setDeletingId(group.id);
+                            }}
                           >
-                            <FormattedMessage {...messages.groupCancel} />
+                            <TrashIcon aria-hidden />
                           </Button>
-                        </Row>
-                      </Box>
-                    ) : null}
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
-          <Title tagName="h3" size="xxsmall" weight="medium">
-            <FormattedMessage {...messages.groupNewTitle} />
-          </Title>
-          <GroupForm
-            idPrefix="vw-language-group-new"
-            initial={{ name: "", locales: "" }}
-            submitLabel={messages.groupCreate}
-            pending={create.isPending}
-            error={create.isError ? errorMessage(create.error) : null}
-            onSubmit={(body, reset) => create.mutate(body, { onSuccess: reset })}
-          />
-        </Box>
-      </div>
+                        </span>
+                      </Row>
+                      {deletingId === group.id ? (
+                        <Box display="grid" spacing="1u">
+                          <Text size="xsmall" tone="subtle">
+                            <FormattedMessage
+                              {...messages.groupDeleteWarning}
+                              values={{ name: group.name }}
+                            />
+                          </Text>
+                          {remove.isError ? (
+                            <Text role="alert" size="xsmall" tone="critical">
+                              <FormattedMessage {...errorMessage(remove.error)} />
+                            </Text>
+                          ) : null}
+                          <Row spacing="1u" alignY="center" width="auto">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={remove.isPending}
+                              onClick={() => remove.mutate(group.id)}
+                            >
+                              <FormattedMessage {...messages.groupDeleteConfirm} />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setDeletingId(null)}
+                            >
+                              <FormattedMessage {...messages.groupCancel} />
+                            </Button>
+                          </Row>
+                        </Box>
+                      ) : null}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
+            <Title tagName="h3" size="xxsmall" weight="medium">
+              <FormattedMessage {...messages.groupNewTitle} />
+            </Title>
+            <GroupForm
+              idPrefix="vw-language-group-new"
+              initial={{ name: "", locales: "" }}
+              submitLabel={messages.groupCreate}
+              pending={create.isPending}
+              error={create.isError ? errorMessage(create.error) : null}
+              onSubmit={(body, reset) => create.mutate(body, { onSuccess: reset })}
+            />
+          </Box>
+        </div>
+      </ScrollArea>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           <FormattedMessage {...messages.groupDone} />

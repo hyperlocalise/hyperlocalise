@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
@@ -191,19 +192,21 @@ export function HubspotResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="ps-4">
-          <HubspotTreeGroup
-            group={group}
-            items={library[group.itemsKey]}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-          />
-        </div>
-      ))}
-    </div>
+    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <div className="py-1">
+        {GROUPS.map((group) => (
+          <div key={group.kind} className="ps-4">
+            <HubspotTreeGroup
+              group={group}
+              items={library[group.itemsKey]}
+              connected={connected}
+              selectedIds={selection[group.kind]}
+              disabled={disabled}
+              onToggle={(id) => onToggle(group.kind, id)}
+            />
+          </div>
+        ))}
+      </div>
+    </ScrollArea>
   );
 }

@@ -19,6 +19,7 @@ import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
@@ -137,6 +138,17 @@ type ButtonProps = Omit<
     "data-slot"?: string;
     onClick?: React.MouseEventHandler<HTMLButtonElement>;
     /**
+     * An action it started is running. A spinner takes the place of the leading icon, or covers the
+     * label when there is no icon, so the width holds. Presses are ignored and it keeps focus, so
+     * don't also hide or replace the button.
+     */
+    pending?: boolean;
+    /**
+     * Replaces the label while `pending`, such as "Saving". Work that can take longer than a second
+     * also needs `OperationProgress` next to the button.
+     */
+    pendingLabel?: React.ReactNode;
+    /**
      * Not needed: the button reads which element it renders, and a link keeps the link role.
      * @deprecated
      */
@@ -156,16 +168,26 @@ function Button({
   nativeButton: _nativeButton,
   "data-slot": slot = "button",
   onClick,
+  pending = false,
+  pendingLabel,
+  disabled,
+  focusableWhenDisabled,
   render,
   children,
   ...props
 }: ButtonProps) {
+  const inert = disabled || pending;
+
   return (
     <SDK.Button
       {...props}
-      {...(props.disabled && NO_PRESS)}
+      {...(inert && NO_PRESS)}
+      {...(pending && { "aria-busy": true })}
+      disabled={inert}
+      focusableWhenDisabled={pending || focusableWhenDisabled}
       className={cn(
         buttonVariants({ variant, size, width, shape, align, tone, underline, className }),
+        pending && "data-disabled:opacity-100",
       )}
       // ui-sdk blocks presses until a returned Promise settles. Callers show their own busy
       // state, and some buttons are meant to be pressed again meanwhile, so it isn't passed on.
@@ -182,8 +204,50 @@ function Button({
         renderElement("button", { ...buttonProps, "data-slot": slot }, render, state)
       }
     >
-      {children}
+      {pending ? <PendingContent label={pendingLabel}>{children}</PendingContent> : children}
     </SDK.Button>
+  );
+}
+
+function isLeadingIcon(child: React.ReactNode) {
+  return (
+    React.isValidElement<{ "data-icon"?: string }>(child) &&
+    child.props["data-icon"] === "inline-start"
+  );
+}
+
+function PendingContent({
+  label,
+  children,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  // The button is already marked busy, so the spinner stays silent.
+  const spinner = { "aria-hidden": true, "aria-label": undefined, role: undefined };
+
+  if (label) {
+    return (
+      <>
+        <Spinner {...spinner} data-icon="inline-start" />
+        {label}
+      </>
+    );
+  }
+
+  const parts = React.Children.toArray(children);
+  if (parts.some(isLeadingIcon)) {
+    return parts.map((part) =>
+      isLeadingIcon(part) ? <Spinner key="spinner" {...spinner} data-icon="inline-start" /> : part,
+    );
+  }
+
+  // Hidden, not removed: it still sets the button's width and its name.
+  return (
+    <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
+      <span className="inline-flex min-w-0 items-center gap-[inherit] opacity-0">{children}</span>
+      <Spinner {...spinner} />
+    </span>
   );
 }
 

@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -247,23 +248,25 @@ export function MailchimpResourceTree({
 
   return (
     <div className="space-y-2">
-      <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-        {GROUPS.map((group) => (
-          <div key={group.kind} className="ps-4">
-            <MailchimpTreeGroup
-              group={group}
-              items={library[group.itemsKey]}
-              unsupportedItems={
-                group.kind === "template" ? library.unsupportedTemplates : undefined
-              }
-              connected={connected}
-              selectedIds={selection[group.kind]}
-              disabled={disabled}
-              onToggle={(id) => onToggle(group.kind, id)}
-            />
-          </div>
-        ))}
-      </div>
+      <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+        <div className="py-1">
+          {GROUPS.map((group) => (
+            <div key={group.kind} className="ps-4">
+              <MailchimpTreeGroup
+                group={group}
+                items={library[group.itemsKey]}
+                unsupportedItems={
+                  group.kind === "template" ? library.unsupportedTemplates : undefined
+                }
+                connected={connected}
+                selectedIds={selection[group.kind]}
+                disabled={disabled}
+                onToggle={(id) => onToggle(group.kind, id)}
+              />
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
       {library.warnings.length > 0 ? (
         <ul className="space-y-1 text-xs text-muted-foreground">
           {library.warnings.map((warning) => (

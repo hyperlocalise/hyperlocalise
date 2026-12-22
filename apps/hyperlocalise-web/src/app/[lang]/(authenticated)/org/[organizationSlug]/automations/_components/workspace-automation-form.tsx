@@ -1176,11 +1176,7 @@ function AddToolMenu({
           <PlusIcon className="size-4" />
           <FormattedMessage {...workspaceAutomationFormMessages.addTool} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          className="max-h-(--available-height) w-80 overflow-y-auto"
-          align="start"
-          sideOffset={2}
-        >
+        <DropdownMenuContent className="w-80" align="start" sideOffset={2}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <FormattedMessage {...workspaceAutomationFormMessages.builtInTools} />
@@ -4207,7 +4203,7 @@ function ToolsSettings({
       </EditorPanel>
 
       <Sheet open={memoriesOpen} onOpenChange={setMemoriesOpen}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl md:max-w-2xl">
+        <SheetContent className="w-full sm:max-w-xl md:max-w-2xl" scroll="content">
           <SheetHeader>
             <SheetTitle>
               <FormattedMessage {...workspaceAutomationFormMessages.manageMemoriesTitle} />

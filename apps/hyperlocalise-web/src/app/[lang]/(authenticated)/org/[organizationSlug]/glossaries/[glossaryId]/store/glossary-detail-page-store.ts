@@ -199,6 +199,13 @@ export class GlossaryDetailPageStore {
     this.selectedConceptIds = next;
   }
 
+  /** Leaves the rest of the selection as it is. */
+  deselectConcepts(conceptIds: readonly string[]) {
+    const next = new Set(this.selectedConceptIds);
+    for (const conceptId of conceptIds) next.delete(conceptId);
+    this.selectedConceptIds = next;
+  }
+
   /** Selects every concept on the page, or clears them when all are selected. */
   togglePageSelected(conceptIds: string[]) {
     const allSelected =

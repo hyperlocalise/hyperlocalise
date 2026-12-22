@@ -16,6 +16,7 @@ import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -246,54 +247,58 @@ export function ProjectIconPicker({
           />
         </label>
 
-        <div className="max-h-72 overflow-y-auto px-3 py-2">
-          {groups.length === 0 ? (
-            <p className="px-1 py-6 text-center text-sm text-muted-foreground">
-              {intl.formatMessage(projectIconPickerMessages.noResults, { query: query.trim() })}
-            </p>
-          ) : (
-            groups.map((group) => (
-              <section key={group.category} className="py-1.5">
-                <h3 className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
-                  {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
-                </h3>
-                <div className="grid grid-cols-9 gap-0.5">
-                  {group.cells.map((cell) => {
-                    const selected = isSameGlyph(cell.icon, value);
-                    const Glyph =
-                      cell.icon.type === "icon"
-                        ? PROJECT_ICON_COMPONENTS[cell.key as keyof typeof PROJECT_ICON_COMPONENTS]
-                        : null;
-                    return (
-                      <button
-                        key={cell.key}
-                        type="button"
-                        aria-label={cell.label}
-                        aria-pressed={selected}
-                        title={cell.label}
-                        onClick={() => onChange(cell.icon)}
-                        style={projectIconSwatchStyle(value.color)}
-                        className={cn(
-                          "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
-                          selected &&
-                            "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
-                        )}
-                      >
-                        {Glyph ? (
-                          <Glyph weight="fill" className="size-5" aria-hidden />
-                        ) : (
-                          <span aria-hidden className="text-lg leading-none">
-                            {cell.key}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="max-h-72">
+          <div className="px-3 py-2">
+            {groups.length === 0 ? (
+              <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+                {intl.formatMessage(projectIconPickerMessages.noResults, { query: query.trim() })}
+              </p>
+            ) : (
+              groups.map((group) => (
+                <section key={group.category} className="py-1.5">
+                  <h3 className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
+                    {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
+                  </h3>
+                  <div className="grid grid-cols-9 gap-0.5">
+                    {group.cells.map((cell) => {
+                      const selected = isSameGlyph(cell.icon, value);
+                      const Glyph =
+                        cell.icon.type === "icon"
+                          ? PROJECT_ICON_COMPONENTS[
+                              cell.key as keyof typeof PROJECT_ICON_COMPONENTS
+                            ]
+                          : null;
+                      return (
+                        <button
+                          key={cell.key}
+                          type="button"
+                          aria-label={cell.label}
+                          aria-pressed={selected}
+                          title={cell.label}
+                          onClick={() => onChange(cell.icon)}
+                          style={projectIconSwatchStyle(value.color)}
+                          className={cn(
+                            "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
+                            selected &&
+                              "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
+                          )}
+                        >
+                          {Glyph ? (
+                            <Glyph weight="fill" className="size-5" aria-hidden />
+                          ) : (
+                            <span aria-hidden className="text-lg leading-none">
+                              {cell.key}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))
+            )}
+          </div>
+        </ScrollArea>
 
         {isCustom && onReset ? (
           <div className="flex justify-end border-t border-border px-3 py-2">
