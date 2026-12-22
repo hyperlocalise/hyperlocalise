@@ -16,6 +16,7 @@ import * as React from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useDirection } from "@/components/ui/direction";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
@@ -68,8 +69,11 @@ function Carousel({
   children,
   ...props
 }: React.ComponentProps<"div"> & CarouselProps) {
+  const direction = useDirection();
+  const isRtl = (opts?.direction ?? direction) === "rtl";
   const [carouselRef, api] = useEmblaCarousel(
     {
+      direction,
       ...opts,
       axis: orientation === "horizontal" ? "x" : "y",
     },
@@ -94,15 +98,15 @@ function Carousel({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "ArrowLeft") {
+      if (event.key === (isRtl ? "ArrowRight" : "ArrowLeft")) {
         event.preventDefault();
         scrollPrev();
-      } else if (event.key === "ArrowRight") {
+      } else if (event.key === (isRtl ? "ArrowLeft" : "ArrowRight")) {
         event.preventDefault();
         scrollNext();
       }
     },
-    [scrollPrev, scrollNext],
+    [isRtl, scrollPrev, scrollNext],
   );
 
   React.useEffect(() => {
@@ -143,7 +147,8 @@ function Carousel({
         return;
       }
 
-      const goingNext = delta > 0;
+      // Scrolling left goes forward in right-to-left text.
+      const goingNext = horizontalIntent && isRtl ? delta < 0 : delta > 0;
       if (goingNext ? !api.canScrollNext() : !api.canScrollPrev()) {
         return;
       }
@@ -164,7 +169,7 @@ function Carousel({
 
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => viewport.removeEventListener("wheel", onWheel);
-  }, [api, scrollOnWheel]);
+  }, [api, isRtl, scrollOnWheel]);
 
   const intl = useIntl();
 

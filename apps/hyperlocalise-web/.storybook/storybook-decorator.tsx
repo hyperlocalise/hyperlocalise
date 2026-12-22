@@ -9,12 +9,17 @@ import {
   isSupportedAppLocale,
   type AppLocale,
 } from "../src/lib/app-i18n/locales";
-import { isRtlLocale } from "../src/lib/i18n/locales";
+import { DirectionProvider } from "../src/components/ui/direction";
+import { localeDirection } from "../src/lib/i18n/locales";
 
 export type StorybookTheme = "light" | "dark" | "system";
 
+/** `auto` follows the locale, also for a locale the app has no messages for yet, such as `ar`. */
+export type StorybookDirection = "auto" | "ltr" | "rtl";
+
 type StorybookDecoratorProps = {
   locale: string;
+  direction: StorybookDirection;
   theme: StorybookTheme;
   children: React.ReactNode;
 };
@@ -33,17 +38,25 @@ function resolveLocale(locale: string): AppLocale {
   return isSupportedAppLocale(locale) ? locale : DEFAULT_APP_LOCALE;
 }
 
-export function StorybookDecorator({ locale, theme, children }: StorybookDecoratorProps) {
+export function StorybookDecorator({
+  locale,
+  direction,
+  theme,
+  children,
+}: StorybookDecoratorProps) {
   const resolvedLocale = resolveLocale(locale);
+  const resolvedDirection = direction === "auto" ? localeDirection(locale) : direction;
 
   useEffect(() => {
     document.documentElement.lang = resolvedLocale;
-    document.documentElement.dir = isRtlLocale(resolvedLocale) ? "rtl" : "ltr";
-  }, [resolvedLocale]);
+    document.documentElement.dir = resolvedDirection;
+  }, [resolvedDirection, resolvedLocale]);
 
   return (
     <I18nProvider locale={resolvedLocale}>
-      <ThemeSync theme={theme}>{children}</ThemeSync>
+      <DirectionProvider direction={resolvedDirection}>
+        <ThemeSync theme={theme}>{children}</ThemeSync>
+      </DirectionProvider>
     </I18nProvider>
   );
 }

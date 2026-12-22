@@ -22,11 +22,12 @@ import { RootLayoutProviders } from "./root-layout-providers";
 type RootHtmlProps = {
   children: ReactNode;
   htmlLang: string;
+  htmlDir: "ltr" | "rtl";
 };
 
-export function RootHtml({ children, htmlLang }: RootHtmlProps) {
+export function RootHtml({ children, htmlLang, htmlDir }: RootHtmlProps) {
   return (
-    <html lang={htmlLang} className={rootHtmlClassName()} suppressHydrationWarning>
+    <html lang={htmlLang} dir={htmlDir} className={rootHtmlClassName()} suppressHydrationWarning>
       <body>
         <Analytics />
         <RootLayoutProviders>{children}</RootLayoutProviders>

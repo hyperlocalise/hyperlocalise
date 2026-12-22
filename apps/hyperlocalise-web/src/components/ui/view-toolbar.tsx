@@ -670,7 +670,10 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
               aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
               className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100"
             >
-              <ArrowLeftIcon className="size-3.5 text-muted-foreground" aria-hidden />
+              <ArrowLeftIcon
+                className="size-3.5 text-muted-foreground rtl:rotate-180"
+                aria-hidden
+              />
               <span>{activeCategoryDef.label}</span>
             </button>
             {renderOptionList(activeCategoryDef)}
@@ -754,7 +757,10 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                           {intl.formatNumber(count)}
                         </span>
                       ) : null}
-                      <CaretRightIcon className="size-3 text-subtle-foreground" aria-hidden />
+                      <CaretRightIcon
+                        className="size-3 text-subtle-foreground rtl:rotate-180"
+                        aria-hidden
+                      />
                     </span>
                   </button>
                 );

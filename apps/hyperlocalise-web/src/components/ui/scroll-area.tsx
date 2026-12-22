@@ -25,8 +25,8 @@ import { scrollAreaMessages } from "@/components/ui/scroll-area.messages";
 type Mask = {
   top: boolean;
   bottom: boolean;
-  left: boolean;
-  right: boolean;
+  start: boolean;
+  end: boolean;
 };
 
 export type ScrollAreaContextProps = {
@@ -68,8 +68,8 @@ const ScrollArea = React.forwardRef<
     const [showMask, setShowMask] = React.useState<Mask>({
       top: false,
       bottom: false,
-      left: false,
-      right: false,
+      start: false,
+      end: false,
     });
 
     const viewportRef = React.useRef<HTMLDivElement>(null);
@@ -88,8 +88,9 @@ const ScrollArea = React.forwardRef<
         ...prev,
         top: scrollTop > 0,
         bottom: scrollTop + clientHeight < scrollHeight - 1,
-        left: scrollLeft > 0,
-        right: scrollLeft + clientWidth < scrollWidth - 1,
+        // scrollLeft counts down from 0 in right-to-left text.
+        start: Math.abs(scrollLeft) > 0,
+        end: Math.abs(scrollLeft) + clientWidth < scrollWidth - 1,
       }));
     }, []);
 
@@ -241,19 +242,19 @@ const ScrollMask = ({
         aria-hidden="true"
         style={
           {
-            "--left-fade-width": showMask.left ? `${maskHeight}px` : "0px",
-            "--right-fade-width": showMask.right ? `${maskHeight}px` : "0px",
+            "--start-fade-width": showMask.start ? `${maskHeight}px` : "0px",
+            "--end-fade-width": showMask.end ? `${maskHeight}px` : "0px",
           } as React.CSSProperties
         }
         className={cn(
           "pointer-events-none absolute inset-0 z-10",
           "before:absolute before:inset-y-0 before:start-0 before:transition-[width,opacity] before:duration-300 before:content-['']",
           "after:absolute after:inset-y-0 after:end-0 after:transition-[width,opacity] after:duration-300 after:content-['']",
-          "before:w-(--left-fade-width) after:w-(--right-fade-width)",
-          showMask.left ? "before:opacity-100" : "before:opacity-0",
-          showMask.right ? "after:opacity-100" : "after:opacity-0",
-          "before:from-background before:bg-gradient-to-r before:to-transparent",
-          "after:from-background after:bg-gradient-to-l after:to-transparent",
+          "before:w-(--start-fade-width) after:w-(--end-fade-width)",
+          showMask.start ? "before:opacity-100" : "before:opacity-0",
+          showMask.end ? "after:opacity-100" : "after:opacity-0",
+          "before:from-background before:bg-gradient-to-r rtl:before:bg-gradient-to-l before:to-transparent",
+          "after:from-background after:bg-gradient-to-l rtl:after:bg-gradient-to-r after:to-transparent",
           className,
         )}
       />

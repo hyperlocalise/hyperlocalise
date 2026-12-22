@@ -35,9 +35,10 @@ describe("root layout server render", () => {
     expect(layoutSource).toMatch(/export default async function RootLayout/);
     expect(layoutSource).toMatch(/\bgetAppLocale\b/);
     expect(layoutSource).toMatch(/\bappLocaleToBcp47Tag\b/);
+    expect(layoutSource).toMatch(/\blocaleDirection\b/);
     expect(layoutSource).not.toMatch(/\bgetInitialAuth\b|\bwithAuth\b/);
-    expect(htmlSource).toMatch(/<html lang=\{htmlLang\}/);
-    expect(htmlSource).not.toMatch(/<html lang=\{DEFAULT_APP_LOCALE\}/);
+    expect(htmlSource).toMatch(/<html\s+lang=\{htmlLang\}\s+dir=\{htmlDir\}/);
+    expect(htmlSource).not.toMatch(/lang=\{DEFAULT_APP_LOCALE\}/);
   });
 
   it("resolves locale and auth while rendering the root providers", () => {

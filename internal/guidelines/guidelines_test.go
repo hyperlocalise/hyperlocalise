@@ -109,13 +109,13 @@ func TestRetrievalFailureAndRevisionChange(t *testing.T) {
 }
 
 type fakeReranker struct {
-	order    []int
+	order    []Ranked
 	err      error
 	passages []string
 	topN     int
 }
 
-func (r *fakeReranker) Rerank(_ context.Context, _ string, passages []string, topN int) ([]int, error) {
+func (r *fakeReranker) Rerank(_ context.Context, _ string, passages []string, topN int) ([]Ranked, error) {
 	r.passages, r.topN = passages, topN
 	return r.order, r.err
 }
@@ -129,27 +129,40 @@ func rerankFixture() (Document, []Chunk) {
 func TestRetrieveReranksCandidates(t *testing.T) {
 	doc, chunks := rerankFixture()
 	index := &fakeIndex{hits: chunks}
-	reranker := &fakeReranker{order: []int{2, 0}}
+	reranker := &fakeReranker{order: []Ranked{{Index: 2, Score: 0.9}, {Index: 0, Score: 0.1}}}
 	result, err := NewService(&fakeSource{docs: []Document{doc}}, index, WithReranker(reranker)).Retrieve(t.Context(), doc.Scope, "rules", 2)
 	require.NoError(t, err)
 	require.Equal(t, rerankCandidates, index.limit)
 	require.Equal(t, []string{"First rule.", "Second rule.", "Third rule."}, reranker.passages)
 	require.Equal(t, 2, reranker.topN)
 	require.Equal(t, []Chunk{chunks[2], chunks[0]}, result.Passages)
+	require.Equal(t, map[string]float64{chunks[2].ID: 0.9, chunks[0].ID: 0.1}, result.Relevance)
+}
+
+func TestRetrieveScoresASinglePassage(t *testing.T) {
+	doc := fixtureDocument()
+	doc.Content = "Only rule."
+	chunks := Chunks(doc)
+	reranker := &fakeReranker{order: []Ranked{{Index: 0, Score: 0.1}}}
+	result, err := NewService(&fakeSource{docs: []Document{doc}}, &fakeIndex{hits: chunks}, WithReranker(reranker)).Retrieve(t.Context(), doc.Scope, "rules", 2)
+	require.NoError(t, err)
+	require.Equal(t, chunks, result.Passages)
+	require.Equal(t, map[string]float64{chunks[0].ID: 0.1}, result.Relevance)
 }
 
 func TestRetrieveKeepsIndexOrderWhenRerankFails(t *testing.T) {
 	for name, reranker := range map[string]*fakeReranker{
 		"error":           {err: errors.New("unavailable")},
 		"empty":           {},
-		"out of range":    {order: []int{5}},
-		"duplicate index": {order: []int{1, 1}},
+		"out of range":    {order: []Ranked{{Index: 5}}},
+		"duplicate index": {order: []Ranked{{Index: 1}, {Index: 1}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			doc, chunks := rerankFixture()
 			result, err := NewService(&fakeSource{docs: []Document{doc}}, &fakeIndex{hits: chunks}, WithReranker(reranker)).Retrieve(t.Context(), doc.Scope, "rules", 2)
 			require.NoError(t, err)
 			require.Equal(t, chunks[:2], result.Passages)
+			require.Nil(t, result.Relevance)
 		})
 	}
 }
