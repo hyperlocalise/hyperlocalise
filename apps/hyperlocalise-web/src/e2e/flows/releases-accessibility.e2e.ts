@@ -291,7 +291,7 @@ describe("Releases: layout", () => {
       content.getByRole("searchbox"),
       // The tab's only select. Without its name: a new label has no German until the next sync.
       content.getByRole("combobox"),
-      content.getByRole("button", {
+      content.getByRole("link", {
         name: uiText(overviewMessages.openInHyperlab, undefined, locale),
       }),
     ]) {

@@ -52,6 +52,8 @@ import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { List, ListItem } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { copyToClipboard } from "./copyable-value";
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
@@ -970,7 +972,7 @@ function ReviewBody({
                 </Badge>
               ) : null}
             </div>
-            <ul className="flex flex-col divide-y rounded-lg border">
+            <List variant="divided" frame="outline">
               {group.rows.map((row) => {
                 const editorHref = (locale: string, keyId: string | null) =>
                   group.sourcePath
@@ -996,7 +998,7 @@ function ReviewBody({
                   />
                 );
               })}
-            </ul>
+            </List>
           </section>
         ))
       )}
@@ -1069,36 +1071,38 @@ function ChangeRow({
 }) {
   const badge = CHANGE_BADGES[change.change];
   return (
-    <li className="flex flex-col gap-2 p-3">
-      <RowHeader keyName={change.key} locale={change.locale} editorHref={editorHref}>
-        <Badge intent={badge.intent} appearance="muted">
-          <FormattedMessage {...badge.message} />
-        </Badge>
-        {change.removalReason ? (
-          <Badge
-            intent={change.removalReason === "lost_approval" ? "warning" : "neutral"}
-            appearance="muted"
-          >
-            <FormattedMessage {...REMOVAL_REASON_MESSAGES[change.removalReason]} />
-            {change.exclusionReason ? (
-              <>
-                {" · "}
-                <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
-              </>
-            ) : null}
+    <ListItem>
+      <Rows spacing="1u">
+        <RowHeader keyName={change.key} locale={change.locale} editorHref={editorHref}>
+          <Badge intent={badge.intent} appearance="muted">
+            <FormattedMessage {...badge.message} />
           </Badge>
-        ) : null}
-        {isWhitespaceOnlyChange(change) ? (
-          <Badge variant="outline">
-            <FormattedMessage {...messages.whitespaceOnly} />
-          </Badge>
-        ) : null}
-      </RowHeader>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <ValueCell label={messages.columnLive} value={change.before} />
-        <ValueCell label={messages.columnProposed} value={change.after} />
-      </div>
-    </li>
+          {change.removalReason ? (
+            <Badge
+              intent={change.removalReason === "lost_approval" ? "warning" : "neutral"}
+              appearance="muted"
+            >
+              <FormattedMessage {...REMOVAL_REASON_MESSAGES[change.removalReason]} />
+              {change.exclusionReason ? (
+                <>
+                  {" · "}
+                  <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
+                </>
+              ) : null}
+            </Badge>
+          ) : null}
+          {isWhitespaceOnlyChange(change) ? (
+            <Badge variant="outline">
+              <FormattedMessage {...messages.whitespaceOnly} />
+            </Badge>
+          ) : null}
+        </RowHeader>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          <ValueCell label={messages.columnLive} value={change.before} />
+          <ValueCell label={messages.columnProposed} value={change.after} />
+        </div>
+      </Rows>
+    </ListItem>
   );
 }
 
@@ -1110,15 +1114,17 @@ function ExclusionRow({
   editorHref: string | null;
 }) {
   return (
-    <li className="flex flex-col gap-2 p-3">
-      <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
-        <Badge variant="outline">
-          <FormattedMessage {...messages.badgeExcluded} />
-        </Badge>
-        <Badge intent="neutral" appearance="muted">
-          <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
-        </Badge>
-      </RowHeader>
-    </li>
+    <ListItem>
+      <Rows spacing="1u">
+        <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
+          <Badge variant="outline">
+            <FormattedMessage {...messages.badgeExcluded} />
+          </Badge>
+          <Badge intent="neutral" appearance="muted">
+            <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
+          </Badge>
+        </RowHeader>
+      </Rows>
+    </ListItem>
   );
 }

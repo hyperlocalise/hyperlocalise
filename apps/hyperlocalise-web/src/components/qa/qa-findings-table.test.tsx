@@ -181,7 +181,7 @@ describe("QaFindingsTable grouping", () => {
     expect(screen.getByText("only.key")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Fix in editor" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show or hide details for only.key" }));
-    expect(screen.getByRole("button", { name: "Fix in editor" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fix in editor" })).toBeInTheDocument();
   });
 
   it("marks an error on words selected in the translation, with a compact form", async () => {

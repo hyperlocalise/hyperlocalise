@@ -17,6 +17,7 @@ import Link from "next/link";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { List, ListItem } from "@/components/ui/list";
 
 import { CopyableValue } from "./copyable-value";
 import { distributionChangeDialogsMessages as messages } from "./distribution-change-dialogs.messages";
@@ -240,9 +242,9 @@ export function AffectedExperiments({
           <FormattedMessage {...messages.noExperiments} />
         </TypographyP>
       ) : (
-        <ul className="grid gap-1 text-sm">
+        <List spacing="0.5u" size="small">
           {experiments.map((experiment) => (
-            <li key={experiment.id}>
+            <ListItem key={experiment.id}>
               <Link
                 className="font-medium underline-offset-4 hover:underline"
                 href={buildHyperlabPath(scope.organizationSlug, `experiments/${experiment.id}`)}
@@ -259,9 +261,9 @@ export function AffectedExperiments({
                   }}
                 />
               </span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </section>
   );
@@ -618,26 +620,19 @@ export function MoveDistributionDialog({
               <FormattedMessage {...messages.noDestinations} />
             </TypographyP>
           ) : (
-            <fieldset className="grid gap-2" disabled={isRunning}>
-              <legend className="mb-2 text-sm font-medium">
-                <FormattedMessage {...messages.moveTo} />
-              </legend>
+            <RadioGroup
+              label={<FormattedMessage {...messages.moveTo} />}
+              variant="card"
+              disabled={isRunning}
+              value={target}
+              onValueChange={setTarget}
+            >
               {options.map((option) => (
-                <label
-                  key={option.value}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm has-checked:border-primary has-checked:bg-primary-muted/40"
-                >
-                  <input
-                    type="radio"
-                    name="move-distribution-destination"
-                    className="accent-primary"
-                    checked={target === option.value}
-                    onChange={() => setTarget(option.value)}
-                  />
-                  <span className="min-w-0 font-medium break-words">{option.name}</span>
-                </label>
+                <RadioGroupItem key={option.value} value={option.value}>
+                  {option.name}
+                </RadioGroupItem>
               ))}
-            </fieldset>
+            </RadioGroup>
           )}
           {current.manifestUrl ? (
             <CopyableValue label={messages.currentManifest} value={current.manifestUrl} />

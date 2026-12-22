@@ -46,6 +46,7 @@ import {
   summarizeNativeLocaleReadiness,
 } from "@/lib/projects/files/native-locale-readiness";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { List, ListItem } from "@/components/ui/list";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
 
@@ -446,9 +447,9 @@ export function ProjectFileDetailPanelView({
                 <TypographyP className="mb-2" size="small" weight="medium" tone="content">
                   {group.locale}
                 </TypographyP>
-                <ul className="flex flex-col gap-1.5">
+                <List spacing="0.75u">
                   {group.jobs.map((job) => (
-                    <li key={job.id}>
+                    <ListItem key={job.id}>
                       <Link
                         href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted"
@@ -458,9 +459,9 @@ export function ProjectFileDetailPanelView({
                           {job.status}
                         </Badge>
                       </Link>
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               </div>
             ))}
           </div>

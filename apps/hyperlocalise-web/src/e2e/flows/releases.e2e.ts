@@ -92,7 +92,7 @@ describe("Releases: publishing", () => {
       const manifestUrl = (await receipt.getByText(/\/manifest\.json$/).textContent())!.trim();
       await readPublicJson(manifestUrl);
       const exampleUrl = await receipt
-        .getByRole("button", { name: uiText(reviewMessages.openExample) })
+        .getByRole("link", { name: uiText(reviewMessages.openExample) })
         .getAttribute("href");
       // "save" is not approved, so apps must not get it.
       expect(await readPublicJson(exampleUrl!)).toEqual({

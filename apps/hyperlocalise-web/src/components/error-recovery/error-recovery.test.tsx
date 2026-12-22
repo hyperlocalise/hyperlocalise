@@ -37,11 +37,11 @@ describe("ErrorRecovery", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(retry).toHaveBeenCalledOnce();
-    expect(screen.getByRole("button", { name: "Go to dashboard" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
       "href",
       "/fr-FR/org/acme/dashboard",
     );
-    expect(screen.getByRole("button", { name: "Contact support" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Contact support" })).toHaveAttribute(
       "href",
       `mailto:${SUPPORT_EMAIL}`,
     );

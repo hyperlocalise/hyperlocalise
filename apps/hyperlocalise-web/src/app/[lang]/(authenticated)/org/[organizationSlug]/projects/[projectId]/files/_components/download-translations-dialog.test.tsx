@@ -224,7 +224,7 @@ describe("DownloadTranslationsDialog", () => {
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );
-    fireEvent.click(screen.getByLabelText("All target locales"));
+    fireEvent.click(screen.getByRole("radio", { name: "All target locales" }));
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());

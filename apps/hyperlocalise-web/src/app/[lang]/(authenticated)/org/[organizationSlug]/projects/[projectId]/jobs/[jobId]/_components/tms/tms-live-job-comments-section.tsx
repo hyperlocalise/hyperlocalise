@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { apiClient } from "@/lib/api-client-instance";
 import type { TmsProviderLiveJobComment } from "@/lib/providers/jobs/tms-provider-live";
+import { List, ListItem } from "@/components/ui/list";
 
 import { formatJobDetailDate } from "../job-detail-types";
 import { tmsLiveJobCommentsSectionMessages as messages } from "./tms-live-job-comments-section.messages";
@@ -100,12 +101,12 @@ export function TmsLiveJobCommentsSection({
   }
 
   return (
-    <ul className="divide-y divide-border rounded-md border border-border bg-card">
+    <List variant="divided" frame="card">
       {comments.map((comment) => {
         const timeSpent = formatTimeSpent(comment.timeSpentSeconds, intl);
 
         return (
-          <li key={comment.id} className="px-3 py-3">
+          <ListItem key={comment.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-foreground">
                 <FormattedMessage {...messages.userLabel} values={{ userId: comment.userId }} />
@@ -122,9 +123,9 @@ export function TmsLiveJobCommentsSection({
                 <FormattedMessage {...messages.timeSpentLabel} values={{ duration: timeSpent }} />
               </p>
             ) : null}
-          </li>
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }

@@ -97,6 +97,12 @@ export const Overview: Story = {
             <GitPullRequestIcon data-icon="inline-end" />
           </Button>
           <Button disabled>Disabled</Button>
+          <Button render={<a href="#projects" />} variant="outline">
+            Link
+          </Button>
+          <Button disabled render={<a href="#projects" />} variant="outline">
+            Disabled link
+          </Button>
           <Button aria-label="Open project" size="icon" variant="ghost">
             <ArrowRightIcon />
           </Button>

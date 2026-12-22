@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 
 import { Button } from "@/components/ui/button";
@@ -237,24 +238,19 @@ function ReportViewPills({
   onChange: (value: ReportsTab) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      {options.map((option) => {
-        const on = option.value === value;
-        return (
-          <Button
-            key={option.value}
-            variant="pill"
-            size="compact"
-            role="radio"
-            aria-checked={on}
-            data-pressed={on ? "" : undefined}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </Button>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      aria-label={label}
+      variant="pill"
+      size="compact"
+      value={value}
+      onValueChange={onChange}
+    >
+      {options.map((option) => (
+        <SegmentedControlItem key={option.value} value={option.value}>
+          {option.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }
 

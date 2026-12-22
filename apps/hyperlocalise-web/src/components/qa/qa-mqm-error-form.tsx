@@ -16,6 +16,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -421,35 +422,28 @@ export function QaMqmErrorForm({
         </Select>
       </div>
 
-      <div
-        role="radiogroup"
+      <SegmentedControl
         aria-label={intl.formatMessage(m.severity)}
-        className="inline-flex w-fit max-w-full overflow-hidden rounded-md border border-border/60"
+        size="compact"
+        value={severity}
+        onValueChange={setSeverity}
       >
         {mqmSeverities.map((value) => {
-          const checked = value === severity;
           const label = mqmSeverityLabel(value, intl);
           const valuePoints = MQM_SEVERITY_WEIGHTS[value];
           return (
-            <button
+            <SegmentedControlItem
               key={value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
+              value={value}
               aria-label={`${label}, ${intl.formatMessage(m.severityPoints, { points: valuePoints })}`}
               title={intl.formatMessage(severityMessages[`${value}Help`])}
-              onClick={() => setSeverity(value)}
-              className={cn(
-                "flex items-center gap-1.5 border-border/60 px-2.5 py-1 text-xs transition-colors border-l first:border-l-0 focus-visible:relative focus-visible:outline-2 focus-visible:outline-ring",
-                checked ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50",
-              )}
             >
-              <span className={cn(checked && mqmSeverityTextClass(value))}>{label}</span>
+              <span className={cn(value === severity && mqmSeverityTextClass(value))}>{label}</span>
               <span className="tabular-nums opacity-70">{valuePoints}</span>
-            </button>
+            </SegmentedControlItem>
           );
         })}
-      </div>
+      </SegmentedControl>
 
       {annotating ? (
         <Input

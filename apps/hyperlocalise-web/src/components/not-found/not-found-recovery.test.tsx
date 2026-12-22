@@ -34,12 +34,12 @@ describe("NotFoundRecovery", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Back to homepage" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("button", { name: "Go to dashboard" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to homepage" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
       "href",
       "/dashboard",
     );
-    expect(screen.getByRole("button", { name: "Contact support" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Contact support" })).toHaveAttribute(
       "href",
       `mailto:${SUPPORT_EMAIL}`,
     );

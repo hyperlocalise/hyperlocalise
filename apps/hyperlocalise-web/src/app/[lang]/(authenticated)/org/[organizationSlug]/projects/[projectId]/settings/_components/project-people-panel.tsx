@@ -61,6 +61,8 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   ProjectAccessLanguages,
@@ -348,49 +350,51 @@ export function ProjectPeoplePanel({
                   <FormattedMessage {...messages.empty} />
                 </p>
               ) : (
-                <ul className="divide-y divide-border rounded-lg border border-border bg-background">
+                <List variant="divided" density="compact" frame="outline">
                   {data.grants.map((grant) => (
-                    <li key={grant.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                      <div className="grid min-w-0 flex-1 gap-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium">
-                            {grantPrincipalName(grant)}
-                          </span>
-                          <Badge variant="outline">
-                            <FormattedMessage
-                              {...(grant.principal.kind === "team"
-                                ? messages.teamBadge
-                                : messages.personBadge)}
-                            />
-                          </Badge>
+                    <ListItem key={grant.id}>
+                      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                        <div className="grid min-w-0 flex-1 gap-1">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-medium">
+                              {grantPrincipalName(grant)}
+                            </span>
+                            <Badge variant="outline">
+                              <FormattedMessage
+                                {...(grant.principal.kind === "team"
+                                  ? messages.teamBadge
+                                  : messages.personBadge)}
+                              />
+                            </Badge>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                            <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
+                            <span aria-hidden>·</span>
+                            <GrantLocales locales={grant.locales} intl={intl} />
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                          <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
-                          <span aria-hidden>·</span>
-                          <GrantLocales locales={grant.locales} intl={intl} />
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDialogGrant(grant)}
-                      >
-                        <PencilSimpleIcon />
-                        <FormattedMessage {...messages.edit} />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setRemovingGrant(grant)}
-                      >
-                        <TrashIcon />
-                        <FormattedMessage {...messages.remove} />
-                      </Button>
-                    </li>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDialogGrant(grant)}
+                        >
+                          <PencilSimpleIcon />
+                          <FormattedMessage {...messages.edit} />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setRemovingGrant(grant)}
+                        >
+                          <TrashIcon />
+                          <FormattedMessage {...messages.remove} />
+                        </Button>
+                      </Row>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               )}
             </div>
           </>

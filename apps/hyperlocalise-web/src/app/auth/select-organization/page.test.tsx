@@ -58,7 +58,7 @@ describe("SelectOrganizationPage", () => {
     render(await SelectOrganizationPage());
 
     expect(screen.getByRole("button", { name: "Accept Gamma" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Create workspace" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Create workspace" }).getAttribute("href")).toBe(
       "/auth/new-workspace",
     );
     expect(mocks.getAppAuthContextAllowingNoWorkspace).toHaveBeenCalledWith({
