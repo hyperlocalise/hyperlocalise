@@ -50,6 +50,7 @@
     "@chat-adapter/state-memory": "4.35.0",
     "@chat-adapter/state-pg": "4.35.0",
     "@chat-adapter/web": "4.35.0",
+    "@connectrpc/connect": "2.4.2",
     "@floating-ui/dom": "^1.8.0",
     "@formatjs/icu-messageformat-parser": "^3.5.22",
     "@formatjs/intl": "^4.2.1",

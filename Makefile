@@ -100,13 +100,13 @@ run: ## run the app
 	@go run -ldflags "-X main.version=$(version)" ./apps/cli
 
 .PHONY: proto
-proto: ## format, lint and regenerate the Harmonia protocol code (Go and TypeScript) from proto/
+proto: ## format, lint and regenerate the protocol code (Go and TypeScript) from proto/
 	$(buf) format -w
 	$(buf) lint
 	$(buf) generate
 
 .PHONY: proto-check
-proto-check: ## check the Harmonia schema: format, lint and breaking changes against proto_base (main)
+proto-check: ## check the protobuf schemas: format, lint and breaking changes against proto_base (main)
 	$(buf) format -d --exit-code
 	$(buf) lint
 	@if git cat-file -e '$(proto_base):buf.yaml' 2>/dev/null; then \
