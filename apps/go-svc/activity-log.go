@@ -473,7 +473,9 @@ func encodeActivityLogCursor(cursor activityLogCursor, fingerprint string) strin
 		FilterFingerprint string `json:"filterFingerprint"`
 		ID                string `json:"id"`
 	}{
-		CreatedAt:         formatActivityLogTime(cursor.createdAt),
+		// Microseconds, as Postgres stores them: rounding to milliseconds would skip the
+		// events between the rounded time and the last row's own.
+		CreatedAt:         cursor.createdAt.UTC().Format(time.RFC3339Nano),
 		FilterFingerprint: fingerprint,
 		ID:                cursor.id,
 	})

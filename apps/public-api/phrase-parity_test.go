@@ -213,7 +213,7 @@ func TestProjectStatusAndDeleteDatabase(t *testing.T) {
 	require.True(t, restored.Active)
 	deleted := f.activities(t, "project_deleted")
 	require.Len(t, deleted, 1)
-	require.Equal(t, map[string]any{"resourceId": other}, deleted[0].Payload)
+	require.Equal(t, map[string]any{"name": "Other", "resourceId": other}, deleted[0].Payload)
 	require.ErrorIs(t, f.store.deleteProject(ctx, f.actor, other), errProjectNotFound)
 
 	// The last native project of a team glossary stays.

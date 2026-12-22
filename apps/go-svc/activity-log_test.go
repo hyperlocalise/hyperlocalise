@@ -332,6 +332,35 @@ func TestActivityLogPaginationCursor(t *testing.T) {
 	require.Equal(t, firstID, decoded.id)
 }
 
+// Bulk changes write several events within one millisecond, so a cursor that keeps only
+// milliseconds skips the ones between its rounded time and the last row's real time.
+func TestActivityLogPaginationKeepsEventsOfOneMillisecond(t *testing.T) {
+	api, scope := activityLogTestAPI(t, "admin")
+	base := testActivityTime.Add(123 * time.Millisecond)
+	want := make([]string, 0, 5)
+	for i := range 5 {
+		createdAt := base.Add(time.Duration(900-100*i) * time.Microsecond)
+		want = append(want, mustActivityEvent(t, scope, "system", "project_deleted", "project", testActivityProjectID, nil, createdAt, nil))
+	}
+
+	got := make([]string, 0, len(want))
+	path := scope.OrgPath("/activity-logs") + "?limit=2"
+	for cursor := ""; ; {
+		rec := activityLogRequest(api, scope, http.MethodGet, path+"&cursor="+url.QueryEscape(cursor))
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		var body activityLogListResult
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		for _, item := range body.ActivityLogs {
+			got = append(got, item.ID)
+		}
+		if body.NextCursor == nil {
+			break
+		}
+		cursor = *body.NextCursor
+	}
+	require.Equal(t, want, got)
+}
+
 func TestActivityLogActorAndRangeFilters(t *testing.T) {
 	api, scope := activityLogTestAPI(t, "admin")
 	rec := activityLogRequest(api, scope, http.MethodGet,
