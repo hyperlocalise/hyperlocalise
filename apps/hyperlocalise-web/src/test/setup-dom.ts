@@ -40,6 +40,12 @@ if (isDomEnvironment) {
   });
 
   afterAll(() => {
+    // Saved layouts, dock tabs and closed panels would change what the next file in the worker sees.
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  afterAll(() => {
     // ui-sdk keeps its live regions in the body, which files in a worker share.
     for (const region of document.querySelectorAll("[data-ui-sdk-announcer]")) region.remove();
   });
