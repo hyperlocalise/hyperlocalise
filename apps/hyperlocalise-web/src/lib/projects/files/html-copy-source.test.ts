@@ -30,6 +30,44 @@ describe("isHtmlCopySourceText", () => {
     },
   );
 
+  it.each([
+    "${coupon}",
+    "<%link%>",
+    "&lt;%= user.name %&gt;",
+    "{{ user.name }}",
+    "{{{body}}}",
+    "{name}",
+    "%{name}",
+    "%name%",
+    "%%name%%",
+    "*|FNAME|*",
+    "${price} / 12 — {{unit}}",
+  ])("treats the token-only string %j as nothing to translate", (text) => {
+    expect(isHtmlCopySourceText(text)).toBe(true);
+  });
+
+  it.each([
+    "Hello ${name}",
+    "${price} per month",
+    '{{ name | default: "friend" }}',
+    "{count, plural, one {# bag} other {# bags}}",
+    "{Shop now}",
+    "<% if member %>",
+    "50% off",
+  ])("treats %j as translatable", (text) => {
+    expect(isHtmlCopySourceText(text)).toBe(false);
+  });
+
+  it("counts the file's custom placeholders as tokens", () => {
+    const patterns = ["⟦[A-Z0-9]+⟧"];
+    expect(isHtmlCopySourceText("⟦AMOUNT1⟧ – ⟦AMOUNT2⟧", patterns)).toBe(true);
+    expect(isHtmlCopySourceText("⟦AMOUNT1⟧")).toBe(false);
+    expect(isHtmlCopySourceText("Pay ⟦AMOUNT1⟧", patterns)).toBe(false);
+    expect(htmlCopySourcePrefills({ a: "⟦AMOUNT1⟧", b: "Pay" }, patterns)).toEqual({
+      a: "⟦AMOUNT1⟧",
+    });
+  });
+
   it("ignores inline-tag placeholders", () => {
     const entries = extractHtmlIngestEntries("<p><b>2026</b> / <i>2027</i></p>", {
       foldInline: true,

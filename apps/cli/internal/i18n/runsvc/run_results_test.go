@@ -104,7 +104,7 @@ func onlyFile(t *testing.T, report Report) EntriesResultFile {
 }
 
 func TestRunOutputEntriesHTML(t *testing.T) {
-	page := `<html><body><p>Get the <b>app</b> today.</p><table><tr><td>2026</td><td>Download</td></tr></table><img src="a.png" alt="App Store"></body></html>`
+	page := `<html><body><p>Get the <b>app</b> today.</p><table><tr><td>2026</td><td>${coupon}</td><td>Download</td></tr></table><img src="a.png" alt="App Store"></body></html>`
 	run := newHTMLResultsRun(t, page, func(source string) string {
 		return strings.NewReplacer("Get the ", "Obtenez l'", "app", "application", " today.", " aujourd'hui.").Replace(source)
 	})
@@ -122,7 +122,7 @@ func TestRunOutputEntriesHTML(t *testing.T) {
 		t.Fatalf("unexpected failures: %+v", report.Failures)
 	}
 	for _, request := range run.requests {
-		if request == "2026" || request == "Download" {
+		if request == "2026" || request == "${coupon}" || request == "Download" {
 			t.Fatalf("model was asked to translate %q", request)
 		}
 	}
@@ -149,6 +149,9 @@ func TestRunOutputEntriesHTML(t *testing.T) {
 	}
 	if year := byKey[run.keyFor(t, "2026")]; year.Status != EntryStatusCopied || year.Value != "2026" {
 		t.Fatalf("2026 = %+v", year)
+	}
+	if token := byKey[run.keyFor(t, "${coupon}")]; token.Status != EntryStatusCopied || token.Value != "${coupon}" {
+		t.Fatalf("${coupon} = %+v", token)
 	}
 	if download := byKey[downloadKey]; download.Status != EntryStatusReused || download.Value != "Télécharger" {
 		t.Fatalf("Download = %+v", download)

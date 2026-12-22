@@ -1766,11 +1766,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               }
             }
 
-            // HTML cells with nothing to translate (`2026`, `©`) keep their
+            // HTML cells with nothing to translate (`2026`, `©`, `${name}`) keep their
             // source, so the model never sees them. Saved translations still win.
             const copySourcePrefilled =
               sourceEntries && inferSupportedTranslationFileFormat(hlSourceFilename) === "html"
-                ? htmlCopySourcePrefills(sourceEntries)
+                ? htmlCopySourcePrefills(sourceEntries, placeholderPatterns)
                 : {};
             const plan = planFilePretranslation({
               policy: pretranslation,

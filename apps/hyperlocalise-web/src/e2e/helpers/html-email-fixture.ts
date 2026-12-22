@@ -67,7 +67,8 @@ export const HTML_EMAIL = `<!DOCTYPE html>
             <td align="center">&nbsp;</td>
           </tr>
           <tr>
-            <td colspan="3">\${MOCK_AI_KEEP_voucher}</td>
+            <td>\${voucher}</td>
+            <td colspan="2"><%expiry%></td>
           </tr>
         </table>
       </td>
