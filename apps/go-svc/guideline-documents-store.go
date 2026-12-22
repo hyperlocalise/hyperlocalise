@@ -276,7 +276,7 @@ func replaceGuidelineDocumentFile(ctx context.Context, pool dictionaryPool, scop
 			mandatory = coalesce($9, d.mandatory),
 			revision_id = $10, version = d.version + 1, filename = $11, content_type = $12, byte_size = $13,
 			storage_location_id = $14, storage_key = $15, content = '', truncated = false, status = 'processing',
-			error_code = null, enqueued_at = now(), updated_at = now()
+			error_code = null, enqueued_at = now(), sweep_attempts = 0, updated_at = now()
 		where `+guidelineDocumentProjectFilter+` and d.id = $2
 		returning `+guidelineDocumentColumns,
 		scope.organizationID, id, change.title, change.setLocale, change.locale, change.setLocales, append([]string{}, change.locales...),
@@ -333,6 +333,27 @@ func listGuidelineDocumentsToSweep(ctx context.Context, db dictionaryDB, olderTh
 		records = append(records, record)
 	}
 	return records, rows.Err()
+}
+
+// failExhaustedGuidelineDocuments gives up on documents that are still
+// processing after the sweep has republished them maxAttempts times.
+func failExhaustedGuidelineDocuments(ctx context.Context, db dictionaryDB, olderThan time.Duration, maxAttempts int) (int64, error) {
+	tag, err := db.Exec(ctx, `update guideline_documents set status = 'failed', error_code = 'processing_stalled', updated_at = now()
+		where status = 'processing' and enqueued_at < now() - make_interval(secs => $1) and sweep_attempts >= $2`,
+		olderThan.Seconds(), maxAttempts)
+	if err != nil {
+		return 0, fmt.Errorf("fail exhausted guideline documents: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// countGuidelineDocumentSweep records a republished message. Only documents
+// that still wait for the worker count: a ready one keeps its text while its
+// index catches up, so the sweep never gives up on it.
+func countGuidelineDocumentSweep(ctx context.Context, db dictionaryDB, id, revisionID string) error {
+	_, err := db.Exec(ctx, `update guideline_documents set sweep_attempts = sweep_attempts + 1
+		where id = $1 and revision_id = $2 and status = 'processing'`, id, revisionID)
+	return err
 }
 
 func touchGuidelineDocumentEnqueued(ctx context.Context, db dictionaryDB, id, revisionID string) error {

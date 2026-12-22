@@ -263,6 +263,8 @@ export const guidelineDocuments = pgTable(
     errorCode: text("error_code"),
     indexedRevisionId: uuid("indexed_revision_id"),
     enqueuedAt: timestamp("enqueued_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Times go-svc's sweep sent this file to the worker again; a new file starts at zero. */
+    sweepAttempts: integer("sweep_attempts").notNull().default(0),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/ingest"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 	"github.com/stretchr/testify/require"
 )
@@ -191,9 +193,17 @@ func TestExtractIndexPermanentAndTransientFailures(t *testing.T) {
 	require.Error(t, err)
 	require.Empty(t, store.failed)
 
+	p.objects = fakeObjects{err: fmt.Errorf("get object: %w", objectstore.ErrNotFound)}
+	result, err := p.process(context.Background(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeFailed, result)
+	require.Equal(t, []string{"file_missing"}, store.failed)
+
+	store.failed = nil
 	p.objects = fakeObjects{err: errors.New("s3 unavailable")}
 	_, err = p.process(context.Background(), extractMessage())
 	require.Error(t, err)
+	require.Empty(t, store.failed)
 }
 
 func TestSyncAndDelete(t *testing.T) {

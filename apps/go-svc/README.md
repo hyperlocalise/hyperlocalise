@@ -892,7 +892,8 @@ or text up to 25 MB; PNG/JPEG only when `GUIDELINE_IMAGE_UPLOADS_ENABLED=true`).
 via `nextCursor`.
 Uploads need object storage and `GUIDELINE_INGEST_SQS_QUEUE_URL`; without the
 queue they return 503. The `guideline-ingest` Lambda extracts and indexes each
-document, and `POST /internal/guidelines/sweep` republishes lost messages.
+document, and `POST /internal/guidelines/sweep` republishes lost messages and
+fails documents that never finish.
 
 Org-scoped assignment uses `guideline_document_projects`: a document
 applies to a project only when listed, so an unassigned org-wide document

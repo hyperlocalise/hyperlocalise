@@ -218,6 +218,25 @@ describe("GuidelineDocumentsSection", () => {
     expect(within(table).getByText("No guidelines match your search")).toBeInTheDocument();
   });
 
+  it.each(["file_missing", "processing_stalled"])(
+    "asks for the file again when processing failed with %s",
+    async (errorCode) => {
+      mocks.listDocuments.mockResolvedValue([guidelineDocument({ status: "failed", errorCode })]);
+      mocks.listAllDocumentAssignments.mockResolvedValue({ assignments: [] });
+
+      render(
+        <GuidelineDocumentsSection organizationSlug="acme" projectId="project_1" canUpdate />,
+        {
+          wrapper,
+        },
+      );
+
+      expect(
+        await screen.findByText("This file could not be processed. Upload it again to retry."),
+      ).toBeTruthy();
+    },
+  );
+
   it("unassigns a guideline from the project page", async () => {
     const user = userEvent.setup();
     mocks.listDocuments.mockResolvedValue([

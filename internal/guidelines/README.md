@@ -46,6 +46,10 @@ A lost publish is recovered by the `/internal/guidelines/sweep` route, which a
 Vercel cron calls every 15 minutes. It republishes rows that have been
 `processing` too long, `ready` rows whose index lags the current revision, and
 `failed` rows with `guideline_ingest_enqueue_failed` after a transient SQS error.
+A row still `processing` after 24 republished messages (`sweep_attempts`, about
+six hours) becomes `failed` with `processing_stalled`; uploading a new file
+starts over. A stored object that no longer exists fails at once with
+`file_missing`.
 
 For rebuilds, enumerate canonical organization/project scopes and call Sync. For
 an incompatible index schema/chunker change, build under a new deployment prefix
