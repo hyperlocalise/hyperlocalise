@@ -54,6 +54,52 @@ export function createSpellcheckWordMatcher(input: {
   };
 }
 
+const LETTER_OR_DIGIT = "\\p{L}\\p{M}\\p{Nd}_";
+/** Joins two words into one, as in "l'heure" or "semi-final": a phrase does not end next to it. */
+const WORD_JOINER = "'’ʼʻ\\-\u2010\u2011";
+
+function boundedPattern(entry: string, boundary: string, flags: string): RegExp {
+  const pattern = entry
+    .split(" ")
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
+  return new RegExp(`(?<![${boundary}])${pattern}(?![${boundary}])`, flags);
+}
+
+/**
+ * Tells whether accepted phrases, such as "Hyper Localise" or "Node.js", cover every place where
+ * a flagged word stands in a text. go-svc decides this for its own checks. This is for a finding of
+ * an older scan, so when in doubt, such as in a phrase with tags inside, the word is not covered.
+ */
+export function createSpellcheckPhraseMatcher(input: {
+  words: readonly string[];
+  caseSensitiveWords?: readonly string[];
+}): (token: string, text: string) => boolean {
+  const caseSensitive = new Set(input.caseSensitiveWords);
+  const phrases = input.words.flatMap((word) => {
+    const entry = normalizeSpellcheckWord(word);
+    return entry && /[ .&\p{Nd}]/u.test(entry.word)
+      ? [{ ...entry, matchCase: caseSensitive.has(word) }]
+      : [];
+  });
+  return (token, text) => {
+    const word = token.normalize("NFC");
+    const folded = foldSpellcheckWord(word);
+    const candidates = phrases.filter((phrase) => phrase.wordNormalized.includes(folded));
+    if (candidates.length === 0) return false;
+    const flagged = boundedPattern(word, LETTER_OR_DIGIT, "u");
+    let rest = text.normalize("NFC");
+    if (!flagged.test(rest)) return false;
+    for (const phrase of candidates) {
+      rest = rest.replace(
+        boundedPattern(phrase.word, LETTER_OR_DIGIT + WORD_JOINER, phrase.matchCase ? "gu" : "giu"),
+        "\0",
+      );
+    }
+    return !flagged.test(rest);
+  };
+}
+
 /**
  * The written language of a locale: its language and script. Locales of one group are regional
  * variants of each other, such as en-US and en-GB; zh-CN and zh-TW are not. Keep it in step with

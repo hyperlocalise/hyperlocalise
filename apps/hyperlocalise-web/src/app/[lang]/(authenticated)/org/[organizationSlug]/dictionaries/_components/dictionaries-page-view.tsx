@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { PlusIcon } from "@phosphor-icons/react";
+import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -84,6 +85,8 @@ export function DictionariesPageView({
   totalCount?: number;
 }) {
   const intl = useIntl();
+  const nameId = useId();
+  const descriptionId = useId();
   const showFirstRunExplainer =
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
@@ -160,10 +163,11 @@ export function DictionariesPageView({
           </DialogHeader>
           <div className="grid gap-4">
             <Field className="gap-1.5">
-              <FieldLabel>
+              <FieldLabel htmlFor={nameId}>
                 <FormattedMessage {...dictionariesPageViewMessages.nameLabel} />
               </FieldLabel>
               <Input
+                id={nameId}
                 value={createForm.name}
                 onChange={(event) =>
                   onCreateFormChange({ ...createForm, name: event.target.value })
@@ -173,10 +177,11 @@ export function DictionariesPageView({
               {createErrors.name ? <FieldError>{createErrors.name}</FieldError> : null}
             </Field>
             <Field className="gap-1.5">
-              <FieldLabel>
+              <FieldLabel htmlFor={descriptionId}>
                 <FormattedMessage {...dictionariesPageViewMessages.descriptionLabel} />
               </FieldLabel>
               <Textarea
+                id={descriptionId}
                 value={createForm.description}
                 onChange={(event) =>
                   onCreateFormChange({ ...createForm, description: event.target.value })

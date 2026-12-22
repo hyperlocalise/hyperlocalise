@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { mergeLiveAndScanFormatChecks, withoutAcceptedSpelling } from "./merge-format-checks";
 
@@ -113,6 +113,7 @@ describe("mergeLiveAndScanFormatChecks", () => {
 });
 
 describe("withoutAcceptedSpelling", () => {
+  const TEXT = "Ouvrez Zorblax et Vexqil.";
   const spelling = (word: string) => ({
     id: "spelling",
     label: "Spelling",
@@ -125,7 +126,7 @@ describe("withoutAcceptedSpelling", () => {
   it("drops a spelling finding once a dictionary accepts its word", () => {
     const checks = [spelling("Zorblax"), spelling("Vexqil")];
 
-    expect(withoutAcceptedSpelling(checks, (word) => word === "Zorblax")).toEqual([
+    expect(withoutAcceptedSpelling(checks, TEXT, (word) => word === "Zorblax")).toEqual([
       spelling("Vexqil"),
     ]);
   });
@@ -135,7 +136,14 @@ describe("withoutAcceptedSpelling", () => {
     const checks = [spelling("Vexqil"), glossary];
 
     expect(
-      withoutAcceptedSpelling(checks, (word) => word === "Zorblax" || word === "Suggestion"),
+      withoutAcceptedSpelling(checks, TEXT, (word) => word === "Zorblax" || word === "Suggestion"),
     ).toEqual(checks);
+  });
+
+  it("asks about the word in the text that was checked", () => {
+    const acceptsWord = vi.fn(() => true);
+
+    expect(withoutAcceptedSpelling([spelling("Zorblax")], TEXT, acceptsWord)).toEqual([]);
+    expect(acceptsWord).toHaveBeenCalledWith("Zorblax", TEXT);
   });
 });

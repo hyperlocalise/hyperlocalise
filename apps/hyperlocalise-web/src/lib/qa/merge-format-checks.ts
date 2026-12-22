@@ -113,13 +113,14 @@ export function mergeLiveAndScanFormatChecks(
   return merged;
 }
 
-/** Leaves out spelling checks on a word the project's dictionaries accept. */
+/** Leaves out spelling checks of `text` on a word the project's dictionaries accept there. */
 export function withoutAcceptedSpelling(
   checks: readonly ContentEditorFormatCheck[],
-  acceptsWord: (word: string) => boolean,
+  text: string,
+  acceptsWord: (word: string, text: string) => boolean,
 ): ContentEditorFormatCheck[] {
   return checks.filter((check) => {
     const word = check.category === "spelling" ? check.relatedTokens?.[0] : undefined;
-    return !word || !acceptsWord(word);
+    return !word || !acceptsWord(word, text);
   });
 }

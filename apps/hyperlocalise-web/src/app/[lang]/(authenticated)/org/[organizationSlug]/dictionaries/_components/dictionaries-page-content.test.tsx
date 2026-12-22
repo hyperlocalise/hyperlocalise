@@ -154,12 +154,24 @@ describe("DictionariesPageContent", () => {
     expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");
-    await user.type(within(dialog).getByPlaceholderText("Brand names"), "Product terms");
+    await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Product terms");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Description (optional)" }),
+      "Names of our products",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Create dictionary" }));
 
     await waitFor(() => {
       expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
     });
+    expect(apiMocks.createDictionary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          name: "Product terms",
+          description: "Names of our products",
+        }),
+      }),
+    );
     expect(within(dialog).getByText("Insufficient permissions")).toBeInTheDocument();
   });
 });

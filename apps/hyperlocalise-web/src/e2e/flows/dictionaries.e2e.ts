@@ -61,8 +61,7 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 300_000;
 /**
  * Invented names that no spellcheck dictionary knows. `Vexqil` is never accepted: a string that
- * holds it always has a flagged word, so a check that never ran cannot pass for a clean one. Keep
- * the words flagged in one file and locale to five: the editor stops checking after that.
+ * holds it always has a flagged word, so a check that never ran cannot pass for a clean one.
  */
 const PRODUCT = "Zorblax";
 const CONTROL = "Vexqil";
@@ -120,7 +119,7 @@ describe("Spellcheck dictionaries", () => {
         uiText(dictionariesPageViewMessages.createDialogTitle),
       );
       await dialog
-        .getByPlaceholder(uiText(dictionariesPageViewMessages.namePlaceholder), { exact: true })
+        .getByLabel(uiText(dictionariesPageViewMessages.nameLabel), { exact: true })
         .fill(name);
       await dialog
         .getByRole("button", { name: uiText(dictionariesPageViewMessages.createDictionary) })
@@ -199,6 +198,13 @@ describe("Spellcheck dictionaries", () => {
         words: [{ locale: "fr-FR", word: "Nuvoxa" }],
         projects: [project],
       });
+      expect(await scanForMisspellings(page, project)).toEqual([
+        `product.close fr-FR ${CONTROL}`,
+        `product.close fr-FR ${PRODUCT}`,
+        `${KEY} fr-FR Kubrolo`,
+        `${KEY} fr-FR ${CONTROL}`,
+        `${KEY} fr-FR ${PRODUCT}`,
+      ]);
       await expectEditorFlags(page, string, [PRODUCT, "Kubrolo", CONTROL]);
 
       await openDictionary(page, slug, dictionary.id);
@@ -210,6 +216,7 @@ describe("Spellcheck dictionaries", () => {
         ],
       });
 
+      // The last scan still holds findings for both words of the phrase.
       await expectEditorFlags(page, string, [CONTROL]);
       await expectEditorFlags(page, { ...string, sourceText: aloneText }, [PRODUCT, CONTROL]);
       expect(await scanForMisspellings(page, project)).toEqual([
@@ -217,6 +224,40 @@ describe("Spellcheck dictionaries", () => {
         `product.close fr-FR ${PRODUCT}`,
         `${KEY} fr-FR ${CONTROL}`,
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "leave the misspellings of every string of a long file flagged",
+    async () => {
+      const pairs = [
+        ["Quuxify", "Welkora"],
+        ["Brimzo", "Krandova"],
+        ["Nuvoxa", "Kubrolo"],
+        [PRODUCT, CONTROL],
+      ] as const;
+      const sourceTexts = ["Open", "Close", "Save", "Print"].map((verb) => `${verb} the product.`);
+      const { page, project, organizationId, string } = await provisionWorld(
+        pairs.map(([first, second], index) => ({
+          key: `product.${index}`,
+          sourceText: sourceTexts[index]!,
+          text: `Ouvrez ${first} et ${second}.`,
+        })),
+      );
+      await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+
+      // The editor loads and checks these strings together.
+      for (const [index, pair] of pairs.entries()) {
+        await expectEditorFlags(
+          page,
+          { ...string, sourceText: sourceTexts[index]! },
+          pair.filter((word) => word !== PRODUCT),
+        );
+      }
     },
     TEST_TIMEOUT_MS,
   );

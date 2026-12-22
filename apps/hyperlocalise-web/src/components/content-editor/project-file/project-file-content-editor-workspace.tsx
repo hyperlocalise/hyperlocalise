@@ -93,7 +93,10 @@ import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
 } from "@/lib/qa/merge-format-checks";
-import { createSpellcheckWordMatcher } from "@/lib/spellcheck-dictionary/accepted-words";
+import {
+  createSpellcheckPhraseMatcher,
+  createSpellcheckWordMatcher,
+} from "@/lib/spellcheck-dictionary/accepted-words";
 import {
   fetchEditorGuidelineChecks,
   fetchEditorGuidelineExplain,
@@ -1079,14 +1082,15 @@ export function ProjectFileContentEditorWorkspace({
     },
     [intl, isGrouped],
   );
-  const acceptsWord = useMemo(
-    () =>
-      createSpellcheckWordMatcher({
-        words: spellcheckDictionary.acceptedWords,
-        caseSensitiveWords: spellcheckDictionary.caseSensitiveWords,
-      }),
-    [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords],
-  );
+  const acceptsWord = useMemo(() => {
+    const accepted = {
+      words: spellcheckDictionary.acceptedWords,
+      caseSensitiveWords: spellcheckDictionary.caseSensitiveWords,
+    };
+    const isAcceptedWord = createSpellcheckWordMatcher(accepted);
+    const isInAcceptedPhrase = createSpellcheckPhraseMatcher(accepted);
+    return (word: string, text: string) => isAcceptedWord(word) || isInAcceptedPhrase(word, text);
+  }, [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords]);
 
   const { getScanChecks, runQaChecks } = useCatScanFindings({
     organizationSlug,
@@ -1116,6 +1120,7 @@ export function ProjectFileContentEditorWorkspace({
         skippedModes.has(CAT_SEGMENT_SPELLING_MODE)
           ? target.qaChecks.filter((check) => check.category !== "spelling")
           : target.qaChecks,
+        target.text,
         acceptsWord,
       );
 

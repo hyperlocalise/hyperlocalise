@@ -78,25 +78,40 @@ func TestHunspellSpellCheckerCheckSupportedLocale(t *testing.T) {
 	}
 }
 
-func TestHunspellSpellCheckerCheckStopsAfterDisplayedIssueLimit(t *testing.T) {
+func TestHunspellSpellCheckerCheckReportsEveryIssueAndLimitsSuggestions(t *testing.T) {
 	checker := newTestHunspellChecker(t, validDictDir, map[string]spellcheck.DictionaryFiles{
 		"xx-YY": {AffFile: "test.aff", DicFile: "test.dic"},
 	})
 
-	words := []string{"hello"}
+	// "helo" has a suggestion. It comes first in one call and after the limit in the other.
+	var unknown []string
 	for i := 0; i < maxSpellingIssues+3; i++ {
-		words = append(words, "zzq"+strings.Repeat("x", i+1))
+		unknown = append(unknown, "zzq"+strings.Repeat("x", i+1))
 	}
-
-	got, err := checker.Check(context.Background(), "xx-YY", words)
-	if err != nil {
-		t.Fatalf("Check() error = %v, want nil", err)
-	}
-	if len(got) != maxSpellingIssues {
-		t.Fatalf("len(Check()) = %d, want %d", len(got), maxSpellingIssues)
-	}
-	if got[0].Word != "zzqx" {
-		t.Errorf("first issue = %q, want first misspelling in source order", got[0].Word)
+	for _, tt := range []struct {
+		name            string
+		words           []string
+		wantSuggestions []string
+	}{
+		{name: "within the suggestion limit", words: append([]string{"hello", "helo"}, unknown...), wantSuggestions: []string{"hello"}},
+		{name: "past the suggestion limit", words: append(append([]string{"hello"}, unknown...), "helo")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := checker.Check(context.Background(), "xx-YY", tt.words)
+			if err != nil {
+				t.Fatalf("Check() error = %v, want nil", err)
+			}
+			gotWords := make([]string, 0, len(got))
+			for _, issue := range got {
+				gotWords = append(gotWords, issue.Word)
+				if issue.Word == "helo" && !reflect.DeepEqual(issue.Suggestions, tt.wantSuggestions) {
+					t.Errorf("suggestions for helo = %v, want %v", issue.Suggestions, tt.wantSuggestions)
+				}
+			}
+			if !reflect.DeepEqual(gotWords, tt.words[1:]) {
+				t.Errorf("flagged words = %v, want every misspelling in source order: %v", gotWords, tt.words[1:])
+			}
+		})
 	}
 }
 
