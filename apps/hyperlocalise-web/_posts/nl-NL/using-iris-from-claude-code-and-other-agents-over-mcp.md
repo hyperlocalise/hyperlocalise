@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 Het moet beschrijven wat er op het scherm in de app staat. Als de tools ontbreken, zorg er dan voor dat Iris actief is. De server bestaat alleen zolang de app geopend is.
 
-> **Iris' MCP-server is anders dan de gehoste [Hyperlocalise MCP-server](/use-cases/localisation-for-ai-coding-agents).** De gehoste server op `www.hyperlocalise.com/mcp` geeft agents overal toegang tot je projecten, bronbestanden en vertaalsleutels. Iris' lokale server voegt creatief werk (afbeeldingen, video en spraak) toe op je Mac. Veel teams verbinden beide.
+> **Iris' MCP-server is anders dan de gehoste [Hyperlocalise MCP-server](/use-cases/localisation-for-ai-coding-agents).** De gehoste server op `hyperlocalise.com/mcp` geeft agents overal toegang tot je projecten, bronbestanden en vertaalsleutels. Iris' lokale server voegt creatief werk (afbeeldingen, video en spraak) toe op je Mac. Veel teams verbinden beide.
 
 ## Geef de agent een taak die hij kan voltooien.
 
