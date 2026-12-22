@@ -4677,7 +4677,9 @@ components:
     ReportTo:
       name: to
       in: query
-      description: Last day, inclusive (YYYY-MM-DD, UTC). Defaults to today.
+      description: >-
+        Last day, inclusive (YYYY-MM-DD, UTC). Defaults to today. A later day counts as today, except
+        in `delivery` by due date, which then includes tasks still to come.
       schema: { type: string, format: date }
     ReportProjectId:
       name: projectId

@@ -230,8 +230,6 @@ describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
       } as const;
       const due = (daysAgo: number) => utcTime(utcDay(daysAgo));
       const after = (date: Date, hours: number) => new Date(date.getTime() + hours * HOUR_MS);
-      // A report ends today, so the open task that is not late yet is due as today ends.
-      const endOfToday = utcTime(utcDay(0), "23:59:59");
 
       const early = await seedReportTask(project, {
         ...anas,
@@ -261,7 +259,7 @@ describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
       const pending = await seedReportTask(project, {
         ...bens,
         title: "Still has time",
-        dueAt: endOfToday,
+        dueAt: due(-3),
       });
       await seedReportTask(project, {
         ...anas,
@@ -271,7 +269,8 @@ describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
 
       const query = {
         from: utcDay(10),
-        to: utcDay(0),
+        // Three days from now: tasks still to come are in the report too.
+        to: utcDay(-3),
         interval: "period",
         groupBy: "targetLocale,taskStep",
       };
@@ -367,7 +366,7 @@ describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
         {
           ...bensJob,
           jobId: pending,
-          dueAt: endOfToday.toISOString(),
+          dueAt: due(-3).toISOString(),
           completedAt: null,
           delivery: "pending",
           hoursLate: null,
