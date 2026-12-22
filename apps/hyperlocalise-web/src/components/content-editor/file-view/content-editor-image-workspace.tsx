@@ -18,6 +18,7 @@ import { ImageCanvas } from "./content-editor-image-canvas";
 import { ContentEditorFileGenerateDialog } from "./content-editor-file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useIntl } from "react-intl";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -394,31 +395,18 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="radiogroup"
+            <SegmentedControl
               aria-label={intl.formatMessage(messages.viewMode)}
-              className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/60 p-0.5"
+              size="compact"
+              value={viewMode}
+              onValueChange={changeView}
             >
               {viewModes.map(({ mode, label, disabled }) => (
-                <Button
-                  key={mode}
-                  type="button"
-                  variant="quiet"
-                  size="xs"
-                  role="radio"
-                  aria-checked={viewMode === mode}
-                  disabled={disabled}
-                  onClick={() => changeView(mode)}
-                  className={cn(
-                    "rounded-md",
-                    viewMode === mode &&
-                      "bg-background text-foreground shadow-resting hover:bg-background",
-                  )}
-                >
+                <SegmentedControlItem key={mode} value={mode} disabled={disabled}>
                   {label}
-                </Button>
+                </SegmentedControlItem>
               ))}
-            </div>
+            </SegmentedControl>
             <Button
               size="xs"
               variant="ghost"

@@ -53,6 +53,8 @@ import {
   parseAgentRunProposalItems,
   type AgentRunProposalItem,
 } from "@/lib/providers/agent-runs/agent-run-proposals";
+import { List, ListItem } from "@/components/ui/list";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
@@ -128,22 +130,15 @@ export function FieldList({
   fields: readonly { label: ReactNode; value: ReactNode }[];
 }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-2.5">
+    <DescriptionList labelWidth="narrow">
       {fields.map((field, index) => (
-        <div key={index} className="contents">
-          <dt>
-            <Text tagName="span" size="small" tone="subtle">
-              {field.label}
-            </Text>
-          </dt>
-          <dd>
-            <Text tagName="span" size="small" weight="medium" breakBehavior="word">
-              {field.value}
-            </Text>
-          </dd>
-        </div>
+        <DescriptionItem key={index} label={field.label}>
+          <Text tagName="span" size="small" weight="medium" breakBehavior="word">
+            {field.value}
+          </Text>
+        </DescriptionItem>
       ))}
-    </dl>
+    </DescriptionList>
   );
 }
 
@@ -284,9 +279,9 @@ export function FailedJobSheet({
               <FormattedMessage {...messages.noRunHistory} />
             </Text>
           ) : (
-            <ul className="flex flex-col">
+            <List variant="divided" density="compact">
               {history.map((event) => (
-                <li key={event.id} className="border-b border-border/50 py-2 last:border-b-0">
+                <ListItem key={event.id}>
                   <Row spacing="2u" align="spaceBetween" alignY="center">
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -297,9 +292,9 @@ export function FailedJobSheet({
                       {formatRelativeTimestamp(event.createdAt, intl)}
                     </Text>
                   </Row>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </Rows>
         {viewOnly ? null : (
@@ -827,12 +822,9 @@ export function LanguageRowDetails({
             <FormattedMessage {...messages.noFilesWithWork} />
           </Text>
         ) : (
-          <ul className="flex flex-col">
+          <List variant="divided" density="compact">
             {files.map((file) => (
-              <li
-                key={file.sourcePath ?? file.externalResourceId}
-                className="border-b border-border/50 py-1.5 last:border-b-0"
-              >
+              <ListItem key={file.sourcePath ?? file.externalResourceId}>
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Text tagName="span" size="small" lineClamp={1} font="mono">
                     {file.sourcePath ?? file.externalResourceId}
@@ -850,9 +842,9 @@ export function LanguageRowDetails({
                     />
                   </Text>
                 </Row>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
         <Text size="small" tone="subtle">
           <FormattedMessage

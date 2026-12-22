@@ -16,13 +16,13 @@ import { useId, useState } from "react";
 import { BookOpenTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorAddToDictionaryMessages as messages } from "./content-editor-add-to-dictionary.messages";
 
@@ -30,7 +30,6 @@ import { contentEditorAddToDictionaryMessages as messages } from "./content-edit
 export function ContentEditorAddToDictionary({ word }: { word: string }) {
   const intl = useIntl();
   const dictionary = useSpellcheckDictionaryContext();
-  const groupId = useId();
   const allLocalesId = useId();
   const [open, setOpen] = useState(false);
   const [dictionaryId, setDictionaryId] = useState<string | null>(null);
@@ -70,32 +69,22 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
           <FormattedMessage {...messages.title} values={{ word, locale: dictionary.locale }} />
         </p>
         {dictionary.dictionaries.length > 1 ? (
-          <fieldset className="grid gap-1.5" aria-labelledby={groupId}>
-            <legend id={groupId} className="mb-1 text-xs font-semibold text-muted-foreground">
-              <FormattedMessage {...messages.dictionaryLabel} />
-            </legend>
+          <RadioGroup
+            label={<FormattedMessage {...messages.dictionaryLabel} />}
+            variant="card"
+            value={selectedId}
+            onValueChange={setDictionaryId}
+          >
             {dictionary.dictionaries.map((entry, index) => (
-              <label
+              <RadioGroupItem
                 key={entry.id}
-                className={cn(
-                  "flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm",
-                  entry.id === selectedId ? "border-primary bg-primary-muted" : "border-border",
-                )}
+                value={entry.id}
+                trailing={<FormattedMessage {...messages.priority} values={{ rank: index + 1 }} />}
               >
-                <input
-                  type="radio"
-                  name={groupId}
-                  checked={entry.id === selectedId}
-                  onChange={() => setDictionaryId(entry.id)}
-                  className="size-4 accent-primary"
-                />
-                <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.priority} values={{ rank: index + 1 }} />
-                </span>
-              </label>
+                {entry.name}
+              </RadioGroupItem>
             ))}
-          </fieldset>
+          </RadioGroup>
         ) : others.length > 0 ? (
           <p className="text-xs text-muted-foreground">
             <FormattedMessage

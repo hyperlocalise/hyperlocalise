@@ -18,8 +18,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -237,29 +238,22 @@ export function IterableConnectionPanel({
           </p>
         </Field>
         <Field>
-          <FieldLabel htmlFor={regionFieldId}>
+          <FieldTitle id={regionFieldId}>
             <FormattedMessage {...iterableConnectionPanelMessages.regionLabel} />
-          </FieldLabel>
-          <div
-            className="flex flex-wrap gap-2"
-            role="radiogroup"
-            aria-label={intl.formatMessage(iterableConnectionPanelMessages.regionLabel)}
+          </FieldTitle>
+          <SegmentedControl
+            aria-labelledby={regionFieldId}
+            variant="outline"
+            value={selectedRegion}
+            disabled={!userCanManage || saveConnection.isPending}
+            onValueChange={setSelectedRegion}
           >
             {ITERABLE_REGIONS.map((region) => (
-              <Button
-                key={region}
-                id={region === selectedRegion ? regionFieldId : undefined}
-                type="button"
-                variant={selectedRegion === region ? "default" : "outline"}
-                size="sm"
-                disabled={!userCanManage || saveConnection.isPending}
-                onClick={() => setSelectedRegion(region)}
-                aria-pressed={selectedRegion === region}
-              >
+              <SegmentedControlItem key={region} value={region}>
                 {iterableRegionOptionLabel(region)}
-              </Button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
           <p className="text-xs text-muted-foreground">
             <FormattedMessage {...iterableConnectionPanelMessages.regionHint} />
           </p>

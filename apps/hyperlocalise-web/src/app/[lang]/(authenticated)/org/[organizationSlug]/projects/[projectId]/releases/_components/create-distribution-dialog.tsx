@@ -18,6 +18,7 @@ import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -49,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { CdnDestinationFormSheet } from "../../../../settings/_components/cdn-destination-form-sheet";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
@@ -376,9 +378,9 @@ export function CreateDistributionDialog({
                       <FormattedMessage {...messages.resourceNamesTitle} />
                     </AlertTitle>
                     <AlertDescription>
-                      <ul className="grid gap-1">
+                      <List spacing="0.5u">
                         {collisions.slice(0, MAX_LISTED_COLLISIONS).map((collision) => (
-                          <li key={`${collision.sourcePath}:${collision.name}`}>
+                          <ListItem key={`${collision.sourcePath}:${collision.name}`}>
                             <FormattedMessage
                               {...messages.resourceNameRow}
                               values={{
@@ -387,9 +389,9 @@ export function CreateDistributionDialog({
                                 file: collision.sourcePath,
                               }}
                             />
-                          </li>
+                          </ListItem>
                         ))}
-                      </ul>
+                      </List>
                       {collisions.length > MAX_LISTED_COLLISIONS ? (
                         <p>
                           <FormattedMessage
@@ -445,26 +447,31 @@ export function CreateDistributionDialog({
                     <FormattedMessage {...messages.editContent} />
                   </Button>
                 </div>
-                <fieldset className="grid gap-2" disabled={isSubmitting}>
-                  <legend className="mb-2 text-sm font-medium">
-                    <FormattedMessage {...messages.deliverFrom} />
-                  </legend>
-                  <DestinationCard
-                    checked={draft.destinationId === null}
-                    onSelect={() => update({ destinationId: null })}
-                    title={<FormattedMessage {...tabMessages.hostedCdn} />}
-                    detail={<FormattedMessage {...messages.hostedDetail} />}
-                  />
+                <RadioGroup
+                  label={<FormattedMessage {...messages.deliverFrom} />}
+                  variant="card"
+                  disabled={isSubmitting}
+                  value={draft.destinationId ?? HOSTED_DESTINATION}
+                  onValueChange={(value) =>
+                    update({ destinationId: value === HOSTED_DESTINATION ? null : value })
+                  }
+                >
+                  <RadioGroupItem
+                    value={HOSTED_DESTINATION}
+                    description={<FormattedMessage {...messages.hostedDetail} />}
+                  >
+                    <FormattedMessage {...tabMessages.hostedCdn} />
+                  </RadioGroupItem>
                   {data.destinations.map((destination) => (
-                    <DestinationCard
+                    <RadioGroupItem
                       key={destination.id}
-                      checked={draft.destinationId === destination.id}
-                      onSelect={() => update({ destinationId: destination.id })}
-                      title={destination.name}
-                      detail={`${destination.bucket} · ${destination.region}`}
-                    />
+                      value={destination.id}
+                      description={`${destination.bucket} · ${destination.region}`}
+                    >
+                      {destination.name}
+                    </RadioGroupItem>
                   ))}
-                </fieldset>
+                </RadioGroup>
                 {canConnectStorage ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
@@ -624,33 +631,8 @@ export function CreateDistributionDialog({
   );
 }
 
-function DestinationCard({
-  checked,
-  onSelect,
-  title,
-  detail,
-}: {
-  checked: boolean;
-  onSelect: () => void;
-  title: ReactNode;
-  detail: ReactNode;
-}) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 has-checked:border-primary has-checked:bg-primary-muted/40">
-      <input
-        type="radio"
-        name="new-distribution-destination"
-        className="mt-1 accent-primary"
-        checked={checked}
-        onChange={onSelect}
-      />
-      <span className="grid min-w-0 gap-0.5 text-sm">
-        <span className="font-medium break-words">{title}</span>
-        <span className="break-words text-muted-foreground">{detail}</span>
-      </span>
-    </label>
-  );
-}
+/** The radio value for our own CDN, which has no destination id. */
+const HOSTED_DESTINATION = "hosted";
 
 function SelectionList({
   title,

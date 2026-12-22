@@ -25,6 +25,7 @@ import {
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -277,21 +278,17 @@ const DrawingBar = observer(function DrawingBar({
               layout === "grid" ? "w-full" : "min-w-48 flex-1",
             )}
           />
-          <div
-            role="radiogroup"
+          <SegmentedControl
             aria-label={intl.formatMessage(messages.brushSize)}
-            className="flex items-center gap-0.5"
+            size="compact"
+            value={store.brush}
+            onValueChange={(size) => store.setBrush(size)}
           >
             {(Object.keys(IMAGE_EDIT_BRUSH_SIZES) as ImageEditBrushSize[]).map((size) => (
-              <Button
+              <SegmentedControlItem
                 key={size}
-                variant="ghost"
-                size="icon-compact"
-                role="radio"
-                aria-checked={store.brush === size}
+                value={size}
                 aria-label={intl.formatMessage(BRUSH_LABELS[size])}
-                onClick={() => store.setBrush(size)}
-                className={cn(store.brush === size && "bg-muted")}
               >
                 <span
                   className="rounded-full bg-foreground"
@@ -300,9 +297,9 @@ const DrawingBar = observer(function DrawingBar({
                     height: IMAGE_EDIT_BRUSH_SIZES[size] * 160,
                   }}
                 />
-              </Button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
         </>
       )}
       <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ml-auto")}>

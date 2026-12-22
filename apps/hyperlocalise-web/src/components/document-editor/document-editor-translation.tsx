@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
@@ -34,7 +35,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
-import { cn } from "@/lib/primitives/cn";
 
 import type { DocumentAssistantServices } from "./document-editor-assistant.types";
 import { documentBlocksFromJson } from "./document-editor-blocks";
@@ -180,36 +180,27 @@ export function DocumentTranslateDialog({
             {intl.formatMessage(messages.translateDialogDescription)}
           </DialogDescription>
         </DialogHeader>
-        <fieldset className="flex flex-col gap-2">
+        <RadioGroup
+          aria-label={intl.formatMessage(messages.translateDocument)}
+          variant="card"
+          value={effectiveScope}
+          onValueChange={setScope}
+        >
           {(["untranslated", "all"] as const).map((option) => (
-            <label
+            <RadioGroupItem
               key={option}
-              className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-sm transition-colors",
-                effectiveScope === option && "border-primary-border bg-primary-muted",
-                option === "untranslated" &&
-                  counts.untranslated === 0 &&
-                  "cursor-not-allowed opacity-50",
-              )}
+              value={option}
+              disabled={option === "untranslated" && counts.untranslated === 0}
             >
-              <input
-                type="radio"
-                name="document-translate-scope"
-                value={option}
-                checked={effectiveScope === option}
-                disabled={option === "untranslated" && counts.untranslated === 0}
-                onChange={() => setScope(option)}
-                className="accent-primary"
-              />
               {intl.formatMessage(
                 option === "untranslated"
                   ? messages.translateScopeUntranslated
                   : messages.translateScopeAll,
                 { count: counts[option] },
               )}
-            </label>
+            </RadioGroupItem>
           ))}
-        </fieldset>
+        </RadioGroup>
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-muted-foreground">
             {intl.formatMessage(messages.translateInstructions)}

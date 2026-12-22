@@ -42,6 +42,7 @@ import { TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   chatRepositorySelectionKey,
@@ -318,93 +319,92 @@ export function ProjectRepositoriesPanel({
           </p>
         </div>
       ) : (
-        <ol className="space-y-2">
+        <List ordered spacing="1u">
           {rows.map((repository, index) => (
-            <li
-              key={draftKey(repository)}
-              className="rounded-lg border border-border bg-background p-3"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
-                  {index + 1}
-                </span>
-                <RepositoryProviderIcon
-                  provider={repository.provider}
-                  className="size-4 shrink-0"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {repository.fullName}
-                </span>
-                {index === 0 ? (
-                  <Badge variant="outline" className="font-normal">
-                    <FormattedMessage {...messages.searchedFirst} />
-                  </Badge>
-                ) : null}
-                {editable ? (
-                  <div className="flex shrink-0 items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === 0}
-                      aria-label={intl.formatMessage(messages.moveUp, {
-                        repository: repository.fullName,
-                      })}
-                      onClick={() => move(index, -1)}
-                    >
-                      <ArrowUpIcon className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === rows.length - 1}
-                      aria-label={intl.formatMessage(messages.moveDown, {
-                        repository: repository.fullName,
-                      })}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDownIcon className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.remove, {
-                        repository: repository.fullName,
-                      })}
-                      onClick={() => update(rows.filter((_, rowIndex) => rowIndex !== index))}
-                    >
-                      <TrashIcon className="size-4" />
-                    </Button>
-                  </div>
-                ) : null}
+            <ListItem key={draftKey(repository)}>
+              <div className="rounded-lg border border-border bg-background p-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <RepositoryProviderIcon
+                    provider={repository.provider}
+                    className="size-4 shrink-0"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {repository.fullName}
+                  </span>
+                  {index === 0 ? (
+                    <Badge variant="outline" className="font-normal">
+                      <FormattedMessage {...messages.searchedFirst} />
+                    </Badge>
+                  ) : null}
+                  {editable ? (
+                    <div className="flex shrink-0 items-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={index === 0}
+                        aria-label={intl.formatMessage(messages.moveUp, {
+                          repository: repository.fullName,
+                        })}
+                        onClick={() => move(index, -1)}
+                      >
+                        <ArrowUpIcon className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={index === rows.length - 1}
+                        aria-label={intl.formatMessage(messages.moveDown, {
+                          repository: repository.fullName,
+                        })}
+                        onClick={() => move(index, 1)}
+                      >
+                        <ArrowDownIcon className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={intl.formatMessage(messages.remove, {
+                          repository: repository.fullName,
+                        })}
+                        onClick={() => update(rows.filter((_, rowIndex) => rowIndex !== index))}
+                      >
+                        <TrashIcon className="size-4" />
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                  <Input
+                    value={repository.label}
+                    maxLength={40}
+                    disabled={!editable}
+                    placeholder={intl.formatMessage(messages.labelPlaceholder)}
+                    aria-label={intl.formatMessage(messages.labelAria, {
+                      repository: repository.fullName,
+                    })}
+                    onChange={(event) => patch(index, { label: event.currentTarget.value })}
+                  />
+                  <Input
+                    value={repository.pathHint}
+                    maxLength={255}
+                    disabled={!editable}
+                    placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
+                    aria-label={intl.formatMessage(messages.pathHintAria, {
+                      repository: repository.fullName,
+                    })}
+                    onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
+                  />
+                </div>
               </div>
-              <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
-                <Input
-                  value={repository.label}
-                  maxLength={40}
-                  disabled={!editable}
-                  placeholder={intl.formatMessage(messages.labelPlaceholder)}
-                  aria-label={intl.formatMessage(messages.labelAria, {
-                    repository: repository.fullName,
-                  })}
-                  onChange={(event) => patch(index, { label: event.currentTarget.value })}
-                />
-                <Input
-                  value={repository.pathHint}
-                  maxLength={255}
-                  disabled={!editable}
-                  placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
-                  aria-label={intl.formatMessage(messages.pathHintAria, {
-                    repository: repository.fullName,
-                  })}
-                  onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
-                />
-              </div>
-            </li>
+            </ListItem>
           ))}
-        </ol>
+        </List>
       )}
 
       {rows.length > 0 ? (

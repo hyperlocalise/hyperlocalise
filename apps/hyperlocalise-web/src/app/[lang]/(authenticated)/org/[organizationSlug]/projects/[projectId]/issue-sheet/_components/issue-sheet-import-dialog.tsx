@@ -64,6 +64,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { List, ListItem } from "@/components/ui/list";
 
 import { issueSheetImportDialogMessages as messages } from "./issue-sheet-import-dialog.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
@@ -561,18 +562,20 @@ export function IssueSheetImportDialog({
                 <p className="font-medium">
                   <FormattedMessage {...messages.warningsTitle} />
                 </p>
-                <ul className="mt-2 space-y-1 text-muted-foreground">
-                  {previewResult.warnings.slice(0, 8).map((warning, index) => (
-                    <li key={`${warning.row}-${index}`}>
-                      {warning.row > 0
-                        ? intl.formatMessage(messages.rowMessage, {
-                            row: warning.row,
-                            message: warning.message,
-                          })
-                        : warning.message}
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-2">
+                  <List spacing="0.5u" tone="subtle">
+                    {previewResult.warnings.slice(0, 8).map((warning, index) => (
+                      <ListItem key={`${warning.row}-${index}`}>
+                        {warning.row > 0
+                          ? intl.formatMessage(messages.rowMessage, {
+                              row: warning.row,
+                              message: warning.message,
+                            })
+                          : warning.message}
+                      </ListItem>
+                    ))}
+                  </List>
+                </div>
               </div>
             ) : null}
             {previewResult.errors.length > 0 ? (
@@ -580,16 +583,18 @@ export function IssueSheetImportDialog({
                 <p className="font-medium text-destructive">
                   <FormattedMessage {...messages.errorsTitle} />
                 </p>
-                <ul className="mt-2 space-y-1 text-muted-foreground">
-                  {previewResult.errors.slice(0, 8).map((error, index) => (
-                    <li key={`${error.row}-${index}`}>
-                      {intl.formatMessage(messages.rowMessage, {
-                        row: error.row,
-                        message: error.message,
-                      })}
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-2">
+                  <List spacing="0.5u" tone="subtle">
+                    {previewResult.errors.slice(0, 8).map((error, index) => (
+                      <ListItem key={`${error.row}-${index}`}>
+                        {intl.formatMessage(messages.rowMessage, {
+                          row: error.row,
+                          message: error.message,
+                        })}
+                      </ListItem>
+                    ))}
+                  </List>
+                </div>
               </div>
             ) : null}
           </div>

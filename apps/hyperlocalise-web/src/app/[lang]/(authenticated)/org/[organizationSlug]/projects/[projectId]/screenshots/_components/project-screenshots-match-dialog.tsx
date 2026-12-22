@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -188,31 +189,18 @@ export function ProjectScreenshotsMatchDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
-          <div
-            role="radiogroup"
+          <RadioGroup
             aria-label={intl.formatMessage(messages.scopeLabel)}
-            className="flex flex-col gap-1.5"
+            variant="card"
+            value={kind}
+            onValueChange={setKind}
           >
             {scopeOptions.map((option) => (
-              <label
-                key={option.value}
-                className={cn(
-                  "flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                  kind === option.value ? "border-primary bg-primary-muted" : "border-border",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="screenshot-match-scope"
-                  value={option.value}
-                  checked={kind === option.value}
-                  onChange={() => setKind(option.value)}
-                  className="accent-primary"
-                />
+              <RadioGroupItem key={option.value} value={option.value}>
                 {option.label}
-              </label>
+              </RadioGroupItem>
             ))}
-          </div>
+          </RadioGroup>
 
           {kind === "file" ? (
             <Select

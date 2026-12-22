@@ -37,6 +37,8 @@ import type {
   ProjectCaptureVideoRange,
 } from "@/lib/visual-context/project-captures.types";
 import { formatVideoTime, parseVideoTime } from "@/lib/visual-context/video-captions";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { ProjectCaptureStringSearch } from "./project-capture-bindings-dialog";
 import { projectCaptureVideoDialogMessages as messages } from "./project-capture-video-dialog.messages";
@@ -170,11 +172,11 @@ function VideoStrings(props: LoadedProps) {
             <FormattedMessage {...messages.rangesEmpty} />
           </p>
         ) : (
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <List variant="divided" density="compact" frame="outline">
             {video.ranges.map((item) => (
               <RangeRow key={item.id} {...props} range={item} onSeek={seek} />
             ))}
-          </ul>
+          </List>
         )}
         {canChange ? (
           <div className="flex flex-col gap-2 rounded-lg border p-3">
@@ -247,40 +249,42 @@ function RangeRow({
   const intl = useIntl();
   const times = { start: formatVideoTime(range.startMs), end: formatVideoTime(range.endMs) };
   return (
-    <li className="flex items-center gap-2 px-3 py-2">
-      <Button
-        size="sm"
-        variant="outline"
-        className="font-mono text-xs"
-        aria-label={intl.formatMessage(messages.seekTo, times)}
-        onClick={() => onSeek(range.startMs)}
-      >
-        <FormattedMessage {...messages.timeRange} values={times} />
-      </Button>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm" title={range.sourceText}>
-          {range.sourceText}
-        </p>
-        <p className="truncate font-mono text-xs text-muted-foreground">
-          {range.sourcePath ? `${range.sourcePath} · ` : ""}
-          {range.key}
-        </p>
-      </div>
-      {canChange ? (
+    <ListItem>
+      <Row spacing="1u" alignY="center">
         <Button
           size="sm"
-          variant="ghost"
-          disabled={isSaving}
-          aria-label={intl.formatMessage(messages.removeLabel, {
-            text: range.sourceText,
-            start: times.start,
-          })}
-          onClick={() => onRemoveRange(range.id)}
+          variant="outline"
+          className="font-mono text-xs"
+          aria-label={intl.formatMessage(messages.seekTo, times)}
+          onClick={() => onSeek(range.startMs)}
         >
-          <FormattedMessage {...messages.remove} />
+          <FormattedMessage {...messages.timeRange} values={times} />
         </Button>
-      ) : null}
-    </li>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm" title={range.sourceText}>
+            {range.sourceText}
+          </p>
+          <p className="truncate font-mono text-xs text-muted-foreground">
+            {range.sourcePath ? `${range.sourcePath} · ` : ""}
+            {range.key}
+          </p>
+        </div>
+        {canChange ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isSaving}
+            aria-label={intl.formatMessage(messages.removeLabel, {
+              text: range.sourceText,
+              start: times.start,
+            })}
+            onClick={() => onRemoveRange(range.id)}
+          >
+            <FormattedMessage {...messages.remove} />
+          </Button>
+        ) : null}
+      </Row>
+    </ListItem>
   );
 }
 

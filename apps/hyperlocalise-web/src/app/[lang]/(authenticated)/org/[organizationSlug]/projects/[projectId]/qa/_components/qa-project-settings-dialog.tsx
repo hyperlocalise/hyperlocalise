@@ -81,6 +81,8 @@ import {
 } from "@/lib/qa/qa-scoring";
 import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { qaProjectMessages as messages } from "../qa-project.messages";
 import { useQaProjectUiStore } from "../store/qa-project-store-context";
@@ -380,29 +382,35 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                     </Button>
                   ) : null}
                 </div>
-                <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  <li className="flex gap-2">
-                    <span
-                      aria-hidden
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
-                    />
-                    {intl.formatMessage(d.legendWarning)}
-                  </li>
-                  <li className="flex gap-2">
-                    <span
-                      aria-hidden
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
-                    />
-                    {intl.formatMessage(d.legendBlocking)}
-                  </li>
-                  <li className="flex gap-2">
-                    <span
-                      aria-hidden
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
-                    />
-                    {intl.formatMessage(d.legendMustFix)}
-                  </li>
-                </ul>
+                <List spacing="0.5u" size="xsmall" tone="subtle">
+                  <ListItem>
+                    <Row spacing="1u">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
+                      />
+                      {intl.formatMessage(d.legendWarning)}
+                    </Row>
+                  </ListItem>
+                  <ListItem>
+                    <Row spacing="1u">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
+                      />
+                      {intl.formatMessage(d.legendBlocking)}
+                    </Row>
+                  </ListItem>
+                  <ListItem>
+                    <Row spacing="1u">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
+                      />
+                      {intl.formatMessage(d.legendMustFix)}
+                    </Row>
+                  </ListItem>
+                </List>
               </div>
               {groups.map((group) =>
                 group.checks.length === 0 ? null : (
@@ -955,7 +963,7 @@ const QaDimensionWeights = observer(function QaDimensionWeights({
                 aria-label={intl.formatMessage(d.dimensionWeightLabel, { dimension: label })}
                 numeric="tabular"
                 size="compact"
-                className="w-20 text-right"
+                className="w-20 text-end"
                 min={0}
                 max={QA_DIMENSION_WEIGHT_MAX}
                 step={0.5}

@@ -88,6 +88,8 @@ import {
   type ProjectScreenshotSort,
   type ProjectScreenshotSource,
 } from "@/lib/visual-context/project-screenshots.types";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import {
@@ -655,21 +657,23 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               />
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <ul className="max-h-40 divide-y overflow-y-auto text-sm">
+          <List variant="divided" density="compact" size="small" maxHeight="small">
             {deleteTarget?.map((screenshot) => (
-              <li key={screenshot.id} className="flex items-start justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{screenshotName(screenshot, intl)}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  <FormattedMessage
-                    {...messages.bindingCount}
-                    values={{
-                      count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
-                    }}
-                  />
-                </span>
-              </li>
+              <ListItem key={screenshot.id}>
+                <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
+                  <span className="min-w-0 truncate">{screenshotName(screenshot, intl)}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    <FormattedMessage
+                      {...messages.bindingCount}
+                      values={{
+                        count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                      }}
+                    />
+                  </span>
+                </Row>
+              </ListItem>
             ))}
-          </ul>
+          </List>
           {isDeleting ? renderBulkProgress("block") : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>
@@ -932,38 +936,40 @@ function UploadQueue({
           max={uploads.length}
         />
       </div>
-      <ul className="max-h-60 divide-y overflow-y-auto text-sm">
+      <List variant="divided" density="compact" size="small" maxHeight="medium">
         {uploads.map((row) => (
-          <li key={row.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate font-medium" title={row.name}>
-                {row.name}
-              </p>
-              {row.status === "failed" ? (
-                <p className="text-xs text-destructive">{uploadStatusLabel(row, intl)}</p>
-              ) : null}
+          <ListItem key={row.id}>
+            <div className="flex items-center justify-between gap-3 px-4">
+              <div className="min-w-0">
+                <p className="truncate font-medium" title={row.name}>
+                  {row.name}
+                </p>
+                {row.status === "failed" ? (
+                  <p className="text-xs text-destructive">{uploadStatusLabel(row, intl)}</p>
+                ) : null}
+              </div>
+              <Badge
+                variant={
+                  row.status === "failed"
+                    ? "destructive"
+                    : row.status === "done"
+                      ? "success"
+                      : row.status === "uploading"
+                        ? "default"
+                        : "secondary"
+                }
+              >
+                {row.status === "uploading" ? <Spinner /> : null}
+                {row.status === "done" ? <CheckCircleIcon /> : null}
+                {row.status === "failed" ? <WarningCircleIcon /> : null}
+                {row.status === "failed"
+                  ? intl.formatMessage(messages.uploadFailed)
+                  : uploadStatusLabel(row, intl)}
+              </Badge>
             </div>
-            <Badge
-              variant={
-                row.status === "failed"
-                  ? "destructive"
-                  : row.status === "done"
-                    ? "success"
-                    : row.status === "uploading"
-                      ? "default"
-                      : "secondary"
-              }
-            >
-              {row.status === "uploading" ? <Spinner /> : null}
-              {row.status === "done" ? <CheckCircleIcon /> : null}
-              {row.status === "failed" ? <WarningCircleIcon /> : null}
-              {row.status === "failed"
-                ? intl.formatMessage(messages.uploadFailed)
-                : uploadStatusLabel(row, intl)}
-            </Badge>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </section>
   );
 }

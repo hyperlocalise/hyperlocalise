@@ -57,6 +57,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { cn } from "@/lib/primitives/cn";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
+import { List, ListItem } from "@/components/ui/list";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
@@ -464,7 +465,7 @@ export function ImportTranslationsDialog({
                 </div>
 
                 {rows.length > 0 ? (
-                  <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+                  <List variant="divided" density="compact" frame="outline" maxHeight="medium">
                     {rows.map((row) => (
                       <ImportFileRowItem
                         key={row.key}
@@ -478,7 +479,7 @@ export function ImportTranslationsDialog({
                         }
                       />
                     ))}
-                  </ul>
+                  </List>
                 ) : null}
 
                 <TranslationImportStatusToggle
@@ -546,122 +547,127 @@ function ImportFileRowItem({
   const localeMissingFromProject = Boolean(row.fileLocale) && !row.localeFromFile;
 
   return (
-    <li className="space-y-2 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2">
-          <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate font-mono text-xs text-foreground">{row.file.name}</span>
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled}
-          aria-label={intl.formatMessage(messages.removeFile, { filename: row.file.name })}
-          onClick={onRemove}
-        >
-          <XIcon />
-        </Button>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
-        <Select
-          value={row.sourcePath ?? ""}
-          onValueChange={(value) => onChange({ sourcePath: (value as string) || null })}
-          disabled={disabled}
-        >
-          <SelectTrigger
-            size="sm"
-            width="full"
-            aria-label={intl.formatMessage(messages.sourceFileLabel)}
+    <ListItem>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate font-mono text-xs text-foreground">{row.file.name}</span>
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={intl.formatMessage(messages.removeFile, { filename: row.file.name })}
+            onClick={onRemove}
           >
-            <SelectValue>
-              {row.sourcePath ? (
-                <span className="truncate font-mono text-xs">{row.sourcePath}</span>
-              ) : (
-                <span className="text-muted-foreground">
-                  <FormattedMessage {...messages.chooseSourceFile} />
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {sourcePaths.map((sourcePath) => (
-              <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
-                <span className="font-mono text-xs">
-                  <span className="text-muted-foreground">{dirname(sourcePath)}</span>
-                  {basename(sourcePath)}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <XIcon />
+          </Button>
+        </div>
 
-        <Select
-          value={row.locale ?? ""}
-          onValueChange={(value) =>
-            onChange({ locale: (value as string) || null, localeFromFile: false })
-          }
-          disabled={disabled}
-        >
-          <SelectTrigger
-            size="sm"
-            className={cn(
-              "w-full min-w-0",
-              row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
-            )}
-            aria-label={intl.formatMessage(messages.targetLocaleLabel)}
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
+          <Select
+            value={row.sourcePath ?? ""}
+            onValueChange={(value) => onChange({ sourcePath: (value as string) || null })}
+            disabled={disabled}
           >
-            <SelectValue>
-              {row.locale ? (
-                row.localeFromFile ? (
-                  <FormattedMessage {...messages.localeFromFile} values={{ locale: row.locale }} />
+            <SelectTrigger
+              size="sm"
+              width="full"
+              aria-label={intl.formatMessage(messages.sourceFileLabel)}
+            >
+              <SelectValue>
+                {row.sourcePath ? (
+                  <span className="truncate font-mono text-xs">{row.sourcePath}</span>
                 ) : (
-                  row.locale
-                )
-              ) : (
-                <span className="text-muted-foreground">
-                  <FormattedMessage {...messages.chooseLocale} />
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {targetLocales.map((locale) => (
-              <SelectItem key={locale} value={locale} label={locale}>
-                {locale}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+                  <span className="text-muted-foreground">
+                    <FormattedMessage {...messages.chooseSourceFile} />
+                  </span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {sourcePaths.map((sourcePath) => (
+                <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
+                  <span className="font-mono text-xs">
+                    <span className="text-muted-foreground">{dirname(sourcePath)}</span>
+                    {basename(sourcePath)}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-      {rowFormatMismatch(row) ? (
-        <p className="flex items-center gap-1.5 text-xs text-destructive">
-          <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <FormattedMessage
-            {...messages.formatMismatch}
-            values={{ format: extensionLabel(row.sourcePath ?? "") }}
-          />
-        </p>
-      ) : localeMissingFromProject && !row.locale ? (
-        <p className="flex items-center gap-1.5 text-xs text-warning">
-          <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <FormattedMessage
-            {...messages.localeNotInProject}
-            values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
-          />
-        </p>
-      ) : row.totalUnits && row.translatedUnits !== null ? (
-        <p className="text-xs text-muted-foreground">
-          <FormattedMessage
-            {...(row.format === "xcstrings"
-              ? messages.stringsTranslated
-              : messages.unitsTranslated)}
-            values={{ translated: row.translatedUnits, total: row.totalUnits }}
-          />
-        </p>
-      ) : null}
-    </li>
+          <Select
+            value={row.locale ?? ""}
+            onValueChange={(value) =>
+              onChange({ locale: (value as string) || null, localeFromFile: false })
+            }
+            disabled={disabled}
+          >
+            <SelectTrigger
+              size="sm"
+              className={cn(
+                "w-full min-w-0",
+                row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
+              )}
+              aria-label={intl.formatMessage(messages.targetLocaleLabel)}
+            >
+              <SelectValue>
+                {row.locale ? (
+                  row.localeFromFile ? (
+                    <FormattedMessage
+                      {...messages.localeFromFile}
+                      values={{ locale: row.locale }}
+                    />
+                  ) : (
+                    row.locale
+                  )
+                ) : (
+                  <span className="text-muted-foreground">
+                    <FormattedMessage {...messages.chooseLocale} />
+                  </span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {targetLocales.map((locale) => (
+                <SelectItem key={locale} value={locale} label={locale}>
+                  {locale}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {rowFormatMismatch(row) ? (
+          <p className="flex items-center gap-1.5 text-xs text-destructive">
+            <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <FormattedMessage
+              {...messages.formatMismatch}
+              values={{ format: extensionLabel(row.sourcePath ?? "") }}
+            />
+          </p>
+        ) : localeMissingFromProject && !row.locale ? (
+          <p className="flex items-center gap-1.5 text-xs text-warning">
+            <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <FormattedMessage
+              {...messages.localeNotInProject}
+              values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
+            />
+          </p>
+        ) : row.totalUnits && row.translatedUnits !== null ? (
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage
+              {...(row.format === "xcstrings"
+                ? messages.stringsTranslated
+                : messages.unitsTranslated)}
+              values={{ translated: row.translatedUnits, total: row.totalUnits }}
+            />
+          </p>
+        ) : null}
+      </div>
+    </ListItem>
   );
 }

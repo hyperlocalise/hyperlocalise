@@ -65,6 +65,7 @@ import type {
   ProjectCaptureSource,
 } from "@/lib/visual-context/project-captures.types";
 import { formatVideoTime } from "@/lib/visual-context/video-captions";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 
@@ -558,19 +559,23 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
   if (problems.length === 0) return null;
   const hidden = problems.length - VISIBLE_PROBLEMS;
   return (
-    <ul className="mt-1.5 flex flex-col gap-1">
-      {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
-        <li key={index} className="break-words">
-          {problem.path ? <span className="font-mono">{problem.path}: </span> : null}
-          {problem.message}
-        </li>
-      ))}
-      {hidden > 0 ? (
-        <li>
-          <FormattedMessage {...messages.moreProblems} values={{ count: hidden }} />
-        </li>
-      ) : null}
-    </ul>
+    <div className="mt-1.5">
+      <List spacing="0.5u">
+        {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
+          <ListItem key={index}>
+            <div className="break-words">
+              {problem.path ? <span className="font-mono">{problem.path}: </span> : null}
+              {problem.message}
+            </div>
+          </ListItem>
+        ))}
+        {hidden > 0 ? (
+          <ListItem>
+            <FormattedMessage {...messages.moreProblems} values={{ count: hidden }} />
+          </ListItem>
+        ) : null}
+      </List>
+    </div>
   );
 }
 
@@ -599,46 +604,49 @@ function UploadQueue({
           </Button>
         ) : null}
       </div>
-      <ul className="divide-y text-sm">
+      <List variant="divided" density="compact" size="small">
         {uploads.map((row) => (
-          <li key={row.id} className="flex flex-col gap-1 px-3 py-2">
-            <div className="flex items-center gap-2">
-              {row.status === "uploading" ? (
-                <Spinner />
-              ) : row.status === "done" ? (
-                <CheckCircleIcon
-                  className={cn("size-4", row.unresolvedCount ? "text-warning" : "text-success")}
-                />
-              ) : row.status === "failed" ? (
-                <WarningCircleIcon className="size-4 text-destructive" />
-              ) : null}
-              <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
-              <span
-                className={cn(
-                  "text-xs text-muted-foreground",
-                  row.status === "failed" && "text-destructive",
-                  row.status === "done" && row.unresolvedCount && "text-warning",
-                )}
-              >
-                {row.status === "done" && row.unresolvedCount ? (
-                  <FormattedMessage
-                    {...messages.uploadDoneUnresolved}
-                    values={{ count: row.unresolvedCount }}
+          <ListItem key={row.id}>
+            <div className="flex flex-col gap-1 px-3">
+              <div className="flex items-center gap-2">
+                {row.status === "uploading" ? (
+                  <Spinner />
+                ) : row.status === "done" ? (
+                  <CheckCircleIcon
+                    className={cn("size-4", row.unresolvedCount ? "text-warning" : "text-success")}
                   />
-                ) : (
-                  <FormattedMessage {...UPLOAD_STATUS[row.status]} />
-                )}
-              </span>
-            </div>
-            {row.status === "failed" ? (
-              <div className="text-xs text-destructive">
-                {row.message ?? (row.error ? <FormattedMessage {...messages[row.error]} /> : null)}
-                {row.problems ? <ProblemList problems={row.problems} /> : null}
+                ) : row.status === "failed" ? (
+                  <WarningCircleIcon className="size-4 text-destructive" />
+                ) : null}
+                <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
+                <span
+                  className={cn(
+                    "text-xs text-muted-foreground",
+                    row.status === "failed" && "text-destructive",
+                    row.status === "done" && row.unresolvedCount && "text-warning",
+                  )}
+                >
+                  {row.status === "done" && row.unresolvedCount ? (
+                    <FormattedMessage
+                      {...messages.uploadDoneUnresolved}
+                      values={{ count: row.unresolvedCount }}
+                    />
+                  ) : (
+                    <FormattedMessage {...UPLOAD_STATUS[row.status]} />
+                  )}
+                </span>
               </div>
-            ) : null}
-          </li>
+              {row.status === "failed" ? (
+                <div className="text-xs text-destructive">
+                  {row.message ??
+                    (row.error ? <FormattedMessage {...messages[row.error]} /> : null)}
+                  {row.problems ? <ProblemList problems={row.problems} /> : null}
+                </div>
+              ) : null}
+            </div>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </div>
   );
 }
