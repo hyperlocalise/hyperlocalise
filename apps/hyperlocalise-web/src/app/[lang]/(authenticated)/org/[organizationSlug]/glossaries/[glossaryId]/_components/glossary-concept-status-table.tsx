@@ -236,7 +236,7 @@ export function GlossaryLanguagesMenu({
             <DropdownMenuCheckboxItem
               key={language.locale}
               checked={visibleLocales.includes(language.locale)}
-              closeOnClick={false}
+              closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
               <span className="flex-1">{language.name}</span>

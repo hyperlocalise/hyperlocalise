@@ -23,9 +23,11 @@ import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { dialogMessages } from "@/components/ui/dialog.messages";
 import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+  const handleOpenChange = useEscapeAfterNestedPopup(onOpenChange);
+  return <DialogPrimitive.Root data-slot="dialog" onOpenChange={handleOpenChange} {...props} />;
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

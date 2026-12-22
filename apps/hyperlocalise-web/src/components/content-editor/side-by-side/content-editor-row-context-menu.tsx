@@ -28,15 +28,6 @@ import {
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import {
-  Menu,
-  MenuContent,
-  MenuContextTrigger,
-  MenuGroup,
-  MenuItem,
-  MenuSeparator,
-  type MenuController,
-} from "@ui-sdk/react/menu";
 import { observer } from "mobx-react-lite";
 import {
   createContext,
@@ -52,8 +43,15 @@ import { useSegmentActivityOpener } from "@/components/content-editor/activity-l
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
-import { cn } from "@/lib/primitives/cn";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuContextTrigger,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  type DropdownMenuController,
+} from "@/components/ui/dropdown-menu";
 
 import { contentEditorRowContextMenuMessages as messages } from "./content-editor-row-context-menu.messages";
 
@@ -121,13 +119,13 @@ export function ContentEditorRowMenuArea({
   onOpen,
   children,
 }: {
-  controller: MenuController<string>;
+  controller: DropdownMenuController<string>;
   segmentId: string;
   onOpen: (segmentId: string) => void;
   children: ReactNode;
 }) {
   return (
-    <MenuContextTrigger
+    <DropdownMenuContextTrigger
       controller={controller}
       payload={segmentId}
       onContextMenuCapture={(event: MouseEvent<HTMLDivElement>) => {
@@ -138,12 +136,9 @@ export function ContentEditorRowMenuArea({
       className="data-open:outline-2 data-open:-outline-offset-2 data-open:outline-primary/50"
     >
       {children}
-    </MenuContextTrigger>
+    </DropdownMenuContextTrigger>
   );
 }
-
-const ITEM_CLASS_NAME =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl px-3 py-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 function RowMenuItem({
   icon,
@@ -155,10 +150,10 @@ function RowMenuItem({
   onSelect: () => void;
 }) {
   return (
-    <MenuItem className={ITEM_CLASS_NAME} label={label} onSelect={onSelect}>
+    <DropdownMenuItem label={label} onSelect={onSelect}>
       {icon}
       {label}
-    </MenuItem>
+    </DropdownMenuItem>
   );
 }
 
@@ -168,16 +163,15 @@ export const ContentEditorRowContextMenu = observer(function ContentEditorRowCon
   selection,
   row,
 }: {
-  controller: MenuController<string>;
+  controller: DropdownMenuController<string>;
   selection: ContentEditorRowMenuSelectionActions;
   row: ContentEditorRowMenuStringActions;
 }) {
   const intl = useIntl();
-  const container = usePopoutPortalContainer();
   const count = Math.max(selection.getCheckedSegmentIds().size, 1);
 
   return (
-    <Menu
+    <DropdownMenu
       controller={controller}
       onOpenChange={(open) => {
         // Shift+F10 opens without a pointer event, so tick the row here too.
@@ -186,25 +180,20 @@ export const ContentEditorRowContextMenu = observer(function ContentEditorRowCon
         if (!open) selection.releaseRowMenu();
       }}
     >
-      <MenuContent<string>
+      <DropdownMenuContent<string>
         aria-label={intl.formatMessage(messages.menuLabel, { count })}
-        container={container}
         collisionPadding={8}
         // The row it opened on has no focus of its own; returning focus to whatever had it
         // before would open that row again.
         finalFocus="none"
-        className={cn(
-          "z-popover max-h-(--available-height) min-w-52 overflow-y-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none",
-          "transition-opacity duration-100 ease-out-quint data-ending-style:opacity-0",
-        )}
       >
         {(state) =>
           state.payload ? (
             <RowMenuItems segmentId={state.payload} selection={selection} row={row} />
           ) : null
         }
-      </MenuContent>
-    </Menu>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 });
 
@@ -388,10 +377,10 @@ const RowMenuItems = observer(function RowMenuItems({
   return (
     <>
       {groups.map((group, index) => (
-        <MenuGroup key={group.id}>
-          {index > 0 ? <MenuSeparator className="-mx-1 my-1 h-px bg-border/50" /> : null}
+        <DropdownMenuGroup key={group.id}>
+          {index > 0 ? <DropdownMenuSeparator /> : null}
           {group.items}
-        </MenuGroup>
+        </DropdownMenuGroup>
       ))}
     </>
   );

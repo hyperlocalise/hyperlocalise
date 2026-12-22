@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 アプリの画面に表示されている内容を説明してください。ツールが見つからない場合は、Irisが実行中であることを確認してください。サーバーはアプリが開いている間だけ存在します。
 
-> **IrisのMCPサーバーは、ホスト型の[Hyperlocalise MCPサーバー](/use-cases/localisation-for-ai-coding-agents)とは異なります。** `www.hyperlocalise.com/mcp`にあるホスト型サーバーは、どこからでもエージェントにプロジェクト、ソースファイル、翻訳キーを提供します。Irisのローカルサーバーは、Mac上のクリエイティブ素材（画像、動画、音声）を追加します。多くのチームが両方を接続しています。
+> **IrisのMCPサーバーは、ホスト型の[Hyperlocalise MCPサーバー](/use-cases/localisation-for-ai-coding-agents)とは異なります。** `hyperlocalise.com/mcp`にあるホスト型サーバーは、どこからでもエージェントにプロジェクト、ソースファイル、翻訳キーを提供します。Irisのローカルサーバーは、Mac上のクリエイティブ素材（画像、動画、音声）を追加します。多くのチームが両方を接続しています。
 
 ## エージェントが完了できるタスクを与える
 
