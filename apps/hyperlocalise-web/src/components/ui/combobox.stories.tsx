@@ -35,7 +35,7 @@ const LOCALES: Locale[] = [
   { code: "pt-BR", name: "Portuguese (Brazil)" },
   { code: "vi-VN", name: "Vietnamese (Vietnam)" },
 ];
-const identity = {
+const ITEM_PROPS = {
   items: LOCALES,
   itemToValue: (locale: Locale) => locale.code,
   itemToLabel: (locale: Locale) => locale.name,
@@ -60,7 +60,7 @@ function LocaleOptions() {
 function MultipleLocales() {
   const [value, setValue] = useState<Locale[]>(LOCALES.slice(0, 2));
   return (
-    <Combobox {...identity} multiple value={value} onValueChange={setValue}>
+    <Combobox {...ITEM_PROPS} multiple value={value} onValueChange={setValue}>
       <ComboboxChips className="w-96">
         <ComboboxValue>
           {value.map((locale) => (
@@ -83,7 +83,7 @@ type Story = StoryObj<typeof meta>;
 export const Single: Story = {
   render: () => (
     <div className="w-96 p-6">
-      <Combobox {...identity} defaultValue={LOCALES[0]}>
+      <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]}>
         <ComboboxInput aria-label="Source locale" showClear clearLabel="Clear" className="w-full" />
         <LocaleOptions />
       </Combobox>

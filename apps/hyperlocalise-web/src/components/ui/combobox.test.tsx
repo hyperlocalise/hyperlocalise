@@ -30,7 +30,7 @@ import {
 } from "./combobox";
 
 type Locale = { code: string; name: string };
-const locales: Locale[] = [
+const LOCALES: Locale[] = [
   { code: "fr", name: "French" },
   { code: "de", name: "German" },
   { code: "ja", name: "Japanese" },
@@ -51,8 +51,8 @@ function LocaleList() {
   );
 }
 
-const identity = {
-  items: locales,
+const ITEM_PROPS = {
+  items: LOCALES,
   itemToValue: (locale: Locale) => locale.code,
   itemToLabel: (locale: Locale) => locale.name,
   itemToKeywords: (locale: Locale) => [locale.code],
@@ -61,7 +61,7 @@ const identity = {
 describe("Combobox", () => {
   it("finds an item by keyword and shows its label once chosen", async () => {
     render(
-      <Combobox {...identity}>
+      <Combobox {...ITEM_PROPS}>
         <ComboboxInput aria-label="Locale" />
         <LocaleList />
       </Combobox>,
@@ -74,7 +74,7 @@ describe("Combobox", () => {
 
   it("shows the label of a value that arrives later", async () => {
     const field = (value: Locale | null) => (
-      <Combobox {...identity} value={value}>
+      <Combobox {...ITEM_PROPS} value={value}>
         <ComboboxInput aria-label="Locale" />
         <LocaleList />
       </Combobox>
@@ -89,7 +89,7 @@ describe("Combobox", () => {
     function Locales() {
       const [value, setValue] = useState<Locale[]>([{ code: "fr", name: "French" }]);
       return (
-        <Combobox {...identity} multiple value={value} onValueChange={setValue}>
+        <Combobox {...ITEM_PROPS} multiple value={value} onValueChange={setValue}>
           <ComboboxChips>
             <ComboboxValue>
               {value.map((locale) => (
