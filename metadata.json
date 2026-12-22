@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MADJ9KXTJDBGJDEYXT500CR6",
+  "strategy": "manual-commit",
+  "branch": "feat/glossary-improvements",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "apps/public-api/glossary-import-acl_test.go",
+    "apps/public-api/glossary-import-store.go",
+    "apps/public-api/openapi.yaml",
+    "apps/public-api/tms-items-handlers.go",
+    "apps/public-api/tms-items-store.go",
+    "apps/public-api/tms-items_test.go"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 72,
+    "cache_creation_tokens": 591054,
+    "cache_read_tokens": 7943891,
+    "output_tokens": 69767,
+    "api_call_count": 34
+  },
+  "redaction": {
+    "replacements": 477,
+    "layers": {
+      "betterleaks": 579,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 11,
+      "credentialed_uri": 84,
+      "entropy": 50,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

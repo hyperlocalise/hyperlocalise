@@ -1,0 +1,62 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MADJ9KXTJDBGJDEYXT500CR6",
+  "session_id": "8c4bd3b3-603f-4ae1-bca4-64bc4050e201",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-22T00:26:55.413336Z",
+  "branch": "feat/glossary-improvements",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "apps/public-api/glossary-import-acl_test.go",
+    "apps/public-api/glossary-import-store.go",
+    "apps/public-api/openapi.yaml",
+    "apps/public-api/tms-items-handlers.go",
+    "apps/public-api/tms-items-store.go",
+    "apps/public-api/tms-items_test.go"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "turn_id": "6893d2f13455",
+  "checkpoint_transcript_start": 2151,
+  "transcript_lines_at_start": 2151,
+  "compact_transcript_start": 115,
+  "token_usage": {
+    "input_tokens": 72,
+    "cache_creation_tokens": 591054,
+    "cache_read_tokens": 7943891,
+    "output_tokens": 69767,
+    "api_call_count": 34
+  },
+  "session_token_usage": {
+    "input_tokens": 262,
+    "cache_creation_tokens": 2331553,
+    "cache_read_tokens": 28684779,
+    "output_tokens": 344970,
+    "api_call_count": 127,
+    "subagent_tokens": {
+      "input_tokens": 102,
+      "cache_creation_tokens": 797046,
+      "cache_read_tokens": 12573775,
+      "output_tokens": 159179,
+      "api_call_count": 51
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 477,
+    "layers": {
+      "betterleaks": 579,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 11,
+      "credentialed_uri": 84,
+      "entropy": 50,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 2
+  }
+}

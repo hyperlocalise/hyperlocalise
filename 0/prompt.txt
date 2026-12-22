@@ -1,0 +1,53 @@
+<pasted_content id="82b8">
+### Issue 1
+apps/hyperlocalise-web/src/lib/glossary/flatten-native-glossary-pairs.ts:254-261
+`dropOverriddenGlossaryPairs` removes lower-priority pairs before checking whether the winning source term matches the text. A higher glossary's case-sensitive `Apple` hides a lower glossary's case-insensitive `apple`. Translating lowercase “apple” then matches neither rule, losing a valid translation or QA rule. Apply priority only among matching pairs. The Go implementation has the same problem.
+
+### Issue 2
+apps/go-svc/glossary-interchange.go:133-138
+The async import paths set `contributor` without checking `AllowProposals`. A translator on the glossary's team can still finalize or commit an import after a manager disables proposals, and the worker creates new proposed terms. Use the same `contributorProposal` check as direct term creation before queueing contributor imports, including the public API path.
+
+### Issue 3
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-version-compare.ts:68-69
+Comparing a deletion with an earlier version can crash. `currentGlossaryConceptValues` returns a nil concept when its row is gone. The snapshot for the deletion event therefore contains `concept: null`, but `compareGlossaryVersions` immediately reads both concepts' fields. Represent the missing concept in the comparison or exclude versions where it does not exist.
+
+### Issue 4
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-version-compare.ts:77-83
+`compareGlossaryVersions` never compares a term's `locale`, even though term edits can change it and history records that change. Moving an otherwise unchanged term from French to German shows identical versions, with both sides labeled German. Compare the language too and preserve each side's language label.
+
+### Issue 5
+apps/glossary-interchange-lambda/wide.go:112
+`decodeWide` takes `PrimaryTerm` from the first mapped language column, not the glossary's source language. A valid file ordered `fr-FR,en-US` creates concepts named “Panier” instead of “Cart”, even when English is correctly mapped as the source. Choose the primary term from the mapped source column.
+
+### Issue 6
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import-review.tsx:197
+The page treats any `committedRunId` as a successful import and hides the import button. The server keeps this ID when queueing fails and allows another commit when the linked run is failed. After reloading the preview, the user is told it was imported and cannot retry without uploading again. Check the linked run's status before hiding the retry.
+
+### Issue 7
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.tsx:251-254
+Loading the same number of native and external pages does not keep the merged list globally sorted. With multiple pages of native names starting with A and external names starting with Z, the first view shows Z entries before the remaining A entries. Loading more inserts those A entries above rows already shown. Use one server-sorted list for stored glossaries, or show only the sorted prefix known to be complete.
+
+### Issue 8
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.tsx:281-292
+The new library filter bar is built separately from `ViewToolbar`. The design guide requires list and editor screens with views, filters, and display controls to compose `ViewToolbar`, rather than adding per-screen bars. Move these controls into the shared component before merging. The new activity and concept-history filter bars follow the same pattern.
+
+Note: If this suggestion doesn't match your team's coding style, reply to this and let me know. I'll remember it for next time!
+
+### Issue 9
+apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity-feed.tsx:64
+The new module-level constants `typeFilters` and `dateFilters` use camel case. `AGENTS.md` requires TypeScript module-level constants to use `UPPER_SNAKE_CASE`. Rename these before merging, along with the other new constant maps, including `sourceMessages` and `modeMessages`. The pattern appears elsewhere in the added files.
+
+Note: If this suggestion doesn't match your team's coding style, reply to this and let me know. I'll remember it for next time!
+
+---
+
+For each issue above, determine whether it is valid and should be fixed. If so, fix it directly.
+</pasted_content id="82b8">
+
+---
+
+fix codeql too
+
+---
+
+Yes, fix it
