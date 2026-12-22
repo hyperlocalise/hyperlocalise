@@ -398,7 +398,7 @@ export function ProjectsTable({
                 <div className="flex items-center gap-3">
                   <Skeleton shape="tile" size={8} />
                   <Skeleton height={8} width="1/3" />
-                  <Skeleton height={4} width="1/4" className="ml-auto" />
+                  <Skeleton height={4} width="1/4" align="end" />
                 </div>
               </td>
             </tr>

@@ -121,8 +121,8 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
       )}
       aria-hidden="true"
     >
-      <Skeleton className={cn("rounded-full", compact ? "size-2.5" : "size-3")} />
-      <Skeleton className={cn("h-2.5", compact ? "w-14" : "w-20")} />
+      <Skeleton shape="round" size={compact ? 2.5 : 3} />
+      <Skeleton height={2.5} width={compact ? 14 : 20} />
     </span>
   );
 }
@@ -140,7 +140,7 @@ function ConceptDetailSkeleton() {
         padding="2u"
       >
         <Box display="grid" spacing="1u">
-          <Skeleton height={8} width={64} className="max-w-full" />
+          <Skeleton height={8} width={64} maxWidth="full" />
           <Skeleton height={4} width={40} />
         </Box>
         <div className="grid min-h-[36rem] gap-5 lg:grid-cols-[minmax(13rem,0.6fr)_minmax(0,1.8fr)]">
@@ -156,7 +156,7 @@ function ConceptDetailSkeleton() {
           </div>
           <div className="grid content-start gap-4">
             <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-              <Skeleton height={9} width="full" className="max-w-sm" />
+              <Skeleton height={9} width="full" maxWidth={96} />
               <Skeleton height={9} width={28} />
             </Row>
             {Array.from({ length: 2 }).map((_, index) => (

@@ -1202,11 +1202,11 @@ export function CreateJobDialog({
           onKeyDown={handleFormKeyDown}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <DialogHeader className="px-5 pt-4 pb-2">
-            <DialogTitle className="text-sm font-medium text-muted-foreground">
+          <DialogHeader inset="compact">
+            <DialogTitle variant="label">
               <FormattedMessage {...createJobDialogMessages.title} />
             </DialogTitle>
-            <DialogDescription className="sr-only">
+            <DialogDescription visuallyHidden>
               <FormattedMessage {...createJobDialogMessages.description} />
             </DialogDescription>
           </DialogHeader>
@@ -1542,7 +1542,7 @@ export function CreateJobDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-border px-5 py-3 sm:justify-end">
+          <DialogFooter inset="compact" divider layout="row">
             <p
               aria-live="polite"
               className={cn(

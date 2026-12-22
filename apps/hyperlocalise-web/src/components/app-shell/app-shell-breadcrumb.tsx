@@ -175,7 +175,7 @@ function BreadcrumbCrumbContent({
   }
 
   if (crumb.isLoading) {
-    return <Skeleton aria-hidden className={cn("rounded-md", isLast ? "h-5 w-28" : "h-4 w-24")} />;
+    return <Skeleton aria-hidden shape="tile" height={isLast ? 5 : 4} width={isLast ? 28 : 24} />;
   }
 
   const tooltip = crumb.title ?? (isLast ? crumb.label : undefined);
@@ -233,7 +233,7 @@ function SelectorBreadcrumbCrumbContent({
   }
 
   if (crumb.isLoading) {
-    return <Skeleton aria-hidden className={cn("rounded-md", isLast ? "h-5 w-28" : "h-4 w-24")} />;
+    return <Skeleton aria-hidden shape="tile" height={isLast ? 5 : 4} width={isLast ? 28 : 24} />;
   }
 
   if (selectorKind === "project" && projectRoute) {

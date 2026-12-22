@@ -301,10 +301,10 @@ function SkeletonRows({ count, selecting }: { count: number; selecting: boolean 
           {selecting ? <span /> : null}
           <Skeleton height={2.5} width={28} />
           <Skeleton height={2.5} width="full" />
-          <Skeleton height={2.5} width={10} className="ms-auto" />
-          <Skeleton height={2.5} width={10} className="ms-auto" />
+          <Skeleton height={2.5} width={10} align="end" />
+          <Skeleton height={2.5} width={10} align="end" />
           <Skeleton height={2.5} width={24} />
-          <Skeleton height={2.5} width={16} className="ms-auto" />
+          <Skeleton height={2.5} width={16} align="end" />
         </div>
       ))}
     </>

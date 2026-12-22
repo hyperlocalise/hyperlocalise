@@ -12,6 +12,12 @@
  */
 import type * as React from "react";
 
+import {
+  type LayoutBreakpoint,
+  type WithoutStyling,
+  hideBelowClassNames,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
 /**
@@ -29,6 +35,8 @@ const shapeClassNames = {
   tile: "rounded-md",
   /** Avatars, pills and lines of text. */
   round: "rounded-full",
+  /** Fills a frame that already clips its corners. */
+  square: "rounded-none",
 } as const;
 
 export type SkeletonShape = keyof typeof shapeClassNames;
@@ -40,37 +48,67 @@ function toCssLength(length: SkeletonLength | undefined) {
   return length.endsWith("%") ? length : `calc(100% * ${length})`;
 }
 
-type SkeletonProps = React.ComponentProps<"div"> & {
+const alignClassNames = {
+  start: undefined,
+  center: "mx-auto",
+  end: "ms-auto",
+} as const;
+
+export type SkeletonProps = WithoutStyling<React.ComponentProps<"div">> & {
   shape?: SkeletonShape;
   width?: SkeletonLength;
+  /** The most the skeleton may take when `width` is larger than its container or a share of it. */
+  maxWidth?: SkeletonLength;
   height?: SkeletonLength;
   /** Width and height at once, for squares and circles. */
   size?: number;
+  /** Width divided by height, for media whose height follows its width. */
+  aspectRatio?: number | `${number}/${number}`;
   /** Keep the given size in a flex row instead of shrinking to fit. */
   fixed?: boolean;
+  /** Take the space left in a flex row. */
+  grow?: boolean;
+  /** Where the skeleton sits in the free space of its row. */
+  align?: keyof typeof alignClassNames;
+  /** Hide the skeleton below this breakpoint, like the content it stands in for. */
+  hideBelow?: LayoutBreakpoint;
 };
 
+/**
+ * A loading placeholder. It takes no `className` or `style`: space around it belongs to the parent
+ * (`Rows`, `Row` or `Box` padding).
+ */
 function Skeleton({
-  className,
   shape = "block",
   width,
+  maxWidth,
   height,
   size,
+  aspectRatio,
   fixed = false,
-  style,
+  grow = false,
+  align = "start",
+  hideBelow,
   ...props
 }: SkeletonProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="skeleton"
       className={cn(
         "animate-pulse bg-skeleton",
         shapeClassNames[shape],
         fixed && "shrink-0",
-        className,
+        grow && "flex-1",
+        alignClassNames[align],
+        hideBelow && hideBelowClassNames[hideBelow],
       )}
-      style={{ width: toCssLength(width ?? size), height: toCssLength(height ?? size), ...style }}
-      {...props}
+      style={{
+        width: toCssLength(width ?? size),
+        maxWidth: toCssLength(maxWidth),
+        height: toCssLength(height ?? size),
+        aspectRatio,
+      }}
     />
   );
 }

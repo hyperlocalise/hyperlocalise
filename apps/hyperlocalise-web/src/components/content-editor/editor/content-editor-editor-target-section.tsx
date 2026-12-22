@@ -114,7 +114,7 @@ export function ContentEditorEditorTargetSection({
         ) : null}
       </div>
       {isLoading ? (
-        <Skeleton width="full" className="min-h-36 rounded-2xl" />
+        <Skeleton width="full" height={36} />
       ) : pluralForms && onPluralFormChange ? (
         <ContentEditorKeyPluralStackedForms
           forms={pluralForms}

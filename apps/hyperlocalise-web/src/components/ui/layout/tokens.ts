@@ -30,6 +30,9 @@ export type LayoutProps = {
 
 export type LayoutDivProps = Omit<React.ComponentProps<"div">, "className" | "style">;
 
+/** A component's props without the ones that restyle it. Its typed props are the only way in. */
+export type WithoutStyling<Props> = Omit<Props, "className" | "style">;
+
 export function withoutLayoutOverrides<T extends object>(props: T): T {
   const {
     className: _className,
@@ -70,6 +73,12 @@ export const collapseBelowClassNames = {
   small: "max-sm:flex-col max-sm:items-stretch",
   medium: "max-md:flex-col max-md:items-stretch",
   large: "max-lg:flex-col max-lg:items-stretch",
+} as const satisfies Record<LayoutBreakpoint, string>;
+
+export const hideBelowClassNames = {
+  small: "max-sm:hidden",
+  medium: "max-md:hidden",
+  large: "max-lg:hidden",
 } as const satisfies Record<LayoutBreakpoint, string>;
 
 export const COLUMNS_GAP_CUSTOM_PROPERTY = "--layout-columns-gap";

@@ -173,7 +173,7 @@ export function AiUsageTab({
           {(data) => <AiUsageCards data={data} organizationSlug={input.organizationSlug} />}
         </ReportSectionState>
       )}
-      <ReportSectionState query={usage} showFailure={false} skeletonHeight={280}>
+      <ReportSectionState query={usage} showFailure={false} skeletonHeight={70}>
         {(data) => <AiUsageChart data={data} input={input} onChange={onChange} />}
       </ReportSectionState>
       <AiUsageTable input={input} usage={usage} onChange={onChange} />

@@ -657,7 +657,7 @@ export function TeamDetailPageView({
               members: pageState.members,
               isVendorTeam: team?.isVendor === true,
             }) ? (
-              <DialogDescription className="text-destructive">
+              <DialogDescription tone="critical">
                 <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
               </DialogDescription>
             ) : null}

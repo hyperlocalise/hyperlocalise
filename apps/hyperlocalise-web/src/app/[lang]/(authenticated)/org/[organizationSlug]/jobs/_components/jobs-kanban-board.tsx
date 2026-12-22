@@ -607,7 +607,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
             <div className="flex gap-1">
               <Skeleton height={4} width={10} />
               <Skeleton height={4} width={10} />
-              <Skeleton shape="round" size={5} className="ms-auto" />
+              <Skeleton shape="round" size={5} align="end" />
             </div>
           </div>
         ))}

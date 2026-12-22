@@ -92,7 +92,7 @@ export function ReplaceCredentialsDialog({
     >
       <DialogContent scroll="content">
         <DialogHeader>
-          <DialogTitle className="break-words">
+          <DialogTitle>
             <FormattedMessage {...formMessages.replaceTitle} values={{ name: destination.name }} />
           </DialogTitle>
           <DialogDescription>
@@ -171,7 +171,7 @@ export function TestConnectionDialog({
                   : messages.testRunningTitle)}
             />
           </DialogTitle>
-          <DialogDescription className="break-words">
+          <DialogDescription>
             {destination.name} · {destination.bucket}
           </DialogDescription>
         </DialogHeader>

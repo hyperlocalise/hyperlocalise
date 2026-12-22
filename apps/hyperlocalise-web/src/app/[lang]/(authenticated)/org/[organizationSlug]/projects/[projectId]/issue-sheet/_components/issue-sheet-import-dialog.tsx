@@ -605,7 +605,7 @@ export function IssueSheetImportDialog({
           </div>
         ) : null}
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter align="spaceBetween">
           <Button variant="ghost" onClick={close}>
             <FormattedMessage {...messages.close} />
           </Button>
