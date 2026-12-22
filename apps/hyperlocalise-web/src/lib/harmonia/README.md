@@ -101,6 +101,21 @@ instead of being overwritten.
 Deploy Harmonia (`apps/harmonia`) before the web app when `mutation.proto` gains a field: an older server ignores it, and
 would save an approval as a draft.
 
+## Lists, files and progress
+
+- A connection follows at most 16 files. A longer All Files list follows those with rows on screen,
+  then the ones it followed last. Files with unsaved text, waiting edits or the caret stay followed.
+- A filtered or grouped list keeps its rows in place. When it has gained strings, it says so and
+  offers to reload.
+- File and language percentages are read again over REST after a change that counts in them, at most
+  every 10 seconds.
+
+## What stays in the browser
+
+Rows are saved for a quick start. They are dropped on sign-out, in every tab, and when another
+person or workspace opens. Use `SignOutLink` for every link that signs out. Edits that were not sent
+stay until the same person is back in that workspace.
+
 ## Who else is here
 
 Pass a third argument to `subscribe` to get the other people in the scope, each with the string
@@ -119,7 +134,8 @@ the HTTP fallback nobody is shown.
 
 Vendors see only the people in their own vendor team. Everyone else sees all the file's readers.
 
-In the editor, put `ContentEditorPresenceField` around every input that saves a translation, and
+In the editor, put `ContentEditorPresenceField` around every input that saves a translation, with
+`isOpen` for an image or video, which counts as being worked on while it is open, and
 `ContentEditorPresenceMarker` on a cell that shows one without an input.
 
 A replacement `Replica` must persist rows and their opaque cursor together.

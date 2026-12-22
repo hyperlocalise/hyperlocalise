@@ -24,9 +24,11 @@ import type { Locator, Page, WebSocketRoute } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorNewStringsMessages as newStringsMessages } from "@/components/content-editor/queue/content-editor-new-strings.messages";
 import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
@@ -42,6 +44,7 @@ import {
   chooseStringAction,
   contentEditorUrl,
   editorRow,
+  filesPanelRow,
   isSaveUrl,
   lockString,
   openContentEditor,
@@ -57,13 +60,14 @@ import {
   rowTextBox,
   SAVED,
   saveDraft,
+  showFilesPanel,
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { applyLayoutPreset } from "../helpers/document-fixture";
 import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 import { disableWorkspaceFlag, enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 600_000;
@@ -84,6 +88,7 @@ const PAY = "Pay now";
 const HELP = "Get help";
 const GONE = "Old offer";
 const COPY = "Save changes";
+const ADDED = "Add a note";
 const STRINGS: SeededString[] = [
   { key: "cart.title", sourceText: TITLE, text: "Votre panier" },
   { key: "cart.open", sourceText: OPEN, text: "Ouvrir le panier" },
@@ -105,6 +110,23 @@ const notice = (page: Page) => page.getByTestId("content-editor-conflict-notice"
 const syncStatus = (page: Page) => page.getByTestId("content-editor-sync-status");
 const marker = (scope: Page | Locator) =>
   scope.locator('[data-slot="presence-marker"]').filter({ hasText: TESS });
+
+/** How many files in one language the browser keeps for live editing. */
+const savedFiles = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const opening = indexedDB.open("harmonia");
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const count = opening.result.transaction("scopes").objectStore("scopes").count();
+          count.onsuccess = () => {
+            opening.result.close();
+            resolve(count.result);
+          };
+        };
+      }),
+  );
 
 /**
  * Stands between a page and the gateway, so that a step can cut the connection or lose the
@@ -393,6 +415,57 @@ describe("two people in one file, live", () => {
           stop();
           expect(saves.map((request) => request.url())).toEqual([]);
         }
+
+        // 15. The file gains a string. The grouped list says so and shows it when asked, and the
+        // file's progress follows its translation.
+        const [first] = await db
+          .select()
+          .from(schema.projectTranslationKeys)
+          .where(eq(schema.projectTranslationKeys.id, file.keyIds["cart.title"]!));
+        const { organizationId, repositorySourceFileId } = first!;
+        const [added] = await db
+          .insert(schema.projectTranslationKeys)
+          .values({
+            organizationId,
+            projectId,
+            repositorySourceFileId,
+            key: "cart.added",
+            sourceText: ADDED,
+            normalizedSourceText: ADDED.toLowerCase(),
+            position: 3,
+          })
+          .returning({ id: schema.projectTranslationKeys.id });
+        file.keyIds["cart.added"] = added!.id;
+        const showNew = button(page, newStringsMessages.show);
+        await visible(showNew);
+        expect(await editorRow(page, ADDED).count()).toBe(0);
+        await picture(page, "15-new-string-offered");
+        await showNew.click();
+        await visible(editorRow(page, ADDED));
+        await showNew.waitFor({ state: "detached", ...LIVE });
+        await showFilesPanel(page, file.sourcePath);
+        const fileRow = filesPanelRow(page, file.sourcePath);
+        // Until the count has the new string.
+        await vi.waitFor(async () => expect(await fileRow.innerText()).toMatch(/\d+%/), SAVED);
+        await page.waitForTimeout(12_000);
+        const before = await fileRow.innerText();
+        await putTranslation("cart.added", "Ajouter une note");
+        await shows(page, ADDED, "Ajouter une note");
+        await vi.waitFor(async () => expect(await fileRow.innerText()).not.toBe(before), SAVED);
+        await picture(page, "15-progress");
+
+        // 16. Tess signs out. Her browser keeps none of the file.
+        expect(await savedFiles(tess)).toBeGreaterThan(0);
+        tess.on("dialog", (dialog) => void dialog.accept());
+        await tess
+          .getByRole("button", { name: uiPattern(navUserMessages.openAccountMenu) })
+          .click();
+        await tess.getByRole("menuitem", { name: uiText(navUserMessages.logOut) }).click();
+        await tess.waitForURL(
+          (url) => !url.pathname.includes("/org/") && !url.pathname.includes("/auth/sign-out"),
+          UI,
+        );
+        expect(await savedFiles(tess)).toBe(0);
       } catch (error) {
         // The test's own artifacts show only the owner's page.
         await picture(tess, "failed-tess").catch(() => undefined);
@@ -401,11 +474,11 @@ describe("two people in one file, live", () => {
         await second.context.close();
       }
 
-      // 15. She closes the page.
+      // 16. She has signed out, so she is no longer in the file.
       await avatars.waitFor({ state: "detached", ...LIVE });
-      await picture(page, "15-left");
+      await picture(page, "16-left");
 
-      // 16. The file is opened again. The server's list is held back, so what shows is the copy
+      // 17. The file is opened again. The server's list is held back, so what shows is the copy
       // kept in the browser, brought up to date by the live connection.
       page.on("dialog", (dialog) => void dialog.accept());
       await page.goto("about:blank");
@@ -423,18 +496,18 @@ describe("two people in one file, live", () => {
       });
       await visible(page.getByText("Le panier", { exact: true }), UI);
       await visible(page.getByText("Régler (pendant l'absence)"));
-      await picture(page, "16-visited-file-before-server-answers");
+      await picture(page, "17-visited-file-before-server-answers");
       release();
       await page.unroute(isRead);
 
-      // 17. Without a socket the editor reads over REST, as before.
+      // 18. Without a socket the editor reads over REST, as before.
       await page.routeWebSocket(/\/v1\/harmonia\/connect/, (socket) => void socket.close());
       await putTranslation("cart.pay", "Régler (sans socket)");
       await page.reload({ waitUntil: "domcontentloaded" });
       await visible(page.getByText("Régler (sans socket)"), UI);
-      await picture(page, "17-no-socket");
+      await picture(page, "18-no-socket");
 
-      // 18. The workspace stops using live editing while a save still waits in this browser. The
+      // 19. The workspace stops using live editing while a save still waits in this browser. The
       // editor works as it did before, connects to nothing, and offers the text that was not sent.
       await page.route(/\/v1\/harmonia\//, (route) => route.abort());
       await openRow(editorRow(page, TITLE));
@@ -470,7 +543,7 @@ describe("two people in one file, live", () => {
       await unsent.click();
       const lostText = page.getByRole("listitem").filter({ hasText: "Jamais envoyé" });
       await visible(lostText.getByText(uiText(syncMessages.unsent)));
-      await picture(page, "18-switched-off");
+      await picture(page, "19-switched-off");
       await button(lostText, syncMessages.dismiss).click();
       await syncStatus(page).waitFor({ state: "detached", ...LIVE });
       expect(harmoniaCalls).toEqual([]);
