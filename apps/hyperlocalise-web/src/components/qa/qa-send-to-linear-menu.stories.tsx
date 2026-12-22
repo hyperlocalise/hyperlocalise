@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 
@@ -40,6 +40,12 @@ function teamsErrorHandlers(error: string, status: number) {
   ];
 }
 
+/** The menu fades in, so its text is in the page a moment before it is visible. */
+async function expectShown(text: string) {
+  const element = await screen.findByText(text);
+  await waitFor(() => expect(element).toBeVisible());
+}
+
 const meta = {
   title: "App/QA/Send to Linear",
   component: QaSendToLinearMenu,
@@ -65,7 +71,7 @@ export const Teams: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(await screen.findByText("Engineering")).toBeVisible();
+    await expectShown("Engineering");
   },
 };
 
@@ -73,7 +79,7 @@ export const NoTeams: Story = {
   parameters: { msw: { handlers: teamsHandlers([]) } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(await screen.findByText("No Linear teams found")).toBeVisible();
+    await expectShown("No Linear teams found");
   },
 };
 
@@ -81,9 +87,7 @@ export const NotConnected: Story = {
   parameters: { msw: { handlers: teamsErrorHandlers("linear_not_connected", 400) } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(
-      await screen.findByText("Connect your Linear account to send findings there."),
-    ).toBeVisible();
+    await expectShown("Connect your Linear account to send findings there.");
     await expect(screen.getByText("Connect Linear")).toBeVisible();
   },
 };
@@ -92,7 +96,7 @@ export const LoadFailed: Story = {
   parameters: { msw: { handlers: teamsErrorHandlers("linear_request_failed", 503) } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(await screen.findByText("Could not load Linear teams.")).toBeVisible();
+    await expectShown("Could not load Linear teams.");
   },
 };
 
@@ -101,9 +105,7 @@ export const TooMany: Story = {
   parameters: { msw: { handlers: [] } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(
-      await screen.findByText("Select 25 findings or fewer to send them to Linear."),
-    ).toBeVisible();
+    await expectShown("Select 25 findings or fewer to send them to Linear.");
   },
 };
 
@@ -120,7 +122,7 @@ export const Loading: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expect(await screen.findByText("Loading teams…")).toBeVisible();
+    await expectShown("Loading teams…");
   },
 };
 

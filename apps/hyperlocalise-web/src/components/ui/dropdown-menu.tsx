@@ -269,6 +269,8 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"spa
   return (
     <span
       data-slot="dropdown-menu-shortcut"
+      // Key order doesn't follow the reading direction: ⌘S would show as S⌘.
+      dir="ltr"
       className={cn(
         "ms-auto text-xs tracking-widest text-muted-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground",
         className,
