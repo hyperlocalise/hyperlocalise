@@ -12,21 +12,13 @@
  */
 "use client";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useId, useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -198,42 +190,26 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         />
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open && !remove.isPending) setRemoving(null);
+          if (!open) setRemoving(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.removeTitle}
-                values={{ name: removing?.displayName ?? "" }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (removing) remove.mutate(removing);
-              }}
-            >
-              {remove.isPending ? <Spinner /> : null}
-              <FormattedMessage {...messages.remove} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={
+          <FormattedMessage
+            {...messages.removeTitle}
+            values={{ name: removing?.displayName ?? "" }}
+          />
+        }
+        description={<FormattedMessage {...messages.removeDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.remove} />}
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate(removing);
+        }}
+      />
     </WorkspacePageShell>
   );
 }

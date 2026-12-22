@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,15 +20,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -262,31 +254,18 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         ) : null}
       </Rows>
 
-      <AlertDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeDialogTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDialogDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              <FormattedMessage {...messages.removeDialogCancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.removeDialogConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isRemoveOpen}
+        onOpenChange={setIsRemoveOpen}
+        title={<FormattedMessage {...messages.removeDialogTitle} />}
+        description={<FormattedMessage {...messages.removeDialogDescription} />}
+        cancelLabel={<FormattedMessage {...messages.removeDialogCancel} />}
+        confirmLabel={<FormattedMessage {...messages.removeDialogConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
     </SampleWorkspaceRow>
   );
 }

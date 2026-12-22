@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
@@ -52,15 +53,6 @@ import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-wi
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -1492,40 +1484,22 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={store.deleteGlossaryDialogOpen}
         onOpenChange={(open) => {
-          if (!deleteGlossary.isPending) {
-            store.setDeleteGlossaryDialogOpen(open);
-          }
+          store.setDeleteGlossaryDialogOpen(open);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmDeleteGlossaryTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
-                glossaryName: glossary.name,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteGlossary.isPending}>
-              <FormattedMessage {...messages.cancelEdit} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteGlossary.isPending}
-              onClick={() => deleteGlossary.mutate()}
-            >
-              {deleteGlossary.isPending ? <Spinner /> : <TrashIcon />}
-              <FormattedMessage {...messages.deleteGlossary} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmDeleteGlossaryTitle} />}
+        description={intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
+          glossaryName: glossary.name,
+        })}
+        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
+        confirmLabel={<FormattedMessage {...messages.deleteGlossary} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteGlossary.isPending}
+        onConfirm={() => deleteGlossary.mutate()}
+      />
     </main>
   );
 });

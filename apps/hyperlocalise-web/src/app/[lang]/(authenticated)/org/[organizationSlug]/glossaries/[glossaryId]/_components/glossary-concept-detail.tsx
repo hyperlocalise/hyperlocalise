@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -34,16 +35,6 @@ import type {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -1596,37 +1587,21 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         ) : null}
       </Box>
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(store.termToDeleteId)}
         onOpenChange={(open) => {
           if (!open) store.setTermToDeleteId(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmDeleteTermTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.confirmDeleteTermDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.cancelEdit} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
-              }}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.deleteTerm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmDeleteTermTitle} />}
+        description={<FormattedMessage {...messages.confirmDeleteTermDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
+        confirmLabel={<FormattedMessage {...messages.deleteTerm} />}
+        icon={TrashIcon}
+        destructive
+        onConfirm={() => {
+          if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
+        }}
+      />
 
       {leaveGuardDialog}
     </main>

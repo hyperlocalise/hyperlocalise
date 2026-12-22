@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
@@ -924,53 +925,31 @@ export function AutomationDetailPageContent({
           </DialogContent>
         </Dialog>
 
-        <AlertDialog
+        <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={(open) => {
-            if (deleteInFlight) {
-              return;
-            }
             if (open && saveInFlight) {
               return;
             }
             setDeleteDialogOpen(open);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...automationDetailPageContentMessages.deleteTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {intl.formatMessage(automationDetailPageContentMessages.deleteDescription, {
-                  automationName: automation.name,
-                })}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteInFlight}>
-                <FormattedMessage {...automationDetailPageContentMessages.deleteCancel} />
-              </AlertDialogCancel>
-              <Button
-                variant="destructive"
-                disabled={writeInFlight}
-                onClick={() => {
-                  if (saveInFlight) {
-                    return;
-                  }
-                  deleteMutation.mutate();
-                }}
-              >
-                {deleteInFlight ? <Spinner /> : <TrashIcon />}
-                {deleteInFlight ? (
-                  <FormattedMessage {...automationDetailPageContentMessages.deleting} />
-                ) : (
-                  <FormattedMessage {...automationDetailPageContentMessages.deleteConfirm} />
-                )}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={<FormattedMessage {...automationDetailPageContentMessages.deleteTitle} />}
+          description={intl.formatMessage(automationDetailPageContentMessages.deleteDescription, {
+            automationName: automation.name,
+          })}
+          cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteCancel} />}
+          confirmLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteConfirm} />}
+          icon={TrashIcon}
+          destructive
+          pending={deleteInFlight}
+          confirmDisabled={writeInFlight}
+          onConfirm={() => {
+            if (saveInFlight) {
+              return;
+            }
+            deleteMutation.mutate();
+          }}
+        />
 
         <AlertDialog open={runPromptOpen} onOpenChange={setRunPromptOpen}>
           <AlertDialogContent>
@@ -1011,33 +990,24 @@ export function AutomationDetailPageContent({
           </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...automationDetailPageContentMessages.discardTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage {...automationDetailPageContentMessages.discardDescription} />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <FormattedMessage {...automationDetailPageContentMessages.discardCancel} />
-              </AlertDialogCancel>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  discardChanges();
-                  setDiscardDialogOpen(false);
-                }}
-              >
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                <FormattedMessage {...automationDetailPageContentMessages.discardConfirm} />
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={discardDialogOpen}
+          onOpenChange={setDiscardDialogOpen}
+          title={<FormattedMessage {...automationDetailPageContentMessages.discardTitle} />}
+          description={
+            <FormattedMessage {...automationDetailPageContentMessages.discardDescription} />
+          }
+          cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.discardCancel} />}
+          confirmLabel={
+            <FormattedMessage {...automationDetailPageContentMessages.discardConfirm} />
+          }
+          icon={ArrowCounterClockwiseIcon}
+          destructive
+          onConfirm={() => {
+            discardChanges();
+            setDiscardDialogOpen(false);
+          }}
+        />
 
         {leaveGuardDialog}
         {undoConfirmDialog}

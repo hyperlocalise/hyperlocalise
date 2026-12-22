@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createElement, type FormEvent, useMemo, useState } from "react";
 import {
   CaretDownIcon,
@@ -27,15 +28,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -699,48 +691,30 @@ export function ProjectIssueColumnsSettings({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleteColumn !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteColumn(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteColumn
-                ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
-                : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeColumn.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removeColumn.isPending || !deleteColumn}
-              onClick={() => {
-                if (deleteColumn) {
-                  removeColumn.mutate(deleteColumn.id);
-                }
-              }}
-            >
-              {removeColumn.isPending ? <Spinner /> : <TrashIcon />}
-              {removeColumn.isPending ? (
-                <FormattedMessage {...messages.deleting} />
-              ) : (
-                <FormattedMessage {...messages.delete} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={
+          deleteColumn
+            ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
+            : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.delete} />}
+        icon={TrashIcon}
+        destructive
+        pending={removeColumn.isPending}
+        onConfirm={() => {
+          if (deleteColumn) {
+            removeColumn.mutate(deleteColumn.id);
+          }
+        }}
+      />
     </Box>
   );
 }

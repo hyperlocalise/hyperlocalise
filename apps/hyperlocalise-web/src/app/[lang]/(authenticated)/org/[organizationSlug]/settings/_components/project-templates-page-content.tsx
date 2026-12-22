@@ -12,21 +12,13 @@
  */
 "use client";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -338,42 +330,26 @@ export function ProjectTemplatesPageContent({
         }
       />
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !deleteTemplate.isPending) {
+          if (!open) {
             setDeleting(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteTemplate.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteTemplate.isPending || !deleting}
-              onClick={() => {
-                if (deleting) {
-                  deleteTemplate.mutate(deleting.id);
-                }
-              }}
-            >
-              {deleteTemplate.isPending ? <Spinner /> : <TrashIcon />}
-              <FormattedMessage {...messages.deleteConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteTemplate.isPending}
+        onConfirm={() => {
+          if (deleting) {
+            deleteTemplate.mutate(deleting.id);
+          }
+        }}
+      />
     </SettingsPageBody>
   );
 }

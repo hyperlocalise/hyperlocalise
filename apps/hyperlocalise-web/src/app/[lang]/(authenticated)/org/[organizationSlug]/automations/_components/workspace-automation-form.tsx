@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import {
@@ -61,16 +62,6 @@ import {
 import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
 import { IntegrationLogo } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-logo";
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -5034,41 +5025,27 @@ export function WorkspaceAutomationEditor({
         ) : null}
       </Tabs>
 
-      <AlertDialog
+      <ConfirmDialog
         open={riskySkill !== null}
         onOpenChange={(open) => {
           if (!open) {
             setRiskySkillId(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage(workspaceAutomationFormMessages.riskySkillTitle, {
-                name: riskySkill?.name ?? "",
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{riskySkill?.risk}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...workspaceAutomationFormMessages.riskySkillCancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (riskySkillId) {
-                  addSkill(riskySkillId);
-                }
-                setRiskySkillId(null);
-              }}
-            >
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...workspaceAutomationFormMessages.riskySkillConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={intl.formatMessage(workspaceAutomationFormMessages.riskySkillTitle, {
+          name: riskySkill?.name ?? "",
+        })}
+        description={riskySkill?.risk}
+        cancelLabel={<FormattedMessage {...workspaceAutomationFormMessages.riskySkillCancel} />}
+        confirmLabel={<FormattedMessage {...workspaceAutomationFormMessages.riskySkillConfirm} />}
+        icon={PlusIcon}
+        onConfirm={() => {
+          if (riskySkillId) {
+            addSkill(riskySkillId);
+          }
+          setRiskySkillId(null);
+        }}
+      />
     </div>
   );
 

@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,15 +20,6 @@ import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -455,42 +447,26 @@ export function ProjectPeoplePanel({
           />
         ) : null}
 
-        <AlertDialog
+        <ConfirmDialog
           open={removingGrant !== null}
           onOpenChange={(open) => {
-            if (!open && !removeGrant.isPending) setRemovingGrant(null);
+            if (!open) setRemovingGrant(null);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...messages.removeTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage
-                  {...messages.removeDescription}
-                  values={{ name: removingGrant ? grantPrincipalName(removingGrant) : "" }}
-                />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={removeGrant.isPending}>
-                <FormattedMessage {...messages.cancel} />
-              </AlertDialogCancel>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={removeGrant.isPending}
-                onClick={() => {
-                  if (removingGrant) removeGrant.mutate(removingGrant);
-                }}
-              >
-                {removeGrant.isPending ? <Spinner /> : null}
-                <FormattedMessage {...messages.remove} />
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={<FormattedMessage {...messages.removeTitle} />}
+          description={
+            <FormattedMessage
+              {...messages.removeDescription}
+              values={{ name: removingGrant ? grantPrincipalName(removingGrant) : "" }}
+            />
+          }
+          cancelLabel={<FormattedMessage {...messages.cancel} />}
+          confirmLabel={<FormattedMessage {...messages.remove} />}
+          destructive
+          pending={removeGrant.isPending}
+          onConfirm={() => {
+            if (removingGrant) removeGrant.mutate(removingGrant);
+          }}
+        />
       </Box>
       {data ? (
         <ProjectAccessPeopleSection

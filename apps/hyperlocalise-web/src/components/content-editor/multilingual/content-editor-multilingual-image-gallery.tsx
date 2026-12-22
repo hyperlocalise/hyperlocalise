@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
@@ -21,16 +22,6 @@ import { useIntl } from "react-intl";
 
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -317,53 +308,39 @@ const LocaleImageCard = observer(function LocaleImageCard({
           ) : null}
         </GalleryCard>
       </ContentEditorPresenceField>
-      <AlertDialog
+      <ConfirmDialog
         open={pendingApproved !== null}
         onOpenChange={(open) => {
           if (!open) setPendingApproved(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage(
-                pendingApproved?.kind === "edit"
-                  ? imageEditMessages.editApprovedTitle
-                  : messages.regenerateApprovedTitle,
-                { language },
-              )}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(
-                pendingApproved?.kind === "edit"
-                  ? imageEditMessages.editApprovedDescription
-                  : messages.regenerateApprovedDescription,
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{intl.formatMessage(messages.cancel)}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const pending = pendingApproved;
-                setPendingApproved(null);
-                if (pending?.kind === "edit") {
-                  runEdit(pending.imageSrc, pending.drawing, { force: true });
-                } else {
-                  runGenerate({ force: true });
-                }
-              }}
-            >
-              <UnicornIcon data-icon="inline-start" />
-              {intl.formatMessage(
-                pendingApproved?.kind === "edit"
-                  ? imageEditMessages.editApprovedConfirm
-                  : messages.regenerateApprovedConfirm,
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={intl.formatMessage(
+          pendingApproved?.kind === "edit"
+            ? imageEditMessages.editApprovedTitle
+            : messages.regenerateApprovedTitle,
+          { language },
+        )}
+        description={intl.formatMessage(
+          pendingApproved?.kind === "edit"
+            ? imageEditMessages.editApprovedDescription
+            : messages.regenerateApprovedDescription,
+        )}
+        cancelLabel={intl.formatMessage(messages.cancel)}
+        confirmLabel={intl.formatMessage(
+          pendingApproved?.kind === "edit"
+            ? imageEditMessages.editApprovedConfirm
+            : messages.regenerateApprovedConfirm,
+        )}
+        icon={UnicornIcon}
+        onConfirm={() => {
+          const pending = pendingApproved;
+          setPendingApproved(null);
+          if (pending?.kind === "edit") {
+            runEdit(pending.imageSrc, pending.drawing, { force: true });
+          } else {
+            runGenerate({ force: true });
+          }
+        }}
+      />
     </>
   );
 });

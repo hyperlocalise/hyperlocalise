@@ -12,20 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -511,33 +503,19 @@ export function DistributionSettingsDialog({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={isDiscardOpen} onOpenChange={setIsDiscardOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.discardTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.discardDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.keepEditing} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setIsDiscardOpen(false);
-                onOpenChange(false);
-              }}
-            >
-              <FormattedMessage {...messages.discard} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isDiscardOpen}
+        onOpenChange={setIsDiscardOpen}
+        title={<FormattedMessage {...messages.discardTitle} />}
+        description={<FormattedMessage {...messages.discardDescription} />}
+        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
+        confirmLabel={<FormattedMessage {...messages.discard} />}
+        destructive
+        onConfirm={() => {
+          setIsDiscardOpen(false);
+          onOpenChange(false);
+        }}
+      />
     </>
   );
 }

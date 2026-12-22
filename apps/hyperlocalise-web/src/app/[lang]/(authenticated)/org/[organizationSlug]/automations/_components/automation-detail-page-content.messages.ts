@@ -245,11 +245,6 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "5LQhHEkaW9",
     description: "Cancel button in the delete automation dialog",
   },
-  deleting: {
-    defaultMessage: "Deleting...",
-    id: "qPScSvuMGL",
-    description: "Delete button label while an automation is being deleted",
-  },
   deleteConfirm: {
     defaultMessage: "Delete",
     id: "nCW7Lueszj",

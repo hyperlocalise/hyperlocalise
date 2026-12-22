@@ -11,21 +11,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -241,24 +231,23 @@ function StopScanButton({ onStop, isStopping }: { onStop: () => void; isStopping
     if (!isStopping) setOpen(false);
   }, [isStopping]);
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="outline" size="sm" />}>
-        {intl.formatMessage(m.stopScan)}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{intl.formatMessage(m.stopScanTitle)}</AlertDialogTitle>
-          <AlertDialogDescription>{intl.formatMessage(m.stopScanBody)}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{intl.formatMessage(m.keepRunning)}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={isStopping} onClick={onStop}>
-            <StopCircleIcon data-icon="inline-start" />
-            {intl.formatMessage(m.stopScan)}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button variant="outline" size="sm">
+          {intl.formatMessage(m.stopScan)}
+        </Button>
+      }
+      title={intl.formatMessage(m.stopScanTitle)}
+      description={intl.formatMessage(m.stopScanBody)}
+      cancelLabel={intl.formatMessage(m.keepRunning)}
+      confirmLabel={intl.formatMessage(m.stopScan)}
+      icon={StopCircleIcon}
+      destructive
+      pending={isStopping}
+      onConfirm={onStop}
+    />
   );
 }
 

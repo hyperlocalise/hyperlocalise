@@ -12,22 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { useState } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -302,46 +293,31 @@ export function ProjectContentEditorBehaviorSettings({
           <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
         </TypographyP>
       ) : null}
-      <AlertDialog
+      <ConfirmDialog
         open={confirmation !== null}
         onOpenChange={(open) => {
-          if (!open && !updateMutation.isPending) setConfirmation(null);
+          if (!open) setConfirmation(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...confirmationMessages.title} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...confirmationMessages.description}
-                values={{
-                  occurrences:
-                    confirmation?.setting === "grouping"
-                      ? (confirmation.preview?.affectedOccurrences ?? 0)
-                      : 0,
-                  groups:
-                    confirmation?.setting === "grouping" ? (confirmation.preview?.groups ?? 0) : 0,
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={updateMutation.isPending}>
-              <FormattedMessage {...projectContentEditorBehaviorMessages.cancel} />
-            </AlertDialogCancel>
-            <Button disabled={updateMutation.isPending} onClick={confirmChange}>
-              {updateMutation.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...confirmationMessages.confirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...confirmationMessages.title} />}
+        description={
+          <FormattedMessage
+            {...confirmationMessages.description}
+            values={{
+              occurrences:
+                confirmation?.setting === "grouping"
+                  ? (confirmation.preview?.affectedOccurrences ?? 0)
+                  : 0,
+              groups:
+                confirmation?.setting === "grouping" ? (confirmation.preview?.groups ?? 0) : 0,
+            }}
+          />
+        }
+        cancelLabel={<FormattedMessage {...projectContentEditorBehaviorMessages.cancel} />}
+        confirmLabel={<FormattedMessage {...confirmationMessages.confirm} />}
+        icon={CheckIcon}
+        pending={updateMutation.isPending}
+        onConfirm={confirmChange}
+      />
     </section>
   );
 }

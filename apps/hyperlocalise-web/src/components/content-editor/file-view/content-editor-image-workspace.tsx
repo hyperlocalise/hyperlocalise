@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { ImageCanvas } from "./content-editor-image-canvas";
@@ -19,16 +20,6 @@ import { ContentEditorFileGenerateDialog } from "./content-editor-file-generate-
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useIntl } from "react-intl";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
@@ -775,36 +766,22 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           }}
         />
       ) : null}
-      <AlertDialog
+      <ConfirmDialog
         open={pendingEdit !== null}
         onOpenChange={(open) => {
           if (!open) setPendingEdit(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage(imageEditMessages.editApprovedTitle, { language })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(imageEditMessages.editApprovedDescription)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{intl.formatMessage(imageEditMessages.cancel)}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const drawing = pendingEdit;
-                setPendingEdit(null);
-                if (drawing) void runEdit(drawing, true);
-              }}
-            >
-              <PencilSimpleIcon data-icon="inline-start" />
-              {intl.formatMessage(imageEditMessages.editApprovedConfirm)}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={intl.formatMessage(imageEditMessages.editApprovedTitle, { language })}
+        description={intl.formatMessage(imageEditMessages.editApprovedDescription)}
+        cancelLabel={intl.formatMessage(imageEditMessages.cancel)}
+        confirmLabel={intl.formatMessage(imageEditMessages.editApprovedConfirm)}
+        icon={PencilSimpleIcon}
+        onConfirm={() => {
+          const drawing = pendingEdit;
+          setPendingEdit(null);
+          if (drawing) void runEdit(drawing, true);
+        }}
+      />
     </div>
   );
 });

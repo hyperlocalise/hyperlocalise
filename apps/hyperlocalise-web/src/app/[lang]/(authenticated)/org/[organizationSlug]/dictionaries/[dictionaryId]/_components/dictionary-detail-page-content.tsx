@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArchiveIcon,
@@ -39,15 +40,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -926,40 +918,22 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               onDismiss={() => store.setImportResult(null)}
             />
           ) : null}
-          <AlertDialog
+          <ConfirmDialog
             open={store.deleteDictionaryDialogOpen}
             onOpenChange={(open) => {
-              if (!deleteDictionary.isPending) {
-                store.setDeleteDictionaryDialogOpen(open);
-              }
+              store.setDeleteDictionaryDialogOpen(open);
             }}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  <FormattedMessage {...messages.confirmDeleteDictionaryTitle} />
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {intl.formatMessage(messages.confirmDeleteDictionaryDescription, {
-                    dictionaryName: dictionary.name,
-                  })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={deleteDictionary.isPending}>
-                  <FormattedMessage {...messages.cancel} />
-                </AlertDialogCancel>
-                <Button
-                  variant="destructive"
-                  disabled={deleteDictionary.isPending}
-                  onClick={() => deleteDictionary.mutate()}
-                >
-                  {deleteDictionary.isPending ? <Spinner /> : <TrashIcon />}
-                  <FormattedMessage {...messages.deleteDictionary} />
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            title={<FormattedMessage {...messages.confirmDeleteDictionaryTitle} />}
+            description={intl.formatMessage(messages.confirmDeleteDictionaryDescription, {
+              dictionaryName: dictionary.name,
+            })}
+            cancelLabel={<FormattedMessage {...messages.cancel} />}
+            confirmLabel={<FormattedMessage {...messages.deleteDictionary} />}
+            icon={TrashIcon}
+            destructive
+            pending={deleteDictionary.isPending}
+            onConfirm={() => deleteDictionary.mutate()}
+          />
         </>
       ) : null}
     </main>

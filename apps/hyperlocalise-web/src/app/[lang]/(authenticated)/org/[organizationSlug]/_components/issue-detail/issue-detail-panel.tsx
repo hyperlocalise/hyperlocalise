@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   createElement,
   forwardRef,
@@ -40,16 +41,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Box } from "@/components/ui/layout/box";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/components/ui/use-copy";
 import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -1256,39 +1247,20 @@ const IssueDetailPanelView = observer(
             </aside>
           </Collapsible>
         </div>
-        <AlertDialog
+        <ConfirmDialog
           open={canDelete && canEdit && isDeleteOpen}
           onOpenChange={(open) => {
-            if (deleteIssue.isPending) {
-              return;
-            }
             draftStore.setDeleteOpen(open);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...messages.deleteConfirmTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage {...messages.deleteConfirmDescription} />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteIssue.isPending}>
-                <FormattedMessage {...messages.deleteCancel} />
-              </AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={deleteIssue.isPending}
-                onClick={() => void confirmDelete()}
-              >
-                <TrashIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.deleteConfirmAction} />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={<FormattedMessage {...messages.deleteConfirmTitle} />}
+          description={<FormattedMessage {...messages.deleteConfirmDescription} />}
+          cancelLabel={<FormattedMessage {...messages.deleteCancel} />}
+          confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
+          icon={TrashIcon}
+          destructive
+          pending={deleteIssue.isPending}
+          onConfirm={() => void confirmDelete()}
+        />
       </>
     );
   }),
