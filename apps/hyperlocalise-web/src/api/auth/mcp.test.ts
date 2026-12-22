@@ -84,7 +84,7 @@ describe("authorization codes", () => {
   });
 });
 
-describe("mcpBearerAuthMiddleware", () => {
+describe("createMcpBearerAuthMiddleware", () => {
   it("rejects bearer tokens for archived workspaces with workspace_archived", async () => {
     const identity = fixture.createWorkosIdentity();
     await fixture.authHeadersFor(identity);

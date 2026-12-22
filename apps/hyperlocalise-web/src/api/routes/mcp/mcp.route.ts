@@ -75,7 +75,7 @@ import {
   getMcpTokenExpiry,
   hashMcpToken,
   markAuthorizationCodeUsed,
-  mcpBearerAuthMiddleware,
+  createMcpBearerAuthMiddleware,
   MCP_AUTH_REQUEST_COOKIE,
   MCP_CONSENT_COOKIE,
   parseAuthorizationCode,
@@ -84,6 +84,7 @@ import {
   resolveAuthoritativeMcpSessionAuth,
   verifyPkceChallenge,
   type McpAuthVariables,
+  type McpAuthorizationRequestPayload,
 } from "@/api/auth/mcp";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { hasCapability } from "@/api/auth/policy";
@@ -91,6 +92,7 @@ import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
+import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-resource";
 import { isRegisteredRedirectUri, resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
@@ -183,6 +185,8 @@ const MCP_REQUEST_BODY_ENVELOPE_BYTES = 1024 * 1024;
 const MAX_MCP_REQUEST_BODY_BYTES =
   Math.ceil((maxPublicUploadBytes * 4) / 3) + MCP_REQUEST_BODY_ENVELOPE_BYTES;
 
+const SUPPORTED_MCP_SCOPES = ["mcp"];
+
 const authorizationQuerySchema = z.object({
   response_type: z.literal("code"),
   client_id: z.string().min(1).max(2048),
@@ -190,6 +194,7 @@ const authorizationQuerySchema = z.object({
   code_challenge: z.string().min(32).max(128),
   code_challenge_method: z.literal("S256"),
   scope: z.string().max(128).optional().default("mcp"),
+  resource: z.string().max(2048).optional(),
   state: z.string().max(128).optional(),
   organizationSlug: z.string().max(128).optional(),
 });
@@ -201,11 +206,13 @@ const tokenRequestSchema = z.discriminatedUnion("grant_type", [
     redirect_uri: z.url().max(2048),
     client_id: z.string().min(1).max(2048),
     code_verifier: z.string().min(43).max(128),
+    resource: z.string().max(2048).optional(),
   }),
   z.object({
     grant_type: z.literal("refresh_token"),
     refresh_token: z.string().min(1).max(8192),
     client_id: z.string().min(1).max(2048).optional(),
+    resource: z.string().max(2048).optional(),
   }),
 ]);
 
@@ -293,23 +300,70 @@ function clearMcpOAuthCookies(c: Parameters<typeof deleteCookie>[0]) {
   deleteCookie(c, MCP_CONSENT_COOKIE, { path: "/" });
 }
 
-function buildCallbackUrl(
-  apiBasePath: string,
-  origin: string,
-  query: z.infer<typeof authorizationQuerySchema>,
-) {
-  const callbackUrl = new URL(`${apiBasePath}/mcp/callback`, origin);
-  for (const [key, value] of Object.entries(query)) {
+type SignedAuthRequest = Omit<McpAuthorizationRequestPayload, "expiresAt" | "nonce">;
+
+/** The query that carries a signed request between the sign-in, consent and callback pages. */
+function signedRequestQuery(
+  request: SignedAuthRequest,
+): Record<keyof z.infer<typeof authorizationQuerySchema>, string | undefined> {
+  return {
+    response_type: "code",
+    client_id: request.clientId,
+    redirect_uri: request.redirectUri,
+    code_challenge: request.codeChallenge,
+    code_challenge_method: request.codeChallengeMethod,
+    scope: request.scope,
+    resource: request.resource,
+    state: request.state,
+    organizationSlug: request.organizationSlug,
+  };
+}
+
+function signedRequestUrl(path: string, origin: string, request: SignedAuthRequest) {
+  const url = new URL(path, origin);
+  for (const [key, value] of Object.entries(signedRequestQuery(request))) {
     if (value !== undefined) {
-      callbackUrl.searchParams.set(key, String(value));
+      url.searchParams.set(key, value);
     }
   }
-  return callbackUrl;
+  return url;
+}
+
+/**
+ * The request the person started, from its signed cookie. Null when the cookie is missing or
+ * expired, or when any field in the URL differs from it. Callers must use the returned values and
+ * never the URL's.
+ */
+function readSignedAuthRequest(
+  c: Parameters<typeof getCookie>[0],
+  query: z.infer<typeof authorizationQuerySchema>,
+) {
+  const token = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
+  const request = token ? parseMcpAuthorizationRequest(token) : null;
+  if (!request) {
+    return null;
+  }
+
+  const signed = signedRequestQuery(request);
+  const matches = (Object.keys(signed) as (keyof typeof signed)[]).every(
+    (key) => signed[key] === query[key],
+  );
+  return matches ? request : null;
+}
+
+/** The scope to grant, or null when the client asks for one this server does not have. */
+function parseRequestedScope(scope: string): string | null {
+  const requested = scope.split(" ").filter(Boolean);
+  if (requested.some((value) => !SUPPORTED_MCP_SCOPES.includes(value))) {
+    return null;
+  }
+  return SUPPORTED_MCP_SCOPES.join(" ");
 }
 
 function renderMcpConsentPage(input: {
   clientName: string | null;
   redirectUri: string;
+  organizationId: string;
   organizationName: string;
   scope: string;
   approveAction: string;
@@ -338,6 +392,7 @@ function renderMcpConsentPage(input: {
         <li>Scope: ${escaped(input.scope)}</li>
       </ul>
       <form method="post" action="${escaped(input.approveAction)}">
+        <input type="hidden" name="organizationId" value="${escaped(input.organizationId)}" />
         <button type="submit">Allow access</button>
       </form>
       <p><a href="/">Cancel</a></p>
@@ -348,27 +403,28 @@ function renderMcpConsentPage(input: {
 
 async function issueAuthorizationCodeRedirect(
   c: { redirect: (location: string, status: 302) => Response },
-  query: z.infer<typeof authorizationQuerySchema>,
+  request: McpAuthorizationRequestPayload,
   auth: NonNullable<Awaited<ReturnType<typeof resolveApiAuthContextFromSession>>>,
-  issuer: string,
+  server: { issuer: string; resource: string },
 ) {
   const code = createAuthorizationCode({
-    clientId: query.client_id,
-    redirectUri: query.redirect_uri,
-    codeChallenge: query.code_challenge,
-    codeChallengeMethod: query.code_challenge_method,
-    scope: query.scope,
-    state: query.state,
+    clientId: request.clientId,
+    redirectUri: request.redirectUri,
+    codeChallenge: request.codeChallenge,
+    codeChallengeMethod: request.codeChallengeMethod,
+    scope: request.scope,
+    resource: request.resource ?? server.resource,
+    state: request.state,
     userId: auth.user.localUserId,
     organizationId: auth.organization.localOrganizationId,
   });
 
-  const redirectUrl = new URL(query.redirect_uri);
+  const redirectUrl = new URL(request.redirectUri);
   redirectUrl.searchParams.set("code", code);
   // RFC 9207. Without it, ChatGPT asks for a per-app redirect URI that its client document omits.
-  redirectUrl.searchParams.set("iss", issuer);
-  if (query.state) {
-    redirectUrl.searchParams.set("state", query.state);
+  redirectUrl.searchParams.set("iss", server.issuer);
+  if (request.state !== undefined) {
+    redirectUrl.searchParams.set("state", request.state);
   }
 
   return c.redirect(redirectUrl.toString(), 302);
@@ -388,7 +444,7 @@ export function getMcpAuthorizationServerMetadata(origin: string, apiBasePath = 
     ...(env.MCP_ALLOW_DYNAMIC_REGISTRATION
       ? { registration_endpoint: `${origin}${mcpBasePath}/register` }
       : {}),
-    scopes_supported: ["mcp"],
+    scopes_supported: SUPPORTED_MCP_SCOPES,
     response_types_supported: ["code"],
     response_modes_supported: ["query"],
     grant_types_supported: ["authorization_code", "refresh_token"],
@@ -401,12 +457,10 @@ export function getMcpAuthorizationServerMetadata(origin: string, apiBasePath = 
 }
 
 export function getMcpProtectedResourceMetadata(origin: string, apiBasePath = "/api") {
-  const mcpBasePath = getMcpBasePath(apiBasePath);
-
   return {
-    resource: `${origin}${mcpBasePath}`,
+    resource: canonicalMcpResource(origin, apiBasePath),
     authorization_servers: [origin],
-    scopes_supported: ["mcp"],
+    scopes_supported: SUPPORTED_MCP_SCOPES,
     bearer_methods_supported: ["header"],
   };
 }
@@ -3122,7 +3176,7 @@ export function createMcpRoutes(
         const clientId = `mcp_${randomUUID()}`;
         const grantTypes = ["authorization_code", "refresh_token"];
         const responseTypes = ["code"];
-        const scope = payload.scope ?? "mcp";
+        const scope = SUPPORTED_MCP_SCOPES.join(" ");
 
         await db.insert(schema.mcpOAuthClients).values({
           clientId,
@@ -3161,42 +3215,50 @@ export function createMcpRoutes(
         return c.json({ error: "invalid_client" }, 400);
       }
 
-      const authRequest = createMcpAuthorizationRequest({
+      const scope = parseRequestedScope(query.scope);
+      if (!scope) {
+        return c.json({ error: "invalid_scope" }, 400);
+      }
+
+      // Older clients send no resource. They mean this server, so they get a token for it.
+      const resource = canonicalMcpResource(c.req.url, apiBasePath);
+      if (query.resource !== undefined && !isCanonicalMcpResource(query.resource, resource)) {
+        return c.json({ error: "invalid_target" }, 400);
+      }
+
+      const request = {
         clientId: query.client_id,
         clientName: client.clientName ?? undefined,
         redirectUri: query.redirect_uri,
         codeChallenge: query.code_challenge,
         codeChallengeMethod: query.code_challenge_method,
-        scope: query.scope,
+        scope,
+        resource,
         state: query.state,
         organizationSlug: query.organizationSlug,
-      });
+      };
 
-      if (!storeMcpAuthRequestCookie(c, authRequest)) {
+      if (!storeMcpAuthRequestCookie(c, createMcpAuthorizationRequest(request))) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const callbackUrl = buildCallbackUrl(apiBasePath, endpointOrigin(c), query);
+      const callbackUrl = signedRequestUrl(
+        `${apiBasePath}/mcp/callback`,
+        endpointOrigin(c),
+        request,
+      );
       const signInUrl = new URL("/auth/sign-in", endpointOrigin(c));
       signInUrl.searchParams.set("returnTo", `${callbackUrl.pathname}${callbackUrl.search}`);
 
       return c.redirect(signInUrl.toString(), 302);
     })
     .get("/mcp/consent", validateAuthorizationQuery, async (c) => {
-      const query = c.req.valid("query");
-      const authRequestToken = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-      const authRequest = authRequestToken ? parseMcpAuthorizationRequest(authRequestToken) : null;
-
-      if (
-        !authRequest ||
-        authRequest.clientId !== query.client_id ||
-        authRequest.redirectUri !== query.redirect_uri ||
-        authRequest.codeChallenge !== query.code_challenge
-      ) {
+      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(query.organizationSlug ?? authRequest.organizationSlug);
+      const auth = await resolveSignInAuth(authRequest.organizationSlug);
       if (auth === VENDOR_REFUSED) {
         return c.json({ error: "access_denied" }, 403);
       }
@@ -3208,45 +3270,49 @@ export function createMcpRoutes(
         return c.redirect(signInUrl.toString(), 302);
       }
 
-      const consentUrl = new URL(`${apiBasePath}/mcp/consent`, endpointOrigin(c));
-      for (const [key, value] of Object.entries(query)) {
-        if (value !== undefined) {
-          consentUrl.searchParams.set(key, String(value));
-        }
-      }
+      const consentUrl = signedRequestUrl(
+        `${apiBasePath}/mcp/consent`,
+        endpointOrigin(c),
+        authRequest,
+      );
 
       return c.html(
         renderMcpConsentPage({
           clientName: authRequest.clientName ?? null,
-          redirectUri: query.redirect_uri,
+          redirectUri: authRequest.redirectUri,
+          organizationId: auth.organization.localOrganizationId,
           organizationName: auth.organization.name,
-          scope: query.scope,
+          scope: authRequest.scope,
           approveAction: `${consentUrl.pathname}${consentUrl.search}`,
         }),
         200,
       );
     })
     .post("/mcp/consent", validateAuthorizationQuery, async (c) => {
-      const query = c.req.valid("query");
-      const authRequestToken = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-      const authRequest = authRequestToken ? parseMcpAuthorizationRequest(authRequestToken) : null;
-
-      if (
-        !authRequest ||
-        authRequest.clientId !== query.client_id ||
-        authRequest.redirectUri !== query.redirect_uri ||
-        authRequest.codeChallenge !== query.code_challenge
-      ) {
+      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(query.organizationSlug ?? authRequest.organizationSlug);
+      const auth = await resolveSignInAuth(authRequest.organizationSlug);
       if (auth === VENDOR_REFUSED) {
         return c.json({ error: "access_denied" }, 403);
       }
 
       if (!auth) {
         return c.json({ error: "access_denied" }, 403);
+      }
+
+      // The active workspace can change in another tab after the page was shown. Show it again
+      // rather than approve a workspace the person did not see.
+      const form = await c.req.parseBody();
+      if (form.organizationId !== auth.organization.localOrganizationId) {
+        const consentUrl = signedRequestUrl(
+          `${apiBasePath}/mcp/consent`,
+          endpointOrigin(c),
+          authRequest,
+        );
+        return c.redirect(consentUrl.toString(), 303);
       }
 
       const consentGrant = createMcpConsentGrant({
@@ -3256,28 +3322,20 @@ export function createMcpRoutes(
       });
       storeMcpConsentCookie(c, consentGrant);
 
-      const callbackUrl = buildCallbackUrl(apiBasePath, endpointOrigin(c), query);
+      const callbackUrl = signedRequestUrl(
+        `${apiBasePath}/mcp/callback`,
+        endpointOrigin(c),
+        authRequest,
+      );
       return c.redirect(callbackUrl.toString(), 302);
     })
     .get("/mcp/callback", validateAuthorizationQuery, async (c) => {
-      const query = c.req.valid("query");
-
-      if (!isAllowedRedirectUri(query.redirect_uri)) {
-        return c.json({ error: "invalid_redirect_uri" }, 400);
-      }
-
-      const authRequestToken = getCookie(c, MCP_AUTH_REQUEST_COOKIE);
-      const authRequest = authRequestToken ? parseMcpAuthorizationRequest(authRequestToken) : null;
-      if (
-        !authRequest ||
-        authRequest.clientId !== query.client_id ||
-        authRequest.redirectUri !== query.redirect_uri ||
-        authRequest.codeChallenge !== query.code_challenge
-      ) {
+      const authRequest = readSignedAuthRequest(c, c.req.valid("query"));
+      if (!authRequest) {
         return c.json({ error: "invalid_request" }, 400);
       }
 
-      const auth = await resolveSignInAuth(query.organizationSlug ?? authRequest.organizationSlug);
+      const auth = await resolveSignInAuth(authRequest.organizationSlug);
       if (auth === VENDOR_REFUSED) {
         return c.json({ error: "access_denied" }, 403);
       }
@@ -3298,17 +3356,19 @@ export function createMcpRoutes(
         consentGrant.organizationId === auth.organization.localOrganizationId;
 
       if (!hasValidConsent) {
-        const consentUrl = new URL(`${apiBasePath}/mcp/consent`, endpointOrigin(c));
-        for (const [key, value] of Object.entries(query)) {
-          if (value !== undefined) {
-            consentUrl.searchParams.set(key, String(value));
-          }
-        }
+        const consentUrl = signedRequestUrl(
+          `${apiBasePath}/mcp/consent`,
+          endpointOrigin(c),
+          authRequest,
+        );
         return c.redirect(consentUrl.toString(), 302);
       }
 
       clearMcpOAuthCookies(c);
-      return issueAuthorizationCodeRedirect(c, query, auth, endpointOrigin(c));
+      return issueAuthorizationCodeRedirect(c, authRequest, auth, {
+        issuer: endpointOrigin(c),
+        resource: canonicalMcpResource(c.req.url, apiBasePath),
+      });
     })
     .post(
       "/mcp/token",
@@ -3323,6 +3383,14 @@ export function createMcpRoutes(
           return c.json({ error: "invalid_request" }, 400);
         }
 
+        const resource = canonicalMcpResource(c.req.url, apiBasePath);
+        if (
+          parsed.data.resource !== undefined &&
+          !isCanonicalMcpResource(parsed.data.resource, resource)
+        ) {
+          return c.json({ error: "invalid_target" }, 400);
+        }
+
         if (parsed.data.grant_type === "authorization_code") {
           const payload = parseAuthorizationCode(parsed.data.code);
 
@@ -3330,6 +3398,7 @@ export function createMcpRoutes(
             !payload ||
             payload.clientId !== parsed.data.client_id ||
             payload.redirectUri !== parsed.data.redirect_uri ||
+            (payload.resource !== undefined && payload.resource !== resource) ||
             !verifyPkceChallenge({
               codeVerifier: parsed.data.code_verifier,
               codeChallenge: payload.codeChallenge,
@@ -3352,6 +3421,7 @@ export function createMcpRoutes(
             userId: payload.userId,
             organizationId: payload.organizationId,
             scope: payload.scope,
+            resource,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,
@@ -3375,6 +3445,7 @@ export function createMcpRoutes(
           .select({
             id: schema.mcpSessions.id,
             scope: schema.mcpSessions.scope,
+            resource: schema.mcpSessions.resource,
             userId: schema.users.id,
             workosUserId: schema.users.workosUserId,
             email: schema.users.email,
@@ -3399,7 +3470,7 @@ export function createMcpRoutes(
           )
           .limit(1);
 
-        if (!session) {
+        if (!session || (session.resource !== null && session.resource !== resource)) {
           return c.json({ error: "invalid_grant" }, 400);
         }
 
@@ -3415,6 +3486,7 @@ export function createMcpRoutes(
         const updated = await db
           .update(schema.mcpSessions)
           .set({
+            resource,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             expiresAt: accessTokenExpiresAt,
@@ -3444,9 +3516,9 @@ export function createMcpRoutes(
         );
       },
     )
-    .use("/mcp", mcpBearerAuthMiddleware)
-    .use("/mcp/sse", mcpBearerAuthMiddleware)
-    .use("/mcp/message", mcpBearerAuthMiddleware)
+    .use("/mcp", createMcpBearerAuthMiddleware(apiBasePath))
+    .use("/mcp/sse", createMcpBearerAuthMiddleware(apiBasePath))
+    .use("/mcp/message", createMcpBearerAuthMiddleware(apiBasePath))
     .all("/mcp", async (c) => handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }))
     .all("/mcp/sse", async (c) =>
       handleMcpTransport(c.req.raw, c.var.mcpAuth, { deferAfterResponse }),
