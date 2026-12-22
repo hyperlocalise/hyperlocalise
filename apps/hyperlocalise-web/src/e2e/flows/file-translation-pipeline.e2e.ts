@@ -560,6 +560,9 @@ describe("file translation pipeline", () => {
         expect(job.lastError).toBeTruthy();
         expect(job.outcome).toMatchObject({
           code: "file_translation_failed",
+          // The mock refuses the call with 400.
+          cause: "model_request_rejected",
+          failureCounts: { model_request_rejected: 1 },
           failedLocales: ["fr-FR"],
         });
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual({});

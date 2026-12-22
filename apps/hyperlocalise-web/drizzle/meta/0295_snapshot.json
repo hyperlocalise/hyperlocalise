@@ -1,5 +1,5 @@
 {
-  "id": "25e57bbf-e8ad-407a-9949-a9a15dfe02b0",
+  "id": "9704969d-287c-4cea-bb6e-d0602b509f9a",
   "prevId": "d83972a8-a498-46d0-97b4-0652a3457b82",
   "version": "7",
   "dialect": "postgresql",
@@ -29891,12 +29891,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "passage_text": {
-          "name": "passage_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "reasoning_available": {
           "name": "reasoning_available",
           "type": "boolean",
@@ -46727,6 +46721,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "failure_code": {
+          "name": "failure_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "chunk_id": {
           "name": "chunk_id",

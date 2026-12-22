@@ -53,6 +53,8 @@ type segmentDecision struct {
 	Text            string
 	FromSource      bool
 	GlossaryRetried bool
+	// FailureCode is why a failed string has no usable answer.
+	FailureCode string
 	// Asked is how many times the model was asked for this string in this invocation.
 	Asked int
 }
@@ -60,11 +62,13 @@ type segmentDecision struct {
 // chunkOutcome is what translating a chunk produced. Decisions are written whatever happens;
 // Final settles the chunk and fails every string still pending.
 type chunkOutcome struct {
-	JobID         string
-	ChunkID       string
-	Locale        string
-	RunID         string
-	Decisions     []segmentDecision
+	JobID     string
+	ChunkID   string
+	Locale    string
+	RunID     string
+	Decisions []segmentDecision
+	// Unanswered is why the model gave no answer for a string still pending, by key.
+	Unanswered    map[string]string
 	RetryFeedback []string
 	Final         bool
 	InputTokens   int
@@ -163,6 +167,7 @@ type decisionRow struct {
 	Text            *string `json:"text"`
 	FromSource      bool    `json:"from_source"`
 	GlossaryRetried bool    `json:"glossary_retried"`
+	FailureCode     string  `json:"failure_code"`
 	Asked           int     `json:"asked"`
 }
 
@@ -207,7 +212,7 @@ for update of r`, outcome.JobID).Scan(
 			for _, decision := range outcome.Decisions {
 				row := decisionRow{
 					Key: decision.Key, Status: decision.Status, FromSource: decision.FromSource,
-					GlossaryRetried: decision.GlossaryRetried,
+					GlossaryRetried: decision.GlossaryRetried, FailureCode: decision.FailureCode,
 				}
 				row.Asked = decision.Asked
 				if decision.Text != "" || decision.Status == "accepted" || decision.Status == "review" {
@@ -227,12 +232,27 @@ set status = u.status,
     origin = case when u.text is null then s.origin when u.from_source then 'source' else 'model' end,
     glossary_retried = u.glossary_retried,
     attempts = s.attempts + u.asked,
+    failure_code = nullif(u.failure_code, ''),
     updated_at = now()
 from jsonb_to_recordset($4::jsonb)
-  as u(key text, status text, text text, from_source boolean, glossary_retried boolean, asked int)
+  as u(key text, status text, text text, from_source boolean, glossary_retried boolean, failure_code text, asked int)
 where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.key = u.key and s.status = 'pending'`,
 				outcome.JobID, outcome.Locale, outcome.ChunkID, payload); err != nil {
 				return fmt.Errorf("write answers: %w", err)
+			}
+		}
+		if len(outcome.Unanswered) > 0 {
+			codes, err := json.Marshal(outcome.Unanswered)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `
+update file_translation_segments s
+set failure_code = u.value, updated_at = now()
+from jsonb_each_text($4::jsonb) as u(key, value)
+where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.key = u.key and s.status = 'pending'`,
+				outcome.JobID, outcome.Locale, outcome.ChunkID, codes); err != nil {
+				return fmt.Errorf("write failure codes: %w", err)
 			}
 		}
 		if outcome.RetryFeedback != nil {

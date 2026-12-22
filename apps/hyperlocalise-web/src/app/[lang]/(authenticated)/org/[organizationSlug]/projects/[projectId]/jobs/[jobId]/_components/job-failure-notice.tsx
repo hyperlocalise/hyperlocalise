@@ -30,8 +30,8 @@ import { jobFailureCodeMessages } from "./job-failure-code.messages";
 import { jobFailureNoticeMessages as messages } from "./job-failure-notice.messages";
 
 /**
- * One place that says why a job failed and what to do next. The workflow's
- * recorded message comes first; a known failure code fills in when none was recorded.
+ * One place that says why a job failed and what to do next. A known cause comes first, then the
+ * recorded message; a known failure code fills in when neither was recorded.
  */
 export function JobFailureNotice({
   details,
@@ -50,7 +50,10 @@ export function JobFailureNotice({
   const intl = useIntl();
   const recorded = details.reason ? formatJobFailureReason(details.reason) : null;
   const codeMessage = jobFailureCodeMessage(details.code);
-  const headline = recorded ?? intl.formatMessage(codeMessage ?? jobFailureCodeMessages.noReason);
+  const causeMessage = jobFailureCodeMessage(details.cause);
+  const headline = causeMessage
+    ? intl.formatMessage(causeMessage)
+    : (recorded ?? intl.formatMessage(codeMessage ?? jobFailureCodeMessages.noReason));
 
   const utc = (date: string) =>
     intl.formatTime(date, { timeZone: "UTC", timeStyle: "medium", hour12: false }) + " UTC";
@@ -125,7 +128,9 @@ export function JobFailureNotice({
             <summary className="w-fit cursor-pointer">
               <FormattedMessage {...messages.technicalDetails} />
             </summary>
-            <code className="mt-1 block break-all">{details.code}</code>
+            <code className="mt-1 block break-all">
+              {[details.code, details.cause].filter(Boolean).join(" · ")}
+            </code>
           </details>
         ) : null}
         {action || (followUpHref && details.followUpJobId) ? (

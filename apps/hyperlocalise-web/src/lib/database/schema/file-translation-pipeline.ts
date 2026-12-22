@@ -142,6 +142,9 @@ export const fileTranslationSegments = pgTable(
     attempts: integer("attempts").notNull().default(0),
     // The first answer broke a glossary term, so it was sent back once with feedback.
     glossaryRetried: boolean("glossary_retried").notNull().default(false),
+    // Why the string has no usable answer, as the Go worker names it (translator.FailureCode and
+    // joblifecycle's causes). A pending string keeps its last model error here.
+    failureCode: text("failure_code"),
     chunkId: uuid("chunk_id"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -31,6 +31,7 @@ Index `(job_id, created_at)`.
 Event types, modeled as a TypeScript discriminated union:
 
 - Workflow: `job_started`, `context_ready`, `strings_extracted`, `tm_reused`, `locale_progress`, `locale_retrying`, `locale_completed`, `locale_failed`, `job_succeeded`, `job_failed`.
+- The Go workers add why to `locale_failed` and `job_failed`: `cause` is the reason most strings failed, such as `model_rate_limited`, and `failureCounts` is the number of failed strings for each reason. Both are optional. The job's outcome holds the same two fields, next to the unchanged `code`.
 - User actions from Hono mutation routes: `job_cancelled`, `job_retried`, `job_marked_failed`.
 
 Payloads never contain source text, translations, or filenames.

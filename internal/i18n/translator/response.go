@@ -2,7 +2,6 @@ package translator
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -15,7 +14,7 @@ func responseText(resp *openai.ChatCompletion) (string, error) {
 		return "", fmt.Errorf("response is nil")
 	}
 	if len(resp.Choices) == 0 {
-		return "", fmt.Errorf("no text generated")
+		return "", responseErrorf(FailureEmptyAnswer, "no text generated")
 	}
 
 	choice := resp.Choices[0]
@@ -25,7 +24,7 @@ func responseText(resp *openai.ChatCompletion) (string, error) {
 
 	text := sanitizeGeneratedText(choice.Message.Content)
 	if text == "" {
-		return "", fmt.Errorf("no text generated")
+		return "", responseErrorf(FailureEmptyAnswer, "no text generated")
 	}
 
 	return text, nil
@@ -37,23 +36,43 @@ func responseText(resp *openai.ChatCompletion) (string, error) {
 // generation starts; accepting that content would silently corrupt locale files.
 func incompleteChoiceError(choice openai.ChatCompletionChoice) error {
 	if field, ok := choice.JSON.ExtraFields["error"]; ok {
-		return errors.New(formatChoiceProviderError(field.Raw()))
+		return choiceProviderError(field.Raw())
 	}
 
 	switch strings.ToLower(strings.TrimSpace(choice.FinishReason)) {
 	case "", "stop":
 		return nil
 	case "length":
-		return fmt.Errorf("completion truncated (finish_reason=length)")
+		return responseErrorf(FailureTruncated, "completion truncated (finish_reason=length)")
 	case "content_filter":
-		return fmt.Errorf("completion blocked by content filter")
+		return responseErrorf(FailureContentFiltered, "completion blocked by content filter")
 	case "error":
-		return fmt.Errorf("completion failed (finish_reason=error)")
+		return responseErrorf(FailureUnavailable, "completion failed (finish_reason=error)")
 	case "tool_calls", "function_call":
-		return fmt.Errorf("completion returned %s instead of text", strings.TrimSpace(choice.FinishReason))
+		return responseErrorf(FailureEmptyAnswer, "completion returned %s instead of text", strings.TrimSpace(choice.FinishReason))
 	default:
 		return nil
 	}
+}
+
+// choiceProviderError is the error a provider put in a completion's choice. One without a status
+// is an upstream provider that failed after it started answering.
+func choiceProviderError(raw string) *ResponseError {
+	err := &ResponseError{Code: FailureUnavailable, message: formatChoiceProviderError(raw)}
+	var payload struct {
+		Code json.RawMessage `json:"code"`
+	}
+	if json.Unmarshal([]byte(raw), &payload) != nil {
+		return err
+	}
+	code := parseFlexibleStatusCode(payload.Code)
+	if status, parseErr := strconv.Atoi(code); parseErr == nil {
+		err.StatusCode = status
+	}
+	if classified := apiFailureCode(err.StatusCode, code); classified != FailureUnknown {
+		err.Code = classified
+	}
+	return err
 }
 
 func formatChoiceProviderError(raw string) string {

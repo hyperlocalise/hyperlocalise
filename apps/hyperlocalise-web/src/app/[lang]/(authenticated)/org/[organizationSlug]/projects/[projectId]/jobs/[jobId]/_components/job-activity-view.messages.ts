@@ -233,6 +233,21 @@ export const jobActivityViewMessages = defineMessages({
     id: "/PUdIbjipz",
     description: "Run step when a locale failed",
   },
+  failedStrings: {
+    defaultMessage: "{count, plural, one {# string failed} other {# strings failed}}",
+    id: "zv+SESsbKk",
+    description: "How many strings of a locale failed, followed by the reason",
+  },
+  failureCause: {
+    defaultMessage: "Cause",
+    id: "6cR0XJC8Tn",
+    description: "Label for the code that says why most strings failed, in the event details",
+  },
+  failureBreakdown: {
+    defaultMessage: "Why strings failed",
+    id: "08AjW0FnR/",
+    description: "Heading above the reasons strings failed, in the event details",
+  },
   stepSucceeded: {
     defaultMessage: "Finished the run",
     id: "51V8lUXMkN",
