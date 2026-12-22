@@ -235,7 +235,7 @@ curl --fail-with-body \
   -d '{ "keys": ["checkout.title"] }'
 ```
 
-Requires `strings:write`. Locked segments are skipped.
+Requires `translations:approve`. Locked segments are skipped.
 
 Both routes return `{ "updated": <count> }`. Omit `locales` to affect every project target language.
 
