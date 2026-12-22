@@ -10,11 +10,18 @@
 // - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
 // - an automation's agent calls each tool the app asks for, with only the input that tool needs. The
 //   issue it creates is titled "Filed by <automation name>"
+// - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
+//   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
+//   the files that had something: "(from returns.md)"
+// - a guideline with MOCK_AI_FORBID_<word> in its text forbids that word, of letters and digits. A
+//   guideline check finds a string that contains the word, in the same case, and the explanation
+//   quotes it. Any other guideline is never broken. MOCK_AI_FAIL in a checked string fails the check
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
 //
-// - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL)
+// - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL), and its decision models
+//   (AI_GATEWAY_EVALUATE_BASE_URL)
 // - 443, HTTPS: the AI providers in PROVIDER_HOSTS, which the web app calls with a workspace's own
 //   key. docker-compose.e2e.yml points those names here, so such a key never leaves the stack.
 //
@@ -45,6 +52,9 @@ const PROVIDER_HOSTS = [
 ];
 /** Older requests are forgotten, so a long run does not fill the memory. */
 const MAX_RECORDED_REQUESTS = 10_000;
+/** Where decision models answer, after AI_GATEWAY_EVALUATE_BASE_URL: `decidePath` in internal/aisdk. */
+const DECISION_PATH = "/v1/decision-model";
+const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
 function textOf(message) {
@@ -96,6 +106,83 @@ function automationToolCall(automationName, request) {
   return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
 }
 
+/** The first word this guideline passage forbids that the text contains. */
+function forbiddenWord(passage, text) {
+  return [...passage.matchAll(FORBID_MARKER)]
+    .map(([, word]) => word)
+    .find((word) => text.includes(word));
+}
+
+/**
+ * Answers a decision request: a guideline check, `classifyQuestions` in internal/guidelines/check.
+ * Question "s2_P1" asks whether the second segment breaks the first passage.
+ */
+function decide({ stateParts, questions }) {
+  const state = stateParts?.length === 1 ? stateParts[0].value : undefined;
+  const ids = Object.keys(questions ?? {});
+  if (!state?.segments || !state.passages || ids.length === 0) {
+    return refuse("The AI mock only decides guideline checks");
+  }
+  if (FAIL_MARKER.test(JSON.stringify(state.segments))) {
+    return refuse("The AI mock was asked to fail");
+  }
+  const answers = {};
+  for (const id of ids) {
+    const [, segmentNumber, passageNumber] = /^s(\d+)_P(\d+)$/.exec(id) ?? [];
+    const segment = state.segments[segmentNumber - 1];
+    const passage = state.passages[passageNumber - 1];
+    if (!segment || !passage || questions[id].type !== "boolean") {
+      return refuse(`The AI mock does not know the question ${id}`);
+    }
+    const broken = state.checks.some((field) => forbiddenWord(passage.text, segment[field] ?? ""));
+    answers[id] = { type: "boolean", probability: broken ? 1 : 0 };
+  }
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The explanation of a guideline check: `userPrompt` in internal/guidelines/check. */
+function explainGuidelines(prompt) {
+  const passages = [...prompt.matchAll(/<passage label="(P\d+)">\n([\s\S]*?)\n<\/passage>/g)];
+  const fields = line(prompt, "Check these fields")?.split(", ") ?? [];
+  const segments = JSON.parse(/\n\nSegments \(JSON\):\n(.+)$/.exec(prompt)?.[1] ?? "[]");
+  const findings = [];
+  for (const segment of segments) {
+    for (const field of fields) {
+      for (const [, passage, text] of passages) {
+        const quote = forbiddenWord(text, segment[field] ?? "");
+        if (quote) {
+          const message = `The guideline forbids "${quote}".`;
+          findings.push({
+            segmentId: segment.id,
+            field,
+            severity: "warning",
+            quote,
+            message,
+            suggestion: "",
+            passage,
+          });
+        }
+      }
+    }
+  }
+  return json({ findings });
+}
+
+/** A visitor's message in an automation's public chat: `createWebChatAgentUIStreamResponse`. */
+function publicChatReply(automationName, prompt, request) {
+  const last = request.messages.at(-1);
+  if (last.role !== "tool" && request.tools?.length) {
+    return {
+      toolCalls: [{ name: "recall_knowledge_files", arguments: JSON.stringify({ query: prompt }) }],
+    };
+  }
+  const { excerpts = [] } = last.role === "tool" ? JSON.parse(textOf(last)) : {};
+  const files = excerpts.map(({ filename }) => filename).join(", ");
+  return {
+    content: `${automationName} replies to: ${prompt.trim()}${files && ` (from ${files})`}`,
+  };
+}
+
 function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
 
@@ -125,6 +212,17 @@ function reply(request) {
       suggestion: translate(targetLocale, source),
       reasoning: "Suggested by the AI mock.",
     });
+  }
+
+  if (prompt.startsWith("Guideline passages:\n")) {
+    return explainGuidelines(prompt);
+  }
+  // `composeWebChatInstructions` in the web app. Before the replies below, which go by the message:
+  // a visitor may write anything.
+  const system = request.messages.find((message) => message.role === "system");
+  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(textOf(system))?.[1];
+  if (chatName) {
+    return publicChatReply(chatName, prompt, request);
   }
 
   // The check of a workspace's own key, before it is saved: `validateProviderCredential`.
@@ -218,6 +316,18 @@ async function answer(service, req, res) {
         code: "invalid_api_key",
       },
     });
+    return;
+  }
+  // aimock does not know the gateway's protocol for decisions.
+  if (service === "gateway" && req.method === "POST" && req.url === DECISION_PATH) {
+    const { error, status = 200, ...decision } = decide(JSON.parse(entry.body));
+    if (error) {
+      console.error(error.message);
+    }
+    // The model is only in a header.
+    entry.model = req.headers["ai-model-id"] ?? null;
+    entry.status = status;
+    sendJson(res, status, error ? { error } : decision);
     return;
   }
 
