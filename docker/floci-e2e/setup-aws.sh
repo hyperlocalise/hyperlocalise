@@ -56,7 +56,6 @@ guideline_env="$storage_env"',
   "TURBOPUFFER_ARN": "'"$turbopuffer_arn"'",
   "TURBOPUFFER_KEY": "API_KEY",
   "TURBOPUFFER_REGION": "'"$TURBOPUFFER_REGION"'",
-  "TURBOPUFFER_BASE_URL": "'"$TURBOPUFFER_BASE_URL"'",
   "TURBOPUFFER_GUIDELINES_PREFIX": "'"$TURBOPUFFER_GUIDELINES_PREFIX"'"'
 
 # The file translation pipeline: prepare, chunk and finish send to each other's queues, and the
@@ -106,10 +105,11 @@ create_queue() {
 }
 
 # deploy_function <name> <timeout in seconds> <environment>
+# Each zip holds the CA of mock-gateway in certs/. Go trusts it on top of the system's own CAs.
 deploy_function() {
   aws lambda create-function --function-name "$1" --runtime provided.al2023 --handler bootstrap \
     --role "$role_arn" --zip-file "fileb:///opt/workers/$1.zip" --timeout "$2" --memory-size 512 \
-    --environment "{\"Variables\": {$3}}" >/dev/null
+    --environment "{\"Variables\": {\"SSL_CERT_DIR\": \"/var/task/certs\", $3}}" >/dev/null
   echo "deployed $1"
 }
 
