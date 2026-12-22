@@ -126,19 +126,15 @@ func parseXCStringsCatalog(content []byte, locale string) (map[string]string, ma
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		keysBefore := make(map[string]struct{}, len(out))
-		for leafKey := range out {
-			keysBefore[leafKey] = struct{}{}
-		}
-		if _, err := collectXCStringsLeaves(key, loc, out, contextByKey, baseContext, nil); err != nil {
+		leaves := map[string]string{}
+		if _, err := collectXCStringsLeaves(key, loc, leaves, contextByKey, baseContext, nil); err != nil {
 			return nil, nil, nil, err
 		}
-		if entryMaxLength > 0 {
-			for leafKey := range out {
-				if _, existed := keysBefore[leafKey]; !existed {
-					maxLengthByKey[leafKey] = entryMaxLength
-				}
+		for leafKey, leafValue := range leaves {
+			if _, exists := out[leafKey]; !exists && entryMaxLength > 0 {
+				maxLengthByKey[leafKey] = entryMaxLength
 			}
+			out[leafKey] = leafValue
 		}
 	}
 

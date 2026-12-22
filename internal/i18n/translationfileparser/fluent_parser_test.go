@@ -233,3 +233,68 @@ func TestFluentParserRejectsTermReferences(t *testing.T) {
 		}
 	}
 }
+
+func TestFluentParserKeepsBlankLinesInsideAValue(t *testing.T) {
+	content := []byte(`terms = First paragraph.
+
+    Second paragraph.
+    Same paragraph.
+
+
+    Third paragraph.
+
+# About the button.
+button = Agree
+    .title = One
+
+        Two
+
+last = Done
+
+`)
+	values, ctx, err := FluentParser{}.ParseWithContext(content)
+	if err != nil {
+		t.Fatalf("parse fluent: %v", err)
+	}
+	want := map[string]string{
+		"terms":        "First paragraph.\n\nSecond paragraph.\nSame paragraph.\n\n\nThird paragraph.",
+		"button":       "Agree",
+		"button.title": "One\n\nTwo",
+		"last":         "Done",
+	}
+	if !reflect.DeepEqual(values, want) {
+		t.Fatalf("parsed values mismatch\n got: %#v\nwant: %#v", values, want)
+	}
+	if ctx["button"] != "About the button." {
+		t.Fatalf("expected the comment after a blank line to stay with the next message, got %#v", ctx)
+	}
+
+	out, err := MarshalFluent(content, nil)
+	if err != nil || string(out) != string(content) {
+		t.Fatalf("file changed without translations: %v\n%s", err, out)
+	}
+}
+
+func TestMarshalFluentTranslationWithBlankLineCanBeReadBack(t *testing.T) {
+	translated := map[string]string{
+		"inline": "Un\n\nDeux",
+		"block":  "Trois\n\nQuatre",
+		"added":  "Cinq\n\nSix",
+	}
+	out, err := MarshalFluent([]byte("inline = One\nblock =\n    Three\n"), translated)
+	if err != nil {
+		t.Fatalf("marshal fluent: %v", err)
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		if strings.TrimRight(line, " ") != line && line != "block =" {
+			t.Fatalf("trailing spaces in %q", line)
+		}
+	}
+	values, err := FluentParser{}.Parse(out)
+	if err != nil {
+		t.Fatalf("parse our own file: %v\n%s", err, out)
+	}
+	if !reflect.DeepEqual(values, translated) {
+		t.Fatalf("parsed values mismatch\n got: %#v\nwant: %#v", values, translated)
+	}
+}

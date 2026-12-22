@@ -2,6 +2,7 @@ package qavalidate
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"testing"
 )
@@ -112,5 +113,37 @@ func BenchmarkPolicyValidate(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		_ = policy.Validate()
+	}
+}
+
+// The time should depend on the string, not on how many terms the glossary holds.
+func BenchmarkGlossaryFindingsByGlossarySize(b *testing.B) {
+	for _, size := range []int{100, 1_000, 5_000, 20_000} {
+		policy := Policy{Checks: map[string]Setting{"glossary_violation": {Enabled: true, Severity: "warning"}}}
+		for i := range size {
+			policy.GlossaryTerms = append(policy.GlossaryTerms, GlossaryTerm{
+				SourceTerm: fmt.Sprintf("product%d name", i), TargetTerm: fmt.Sprintf("produit%d", i), TargetLocale: "fr",
+			})
+		}
+		segment := Segment{
+			SourceText:   "Add product42 name to your shopping cart and pay before the end of the day.",
+			TargetText:   "Ajoutez l'article à votre panier et payez avant la fin de la journée.",
+			TargetLocale: "fr-FR",
+		}
+		b.Run(fmt.Sprintf("terms=%d", size), func(b *testing.B) {
+			matcher := newGlossaryMatcher(policy)
+			b.ReportAllocs()
+			for b.Loop() {
+				if len(matcher.findings(segment)) != 1 {
+					b.Fatal("expected one finding")
+				}
+			}
+		})
+		b.Run(fmt.Sprintf("build/terms=%d", size), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = newGlossaryMatcher(policy)
+			}
+		})
 	}
 }
