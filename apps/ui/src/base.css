@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+/* Generated from apps/hyperlocalise-web/src/app/globals.css by scripts/sync-from-web.mjs. */
+
+/* `font-heading` uses the same Google Sans Flex family as body text. */
+html {
+  --font-sans: var(--font-google-sans-flex);
+  --font-heading: var(--font-sans);
+}
+
+/*
+ * Right-to-left text, on an RTL page or in a `dir="auto"` element of an LTR page. Google Sans
+ * has the Arabic and Hebrew letters that Google Sans Flex lacks. It goes first, because the
+ * Google Sans Flex variable ends in a device font that has its own Arabic and Hebrew letters.
+ */
+[dir]:dir(rtl) {
+  --font-sans: var(--font-google-sans), var(--font-google-sans-flex);
+  --font-heading: var(--font-sans);
+}
+
+@layer base {
+  /* Set again here: a `dir="auto"` element inherits its parent's resolved family. */
+  [dir]:dir(rtl) {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Arabic letters join, and any letter spacing pulls them apart. */
+:dir(rtl) {
+  letter-spacing: normal !important;
+}
+
+/*
+ * Use semantic language metadata for locale-aware typography.
+ * Apply `lang` to specific elements only when their content language differs
+ * from the page-level `<html lang="...">`.
+ *
+ * Korean: `word-break: keep-all` avoids breaking inside words; see
+ * https://developer.mozilla.org/en-US/docs/Web/CSS/word-break and
+ * https://developer.mozilla.org/en-US/docs/Web/CSS/line-break
+ */
+[lang="ko"],
+[lang="ko-KR"] {
+  word-break: keep-all;
+  line-break: normal;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gray-500) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--color-gray-500);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-gray-700);
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+  }
+}
