@@ -32,7 +32,7 @@ Branch names use letters, numbers, dots, underscores, hyphens, and single slashe
 
 Use the branch picker on **Files**, **Content Editor**, and job views. Native projects list one branch at a time. There is no **All branches** view; an empty branch selection means `main`.
 
-Uploads, translation jobs, QA scans, and comments stay on the branch you are viewing. Merge does not copy jobs, comments, or activity to the parent.
+Uploads, translation jobs, QA scans, and comments stay on the branch you are viewing until you merge it. A merge moves the branch's jobs, translation history and comments to the parent.
 
 ## Sync from the parent
 
@@ -41,15 +41,29 @@ When the parent branch changes, open **Branches**, choose the child branch, and 
 ## Merge into the parent
 
 1. Open **Branches** and select **Merge** on the branch you are finishing.
-2. Review the counts for added, changed, and conflicted keys.
+2. Review the counts for added, changed, conflicted, and removed keys.
 3. Pick a conflict strategy:
    - **Keep this branch on conflicts** — use the branch's text.
    - **Keep the parent on conflicts** — keep the parent's text.
 
    A key is conflicted when both sides changed its source text, or the same translation, in different ways. When the source text is conflicted, translations changed on the branch follow the same choice as the source text.
-4. Select **Merge branch**.
+4. If the branch removed strings, choose whether to turn on **Hide strings removed on this branch**. It is off by default, so those strings stay visible on the parent.
+5. Select **Merge branch**.
 
-Merge copies added and changed keys into the parent. Deleted keys are not removed from the parent in the current release. After a successful merge, the branch is marked **Merged**.
+A branch merges into the branch it was copied from, which may not be `main`. A protected parent accepts the merge. Merge or delete the branch's own child branches first.
+
+A merge brings these to the parent:
+
+- **Strings:** added and changed keys, with their translations.
+- **New files:** files uploaded on the branch, with their file settings.
+- **Jobs:** the branch's jobs, which then open the parent's files and strings.
+- **History:** translation history, comments, and the issues linked to the branch's strings. The editor's **Activity** panel on the parent shows the branch's edits, approvals and comments.
+
+Removed strings are never deleted from the parent. With **Hide strings removed on this branch** on, they are hidden there and keep their translations. A later upload that has them again shows them again.
+
+A translation that is locked on the parent keeps its text. When a merge changes source text, the project setting for changed source text decides whether the parent's approved translations go back to review.
+
+After a successful merge, the branch is marked **Merged** and cannot be merged again.
 
 ## Screenshots on a branch
 

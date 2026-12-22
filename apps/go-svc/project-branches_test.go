@@ -720,3 +720,172 @@ func TestProjectBranchMergeKeepsLockedSegmentsAndSendsApprovedToReview(t *testin
 		where t.translation_key_id = $1 and t.target_locale = 'es'`, mainKey).Scan(&esRevisions))
 	require.Equal(t, 2, esRevisions, "a baseline and the move to review")
 }
+
+// An upload without a string hides it on the branch (hidden_by_sync_at) and keeps the row.
+func TestProjectBranchMergeCarriesRemovalsFilesAndIssues(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+	branches := "/projects/" + scope.ProjectID + "/branches"
+
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := scope.Pool.Exec(ctx, sql, args...)
+		require.NoError(t, err)
+	}
+	create := func(name, base string) {
+		t.Helper()
+		created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath(branches), map[string]any{
+			"name": name, "baseBranchName": base,
+		})
+		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+	}
+	merge := func(name string, propagate bool) {
+		t.Helper()
+		merged := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath(branches+"/"+name+"/merge"), map[string]any{
+			"strategy": "use_base", "propagateRemovals": propagate,
+		})
+		require.Equal(t, http.StatusOK, merged.Code, merged.Body.String())
+	}
+	upload := func(branch, path string) string {
+		t.Helper()
+		storedID := "file_" + uuid.NewString()
+		exec(`
+			insert into stored_files (
+				id, organization_id, role, source_kind, storage_provider, storage_key, storage_url,
+				filename, content_type, byte_size, sha256
+			) values ($1, $2, 'source', 'repository_file', 'test', $1, $1, 'f', 'application/json', 2, 'x')`,
+			storedID, scope.OrganizationID)
+		var fileID string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			insert into repository_source_files (
+				organization_id, project_id, source_path, branch_name, message_format, segment_edits
+			) values ($1, $2, $3, $4, 'icu', '[{"kind":"split","key":"a","parts":["b","c"]}]') returning id::text`,
+			scope.OrganizationID, scope.ProjectID, path, branch).Scan(&fileID))
+		exec(`
+			insert into repository_source_file_versions (
+				organization_id, project_id, repository_source_file_id, source_path, stored_file_id, source_hash, upload_surface
+			) values ($1, $2, $3, $4, $5, 'sha256:x', 'web')`,
+			scope.OrganizationID, scope.ProjectID, fileID, path, storedID)
+		return fileID
+	}
+	addKey := func(branch, fileID, key string, position int) string {
+		t.Helper()
+		var id string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			insert into project_translation_keys (
+				organization_id, project_id, repository_source_file_id, key, branch_name, source_text,
+				normalized_source_text, imported_source_text, position
+			) values ($1, $2, $3, $4, $5, 'Hello', 'hello', 'Hello', $6) returning id::text`,
+			scope.OrganizationID, scope.ProjectID, fileID, key, branch, position).Scan(&id))
+		return id
+	}
+	hiddenOn := func(branch, key string) (hidden, byUpload bool) {
+		t.Helper()
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+			select is_hidden, hidden_by_sync_at is not null from project_translation_keys
+			where project_id = $1 and branch_name = $2 and key = $3`,
+			scope.ProjectID, branch, key).Scan(&hidden, &byUpload))
+		return hidden, byUpload
+	}
+
+	mainFile := upload("main", "en.json")
+	addKey("main", mainFile, "kept", 1)
+	gone := addKey("main", mainFile, "gone", 2)
+	exec(`
+		insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+		values ($1, $2, $3, 'fr', 'Bonjour', 'approved')`, scope.OrganizationID, scope.ProjectID, gone)
+
+	create("feature", "main")
+	create("child", "feature")
+	exec(`
+		update project_translation_keys set is_hidden = true, hidden_by_sync_at = now()
+		where project_id = $1 and branch_name = 'child' and key = 'gone'`, scope.ProjectID)
+	newFile := upload("child", "new.json")
+	// Reading order differs from key order.
+	addKey("child", newFile, "z_first", 1)
+	second := addKey("child", newFile, "a_second", 2)
+	imageFile := upload("child", "hero.png")
+	exec(`
+		insert into project_image_variants (organization_id, project_id, repository_source_file_id, source_path, target_locale)
+		values ($1, $2, $3, 'hero.png', 'fr')`, scope.OrganizationID, scope.ProjectID, imageFile)
+	exec(`
+		insert into issue_sheet_issues (organization_id, project_id, title, translation_key_id)
+		values ($1, $2, 'Which tone?', $3)`, scope.OrganizationID, scope.ProjectID, second)
+	for _, event := range []string{"string_segment_translation_updated", "string_segment_locked"} {
+		exec(`
+			insert into organization_activity_events (organization_id, actor_kind, event_type, target_kind, target_id, payload)
+			values ($1, 'system', $2, 'string_segment', $3, jsonb_build_object('segmentId', $3::text))`,
+			scope.OrganizationID, event, second)
+	}
+
+	preview := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath(branches+"/child/merge"), nil)
+	require.Equal(t, http.StatusOK, preview.Code, preview.Body.String())
+	require.Equal(t, 1, strings.Count(preview.Body.String(), `"kind":"removed"`), preview.Body.String())
+
+	// Into its own parent first, not main.
+	merge("child", true)
+	hidden, byUpload := hiddenOn("feature", "gone")
+	require.True(t, hidden)
+	require.True(t, byUpload)
+	hidden, _ = hiddenOn("main", "gone")
+	require.False(t, hidden)
+
+	again := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath(branches+"/child/merge"), map[string]any{
+		"strategy": "use_base",
+	})
+	require.Equal(t, http.StatusConflict, again.Code, again.Body.String())
+	require.Contains(t, again.Body.String(), "cannot_merge_merged_branch")
+
+	// The removal carries on into main.
+	merge("feature", true)
+	hidden, _ = hiddenOn("main", "gone")
+	require.True(t, hidden)
+	hidden, _ = hiddenOn("main", "kept")
+	require.False(t, hidden)
+	var translation string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select text from project_translations where translation_key_id = $1`, gone).Scan(&translation))
+	require.Equal(t, "Bonjour", translation)
+	var events []string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select array_agg(e.event_type) from organization_activity_events e
+		join project_translation_keys k on k.id::text = e.payload->>'segmentId' and k.id::text = e.target_id
+		where k.project_id = $1 and k.branch_name = 'main' and k.key = 'a_second'`, scope.ProjectID).Scan(&events))
+	require.Equal(t, []string{"string_segment_translation_updated"}, events, "a lock on the branch is not one on main")
+
+	var format, surface string
+	var edits int
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select f.message_format, jsonb_array_length(f.segment_edits), v.upload_surface
+		from repository_source_files f
+		join repository_source_file_versions v on v.repository_source_file_id = f.id
+		where f.project_id = $1 and f.branch_name = 'main' and f.source_path = 'new.json'`,
+		scope.ProjectID).Scan(&format, &edits, &surface))
+	require.Equal(t, "icu", format)
+	require.Equal(t, 1, edits)
+	require.Equal(t, "web", surface)
+	var order, imported string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select string_agg(k.key, ',' order by k.position), max(k.imported_source_text)
+		from project_translation_keys k
+		join repository_source_files f on f.id = k.repository_source_file_id
+		where f.project_id = $1 and f.branch_name = 'main' and f.source_path = 'new.json'`,
+		scope.ProjectID).Scan(&order, &imported))
+	require.Equal(t, "z_first,a_second", order)
+	require.Equal(t, "Hello", imported)
+
+	// A file without strings, and its localized image.
+	var imageBranch, issueBranch string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select f.branch_name from project_image_variants v
+		join repository_source_files f on f.id = v.repository_source_file_id
+		where v.project_id = $1`, scope.ProjectID).Scan(&imageBranch))
+	require.Equal(t, "main", imageBranch)
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select k.branch_name from issue_sheet_issues i
+		join project_translation_keys k on k.id = i.translation_key_id
+		where i.project_id = $1`, scope.ProjectID).Scan(&issueBranch))
+	require.Equal(t, "main", issueBranch)
+}

@@ -54,9 +54,10 @@ export async function openFileSetting(
   project: NativeProjectFixture,
   sourcePath: string,
   setting: FileSetting,
+  branch?: string,
 ) {
   const { menuItem, messages } = FILE_SETTINGS[setting];
-  await openFilesPage(page, project, sourcePath);
+  await openFilesPage(page, project, sourcePath, branch);
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.fileSettings);
   await fileMenuItem(page, menuItem).click();
   const dialog = page.getByRole("dialog", { name: uiText(messages.title) });
@@ -90,7 +91,7 @@ export async function saveFileSetting(dialog: Locator, setting: FileSetting) {
 }
 
 /** What is saved for a file: its settings, and which version of it the strings were read from. */
-export async function readFileSettings(projectId: string, sourcePath: string) {
+export async function readFileSettings(projectId: string, sourcePath: string, branch = "main") {
   const [file] = await db
     .select({
       importSettings: schema.repositorySourceFiles.importSettings,
@@ -103,6 +104,7 @@ export async function readFileSettings(projectId: string, sourcePath: string) {
       and(
         eq(schema.repositorySourceFiles.projectId, projectId),
         eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+        eq(schema.repositorySourceFiles.branchName, branch),
       ),
     );
   if (!file) {
@@ -116,6 +118,7 @@ export async function readFileStrings(
   projectId: string,
   sourcePath: string,
   targetLocale = "fr-FR",
+  branch = "main",
 ) {
   const rows = await db
     .select({
@@ -144,6 +147,7 @@ export async function readFileStrings(
       and(
         eq(schema.projectTranslationKeys.projectId, projectId),
         eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+        eq(schema.repositorySourceFiles.branchName, branch),
       ),
     )
     .orderBy(schema.projectTranslationKeys.position);

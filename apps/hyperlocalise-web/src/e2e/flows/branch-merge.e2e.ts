@@ -10,24 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
-import type { Page } from "playwright";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import {
-  editorRow,
-  openContentEditor,
-  saveDraft,
-  seedTranslations,
-} from "../helpers/content-editor-fixture";
-import {
-  provisionNativeProjectFixture,
-  type NativeProjectFixture,
-} from "../helpers/issue-sheet-fixture";
+import { editorRow, openContentEditor, seedTranslations } from "../helpers/content-editor-fixture";
+import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   branchRow,
   confirmMerge,
@@ -35,21 +24,19 @@ import {
   mergeButton,
   openBranchesPage,
   openMergeDialog,
+  readStrings,
+  SOURCE_FILE_NAME,
+  type Strings,
+  translateInEditor,
+  uploadSource,
 } from "../helpers/project-branches";
-import { uploadFileInBrowser } from "../helpers/project-files";
-import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
 /** Three uploads, each with a background import, and the editor opened three times. */
 const TEST_TIMEOUT_MS = 420_000;
-const SAVED = { timeout: 30_000, interval: 500 };
 const PAGE_TIMEOUT_MS = 30_000;
 const TARGET_LOCALE = "fr-FR";
-const SOURCE_FILE_NAME = "checkout.json";
 const BRANCH = "release-checkout";
-
-type StringState = { sourceText: string; text: string | null; status: string | null };
-type Strings = Record<string, StringState>;
 
 /** What `main` holds when the branch is made. */
 const BASE = {
@@ -87,78 +74,6 @@ const MERGED_WITHOUT_CONFLICTS = {
   help: MAIN_CHANGED.help,
   promo: BRANCH_CHANGED.promo,
 } as const satisfies Strings;
-
-/** The source file with the source text of these strings. */
-const sourceFile = (strings: Strings) => ({
-  name: SOURCE_FILE_NAME,
-  mimeType: "application/json",
-  content: `${JSON.stringify(
-    Object.fromEntries(Object.entries(strings).map(([key, { sourceText }]) => [key, sourceText])),
-    null,
-    2,
-  )}\n`,
-});
-
-/** The strings on one branch of a project with their French translations, by key. */
-async function readStrings(projectId: string, branchName: string): Promise<Strings> {
-  const rows = await db
-    .select({
-      key: schema.projectTranslationKeys.key,
-      sourceText: schema.projectTranslationKeys.sourceText,
-      text: schema.projectTranslations.text,
-      status: schema.projectTranslations.status,
-    })
-    .from(schema.projectTranslationKeys)
-    .leftJoin(
-      schema.projectTranslations,
-      and(
-        eq(schema.projectTranslations.translationKeyId, schema.projectTranslationKeys.id),
-        eq(schema.projectTranslations.targetLocale, TARGET_LOCALE),
-      ),
-    )
-    .where(
-      and(
-        eq(schema.projectTranslationKeys.projectId, projectId),
-        eq(schema.projectTranslationKeys.branchName, branchName),
-      ),
-    );
-  return Object.fromEntries(rows.map(({ key, ...string }) => [key, string]));
-}
-
-/** Uploads the source file to a branch and waits until its import has changed the strings. */
-async function uploadSource(
-  page: Page,
-  project: NativeProjectFixture,
-  branchName: string,
-  strings: Strings,
-) {
-  await uploadFileInBrowser(page, project, sourceFile(strings), branchName);
-  const sourceTexts = (from: Strings) =>
-    Object.fromEntries(Object.entries(from).map(([key, { sourceText }]) => [key, sourceText]));
-  await vi.waitFor(async () => {
-    expect(sourceTexts(await readStrings(project.projectId, branchName))).toEqual(
-      sourceTexts(strings),
-    );
-  }, BACKGROUND_WORK);
-}
-
-/** Saves the translations of these strings in the editor, on one branch. */
-async function translateInEditor(
-  page: Page,
-  project: NativeProjectFixture,
-  branchName: string,
-  strings: readonly StringState[],
-) {
-  await openContentEditor(page, project, SOURCE_FILE_NAME, branchName);
-  for (const { sourceText, text, status } of strings) {
-    await saveDraft(page, editorRow(page, sourceText), text!);
-    // Opening the next row or page before the save is done could lose it.
-    await vi.waitFor(async () => {
-      const saved = Object.values(await readStrings(project.projectId, branchName));
-      expect(saved).toContainEqual({ sourceText, text, status });
-    }, SAVED);
-  }
-}
 
 describe("merging a version branch with conflicts", () => {
   useE2eBrowser();

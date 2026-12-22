@@ -15,9 +15,9 @@ Add Phrase Strings-style version branches to native projects:
 - Metadata in `project_branches` (`main` is created with the project).
 - Files and keys carry `branch_name` (default `main`).
 - Create clones files, latest versions, keys, and translations. Versions share stored blobs.
-- Sync copies the parent into the branch. Merge copies added and changed keys; `use_branch` also takes source-text conflicts. Deletes stay out of v1.
+- Sync copies the parent into the branch. Merge copies added and changed keys; `use_branch` also takes source-text conflicts. Strings the branch removed are hidden on the target only when the person merging asks (added after v1).
 - Protected branches reject uploads. `main` is not protected by default.
-- Jobs, comments, and activity stay on the branch and are not copied on merge.
+- Jobs, comments, translation history and the activity events of edits, approvals and comments stay on the branch until it is merged, then move to the target (v1 left them behind).
 - The Files picker lists native branches and has no "All branches" option. Empty native `branch` query params resolve to `main`.
 
 Connected TMS projects keep their provider pickers. Smartling still has no TMS-level branches.

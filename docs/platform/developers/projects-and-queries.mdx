@@ -77,6 +77,7 @@ Each change has a `kind`:
 - `added`: the string exists only on this branch.
 - `changed`: its translations differ.
 - `conflicted`: both branches changed its source text or the same translation in different ways, or the target removed a string this branch changed.
+- `removed`: this branch removed a string the target still has.
 
 Add `targetName` to preview a merge onto a branch other than the parent.
 
@@ -89,7 +90,7 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/
     -d '{"strategy":"use_branch"}'
 ```
 
-`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`.
+`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them. Strings this branch removed stay visible on the target unless you send `"propagateRemovals": true`, which hides them there. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`. A branch that is already merged returns `409 cannot_merge_merged_branch`.
 
 Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
 
