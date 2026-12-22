@@ -102,14 +102,9 @@ export function DictionaryLocalePicker({
         <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" className="w-88" sideOffset={6}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder={intl.formatMessage(messages.search)}
-          />
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.search)} />
           <CommandList>
-            <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
             {visibleCounted.length > 0 ? (
               <CommandGroup heading={intl.formatMessage(messages.inDictionary)}>
                 {visibleCounted.map((entry) => (
@@ -158,6 +153,7 @@ export function DictionaryLocalePicker({
               </CommandItem>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

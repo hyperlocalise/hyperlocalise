@@ -44,6 +44,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Row } from "@/components/ui/layout/row";
@@ -533,41 +534,58 @@ export function ActivityLogEventTypeFilter({
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
             <CommandList>
-              <CommandEmpty>
-                <FormattedMessage {...messages.noMatchingEventTypes} />
-              </CommandEmpty>
-              {eventTypeGroups.map((group) => (
-                <CommandGroup
-                  key={group.label.id}
-                  heading={
-                    <span className="flex items-center gap-2">
-                      {createElement(group.icon, { className: "size-3.5 text-muted-foreground" })}
-                      <span>{intl.formatMessage(group.label)}</span>
-                    </span>
-                  }
-                >
-                  {group.eventTypes.map((eventType) => {
-                    const label = formatEventType(eventType);
-                    const isSelected = selected.has(eventType);
-                    return (
-                      <CommandItem
-                        key={eventType}
-                        value={label}
-                        data-checked={isSelected}
-                        aria-checked={isSelected}
-                        onSelect={() => toggleEventType(eventType)}
-                        className={cn("gap-3", isSelected && "bg-muted/60")}
-                      >
-                        <Checkbox checked={isSelected} tabIndex={-1} aria-label={label} />
-                        <Text tagName="span" lineClamp={1} size="inherit">
-                          {label}
-                        </Text>
-                      </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-              ))}
+              <CommandItems
+                items={eventTypeGroups}
+                search={(group) =>
+                  group.eventTypes.map((eventType) => ({ label: formatEventType(eventType) }))
+                }
+              >
+                {(group) => (
+                  <CommandGroup
+                    key={group.label.id}
+                    heading={
+                      <span className="flex items-center gap-2">
+                        {createElement(group.icon, { className: "size-3.5 text-muted-foreground" })}
+                        <span>{intl.formatMessage(group.label)}</span>
+                      </span>
+                    }
+                  >
+                    <CommandItems
+                      items={group.eventTypes}
+                      search={(eventType) => ({ label: formatEventType(eventType) })}
+                    >
+                      {(eventType) => {
+                        const label = formatEventType(eventType);
+                        const isSelected = selected.has(eventType);
+                        return (
+                          <CommandItem
+                            key={eventType}
+                            value={eventType}
+                            checked={isSelected}
+                            onSelect={() => toggleEventType(eventType)}
+                            className={cn("gap-3", isSelected && "bg-muted/60")}
+                          >
+                            {/* The row owns the press and says whether it is checked. */}
+                            <Checkbox
+                              checked={isSelected}
+                              tabIndex={-1}
+                              aria-hidden
+                              className="pointer-events-none"
+                            />
+                            <Text tagName="span" lineClamp={1} size="inherit">
+                              {label}
+                            </Text>
+                          </CommandItem>
+                        );
+                      }}
+                    </CommandItems>
+                  </CommandGroup>
+                )}
+              </CommandItems>
             </CommandList>
+            <CommandEmpty>
+              <FormattedMessage {...messages.noMatchingEventTypes} />
+            </CommandEmpty>
           </Command>
         </PopoverContent>
       </Popover>

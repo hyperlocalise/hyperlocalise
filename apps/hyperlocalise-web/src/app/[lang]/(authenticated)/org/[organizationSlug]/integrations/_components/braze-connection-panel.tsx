@@ -350,23 +350,15 @@ function BrazeRestEndpointSelect({
         <CaretUpDownIcon data-icon="inline-end" className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="anchor" padding="0" sideOffset={4}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-          />
+        <Command filter={false} query={search} onQueryChange={setSearch}>
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
-            <CommandEmpty>
-              <FormattedMessage {...brazeConnectionPanelMessages.clusterEmpty} />
-            </CommandEmpty>
             <CommandGroup>
               {options.map((endpoint) => (
                 <CommandItem
                   key={endpoint}
                   value={endpoint}
-                  data-checked={value === endpoint || undefined}
+                  checked={value === endpoint}
                   onSelect={() => {
                     onValueChange(endpoint);
                     setOpen(false);
@@ -380,6 +372,9 @@ function BrazeRestEndpointSelect({
               ))}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...brazeConnectionPanelMessages.clusterEmpty} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

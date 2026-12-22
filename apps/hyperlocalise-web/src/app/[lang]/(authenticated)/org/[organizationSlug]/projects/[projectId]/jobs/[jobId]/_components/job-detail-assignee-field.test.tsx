@@ -106,6 +106,6 @@ describe("the owner picker on a task", () => {
     await waitFor(() => expect(handedOut.textContent).toContain("Rita Lopez"));
     fireEvent.click(handedOut);
     const team = await screen.findByRole("option", { name: /Acme Agency/ });
-    expect(team.getAttribute("data-checked")).toBe("true");
+    expect(team.getAttribute("aria-checked")).toBe("true");
   });
 });

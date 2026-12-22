@@ -122,20 +122,9 @@ export function IssueRelationshipPicker({
             </SelectContent>
           </Select>
         </div>
-        <Command shouldFilter={false}>
-          <CommandInput
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            value={query}
-            onValueChange={setQuery}
-          />
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {searchQuery.isFetching ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               {results.map((issue) => (
                 <CommandItem
@@ -153,6 +142,13 @@ export function IssueRelationshipPicker({
               ))}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {searchQuery.isFetching ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

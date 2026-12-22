@@ -26,6 +26,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -41,10 +42,6 @@ import { automationOwnerFieldMessages as messages } from "./automation-owner-fie
 function memberPrimaryLabel(member: Pick<MemberRecord, "displayName" | "email">) {
   const name = member.displayName.trim();
   return name.length > 0 ? name : member.email;
-}
-
-function memberSearchValue(member: Pick<MemberRecord, "userId" | "displayName" | "email">) {
-  return `${member.userId} ${member.displayName} ${member.email}`;
 }
 
 function isAssignableAutomationOwner(member: MemberRecord) {
@@ -141,44 +138,52 @@ export function AutomationOwnerField({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {membersQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : membersQuery.isError ? (
-                <FormattedMessage {...messages.loadFailed} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup heading={intl.formatMessage(messages.ownersMenu)}>
-              {assignableMembers.map((member) => {
-                const label = memberPrimaryLabel(member);
-                return (
-                  <CommandItem
-                    key={member.userId}
-                    value={memberSearchValue(member)}
-                    data-checked={authorUserId === member.userId || undefined}
-                    onSelect={() => {
-                      setOpen(false);
-                      if (member.userId === authorUserId || saveOwner.isPending) {
-                        return;
-                      }
-                      saveOwner.mutate(member.userId);
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{label}</span>
-                      {label !== member.email ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.email}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={assignableMembers}
+                search={(member) => ({
+                  label: memberPrimaryLabel(member),
+                  keywords: [member.email],
+                })}
+              >
+                {(member) => {
+                  const label = memberPrimaryLabel(member);
+                  return (
+                    <CommandItem
+                      key={member.userId}
+                      value={member.userId}
+                      checked={authorUserId === member.userId}
+                      onSelect={() => {
+                        setOpen(false);
+                        if (member.userId === authorUserId || saveOwner.isPending) {
+                          return;
+                        }
+                        saveOwner.mutate(member.userId);
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{label}</span>
+                        {label !== member.email ? (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {member.email}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {membersQuery.isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : membersQuery.isError ? (
+              <FormattedMessage {...messages.loadFailed} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

@@ -25,6 +25,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -219,17 +220,10 @@ function JobComesAfterPicker({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {candidates.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value={`${NONE_VALUE} ${intl.formatMessage(messages.noneOption)}`}
-                data-checked={afterJobId == null || undefined}
+                value={NONE_VALUE}
+                checked={afterJobId == null}
                 onSelect={() => choose(null)}
               >
                 {intl.formatMessage(messages.noneOption)}
@@ -239,30 +233,45 @@ function JobComesAfterPicker({
               <>
                 <CommandSeparator />
                 <CommandGroup heading={intl.formatMessage(messages.tasksGroup)}>
-                  {jobs.map((candidate) => {
-                    const label = candidateLabel(candidate);
-                    return (
-                      <CommandItem
-                        key={candidate.id}
-                        value={`${candidate.id} ${label} ${candidate.targetLocales.join(" ")}`}
-                        data-checked={afterJobId === candidate.id || undefined}
-                        onSelect={() => choose(candidate.id)}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          <span className="block truncate">{label}</span>
-                          {candidate.targetLocales.length > 0 ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {intl.formatList(candidate.targetLocales, { type: "unit" })}
-                            </span>
-                          ) : null}
-                        </span>
-                      </CommandItem>
-                    );
-                  })}
+                  <CommandItems
+                    items={jobs}
+                    search={(candidate) => ({
+                      label: candidateLabel(candidate),
+                      keywords: candidate.targetLocales,
+                    })}
+                  >
+                    {(candidate) => {
+                      const label = candidateLabel(candidate);
+                      return (
+                        <CommandItem
+                          key={candidate.id}
+                          value={candidate.id}
+                          checked={afterJobId === candidate.id}
+                          onSelect={() => choose(candidate.id)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            <span className="block truncate">{label}</span>
+                            {candidate.targetLocales.length > 0 ? (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {intl.formatList(candidate.targetLocales, { type: "unit" })}
+                              </span>
+                            ) : null}
+                          </span>
+                        </CommandItem>
+                      );
+                    }}
+                  </CommandItems>
                 </CommandGroup>
               </>
             ) : null}
           </CommandList>
+          <CommandEmpty>
+            {candidates.isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>
