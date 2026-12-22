@@ -136,13 +136,17 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 // rather than failing: the server never acknowledges an Unsubscribe, so the client cannot tell
 // when its id and scope are free again. Waiting, rather than dropping the old entry early, also
 // lets the old subscription leave presence before the new one joins under the same connection.
+// A connection at its limit waits in the same way for any subscription that is ending.
 // ok is false when the connection closed while waiting.
 func (c *connection) admitSubscription(id, key string) (taken, sameScope, full bool, identity Identity, ok bool) {
 	for {
-		var ending *subscription
+		var ending, anyEnding *subscription
 		taken, sameScope = false, false
 		c.mu.Lock()
 		for subID, sub := range c.subs {
+			if sub.ctx.Err() != nil {
+				anyEnding = sub
+			}
 			if subID != id && sub.presenceKey != key {
 				continue
 			}
@@ -159,6 +163,9 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 		full = len(c.subs) >= c.g.cfg.MaxSubscriptionsPerConnection
 		identity = c.identity
 		c.mu.Unlock()
+		if ending == nil && full {
+			ending = anyEnding
+		}
 		if ending == nil || taken || sameScope {
 			return taken, sameScope, full, identity, true
 		}
@@ -179,8 +186,8 @@ func (s *subscription) end(cause string, failure *harmoniav1.Error) {
 	s.endWith(cause, last)
 }
 
-// endWith is end with any last frame. finish sends it once the subscription's id and scope are
-// free, because the client may subscribe with them again as soon as it reads the frame.
+// endWith is end with any last frame. finish sends it once the subscription is marked as ending,
+// because the client may subscribe with its id and scope again as soon as it reads the frame.
 func (s *subscription) endWith(cause string, last *harmoniav1.ServerMessage) {
 	s.mu.Lock()
 	if !s.ended {
@@ -346,15 +353,11 @@ func (s *subscription) logOpened() {
 	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_opened", attrs...)
 }
 
-// finish removes the subscription from its connection and sends its last frame, if any.
+// finish sends the subscription's last frame, if any, and then removes it from its connection. In
+// that order, a new subscription with its id waits in admitSubscription and never gets the frame.
 func (s *subscription) finish() {
 	s.cancel()
 	c := s.c
-	c.mu.Lock()
-	if c.subs[s.id] == s {
-		delete(c.subs, s.id)
-	}
-	c.mu.Unlock()
 	c.g.releaseOrganization(s.scope.GetOrganizationId())
 	s.leavePresence()
 	s.mu.Lock()
@@ -368,6 +371,11 @@ func (s *subscription) finish() {
 	if last != nil {
 		c.send(c.ctx, last)
 	}
+	c.mu.Lock()
+	if c.subs[s.id] == s {
+		delete(c.subs, s.id)
+	}
+	c.mu.Unlock()
 }
 
 func (s *subscription) send(message *harmoniav1.ServerMessage) bool {

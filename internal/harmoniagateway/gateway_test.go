@@ -838,6 +838,73 @@ func (p *fakePresence) only(scope string) harmoniafeed.Peer {
 	return harmoniafeed.Peer{}
 }
 
+// slowLeave holds every Leave until release closes, so a subscription stays between its end and
+// its last frame.
+type slowLeave struct {
+	*fakePresence
+	leaving chan struct{}
+	release chan struct{}
+}
+
+func (p slowLeave) Leave(ctx context.Context, scope, connectionID string) error {
+	select {
+	case p.leaving <- struct{}{}:
+	default:
+	}
+	<-p.release
+	return p.fakePresence.Leave(ctx, scope, connectionID)
+}
+
+// slowLeaveClient has the subscription s1 to testScope, on a connection that may have only one.
+func slowLeaveClient(t *testing.T) (*client, *fakeFeedSub, slowLeave) {
+	t.Helper()
+	presence := slowLeave{newFakePresence(), make(chan struct{}, 1), make(chan struct{})}
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Presence = presence
+		cfg.MaxSubscriptionsPerConnection = 1
+	})
+	c := h.connect(t, testToken)
+	c.write(subscribe(2, "s1", cursor(t, testCursorA)))
+	sub := h.feed.next(t)
+	require.Eventually(t, func() bool { return presence.only(presenceScope(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
+	return c, sub, presence
+}
+
+// nextOf returns the next message that is neither a presence frame nor a delta.
+func nextOf(c *client) *harmoniav1.ServerMessage {
+	for {
+		if message := c.next(); message.GetPresence() == nil && message.GetDelta() == nil {
+			return message
+		}
+	}
+}
+
+func TestResetComesBeforeTheNextSubscriptionWithItsID(t *testing.T) {
+	c, sub, presence := slowLeaveClient(t)
+	sub.send(harmoniafeed.Batch{Cursor: testCursorB, Changes: []harmoniafeed.Change{{Kind: harmoniafeed.KindReset, Branch: "main"}}})
+	<-presence.leaving
+	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
+	c.write(subscribe(4, "s1", ""))
+	time.AfterFunc(100*time.Millisecond, func() { close(presence.release) })
+
+	require.NotNil(t, nextOf(c).GetReset_(), "a reset after the new snapshot would make the client drop it")
+	require.Equal(t, uint64(4), nextOf(c).GetRequestId())
+}
+
+func TestEndingSubscriptionDoesNotUseUpTheConnectionLimit(t *testing.T) {
+	c, _, presence := slowLeaveClient(t)
+	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
+	<-presence.leaving
+	other := subscribe(4, "s2", "")
+	other.GetSubscribe().Scope = &harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-2", Branch: "main", FileId: "file-1", Locale: "fr"}
+	c.write(other)
+	time.AfterFunc(100*time.Millisecond, func() { close(presence.release) })
+
+	message := nextOf(c)
+	require.Nil(t, message.GetError())
+	require.Equal(t, "s2", message.GetSnapshot().GetSubscriptionId())
+}
+
 func presenceUpdate(keyID string, editing bool) *harmoniav1.ClientMessage {
 	return &harmoniav1.ClientMessage{Body: &harmoniav1.ClientMessage_PresenceUpdate{PresenceUpdate: &harmoniav1.PresenceUpdate{
 		SubscriptionId: "s1",
