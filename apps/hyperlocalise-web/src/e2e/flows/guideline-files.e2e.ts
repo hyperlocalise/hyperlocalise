@@ -43,7 +43,7 @@ import {
 import { damagedPdfFile, pdfFile } from "../helpers/pdf-file";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
-import { wordFile } from "../helpers/word-file";
+import { damagedWordFile, lockedWordFile, wordFile } from "../helpers/word-file";
 
 const TEST_TIMEOUT_MS = 420_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -190,33 +190,49 @@ describe("Guideline files", () => {
   );
 
   it(
-    "says why a PDF could not be read",
+    "says why a PDF or a Word file could not be read",
     async () => {
       const page = getE2ePage();
       const world = await provisionGuidelineWorld(page);
       const unreadable = [
         {
           name: "locked.pdf",
+          mimeType: PDF,
           buffer: pdfFile({ text: world.content, isLocked: true }),
           errorCode: "encrypted",
           reason: listMessages.errorEncrypted,
         },
         {
           name: "damaged.pdf",
+          mimeType: PDF,
           buffer: damagedPdfFile(),
           errorCode: "malformed",
           reason: listMessages.errorMalformed,
         },
         {
           name: "scanned.pdf",
+          mimeType: PDF,
           buffer: pdfFile({}),
           errorCode: "no_text",
           reason: listMessages.errorNoText,
         },
+        {
+          name: "locked.docx",
+          mimeType: WORD,
+          buffer: lockedWordFile(),
+          errorCode: "encrypted",
+          reason: listMessages.errorEncrypted,
+        },
+        {
+          name: "damaged.docx",
+          mimeType: WORD,
+          buffer: await damagedWordFile(),
+          errorCode: "malformed",
+          reason: listMessages.errorMalformed,
+        },
       ];
 
-      for (const { name, buffer, errorCode, reason } of unreadable) {
-        const file = { name, mimeType: PDF, buffer };
+      for (const { errorCode, reason, ...file } of unreadable) {
         const row = await uploadAndRead(page, world, file, "failed");
         await row
           .getByText(uiText(reason), { exact: true })

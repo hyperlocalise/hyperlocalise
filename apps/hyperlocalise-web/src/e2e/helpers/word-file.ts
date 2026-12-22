@@ -35,6 +35,7 @@ const LIST_ID = 1;
 const PICTURE_ID = "rId3";
 /** One centimetre, in the unit of drawings. */
 const PICTURE_SIZE = 360_000;
+const OLE_HEADER_SIZE = 512;
 const PICTURE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
@@ -118,6 +119,24 @@ export async function wordFile(paragraphs: readonly WordParagraph[]) {
   );
   zip.file("word/media/image1.png", PICTURE);
   return new Uint8Array(await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" }));
+}
+
+/** The start of a Word file whose rest was lost, so that its archive does not open. */
+export async function damagedWordFile() {
+  const whole = await wordFile([{ text: "The rest of this file was lost." }]);
+  return Buffer.from(whole.slice(0, Math.floor(whole.length / 2)));
+}
+
+/**
+ * The parts of a password-protected Word file that tell what it is: Office keeps the encrypted
+ * document in an OLE container, in a stream named "EncryptedPackage". There is no document in it.
+ */
+export function lockedWordFile() {
+  return Buffer.concat([
+    Buffer.from("d0cf11e0a1b11ae1", "hex"),
+    Buffer.alloc(OLE_HEADER_SIZE),
+    Buffer.from("EncryptedPackage", "utf16le"),
+  ]);
 }
 
 /** The paragraphs of a Word file made by `wordFile`, in order, and the parts that lay it out. */
