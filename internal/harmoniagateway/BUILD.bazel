@@ -4,15 +4,18 @@ go_library(
     name = "harmoniagateway",
     srcs = [
         "conn.go",
+        "drain.go",
         "gateway.go",
         "http.go",
+        "observe.go",
         "subscription.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway",
     visibility = ["//:__subpackages__"],
     deps = [
-        "//internal/harmoniafeed",
         "//internal/harmonia",
+        "//internal/harmoniafeed",
+        "//internal/servicelog",
         "//proto/harmonia/v1:harmonia",
         "@com_github_coder_websocket//:websocket",
         "@com_github_google_uuid//:uuid",
@@ -25,11 +28,15 @@ go_library(
 
 go_test(
     name = "harmoniagateway_test",
-    srcs = ["gateway_test.go"],
+    srcs = [
+        "drain_test.go",
+        "gateway_test.go",
+    ],
     embed = [":harmoniagateway"],
     deps = [
-        "//internal/harmoniafeed",
         "//internal/harmonia",
+        "//internal/harmoniafeed",
+        "//internal/servicelog",
         "//proto/harmonia/v1:harmonia",
         "@com_github_coder_websocket//:websocket",
         "@com_github_stretchr_testify//require",

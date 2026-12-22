@@ -2,6 +2,8 @@ package valkey
 
 import (
 	"fmt"
+	"net"
+	"os"
 	"strings"
 
 	valkeygo "github.com/valkey-io/valkey-go"
@@ -77,4 +79,40 @@ func splitAddresses(raw string) []string {
 		}
 	}
 	return addrs
+}
+
+// ConfigFromEnv reads VALKEY_URL, or VALKEY_ENDPOINT, VALKEY_PORT and VALKEY_TLS, or VALKEY_ADDR,
+// with VALKEY_USERNAME and VALKEY_PASSWORD. The result is not Enabled when none is set.
+func ConfigFromEnv() Config {
+	url := strings.TrimSpace(os.Getenv("VALKEY_URL"))
+	if url == "" {
+		url = urlFromEnv()
+	}
+
+	return Config{
+		URL:      url,
+		Address:  strings.TrimSpace(os.Getenv("VALKEY_ADDR")),
+		Username: strings.TrimSpace(os.Getenv("VALKEY_USERNAME")),
+		Password: strings.TrimSpace(os.Getenv("VALKEY_PASSWORD")),
+	}
+}
+
+func urlFromEnv() string {
+	endpoint := strings.TrimSpace(os.Getenv("VALKEY_ENDPOINT"))
+	if endpoint == "" {
+		return ""
+	}
+
+	port := strings.TrimSpace(os.Getenv("VALKEY_PORT"))
+	if port == "" {
+		port = "6379"
+	}
+
+	scheme := "redis"
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("VALKEY_TLS"))) {
+	case "required", "true", "enabled":
+		scheme = "rediss"
+	}
+
+	return scheme + "://" + net.JoinHostPort(endpoint, port)
 }

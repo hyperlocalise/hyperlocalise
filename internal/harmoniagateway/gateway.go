@@ -10,7 +10,7 @@
 // member or a vendor whose task ended stops receiving data within one interval.
 //
 // The gateway does not know the editor's rules or tables. Its caller supplies them through
-// Authenticator, Authorizer and Store; go-svc's are in harmonia-gateway.go.
+// Authenticator, Authorizer and Store; the service's are in internal/harmoniaservice.
 package harmoniagateway
 
 import (
@@ -183,16 +183,21 @@ type Config struct {
 	// lists are re-read. Zero uses a third of harmoniafeed.DefaultPresenceTTL.
 	PresenceRefresh time.Duration
 	Logger          *slog.Logger
+	Metrics         harmoniafeed.Metrics
+	// StartSpan, when set, starts a trace for one operation on a connection. A connection has no
+	// trace of its own: it can stay open for hours, and every query on it would pile up in one.
+	StartSpan func(ctx context.Context, operation string) (context.Context, func(error))
 }
 
 // Gateway serves Harmonia clients. Mount ServeWebSocket, ServePull and ServePush, and call
-// Shutdown before the process exits: http.Server.Shutdown does not close hijacked connections.
+// Drain before the process exits: http.Server.Shutdown does not close hijacked connections.
 type Gateway struct {
 	cfg Config
 	log *slog.Logger
 
 	mu            sync.Mutex
 	closing       bool
+	draining      chan struct{} // closed when Drain starts
 	connections   map[*connection]struct{}
 	requests      int // in-flight HTTP pulls and pushes
 	perUser       map[string]int
@@ -232,9 +237,16 @@ func New(cfg Config) (*Gateway, error) {
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
 	}
+	if cfg.StartSpan == nil {
+		cfg.StartSpan = func(ctx context.Context, _ string) (context.Context, func(error)) { return ctx, func(error) {} }
+	}
+	if cfg.Metrics == nil {
+		cfg.Metrics = harmoniafeed.NopMetrics{}
+	}
 	g := &Gateway{
 		cfg:           cfg,
 		log:           cfg.Logger,
+		draining:      make(chan struct{}),
 		connections:   map[*connection]struct{}{},
 		perUser:       map[string]int{},
 		perOrg:        map[string]int{},
@@ -261,32 +273,6 @@ func (g *Gateway) Register(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc("GET "+prefix+"/connect", g.ServeWebSocket)
 	mux.HandleFunc("POST "+prefix+"/pull", g.ServePull)
 	mux.HandleFunc("POST "+prefix+"/push", g.ServePush)
-}
-
-// Shutdown stops taking connections and closes the open ones with "going away", so their
-// clients reconnect to another node and resume from their cursors. It waits for them to close
-// until ctx is done.
-func (g *Gateway) Shutdown(ctx context.Context) {
-	g.mu.Lock()
-	g.closing = true
-	open := make([]*connection, 0, len(g.connections))
-	for c := range g.connections {
-		open = append(open, c)
-	}
-	if g.watchCancel != nil {
-		g.watchCancel()
-	}
-	g.mu.Unlock()
-	for _, c := range open {
-		c.closeWith(closeGoingAway, "server restarting")
-	}
-	for _, c := range open {
-		select {
-		case <-c.done:
-		case <-ctx.Done():
-			return
-		}
-	}
 }
 
 // Stats is a node's load, for health checks and metrics.

@@ -21,6 +21,7 @@ go_integration_test(
     srcs = [
         "cache_test.go",
         "client_test.go",
+        "reconnect_test.go",
     ],
     embed = [":valkey"],
     deps = [

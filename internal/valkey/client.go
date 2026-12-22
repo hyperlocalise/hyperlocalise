@@ -4,17 +4,25 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"sync/atomic"
 	"time"
 
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
-// ErrNil is returned by Get when the key does not exist.
-var ErrNil = errors.New("valkey: nil")
+var (
+	// ErrNil is returned by Get when the key does not exist.
+	ErrNil = errors.New("valkey: nil")
+	// ErrNotConnected is returned until a Client from NewReconnecting first connects.
+	ErrNotConnected = errors.New("valkey: not connected")
+)
 
-// Client is a Valkey connection owned by go-svc.
+// Client is one service's Valkey connection.
 type Client struct {
-	inner valkeygo.Client
+	inner atomic.Pointer[valkeygo.Client]
+	stop  context.CancelFunc // ends NewReconnecting's attempts
+	done  chan struct{}
 }
 
 // NewClient opens a Valkey client from cfg. The caller must Close it.
@@ -27,28 +35,73 @@ func NewClient(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("valkey: connect: %w", err)
 	}
-	return &Client{inner: inner}, nil
+	client := &Client{}
+	client.inner.Store(&inner)
+	return client, nil
+}
+
+// NewReconnecting returns at once and connects in the background, trying every interval until it
+// succeeds. Until then Inner returns nil and commands return ErrNotConnected. For a service that
+// can run without Valkey. The caller must Close it.
+func NewReconnecting(cfg Config, interval time.Duration, log *slog.Logger) (*Client, error) {
+	if _, err := cfg.ClientOption(); err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	client := &Client{stop: cancel, done: make(chan struct{})}
+	go func() {
+		defer close(client.done)
+		for attempt := 1; ; attempt++ {
+			connected, err := NewClient(cfg)
+			if err == nil {
+				client.inner.Store(connected.inner.Load())
+				log.Info("valkey_connected", "attempts", attempt)
+				return
+			}
+			log.Warn("valkey_connect_failed", "attempts", attempt, "retry_in_ms", interval.Milliseconds(), "error", err)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(interval):
+			}
+		}
+	}()
+	return client, nil
 }
 
 // Close releases connections. It is safe on a nil Client.
 func (c *Client) Close() {
-	if c == nil || c.inner == nil {
+	if c == nil {
 		return
 	}
-	c.inner.Close()
+	if c.stop != nil {
+		c.stop()
+		<-c.done
+	}
+	if inner := c.Inner(); inner != nil {
+		inner.Close()
+	}
 }
 
-// Inner returns the underlying valkey-go client for command builders and Do.
+// Inner returns the underlying valkey-go client for command builders and Do, or nil when there is
+// no connection yet.
 func (c *Client) Inner() valkeygo.Client {
 	if c == nil {
 		return nil
 	}
-	return c.inner
+	if inner := c.inner.Load(); inner != nil {
+		return *inner
+	}
+	return nil
 }
 
 // Get retrieves a cache value. Missing keys return ErrNil.
 func (c *Client) Get(ctx context.Context, key string) (string, error) {
-	value, err := c.inner.Do(ctx, c.inner.B().Get().Key(key).Build()).ToString()
+	inner := c.Inner()
+	if inner == nil {
+		return "", ErrNotConnected
+	}
+	value, err := inner.Do(ctx, inner.B().Get().Key(key).Build()).ToString()
 	if valkeygo.IsValkeyNil(err) {
 		return "", ErrNil
 	}
@@ -57,41 +110,49 @@ func (c *Client) Get(ctx context.Context, key string) (string, error) {
 
 // Set stores a cache value with an expiration in one command.
 func (c *Client) Set(ctx context.Context, key, value string, ttl time.Duration) error {
-	return c.inner.Do(ctx, c.inner.B().Set().Key(key).Value(value).Px(ttl).Build()).Error()
+	inner := c.Inner()
+	if inner == nil {
+		return ErrNotConnected
+	}
+	return inner.Do(ctx, inner.B().Set().Key(key).Value(value).Px(ttl).Build()).Error()
 }
 
 // Incr increments a key by one and returns the new value. Missing keys start at 0.
 func (c *Client) Incr(ctx context.Context, key string) (int64, error) {
-	if c == nil || c.inner == nil {
-		return 0, fmt.Errorf("valkey: client is not configured")
+	inner := c.Inner()
+	if inner == nil {
+		return 0, ErrNotConnected
 	}
-	return c.inner.Do(ctx, c.inner.B().Incr().Key(key).Build()).AsInt64()
+	return inner.Do(ctx, inner.B().Incr().Key(key).Build()).AsInt64()
 }
 
 // IncrByWithTTL increments a key and assigns its expiry atomically when the key
 // is created. This prevents concurrent first writers from overwriting counts.
 func (c *Client) IncrByWithTTL(ctx context.Context, key string, units int, ttl time.Duration) (int64, error) {
-	if c == nil || c.inner == nil {
-		return 0, fmt.Errorf("valkey: client is not configured")
+	inner := c.Inner()
+	if inner == nil {
+		return 0, ErrNotConnected
 	}
 	const script = `local value = redis.call('INCRBY', KEYS[1], ARGV[1]); if value == tonumber(ARGV[1]) then redis.call('PEXPIRE', KEYS[1], ARGV[2]); end; return value`
-	return c.inner.Do(ctx, c.inner.B().Eval().Script(script).Numkeys(1).Key(key).Arg(fmt.Sprint(units), fmt.Sprint(ttl.Milliseconds())).Build()).AsInt64()
+	return inner.Do(ctx, inner.B().Eval().Script(script).Numkeys(1).Key(key).Arg(fmt.Sprint(units), fmt.Sprint(ttl.Milliseconds())).Build()).AsInt64()
 }
 
 // Del removes a key. It is safe on a nil Client.
 func (c *Client) Del(ctx context.Context, key string) error {
-	if c == nil || c.inner == nil {
-		return fmt.Errorf("valkey: client is not configured")
+	inner := c.Inner()
+	if inner == nil {
+		return ErrNotConnected
 	}
-	return c.inner.Do(ctx, c.inner.B().Del().Key(key).Build()).Error()
+	return inner.Do(ctx, inner.B().Del().Key(key).Build()).Error()
 }
 
 // Ping sends PING and returns a protocol or transport error.
 func (c *Client) Ping(ctx context.Context) error {
-	if c == nil || c.inner == nil {
-		return fmt.Errorf("valkey: client is not configured")
+	inner := c.Inner()
+	if inner == nil {
+		return ErrNotConnected
 	}
-	if err := c.inner.Do(ctx, c.inner.B().Ping().Build()).Error(); err != nil {
+	if err := inner.Do(ctx, inner.B().Ping().Build()).Error(); err != nil {
 		return fmt.Errorf("valkey: ping: %w", err)
 	}
 	return nil

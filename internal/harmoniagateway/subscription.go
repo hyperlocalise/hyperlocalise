@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"golang.org/x/time/rate"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -36,20 +37,35 @@ type subscription struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 
+	started time.Time
+	// What the subscription has sent. Only run uses them.
+	mode     string // "snapshot" or "resume"
+	snapshot snapshotSize
+	changes  int64
+	deltas   int64
+
 	mu           sync.Mutex
 	failure      *harmoniav1.Error // sent when the subscription ends, if set
 	ended        bool
+	cause        string // why it ended, for its closing line
 	peer         harmoniafeed.Peer
 	present      bool
 	lastPresence string
 }
 
 func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) {
+	started := time.Now()
 	id := request.GetSubscriptionId()
-	invalid := func(message string) {
-		failure := protoError(harmoniav1.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, message, false)
+	// A line of its own: a connection's subscriptions can be in different projects.
+	subCtx, _ := servicelog.NewChildLine(c.ctx)
+	reject := func(failure *harmoniav1.Error) {
 		failure.SubscriptionId = id
+		c.g.log.InfoContext(subCtx, "harmonia_subscription_rejected", "code", errorCode(failure),
+			"detail", failure.GetMessage(), "duration_ms", time.Since(started).Milliseconds())
 		c.sendError(requestID, failure)
+	}
+	invalid := func(message string) {
+		reject(protoError(harmoniav1.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, message, false))
 	}
 	if id == "" || len(id) > maxSubscriptionIDLength {
 		invalid("subscription_id is required and at most 128 bytes")
@@ -61,6 +77,7 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 	}
 	scope := request.GetScope()
 	key := presenceScope(scope)
+	identifyScope(subCtx, id, scope)
 
 	taken, sameScope, full, identity, ok := c.admitSubscription(id, key)
 	if !ok {
@@ -74,30 +91,28 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 		invalid("this connection already subscribes to the scope")
 		return
 	case full:
-		failure := protoError(harmoniav1.ErrorCode_ERROR_CODE_RATE_LIMITED, "too many subscriptions on this connection", false)
-		failure.SubscriptionId = id
-		c.sendError(requestID, failure)
+		reject(protoError(harmoniav1.ErrorCode_ERROR_CODE_RATE_LIMITED, "too many subscriptions on this connection", false))
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(c.ctx, authTimeout)
+	ctx, cancel := context.WithTimeout(subCtx, authTimeout)
+	ctx, finish := c.g.cfg.StartSpan(ctx, "harmonia.subscribe")
 	err := c.g.cfg.Authorizer.Authorize(ctx, identity, scope)
+	finish(err)
 	cancel()
 	if err != nil {
 		if !errors.Is(err, ErrPermissionDenied) && !errors.Is(err, ErrNotFound) {
-			c.g.log.Warn("harmonia_authorize_failed", "connection_id", c.id, "subscription_id", id, "error", err)
+			c.g.log.WarnContext(subCtx, "harmonia_authorize_failed", withError(nil, err)...)
 		}
-		c.sendError(requestID, accessError(err, id))
+		reject(accessError(err, id))
 		return
 	}
 	if !c.g.admitOrganization(scope.GetOrganizationId()) {
-		failure := protoError(harmoniav1.ErrorCode_ERROR_CODE_RATE_LIMITED, "the workspace has too many open subscriptions", true)
-		failure.SubscriptionId = id
-		c.sendError(requestID, failure)
+		reject(protoError(harmoniav1.ErrorCode_ERROR_CODE_RATE_LIMITED, "the workspace has too many open subscriptions", true))
 		return
 	}
 
-	subCtx, subCancel := context.WithCancel(c.ctx)
+	subCtx, subCancel := context.WithCancel(subCtx)
 	sub := &subscription{
 		c:           c,
 		id:          id,
@@ -106,11 +121,13 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 		ctx:         subCtx,
 		cancel:      subCancel,
 		done:        make(chan struct{}),
+		started:     started,
 		peer:        harmoniafeed.Peer{ConnectionID: c.id, UserID: identity.UserID},
 	}
 	c.mu.Lock()
 	c.subs[id] = sub
 	c.mu.Unlock()
+	c.totals.subscriptions.Add(1)
 	go sub.run(requestID, request.GetCursor())
 }
 
@@ -153,12 +170,13 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 	}
 }
 
-// end stops the subscription. failure, when set, is the last frame its client gets for it.
-func (s *subscription) end(failure *harmoniav1.Error) {
+// end stops the subscription. The first cause is the one logged. failure, when set, is the last frame its client gets for it.
+func (s *subscription) end(cause string, failure *harmoniav1.Error) {
 	s.mu.Lock()
 	if !s.ended {
 		s.ended = true
 		s.failure = failure
+		s.cause = cause
 	}
 	s.mu.Unlock()
 	s.cancel()
@@ -168,6 +186,7 @@ func (s *subscription) run(requestID uint64, cursor string) {
 	g := s.c.g
 	defer close(s.done)
 	defer s.finish()
+	defer s.c.recoverPanic(s.ctx)
 
 	snapshot, ok := s.start(requestID, cursor)
 	if !ok {
@@ -194,17 +213,16 @@ func (s *subscription) run(requestID uint64, cursor string) {
 			s.failFeed(0, feed.Err())
 			return
 		}
-		message, reset, err := g.delta(s.ctx, s.id, s.scope, batch)
+		message, reset, err := s.delta(batch)
 		if err != nil {
 			if s.ctx.Err() == nil {
-				g.log.Warn("harmonia_delta_failed", "connection_id", s.c.id, "subscription_id", s.id, "error", err)
-				s.end(subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read changes; resubscribe from your cursor", true, s.id))
+				g.log.WarnContext(s.ctx, "harmonia_delta_failed", withError([]any{"batch_changes", len(batch.Changes)}, err)...)
+				s.end(causeReadFailed, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read changes; resubscribe from your cursor", true, s.id))
 			}
 			return
 		}
 		if reset {
-			s.send(resetMessage(0, s.id, harmoniav1.ResetReason_RESET_REASON_BULK_CHANGE))
-			s.end(nil)
+			s.reset(0, harmoniav1.ResetReason_RESET_REASON_BULK_CHANGE)
 			return
 		}
 		// A batch with nothing for this scope still moves the cursor on the first (join) batch
@@ -212,10 +230,19 @@ func (s *subscription) run(requestID uint64, cursor string) {
 		if len(message.GetDelta().GetChanges()) == 0 && !first && len(batch.Changes) > 0 {
 			continue
 		}
-		first = false
 		if !s.send(message) {
 			return
 		}
+		sent := int64(len(message.GetDelta().GetChanges()))
+		s.changes += sent
+		s.c.totals.changes.Add(sent)
+		if sent > 0 {
+			s.deltas++
+		}
+		if first {
+			s.logOpened()
+		}
+		first = false
 	}
 }
 
@@ -223,34 +250,38 @@ func (s *subscription) run(requestID uint64, cursor string) {
 // continue from. It reports false when the subscription is over.
 func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 	g := s.c.g
+	s.mode = "snapshot"
 	if cursor != "" {
+		s.mode = "resume"
 		snapshot, reason := g.decodeClientCursor(cursor)
 		if reason != harmoniav1.ResetReason_RESET_REASON_UNSPECIFIED {
-			s.send(resetMessage(requestID, s.id, reason))
-			s.end(nil)
+			s.reset(requestID, reason)
 			return "", false
 		}
 		return snapshot, true
 	}
 	var pending *harmoniav1.Snapshot
-	snapshot, err := g.cfg.Store.Snapshot(s.ctx, s.scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
+	ctx, finish := g.cfg.StartSpan(s.ctx, "harmonia.snapshot")
+	snapshot, err := g.cfg.Store.Snapshot(ctx, s.scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
 		if pending != nil && !s.send(snapshotMessage(requestID, pending)) {
 			return context.Canceled
 		}
 		pending = &harmoniav1.Snapshot{SubscriptionId: s.id, Records: records}
+		s.snapshot.add(pending)
 		return nil
 	})
+	finish(err)
 	if err != nil {
 		if s.ctx.Err() == nil {
-			g.log.Warn("harmonia_snapshot_failed", "connection_id", s.c.id, "subscription_id", s.id, "error", err)
-			s.end(subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read the snapshot; subscribe again", true, s.id))
+			g.log.WarnContext(s.ctx, "harmonia_snapshot_failed", withError([]any{"rows", s.snapshot.rows}, err)...)
+			s.end(causeReadFailed, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read the snapshot; subscribe again", true, s.id))
 		}
 		return "", false
 	}
 	encoded, err := encodeCursor(g.cfg.Epoch, snapshot)
 	if err != nil {
-		g.log.Error("harmonia_cursor_failed", "subscription_id", s.id, "error", err)
-		s.end(subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_INTERNAL, "could not encode the cursor", true, s.id))
+		g.log.ErrorContext(s.ctx, "harmonia_cursor_failed", "error", err)
+		s.end(causeReadFailed, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_INTERNAL, "could not encode the cursor", true, s.id))
 		return "", false
 	}
 	if pending == nil {
@@ -258,6 +289,7 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 	}
 	pending.Complete = true
 	pending.Cursor = encoded
+	g.measureSnapshot(s.snapshot)
 	return snapshot, s.send(snapshotMessage(requestID, pending))
 }
 
@@ -269,20 +301,40 @@ func (s *subscription) failFeed(requestID uint64, err error) {
 		return
 	}
 	if reason := feedResetReason(err); reason != harmoniav1.ResetReason_RESET_REASON_UNSPECIFIED {
-		s.send(resetMessage(requestID, s.id, reason))
-		s.end(nil)
+		s.reset(requestID, reason)
 		return
 	}
 	switch {
 	case errors.Is(err, harmoniafeed.ErrSlowSubscriber):
-		s.c.g.log.Info("harmonia_subscriber_slow", "connection_id", s.c.id, "subscription_id", s.id)
-		s.c.closeWith(closeTryAgainLater, "client fell behind; resume from your cursor")
+		s.end(causeSlowClient, nil)
+		s.c.closeWith(closeRequest{closeTryAgainLater, "client fell behind; resume from your cursor", causeSlowClient})
 	case errors.Is(err, harmoniafeed.ErrClosed):
-		s.c.closeWith(closeGoingAway, "server restarting")
+		s.end(causeFeedClosed, nil)
+		s.c.closeWith(closeRequest{closeGoingAway, "server restarting", causeFeedClosed})
 	default:
-		s.c.g.log.Warn("harmonia_feed_failed", "connection_id", s.c.id, "subscription_id", s.id, "error", err)
-		s.end(subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not follow changes; resubscribe from your cursor", true, s.id))
+		s.c.g.log.WarnContext(s.ctx, "harmonia_feed_failed", withError(nil, err)...)
+		s.end(causeReadFailed, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not follow changes; resubscribe from your cursor", true, s.id))
 	}
+}
+
+// reset tells the client to drop what it has and subscribe again without a cursor.
+func (s *subscription) reset(requestID uint64, reason harmoniav1.ResetReason) {
+	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_reset", "reason", resetReason(reason), "mode", s.mode,
+		"open_ms", time.Since(s.started).Milliseconds())
+	s.c.totals.resets.Add(1)
+	s.send(resetMessage(requestID, s.id, reason))
+	s.end(causeReset, nil)
+}
+
+// logOpened records that the client is caught up and now follows the feed live.
+func (s *subscription) logOpened() {
+	latency := time.Since(s.started)
+	s.c.g.cfg.Metrics.Histogram("harmonia.subscribe.latency", latency.Seconds())
+	attrs := []any{"mode", s.mode, "latency_ms", latency.Milliseconds(), "changes", s.changes}
+	if s.mode == "snapshot" {
+		attrs = append(attrs, "rows", s.snapshot.rows, "bytes", s.snapshot.bytes)
+	}
+	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_opened", attrs...)
 }
 
 // finish removes the subscription from its connection and sends its failure, if any.
@@ -297,8 +349,13 @@ func (s *subscription) finish() {
 	c.g.releaseOrganization(s.scope.GetOrganizationId())
 	s.leavePresence()
 	s.mu.Lock()
-	failure := s.failure
+	failure, cause := s.failure, s.cause
 	s.mu.Unlock()
+	if cause == "" {
+		cause = causeConnectionClosed
+	}
+	c.g.log.InfoContext(s.ctx, "harmonia_subscription_closed", "reason", cause,
+		"duration_ms", time.Since(s.started).Milliseconds(), "changes_delivered", s.changes, "deltas", s.deltas)
 	if failure != nil {
 		c.send(c.ctx, errorMessage(0, failure))
 	}
@@ -306,6 +363,16 @@ func (s *subscription) finish() {
 
 func (s *subscription) send(message *harmoniav1.ServerMessage) bool {
 	return s.c.send(s.ctx, message)
+}
+
+func (s *subscription) delta(batch harmoniafeed.Batch) (*harmoniav1.ServerMessage, bool, error) {
+	if len(batch.Changes) == 0 { // reads nothing
+		return s.c.g.delta(s.ctx, s.id, s.scope, batch)
+	}
+	ctx, finish := s.c.g.cfg.StartSpan(s.ctx, "harmonia.delta")
+	message, reset, err := s.c.g.delta(ctx, s.id, s.scope, batch)
+	finish(err)
+	return message, reset, err
 }
 
 // delta turns a feed batch into the Delta for a scope. reset reports a reset marker that covers
@@ -370,7 +437,7 @@ func (s *subscription) joinPresence() {
 	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
 	defer cancel()
 	if _, err := g.cfg.Presence.Put(ctx, s.presenceKey, peer); err != nil {
-		g.log.Warn("harmonia_presence_failed", "connection_id", s.c.id, "error", err)
+		g.log.WarnContext(s.ctx, "harmonia_presence_failed", "error", err)
 	}
 	s.pushPresence()
 }
@@ -398,7 +465,7 @@ func (s *subscription) leavePresence() {
 	ctx, cancel := context.WithTimeout(context.Background(), presenceTimeout)
 	defer cancel()
 	if err := g.cfg.Presence.Leave(ctx, s.presenceKey, s.c.id); err != nil {
-		g.log.Warn("harmonia_presence_failed", "connection_id", s.c.id, "error", err)
+		g.log.WarnContext(s.ctx, "harmonia_presence_failed", "error", err)
 	}
 }
 
@@ -410,7 +477,7 @@ func (s *subscription) pushPresence() {
 	peers, err := g.cfg.Presence.List(ctx, s.presenceKey)
 	if err != nil {
 		if s.ctx.Err() == nil {
-			g.log.Warn("harmonia_presence_failed", "connection_id", s.c.id, "error", err)
+			g.log.WarnContext(s.ctx, "harmonia_presence_failed", "error", err)
 		}
 		return
 	}
@@ -491,7 +558,7 @@ func (g *Gateway) refreshPresence(scope string, refresh *presenceRefresh) {
 		peers, err := g.cfg.Presence.List(ctx, scope)
 		cancel()
 		if err != nil {
-			g.log.Warn("harmonia_presence_failed", "scope", scope, "error", err)
+			g.log.Warn("harmonia_presence_failed", "subscriptions", len(subs), "error", err)
 		} else {
 			for _, sub := range subs {
 				sub.applyPresence(peers)
@@ -572,7 +639,7 @@ func (c *connection) flushPresence() {
 		_, err := c.g.cfg.Presence.Put(ctx, sub.presenceKey, peer)
 		cancel()
 		if err != nil && sub.ctx.Err() == nil {
-			c.g.log.Warn("harmonia_presence_failed", "connection_id", c.id, "error", err)
+			c.g.log.WarnContext(sub.ctx, "harmonia_presence_failed", "error", err)
 		}
 	}
 }
@@ -599,7 +666,7 @@ func (c *connection) presenceLoop() {
 			_, err := c.g.cfg.Presence.Touch(ctx, sub.presenceKey, peer)
 			cancel()
 			if err != nil && sub.ctx.Err() == nil {
-				c.g.log.Warn("harmonia_presence_failed", "connection_id", c.id, "error", err)
+				c.g.log.WarnContext(sub.ctx, "harmonia_presence_failed", "error", err)
 			}
 			sub.pushPresence()
 		}

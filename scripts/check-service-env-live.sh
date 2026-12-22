@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 RESIDUAL_GO="AI_GATEWAY_EVALUATE_BASE_URL AUTUMN_API_URL ELEVENLABS_BASE_URL FAL_QUEUE_URL GO_SVC_CORS_ORIGINS GUIDELINE_IMAGE_UPLOADS_ENABLED IRIS_BRAND_VOICE_LIMIT LOCAL_AUTUMN_FEATURES_ENABLED VALKEY_ADDR VERCEL_BLOB_API_URL VERCEL_BLOB_STORE_URL WORKOS_API_HTTPS WORKOS_API_PORT WORKOS_COOKIE_DOMAIN"
 RESIDUAL_API="AUTUMN_API_URL VERCEL_BLOB_API_URL VERCEL_BLOB_STORE_URL WORKOS_API_HTTPS WORKOS_API_PORT"
+RESIDUAL_HARMONIA="GO_SVC_CORS_ORIGINS HARMONIA_ALLOW_JSON VALKEY_ADDR WORKOS_API_HTTPS WORKOS_API_PORT"
 
 live_envs() {
     local svc="$1"
@@ -37,11 +38,12 @@ close_group() {
 }
 
 fail=0
-for svc in go-svc public-api; do
+for svc in go-svc public-api harmonia; do
     open_group "$svc"
     case "$svc" in
         go-svc) residual="$RESIDUAL_GO" ;;
         public-api) residual="$RESIDUAL_API" ;;
+        harmonia) residual="$RESIDUAL_HARMONIA" ;;
     esac
     warnfile=$(mktemp)
     if ! out=$(go run ./tools/envcheck --root "$ROOT" --service "$svc" --ignore "$residual" --format json 2>"$warnfile"); then

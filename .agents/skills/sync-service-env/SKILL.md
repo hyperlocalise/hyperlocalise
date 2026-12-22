@@ -1,11 +1,11 @@
 ---
 name: sync-service-env
-description: Sync ECS service environment from Go code to OpenTofu infra so go-svc and public-api never miss an env var defined in code or infra.
+description: Sync ECS service environment from Go code to OpenTofu infra so go-svc, public-api and harmonia never miss an env var defined in code or infra.
 ---
 
 # Sync service env (code -> infra)
 
-Use this skill when adding, renaming, or removing an `os.Getenv` / `LookupEnv` in `apps/go-svc`, `apps/public-api`, or `internal/*` used by them.
+Use this skill when adding, renaming, or removing an `os.Getenv` / `LookupEnv` in `apps/go-svc`, `apps/public-api`, `apps/harmonia`, or `internal/*` used by them.
 
 You are in the code repo. Infra lives in a separate checkout — ask the caller for its path and export it as `INFRA_REPO` (no default, never assume a layout).
 
@@ -44,7 +44,7 @@ residual list — the tool warns about stale entries.
 
 ```sh
 : "${INFRA_REPO:?set INFRA_REPO to the hyperlocalise/infra checkout path}"
-grep -n "runtime_secret_keys" "$INFRA_REPO/stacks/prod/compute.tf" "$INFRA_REPO/stacks/prod/public-api.tf"
+grep -n "runtime_secret_keys" "$INFRA_REPO/stacks/prod/compute.tf" "$INFRA_REPO/stacks/prod/public-api.tf" "$INFRA_REPO/stacks/prod/harmonia.tf"
 grep -n "additional_environment" "$INFRA_REPO/stacks/prod/compute.tf" "$INFRA_REPO/stacks/prod/public-api.tf" "$INFRA_REPO/modules/ecs-fargate-service/main.tf"
 ```
 

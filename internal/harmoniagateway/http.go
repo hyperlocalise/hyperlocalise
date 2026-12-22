@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -33,6 +34,7 @@ func (g *Gateway) ServePull(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	identity, failure := g.httpIdentity(ctx, request.GetHello())
 	if failure != nil {
+		servicelog.NoteContext(ctx, "code", errorCode(failure))
 		writePull(w, format, statusFor(failure), errorMessage(0, failure))
 		return
 	}
@@ -49,23 +51,39 @@ func (g *Gateway) ServePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	scope := subscribe.GetScope()
+	identifyScope(ctx, id, scope)
 	authCtx, cancel := context.WithTimeout(ctx, authTimeout)
 	err := g.cfg.Authorizer.Authorize(authCtx, identity, scope)
 	cancel()
 	if err != nil {
 		failure := accessError(err, id)
+		servicelog.NoteContext(ctx, "code", errorCode(failure))
+		if failure.GetRetryable() {
+			g.log.WarnContext(ctx, "harmonia_authorize_failed", withError(nil, err)...)
+		}
 		writePull(w, format, statusFor(failure), errorMessage(0, failure))
 		return
 	}
 
 	var messages []*harmoniav1.ServerMessage
 	if subscribe.GetCursor() == "" {
+		servicelog.NoteContext(ctx, "mode", "snapshot")
 		messages, failure = g.pullSnapshot(ctx, id, scope)
 	} else {
+		servicelog.NoteContext(ctx, "mode", "resume")
 		wait := min(time.Duration(request.GetWaitSeconds())*time.Second, g.cfg.MaxPullWait)
 		messages, failure = g.pullDeltas(ctx, id, scope, subscribe.GetCursor(), wait)
 	}
+	for _, message := range messages {
+		if reset := message.GetReset_(); reset != nil {
+			servicelog.NoteContext(ctx, "reset_reason", resetReason(reset.GetReason()))
+		}
+		if delta := message.GetDelta(); delta != nil {
+			servicelog.NoteContext(ctx, "changes", len(delta.GetChanges()))
+		}
+	}
 	if failure != nil {
+		servicelog.NoteContext(ctx, "code", errorCode(failure))
 		messages = append(messages, errorMessage(0, failure))
 		writePull(w, format, statusFor(failure), messages...)
 		return
@@ -80,7 +98,7 @@ func (g *Gateway) pullSnapshot(ctx context.Context, id string, scope *harmoniav1
 		return nil
 	})
 	if err != nil {
-		g.log.WarnContext(ctx, "harmonia_snapshot_failed", "subscription_id", id, "error", err)
+		g.log.WarnContext(ctx, "harmonia_snapshot_failed", withError(nil, err)...)
 		return nil, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read the snapshot", true, id)
 	}
 	cursor, err := encodeCursor(g.cfg.Epoch, snapshot)
@@ -93,6 +111,12 @@ func (g *Gateway) pullSnapshot(ctx context.Context, id string, scope *harmoniav1
 	last := messages[len(messages)-1].GetSnapshot()
 	last.Complete = true
 	last.Cursor = cursor
+	var size snapshotSize
+	for _, message := range messages {
+		size.add(message.GetSnapshot())
+	}
+	g.measureSnapshot(size)
+	servicelog.NoteContext(ctx, "rows", size.rows, "snapshot_bytes", size.bytes)
 	return messages, nil
 }
 
@@ -118,10 +142,18 @@ func (g *Gateway) pullDeltas(ctx context.Context, id string, scope *harmoniav1.S
 	// answer always carries a cursor.
 	var timeout <-chan time.Time
 	var latest *harmoniav1.ServerMessage
+	draining := g.draining
 	for {
 		select {
 		case <-ctx.Done():
 			return nil, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "request ended", true, id)
+		case <-draining:
+			// The next pull goes to another node. The first batch comes at once, so it is worth
+			// waiting for when it is still due.
+			if latest != nil {
+				return []*harmoniav1.ServerMessage{latest}, nil
+			}
+			draining, wait = nil, 0
 		case <-timeout:
 			return []*harmoniav1.ServerMessage{latest}, nil
 		case batch, open := <-feed.C():
@@ -136,7 +168,7 @@ func (g *Gateway) pullDeltas(ctx context.Context, id string, scope *harmoniav1.S
 			}
 			message, reset, err := g.delta(ctx, id, scope, batch)
 			if err != nil {
-				g.log.WarnContext(ctx, "harmonia_delta_failed", "subscription_id", id, "error", err)
+				g.log.WarnContext(ctx, "harmonia_delta_failed", withError(nil, err)...)
 				return nil, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read changes", true, id)
 			}
 			if reset {
@@ -168,10 +200,13 @@ func (g *Gateway) ServePush(w http.ResponseWriter, r *http.Request) {
 	}
 	identity, failure := g.httpIdentity(r.Context(), request.GetHello())
 	if failure != nil {
+		servicelog.NoteContext(r.Context(), "code", errorCode(failure))
 		writeHTTP(w, format, statusFor(failure), &harmoniav1.PushResponse{Message: errorMessage(0, failure)})
 		return
 	}
-	reply := g.applyPush(r.Context(), identity, request.GetHello().GetClient(), request.GetPush())
+	reply, applied, rejected := g.applyPush(r.Context(), identity, request.GetHello().GetClient(), request.GetPush())
+	servicelog.NoteContext(r.Context(), "mutations", len(request.GetPush().GetMutations()),
+		"mutations_applied", applied, "mutations_rejected", rejected)
 	status := http.StatusOK
 	if reply.GetError() != nil {
 		status = statusFor(reply.GetError())
@@ -227,7 +262,11 @@ func (g *Gateway) httpIdentity(ctx context.Context, hello *harmoniav1.Hello) (Id
 	if rejected := g.cfg.VersionPolicy.CheckHello(hello); rejected != nil {
 		return Identity{}, rejected
 	}
-	return g.authenticate(ctx, hello.GetSessionToken())
+	servicelog.NoteContext(ctx, "client_kind", clientKind(hello.GetClient()), "client_version", hello.GetClient().GetVersion())
+	servicelog.Identify(ctx, "client_id", hello.GetClient().GetClientId())
+	identity, failure := g.authenticate(ctx, hello.GetSessionToken())
+	servicelog.Identify(ctx, "user_id", identity.UserID, "session_id", identity.SessionID)
+	return identity, failure
 }
 
 func writePull(w http.ResponseWriter, format harmonia.Format, status int, messages ...*harmoniav1.ServerMessage) {

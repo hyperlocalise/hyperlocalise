@@ -770,6 +770,7 @@
                       "contributing/sanity-studio-plugin",
                       "contributing/lambda-deploy",
                       "contributing/protobuf",
+                      "contributing/harmonia",
                       "contributing/usage-metering",
                       "contributing/synced-table-writers",
                       "contributing/release-maintenance"

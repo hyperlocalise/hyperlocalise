@@ -1,6 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"log/slog"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -8,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -136,4 +141,51 @@ func TestHarmoniaReplayAfterAccessRevoked(t *testing.T) {
 	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, replay.Results[0].GetRejected().GetReason())
 	require.Nil(t, replay.Results[0].GetRejected().GetCurrent())
 	require.Equal(t, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, replay.Results[1].GetRejected().GetReason())
+}
+
+// A support question starts from an id, so each mutation has one line with all of them, and never
+// the text.
+func TestHarmoniaMutationLogs(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	var out bytes.Buffer
+	var woken []string
+	m := harmoniaservice.Mutator{
+		Pool: f.scope.Pool, Membership: f.scope.Membership("admin"),
+		Notify: func(_ context.Context, projectID string) { woken = append(woken, projectID) },
+		Logger: slog.New(servicelog.NewHandler(slog.NewJSONHandler(&out, nil), servicelog.Resource{Name: "harmonia"})),
+	}
+	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
+	saved, stale := syncSave(f.keyID, "Texte confidentiel", 1, 0), syncSave(f.keyID, "Autre texte", 2, 0)
+	for range 2 { // the second time is a replay
+		_, err := m.Push(t.Context(), identity, &pb.ClientInfo{ClientId: "desktop"}, &pb.Push{Mutations: []*pb.Mutation{saved, stale}})
+		require.NoError(t, err)
+	}
+	require.NotContains(t, out.String(), "texte")
+	require.NotContains(t, out.String(), "Texte")
+	require.Equal(t, []string{f.scope.ProjectID}, woken, "only what was newly written wakes the feeds")
+
+	var lines []map[string]any
+	for line := range strings.Lines(out.String()) {
+		var fields map[string]any
+		require.NoError(t, json.Unmarshal([]byte(line), &fields))
+		if message, _ := fields["msg"].(string); strings.HasPrefix(message, "harmonia_mutation_") {
+			lines = append(lines, fields)
+		}
+	}
+	require.Len(t, lines, 4)
+	applied, rejected := lines[0], lines[1]
+	require.Equal(t, "harmonia_mutation_applied", applied["msg"])
+	for field, want := range map[string]any{
+		"mutation_id": saved.GetMutationId(), "user_id": f.scope.UserID, "client_id": "desktop",
+		"organization_id": f.scope.OrganizationID, "project_id": f.scope.ProjectID, "translation_key_id": f.keyID,
+		"locale": "fr", "kind": "save_translation", "version": float64(1), "replayed": false,
+	} {
+		require.Equal(t, want, applied[field], field)
+	}
+	require.Equal(t, "harmonia_mutation_rejected", rejected["msg"])
+	require.Equal(t, "conflict", rejected["reason"])
+	require.Equal(t, "stale_base", rejected["code"])
+	require.Equal(t, float64(1), rejected["current_version"])
+	require.Equal(t, true, lines[2]["replayed"])
+	require.Equal(t, true, lines[3]["replayed"])
 }

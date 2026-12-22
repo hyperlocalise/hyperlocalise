@@ -261,7 +261,14 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 			return err
 		}
 	}
-	StartImmediateNotificationEmails(ctx, api.Pool, input.organizationID, input.actorUserID, notificationIDs)
+	email := func(ctx context.Context, db DB) {
+		StartImmediateNotificationEmails(ctx, db, input.organizationID, input.actorUserID, notificationIDs)
+	}
+	if api.AfterCommit != nil {
+		api.AfterCommit(email)
+	} else {
+		email(ctx, api.Pool)
+	}
 	return nil
 }
 

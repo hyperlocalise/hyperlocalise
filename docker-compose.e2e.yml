@@ -1,4 +1,4 @@
-# Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
+# Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
 # emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend, Slack and turbopuffer mocks, a
 # gateway for services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and
 # the worker Lambdas).
@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -525,6 +525,21 @@ services:
     ports:
       - "127.0.0.1:8081:8081"
 
+  # The content editor's sync service. No page uses it yet.
+  harmonia:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/harmonia/Dockerfile
+    env_file: *e2e-env-file
+    environment:
+      <<: *stack-env
+      PORT: "8082"
+      VALKEY_URL: redis://valkey:6379
+      WORKOS_API_HOSTNAME: workos-emulator
+    ports:
+      - "127.0.0.1:8082:8082"
+
   web:
     <<: *app
     image: hyperlocalise-e2e-web
@@ -584,7 +599,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
-      # The go-svc and public-api images are distroless and cannot probe themselves, so this covers
+      # The go-svc, public-api and harmonia images are distroless and cannot probe themselves, so this covers
       # them, web and the emulator forwarder, and `up --wait` returns when the stack is usable.
       test:
         - CMD
@@ -592,7 +607,7 @@ services:
         - -e
         - >-
           Promise.all(['http://localhost:3000/api/health', 'http://go-svc:8080/health',
-          'http://public-api:8081/health', 'http://localhost:4100/health'].map((url) => fetch(url)
+          'http://public-api:8081/health', 'http://harmonia:8082/health', 'http://localhost:4100/health'].map((url) => fetch(url)
           .then((r) => { if (!r.ok) throw new Error(url + ' returned ' + r.status); })))
           .then(() => process.exit(0), (error) => { console.error(error); process.exit(1); })
       interval: 5s

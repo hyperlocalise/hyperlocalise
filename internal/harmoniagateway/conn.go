@@ -3,7 +3,9 @@ package harmoniagateway
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"runtime/debug"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -12,6 +14,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"golang.org/x/time/rate"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -36,9 +39,12 @@ type frame struct {
 	close   *closeRequest
 }
 
+// closeRequest says how to close a connection: the status and reason the client gets, and the
+// cause for logs and metrics.
 type closeRequest struct {
 	code   websocket.StatusCode
 	reason string
+	cause  string
 }
 
 // connection is one WebSocket client.
@@ -63,6 +69,16 @@ type connection struct {
 	subs     map[string]*subscription
 	expiry   *time.Timer
 	userHeld bool
+	writing  bool         // the writer runs, so a close can wait behind its queue
+	opened   time.Time    // when Welcome was sent
+	closed   closeRequest // what closed the connection, once closeOnce ran
+	closing  bool
+
+	totals connectionTotals
+
+	// pushMu is held while a push is applied and answered. stopPushes, once set, drops later ones.
+	pushMu     sync.Mutex
+	stopPushes bool
 
 	// Focus updates waiting for the presence limiter; see updatePresence.
 	presenceMu      sync.Mutex
@@ -74,10 +90,16 @@ type connection struct {
 
 // ServeWebSocket upgrades a request to a Harmonia connection.
 func (g *Gateway) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
+	// Not the request's context, which holds the request's trace; see Config.StartSpan. The
+	// connection's ids go on its own lines and on the request's access line.
+	ctx, _ := servicelog.NewLine(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
+	id := uuid.NewString()
+	servicelog.Identify(ctx, "connection_id", id)
+	servicelog.Identify(r.Context(), "connection_id", id)
 	c := &connection{
 		g:      g,
-		id:     uuid.NewString(),
+		id:     id,
 		out:    make(chan frame, g.cfg.SendBuffer),
 		ctx:    ctx,
 		cancel: cancel,
@@ -90,6 +112,7 @@ func (g *Gateway) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
 	defer close(c.done)
 	defer cancel()
 	if !g.admitConnection(c) {
+		servicelog.NoteContext(r.Context(), "reason", "node_full_or_draining")
 		w.Header().Set("Retry-After", "5")
 		http.Error(w, "too many connections", http.StatusServiceUnavailable)
 		return
@@ -109,50 +132,98 @@ func (g *Gateway) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
 		CompressionMode:    websocket.CompressionDisabled,
 	})
 	if err != nil {
+		servicelog.NoteContext(r.Context(), "reason", "upgrade_failed", "error", err.Error())
 		return
 	}
 	ws.SetReadLimit(g.cfg.MaxFrameBytes)
+	if !c.attach(ws) {
+		return
+	}
+	// On a goroutine of its own, because Orchestrion also finds the request's trace through the
+	// goroutine.
+	served := make(chan struct{})
+	go func() {
+		defer close(served)
+		defer c.recoverPanic(c.ctx)
+		c.serve()
+	}()
+	<-served
+	servicelog.Identify(r.Context(), "user_id", c.identity.UserID)
+}
+
+// recoverPanic keeps a bug hit by one client from stopping the node, as net/http does for a
+// handler. Its client reconnects and resumes.
+func (c *connection) recoverPanic(ctx context.Context) {
+	if recovered := recover(); recovered != nil {
+		c.g.log.ErrorContext(ctx, "harmonia_panic", "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
+		c.closeWith(closeRequest{closeInternal, "internal error", causeInternalError})
+	}
+}
+
+// attach gives the connection its socket. It reports false when the connection was closed during
+// the upgrade, which found no socket to close.
+func (c *connection) attach(ws *websocket.Conn) bool {
+	c.mu.Lock()
 	c.ws = ws
-	c.serve()
+	closing, closed := c.closing, c.closed
+	c.mu.Unlock()
+	if closing {
+		_ = ws.Close(closed.code, closed.reason)
+	}
+	return !closing
+}
+
+// reject logs why a connection never opened.
+func (c *connection) reject(cause string, attrs ...any) {
+	c.g.log.InfoContext(c.ctx, "harmonia_connection_rejected", append([]any{"reason", cause}, attrs...)...)
+	c.g.cfg.Metrics.Count("harmonia.connections.closed", 1, "reason:"+cause)
 }
 
 func (c *connection) serve() {
-	log := c.g.log.With("connection_id", c.id)
 	defer c.cleanup()
 
-	format, hello, requestID, err := c.readHello()
-	if err != nil {
-		log.Info("harmonia_connection_rejected", "reason", err.Error())
+	started := time.Now()
+	format, hello, requestID, rejection := c.readHello()
+	if rejection != nil {
+		c.closeWith(*rejection)
+		c.reject(c.closeCause(), "detail", rejection.reason)
 		return
 	}
 	c.format = format
+	c.mu.Lock()
+	c.writing = true
+	c.client = hello.GetClient()
+	c.mu.Unlock()
 	go c.writeLoop()
+	client := []any{"client_kind", clientKind(hello.GetClient()), "client_version", hello.GetClient().GetVersion()}
+	servicelog.Identify(c.ctx, "client_id", hello.GetClient().GetClientId())
 
 	if rejected := c.g.cfg.VersionPolicy.CheckHello(hello); rejected != nil {
-		c.fail(requestID, rejected, closePolicy, "hello rejected")
-		log.Info("harmonia_connection_rejected", "reason", "version", "code", rejected.GetCode().String())
+		c.fail(requestID, rejected, closeRequest{closePolicy, "hello rejected", causeVersion})
+		c.reject(causeVersion, append(client, "code", errorCode(rejected), "protocol_version", int(hello.GetProtocolVersion()))...)
 		return
 	}
-	identity, failure := c.g.authenticate(c.ctx, hello.GetSessionToken())
+	identity, failure := c.authenticate(hello.GetSessionToken())
 	if failure != nil {
 		code := closePolicy
 		if failure.GetRetryable() {
 			code = closeTryAgainLater
 		}
-		c.fail(requestID, failure, code, "authentication failed")
-		log.Info("harmonia_connection_rejected", "reason", "auth", "code", failure.GetCode().String())
+		c.fail(requestID, failure, closeRequest{code, "authentication failed", causeAuthFailed})
+		c.reject(causeAuthFailed, append(client, "code", errorCode(failure))...)
 		return
 	}
+	servicelog.Identify(c.ctx, "user_id", identity.UserID, "session_id", identity.SessionID)
 	if !c.g.admitUser(identity.UserID) {
 		c.fail(requestID, protoError(harmoniav1.ErrorCode_ERROR_CODE_RATE_LIMITED, "too many connections for this user", true),
-			closeTryAgainLater, "too many connections")
-		log.Info("harmonia_connection_rejected", "reason", "user_limit", "user_id", identity.UserID)
+			closeRequest{closeTryAgainLater, "too many connections", causeUserLimit})
+		c.reject(causeUserLimit, append(client, "limit", c.g.cfg.MaxConnectionsPerUser)...)
 		return
 	}
 	c.mu.Lock()
 	c.identity = identity
-	c.client = hello.GetClient()
 	c.userHeld = true
+	c.opened = started
 	c.mu.Unlock()
 	c.armExpiry(identity.ExpiresAt)
 
@@ -166,8 +237,10 @@ func (c *connection) serve() {
 	if !c.send(c.ctx, &harmoniav1.ServerMessage{RequestId: requestID, Body: &harmoniav1.ServerMessage_Welcome{Welcome: welcome}}) {
 		return
 	}
-	log.Info("harmonia_connection_opened", "user_id", identity.UserID,
-		"client_kind", hello.GetClient().GetKind().String(), "client_version", hello.GetClient().GetVersion())
+	c.g.log.InfoContext(c.ctx, "harmonia_connection_opened", append(client,
+		"protocol_version", int(hello.GetProtocolVersion()),
+		"token_expires_in_ms", time.Until(identity.ExpiresAt).Milliseconds(),
+		"handshake_ms", time.Since(started).Milliseconds())...)
 
 	go c.recheckLoop()
 	if c.g.cfg.Presence != nil {
@@ -177,28 +250,31 @@ func (c *connection) serve() {
 }
 
 // readHello reads the first frame. Its WebSocket message type picks the encoding.
-func (c *connection) readHello() (harmonia.Format, *harmoniav1.Hello, uint64, error) {
+func (c *connection) readHello() (harmonia.Format, *harmoniav1.Hello, uint64, *closeRequest) {
 	ctx, cancel := context.WithTimeout(context.Background(), c.g.cfg.HelloTimeout)
 	defer cancel()
 	typ, data, err := c.ws.Read(ctx)
 	if err != nil {
-		c.closeWith(closePolicy, "no hello")
-		return 0, nil, 0, errors.New("no hello")
+		return 0, nil, 0, &closeRequest{closePolicy, "no hello", causeNoHello}
 	}
 	format := harmonia.FormatBinary
 	if typ == websocket.MessageText {
 		if !c.g.cfg.AllowJSON {
-			c.closeWith(closeUnsupported, "send binary protobuf frames")
-			return 0, nil, 0, errors.New("json frames are disabled")
+			return 0, nil, 0, &closeRequest{closeUnsupported, "send binary protobuf frames", causeProtocolError}
 		}
 		format = harmonia.FormatJSON
 	}
 	var message harmoniav1.ClientMessage
 	if err := harmonia.Unmarshal(format, data, &message); err != nil || message.GetHello() == nil {
-		c.closeWith(closePolicy, "the first frame must be hello")
-		return 0, nil, 0, errors.New("first frame is not hello")
+		return 0, nil, 0, &closeRequest{closePolicy, "the first frame must be hello", causeProtocolError}
 	}
 	return format, message.GetHello(), message.GetRequestId(), nil
+}
+
+func (c *connection) authenticate(token string) (Identity, *harmoniav1.Error) {
+	ctx, finish := c.g.cfg.StartSpan(c.ctx, "harmonia.authenticate")
+	defer finish(nil)
+	return c.g.authenticate(ctx, token)
 }
 
 // authenticate verifies a token, or returns the error frame to answer it with.
@@ -210,10 +286,11 @@ func (g *Gateway) authenticate(ctx context.Context, token string) (Identity, *ha
 	defer cancel()
 	identity, err := g.cfg.Authenticator.Authenticate(ctx, token)
 	if errors.Is(err, ErrUnauthenticated) {
+		g.log.InfoContext(ctx, "harmonia_token_rejected", "detail", err.Error())
 		return Identity{}, protoError(harmoniav1.ErrorCode_ERROR_CODE_UNAUTHENTICATED, "invalid session token", false)
 	}
 	if err != nil {
-		g.log.WarnContext(ctx, "harmonia_authenticate_failed", "error", err)
+		g.log.WarnContext(ctx, "harmonia_authenticate_failed", withError(nil, err)...)
 		return Identity{}, protoError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not verify the session token", true)
 	}
 	if identity.UserID == "" || !identity.ExpiresAt.After(time.Now()) {
@@ -239,18 +316,21 @@ func (c *connection) readLoop() {
 		idle := ctx.Err() != nil
 		cancel()
 		if err != nil {
-			if idle && c.ctx.Err() == nil {
-				c.g.log.Info("harmonia_connection_idle", "connection_id", c.id)
+			if !c.closeQueued.Load() {
+				c.closeWith(readEndCause(err, idle))
 			}
 			return
 		}
 		if typ != messageType {
 			c.fail(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "frames must keep the hello's encoding", false),
-				closeUnsupported, "mixed frame encodings")
+				closeRequest{closeUnsupported, "mixed frame encodings", causeProtocolError})
 			return
 		}
 		var message harmoniav1.ClientMessage
 		if err := harmonia.Unmarshal(c.format, data, &message); err != nil {
+			if c.totals.malformed.Add(1) == 1 { // later ones are only counted
+				c.g.log.InfoContext(c.ctx, "harmonia_frame_malformed", "bytes", len(data))
+			}
 			c.sendError(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "malformed frame", false))
 			continue
 		}
@@ -289,14 +369,14 @@ func (c *connection) handle(message *harmoniav1.ClientMessage) {
 // reauthenticate replaces the connection's token. A token for another person, or one that is
 // not accepted, closes the connection.
 func (c *connection) reauthenticate(requestID uint64, token string) {
-	identity, failure := c.g.authenticate(c.ctx, token)
+	identity, failure := c.authenticate(token)
 	if failure != nil {
 		if failure.GetRetryable() {
 			// The old token still holds until it expires; the client may try again.
 			c.sendError(requestID, failure)
 			return
 		}
-		c.fail(requestID, failure, closePolicy, "authentication failed")
+		c.fail(requestID, failure, closeRequest{closePolicy, "authentication failed", causeAuthFailed})
 		return
 	}
 	c.mu.Lock()
@@ -307,9 +387,10 @@ func (c *connection) reauthenticate(requestID uint64, token string) {
 	c.mu.Unlock()
 	if !same {
 		c.fail(requestID, protoError(harmoniav1.ErrorCode_ERROR_CODE_UNAUTHENTICATED, "the token belongs to another user", false),
-			closePolicy, "user changed")
+			closeRequest{closePolicy, "user changed", causeAuthFailed})
 		return
 	}
+	c.totals.reauthentications.Add(1)
 	c.armExpiry(identity.ExpiresAt)
 	c.send(c.ctx, &harmoniav1.ServerMessage{
 		RequestId: requestID,
@@ -326,7 +407,7 @@ func (c *connection) armExpiry(expiresAt time.Time) {
 	}
 	c.expiry = time.AfterFunc(time.Until(expiresAt), func() {
 		c.fail(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_UNAUTHENTICATED, "session token expired", false),
-			closePolicy, "session token expired")
+			closeRequest{closePolicy, "session token expired", causeTokenExpired})
 	})
 }
 
@@ -337,25 +418,43 @@ func (c *connection) currentIdentity() Identity {
 }
 
 func (c *connection) push(requestID uint64, push *harmoniav1.Push) {
+	c.pushMu.Lock()
+	defer c.pushMu.Unlock()
+	if c.stopPushes {
+		return
+	}
 	c.mu.Lock()
 	identity, client := c.identity, c.client
 	c.mu.Unlock()
-	reply := c.g.applyPush(c.ctx, identity, client, push)
+	ctx, finish := c.g.cfg.StartSpan(c.ctx, "harmonia.push")
+	reply, applied, rejected := c.g.applyPush(ctx, identity, client, push)
+	finish(nil)
+	c.totals.applied.Add(int64(applied))
+	c.totals.rejected.Add(int64(rejected))
 	reply.RequestId = requestID
 	c.send(c.ctx, reply)
 }
 
-// applyPush runs a push through the Mutator, for both transports.
-func (g *Gateway) applyPush(ctx context.Context, identity Identity, client *harmoniav1.ClientInfo, push *harmoniav1.Push) *harmoniav1.ServerMessage {
+// applyPush runs a push through the Mutator, for both transports, and counts the outcomes. The
+// Mutator logs each mutation.
+func (g *Gateway) applyPush(ctx context.Context, identity Identity, client *harmoniav1.ClientInfo, push *harmoniav1.Push) (reply *harmoniav1.ServerMessage, applied, rejected int) {
 	if g.cfg.Mutator == nil {
-		return errorMessage(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "mutations are not served yet; keep the queue", true))
+		return errorMessage(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "mutations are not served yet; keep the queue", true)), 0, 0
 	}
 	result, err := g.cfg.Mutator.Push(ctx, identity, client, push)
 	if err != nil {
-		g.log.WarnContext(ctx, "harmonia_push_failed", "user_id", identity.UserID, "error", err)
-		return errorMessage(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_INTERNAL, "push failed; retry it", true))
+		g.log.WarnContext(ctx, "harmonia_push_failed", withError([]any{"mutations", len(push.GetMutations())}, err)...)
+		return errorMessage(0, protoError(harmoniav1.ErrorCode_ERROR_CODE_INTERNAL, "push failed; retry it", true)), 0, 0
 	}
-	return &harmoniav1.ServerMessage{Body: &harmoniav1.ServerMessage_PushResult{PushResult: result}}
+	for _, mutation := range result.GetResults() {
+		if refusal := mutation.GetRejected(); refusal != nil {
+			rejected++
+			g.cfg.Metrics.Count("harmonia.mutations.rejected", 1, "reason:"+enumSlug(refusal.GetReason().String(), "REJECT_REASON_"))
+		} else {
+			applied++
+		}
+	}
+	return &harmoniav1.ServerMessage{Body: &harmoniav1.ServerMessage_PushResult{PushResult: result}}, applied, rejected
 }
 
 // recheckLoop checks access to every open subscription again, so a person who lost it stops
@@ -371,19 +470,21 @@ func (c *connection) recheckLoop() {
 		}
 		identity := c.currentIdentity()
 		for _, sub := range c.subscriptions() {
-			ctx, cancel := context.WithTimeout(c.ctx, authTimeout)
+			ctx, cancel := context.WithTimeout(sub.ctx, authTimeout)
+			ctx, finish := c.g.cfg.StartSpan(ctx, "harmonia.recheck")
 			err := c.g.cfg.Authorizer.Authorize(ctx, identity, sub.scope)
+			finish(err)
 			cancel()
-			if err == nil || c.ctx.Err() != nil {
+			if err == nil || sub.ctx.Err() != nil {
 				continue
 			}
 			if !errors.Is(err, ErrPermissionDenied) && !errors.Is(err, ErrNotFound) {
-				c.g.log.Warn("harmonia_recheck_failed", "connection_id", c.id, "subscription_id", sub.id, "error", err)
+				c.g.log.WarnContext(sub.ctx, "harmonia_recheck_failed", withError(nil, err)...)
 				continue
 			}
-			c.g.log.Info("harmonia_access_revoked", "connection_id", c.id, "user_id", identity.UserID,
-				"subscription_id", sub.id, "project_id", sub.scope.GetProjectId())
-			sub.end(accessError(err, sub.id))
+			revoked := accessError(err, sub.id)
+			c.g.log.InfoContext(sub.ctx, "harmonia_access_revoked", "code", errorCode(revoked))
+			sub.end(causeAccessRevoked, revoked)
 		}
 	}
 }
@@ -403,7 +504,7 @@ func (c *connection) unsubscribe(subscriptionID string) {
 	sub := c.subs[subscriptionID]
 	c.mu.Unlock()
 	if sub != nil {
-		sub.end(nil)
+		sub.end(causeUnsubscribed, nil)
 	}
 }
 
@@ -437,12 +538,12 @@ func errorMessage(requestID uint64, failure *harmoniav1.Error) *harmoniav1.Serve
 }
 
 // fail sends an error, then closes the connection once the writer has sent it.
-func (c *connection) fail(requestID uint64, failure *harmoniav1.Error, code websocket.StatusCode, reason string) {
+func (c *connection) fail(requestID uint64, failure *harmoniav1.Error, closing closeRequest) {
 	select {
-	case c.out <- frame{message: errorMessage(requestID, failure), close: &closeRequest{code: code, reason: reason}}:
+	case c.out <- frame{message: errorMessage(requestID, failure), close: &closing}:
 		c.closeQueued.Store(true)
 	default:
-		c.closeWith(code, reason)
+		c.closeWith(closing)
 	}
 }
 
@@ -458,10 +559,14 @@ func (c *connection) writeLoop() {
 			return
 		case next = <-c.out:
 		}
+		if next.message == nil {
+			c.closeWith(*next.close)
+			return
+		}
 		data, err := harmonia.Marshal(c.format, next.message)
 		if err != nil {
-			c.g.log.Error("harmonia_marshal_failed", "connection_id", c.id, "error", err)
-			c.closeWith(closeInternal, "internal error")
+			c.g.log.ErrorContext(c.ctx, "harmonia_marshal_failed", "error", err)
+			c.closeWith(closeRequest{closeInternal, "internal error", causeInternalError})
 			return
 		}
 		// Like reads, a write gets its own context; when it ends the library closes the socket.
@@ -470,29 +575,46 @@ func (c *connection) writeLoop() {
 		timedOut := ctx.Err() != nil
 		cancel()
 		if err != nil {
-			if timedOut && c.ctx.Err() == nil {
-				c.g.log.Info("harmonia_connection_slow", "connection_id", c.id)
+			cause := causeConnectionLost
+			if timedOut {
+				cause = causeSlowClient
 			}
-			c.closeWith(closeTryAgainLater, "write failed")
+			c.closeWith(closeRequest{closeTryAgainLater, "write failed", cause})
 			return
 		}
 		if next.close != nil {
-			c.closeWith(next.close.code, next.close.reason)
+			c.closeWith(*next.close)
 			return
 		}
 	}
 }
 
-// closeWith closes the socket with a status, then ends the connection's context.
-func (c *connection) closeWith(code websocket.StatusCode, reason string) {
+// closeWith closes the socket with a status, then ends the connection's context. The first call
+// wins.
+func (c *connection) closeWith(closing closeRequest) {
 	c.closeOnce.Do(func() {
+		ws := c.recordClose(closing)
 		go func() {
-			if c.ws != nil {
-				_ = c.ws.Close(code, reason)
+			if ws != nil {
+				_ = ws.Close(closing.code, closing.reason)
 			}
 			c.cancel()
 		}()
 	})
+}
+
+// recordClose keeps what closed the connection and returns its socket, or nil before attach.
+func (c *connection) recordClose(closing closeRequest) *websocket.Conn {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.closing, c.closed = true, closing
+	return c.ws
+}
+
+func (c *connection) closeCause() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.closed.cause
 }
 
 // cleanup ends every subscription and releases the connection's counts.
@@ -504,10 +626,10 @@ func (c *connection) cleanup() {
 		case <-time.After(c.g.cfg.WriteTimeout):
 		}
 	}
-	c.closeWith(closeNormal, "")
+	c.closeWith(closeRequest{code: closeNormal, cause: causeConnectionLost})
 	<-c.ctx.Done()
 	for _, sub := range c.subscriptions() {
-		sub.end(nil)
+		sub.end(causeConnectionClosed, nil)
 		<-sub.done
 	}
 	c.presenceMu.Lock()
@@ -524,7 +646,7 @@ func (c *connection) cleanup() {
 	c.mu.Unlock()
 	if userHeld {
 		c.g.releaseUser(userID)
-		c.g.log.Info("harmonia_connection_closed", "connection_id", c.id, "user_id", userID)
+		c.logConnectionEnd()
 	}
 }
 

@@ -207,7 +207,7 @@ func newHarness(t *testing.T, tweak func(*Config)) *harness {
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		gateway.Shutdown(ctx)
+		gateway.Drain(ctx, 0)
 		h.server.Close()
 	})
 	return h
@@ -604,7 +604,7 @@ func TestPushWithoutMutator(t *testing.T) {
 func TestShutdownSaysGoingAway(t *testing.T) {
 	h := newHarness(t, nil)
 	c := h.connect(t, testToken)
-	go h.gateway.Shutdown(context.Background())
+	go h.gateway.Drain(context.Background(), 0)
 	require.Equal(t, websocket.StatusGoingAway, c.closed())
 }
 

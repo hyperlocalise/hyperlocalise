@@ -37,7 +37,7 @@ type Peer struct {
 // Each scope is a hash of connection id to peer and a sorted set of connection id by expiry.
 // Both keys share a hash tag, so the scripts work on a cluster.
 type Presence struct {
-	client valkeygo.Client
+	valkey *gosvcvalkey.Client
 	ttl    time.Duration
 	now    func() time.Time
 	log    *slog.Logger
@@ -51,7 +51,7 @@ func NewPresence(client *gosvcvalkey.Client, ttl time.Duration, logger *slog.Log
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Presence{client: client.Inner(), ttl: ttl, now: time.Now, log: logger}
+	return &Presence{valkey: client, ttl: ttl, now: time.Now, log: logger}
 }
 
 func presenceKeys(scope string) []string {
@@ -101,7 +101,11 @@ func (p *Presence) put(ctx context.Context, scope string, peer Peer) (Peer, erro
 	if err != nil {
 		return Peer{}, err
 	}
-	err = putScript.Exec(ctx, p.client, presenceKeys(scope), []string{
+	client := p.valkey.Inner()
+	if client == nil {
+		return Peer{}, gosvcvalkey.ErrNotConnected
+	}
+	err = putScript.Exec(ctx, client, presenceKeys(scope), []string{
 		peer.ConnectionID,
 		string(encoded),
 		strconv.FormatInt(peer.ExpiresAt.UnixMilli(), 10),
@@ -115,10 +119,14 @@ func (p *Presence) put(ctx context.Context, scope string, peer Peer) (Peer, erro
 
 // Leave removes a connection from a scope.
 func (p *Presence) Leave(ctx context.Context, scope, connectionID string) error {
+	client := p.valkey.Inner()
+	if client == nil {
+		return gosvcvalkey.ErrNotConnected
+	}
 	keys := presenceKeys(scope)
-	results := p.client.DoMulti(ctx,
-		p.client.B().Hdel().Key(keys[0]).Field(connectionID).Build(),
-		p.client.B().Zrem().Key(keys[1]).Member(connectionID).Build(),
+	results := client.DoMulti(ctx,
+		client.B().Hdel().Key(keys[0]).Field(connectionID).Build(),
+		client.B().Zrem().Key(keys[1]).Member(connectionID).Build(),
 	)
 	for _, result := range results {
 		if err := result.Error(); err != nil {
@@ -131,8 +139,12 @@ func (p *Presence) Leave(ctx context.Context, scope, connectionID string) error 
 
 // List returns the live peers in a scope, ordered by user then connection.
 func (p *Presence) List(ctx context.Context, scope string) ([]Peer, error) {
+	client := p.valkey.Inner()
+	if client == nil {
+		return nil, gosvcvalkey.ErrNotConnected
+	}
 	now := p.now()
-	values, err := listScript.Exec(ctx, p.client, presenceKeys(scope), []string{
+	values, err := listScript.Exec(ctx, client, presenceKeys(scope), []string{
 		strconv.FormatInt(now.UnixMilli(), 10),
 	}).AsStrSlice()
 	if err != nil {
@@ -159,7 +171,16 @@ func (p *Presence) List(ctx context.Context, scope string) ([]Peer, error) {
 // Expiry is not announced: gateways also re-list on their refresh tick.
 func (p *Presence) Watch(ctx context.Context, changed func(scope string)) {
 	for ctx.Err() == nil {
-		err := p.client.Receive(ctx, p.client.B().Subscribe().Channel(PresenceChannel).Build(), func(msg valkeygo.PubSubMessage) {
+		client := p.valkey.Inner()
+		if client == nil {
+			// The Valkey client logs its own attempts to connect.
+			select {
+			case <-ctx.Done():
+			case <-time.After(valkeyRetryDelay):
+			}
+			continue
+		}
+		err := client.Receive(ctx, client.B().Subscribe().Channel(PresenceChannel).Build(), func(msg valkeygo.PubSubMessage) {
 			changed(msg.Message)
 		})
 		if ctx.Err() != nil {
@@ -175,7 +196,11 @@ func (p *Presence) Watch(ctx context.Context, changed func(scope string)) {
 }
 
 func (p *Presence) publish(ctx context.Context, scope string) {
-	if err := p.client.Do(ctx, p.client.B().Publish().Channel(PresenceChannel).Message(scope).Build()).Error(); err != nil {
+	client := p.valkey.Inner()
+	if client == nil {
+		return
+	}
+	if err := client.Do(ctx, client.B().Publish().Channel(PresenceChannel).Message(scope).Build()).Error(); err != nil {
 		p.log.WarnContext(ctx, "harmonia_presence_publish_failed", "scope", scope, "error", err)
 	}
 }

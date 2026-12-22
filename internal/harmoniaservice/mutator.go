@@ -3,23 +3,41 @@ package harmoniaservice
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
+// Mutator applies pushed edits with the editor's rules, once each.
 type Mutator struct {
 	Pool       contenteditor.Pool
 	Membership publicauth.MembershipLookup
+	// Notify, when set, is told the project of each edit that committed, so every node's feed
+	// reads it at once instead of at its next poll.
+	Notify func(ctx context.Context, projectID string)
+	Logger *slog.Logger
+}
+
+// mutationRun is what one mutation did besides its result: facts for its log line, and the work
+// that waits for the commit.
+type mutationRun struct {
+	projectID      string
+	code           string // the editor's error code for a rejection
+	currentVersion int64  // the stored version a stale save lost to
+	replayed       bool
+	afterCommit    []func(ctx context.Context, db contenteditor.DB)
 }
 
 // Push commits each intent separately. A transport failure can leave a committed
@@ -34,14 +52,81 @@ func (m Mutator) Push(ctx context.Context, identity harmoniagateway.Identity, cl
 		result := &pb.MutationResult{MutationId: mutation.GetMutationId(), Counter: mutation.GetCounter()}
 		if !validSyncID(result.MutationId) || result.Counter == 0 || result.Counter > math.MaxInt64 {
 			rejectMutation(result, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT, "Invalid mutation id or counter")
-		} else if err := pgx.BeginFunc(ctx, m.Pool, func(tx pgx.Tx) error {
-			return m.applyOnce(ctx, tx, identity, clientID, mutation, result)
-		}); err != nil {
+			m.logger().InfoContext(ctx, "harmonia_mutation_rejected", "reason", "invalid_argument", "code", "invalid_id_or_counter")
+		} else if err := m.applyMutation(ctx, identity, clientID, mutation, result); err != nil {
 			return nil, err
 		}
 		out.Results = append(out.Results, result)
 	}
 	return out, nil
+}
+
+// applyMutation commits one mutation with its receipt, logs the outcome, then does what waits for
+// the commit. The log line has ids, versions and codes, never the text or a rejection's message.
+func (m Mutator) applyMutation(ctx context.Context, identity harmoniagateway.Identity, clientID string, mutation *pb.Mutation, result *pb.MutationResult) error {
+	started := time.Now()
+	ctx, _ = servicelog.NewChildLine(ctx)
+	servicelog.Identify(ctx, "mutation_id", mutation.GetMutationId(), "user_id", identity.UserID, "client_id", clientID)
+	run := &mutationRun{}
+	err := pgx.BeginFunc(ctx, m.Pool, func(tx pgx.Tx) error {
+		*run = mutationRun{}
+		return m.applyOnce(ctx, tx, identity, clientID, mutation, result, run)
+	})
+	attrs := []any{
+		"kind", mutationKind(mutation), "counter", mutation.GetCounter(), "base_version", mutation.GetBaseVersion(),
+		"duration_ms", time.Since(started).Milliseconds(),
+	}
+	if err != nil {
+		// The client keeps the mutation and sends it again; its receipt makes that safe.
+		attrs = append(append(attrs, "error", err), servicelog.ErrorAttrs(err)...)
+		m.logger().WarnContext(ctx, "harmonia_mutation_failed", attrs...)
+		return err
+	}
+	attrs = append(attrs, "replayed", run.replayed)
+	if rejected := result.GetRejected(); rejected != nil {
+		attrs = append(attrs, "reason", strings.ToLower(strings.TrimPrefix(rejected.GetReason().String(), "REJECT_REASON_")))
+		if run.code != "" {
+			attrs = append(attrs, "code", run.code)
+		}
+		if run.currentVersion != 0 {
+			attrs = append(attrs, "current_version", run.currentVersion)
+		}
+		m.logger().InfoContext(ctx, "harmonia_mutation_rejected", attrs...)
+		return nil
+	}
+	m.logger().InfoContext(ctx, "harmonia_mutation_applied", append(attrs, "version", result.GetApplied().GetVersion())...)
+	if run.replayed {
+		return nil
+	}
+	if m.Notify != nil {
+		m.Notify(ctx, run.projectID)
+	}
+	for _, work := range run.afterCommit {
+		work(ctx, m.Pool)
+	}
+	return nil
+}
+
+func (m Mutator) logger() *slog.Logger {
+	if m.Logger != nil {
+		return m.Logger
+	}
+	return slog.Default()
+}
+
+func mutationKind(mutation *pb.Mutation) string {
+	switch mutation.GetIntent().(type) {
+	case *pb.Mutation_SaveTranslation:
+		return "save_translation"
+	case *pb.Mutation_SetTranslationStatus:
+		return "set_translation_status"
+	case *pb.Mutation_AddComment:
+		return "add_comment"
+	case *pb.Mutation_ResolveComment:
+		return "resolve_comment"
+	default:
+		return "unknown"
+	}
 }
 
 func validSyncID(id string) bool {
@@ -54,7 +139,7 @@ func rejectMutation(result *pb.MutationResult, reason pb.RejectReason, detail st
 
 // The client row serializes HTTP and websocket retries. The outcome, counter,
 // editor writes, revisions and activity all commit in this same transaction.
-func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, clientID string, mutation *pb.Mutation, result *pb.MutationResult) error {
+func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, clientID string, mutation *pb.Mutation, result *pb.MutationResult, run *mutationRun) error {
 	user := identity.UserID
 	_, err := tx.Exec(ctx, `insert into sync_clients(user_id,client_id) values ($1,$2) on conflict do nothing`, user, clientID)
 	if err != nil {
@@ -67,6 +152,7 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 	var receipt string
 	err = tx.QueryRow(ctx, `select result from sync_mutation_results where user_id=$1 and client_id=$2 and mutation_id=$3`, user, clientID, mutation.MutationId).Scan(&receipt)
 	if err == nil {
+		run.replayed = true
 		if err = protojson.Unmarshal([]byte(receipt), result); err != nil {
 			return err
 		}
@@ -86,18 +172,21 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 	}
 	if mutation.Counter != last+1 {
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT, "Unexpected mutation counter")
+		run.code = "unexpected_counter"
 		return nil
 	}
 	// Editor methods use nested pgx transactions (savepoints). Roll back even
 	// late validation failures before recording a permanent rejection.
 	err = pgx.BeginFunc(ctx, tx, func(edit pgx.Tx) error {
-		version, e := m.edit(ctx, edit, identity, mutation)
+		version, e := m.edit(ctx, edit, identity, mutation, run)
 		if e == nil {
 			result.Outcome = &pb.MutationResult_Applied{Applied: &pb.Applied{Version: version}}
 		}
 		return e
 	})
 	if err != nil {
+		run.afterCommit = nil // rolled back
+		run.noteRejection(err)
 		if err = rejectEditorError(result, err); err != nil {
 			return err
 		}
@@ -112,6 +201,18 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 	}
 	_, err = tx.Exec(ctx, `update sync_clients set last_counter=$3 where user_id=$1 and client_id=$2`, user, clientID, mutation.Counter)
 	return err
+}
+
+func (r *mutationRun) noteRejection(err error) {
+	var cat *contenteditor.Error
+	var conflict *staleTranslation
+	if errors.As(err, &cat) {
+		r.code = cat.Code
+	}
+	if errors.As(err, &conflict) {
+		r.code = "stale_base"
+		r.currentVersion = conflict.current.GetTranslation().GetVersion()
+	}
 }
 
 type staleTranslation struct{ current *pb.Record }
@@ -160,6 +261,8 @@ func (m Mutator) target(ctx context.Context, tx pgx.Tx, identity harmoniagateway
 	if err != nil {
 		return fileAccess{}, err
 	}
+	servicelog.Identify(ctx, "organization_id", scope.GetOrganizationId(), "project_id", scope.GetProjectId(),
+		"file_id", scope.GetFileId(), "translation_key_id", key, "locale", locale)
 	auth := Authorizer{Pool: tx, Membership: m.Membership}
 	access, err := auth.access(ctx, identity, scope, taskEdit)
 	if err != nil {
@@ -180,7 +283,7 @@ func (m Mutator) target(ctx context.Context, tx pgx.Tx, identity harmoniagateway
 	return access, err
 }
 
-func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, mutation *pb.Mutation) (int64, error) {
+func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, mutation *pb.Mutation, run *mutationRun) (int64, error) {
 	invalid := contenteditor.Failure(400, "invalid_project_payload", "Invalid mutation")
 	var key, locale, commentID string
 	switch intent := mutation.Intent.(type) {
@@ -223,7 +326,10 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 	}
 	actor, project, path := access.actor, access.project, access.sourcePath
 	actor.MutationID = mutation.MutationId
-	api := contenteditor.Editor{Pool: tx}
+	run.projectID = project.ID
+	api := contenteditor.Editor{Pool: tx, AfterCommit: func(work func(context.Context, contenteditor.DB)) {
+		run.afterCommit = append(run.afterCommit, work)
+	}}
 	r := new(http.Request).WithContext(ctx)
 	switch intent := mutation.Intent.(type) {
 	case *pb.Mutation_SaveTranslation:

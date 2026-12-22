@@ -3,6 +3,7 @@ package harmoniaservice
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -31,17 +32,17 @@ func (a Authenticator) Authenticate(ctx context.Context, token string) (harmonia
 	if err != nil {
 		var rejected publicauth.SessionError
 		if errors.As(err, &rejected) {
-			return harmoniagateway.Identity{}, harmoniagateway.ErrUnauthenticated
+			return harmoniagateway.Identity{}, fmt.Errorf("%w: %s", harmoniagateway.ErrUnauthenticated, rejected.Reason)
 		}
 		return harmoniagateway.Identity{}, err
 	}
 	if claims.ExpiresAt.IsZero() {
-		return harmoniagateway.Identity{}, harmoniagateway.ErrUnauthenticated
+		return harmoniagateway.Identity{}, fmt.Errorf("%w: token has no expiry", harmoniagateway.ErrUnauthenticated)
 	}
 	var userID string
 	err = a.DB.QueryRow(ctx, `select id::text from users where workos_user_id = $1`, claims.UserID).Scan(&userID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return harmoniagateway.Identity{}, harmoniagateway.ErrUnauthenticated
+		return harmoniagateway.Identity{}, fmt.Errorf("%w: no local user", harmoniagateway.ErrUnauthenticated)
 	}
 	if err != nil {
 		return harmoniagateway.Identity{}, err

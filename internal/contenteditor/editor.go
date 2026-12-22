@@ -18,6 +18,11 @@ const (
 // a file, and the saves both make. Its pool may be a transaction.
 type Editor struct {
 	Pool Pool
+	// AfterCommit, when set, receives the work that must wait for the caller's transaction, such
+	// as asking the web app to email about a notification it has to be able to read. The caller
+	// runs it with a pool once the transaction commits, and drops it on a rollback. When nil, the
+	// work runs at once.
+	AfterCommit func(func(ctx context.Context, db DB))
 }
 
 type Actor struct {

@@ -23,8 +23,10 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -37,12 +39,21 @@ const (
 	// DefaultCursorRefresh is how often an idle subscriber gets an empty batch that moves its
 	// cursor forward, so a quiet client's stored cursor does not age out of log retention.
 	DefaultCursorRefresh = time.Minute
+	// DefaultPollTimeout ends a poll the database does not answer, so one stuck query cannot stop
+	// the feed. The next poll starts from the same cursor.
+	DefaultPollTimeout = 5 * time.Second
 	// DefaultBuffer is how many batches a subscriber may fall behind before it is dropped.
 	DefaultBuffer = 64
 	// WakeChannel is the Valkey channel writers publish a project id on after they commit.
 	WakeChannel = "harmonia:feed"
 
 	valkeyRetryDelay = time.Second
+	// notifyTimeout bounds how long a save waits to wake the other nodes.
+	notifyTimeout = 500 * time.Millisecond
+	// slowPoll is when a poll that worked is still worth a log line.
+	slowPoll = time.Second
+	// failureLogInterval spaces out the log lines of a poll that keeps failing.
+	failureLogInterval = 30 * time.Second
 )
 
 var (
@@ -96,6 +107,8 @@ type Change struct {
 	Version     int64
 	Deleted     bool
 	OperationID string
+	// Age is how long before this read the change's transaction started.
+	Age time.Duration
 	// Actor is nil when the writer did not tag its transaction and wrote no translation revision.
 	// docs/contributing/synced-table-writers.mdx lists the writers and how each is tagged.
 	Actor *Actor
@@ -114,9 +127,11 @@ type Config struct {
 	// Valkey carries wake-ups between nodes. Nil runs on polling alone.
 	Valkey        *gosvcvalkey.Client
 	PollInterval  time.Duration
+	PollTimeout   time.Duration
 	CursorRefresh time.Duration
 	Buffer        int
 	Logger        *slog.Logger
+	Metrics       Metrics
 }
 
 // Feed is one node's feed reader. Start it with Run.
@@ -124,10 +139,16 @@ type Feed struct {
 	pool          *pgxpool.Pool
 	valkey        *gosvcvalkey.Client
 	pollInterval  time.Duration
+	pollTimeout   time.Duration
 	cursorRefresh time.Duration
 	buffer        int
 	log           *slog.Logger
+	metrics       Metrics
 	wake          chan struct{}
+
+	lastPoll atomic.Int64 // when a poll last worked, in Unix nanoseconds
+	lastLoop atomic.Int64 // when a poll last ended, whether it worked or not
+	failures pollFailures
 
 	mu      sync.Mutex
 	closed  bool
@@ -142,14 +163,22 @@ func New(cfg Config) *Feed {
 		pool:          cfg.Pool,
 		valkey:        cfg.Valkey,
 		pollInterval:  cfg.PollInterval,
+		pollTimeout:   cfg.PollTimeout,
 		cursorRefresh: cfg.CursorRefresh,
 		buffer:        cfg.Buffer,
 		log:           cfg.Logger,
+		metrics:       cfg.Metrics,
 		wake:          make(chan struct{}, 1),
 		active:        map[*Subscription]struct{}{},
 	}
 	if f.pollInterval <= 0 {
 		f.pollInterval = DefaultPollInterval
+	}
+	if f.pollTimeout <= 0 {
+		f.pollTimeout = DefaultPollTimeout
+	}
+	if f.metrics == nil {
+		f.metrics = NopMetrics{}
 	}
 	if f.cursorRefresh <= 0 {
 		f.cursorRefresh = DefaultCursorRefresh
@@ -160,8 +189,19 @@ func New(cfg Config) *Feed {
 	if f.log == nil {
 		f.log = slog.Default()
 	}
+	now := time.Now().UnixNano()
+	f.lastPoll.Store(now)
+	f.lastLoop.Store(now)
 	return f
 }
+
+// PollAge is how long ago the feed last read the log successfully. It grows while the database
+// is unreachable.
+func (f *Feed) PollAge() time.Duration { return time.Since(time.Unix(0, f.lastPoll.Load())) }
+
+// LoopAge is how long ago the feed last finished a poll, even a failed one. Every poll has a
+// timeout, so a large LoopAge means the loop itself is stuck and only a restart helps.
+func (f *Feed) LoopAge() time.Duration { return time.Since(time.Unix(0, f.lastLoop.Load())) }
 
 // Subscription receives one project's changes and its organization's reset markers.
 type Subscription struct {
@@ -258,6 +298,12 @@ func (f *Feed) Notify(ctx context.Context, projectID string) {
 		return
 	}
 	client := f.valkey.Inner()
+	if client == nil {
+		return // not connected yet; the other nodes poll
+	}
+	// The write is committed: publish even if its caller has gone, but do not hold the caller up.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), notifyTimeout)
+	defer cancel()
 	if err := client.Do(ctx, client.B().Publish().Channel(WakeChannel).Message(projectID).Build()).Error(); err != nil {
 		f.log.WarnContext(ctx, "harmonia_feed_notify_failed", "project_id", projectID, "error", err)
 	}
@@ -278,16 +324,69 @@ func (f *Feed) Run(ctx context.Context) error {
 		case <-ticker.C:
 		case <-f.wake:
 		}
-		if err := f.poll(ctx); err != nil && ctx.Err() == nil {
-			f.log.WarnContext(ctx, "harmonia_feed_poll_failed", "error", err)
+		f.pollOnce(ctx)
+	}
+}
+
+// pollFailures is the run of failed polls in progress. Only the feed loop uses it.
+type pollFailures struct {
+	count      int
+	since      time.Time
+	lastLogged time.Time
+}
+
+func (f *Feed) pollOnce(ctx context.Context) {
+	started := time.Now()
+	pollCtx, cancel := context.WithTimeout(ctx, f.pollTimeout)
+	defer cancel()
+	stats, err := f.poll(pollCtx)
+	if ctx.Err() != nil {
+		return
+	}
+	ended := time.Now()
+	f.lastLoop.Store(ended.UnixNano())
+	took := ended.Sub(started)
+	if err != nil {
+		if f.failures.count == 0 {
+			f.failures.since = started
 		}
+		f.failures.count++
+		if ended.Sub(f.failures.lastLogged) >= failureLogInterval {
+			f.failures.lastLogged = ended
+			f.log.WarnContext(ctx, "harmonia_feed_poll_failed", append([]any{
+				"error", err, "failed_polls", f.failures.count, "duration_ms", took.Milliseconds(),
+				"failing_for_ms", ended.Sub(f.failures.since).Milliseconds(), "subscriptions", stats.subscriptions,
+			}, servicelog.ErrorAttrs(err)...)...)
+		}
+		return
+	}
+	f.lastPoll.Store(ended.UnixNano())
+	if f.failures.count > 0 {
+		f.log.InfoContext(ctx, "harmonia_feed_recovered", "failed_polls", f.failures.count,
+			"failing_for_ms", ended.Sub(f.failures.since).Milliseconds())
+		f.failures = pollFailures{}
+	}
+	if stats.changes > 0 {
+		f.metrics.Histogram("harmonia.feed.delta_lag", stats.oldest.Seconds())
+	}
+	if took >= slowPoll {
+		f.log.WarnContext(ctx, "harmonia_feed_poll_slow", "duration_ms", took.Milliseconds(),
+			"changes", stats.changes, "subscriptions", stats.subscriptions, "joining", stats.joining)
 	}
 }
 
 // listen turns Valkey wake-ups for this node's projects into polls, reconnecting until ctx ends.
 func (f *Feed) listen(ctx context.Context) {
-	client := f.valkey.Inner()
 	for ctx.Err() == nil {
+		client := f.valkey.Inner()
+		if client == nil {
+			// The Valkey client logs its own attempts to connect.
+			select {
+			case <-ctx.Done():
+			case <-time.After(valkeyRetryDelay):
+			}
+			continue
+		}
 		err := client.Receive(ctx, client.B().Subscribe().Channel(WakeChannel).Build(), func(msg valkeygo.PubSubMessage) {
 			if f.hasProject(msg.Message) {
 				f.signal()
@@ -336,7 +435,7 @@ type querier interface {
 // poll reads, in one snapshot, what active subscribers have not seen since the node's cursor
 // and what each joining subscriber has not seen since its own cursor. Afterwards every
 // subscriber is at that snapshot.
-func (f *Feed) poll(ctx context.Context) error {
+func (f *Feed) poll(ctx context.Context) (pollStats, error) {
 	f.mu.Lock()
 	joining := f.joining
 	f.joining = nil
@@ -346,8 +445,9 @@ func (f *Feed) poll(ctx context.Context) error {
 	}
 	cursor := f.cursor
 	f.mu.Unlock()
+	stats := pollStats{subscriptions: len(active), joining: len(joining)}
 	if len(joining) == 0 && len(active) == 0 {
-		return nil
+		return stats, nil
 	}
 
 	snapshot, changes, joined, err := f.read(ctx, cursor, active, joining)
@@ -357,7 +457,11 @@ func (f *Feed) poll(ctx context.Context) error {
 			f.joining = append(joining, f.joining...)
 		}
 		f.mu.Unlock()
-		return err
+		return stats, err
+	}
+	stats.changes = len(changes)
+	for _, c := range changes {
+		stats.oldest = max(stats.oldest, c.Age)
 	}
 
 	now := time.Now()
@@ -384,7 +488,15 @@ func (f *Feed) poll(ctx context.Context) error {
 		s.cursor = ""
 		f.deliverLocked(s, Batch{Changes: result.changes, Cursor: snapshot}, time.Time{})
 	}
-	return nil
+	return stats, nil
+}
+
+// pollStats describes one poll, for logs and metrics.
+type pollStats struct {
+	subscriptions int // that were already following
+	joining       int
+	changes       int           // new since the last poll; a joining subscriber's backlog is not counted
+	oldest        time.Duration // the age of the oldest new change
 }
 
 type joinResult struct {
@@ -452,6 +564,7 @@ SELECT c.seq, c.txid::text::bigint, c.organization_id::text, coalesce(c.project_
 	coalesce(c.branch_name, ''), c.entity_kind, coalesce(c.entity_id::text, ''),
 	coalesce(c.translation_key_id::text, ''), coalesce(c.target_locale, ''), coalesce(c.version, 0),
 	c.deleted, coalesce(c.operation_id, ''),
+	greatest(extract(epoch FROM clock_timestamp() - c.created_at), 0)::float8,
 	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_kind ELSE r.actor_kind END,
 	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_user_id::text ELSE r.actor_user_id::text END
 FROM sync_changes c
@@ -480,11 +593,13 @@ func readChanges(ctx context.Context, db querier, projects, organizations []stri
 		var c Change
 		var kind string
 		var actorKind, actorUserID *string
+		var ageSeconds float64
 		if err := rows.Scan(&c.Seq, &c.Txid, &c.OrganizationID, &c.ProjectID, &c.Branch, &kind, &c.EntityID,
-			&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.OperationID, &actorKind, &actorUserID); err != nil {
+			&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.OperationID, &ageSeconds, &actorKind, &actorUserID); err != nil {
 			return nil, err
 		}
 		c.Kind = EntityKind(kind)
+		c.Age = time.Duration(ageSeconds * float64(time.Second))
 		if actorKind != nil {
 			c.Actor = &Actor{Kind: *actorKind}
 			if actorUserID != nil {
