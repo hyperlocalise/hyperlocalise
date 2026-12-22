@@ -33,7 +33,13 @@ func (s *Store) meterAICredit(ctx context.Context, reservation ReserveUsageInput
 		if mode, err = meter.ModeFor(ctx, tx, reservation.OrganizationID); err != nil || !mode.Records() {
 			return err
 		}
-		if _, err := s.ReserveUsageEvent(ctx, tx, reservation); err != nil {
+		_, inserted, err := s.reserveUsageEvent(ctx, tx, reservation)
+		if err != nil {
+			return err
+		}
+		if !inserted {
+			// Another attempt wrote the row since it was looked for.
+			mode, _, err = savedMeterMode(ctx, tx, reservation.OperationKey)
 			return err
 		}
 		for _, record := range usageRecords(reservation, usage) {

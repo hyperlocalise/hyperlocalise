@@ -2,6 +2,7 @@ package joblifecycle
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -90,6 +91,72 @@ func TestTrackAICreditFollowsTheMeterSwitch(t *testing.T) {
 				require.Equal(t, wantCredential, record.GetCredentialSource())
 				require.True(t, len(payloads) > 1 || proto.Equal(&billingv1.TokenUsage{InputTokens: 100, OutputTokens: 40}, record.GetTokens()))
 			}
+		})
+	}
+}
+
+// overlapTx runs another attempt just before the first attempt writes its usage row.
+type overlapTx struct {
+	pgx.Tx
+	overlap *func()
+}
+
+func (o overlapTx) Begin(ctx context.Context) (pgx.Tx, error) {
+	tx, err := o.Tx.Begin(ctx)
+	return overlapTx{Tx: tx, overlap: o.overlap}, err
+}
+
+func (o overlapTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if run := *o.overlap; run != nil && strings.Contains(sql, "insert into usage_events") {
+		*o.overlap = nil
+		run()
+	}
+	return o.Tx.QueryRow(ctx, sql, args...)
+}
+
+func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
+	for name, test := range map[string]struct {
+		first, second        string
+		autumnCalls, records int
+	}{
+		"the switch goes live": {first: "off", second: "live", records: 1},
+		// Two attempts at the old charge both reach Autumn, as they did before the meter.
+		"the switch goes off": {first: "live", second: "off", autumnCalls: 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := integrationPool(t)
+			f := seed(t, pool)
+			tx, err := pool.Begin(t.Context())
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+			setMode := func(mode string) {
+				_, err := tx.Exec(t.Context(), `update usage_meter_switch set mode = $1`, mode)
+				require.NoError(t, err)
+			}
+			fake := &fakeAutumn{}
+			client := fake.client(t)
+			input := AICreditInput{
+				OrganizationID: f.orgID, ParentOperationKey: "job:" + uuid.NewString() + ":translation_jobs", Source: translationJobCompleteSource,
+				ModelID: sandboxGatewayModelID, TokenUsage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, JobID: f.seedJob(t, nil),
+			}
+			overlap := func() {
+				setMode(test.second)
+				_, err := (&Store{Pool: tx, Autumn: client}).TrackAICredit(t.Context(), tx, input)
+				require.NoError(t, err)
+			}
+			setMode(test.first)
+			wrapped := overlapTx{Tx: tx, overlap: &overlap}
+			_, err = (&Store{Pool: wrapped, Autumn: client}).TrackAICredit(t.Context(), wrapped, input)
+			require.NoError(t, err)
+
+			require.Nil(t, overlap)
+			require.Len(t, fake.paths, test.autumnCalls)
+			var records int
+			var status string
+			require.NoError(t, tx.QueryRow(t.Context(), `select count(*) from usage_outbox where organization_id = $1`, f.orgID).Scan(&records))
+			require.Equal(t, test.records, records)
+			require.NoError(t, tx.QueryRow(t.Context(), `select status::text from usage_events where operation_key = $1`, input.ParentOperationKey+":ai_tokens").Scan(&status))
+			require.Equal(t, TrackSucceeded, status)
 		})
 	}
 }
