@@ -310,7 +310,7 @@ describe("ProjectContentSyncPanel", () => {
         "Connect GitLab or Bitbucket in Integrations to sync this project. A GitHub repository syncs from its Automation settings there.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open Integrations" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open Integrations" })).toHaveAttribute(
       "href",
       "/org/acme/integrations",
     );
