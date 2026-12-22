@@ -12,6 +12,7 @@
  */
 import {
   glossaryTermFlagsFromStatus,
+  isBannedGlossaryTerm,
   normalizedGlossaryTermStatusFromStatus,
 } from "@/lib/providers/contracts/glossary-term-status";
 import type { NormalizedGlossaryConceptTerm } from "@/lib/providers/contracts/glossary-match";
@@ -81,14 +82,14 @@ export type NativeConceptGroup = {
 };
 
 function toNormalizedConceptTerm(row: NativeConceptTermRow): NormalizedGlossaryConceptTerm {
-  const flags = glossaryTermFlagsFromStatus(row.status);
+  const forbidden = isBannedGlossaryTerm(row);
   return {
     id: row.id,
     locale: row.locale,
     text: row.term,
     status: row.status,
-    preferred: flags.preferred,
-    forbidden: flags.notRecommended,
+    preferred: !forbidden && glossaryTermFlagsFromStatus(row.status).preferred,
+    forbidden,
     termType: null,
     partOfSpeech: row.partOfSpeech,
     gender: null,
@@ -183,14 +184,9 @@ export function flattenNativeConceptTermsToPairs(input: {
           const preferredRow = localeTargetTerms.find((term) => term.id === preferred.id);
           if (preferredRow) {
             // Admitted (and other usable) terms satisfy the preferred term; only
-            // not-recommended terms are violations.
+            // not-recommended and forbidden terms are violations.
             const acceptedTargetTerms = localeTargetTerms
-              .filter(
-                (term) =>
-                  term.id !== preferredRow.id &&
-                  !glossaryTermFlagsFromStatus(term.status).notRecommended &&
-                  term.forbidden !== true,
-              )
+              .filter((term) => term.id !== preferredRow.id && !isBannedGlossaryTerm(term))
               .map((term) => term.term);
             pairs.push(
               buildPairRow({
@@ -217,7 +213,7 @@ export function flattenNativeConceptTermsToPairs(input: {
           if (preferred?.id === targetRow.id) {
             continue;
           }
-          if (!glossaryTermFlagsFromStatus(targetRow.status).notRecommended) {
+          if (!isBannedGlossaryTerm(targetRow)) {
             continue;
           }
           pairs.push(

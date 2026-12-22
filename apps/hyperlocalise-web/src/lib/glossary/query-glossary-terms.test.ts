@@ -25,6 +25,7 @@ import { db, schema } from "@/lib/database/client";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
 import { Glossary } from "./glossary";
+import { loadForbiddenGlossaryTargetTerms } from "./glossary-concordance";
 import { NativeGlossary } from "./native-glossary";
 import { queryNativeGlossaryTermCounts } from "./query-glossary-term-counts";
 import {
@@ -624,6 +625,49 @@ describe("listGlossaryTermsForProject", () => {
     });
 
     expect(terms).toHaveLength(1);
+  });
+});
+
+describe("loadForbiddenGlossaryTargetTerms", () => {
+  it("returns approved terms banned by their status or their forbidden flag", async () => {
+    const organization = await createOrganization();
+    const project = await createProject(organization.id);
+    const { glossary, concept } = await createAttachedGlossaryTerm({
+      organizationId: organization.id,
+      projectId: project.id,
+      glossaryName: "Shop",
+      sourceTerm: "cart",
+      targetTerm: "panier",
+    });
+    const french = (
+      term: string,
+      values: Partial<typeof schema.glossaryTerms.$inferInsert> = {},
+    ) => ({
+      glossaryId: glossary.id,
+      conceptId: concept.id,
+      locale: "fr",
+      term,
+      sourceTerm: term,
+      targetTerm: term,
+      reviewStatus: "approved" as const,
+      ...values,
+    });
+    await db
+      .insert(schema.glossaryTerms)
+      .values([
+        french("chariot", { status: "admitted", forbidden: true }),
+        french("caddie", { status: "not_recommended" }),
+        french("cabas", { status: "admitted" }),
+        french("corbeille", { status: "admitted", forbidden: true, reviewStatus: "proposed" }),
+      ]);
+
+    const banned = await loadForbiddenGlossaryTargetTerms({
+      projectId: project.id,
+      sourceLocale: "en",
+      targetLocale: "fr",
+    });
+
+    expect(banned.map(({ term }) => term).sort()).toEqual(["caddie", "chariot"]);
   });
 });
 

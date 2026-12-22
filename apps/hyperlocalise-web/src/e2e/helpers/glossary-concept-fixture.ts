@@ -34,13 +34,10 @@ export type ConceptTerm = {
 export type SeedConceptTerm = ConceptTerm & {
   /**
    * `preferred` (the column default), `admitted`, `draft`, `not_recommended` or `obsolete`. The
-   * editor's glossary guidance reads only this: `not_recommended` and `obsolete` count as banned.
+   * editor's glossary guidance counts `not_recommended` and `obsolete` as banned.
    */
   status?: string;
-  /**
-   * The `forbidden` column. The editor's guidance does not read it (see
-   * `glossaryTermFlagsFromStatus`): to ban a term there, give it a `not_recommended` status.
-   */
+  /** The `forbidden` column: bans the term whatever its status (see `isBannedGlossaryTerm`). */
   forbidden?: boolean;
   /** `approved` (the column default) or `suggested` for an agent suggestion. */
   reviewStatus?: string;

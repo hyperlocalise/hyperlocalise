@@ -12,12 +12,14 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { automationDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog.messages";
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { mapWorkspaceAutomationApiErrorToFieldErrors } from "@/lib/agents/workspace-automation-view-model";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -27,6 +29,7 @@ import {
   completeEmulatorLogin,
   getE2ePage,
   loginAsAdmin,
+  loginAsIdentity,
   provisionWorkspaceIdentity,
   useE2eBrowser,
 } from "../fixtures/browser";
@@ -40,6 +43,13 @@ import {
   readPersonalGrants,
   shareProjectWithPerson,
 } from "../helpers/access-fixture";
+import {
+  formButton,
+  openAutomation,
+  setAutomationActive,
+  switchAndSaveAutomation,
+  waitForAutomationRuns,
+} from "../helpers/automation-fixture";
 import { addEmulatorMembership, type EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
@@ -56,6 +66,15 @@ import {
   orgRequest,
   readMembership,
 } from "../helpers/members";
+import { gatewayRequests } from "../helpers/mock-gateway";
+import {
+  HUBSPOT_API_HOST,
+  HUBSPOT_EMAIL,
+  connectHubspot,
+  openIntegrations,
+  readHubspotToken,
+  seedHubspotImportAutomation,
+} from "../helpers/pipes-fixture";
 import { createApiKey, publicApiRequest } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
@@ -134,6 +153,44 @@ async function readAutomation(automationId: string) {
     .where(eq(schema.workspaceAutomations.id, automationId))
     .limit(1);
   return automation;
+}
+
+/** A finished run that imported the one email. */
+const IMPORTED = {
+  status: "succeeded",
+  error: null,
+  output: { importHubspotContent: { imported: 1, skipped: 0, failed: 0 } },
+};
+
+/** The token the app sends HubSpot for this person, who must have connected it. */
+async function connectedHubspotToken(identity: EmulatorIdentity) {
+  const token = await readHubspotToken(identity);
+  if (!token.active) {
+    throw new Error(`HubSpot is not connected for ${identity.email}: ${token.error}`);
+  }
+  return token.accessToken.accessToken;
+}
+
+/** How many times the email's content was read with this token. Only an import reads it. */
+async function emailReads(token: string) {
+  const requests = await gatewayRequests(HUBSPOT_API_HOST, token);
+  return requests.filter(
+    ({ path, status }) => path === `/marketing/v3/emails/${HUBSPOT_EMAIL.id}` && status === 200,
+  ).length;
+}
+
+/** What an automation last imported of the email. */
+async function readHubspotImport(automationId: string) {
+  const states = schema.hubspotContentSyncStates;
+  const [state] = await db
+    .select({
+      projectId: states.projectId,
+      sourcePath: states.sourcePath,
+      lastImportedAt: states.lastImportedAt,
+    })
+    .from(states)
+    .where(and(eq(states.automationId, automationId), eq(states.sourceId, HUBSPOT_EMAIL.id)));
+  return state;
 }
 
 async function openLeaveDialog(page: Page, member: EmulatorIdentity) {
@@ -419,16 +476,99 @@ describe("a person leaving a workspace", () => {
   );
 
   it.todo(
-    // The e2e stack has no Bitbucket stand-in and the WorkOS emulator has no Pipes, so an
-    // organization-owned connection cannot be set up or synced here. Needs a Bitbucket mock
-    // (like HL-1255 for GitLab) and Pipes tokens in the emulator.
+    // The e2e stack has no Bitbucket stand-in, so an organization-owned connection cannot be set up
+    // or synced here. Needs a Bitbucket mock (like HL-1255 for GitLab).
     "asks for a reconnect when the person who set up an organization-owned connection leaves, and syncs again once another admin reconnects",
   );
 
-  it.todo(
-    // Running an automation needs a Pipes token for the connected account, which the emulator
-    // does not hand out. Leaving pauses the automation (HL-1423); this would check that an admin
-    // who reconnects the tool and resumes it gets a working run again.
+  it(
     "runs an automation paused by a member leaving once an admin reconnects its tool and resumes it",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Resume E2E", {
+        sourceLocale: HUBSPOT_EMAIL.locale,
+      });
+      const { organizationId, projectId } = project;
+      const person = await provisionWorkspaceIdentity();
+      const member = await joinWorkspace(person, admin, "localization_manager");
+      const { userId } = await localIds(member);
+
+      const memberBrowser = await openSecondBrowser(page);
+      try {
+        const memberPage = memberBrowser.page;
+        await loginAsIdentity(memberPage, member);
+        await openIntegrations(memberPage, member);
+        await connectHubspot(memberPage);
+        const memberToken = await connectedHubspotToken(member);
+        const automationId = await seedHubspotImportAutomation({
+          organizationId,
+          projectId,
+          name: `E2E HubSpot import ${randomUUID().slice(0, 8)}`,
+          person: { userId, workosUserId: member.workosUserId },
+        });
+
+        // While they are a member, it reads HubSpot with their account.
+        const runNow = formButton(page, uiText(automationDetailPageContentMessages.runNow));
+        await openAutomation(page, admin.organizationSlug, automationId);
+        await runNow.click();
+        expect(await waitForAutomationRuns(automationId, 1)).toMatchObject(IMPORTED);
+        const memberReads = await emailReads(memberToken);
+        expect(memberReads).toBeGreaterThan(0);
+        const firstImport = await readHubspotImport(automationId);
+        expect(firstImport).toMatchObject({ projectId, sourcePath: HUBSPOT_EMAIL.sourcePath });
+
+        const memberAuthorization = await openMembersPage(memberPage, member);
+        expect(
+          await membersRequest(memberAuthorization, admin.organizationSlug, "POST", "/leave"),
+        ).toMatchObject({ status: 204 });
+        expect(await readAutomation(automationId)).toMatchObject({
+          status: "paused",
+          toolConfig: { hubspot: { workosUserId: member.workosUserId } },
+        });
+
+        // The admin has no HubSpot account connected yet, so resuming is refused and says why.
+        await openAutomation(page, admin.organizationSlug, automationId);
+        await switchAndSaveAutomation(page, true);
+        await page
+          .locator('[data-slot="field-error"]')
+          .getByText(
+            mapWorkspaceAutomationApiErrorToFieldErrors("hubspot_not_connected").hubspot!,
+            { exact: true },
+          )
+          .waitFor({ state: "visible", timeout: 30_000 });
+        expect(await readAutomation(automationId)).toMatchObject({
+          status: "paused",
+          toolConfig: { hubspot: { workosUserId: member.workosUserId } },
+        });
+
+        // With their own account connected, the automation is active again and uses that one.
+        await openIntegrations(page, admin);
+        await connectHubspot(page);
+        const adminToken = await connectedHubspotToken(admin);
+        await setAutomationActive(page, admin.organizationSlug, automationId, true);
+        expect(await readAutomation(automationId)).toMatchObject({
+          status: "active",
+          toolConfig: {
+            hubspot: { workosUserId: admin.workosUserId, emailIds: [HUBSPOT_EMAIL.id] },
+          },
+        });
+
+        await openAutomation(page, admin.organizationSlug, automationId);
+        await runNow.click();
+        expect(await waitForAutomationRuns(automationId, 2)).toMatchObject(IMPORTED);
+        expect(await emailReads(adminToken)).toBeGreaterThan(0);
+        // Nothing more was read with the account of the person who left.
+        expect(await emailReads(memberToken)).toBe(memberReads);
+        const secondImport = await readHubspotImport(automationId);
+        expect(secondImport!.lastImportedAt!.getTime()).toBeGreaterThan(
+          firstImport!.lastImportedAt!.getTime(),
+        );
+      } finally {
+        await memberBrowser.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
   );
 });

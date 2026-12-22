@@ -1,12 +1,12 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, Resend and turbopuffer mocks, a gateway for services with
-# a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Resend and turbopuffer mocks, a gateway for
+# services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -93,6 +93,8 @@ x-app: &app
       condition: service_healthy
     crowdin-mock:
       condition: service_healthy
+    hubspot-mock:
+      condition: service_healthy
     resend-mock:
       condition: service_healthy
     turbopuffer-mock:
@@ -137,25 +139,14 @@ services:
       retries: 30
 
   workos-emulator:
-    # Official image: https://workos.com/docs/cli/emulate. Keep the version in sync with
-    # apps/hyperlocalise-web/scripts/start-workos-emulator.sh. From 0.19.1 it serves feature flags in
-    # the format @workos-inc/node 12 reads.
-    image: ghcr.io/workos/emulate:0.23.0
+    # The official emulator, https://workos.com/docs/cli/emulate, with a test control that makes an
+    # invitation expire. Its options are in docker/workos-emulator-e2e/server.mjs and its version in
+    # package.json there: keep both in sync with
+    # apps/hyperlocalise-web/scripts/start-workos-emulator.sh.
+    build:
+      context: .
+      dockerfile: docker/workos-emulator-e2e/Dockerfile
     init: true
-    # The same options as apps/hyperlocalise-web/scripts/start-workos-emulator.sh, plus --issuer.
-    command:
-      - --host=0.0.0.0
-      - --port=4100
-      - --interactive
-      - --seed=/app/workos-emulate.config.yaml
-      - --signing-key=/app/workos-emulate-signing-key
-      - --kid=hyperlocalise_e2e
-      # The `iss` of its tokens. go-svc requires it to equal the WorkOS URL it calls.
-      - --issuer=http://workos-emulator:4100
-      # The emulator allows 1,000 requests a minute per API key and answers the rest with 429 and a
-      # Retry-After of up to 60 s, which the WorkOS SDK sleeps through. The web app, go-svc, the
-      # workers and every parallel test share one key, so a busy run would stall for half a minute.
-      - --requests-per-minute=1000000
     # Without create_host_path: false, Docker replaces a missing file with an empty folder.
     volumes:
       - type: bind
@@ -172,6 +163,8 @@ services:
           create_host_path: false
     ports:
       - "127.0.0.1:4100:4100"
+      # The test control.
+      - "127.0.0.1:4090:4090"
     healthcheck:
       test:
         - CMD
@@ -260,6 +253,19 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs holds one
+  # marketing email, the same for every account.
+  hubspot-mock:
+    build:
+      context: .
+      dockerfile: docker/hubspot-mock-e2e/Dockerfile
+    init: true
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4061/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory. Tests
   # read them on the published port.
   resend-mock:
@@ -309,6 +315,7 @@ services:
         aliases:
           - api.crowdin.com
           - api.crowdin-mock.test
+          - api.hubapi.com
           - e2e.turbopuffer.com
           - api.contentful.com
           - upload.contentful.com
