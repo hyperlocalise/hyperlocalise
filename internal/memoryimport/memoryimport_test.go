@@ -136,8 +136,8 @@ func TestApplyStatementsGrowWithBatchesNotUnits(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, want, counts)
 		})
-		// Each batch looks up sources and external keys, then writes.
-		require.LessOrEqual(t, count.Sent, 3*4)
+		// One lock, then each batch looks up sources and external keys, and writes.
+		require.LessOrEqual(t, count.Sent, 1+3*4)
 	}
 }
 
@@ -162,4 +162,31 @@ func TestRecordIssuesKeepsTheOrder(t *testing.T) {
 	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	require.NoError(t, err)
 	require.Equal(t, want, got)
+}
+
+// Each import's source matches the entry that the other's key matches. Taking row locks in two
+// lookups, the imports could each hold the row the other waits for.
+func TestConcurrentImportsDoNotDeadlock(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	unit := func(source, key, segmentKey, unitContext string) []memoryinterchange.Candidate {
+		return []memoryinterchange.Candidate{{
+			SourceLocale: "en", TargetLocale: "fr", SourceText: source, TargetText: "Cible", MatchScore: 100,
+			ExternalKey: &key, SegmentKey: segmentKey, Context: unitContext,
+		}}
+	}
+	run := func(memoryID string, units []memoryinterchange.Candidate) error {
+		return pgx.BeginFunc(t.Context(), scope.Pool, func(tx pgx.Tx) error {
+			_, err := Import{MemoryID: memoryID, UserID: scope.UserID, BatchID: uuid.NewString(), MatchExternalKeys: true}.Apply(t.Context(), tx, units)
+			return err
+		})
+	}
+	for range 40 {
+		memoryID := scope.MustMemory(t, "", "Product TM")
+		require.NoError(t, run(memoryID, append(unit("X", "a", "s", ""), unit("Y", "b", "", "c")...)))
+		failures := make(chan error, 2)
+		go func() { failures <- run(memoryID, unit("Y", "a", "", "c")) }()
+		go func() { failures <- run(memoryID, unit("X", "b", "s", "")) }()
+		require.NoError(t, errors.Join(<-failures, <-failures))
+	}
 }

@@ -1109,6 +1109,11 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 		return nil, nil, nil, "", err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Batches lock their concepts in the file's order, so two imports into one glossary could each
+	// wait for the other. They take turns instead.
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "glossary_import:"+g.ID); err != nil {
+		return nil, nil, nil, "", err
+	}
 	if mode == "replace" {
 		if _, err := tx.Exec(ctx, `delete from glossary_concepts where glossary_id=$1`, g.ID); err != nil {
 			return nil, nil, nil, "", err

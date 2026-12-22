@@ -46,6 +46,11 @@ func (im Import) Apply(ctx context.Context, tx pgx.Tx, candidates []memoryinterc
 
 func (im Import) apply(ctx context.Context, tx pgx.Tx, candidates []memoryinterchange.Candidate, batchSize int) (Counts, error) {
 	var counts Counts
+	// Batches lock their entries in the file's order, so two imports into one memory could each wait
+	// for the other. They take turns instead.
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "memory_import:"+im.MemoryID); err != nil {
+		return counts, err
+	}
 	units := make([]unit, len(candidates))
 	for i, candidate := range candidates {
 		units[i] = newUnit(candidate)
@@ -110,8 +115,7 @@ const entryColumns = `u.position, e.id::text, e.source_locale, e.target_locale, 
 	coalesce(e.metadata->>'segmentKey',''), coalesce(e.metadata->>'context',''), e.target_text, e.external_key`
 
 // The lookups join unnest instead of comparing with any(...): during a large import the planner
-// still has the statistics of the smaller table, and any(...) can read the whole memory. Locking
-// in ID order keeps two imports from waiting on each other.
+// still has the statistics of the smaller table, and any(...) can read the whole memory.
 const matchSourcesSQL = `select ` + entryColumns + `
 	from unnest($2::text[], $3::text[], $4::text[], $5::text[]) with ordinality
 	  as u(source_locale, target_locale, normalized_source_text, context_key, position)
