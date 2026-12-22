@@ -36,7 +36,7 @@ export function SettingsItem({
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
         {htmlFor ? (
           <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
             {label}
@@ -49,7 +49,7 @@ export function SettingsItem({
         {description ? (
           <p className="text-sm leading-5 text-muted-foreground">{description}</p>
         ) : null}
-      </div>
+      </Box>
       {children ? (
         <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
           {children}

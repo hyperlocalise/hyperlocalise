@@ -21,6 +21,7 @@ import { type ImplementedActivityEventType } from "@/lib/activity-log/activity-l
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
@@ -159,8 +160,14 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
         </div>
 
         <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
-          <Box display="flex" flexWrap="wrap" alignY="center" alignX="spaceBetween" spacing="1.5u">
-            <Box display="flex" alignY="center" spacing="1u">
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
+            <Row spacing="1u" alignY="center" width="auto">
               <Title tagName="h2" size="xxsmall" tone="content">
                 <FormattedMessage {...messages.activityHeading} />
               </Title>
@@ -169,7 +176,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
                   {intl.formatMessage(messages.loadedEvents, { count: activityLogs.length })}
                 </span>
               ) : null}
-            </Box>
+            </Row>
             <Box
               role="group"
               aria-label={intl.formatMessage(messages.viewSettings)}
@@ -199,20 +206,27 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
                 <FormattedMessage {...messages.compactView} />
               </Button>
             </Box>
-          </Box>
+          </Row>
 
-          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="bottom"
+            paddingBottom="2u"
+          >
             <ActivityLogEventTypeFilter value={eventTypes} onChange={setEventTypes} />
             <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.actorLabel} />
-              </span>
+              </Text>
               <select
                 id="activity-actor"
                 aria-label={intl.formatMessage(messages.actorLabel)}
                 value={actor}
                 onChange={(event) => setActor(event.target.value)}
-                className="max-w-44 appearance-none bg-transparent pr-1 font-medium text-foreground outline-none"
+                className="max-w-44 appearance-none bg-transparent pe-1 font-medium text-foreground outline-none"
               >
                 <option value="">{intl.formatMessage(messages.allActors)}</option>
                 <option value="system">{intl.formatMessage(messages.systemActor)}</option>
@@ -231,15 +245,15 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
               />
             </label>
             <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.rangeLabel} />
-              </span>
+              </Text>
               <select
                 id="activity-range"
                 aria-label={intl.formatMessage(messages.rangeLabel)}
                 value={range}
                 onChange={(event) => setRange(event.target.value as typeof range)}
-                className="appearance-none bg-transparent pr-1 font-medium text-foreground outline-none"
+                className="appearance-none bg-transparent pe-1 font-medium text-foreground outline-none"
               >
                 <option value="24h">{intl.formatMessage(messages.range24h)}</option>
                 <option value="7d">{intl.formatMessage(messages.range7d)}</option>
@@ -257,7 +271,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
                 <FormattedMessage {...messages.clearFilters} />
               </Button>
             ) : null}
-          </div>
+          </Box>
           {activityQuery.isLoading ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />

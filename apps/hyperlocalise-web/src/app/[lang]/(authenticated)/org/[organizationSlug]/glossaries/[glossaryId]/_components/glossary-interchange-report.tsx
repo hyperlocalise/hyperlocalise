@@ -153,7 +153,14 @@ export function GlossaryInterchangeReport({
     run.operation === "import" && run.status === "completed" && run.backupReady;
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <Box display="flex" flexWrap="wrap" alignY="end" alignX="spaceBetween" spacing="2u">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <TypographyH1>{runName}</TypographyH1>
           <Text tone="subtle">
@@ -167,9 +174,16 @@ export function GlossaryInterchangeReport({
         >
           <FormattedMessage {...messages.backToHistory} />
         </Button>
-      </Box>
-      <section className="grid gap-3 rounded-xl border border-border p-5">
-        <Box display="flex" flexWrap="wrap" spacing="1u">
+      </Row>
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        padding="2.5u"
+      >
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
           <Badge
             variant={
@@ -182,9 +196,9 @@ export function GlossaryInterchangeReport({
           >
             {run.status}
           </Badge>
-        </Box>
+        </Row>
         <Text>{run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}</Text>
-        <Box display="flex" flexWrap="wrap" spacing="1u">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {canExportDownload ? (
             <Button type="button" disabled={downloadPending} onClick={() => download()}>
               <FormattedMessage {...messages.download} />
@@ -200,8 +214,8 @@ export function GlossaryInterchangeReport({
               <FormattedMessage {...messages.backup} />
             </Button>
           ) : null}
-        </Box>
-      </section>
+        </Row>
+      </Box>
       <Box tagName="section" display="grid" spacing="1.5u">
         <Text weight="medium">
           <FormattedMessage {...messages.diagnostics} />

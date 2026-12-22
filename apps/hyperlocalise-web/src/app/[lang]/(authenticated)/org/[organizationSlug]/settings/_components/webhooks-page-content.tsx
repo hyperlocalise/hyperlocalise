@@ -40,6 +40,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -208,12 +209,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
     <SettingsPageBody width="wide" data-testid="page-webhooks">
       <Rows spacing="4u">
         <Row spacing="2u" align="spaceBetween" alignY="start">
-          <div className="min-w-0 flex-1">
+          <Column alignY="start">
             <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
             <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
               <FormattedMessage {...messages.pageDescription} />
             </Text>
-          </div>
+          </Column>
           {!isEmpty ? (
             <Button type="button" onClick={() => setIsCreateOpen(true)}>
               <PlusIcon data-icon="inline-start" />
@@ -237,14 +238,15 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
             <ul className="divide-y rounded-lg border">
               {endpoints.map((endpoint) => (
                 <li key={endpoint.id} className="grid gap-3 p-4">
-                  <Box
-                    display="flex"
-                    flexWrap="wrap"
-                    alignY="start"
-                    alignX="spaceBetween"
+                  <Row
                     spacing="1.5u"
+                    alignX="spaceBetween"
+                    alignY="start"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
                   >
-                    <div className="grid min-w-0 gap-1">
+                    <Box display="grid" minWidth="0" spacing="0.5u">
                       <Text tagName="span" lineClamp={1} font="mono" size="small">
                         {endpoint.url}
                       </Text>
@@ -253,7 +255,13 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                           {endpoint.description}
                         </Text>
                       ) : null}
-                      <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
+                      <Row
+                        spacing="0.75u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         <EndpointStatusBadge endpoint={endpoint} />
                         {endpoint.projectId ? (
                           <Badge variant="outline">
@@ -284,9 +292,9 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                             </Badge>
                           ))
                         )}
-                      </Box>
-                    </div>
-                    <Box display="flex" flexWrap="wrap" spacing="1u">
+                      </Row>
+                    </Box>
+                    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       <Button
                         type="button"
                         size="sm"
@@ -345,8 +353,8 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                       >
                         <FormattedMessage {...messages.deleteEndpoint} />
                       </Button>
-                    </Box>
-                  </Box>
+                    </Row>
+                  </Row>
                   <Text size="small" tone="subtle">
                     <FormattedMessage {...messages.endpointActionHelp} />
                   </Text>
@@ -465,16 +473,16 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
             <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             <div className="grid justify-items-center gap-2 rounded-lg bg-primary/10 px-3 py-4 text-center text-primary">
               <ShieldCheckIcon className="size-5" aria-hidden="true" />
-              <span className="text-xs font-semibold">
+              <Text tagName="span" size="xsmall" weight="semibold">
                 <FormattedMessage {...messages.emptySignedPost} />
-              </span>
+              </Text>
             </div>
             <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             <div className="grid justify-items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-center text-muted-foreground">
               <BracketsCurlyIcon className="size-5" aria-hidden="true" />
-              <span className="text-xs font-semibold text-foreground">
+              <Text tagName="span" size="xsmall" weight="semibold" tone="content">
                 <FormattedMessage {...messages.emptyYourSystem} />
-              </span>
+              </Text>
             </div>
           </div>
         </div>
@@ -578,7 +586,9 @@ function EndpointDeliveries({
     <ul className="grid gap-1 rounded-md bg-muted/40 p-2 text-xs">
       {deliveries.map((delivery) => (
         <li key={delivery.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-mono">{delivery.eventType}</span>
+          <Text tagName="span" font="mono" size="inherit">
+            {delivery.eventType}
+          </Text>
           <Badge
             variant={
               delivery.status === "succeeded"
@@ -590,20 +600,20 @@ function EndpointDeliveries({
           >
             <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
           </Badge>
-          <span className="text-muted-foreground">
+          <Text tagName="span" tone="subtle" size="inherit">
             <FormattedMessage
               {...messages.deliveryAttempts}
               values={{ count: delivery.attemptCount }}
             />
-          </span>
+          </Text>
           {delivery.lastResponseStatus || delivery.lastError ? (
-            <span className="font-mono text-muted-foreground">
+            <Text tagName="span" font="mono" tone="subtle" size="inherit">
               {delivery.lastResponseStatus ?? delivery.lastError}
-            </span>
+            </Text>
           ) : null}
-          <span className="text-muted-foreground">
+          <Text tagName="span" tone="subtle" size="inherit">
             {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-          </span>
+          </Text>
           {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
             <Button
               type="button"
@@ -615,7 +625,7 @@ function EndpointDeliveries({
               <FormattedMessage {...messages.redeliver} />
             </Button>
           ) : (
-            <span className="text-muted-foreground">
+            <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage
                 {...(delivery.eventId === null
                   ? messages.testRedeliveryUnavailable
@@ -623,7 +633,7 @@ function EndpointDeliveries({
                     ? messages.pendingRedeliveryUnavailable
                     : messages.disabledRedeliveryUnavailable)}
               />
-            </span>
+            </Text>
           )}
         </li>
       ))}
@@ -802,7 +812,7 @@ function EventTypeCheckboxes({
         </Text>
       ) : null}
       {types.map((eventType) => (
-        <Box key={eventType} display="flex" alignY="center" spacing="1u">
+        <Row key={eventType} spacing="1u" alignY="center" width="auto">
           <Checkbox
             id={`webhook-event-${eventType}`}
             checked={selected.includes(eventType)}
@@ -817,7 +827,7 @@ function EventTypeCheckboxes({
           <Label htmlFor={`webhook-event-${eventType}`}>
             <FormattedMessage {...EVENT_LABELS[eventType]} />
           </Label>
-        </Box>
+        </Row>
       ))}
     </Box>
   );
@@ -878,12 +888,12 @@ function SecretDialog({
         ) : null}
         {secret ? (
           <div className="relative">
-            <Input readOnly value={secret} font="mono" className="pr-24" />
+            <Input readOnly value={secret} font="mono" className="pe-24" />
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="absolute top-1/2 right-2 -translate-y-1/2"
+              className="absolute top-1/2 end-2 -translate-y-1/2"
               onClick={() => handleCopy(secret)}
             >
               {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}

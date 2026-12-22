@@ -76,6 +76,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -181,13 +182,13 @@ function ConceptListSkeleton() {
         <Skeleton height={7} width={72} />
       </Rows>
       <Box tagName="section" display="grid" spacing="2u">
-        <Box display="flex" alignY="start" alignX="spaceBetween" spacing="2u">
+        <Row spacing="2u" alignX="spaceBetween" alignY="start" width="auto">
           <Box display="grid" spacing="1u">
             <Skeleton height={4} width={24} />
             <Skeleton height={3} width={72} className="max-w-full" />
           </Box>
           <Skeleton height={9} width={32} />
-        </Box>
+        </Row>
         <Box overflow="hidden" borderRadius="medium" border="standard">
           <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
@@ -199,10 +200,10 @@ function ConceptListSkeleton() {
               key={index}
               className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
             >
-              <Box display="flex" alignY="center" spacing="1u">
+              <Row spacing="1u" alignY="center" width="auto">
                 <Skeleton height={4} width={36} className="max-w-full" />
                 <TermStatusSkeleton compact />
-              </Box>
+              </Row>
               <Skeleton height={4} width="full" className="max-w-xs" />
               <Skeleton height={4} width={24} className="max-w-full" />
               <Skeleton height={4} width={28} className="max-w-full" />
@@ -239,9 +240,9 @@ function EnumFilterSelect({
         className={cn("w-full", active && "border-primary-border bg-primary-muted")}
       >
         <SelectValue>
-          <span className="truncate">
+          <Text tagName="span" lineClamp={1} size="inherit">
             {label}: {displayValue}
-          </span>
+          </Text>
         </SelectValue>
       </SelectTrigger>
       <SelectContent>{children}</SelectContent>
@@ -741,8 +742,14 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <ArrowLeftIcon className="size-3.5" />
           <FormattedMessage {...messages.backToList} />
         </OrgNavLink>
-        <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <Row
+          spacing="2u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
+          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
             {canManage ? (
               <>
                 <TypographyH1 className="sr-only">{glossary.name}</TypographyH1>
@@ -792,8 +799,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             <Text size="small" tone="subtle">
               {metaLine}
             </Text>
-          </div>
-          <Box display="flex" alignY="center" spacing="0.75u">
+          </Box>
+          <Row spacing="0.75u" alignY="center" width="auto">
             {canManage ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -861,9 +868,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 ]}
               />
             ) : null}
-          </Box>
-        </Box>
-        <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
+          </Row>
+        </Row>
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           <span className="me-1 text-xs text-muted-foreground">
             <FormattedMessage {...messages.usedInLabel} />
           </span>
@@ -887,7 +894,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <FormattedMessage {...projectsMessages.manage} />
             </Button>
           ) : null}
-        </Box>
+        </Row>
         <nav
           aria-label={intl.formatMessage(tableMessages.sectionNavLabel)}
           className="flex items-center gap-5 overflow-x-auto border-b border-border text-sm"
@@ -917,9 +924,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm text-muted-foreground">
             <LockSimpleIcon className="size-4 shrink-0" />
             <span>
-              <span className="font-semibold text-foreground">
+              <Text tagName="span" weight="semibold" tone="content" size="inherit">
                 <FormattedMessage {...tableMessages.viewOnlyTitle} />
-              </span>{" "}
+              </Text>{" "}
               <FormattedMessage {...tableMessages.viewOnlyDescription} />
             </span>
           </p>
@@ -965,10 +972,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           spacing="1.5u"
           aria-labelledby="glossary-terms-heading"
         >
-          <h2 id="glossary-terms-heading" className="sr-only">
+          <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
-          </h2>
-          <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
+          </VisuallyHidden>
+          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}
               total={conceptsQuery.data?.total ?? 0}
@@ -1050,7 +1057,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 </Button>
               </ToolbarTool>
             </div>
-          </Box>
+          </Row>
           <Dialog
             open={store.filterDialogOpen}
             onOpenChange={(open) => store.setFilterDialogOpen(open)}
@@ -1306,12 +1313,13 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                       <FormattedMessage {...messages.noConcepts} />
                     </Text>
                     {canContribute || canManage ? (
-                      <Box
-                        display="flex"
-                        flexWrap="wrap"
-                        alignY="center"
-                        alignX="center"
+                      <Row
                         spacing="1u"
+                        alignX="center"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
                       >
                         {canContribute ? (
                           <Button
@@ -1332,7 +1340,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                             <FormattedMessage {...messages.importGlossary} />
                           </Button>
                         ) : null}
-                      </Box>
+                      </Row>
                     ) : null}
                   </div>
                 ) : (
@@ -1402,7 +1410,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <legend className="text-sm font-medium text-foreground">
                 <FormattedMessage {...messages.exportFormatLabel} />
               </legend>
-              <Box display="flex" flexWrap="wrap" spacing="1u">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {(["tbx", "csv", "xlsx"] as const).map((format) => (
                   <Button
                     key={format}
@@ -1414,13 +1422,13 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     {format.toUpperCase()}
                   </Button>
                 ))}
-              </Box>
+              </Row>
             </fieldset>
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium text-foreground">
                 <FormattedMessage {...messages.exportScopeLabel} />
               </legend>
-              <Box display="flex" flexWrap="wrap" spacing="1u">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 <Button
                   type="button"
                   variant={store.exportScope === "complete" ? "default" : "outline"}
@@ -1439,7 +1447,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.exportScopeFiltered} />
                   {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
                 </Button>
-              </Box>
+              </Row>
               {canExportFiltered ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.exportFilteredSummary} />

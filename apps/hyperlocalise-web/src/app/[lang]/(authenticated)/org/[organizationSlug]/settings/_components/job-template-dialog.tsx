@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import {
@@ -213,7 +214,15 @@ export function JobTemplateDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-6 py-4">
+          <Box
+            display="grid"
+            minHeight="0"
+            flexSize="grow"
+            spacing="2.5u"
+            overflow="scrollY"
+            paddingX="3u"
+            paddingY="2u"
+          >
             {conflict ? (
               <div
                 role="alert"
@@ -246,7 +255,9 @@ export function JobTemplateDialog({
                         setErrors({});
                       }}
                     >
-                      <span className="font-medium">{intl.formatMessage(choice.label)}</span>
+                      <Text tagName="span" weight="medium" size="inherit">
+                        {intl.formatMessage(choice.label)}
+                      </Text>
                       <Text tagName="span" size="xsmall" tone="subtle">
                         {intl.formatMessage(choice.hint)}
                       </Text>
@@ -342,7 +353,7 @@ export function JobTemplateDialog({
                 ))}
               </ol>
               {readOnly ? null : (
-                <Box display="flex" flexWrap="wrap" spacing="1u">
+                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <Button
                     type="button"
                     variant="outline"
@@ -363,10 +374,10 @@ export function JobTemplateDialog({
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.addProofread} />
                   </Button>
-                </Box>
+                </Row>
               )}
             </Box>
-          </div>
+          </Box>
 
           <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
             <Button
@@ -451,12 +462,12 @@ function JobTemplateStepEditor({
       aria-label={intl.formatMessage(messages.stepHeading, { index: position })}
       className="grid gap-3 rounded-lg border border-border p-4"
     >
-      <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <Title tagName="h4" size="xxsmall" weight="medium">
           <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
         </Title>
         {readOnly ? null : (
-          <Box display="flex" spacing="0.5u">
+          <Row spacing="0.5u" width="auto">
             <Button
               type="button"
               variant="ghost"
@@ -487,9 +498,9 @@ function JobTemplateStepEditor({
             >
               <TrashIcon className="size-4" />
             </Button>
-          </Box>
+          </Row>
         )}
-      </Box>
+      </Row>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field className="gap-1.5">

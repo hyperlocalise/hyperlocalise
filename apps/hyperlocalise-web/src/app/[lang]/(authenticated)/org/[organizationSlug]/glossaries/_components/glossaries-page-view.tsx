@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
@@ -312,9 +313,9 @@ export function GlossariesPageView({
       ) : null}
 
       {allowCreateGlossaries && hasAnyResults && liveProviderControls ? (
-        <Box display="flex" alignX="end">
+        <Row spacing="0" alignX="end" width="auto">
           {liveProviderControls}
-        </Box>
+        </Row>
       ) : null}
 
       {showFirstRunExplainer ? (
@@ -473,7 +474,7 @@ export function GlossariesPageView({
                     />
                   }
                 >
-                  <span className="truncate text-left">
+                  <span className="truncate text-start">
                     {selectedProjectNames.length > 0
                       ? selectedProjectNames.join(", ")
                       : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
@@ -511,7 +512,9 @@ export function GlossariesPageView({
                                 })
                               }
                             >
-                              <span className="truncate">{project.name}</span>
+                              <Text tagName="span" lineClamp={1} size="inherit">
+                                {project.name}
+                              </Text>
                             </CommandItem>
                           );
                         })}

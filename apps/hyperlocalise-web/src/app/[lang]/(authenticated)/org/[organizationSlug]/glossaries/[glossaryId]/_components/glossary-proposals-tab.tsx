@@ -22,6 +22,8 @@ import { readableEnumLabel } from "@/components/glossary/glossary-term-property-
 import { LocaleName } from "@/components/locale-name/locale-name";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
@@ -172,14 +174,14 @@ export function GlossaryProposalsTab({
       spacing="1.5u"
       aria-labelledby="glossary-proposals-heading"
     >
-      <h2 id="glossary-proposals-heading" className="sr-only">
+      <VisuallyHidden tagName="h2" id="glossary-proposals-heading">
         <FormattedMessage {...messages.heading} />
-      </h2>
+      </VisuallyHidden>
       {selected.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2 text-sm">
-          <span className="font-medium" role="status">
+          <Text tagName="span" weight="medium" size="inherit" role="status">
             <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
-          </span>
+          </Text>
           <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
             <FormattedMessage {...messages.clearSelection} />
           </Button>
@@ -205,7 +207,7 @@ export function GlossaryProposalsTab({
           </div>
         </div>
       ) : null}
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <Box overflow="scrollX" borderRadius="medium" border="standard">
         <table className="w-full min-w-[56rem] text-start text-sm">
           <thead className="border-b border-border text-xs text-muted-foreground">
             <tr>
@@ -230,9 +232,9 @@ export function GlossaryProposalsTab({
               <ColumnHeader message={messages.columnProposed} />
               {canReview ? (
                 <th scope="col" className="px-3 py-2.5">
-                  <span className="sr-only">
+                  <VisuallyHidden>
                     <FormattedMessage {...messages.columnActions} />
-                  </span>
+                  </VisuallyHidden>
                 </th>
               ) : null}
             </tr>
@@ -261,14 +263,18 @@ export function GlossaryProposalsTab({
                     </td>
                   ) : null}
                   <td className="max-w-64 px-3 py-3">
-                    <p className="font-medium wrap-anywhere">{proposal.term}</p>
+                    <Text weight="medium" breakBehavior="anywhere" size="inherit">
+                      {proposal.term}
+                    </Text>
                     <LocaleName
                       locale={proposal.locale}
                       className="text-xs text-muted-foreground"
                     />
                   </td>
                   <td className="max-w-80 px-3 py-3">
-                    <p className="wrap-anywhere">{glossaryProposalEffect(proposal, intl)}</p>
+                    <Text breakBehavior="anywhere" size="inherit">
+                      {glossaryProposalEffect(proposal, intl)}
+                    </Text>
                     {proposal.reason ? (
                       <p className="mt-0.5 text-sm text-pretty text-muted-foreground wrap-anywhere">
                         {proposal.reason}
@@ -294,7 +300,7 @@ export function GlossaryProposalsTab({
                   </td>
                   {canReview ? (
                     <td className="px-3 py-2.5">
-                      <Box display="flex" alignX="end" spacing="0.75u">
+                      <Row spacing="0.75u" alignX="end" width="auto">
                         <GlossaryProposalRejectPopover
                           count={1}
                           disabled={review.isPending}
@@ -334,7 +340,7 @@ export function GlossaryProposalsTab({
                           <CheckIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.approve} />
                         </Button>
-                      </Box>
+                      </Row>
                     </td>
                   ) : null}
                 </tr>
@@ -342,7 +348,7 @@ export function GlossaryProposalsTab({
             })}
           </tbody>
         </table>
-      </div>
+      </Box>
       {proposalsQuery.hasNextPage ? (
         <Button
           type="button"
