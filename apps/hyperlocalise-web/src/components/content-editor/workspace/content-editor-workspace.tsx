@@ -198,22 +198,13 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
                 <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
               </TabsTrigger>
             </TabsList>
-            <TabsContent
-              value="edit"
-              className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
-            >
+            <TabsContent value="edit" className="mt-3 min-h-0 flex-1 overflow-hidden">
               {editorPane}
             </TabsContent>
-            <TabsContent
-              value="queue"
-              className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
-            >
+            <TabsContent value="queue" className="mt-3 min-h-0 flex-1 overflow-hidden">
               {queuePane}
             </TabsContent>
-            <TabsContent
-              value="ai"
-              className="mt-3 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
-            >
+            <TabsContent value="ai" className="mt-3 min-h-0 flex-1 overflow-hidden">
               {activePanel === "ai" ? detailsPane : null}
             </TabsContent>
           </Tabs>

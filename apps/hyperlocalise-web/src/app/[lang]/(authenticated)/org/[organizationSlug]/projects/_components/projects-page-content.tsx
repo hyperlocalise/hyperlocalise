@@ -532,13 +532,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
               onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
             >
               <TabsList className="max-w-full gap-1 rounded-lg p-1">
-                <TabsTrigger className="rounded-md px-3 data-active:border-border" value="all">
+                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="all">
                   <FormattedMessage {...projectsPageContentMessages.filterAll} />
                 </TabsTrigger>
-                <TabsTrigger className="rounded-md px-3 data-active:border-border" value="native">
+                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="native">
                   <FormattedMessage {...projectsPageContentMessages.filterHyperlocalise} />
                 </TabsTrigger>
-                <TabsTrigger className="rounded-md px-3 data-active:border-border" value="tms">
+                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="tms">
                   {tmsProviderName}
                 </TabsTrigger>
               </TabsList>
