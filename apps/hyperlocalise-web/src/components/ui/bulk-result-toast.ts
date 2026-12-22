@@ -28,12 +28,15 @@ export function toastBulkResult<T>(
   result: Pick<BulkResult<T>, "succeeded" | "failed" | "skipped">,
   {
     success,
+    successDescription,
     partial,
     failure,
     stopped,
     onRetry,
   }: {
     success: (count: number) => string;
+    /** A second line for the toast when everything worked. */
+    successDescription?: string;
     partial: (counts: { succeeded: number; failed: number; total: number }) => string;
     failure: (count: number) => string;
     stopped: (counts: { succeeded: number; total: number }) => string;
@@ -46,7 +49,9 @@ export function toastBulkResult<T>(
   if (total === 0) return;
   if (failed === 0) {
     if (result.skipped.length > 0) toast.info(stopped({ succeeded, total }));
-    else toast.success(success(succeeded));
+    else if (successDescription) {
+      toast.success(success(succeeded), { description: successDescription });
+    } else toast.success(success(succeeded));
     return;
   }
   const options = {

@@ -219,9 +219,27 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     description: "Toast when the bulk status change finds no terms in the chosen language",
   },
   changeStatusFailed: {
-    defaultMessage: "Could not change every term status. Refresh and try again.",
-    id: "G7LwrwNiYj",
-    description: "Toast when some bulk status changes failed",
+    defaultMessage:
+      "{count, plural, one {Could not update # term} other {Could not update # terms}} in {language}. The concepts are still selected.",
+    id: "gCA3vQfDd+",
+    description: "Toast when no term's status could be changed in a bulk change",
+  },
+  statusPartlyChanged: {
+    defaultMessage:
+      "Updated {succeeded} of {total} terms in {language}. The rest are still selected.",
+    id: "kD6KPqHU2y",
+    description: "Toast when some terms' statuses could not be changed in a bulk change",
+  },
+  statusChangeStopped: {
+    defaultMessage:
+      "Stopped. Updated {succeeded} of {total} terms in {language}. The rest are still selected.",
+    id: "puvsqxtLhb",
+    description: "Toast after the person stops a bulk status change part way",
+  },
+  changingStatus: {
+    defaultMessage: "Updating {language} terms",
+    id: "a0+x+0EYNL",
+    description: "Label beside a count and bar during a bulk status change",
   },
   deleteDialogTitle: {
     defaultMessage: "{count, plural, one {Delete # concept?} other {Delete # concepts?}}",
@@ -266,8 +284,25 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     description: "Toast after the selected concepts are deleted",
   },
   deleteFailed: {
-    defaultMessage: "Could not delete every concept. Refresh and try again.",
-    id: "hRU6xo3A9o",
+    defaultMessage:
+      "{count, plural, one {Could not delete # concept. It is still selected.} other {Could not delete # concepts. They are still selected.}}",
+    id: "7H5KgV/Z5l",
+    description: "Toast when none of the selected concepts could be deleted",
+  },
+  partlyDeleted: {
+    defaultMessage: "Deleted {succeeded} of {total} concepts. The rest are still selected.",
+    id: "MOsstMinEE",
     description: "Toast when some selected concepts could not be deleted",
+  },
+  deleteStopped: {
+    defaultMessage:
+      "Stopped. Deleted {succeeded} of {total} concepts. The rest are still selected.",
+    id: "1pcQWEeFKV",
+    description: "Toast after the person stops a bulk delete part way",
+  },
+  deleting: {
+    defaultMessage: "Deleting concepts",
+    id: "9lTyXR9BAH",
+    description: "Label beside a count and bar while the selected concepts are deleted",
   },
 });
