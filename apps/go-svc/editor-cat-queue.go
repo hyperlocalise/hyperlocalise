@@ -21,6 +21,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -702,9 +703,84 @@ var editorCatIlikeReplacer = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`
 // editorCatTrigramSearchMinRunes is the shortest search that has trigrams to look up.
 const editorCatTrigramSearchMinRunes = 3
 
-// editorCatKeySearchTextSQL is the key text that idx_project_translation_keys_search_trgm indexes:
-// key, source text and context joined by a unit separator. The web editor uses the same text.
-const editorCatKeySearchTextSQL = `normalize(s.key || chr(31) || s.source_text || chr(31) || coalesce(s.context, ''), NFC)`
+// editorCatKeySearchTextSQL is the key text that idx_project_translation_keys_search_trgm indexes
+// in NFC: key, source text and context joined by a unit separator. The web editor uses the same text.
+const editorCatKeySearchTextSQL = `(s.key || chr(31) || s.source_text || chr(31) || coalesce(s.context, ''))`
+
+// editorCatSearchProbeLimit is how many matches a search reads through the trigram indexes before
+// it reads the queue's strings instead. The indexes only find candidates, and checking each one
+// normalizes its text, which costs more than a plain read once a large share of a project matches.
+const editorCatSearchProbeLimit = 2000
+
+// editorCatNFCTextSQL is textExpr in NFC, the same value as normalize(textExpr, NFC). normalize
+// rebuilds every text it is given, so text that is already NFC is left as it is: ASCII, told by
+// its length, and then whatever the cheaper check says is composed. Trigram indexes hold the plain
+// normalize expression and do not match this one.
+func editorCatNFCTextSQL(textExpr string) string {
+	return `(case when octet_length(` + textExpr + `) = char_length(` + textExpr + `) then ` + textExpr +
+		` when ` + textExpr + ` is nfc normalized then ` + textExpr +
+		` else normalize(` + textExpr + `, NFC) end)`
+}
+
+// searchEditorCatKeys returns the keys whose key, source text, context or translation in the
+// queue's language contains the query's search. The queue filters them further.
+//
+// A search that finds little is answered by the trigram indexes. One that finds at least
+// editorCatSearchProbeLimit strings, or is too short to have trigrams, reads the strings of the
+// queue's branch or file.
+//
+// The matches are read first, and not by a subquery of the queue's own statement, so that
+// PostgreSQL plans that statement knowing how many there are. It cannot estimate a search well, and
+// could repeat the whole search for every file, or for every string right after an import.
+func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, projectID string, query editorCatQueueQuery, sourceFileID *string) ([]pgtype.UUID, error) {
+	// The unit separator joins the parts of the key text, so a match never spans two of them.
+	pattern := "%" + escapeEditorCatIlike(strings.ReplaceAll(query.search, "\x1f", "")) + "%"
+	if utf8.RuneCountInString(query.search) >= editorCatTrigramSearchMinRunes {
+		// The expressions must match the trigram indexes exactly.
+		limit := strconv.Itoa(editorCatSearchProbeLimit)
+		rows, err := tx.Query(ctx, `
+        (select s.id from project_translation_keys s
+        where s.project_id=$2 and s.organization_id=$1
+          and normalize(`+editorCatKeySearchTextSQL+`, NFC) ilike $3 escape '\'
+        limit `+limit+`)
+        union all
+        (select t.translation_key_id from project_translations t
+        where t.project_id=$2 and t.organization_id=$1
+          and t.target_locale=$4 and normalize(t.text, NFC) ilike $3 escape '\'
+        limit `+limit+`)`, organizationID, projectID, pattern, query.targetLocale)
+		if err != nil {
+			return nil, err
+		}
+		matches, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+		if err != nil {
+			return nil, err
+		}
+		// With fewer rows than the limit, neither side was cut short.
+		if len(matches) < editorCatSearchProbeLimit {
+			return matches, nil
+		}
+	}
+	args := []any{organizationID, projectID, pattern, query.targetLocale}
+	scope := `s.branch_name=$5`
+	if sourceFileID != nil {
+		scope = `s.repository_source_file_id=$5`
+		args = append(args, *sourceFileID)
+	} else {
+		args = append(args, query.branch)
+	}
+	rows, err := tx.Query(ctx, `
+        select s.id from project_translation_keys s
+        where s.project_id=$2 and s.organization_id=$1 and `+scope+`
+          and (`+editorCatNFCTextSQL(editorCatKeySearchTextSQL)+` ilike $3 escape '\' or exists (
+            select 1 from project_translations t
+            where t.translation_key_id=s.id and t.project_id=$2 and t.organization_id=$1
+              and t.target_locale=$4 and `+editorCatNFCTextSQL("t.text")+` ilike $3 escape '\'
+          ))`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+}
 
 func escapeEditorCatIlike(value string) string {
 	return editorCatIlikeReplacer.Replace(value)
@@ -731,7 +807,22 @@ func editorCatQueueShowsHidden(query editorCatQueueQuery) bool {
 	return query.advancedFilter != nil && query.advancedFilter.Visibility == "hidden"
 }
 
-func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
+// queueScope runs the queue's search, if it has one, and returns the SQL its keys are read with in
+// the same transaction.
+func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) (editorCatQueueScope, error) {
+	var matches []pgtype.UUID
+	if query.search != "" {
+		var err error
+		if matches, err = searchEditorCatKeys(ctx, tx, actor.OrganizationID, project.ID, query, sourceFileID); err != nil {
+			return editorCatQueueScope{}, err
+		}
+	}
+	return editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath, matches), nil
+}
+
+// editorCatQueueScopeSQL builds the queue's SQL. searchMatches are the keys its search found, and
+// are read only when the query has one.
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, searchMatches []pgtype.UUID) editorCatQueueScope {
 	args := []any{actor.OrganizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -765,36 +856,8 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	args = append(args, query.targetLocale)
 	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
 	if query.search != "" {
-		args = append(args, "%"+escapeEditorCatIlike(query.search)+"%")
-		searchN := strconv.Itoa(len(args))
-		args = append(args, query.targetLocale)
-		localeN := strconv.Itoa(len(args))
-		if utf8.RuneCountInString(query.search) >= editorCatTrigramSearchMinRunes {
-			// Matching ids through the trigram indexes, then filtering by them, lets a search
-			// read only the keys and translations that contain the text. The key expression
-			// must match idx_project_translation_keys_search_trgm exactly.
-			args[len(args)-2] = "%" + escapeEditorCatIlike(strings.ReplaceAll(query.search, "\x1f", "")) + "%"
-			where += ` and k.id in (
-            select s.id from project_translation_keys s
-            where s.project_id=$2 and s.organization_id=$1
-              and ` + editorCatKeySearchTextSQL + ` ilike $` + searchN + ` escape '\'
-            union all
-            select t.translation_key_id from project_translations t
-            where t.project_id=$2 and t.organization_id=$1
-              and t.target_locale=$` + localeN + ` and normalize(t.text, NFC) ilike $` + searchN + ` escape '\'
-        )`
-		} else {
-			where += ` and (
-            normalize(k.key, NFC) ilike $` + searchN + ` escape '\' or
-            normalize(k.source_text, NFC) ilike $` + searchN + ` escape '\' or
-            normalize(coalesce(k.context,''), NFC) ilike $` + searchN + ` escape '\' or
-            exists (
-                select 1 from project_translations t
-                where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2
-                  and t.target_locale=$` + localeN + ` and normalize(t.text, NFC) ilike $` + searchN + ` escape '\'
-            )
-        )`
-		}
+		args = append(args, searchMatches)
+		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
 	}
 	// pgx rejects unused arguments. Bind targetLocale only in the statements
 	// whose SQL actually references it. The count query has no ORDER BY, so a
@@ -896,19 +959,48 @@ func editorCatGroupedMatchSQL(scope editorCatQueueScope, order string, localeN i
             where ` + scope.where
 }
 
-func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
-	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
-	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
-	identity := editorCatGroupIdentitySQL("k")
+// beginQueueRead starts the transaction a queue's rows are read in, with two of PostgreSQL's
+// settings changed. They are local to the transaction, because a pooler may hand the connection to
+// someone else.
+//
+// Just-in-time compilation starts when a plan looks expensive, which one over a large project does
+// before it has run, and then takes longer than the read itself. And a search passes its matches as
+// an array of a few or of 100,000 keys, so each statement is planned for its own arguments.
+func (api *editorCatAPI) beginQueueRead(ctx context.Context) (pgx.Tx, error) {
+	tx, err := api.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `select set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`); err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, err
+	}
+	return tx, nil
+}
+
+// countEditorCatQueueKeys counts the queue's rows: its strings, or its groups when it is grouped.
+func countEditorCatQueueKeys(ctx context.Context, tx pgx.Tx, query editorCatQueueQuery, scope editorCatQueueScope) (int, error) {
 	countExpr := `count(*)`
 	if query.grouped {
-		countExpr = `count(distinct ` + identity + `)`
+		countExpr = `count(distinct ` + editorCatGroupIdentitySQL("k") + `)`
 	}
 	var total int
-	err := api.Pool.QueryRow(r.Context(), `select `+countExpr+` from project_translation_keys k`+join+` where `+where, countArgs...).Scan(&total)
+	err := tx.QueryRow(ctx, `select `+countExpr+` from project_translation_keys k`+scope.join+` where `+scope.where, scope.args...).Scan(&total)
+	return total, err
+}
+
+func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+	tx, err := api.beginQueueRead(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	scope, err := api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, includeSourcePath)
+	if err != nil {
+		return nil, 0, err
+	}
+	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
+	identity := editorCatGroupIdentitySQL("k")
 	listArgs := append([]any(nil), countArgs...)
 	order := editorCatQueueOrderSQL(query.queueSort, includeSourcePath, query.targetLocale, &listArgs)
 	lockLocaleN := 0
@@ -928,18 +1020,39 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	}
 	limitN := strconv.Itoa(len(listArgs) - 1)
 	offsetN := strconv.Itoa(len(listArgs))
+	// The page and the queue's length come from one read of the queue: a search or a filter is
+	// the costly part of both. Only the page's rows then load their columns.
 	listSQL := `
-        select ` + selectCols + `
-        from project_translation_keys k` + join + `
+        with page as materialized (
+            select k.id, count(*) over () as total
+            from project_translation_keys k` + join + `
+            where ` + where + `
+            order by ` + order + `
+            limit $` + limitN + ` offset $` + offsetN + `
+        )
+        select ` + selectCols + `, page.total
+        from page
+        join project_translation_keys k on k.id = page.id` + join + `
+        order by ` + order
+	// A queue in file order with no search or filter stops reading at the end of its page, so its
+	// length is counted on its own. A filter may match only in the last files, and would be checked
+	// against all translations again for each file on the way there.
+	countsApart := query.queueSort == "file_order" && query.search == "" && query.queueFilter == "all" &&
+		query.advancedFilter == nil && !query.grouped
+	if countsApart && !includeSourcePath {
+		listSQL = `
+        select ` + selectCols + `, 0
+        from project_translation_keys k
         where ` + where + `
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN
-	if includeSourcePath && query.queueSort == "file_order" {
+	}
+	if countsApart && includeSourcePath {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
 		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.
 		listSQL = `
-        select ` + selectCols + `
+        select ` + selectCols + `, 0
         from (
             select f.id, f.source_path, f.message_format, f.placeholder_patterns
             from repository_source_files f
@@ -958,27 +1071,33 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	}
 	if query.grouped {
 		listSQL = `
-        with occurrences as (
+        with matched as (` + editorCatGroupedMatchSQL(scope, order, lockLocaleN) + `
+        ), page as materialized (
+            select k.id, m.group_identity, count(*) over () as total
+            from matched m
+            join project_translation_keys k on k.id = m.id` + join + `
+            where m.group_rank = 1
+            order by ` + order + `
+            limit $` + limitN + ` offset $` + offsetN + `
+        ), occurrences as (
             select ` + identity + ` as group_identity, count(*)::int as occurrence_count
             from project_translation_keys k` + join + `
-            where ` + scopeWhere + `
+            where ` + scopeWhere + ` and ` + identity + ` in (select group_identity from page)
             group by 1
-        ), matched as (` + editorCatGroupedMatchSQL(scope, order, lockLocaleN) + `
         )
-        select ` + selectCols + `, o.occurrence_count
-        from matched m
-        join project_translation_keys k on k.id = m.id` + join + `
-        join occurrences o on o.group_identity = m.group_identity
-        where m.group_rank = 1
-        order by ` + order + `
-        limit $` + limitN + ` offset $` + offsetN
+        select ` + selectCols + `, page.total, o.occurrence_count
+        from page
+        join project_translation_keys k on k.id = page.id` + join + `
+        join occurrences o on o.group_identity = page.group_identity
+        order by ` + order
 	}
-	rows, err := api.Pool.Query(r.Context(), listSQL, listArgs...)
+	rows, err := tx.Query(r.Context(), listSQL, listArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
 	segments := make([]editorCatSegment, 0)
+	var total int
 	for rows.Next() {
 		var segment editorCatSegment
 		var context, keyType *string
@@ -992,6 +1111,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}
+		dest = append(dest, &total)
 		if query.grouped {
 			dest = append(dest, &occurrenceCount)
 		}
@@ -1035,6 +1155,16 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		segments = append(segments, segment)
 	}
 	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	// A page past the end has no row to carry the length.
+	if countsApart || (len(segments) == 0 && query.offset > 0) {
+		if total, err = countEditorCatQueueKeys(r.Context(), tx, query, scope); err != nil {
+			return nil, 0, err
+		}
+	}
+	// The reads below use the pool, so this one gives its connection back first.
+	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
 	if query.grouped {

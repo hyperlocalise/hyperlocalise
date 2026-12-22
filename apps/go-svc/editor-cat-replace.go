@@ -301,7 +301,15 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 		}
 		sourceFileID = &id
 	}
-	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, allFiles)
+	tx, err := api.beginQueueRead(r.Context())
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	scope, err := api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, allFiles)
+	if err != nil {
+		return nil, false, err
+	}
 	join := scope.join
 	if join == "" {
 		join = ` left join repository_source_files f on f.id = k.repository_source_file_id`
@@ -337,7 +345,7 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 		order = `f.source_path, ` + order
 	}
 	args = append(args, editorCatReplaceMaxScan+1)
-	rows, err := api.Pool.Query(r.Context(), `
+	rows, err := tx.Query(r.Context(), `
         select k.id, k.key, k.source_text, k.max_length, k.is_hidden,
             coalesce(f.source_path, $`+pathN+`), coalesce(f.message_format, 'auto'),
             `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`,

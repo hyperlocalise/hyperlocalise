@@ -57,10 +57,18 @@ func (api *editorCatAPI) findNextUntranslated(r *http.Request, actor editorCatAc
 		}
 		sourceFileID = &id
 	}
-	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, allFiles)
+	tx, err := api.beginQueueRead(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	scope, err := api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, allFiles)
+	if err != nil {
+		return nil, err
+	}
 	sql, args := editorCatNextUntranslatedSQL(scope, query, allFiles)
 	var next editorCatNextUntranslated
-	err := api.Pool.QueryRow(r.Context(), sql, args...).Scan(&next.ExternalStringID, &next.Position)
+	err = tx.QueryRow(r.Context(), sql, args...).Scan(&next.ExternalStringID, &next.Position)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

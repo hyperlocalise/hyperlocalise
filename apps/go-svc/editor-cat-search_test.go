@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"testing"
@@ -83,4 +84,84 @@ func TestEditorCatQueueSearchMatchesAcrossUnicodeNormalForms(t *testing.T) {
 	require.Equal(t, []string{"hero.title"}, editorCatSearchKeys(t, api, scope, "lang/vi-VN.json", "vi-VN", "Đặt tour"))
 	// A decomposed (NFD) query finds precomposed target text.
 	require.Equal(t, []string{"nav.last"}, editorCatSearchKeys(t, api, scope, "lang/vi-VN.json", "vi-VN", "Cuối cùng"))
+}
+
+// seedEditorCatCommonWord fills two files with count strings each, more than the trigram probe
+// reads when count is above its limit. Every string of a.json has "common" in its source text, and
+// every string of b.json has it in its French translation alone.
+func seedEditorCatCommonWord(t *testing.T, scope *testenv.Scope, count int) (first, second string) {
+	t.Helper()
+	first = mustEditorCatSourceFile(t, scope, "a.json")
+	second = mustEditorCatSourceFile(t, scope, "b.json")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, position)
+        select $1, $2, f.id, f.name || '.' || lpad(i::text, 5, '0'), f.source || (i / 2), '', i
+        from generate_series(0, $5::int - 1) i,
+            (values ($3::uuid, 'a', 'A common text '), ($4::uuid, 'b', 'Another text ')) as f(id, name, source)`,
+		scope.OrganizationID, scope.ProjectID, first, second, count)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text)
+        select organization_id, project_id, id, 'fr', 'Texte très common ' || key
+        from project_translation_keys where repository_source_file_id = $1`, second)
+	require.NoError(t, err)
+	return first, second
+}
+
+func editorCatSearchQueue(t *testing.T, api *editorCatAPI, scope *testenv.Scope, query string) (keys []string, total int) {
+	t.Helper()
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?"+query), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	keys = []string{}
+	for _, segment := range body.ContentEditorQueue.Segments {
+		keys = append(keys, segment.Key)
+	}
+	return keys, body.ContentEditorQueue.Pagination.TotalCount
+}
+
+// A word in more strings than the trigram probe reads is searched in another way, which must find
+// the same strings in the same order.
+func TestEditorCatQueueSearchFindsEveryStringWithACommonWord(t *testing.T) {
+	const count = editorCatSearchProbeLimit + 50
+	api, scope := editorCatTestAPI(t, "admin")
+	first, _ := seedEditorCatCommonWord(t, scope, count)
+	// Text stored with combining accents is compared in the same form as the search.
+	decomposed := mustEditorCatKey(t, scope, first, "z.accent", "Common cafe\u0301")
+	otherBranch := mustEditorCatSourceFileOnBranch(t, scope, "a.json", "feature")
+	mustEditorCatBranchKey(t, scope, otherBranch, "feature", "feature.only", "A common text")
+
+	for _, tc := range []struct {
+		name, query string
+		keys        []string
+		total       int
+	}{
+		{"first page", "sourcePath=*&targetLocale=fr&search=COMMON&limit=2", []string{"a.00000", "a.00001"}, 2*count + 1},
+		{"across the two files", fmt.Sprintf("sourcePath=*&targetLocale=fr&search=common&limit=3&offset=%d", count-1), []string{fmt.Sprintf("a.%05d", count-1), "z.accent", "b.00000"}, 2*count + 1},
+		{"past the end", "sourcePath=*&targetLocale=fr&search=common&limit=2&offset=900000", []string{}, 2*count + 1},
+		{"translations of another language do not count", "sourcePath=*&targetLocale=de&search=common&limit=1", []string{"a.00000"}, count + 1},
+		{"one file", "sourcePath=b.json&targetLocale=fr&search=common&limit=1", []string{"b.00000"}, count},
+		{"sorted", "sourcePath=*&targetLocale=fr&search=common&limit=2&queueSort=key_desc", []string{"z.accent", fmt.Sprintf("b.%05d", count-1)}, 2*count + 1},
+		{"untranslated", "sourcePath=*&targetLocale=fr&search=common&limit=1&queueFilter=untranslated", []string{"a.00000"}, count + 1},
+		{"grouped", "sourcePath=*&targetLocale=fr&search=common&limit=2&grouped=true", []string{"a.00000", "a.00002"}, count + 1},
+		{"grouped past the end", "sourcePath=*&targetLocale=fr&search=common&limit=2&grouped=true&offset=900000", []string{}, count + 1},
+		{"two letters", "sourcePath=*&targetLocale=fr&search=CO&limit=1&offset=" + fmt.Sprint(count), []string{"z.accent"}, 2*count + 1},
+		{"one accented string among many", "sourcePath=*&targetLocale=fr&search=" + url.QueryEscape("é"), []string{"z.accent"}, 1},
+		{"other branch", "sourcePath=*&targetLocale=fr&search=common&branch=feature", []string{"feature.only"}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			keys, total := editorCatSearchQueue(t, api, scope, tc.query)
+			require.Equal(t, tc.keys, keys)
+			require.Equal(t, tc.total, total)
+		})
+	}
+
+	t.Run("next untranslated", func(t *testing.T) {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue/next-untranslated?sourcePath=*&targetLocale=fr&search=common&offset="+fmt.Sprint(count)), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), decomposed)
+	})
 }
