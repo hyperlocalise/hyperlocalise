@@ -57,7 +57,7 @@ export function RepositoryAutomationSettingsAction({
       >
         <FormattedMessage {...repositoryAutomationSettingsActionMessages.automationButton} />
       </SheetTrigger>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...repositoryAutomationSettingsActionMessages.sheetTitle} />

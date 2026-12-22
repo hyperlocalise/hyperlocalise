@@ -21,7 +21,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { useDirection } from "@/components/ui/direction";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -174,7 +173,6 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
-  const direction = useDirection();
 
   if (collapsible === "none") {
     return (
@@ -193,11 +191,10 @@ function Sidebar({
 
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+      <Sheet side={side} open={openMobile} onOpenChange={setOpenMobile}>
         <SheetContent
           dir={dir}
           data-sidebar="sidebar"
-          data-slot="sidebar"
           data-mobile="true"
           className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
           style={
@@ -205,7 +202,6 @@ function Sidebar({
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
             } as React.CSSProperties
           }
-          side={(side === "start") === (direction === "ltr") ? "left" : "right"}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>
@@ -215,7 +211,9 @@ function Sidebar({
               <FormattedMessage {...sidebarMessages.mobileDescription} />
             </SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div data-slot="sidebar" className="flex h-full w-full flex-col">
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     );

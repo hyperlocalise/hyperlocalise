@@ -119,7 +119,7 @@ async function addFiles(files: File[]) {
 export const Empty: Story = {
   play: async () => {
     const body = within(document.body);
-    await expect(body.getByText("Import translations")).toBeVisible();
+    await waitFor(() => expect(body.getByText("Import translations")).toBeVisible());
     await expect(body.getByRole("button", { name: "choose files" })).toBeVisible();
   },
 };
@@ -143,9 +143,11 @@ export const MissingLocale: Story = {
     await addFiles([new File(['{"greeting":"Salut"}'], "home.json")]);
     const body = within(document.body);
     await userEvent.click(await body.findByRole("button", { name: "Import file" }));
-    await expect(
-      body.getByText("Choose a source file and a target locale for each file."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        body.getByText("Choose a source file and a target locale for each file."),
+      ).toBeVisible(),
+    );
   },
 };
 

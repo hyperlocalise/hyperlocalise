@@ -76,7 +76,7 @@ export function MemberProjectAccessSheet({
 
   return (
     <Sheet open={member !== null} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-[520px]">
+      <SheetContent className="w-full gap-0 sm:max-w-[520px]">
         {member ? (
           <>
             <SheetHeader className="flex-row items-start gap-3 border-b border-border p-6 pe-14">

@@ -102,11 +102,10 @@ function OverviewSheet({
 }) {
   const isMobile = useIsMobile();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet side={isMobile ? "bottom" : "end"} open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
         className={cn(
-          "data-[side=right]:sm:max-w-md",
+          "sm:max-w-md",
           "data-[side=bottom]:max-h-[85dvh] data-[side=bottom]:rounded-t-2xl",
         )}
       >

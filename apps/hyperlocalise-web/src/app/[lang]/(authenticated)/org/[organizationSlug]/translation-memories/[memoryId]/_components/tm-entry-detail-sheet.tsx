@@ -284,7 +284,6 @@ export function TmEntryDetailSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side="right"
         className="w-full overflow-y-auto sm:max-w-xl"
         aria-busy={detailQuery.isFetching}
       >

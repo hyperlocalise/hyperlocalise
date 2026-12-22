@@ -208,9 +208,12 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
   });
 
   it.each([true, false])("offers bilingual import only to a role that may: %s", async (allowed) => {
+    window.localStorage.clear();
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json", allowed));
     await expectFileShown("a.json");
+    // The first-run card is modal, so the page behind it takes no clicks.
+    await user.click(await screen.findByRole("button", { name: "Skip" }));
 
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     await user.click(await screen.findByLabelText("More actions"));

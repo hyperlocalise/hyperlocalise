@@ -722,31 +722,15 @@ html {
 
 /* Shared overlay layers and motion durations. */
 :root {
-  --layer-overlay: 40;
-  --layer-dialog: 45;
   --layer-popover: 50;
-  --layer-modal: 55;
-  --layer-toast: 60;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
   /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@utility z-overlay {
-  z-index: var(--layer-overlay);
-}
-@utility z-dialog {
-  z-index: var(--layer-dialog);
-}
 @utility z-popover {
   z-index: var(--layer-popover);
-}
-@utility z-modal {
-  z-index: var(--layer-modal);
-}
-@utility z-toast {
-  z-index: var(--layer-toast);
 }
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
