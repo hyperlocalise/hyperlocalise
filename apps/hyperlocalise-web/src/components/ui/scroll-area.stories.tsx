@@ -21,6 +21,12 @@ import { List, ListItem } from "./list";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import { Text } from "./typography";
 
+/** An area can take keyboard focus once it has measured that its content overflows. */
+async function waitForKeyboardAccess(root: Element) {
+  const viewport = root.querySelector('[data-slot="scroll-area-viewport"]')!;
+  await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
+}
+
 const meta = {
   title: "UI/Scroll Area",
   component: ScrollArea,
@@ -41,7 +47,8 @@ export const Overview: Story = {
       </div>
     </ScrollArea>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    await waitForKeyboardAccess(canvasElement);
     await expect(
       canvas.getByText("Translation segment 1: Preserve placeholders and product names."),
     ).toBeInTheDocument();
@@ -139,4 +146,5 @@ export const Sideways: Story = {
       </ScrollArea>
     </Box>
   ),
+  play: ({ canvasElement }) => waitForKeyboardAccess(canvasElement),
 };
