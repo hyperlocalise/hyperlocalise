@@ -137,4 +137,46 @@ describe("UserPreferencesProvider", () => {
     });
     expect(screen.getByRole("status").textContent).toBe("compact ");
   });
+
+  it("does not send changes that are still waiting with an earlier save", async () => {
+    const answers = holdSaves();
+    await renderProvider();
+    act(() => {
+      void update({ editorTipsSeen: ["density_prompt"] });
+      void update({ editorDensity: "compact" });
+      void update({ editorOneLine: true, theme: "dark" }).catch(() => undefined);
+    });
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await act(async () => answers[0]!(true));
+    await waitFor(() => expect(answers).toHaveLength(2));
+
+    const afterSecond = {
+      ...SAVED,
+      editorTipsSeen: ["density_prompt"],
+      editorDensity: "compact",
+    };
+    expect(mocks.updatePreferences).toHaveBeenLastCalledWith(afterSecond);
+
+    await act(async () => answers[1]!(true));
+    await waitFor(() => expect(answers).toHaveLength(3));
+    await act(async () => answers[2]!(false));
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
+    expect(screen.getByRole("status").textContent).toBe("compact density_prompt");
+  });
+
+  it("does not bring back a failed change when the next save fails too", async () => {
+    const answers = holdSaves();
+    await renderProvider();
+    act(() => {
+      void update({ editorTipsSeen: ["density_prompt"] }).catch(() => undefined);
+      void update({ editorDensity: "compact" }).catch(() => undefined);
+    });
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await act(async () => answers[0]!(false));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => answers[1]!(false));
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("comfortable "));
+    expect(mocks.toastError).toHaveBeenCalledTimes(2);
+  });
 });
