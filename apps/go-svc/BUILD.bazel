@@ -794,10 +794,10 @@ go_integration_test(
         "workspace_product_test.go",
     ],
     data = glob(["testdata/**"]) + [
-        "//internal/i18n/translationfileparser:testdata_ooxml_docx_basic",  # keep
-        "//internal/previewbundle:testdata_figma_product_card",  # keep
         "//internal/contenteditor:sources",  # keep
         "//internal/harmoniaservice:sources",  # keep
+        "//internal/i18n/translationfileparser:testdata_ooxml_docx_basic",  # keep
+        "//internal/previewbundle:testdata_figma_product_card",  # keep
     ] + glob(
         # keep
         # vendor-access_test.go scans this package's source for vendor access checks.

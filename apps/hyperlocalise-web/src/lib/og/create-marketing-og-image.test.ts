@@ -151,6 +151,8 @@ describe("createMarketingOgImage variants", () => {
       const bytes = await response.arrayBuffer();
       expect(bytes.byteLength).toBeGreaterThan(10_000);
     },
+    // The first image takes several seconds to draw, and longer when other tests use the CPU.
+    20_000,
   );
 
   it("renders every abstract screen", async () => {
