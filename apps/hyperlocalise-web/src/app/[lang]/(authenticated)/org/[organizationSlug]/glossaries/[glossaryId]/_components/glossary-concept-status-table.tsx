@@ -364,6 +364,7 @@ export function GlossaryConceptStatusTable({
   isSelected,
   allSelected,
   someSelected,
+  selectionLocked = false,
   onToggleSelected,
   onTogglePage,
   onOpen,
@@ -378,6 +379,8 @@ export function GlossaryConceptStatusTable({
   isSelected: (conceptId: string) => boolean;
   allSelected: boolean;
   someSelected: boolean;
+  /** While a bulk action runs, the selection must stay as it was when it started. */
+  selectionLocked?: boolean;
   onToggleSelected: (conceptId: string) => void;
   onTogglePage: () => void;
   onOpen: (conceptId: string) => void;
@@ -397,7 +400,7 @@ export function GlossaryConceptStatusTable({
                   className="flex"
                   aria-label={intl.formatMessage(messages.selectAllOnPage)}
                   checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                  disabled={concepts.length === 0}
+                  disabled={selectionLocked || concepts.length === 0}
                   onCheckedChange={onTogglePage}
                 />
               </TableHead>
@@ -438,6 +441,7 @@ export function GlossaryConceptStatusTable({
                         term: concept.primaryTerm,
                       })}
                       checked={selected}
+                      disabled={selectionLocked}
                       onCheckedChange={() => onToggleSelected(concept.id)}
                     />
                   </TableCell>
@@ -484,7 +488,11 @@ export function GlossaryConceptStatusTable({
                       {canDelete ? (
                         <>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onClick={() => onDelete(concept)}>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={selectionLocked}
+                            onClick={() => onDelete(concept)}
+                          >
                             <FormattedMessage {...messages.deleteConcept} />
                           </DropdownMenuItem>
                         </>
@@ -568,7 +576,8 @@ export function GlossaryConceptBulkBar({
         <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
         <button
           type="button"
-          className="rounded px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          disabled={busy}
+          className="rounded px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
@@ -634,13 +643,16 @@ export function DeleteConceptsDialog({
   concepts,
   glossaryName,
   pending,
+  progress,
   onOpenChange,
   onConfirm,
 }: {
   open: boolean;
-  concepts: GlossaryConceptSummary[];
+  concepts: readonly GlossaryConceptSummary[];
   glossaryName: string;
   pending: boolean;
+  /** Shown under the list while the concepts are deleted. */
+  progress?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
@@ -690,12 +702,13 @@ export function DeleteConceptsDialog({
           <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
           <FormattedMessage {...messages.deleteDialogWarning} />
         </p>
+        {progress}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>
             <FormattedMessage {...messages.deleteDialogCancel} />
           </AlertDialogCancel>
           <Button variant="destructive" disabled={pending || count === 0} onClick={onConfirm}>
-            {pending ? <Spinner /> : null}
+            {pending && !progress ? <Spinner /> : null}
             {intl.formatMessage(messages.deleteDialogConfirm, { count })}
           </Button>
         </AlertDialogFooter>

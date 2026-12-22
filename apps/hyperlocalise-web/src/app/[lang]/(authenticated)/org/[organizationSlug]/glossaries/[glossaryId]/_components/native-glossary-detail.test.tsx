@@ -25,6 +25,14 @@ import { NativeGlossaryDetail } from "./native-glossary-detail";
 const mocks = vi.hoisted(() => ({
   getGlossary: vi.fn(),
   pageConcepts: vi.fn(),
+  deleteConcept: vi.fn(),
+  updateTerm: vi.fn(),
+  toastWarning: vi.fn(),
+  toastInfo: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: mocks.toastWarning, info: mocks.toastInfo },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -38,7 +46,12 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       glossary: {
         get: mocks.getGlossary,
-        concepts: { page: mocks.pageConcepts, authors: async () => ({ authors: [] }) },
+        concepts: {
+          page: mocks.pageConcepts,
+          authors: async () => ({ authors: [] }),
+          delete: mocks.deleteConcept,
+        },
+        terms: { update: mocks.updateTerm },
         projects: { list: async () => ({ projects: [] }) },
       },
       member: { list: async () => ({ members: [] }) },
@@ -127,5 +140,62 @@ describe("NativeGlossaryDetail", () => {
 
     await vi.waitFor(() => expect(screen.queryByText("Unable to load concepts")).toBeNull());
     expect(mocks.pageConcepts).toHaveBeenCalledTimes(2);
+  });
+
+  const concept = (id: string) => ({
+    id,
+    primaryTerm: id,
+    definition: "",
+    status: "approved",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    terms: [{ id: `${id}-fr`, locale: "fr-FR", term: `${id} fr`, status: "preferred" }],
+  });
+
+  async function openDelete() {
+    mocks.getGlossary.mockResolvedValue({ glossary: nativeGlossary, canContribute: true });
+    mocks.pageConcepts.mockResolvedValue({
+      ...conceptsPage,
+      concepts: [concept("login"), concept("logout")],
+      total: 2,
+    });
+    renderDetail();
+    const [all] = await screen.findAllByRole("checkbox");
+    await vi.waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(3));
+    await userEvent.click(all!);
+    await userEvent.click(screen.getByRole("button", { name: /^Delete/ }));
+    return screen.findByRole("button", { name: /Delete 2 concepts/ });
+  }
+
+  it("keeps only the concepts that could not be deleted selected", async () => {
+    mocks.deleteConcept.mockImplementation(async (_org, _glossary, id: string) => {
+      if (id === "login") throw outage();
+    });
+    await userEvent.click(await openDelete());
+
+    await vi.waitFor(() =>
+      expect(mocks.toastWarning).toHaveBeenCalledWith(
+        "Deleted 1 of 2 concepts. The rest are still selected.",
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByRole("toolbar", { name: /1 / })).toBeTruthy();
+  });
+
+  it("counts the concepts and locks the dialog while it deletes them", async () => {
+    let finish: () => void = () => {};
+    mocks.deleteConcept.mockImplementation(
+      (_org, _glossary, id: string) =>
+        new Promise<void>((resolve) => {
+          if (id === "login") finish = resolve;
+          else resolve();
+        }),
+    );
+    await userEvent.click(await openDelete());
+
+    expect(await screen.findByText("1 of 2")).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    finish();
+    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 });
