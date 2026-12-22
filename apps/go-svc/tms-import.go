@@ -282,11 +282,32 @@ func (api *glossaryAPI) importGlossaryFromTMSHandler(r *http.Request, actor glos
 	if api.interchange == nil {
 		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
-	var payload tmsImportRequest
-	if err := readGlossaryBody(r, []string{"credentialId", "externalId"}, &payload); err != nil {
+	var payload struct {
+		tmsImportRequest
+		// Mode is merge unless given. A preview is committed like the preview of a file.
+		Mode           *string `json:"mode"`
+		PreviewForMode *string `json:"previewForMode"`
+		Deduplicate    *bool   `json:"deduplicate"`
+	}
+	if err := readGlossaryBody(r, []string{"credentialId", "externalId", "mode", "previewForMode", "deduplicate"}, &payload); err != nil {
 		return nil, 0, err
 	}
-	conn, err := requireTMSConnection(r.Context(), api.pool, actor.organizationID, payload)
+	mode, err := glossaryImportMode(payload.Mode)
+	if err != nil {
+		return nil, 0, err
+	}
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, 0, err
+	}
+	options, err := json.Marshal(map[string]any{
+		"mode": mode, "previewForMode": payload.PreviewForMode, "strictLocale": nil, "localeMapping": nil,
+		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate), "contributor": proposal != nil,
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	conn, err := requireTMSConnection(r.Context(), api.pool, actor.organizationID, payload.tmsImportRequest)
 	if err != nil {
 		return nil, 0, asGlossaryFailure(err)
 	}
@@ -299,7 +320,7 @@ func (api *glossaryAPI) importGlossaryFromTMSHandler(r *http.Request, actor glos
 	location := api.objects.DefaultLocationID()
 	key := fmt.Sprintf("glossary-interchange/%s/%s/import/%s.tbx", actor.organizationID, g.ID, runID)
 	filename := fmt.Sprintf("%s-glossary-%s.tbx", conn.ProviderKind, payload.ExternalID)
-	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_filename, source_object_location, source_object_key) values ($1,$2,$3,$4,'import','tbx','merge','upload_pending',$5,$6,$7)`, runID, actor.organizationID, g.ID, actor.userID, filename, location, key)
+	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_filename, source_object_location, source_object_key, options) values ($1,$2,$3,$4,'import','tbx',$8,'upload_pending',$5,$6,$7,$9::jsonb)`, runID, actor.organizationID, g.ID, actor.userID, filename, location, key, mode, options)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -335,8 +356,7 @@ func (api *glossaryAPI) runGlossaryTMSImport(ctx context.Context, conn tmsConnec
 		fail("tms_export_store_failed", "Could not store the exported glossary")
 		return
 	}
-	options, _ := json.Marshal(map[string]any{"mode": "merge", "previewForMode": nil, "strictLocale": nil, "localeMapping": nil, "deduplicate": true})
-	updated, err := api.pool.Exec(ctx, `update glossary_import_runs set options=$2::jsonb, status='queued' where id=$1 and status='upload_pending'`, runID, options)
+	updated, err := api.pool.Exec(ctx, `update glossary_import_runs set status='queued' where id=$1 and status='upload_pending'`, runID)
 	if err != nil || updated.RowsAffected() == 0 {
 		slog.Error("tms_glossary_import_queue_failed", "run_id", runID, "error", err)
 		fail("tms_import_queue_failed", "Could not queue the glossary import")

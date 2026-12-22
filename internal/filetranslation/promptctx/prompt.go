@@ -17,11 +17,22 @@ type GlossaryTerm struct {
 	TargetTerm   string `json:"targetTerm"`
 	TargetLocale string `json:"targetLocale"`
 	// Forbidden is nil when unknown: such a term is prompted but never fails validation.
-	Forbidden     *bool  `json:"forbidden"`
-	CaseSensitive bool   `json:"caseSensitive"`
+	Forbidden     *bool `json:"forbidden"`
+	CaseSensitive bool  `json:"caseSensitive"`
+	// ExactFormOnly turns off word forms: only the term as written matches the source text.
+	ExactFormOnly bool   `json:"exactFormOnly,omitempty"`
 	Description   string `json:"description"`
 	// AcceptedTargetTerms also satisfy a preferred term. They are checked, not prompted.
 	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
+	// OverriddenBy are the same source term in glossaries with a higher priority, where it matches
+	// less text than this one. The rule does not apply to text that holds one of them.
+	OverriddenBy []glossarymatch.SourceTerm `json:"overriddenBy,omitempty"`
+}
+
+// AppliesTo reports whether the rule applies to source text.
+func (term GlossaryTerm) AppliesTo(sourceText string) bool {
+	source := glossarymatch.SourceTerm{SourceTerm: term.SourceTerm, CaseSensitive: term.CaseSensitive, ExactFormOnly: term.ExactFormOnly}
+	return source.AppliesTo(sourceText, term.OverriddenBy)
 }
 
 func (term GlossaryTerm) forbidden() bool { return term.Forbidden != nil && *term.Forbidden }
@@ -110,7 +121,7 @@ func ChunkContext(context SandboxContext, locale string, sourceTexts []string) S
 	terms := []GlossaryTerm{}
 	for _, term := range TermsForTargetLocale(context.GlossaryTerms, locale) {
 		for _, text := range sourceTexts {
-			if SourceContainsTerm(text, term.SourceTerm, term.CaseSensitive) {
+			if term.AppliesTo(text) {
 				terms = append(terms, term)
 				break
 			}
@@ -176,7 +187,7 @@ func BuildChunkPrompt(input ChunkPrompt) string {
 }
 
 // SourceContainsTerm reports whether source text holds a glossary term on token boundaries,
-// with the English variants concordance accepts (sourceContainsTerm).
-func SourceContainsTerm(sourceText, sourceTerm string, caseSensitive bool) bool {
-	return glossarymatch.ContainsTerm(sourceText, sourceTerm, caseSensitive)
+// with the English variants concordance accepts unless exactFormOnly (sourceContainsTerm).
+func SourceContainsTerm(sourceText, sourceTerm string, caseSensitive, exactFormOnly bool) bool {
+	return glossarymatch.ContainsSourceTerm(sourceText, sourceTerm, caseSensitive, exactFormOnly)
 }

@@ -72,3 +72,65 @@ func (f dbFixture) member(t *testing.T, role string) principal {
 	})
 	return actor
 }
+
+type recordingGlossaryImportQueue struct{ runIDs []string }
+
+func (q *recordingGlossaryImportQueue) enqueue(_ context.Context, runID string) error {
+	q.runIDs = append(q.runIDs, runID)
+	return nil
+}
+
+// translatorTeamGlossary creates a team glossary and a translator on its team.
+func translatorTeamGlossary(t *testing.T, f dbFixture, allowProposals bool) (string, principal) {
+	t.Helper()
+	glossaryID, teamID := uuid.NewString(), uuid.NewString()
+	translator := f.member(t, "translator")
+	f.exec(t, `INSERT INTO teams (id, organization_id, slug, name) VALUES ($1, $2, $3, 'Localization')`, teamID, f.actor.OrganizationID, "team-"+teamID)
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id, role) VALUES ($1, $2, 'member')`, teamID, translator.UserID)
+	f.exec(t, `INSERT INTO glossaries (id, organization_id, name, source_locale, source, control_level, team_id, allow_proposals)
+		VALUES ($1, $2, 'Team terms', 'en', 'native', 'team', $3, $4)`, glossaryID, f.actor.OrganizationID, teamID, allowProposals)
+	t.Cleanup(func() { _, _ = f.pool.Exec(context.Background(), `DELETE FROM glossaries WHERE id = $1`, glossaryID) })
+	return glossaryID, translator
+}
+
+func TestQueueGlossaryImportNeedsProposalsForTranslators(t *testing.T) {
+	f := newDBFixture(t)
+	glossaryID, translator := translatorTeamGlossary(t, f, false)
+	queue := &recordingGlossaryImportQueue{}
+	store := &postgresStore{pool: f.pool, objects: screenshotObjects(t), glossaryImports: queue}
+
+	_, err := store.queueGlossaryImport(t.Context(), translator, glossaryID, glossaryImportInput{Format: "csv", Mode: "merge", Body: []byte("en\ncart\n")})
+	require.ErrorIs(t, err, errGlossaryProposalsDisabled)
+	require.Empty(t, queue.runIDs)
+}
+
+func TestCreateGlossaryTermProposesTranslatorTerms(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	store := &postgresStore{pool: f.pool}
+	glossaryID, translator := translatorTeamGlossary(t, f, true)
+	manager := f.member(t, "localization_manager")
+
+	source, err := store.createGlossaryTerm(ctx, translator, glossaryID, glossaryTermCreate{Locale: "en", Term: "Cart", Status: "preferred"})
+	require.NoError(t, err)
+	require.Equal(t, "proposed", source.ReviewStatus)
+	var conceptStatus, proposalSource string
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT c.review_status, t.proposal_source FROM glossary_terms t
+		JOIN glossary_concepts c ON c.id = t.concept_id WHERE t.id = $1`, source.ID).Scan(&conceptStatus, &proposalSource))
+	require.Equal(t, []string{"proposed", "contributor"}, []string{conceptStatus, proposalSource})
+
+	// A rejected proposal can be added again.
+	input := glossaryTermCreate{ConceptID: &source.ConceptID, Locale: "fr", Term: "Panier", Status: "preferred"}
+	rejected, err := store.createGlossaryTerm(ctx, translator, glossaryID, input)
+	require.NoError(t, err)
+	f.exec(t, `UPDATE glossary_terms SET review_status = 'rejected', archived_at = now() WHERE id = $1`, rejected.ID)
+	approved, err := store.createGlossaryTerm(ctx, manager, glossaryID, input)
+	require.NoError(t, err)
+	require.Equal(t, "approved", approved.ReviewStatus)
+
+	f.exec(t, `UPDATE glossaries SET allow_proposals = false WHERE id = $1`, glossaryID)
+	_, err = store.createGlossaryTerm(ctx, translator, glossaryID, glossaryTermCreate{Locale: "en", Term: "Parcel", Status: "preferred"})
+	require.ErrorIs(t, err, errGlossaryProposalsDisabled)
+	_, err = store.createGlossaryTerm(ctx, manager, glossaryID, glossaryTermCreate{Locale: "en", Term: "Parcel", Status: "preferred"})
+	require.NoError(t, err)
+}

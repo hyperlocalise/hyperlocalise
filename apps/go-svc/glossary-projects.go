@@ -58,6 +58,8 @@ type glossaryProjectRecord struct {
 	SourceLocale  *string  `json:"sourceLocale"`
 	TargetLocales []string `json:"targetLocales"`
 	ExternalURL   *string  `json:"externalUrl"`
+	// Glossaries are all the glossaries the project uses, first the one that wins.
+	Glossaries []glossaryProjectGlossary `json:"glossaries"`
 }
 
 func (api *glossaryAPI) glossaryProjects(ctx context.Context, actor glossaryActor, glossaryID string) ([]glossaryProjectRecord, error) {
@@ -85,6 +87,10 @@ func (api *glossaryAPI) glossaryProjects(ctx context.Context, actor glossaryActo
 
 func (api *glossaryAPI) listGlossaryProjects(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
 	projects, err := api.glossaryProjects(r.Context(), actor, g.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	err = api.attachProjectGlossaryOrders(r.Context(), actor, projects)
 	return map[string]any{"projects": projects}, 200, err
 }
 
@@ -107,40 +113,35 @@ func (api *glossaryAPI) attachGlossaryProject(r *http.Request, actor glossaryAct
 	if err != nil {
 		return nil, 0, err
 	}
-	var source string
+	var name, source string
 	var sourceLocale *string
-	err = api.pool.QueryRow(ctx, `select source, source_locale from projects where id=$1 and organization_id=$2`, projectID, actor.organizationID).Scan(&source, &sourceLocale)
+	err = api.pool.QueryRow(ctx, `select name, source, source_locale from projects where id=$1 and organization_id=$2`, projectID, actor.organizationID).Scan(&name, &source, &sourceLocale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingGlossaryProject()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	if sourceLocale == nil || *sourceLocale != g.SourceLocale {
-		return nil, 0, glossaryFailure(400, "glossary_source_locale_mismatch", "The selected project uses a different source locale")
+	if err := checkGlossaryProjectFits(g, source, sourceLocale); err != nil {
+		return nil, 0, err
 	}
-	if g.ControlLevel == "team" && source != "native" {
-		return nil, 0, glossaryFailure(400, "glossary_team_native_project_required", "Team glossaries must attach to Hyperlocalise-owned projects")
+	added := true
+	if payload.Priority == nil {
+		// Without a priority the glossary goes last, and one the project already uses stays put.
+		added, err = appendProjectGlossary(ctx, api.pool, actor, g.ID, projectID)
+	} else {
+		_, err = api.pool.Exec(ctx, `insert into project_glossaries (organization_id, project_id, glossary_id, priority) values ($1,$2,$3,$4) on conflict (project_id, glossary_id) do update set priority=excluded.priority, updated_at=now()`, actor.organizationID, projectID, g.ID, *payload.Priority)
 	}
-	priority := 0
-	if payload.Priority != nil {
-		priority = *payload.Priority
-	}
-	_, err = api.pool.Exec(ctx, `insert into project_glossaries (organization_id, project_id, glossary_id, priority) values ($1,$2,$3,$4) on conflict (project_id, glossary_id) do update set priority=excluded.priority, updated_at=now()`, actor.organizationID, projectID, g.ID, priority)
 	if err != nil {
 		return nil, 0, err
 	}
-	api.publishActivity(ctx, activityLogEventInput{
-		ActorUserID:    actor.userID,
-		EventType:      "glossary_project_attached",
-		OrganizationID: actor.organizationID,
-		Payload: map[string]any{
-			"projectId":  projectID,
-			"resourceId": g.ID,
-		},
-		TargetID:   projectID,
-		TargetKind: "project",
-	})
+	if added {
+		if err := recordGlossaryProjectsChanged(ctx, api.pool, actor, g.ID, map[string]string{projectID: name}, []string{projectID}, nil, nil); err != nil {
+			return nil, 0, err
+		}
+		api.bumpGlossaryCache(ctx, actor, g.ID)
+	}
+	api.publishGlossaryProjectActivity(ctx, actor, g.ID, projectID, "glossary_project_attached")
 	return api.listGlossaryProjects(r, actor, g)
 }
 
@@ -197,17 +198,15 @@ func (api *glossaryAPI) detachGlossaryProject(r *http.Request, actor glossaryAct
 	}
 
 	if detached {
-		api.publishActivity(ctx, activityLogEventInput{
-			ActorUserID:    actor.userID,
-			EventType:      "glossary_project_detached",
-			OrganizationID: actor.organizationID,
-			Payload: map[string]any{
-				"projectId":  projectID,
-				"resourceId": g.ID,
-			},
-			TargetID:   projectID,
-			TargetKind: "project",
-		})
+		var name string
+		if err := api.pool.QueryRow(ctx, `select name from projects where id=$1`, projectID).Scan(&name); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, 0, err
+		}
+		if err := recordGlossaryProjectsChanged(ctx, api.pool, actor, g.ID, map[string]string{projectID: name}, nil, []string{projectID}, nil); err != nil {
+			return nil, 0, err
+		}
+		api.bumpGlossaryCache(ctx, actor, g.ID)
+		api.publishGlossaryProjectActivity(ctx, actor, g.ID, projectID, "glossary_project_detached")
 	}
 	return nil, 204, nil
 }

@@ -859,7 +859,9 @@ async function assembleFileTranslationContextStep(input: {
       description,
       forbidden,
       caseSensitive,
+      exactFormOnly,
       acceptedTargetTerms,
+      overriddenBy,
     }) => ({
       sourceTerm,
       targetTerm,
@@ -867,7 +869,9 @@ async function assembleFileTranslationContextStep(input: {
       description,
       forbidden,
       caseSensitive,
+      ...(exactFormOnly ? { exactFormOnly } : {}),
       ...(acceptedTargetTerms ? { acceptedTargetTerms } : {}),
+      ...(overriddenBy ? { overriddenBy } : {}),
     }),
   );
 

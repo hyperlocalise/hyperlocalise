@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { sourceContainsTerm } from "./validate-glossary-terms-in-translation";
 import {
   flattenNativeConceptTermsToPairs,
   type NativeConceptGroup,
@@ -285,6 +286,43 @@ describe("flattenNativeConceptTermsToPairs", () => {
     });
 
     expect(pairs.map((pair) => pair.glossaryId)).toEqual(["glossary-high", "glossary-low"]);
+  });
+
+  it("applies priority only to text the higher-priority term matches", () => {
+    const concept = (glossaryId: string, term: string, target: string, caseSensitive: boolean) => ({
+      conceptId: glossaryId,
+      glossaryId,
+      glossaryName: glossaryId,
+      translatable: true,
+      terms: [
+        baseTerm({ id: `${glossaryId}-en`, locale: "en", term, caseSensitive }),
+        baseTerm({ id: `${glossaryId}-fr`, locale: "fr", term: target, status: "preferred" }),
+      ],
+    });
+    const targets = (concepts: NativeConceptGroup[], sourceText: string) =>
+      flattenNativeConceptTermsToPairs({
+        concepts,
+        sourceLocale: "en",
+        targetLocales: ["fr"],
+        glossaryPriority: new Map([
+          ["brand", 0],
+          ["food", 1],
+        ]),
+      })
+        .filter((pair) => sourceContainsTerm(sourceText, pair))
+        .map((pair) => pair.targetTerm);
+
+    const narrowWins = [
+      concept("brand", "Apple", "Apple", true),
+      concept("food", "apple", "pomme", false),
+    ];
+    expect(targets(narrowWins, "Eat an apple")).toEqual(["pomme"]);
+    expect(targets(narrowWins, "Buy an Apple")).toEqual(["Apple"]);
+    const broadWins = [
+      concept("brand", "Apple", "Apple", false),
+      concept("food", "apple", "pomme", true),
+    ];
+    expect(targets(broadWins, "Eat an apple")).toEqual(["Apple"]);
   });
 
   it("sorts required target pairs before forbidden alternatives", () => {

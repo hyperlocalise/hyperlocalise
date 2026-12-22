@@ -66,6 +66,7 @@ import {
 } from "./inbox-list-filters";
 import { inboxListMessages } from "./inbox-list.messages";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
+import { glossaryProposalSummary } from "./glossary-proposal-notification";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
 import {
   formatRelativeTime,
@@ -223,6 +224,10 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.jobOverdueType);
     case "sent_back":
       return intl.formatMessage(inboxNotificationsMessages.sentBackType);
+    case "glossary_proposal_approved":
+      return intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType);
+    case "glossary_proposal_rejected":
+      return intl.formatMessage(inboxNotificationsMessages.glossaryProposalRejectedType);
     default:
       return assertNever(type);
   }
@@ -431,6 +436,9 @@ export function notificationPreviewText(
           key: notification.payload.issueTitle,
         }),
       );
+    case "glossary_proposal_approved":
+    case "glossary_proposal_rejected":
+      return glossaryProposalSummary(notification, intl);
     default:
       if (notification.translationCommentId) {
         return notificationSecondaryText(

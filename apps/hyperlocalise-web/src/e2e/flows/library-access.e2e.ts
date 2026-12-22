@@ -16,6 +16,7 @@ import type { BrowserContext, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryHistoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
 import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
@@ -535,10 +536,7 @@ describe("glossary write permissions and protected downloads", () => {
         page.getByRole("button", { name: uiText(glossaryMessages.moreActions) }),
         page.getByRole("button", { name: uiText(glossaryMessages.addTermAction), exact: true }),
         // Assignment
-        page.getByRole("button", { name: uiText(glossaryMessages.assignToProject) }),
-        page.getByRole("button", {
-          name: uiText(glossaryMessages.removeProject, { name: world.project.projectName }),
-        }),
+        page.getByRole("button", { name: uiText(projectsMessages.manage) }),
         // Bulk selection
         page.getByRole("checkbox", { name: uiText(tableMessages.selectAllOnPage) }),
         page.getByRole("checkbox", {

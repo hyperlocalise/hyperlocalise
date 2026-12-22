@@ -27,7 +27,7 @@ func TestGlossaryEmptyToNilAndListConcepts(t *testing.T) {
 	now := time.Now().UTC()
 	conceptID := uuid.NewString()
 	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{conceptID, "g1", "Checkout", "", "Payment", true, "", nil, nil, 1, now, now}},
+		{op: opQueryRow, scan: []any{conceptID, "g1", "Checkout", "", "Payment", true, "", nil, nil, "approved", 1, now, now}},
 		{op: opQuery, table: [][]any{}},
 	}}
 	api.pool = pool
@@ -44,14 +44,14 @@ func TestScanGlossaryConceptAndTerm(t *testing.T) {
 	url := "https://example.com"
 	pronunciation := "check out"
 	concept, err := scanGlossaryConcept(scriptScanRow{values: []any{
-		uuid.NewString(), "g1", "Checkout", "Commerce", "Payment", true, "note", &url, nil, 1, now, now,
+		uuid.NewString(), "g1", "Checkout", "Commerce", "Payment", true, "note", &url, nil, "approved", 1, now, now,
 	}})
 	require.NoError(t, err)
 	require.Equal(t, "Checkout", concept.PrimaryTerm)
 	require.Empty(t, concept.Terms)
 
 	term, err := scanGlossaryTerm(scriptScanRow{values: []any{
-		uuid.NewString(), "g1", concept.ID, "en-US", "Checkout", "desc", "note", "noun", nil, nil, nil, nil, &pronunciation, "preferred", false, false, "manual", "approved", 1, now, now,
+		uuid.NewString(), "g1", concept.ID, "en-US", "Checkout", "desc", "note", "noun", nil, nil, nil, nil, &pronunciation, "preferred", false, true, false, "manual", "approved", 1, now, now,
 	}}, "en-US")
 	require.NoError(t, err)
 	require.True(t, term.IsPrimary)

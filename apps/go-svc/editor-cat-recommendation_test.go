@@ -195,8 +195,8 @@ func TestRecommendTranslationZero(t *testing.T) {
 	t.Run("grounds the prompt in project concordance", func(t *testing.T) {
 		api := &editorCatAPI{pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
-			// id, source term, target term, forbidden, case sensitive: the term must be in the source text.
-			{op: opQuery, table: [][]any{{"g1", "Hello", "Commander", false, false}}},
+			// id, source term, target term, forbidden, case sensitive, word forms, priority: the term must be in the source text.
+			{op: opQuery, table: [][]any{{"g1", "Hello", "Commander", false, false, true, 0}}},
 			// id, memory, source, target, context key, memory name, needs review: the score is computed
 			// from the sources.
 			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product", false}}},

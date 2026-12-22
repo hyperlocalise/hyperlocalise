@@ -11,14 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Page } from "playwright";
-import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
 
 import { organizationPath } from "../constants";
 import {
-  dismissUpdateAnnouncer,
   getE2ePage,
   loginAsAdmin,
   openPage,
@@ -26,31 +25,35 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  escapeRegExp,
   glossaryMimeType,
   glossaryPath,
   importCsvInApp,
-  importFileInApp,
-  openImportDialog,
+  importConceptsButton,
+  importFileInput,
+  openImportPage,
+  previewFileInApp,
+  previewImportButton,
   readInterchangeRuns,
   readTermIds,
   reloadReport,
   reportSummary,
   snapshotGlossary,
   UI_WAIT,
+  waitForInterchangeRun,
 } from "../helpers/glossary-interchange-fixture";
 import {
-  chooseMenuItem,
   csvFile,
   localIds,
   readGlossary,
   seedGlossary,
-  waitForGlossaryImport,
   waitForPathId,
   type GlossaryContent,
 } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const messages = glossaryDetailPageContentMessages;
+const importMessages = glossaryImportMessages;
 const TEST_TIMEOUT_MS = 240_000;
 
 /** What the glossary holds before each import. */
@@ -87,35 +90,6 @@ async function openSeededGlossary(page: Page, concepts: GlossaryContent = EXISTI
   return { ...glossary, organizationSlug: identity.organizationSlug };
 }
 
-/**
- * Imports a CSV with this mode from the glossary page, and waits for the import to end. Returns
- * the run.
- */
-async function importInApp(page: Page, mode: MessageDescriptor, rows: readonly string[]) {
-  await dismissUpdateAnnouncer(page, 1_000);
-  await chooseMenuItem(
-    page,
-    page.getByRole("button", { name: uiText(messages.moreActions) }),
-    uiText(messages.importGlossary),
-  );
-  const dialog = page.getByRole("dialog", { name: uiText(messages.importGlossary) });
-  await dialog.waitFor({ state: "visible" });
-  // Each choice's name also holds its description, so match the start of it.
-  await dialog.getByRole("radio", { name: new RegExp(`^${escapeRegExp(uiText(mode))}`) }).check();
-  // Choosing the file starts the import.
-  await dialog
-    .getByLabel(uiText(messages.selectGlossaryFile), { exact: true })
-    .and(page.locator('input[type="file"]'))
-    .setInputFiles(csvFile("terms.csv", rows));
-  const runId = await waitForPathId(page, /\/glossaries\/[^/]+\/imports\/[^/]+$/);
-  await page.getByTestId("page-glossary-import").waitFor({ state: "visible", timeout: 30_000 });
-  return { runId, run: await waitForGlossaryImport(runId) };
-}
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 describe("glossary imports in the app", () => {
   useE2eBrowser();
 
@@ -125,7 +99,7 @@ describe("glossary imports in the app", () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importInApp(page, messages.importModeCreate, FILE_ROWS);
+      const { run } = await importCsvInApp(page, messages.importModeCreate, FILE_ROWS);
 
       expect(run).toMatchObject({ status: "completed", mode: "create" });
       expect(await readGlossary(glossary.id)).toEqual({ ...EXISTING, "sign in": SIGN_IN });
@@ -139,7 +113,7 @@ describe("glossary imports in the app", () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importInApp(page, messages.importModeMerge, FILE_ROWS);
+      const { run } = await importCsvInApp(page, messages.importModeMerge, FILE_ROWS);
 
       expect(run).toMatchObject({ status: "completed", mode: "merge" });
       expect(await readGlossary(glossary.id)).toEqual({
@@ -161,7 +135,7 @@ describe("glossary imports in the app", () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importInApp(page, messages.importModeReplace, FILE_ROWS);
+      const { run } = await importCsvInApp(page, messages.importModeReplace, FILE_ROWS);
 
       expect(run).toMatchObject({ status: "completed", mode: "replace" });
       expect(await readGlossary(glossary.id)).toEqual({
@@ -173,26 +147,23 @@ describe("glossary imports in the app", () => {
   );
 
   it(
-    "changes nothing when a Replace all file has one bad row, and says why",
+    "does not import a Replace all file that has one bad row, and says why",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importInApp(page, messages.importModeReplace, [...FILE_ROWS, BAD_ROW]);
+      const { preview } = await previewFileInApp(
+        page,
+        messages.importModeReplace,
+        csvFile("terms.csv", [...FILE_ROWS, BAD_ROW]),
+      );
 
-      expect(run).toMatchObject({
-        status: "failed",
-        mode: "replace",
-        errorCode: "replace_requires_valid_input",
-      });
-      expect(await readGlossary(glossary.id)).toEqual(EXISTING);
-      // The report shows go-svc's reason, which has no message in the app to import.
-      await page.reload({ waitUntil: "domcontentloaded" });
+      expect(preview).toMatchObject({ status: "completed", mode: "preview" });
       await page
-        .getByTestId("page-glossary-import")
-        .getByText(run.errorMessage!, { exact: true })
-        .first()
-        .waitFor({ state: "visible", timeout: 30_000 });
+        .getByText(uiText(importMessages.replaceBlocked), { exact: true })
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await importConceptsButton(page).isDisabled()).toBe(true);
+      expect(await readGlossary(glossary.id)).toEqual(EXISTING);
     },
     TEST_TIMEOUT_MS,
   );
@@ -203,7 +174,7 @@ describe("glossary imports in the app", () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importInApp(page, messages.importModeMerge, [...FILE_ROWS, BAD_ROW]);
+      const { run } = await importCsvInApp(page, messages.importModeMerge, [...FILE_ROWS, BAD_ROW]);
 
       expect(run).toMatchObject({ status: "completed", mode: "merge" });
       const content = await readGlossary(glossary.id);
@@ -355,7 +326,9 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
       expect(await readGlossary(glossary.id)).toEqual(UPDATED);
 
       const runs = await readInterchangeRuns(glossary.id);
-      expect(runs.map((run) => [run.id, run.status])).toEqual([
+      expect(
+        runs.filter((run) => run.mode !== "preview").map((run) => [run.id, run.status]),
+      ).toEqual([
         [first.runId, "completed"],
         [second.runId, "completed"],
       ]);
@@ -367,71 +340,79 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
   );
 
   it(
-    "HL-1395: refuses an unreadable file with a reason on its report, and changes nothing",
+    "HL-1395: refuses an unreadable file with a reason, and changes nothing",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page, CART_AND_ACCOUNT);
       const before = await snapshotGlossary(glossary.id);
 
-      const { runId, run } = await importFileInApp(page, messages.importModeUpdate, {
+      const importPage = await openImportPage(page);
+      await importFileInput(importPage).setInputFiles({
         name: "unreadable.xlsx",
         mimeType: glossaryMimeType("xlsx"),
         buffer: Buffer.from("This is plain text, not a spreadsheet."),
       });
 
-      expect(run).toMatchObject({
-        status: "failed",
-        mode: "update",
-        format: "xlsx",
-        errorCode: "glossary_interchange_failed",
-      });
-      expect(run.errorMessage?.trim()).toBeTruthy();
+      // go-svc gives the reason, which has no message in the app to import.
+      const alert = importPage.getByRole("alert");
+      await alert.waitFor({ state: "visible", ...UI_WAIT });
+      expect((await alert.innerText()).trim()).toBeTruthy();
+      expect(await previewImportButton(importPage).isDisabled()).toBe(true);
       expect(await snapshotGlossary(glossary.id)).toEqual(before);
-
-      // The report shows go-svc's reason, which has no message in the app to import.
-      const report = await reloadReport(page, runId);
-      expect(report.report).toMatchObject({ status: "failed", errorMessage: run.errorMessage });
-      await reportSummary(page, run).waitFor({ state: "visible", ...UI_WAIT });
-      await page
-        .getByTestId("page-glossary-import")
-        .getByText(run.errorMessage!, { exact: true })
-        .first()
-        .waitFor({ state: "visible", ...UI_WAIT });
     },
     TEST_TIMEOUT_MS,
   );
 
   it(
-    "HL-1395: refuses a file missing the required columns, names them on its report, and changes nothing",
+    "HL-1300: matches unknown columns by hand, previews without changing anything, then imports",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page, CART_AND_ACCOUNT);
       const before = await snapshotGlossary(glossary.id);
 
-      const { runId, run } = await importCsvInApp(
-        page,
-        messages.importModeUpdate,
-        ["source,target", `cart,${CORRECTED_CART}`],
-        "missing-columns.csv",
+      const importPage = await openImportPage(page);
+      await importFileInput(importPage).setInputFiles(
+        csvFile("columns.csv", ["source,target", "cart,chariot", "checkout,paiement"]),
       );
-
-      expect(run).toMatchObject({
-        status: "failed",
-        mode: "update",
-        errorCode: "glossary_interchange_failed",
-      });
-      // The worker names the row and the columns it could not find.
-      expect(run.errorMessage).toMatch(/Row 1 .*conceptId, locale, or term/);
+      // Neither column names a language, so the source language is missing.
+      await importPage.getByRole("alert").waitFor({ state: "visible", ...UI_WAIT });
+      expect(await previewImportButton(importPage).isDisabled()).toBe(true);
+      for (const [column, locale] of [
+        ["source", "en-US"],
+        ["target", "fr-FR"],
+      ] as const) {
+        await importPage
+          .getByRole("button", {
+            name: uiText(importMessages.targetPickerLabel, {
+              column,
+              target: uiText(importMessages.noExactMatch),
+            }),
+            exact: true,
+          })
+          .click();
+        await page.getByPlaceholder(uiText(importMessages.targetSearch)).fill(locale);
+        await page.getByRole("option", { name: new RegExp(locale) }).click();
+      }
+      await previewImportButton(importPage).click(UI_WAIT);
+      const previewId = await waitForPathId(page, /\/glossaries\/[^/]+\/imports\/(?!new$)[^/]+$/);
+      const preview = await waitForInterchangeRun(previewId);
+      expect(preview.counts).toMatchObject({ new: 1, updated: 1, unchanged: 0, skipped: 0 });
       expect(await snapshotGlossary(glossary.id)).toEqual(before);
 
-      const report = await reloadReport(page, runId);
-      expect(report.report).toMatchObject({ status: "failed", errorMessage: run.errorMessage });
-      await reportSummary(page, run).waitFor({ state: "visible", ...UI_WAIT });
-      await page
-        .getByTestId("page-glossary-import")
-        .getByText(run.errorMessage!, { exact: true })
-        .first()
-        .waitFor({ state: "visible", ...UI_WAIT });
+      await importConceptsButton(page).click(UI_WAIT);
+      const runId = await waitForPathId(
+        page,
+        new RegExp(`/glossaries/[^/]+/imports/(?!${previewId}$)[^/]+$`),
+      );
+      expect(await waitForInterchangeRun(runId)).toMatchObject({
+        status: "completed",
+        mode: "merge",
+      });
+      expect(await readGlossary(glossary.id)).toEqual({
+        cart: { "en-US": "cart", "fr-FR": "panier", "fr-FR#2": "chariot" },
+        account: CART_AND_ACCOUNT.account,
+        checkout: { "en-US": "checkout", "fr-FR": "paiement" },
+      });
     },
     TEST_TIMEOUT_MS,
   );
@@ -443,16 +424,13 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
       const glossary = await openSeededGlossary(page, CART_AND_ACCOUNT);
       const requests = recordImportRequests(page);
       try {
-        const dialog = await openImportDialog(page);
-        await dialog
+        const importPage = await openImportPage(page);
+        await importPage
           .getByRole("radio", {
             name: new RegExp(`^${escapeRegExp(uiText(messages.importModeUpdate))}`),
           })
           .check();
-        await dialog
-          .getByRole("button", { name: uiText(messages.cancelEdit), exact: true })
-          .click();
-        await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+        await openPage(page, glossaryPath(glossary.organizationSlug, glossary.id), "page-glossary");
         await waitForSettledPage(page);
         expect(requests.counts).toEqual({ uploads: 0, starts: 0 });
         expect(await readInterchangeRuns(glossary.id)).toEqual([]);
@@ -468,9 +446,11 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
         expect(run).toMatchObject({ status: "completed", mode: "update" });
         expect(requests.counts).toEqual({ uploads: 1, starts: 1 });
         const runs = await readInterchangeRuns(glossary.id);
-        expect(runs.map((row) => [row.id, row.status, row.sourceFilename])).toEqual([
-          [runId, "completed", "corrected.csv"],
-        ]);
+        expect(
+          runs
+            .filter((row) => row.mode !== "preview")
+            .map((row) => [row.id, row.status, row.sourceFilename]),
+        ).toEqual([[runId, "completed", "corrected.csv"]]);
         expect(await readGlossary(glossary.id)).toEqual(UPDATED);
       } finally {
         requests.stop();

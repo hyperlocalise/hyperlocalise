@@ -44,6 +44,9 @@ export type TermDraft = {
   note: string;
   url: string;
   pronunciation: string;
+  /** Null on a new term takes the glossary's default. */
+  caseSensitive: boolean | null;
+  includeWordForms: boolean | null;
 };
 
 export type CreatingTermDraft = TermDraft & { id: string; locale: string };
@@ -67,6 +70,8 @@ export const EMPTY_TERM_DRAFT: TermDraft = {
   note: "",
   url: "",
   pronunciation: "",
+  caseSensitive: null,
+  includeWordForms: null,
 };
 
 export function emptyConceptDraft(): ConceptDraft {
@@ -103,6 +108,8 @@ export function termDraftFromRecord(term: GlossaryConceptTermRecord): TermDraft 
     note: term.note,
     url: term.url ?? "",
     pronunciation: term.pronunciation ?? "",
+    caseSensitive: term.caseSensitive,
+    includeWordForms: term.includeWordForms ?? true,
   };
 }
 
@@ -110,6 +117,14 @@ export function normalizePartOfSpeech(value: string) {
   const normalized = value.trim().toLowerCase();
   if (!normalized) return undefined;
   return (normalized === "preposition" ? "adposition" : normalized) as GlossaryPartOfSpeech;
+}
+
+/** Leaves out a setting nobody picked, so the API applies the glossary's default. */
+function termMatchingFields({ caseSensitive, includeWordForms }: TermDraft) {
+  return {
+    caseSensitive: caseSensitive ?? undefined,
+    includeWordForms: includeWordForms ?? undefined,
+  };
 }
 
 export function areTermDraftsEqual(left: TermDraft, right: TermDraft) {
@@ -122,7 +137,9 @@ export function areTermDraftsEqual(left: TermDraft, right: TermDraft) {
     left.description === right.description &&
     left.note === right.note &&
     left.url === right.url &&
-    left.pronunciation === right.pronunciation
+    left.pronunciation === right.pronunciation &&
+    left.caseSensitive === right.caseSensitive &&
+    left.includeWordForms === right.includeWordForms
   );
 }
 
@@ -503,7 +520,7 @@ export class GlossaryConceptDetailStore {
         termType: term.termType as NonNullable<
           CreateGlossaryConceptBody["terms"]
         >[number]["termType"],
-        caseSensitive: false,
+        ...termMatchingFields(term),
         forbidden: false,
       }));
     return {
@@ -535,7 +552,7 @@ export class GlossaryConceptDetailStore {
           note: termDraft.note,
           url: termDraft.url,
           pronunciation: termDraft.pronunciation,
-          caseSensitive: term.caseSensitive,
+          ...termMatchingFields(termDraft),
           forbidden: term.forbidden,
         };
       });
@@ -551,7 +568,7 @@ export class GlossaryConceptDetailStore {
         note: this.newTermDraft.note,
         url: this.newTermDraft.url,
         pronunciation: this.newTermDraft.pronunciation,
-        caseSensitive: false,
+        ...termMatchingFields(this.newTermDraft),
         forbidden: false,
       });
     }

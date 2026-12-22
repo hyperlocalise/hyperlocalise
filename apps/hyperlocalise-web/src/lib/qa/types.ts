@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 
 /** Checks a project scan persists as findings. */
@@ -73,8 +74,12 @@ export type TranslationQaGlossaryTerm = {
   targetLocale: string;
   forbidden: boolean;
   caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
   /** Admitted terms that also satisfy a preferred term. */
   acceptedTargetTerms?: readonly string[] | null;
+  /** Higher-priority terms: the rule does not apply to source text that holds one of them. */
+  overriddenBy?: readonly GlossarySourceTerm[];
 };
 
 export type TranslationQaSegmentInput = {

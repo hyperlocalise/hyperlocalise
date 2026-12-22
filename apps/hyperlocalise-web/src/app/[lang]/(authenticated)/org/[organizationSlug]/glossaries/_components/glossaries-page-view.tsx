@@ -34,9 +34,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
+import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,13 +44,16 @@ import { TypographyP } from "@/components/ui/typography";
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
 import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
-import {
-  WorkspaceFilterField,
-  WorkspacePageShell,
-  WorkspaceFilterSelectTrigger,
-} from "../../_components/workspace-resource-shared";
-import type { GlossaryCreateForm } from "../store/glossaries-page-store";
-import type { GlossaryListRow } from "./glossary-list";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
+
+import type {
+  GlossaryCreateForm,
+  GlossaryFilterField,
+  GlossaryFilterValues,
+} from "../store/glossaries-page-store";
+import { GlossariesListFilters } from "./glossaries-list-filters";
+import { mergeGlossaryPages, type GlossaryListRow } from "./glossary-list";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
 import {
   GlossariesEmptyAction,
@@ -83,7 +85,6 @@ export function GlossariesPageView({
   searchQuery,
   onSearchQueryChange,
   hasActiveFilters,
-  activeFilterCount,
   onClearFilters,
   nativeHasMore,
   nativeIsLoadingMore,
@@ -91,8 +92,12 @@ export function GlossariesPageView({
   externalHasMore,
   externalIsLoadingMore,
   onExternalLoadMore,
-  crowdinOrderBy,
-  onCrowdinOrderByChange,
+  filters,
+  onFilterChange,
+  sort,
+  onSortChange,
+  unfilteredTotal,
+  filterProjects,
   createDialogOpen,
   onCreateDialogOpenChange,
   createForm,
@@ -119,7 +124,6 @@ export function GlossariesPageView({
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
   hasActiveFilters: boolean;
-  activeFilterCount: number;
   onClearFilters: () => void;
   nativeHasMore: boolean;
   nativeIsLoadingMore: boolean;
@@ -127,8 +131,13 @@ export function GlossariesPageView({
   externalHasMore: boolean;
   externalIsLoadingMore: boolean;
   onExternalLoadMore: () => void;
-  crowdinOrderBy: string;
-  onCrowdinOrderByChange: (orderBy: string) => void;
+  filters: GlossaryFilterValues;
+  onFilterChange: (field: GlossaryFilterField, value: string | null) => void;
+  sort: GlossarySort;
+  onSortChange: (sort: GlossarySort) => void;
+  /** Glossaries the reader can open before any filter; null when that is not known. */
+  unfilteredTotal: number | null;
+  filterProjects: ReadonlyArray<{ id: string; name: string }>;
   createDialogOpen: boolean;
   onCreateDialogOpenChange: (open: boolean) => void;
   createForm: GlossaryCreateForm;
@@ -141,7 +150,6 @@ export function GlossariesPageView({
   const intl = useIntl();
   const columns = useGlossariesTableColumns(organizationSlug);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
-  const [listView, setListView] = useState("all");
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !selectedExternalProjectId;
   const selectableProjects = useMemo(
@@ -191,54 +199,10 @@ export function GlossariesPageView({
         onValueChange={onSelectedExternalProjectIdChange}
         allowAll={useLiveCrowdinGlossaries}
       />
-      {useLiveCrowdinGlossaries ? (
-        <WorkspaceFilterField
-          label={intl.formatMessage(glossariesPageViewMessages.sortLabel)}
-          className="w-full sm:w-44"
-          renderControl={(controlProps) => (
-            <Select
-              value={crowdinOrderBy}
-              onValueChange={(value) => {
-                if (value) onCrowdinOrderByChange(value);
-              }}
-            >
-              <WorkspaceFilterSelectTrigger {...controlProps}>
-                <SelectValue>
-                  {crowdinOrderBy === "name asc"
-                    ? intl.formatMessage(glossariesPageViewMessages.sortNameAsc)
-                    : crowdinOrderBy === "name desc"
-                      ? intl.formatMessage(glossariesPageViewMessages.sortNameDesc)
-                      : intl.formatMessage(glossariesPageViewMessages.sortNewest)}
-                </SelectValue>
-              </WorkspaceFilterSelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  value="createdAt desc,name"
-                  label={intl.formatMessage(glossariesPageViewMessages.sortNewest)}
-                >
-                  <FormattedMessage {...glossariesPageViewMessages.sortNewest} />
-                </SelectItem>
-                <SelectItem
-                  value="name asc"
-                  label={intl.formatMessage(glossariesPageViewMessages.sortNameAsc)}
-                >
-                  <FormattedMessage {...glossariesPageViewMessages.sortNameAsc} />
-                </SelectItem>
-                <SelectItem
-                  value="name desc"
-                  label={intl.formatMessage(glossariesPageViewMessages.sortNameDesc)}
-                >
-                  <FormattedMessage {...glossariesPageViewMessages.sortNameDesc} />
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-        />
-      ) : null}
     </div>
   ) : null;
-  const includeNative = listView !== "external";
-  const includeExternal = listView !== "native" && !liveProjectSelectionRequired;
+  const includeNative = filters.source !== "external_tms";
+  const includeExternal = filters.source !== "native" && !liveProjectSelectionRequired;
   const unifiedQuery: GlossariesTableQuery = {
     isLoading:
       (includeNative && nativeQuery.isLoading) || (includeExternal && externalQuery.isLoading),
@@ -254,17 +218,23 @@ export function GlossariesPageView({
       if (includeExternal) externalQuery.refetch?.();
     },
   };
-  const unifiedItems = [
-    ...(listView === "external" ? [] : nativeGlossaries),
-    ...(listView === "native" || liveProjectSelectionRequired ? [] : externalGlossaries),
-  ];
+  const unified = mergeGlossaryPages(
+    [
+      { rows: includeNative ? nativeGlossaries : [], hasMore: includeNative && nativeHasMore },
+      {
+        rows: includeExternal ? externalGlossaries : [],
+        hasMore: includeExternal && externalHasMore,
+      },
+    ],
+    sort,
+  );
   const unifiedGroup = {
     id: "glossaries",
     title: intl.formatMessage(glossariesPageViewMessages.pageTitle),
     count:
-      (listView === "external" ? 0 : nativeTotal) +
-      (listView === "native" || liveProjectSelectionRequired ? 0 : externalTotal),
-    items: unifiedItems,
+      (filters.source === "external_tms" ? 0 : nativeTotal) +
+      (filters.source === "native" || liveProjectSelectionRequired ? 0 : externalTotal),
+    items: unified.rows,
     query: unifiedQuery,
     emptyTitle: liveProjectSelectionRequired
       ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectTitle)
@@ -280,16 +250,9 @@ export function GlossariesPageView({
     isFiltered: hasActiveFilters,
     noResults: groupNoResults,
     headerActions: liveProviderControls,
-    hasMore:
-      (listView !== "external" && nativeHasMore) ||
-      (listView !== "native" && !liveProjectSelectionRequired && externalHasMore),
+    hasMore: unified.nextList !== null,
     isLoadingMore: nativeIsLoadingMore || externalIsLoadingMore,
-    onLoadMore: () => {
-      if (listView !== "external" && nativeHasMore) onNativeLoadMore();
-      else if (listView !== "native" && !liveProjectSelectionRequired && externalHasMore) {
-        onExternalLoadMore();
-      }
-    },
+    onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
   };
   return (
     <WorkspacePageShell className="gap-6" data-testid="page-glossaries">
@@ -308,27 +271,25 @@ export function GlossariesPageView({
             </Button>
           ) : null
         }
-        views={[
-          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
-          { value: "native", label: intl.formatMessage(workspaceListViewMessages.workspace) },
-          { value: "external", label: intl.formatMessage(workspaceListViewMessages.external) },
-        ]}
-        selectedView={listView}
-        onViewChange={setListView}
         search={{
           value: searchQuery,
           onChange: onSearchQueryChange,
           placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
         }}
-        activeFilterCount={activeFilterCount}
-        filters={
-          activeFilterCount > 0 ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
-              <FormattedMessage {...glossariesPageViewMessages.clearFilters} />
-            </Button>
-          ) : undefined
-        }
       />
+
+      {showFirstRunExplainer ? null : (
+        <GlossariesListFilters
+          filters={filters}
+          projects={filterProjects}
+          sort={sort}
+          shownCount={unifiedGroup.count}
+          totalCount={nativeQuery.isSuccess && externalQuery.isSuccess ? unfilteredTotal : null}
+          onFilterChange={onFilterChange}
+          onClearAll={onClearFilters}
+          onSortChange={onSortChange}
+        />
+      )}
 
       {queriesHaveNoResults && hasActiveFilters ? (
         <div className="text-sm text-muted-foreground">
@@ -439,8 +400,8 @@ export function GlossariesPageView({
                   })),
                 ].filter(
                   (group) =>
-                    listView === "all" ||
-                    (listView === "native"
+                    filters.source === null ||
+                    (filters.source === "native"
                       ? group.id === "hyperlocalise"
                       : group.id !== "hyperlocalise"),
                 )

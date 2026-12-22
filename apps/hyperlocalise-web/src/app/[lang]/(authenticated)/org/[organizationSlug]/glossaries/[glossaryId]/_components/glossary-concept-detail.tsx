@@ -15,6 +15,7 @@
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import {
+  ClockCounterClockwiseIcon,
   CaretDownIcon,
   CheckIcon,
   FunnelIcon,
@@ -85,8 +86,11 @@ import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { cn } from "@/lib/primitives/cn";
 import { glossaryTermStatusValues } from "@/lib/glossary/glossary";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useUnsavedChangesLeaveGuard } from "../../../_components/unsaved-changes-leave-guard";
 import { availableConceptTermLocales } from "./available-concept-term-locales";
+import { invalidateGlossaryContents } from "./invalidate-glossary";
+import { GlossaryTermMatchingFields } from "./glossary-term-matching-fields";
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 import {
   GlossaryConceptDetailStoreProvider,
@@ -231,6 +235,8 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     glossary,
     glossaryLoadFailed,
     canContribute,
+    canReview,
+    isNative,
     isConceptGlossary,
     sourceLanguage,
   } = useGlossary({
@@ -323,6 +329,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       queryClient.invalidateQueries({
         queryKey: ["provider-glossary-concepts", organizationSlug, glossaryId],
       }),
+      invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
     ]);
 
   const invalidateConceptDetail = () =>
@@ -367,7 +374,15 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       await Promise.all([invalidateConcepts(), invalidateConceptDetail()]);
       store.applySavedConcept(concept);
       if (created) leaveTo(store.conceptHref(concept.id));
-      toast.success(intl.formatMessage(created ? messages.conceptAdded : messages.conceptSaved));
+      toast.success(
+        intl.formatMessage(
+          !created
+            ? messages.conceptSaved
+            : canReview
+              ? messages.conceptAdded
+              : messages.conceptSentForReview,
+        ),
+      );
     },
     onError: (error) => toast.error(error.message),
   });
@@ -391,6 +406,10 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     onError: (error) => toast.error(error.message),
   });
 
+  const matchingDefaults = {
+    caseSensitive: glossary?.defaultCaseSensitive ?? false,
+    includeWordForms: glossary?.defaultIncludeWordForms ?? true,
+  };
   const termGroups = store.termGroups;
   const reviewTerm = termGroups
     .filter((group) => group.locale !== glossary?.sourceLocale)
@@ -460,24 +479,36 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
             )}
           </TypographyH1>
         </div>
-        {canContribute ? (
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={goBack}>
-              <FormattedMessage {...messages.cancelTermAction} />
-            </Button>
+        <div className="flex items-center gap-2">
+          {!isCreatingConcept && isNative ? (
             <Button
-              type="button"
-              aria-busy={saveConcept.isPending}
-              disabled={!store.canSave || saveConcept.isPending}
-              onClick={() => saveConcept.mutate()}
+              nativeButton={false}
+              variant="outline"
+              render={<OrgNavLink href={`${store.conceptHref(conceptId)}/history`} />}
             >
-              {saveConcept.isPending ? <Spinner className="size-4" /> : null}
-              <FormattedMessage
-                {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
-              />
+              <ClockCounterClockwiseIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.conceptHistory} />
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          {canContribute ? (
+            <>
+              <Button type="button" variant="outline" onClick={goBack}>
+                <FormattedMessage {...messages.cancelTermAction} />
+              </Button>
+              <Button
+                type="button"
+                aria-busy={saveConcept.isPending}
+                disabled={!store.canSave || saveConcept.isPending}
+                onClick={() => saveConcept.mutate()}
+              >
+                {saveConcept.isPending ? <Spinner className="size-4" /> : null}
+                <FormattedMessage
+                  {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
+                />
+              </Button>
+            </>
+          ) : null}
+        </div>
       </div>
       <section className="grid gap-5 rounded-lg border border-border p-4">
         <div className={cn("grid gap-5", showReviewPanel && "xl:grid-cols-[minmax(0,1fr)_16rem]")}>
@@ -884,6 +915,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                     }
                                                   />
                                                 </Field>
+                                                <GlossaryTermMatchingFields
+                                                  value={term}
+                                                  defaults={matchingDefaults}
+                                                  disabled={!canContribute}
+                                                  onChange={(patch) =>
+                                                    store.updateCreatingTermDraft(term.id, patch)
+                                                  }
+                                                />
                                                 <Field className="gap-1.5">
                                                   <FieldLabel>
                                                     <FormattedMessage {...messages.noteLabel} />
@@ -1198,6 +1237,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                 }
                                               />
                                             </Field>
+                                            <GlossaryTermMatchingFields
+                                              value={draft}
+                                              defaults={matchingDefaults}
+                                              disabled={!canContribute}
+                                              onChange={(patch) =>
+                                                store.updateTermDraft(term.id, patch)
+                                              }
+                                            />
                                             <Field className="gap-1.5">
                                               <FieldLabel>
                                                 <FormattedMessage {...messages.noteLabel} />
@@ -1408,6 +1455,12 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             }
                                           />
                                         </Field>
+                                        <GlossaryTermMatchingFields
+                                          value={store.newTermDraft}
+                                          defaults={matchingDefaults}
+                                          disabled={!canContribute}
+                                          onChange={(patch) => store.updateNewTermDraft(patch)}
+                                        />
                                         <Field className="gap-1.5">
                                           <FieldLabel>
                                             <FormattedMessage {...messages.noteLabel} />

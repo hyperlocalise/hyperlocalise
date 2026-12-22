@@ -145,8 +145,9 @@ describe("GlossaryConceptDetailStore", () => {
           note: "",
           url: "",
           pronunciation: "",
-          caseSensitive: false,
+          caseSensitive: undefined,
           forbidden: false,
+          includeWordForms: undefined,
         },
         {
           locale: "fr-FR",
@@ -159,8 +160,9 @@ describe("GlossaryConceptDetailStore", () => {
           note: "",
           url: "",
           pronunciation: "pay-MAHN",
-          caseSensitive: false,
+          caseSensitive: undefined,
           forbidden: false,
+          includeWordForms: undefined,
         },
       ],
     });
@@ -284,6 +286,7 @@ describe("GlossaryConceptDetailStore", () => {
           url: "",
           pronunciation: "CHECK-out",
           caseSensitive: false,
+          includeWordForms: true,
           forbidden: false,
         },
         {
@@ -297,7 +300,8 @@ describe("GlossaryConceptDetailStore", () => {
           note: "",
           url: "",
           pronunciation: "",
-          caseSensitive: false,
+          caseSensitive: undefined,
+          includeWordForms: undefined,
           forbidden: false,
         },
       ],
@@ -322,5 +326,12 @@ describe("GlossaryConceptDetailStore", () => {
     expect(store.creatingTermDrafts).toEqual([]);
     expect(store.hasUnsavedChanges).toBe(false);
     expect(store.termDrafts.term_fr?.term).toBe("paiement");
+  });
+
+  it("sends matching settings only once someone picks them", () => {
+    const store = new GlossaryConceptDetailStore("acme", "glossary-1", "new");
+    store.updateNewTermDraft({ term: "Kasse", caseSensitive: true });
+    expect(store.newTermDraft.caseSensitive).toBe(true);
+    expect(store.newTermDraft.includeWordForms).toBeNull();
   });
 });

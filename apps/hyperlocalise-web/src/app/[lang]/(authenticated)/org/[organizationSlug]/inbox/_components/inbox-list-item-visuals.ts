@@ -279,6 +279,20 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "glossary_proposal_approved":
+      return {
+        typeIcon: CheckCircleIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType),
+        badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
+      };
+    case "glossary_proposal_rejected":
+      return {
+        typeIcon: XCircleIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.glossaryProposalRejectedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
     default:
       return assertNever(type);
   }

@@ -1534,6 +1534,7 @@ export class NativeGlossary extends Glossary {
           matchedSourceTermId: concordanceSourceTerms.id,
           matchedSourceTerm: sql<string>`${concordanceSourceTerms.term}`,
           caseSensitive: concordanceSourceTerms.caseSensitive,
+          includeWordForms: concordanceSourceTerms.includeWordForms,
           sourceStatus: concordanceSourceTerms.status,
           rank: sql<number>`ts_rank(${concordanceSourceTerms.searchVector}, to_tsquery('simple', ${tsQuery}))`.as(
             "rank",
@@ -1575,6 +1576,7 @@ export class NativeGlossary extends Glossary {
           !concordanceSourceContainsTerm(query.sourceText, {
             sourceTerm: row.matchedSourceTerm,
             caseSensitive: row.caseSensitive ?? false,
+            exactFormOnly: row.includeWordForms === false,
           })
         ) {
           continue;

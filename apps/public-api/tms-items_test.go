@@ -145,12 +145,13 @@ func TestTMSItemRoutes(t *testing.T) {
 
 	t.Run("maps glossary term errors", func(t *testing.T) {
 		cases := map[error]int{
-			errGlossaryTermExists:       http.StatusConflict,
-			errGlossaryConceptNeedsTerm: http.StatusBadRequest,
-			errGlossaryConceptNotFound:  http.StatusNotFound,
-			errGlossaryWriteForbidden:   http.StatusForbidden,
-			errGlossaryNotNative:        http.StatusConflict,
-			errGlossaryNotFound:         http.StatusNotFound,
+			errGlossaryTermExists:        http.StatusConflict,
+			errGlossaryConceptNeedsTerm:  http.StatusBadRequest,
+			errGlossaryConceptNotFound:   http.StatusNotFound,
+			errGlossaryWriteForbidden:    http.StatusForbidden,
+			errGlossaryProposalsDisabled: http.StatusForbidden,
+			errGlossaryNotNative:         http.StatusConflict,
+			errGlossaryNotFound:          http.StatusNotFound,
 		}
 		for storeErr, status := range cases {
 			store := &fakeResourceStore{}

@@ -222,7 +222,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         return {
           locale,
           term,
-          caseSensitive: false as const,
           forbidden: false as const,
           ...metadata,
           ...(partOfSpeech ? { partOfSpeech: partOfSpeech as GlossaryPartOfSpeech } : {}),
@@ -238,6 +237,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           primaryTerm: source,
           definition: trimmedDefinition || undefined,
           translatable,
+          proposalSource: "content_editor",
           terms,
         });
       } catch (error) {

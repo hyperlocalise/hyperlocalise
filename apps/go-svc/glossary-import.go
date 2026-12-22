@@ -150,9 +150,11 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		options, sourceTotals, counts                          []byte
 		createdAt                                              time.Time
 		completedAt                                            *time.Time
+		preview                                                []byte
+		committedRunID                                         *string
 	)
-	err := api.pool.QueryRow(ctx, `select id, organization_id, glossary_id, operation, created_by_user_id, format, mode, status, source_filename, source_sha256, options, source_totals, counts, backup_file_id, source_object_location, source_object_key, result_object_location, result_object_key, result_filename, result_content_type, backup_object_location, backup_object_key, error_code, error_message, created_at, completed_at from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(
-		&id, &orgID, &glossaryID, &operation, &createdBy, &format, &mode, &status, &sourceFilename, &sourceSha, &options, &sourceTotals, &counts, &backupFileID, &sourceObjectLocation, &sourceObjectKey, &resultObjectLocation, &resultObjectKey, &resultFilename, &resultContentType, &backupObjectLocation, &backupObjectKey, &errorCode, &errorMessage, &createdAt, &completedAt,
+	err := api.pool.QueryRow(ctx, `select id, organization_id, glossary_id, operation, created_by_user_id, format, mode, status, source_filename, source_sha256, options, source_totals, counts, backup_file_id, source_object_location, source_object_key, result_object_location, result_object_key, result_filename, result_content_type, backup_object_location, backup_object_key, error_code, error_message, created_at, completed_at, preview, (select c.id from glossary_import_runs c where c.id=r.committed_run_id and c.status<>'failed') from glossary_import_runs r where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(
+		&id, &orgID, &glossaryID, &operation, &createdBy, &format, &mode, &status, &sourceFilename, &sourceSha, &options, &sourceTotals, &counts, &backupFileID, &sourceObjectLocation, &sourceObjectKey, &resultObjectLocation, &resultObjectKey, &resultFilename, &resultContentType, &backupObjectLocation, &backupObjectKey, &errorCode, &errorMessage, &createdAt, &completedAt, &preview, &committedRunID,
 	)
 	if errorsIsNoRows(err) {
 		return nil, 0, missingGlossary()
@@ -198,6 +200,10 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		"backupReady": backupObjectKey != nil && *backupObjectKey != "",
 		"errorCode":   errorCode, "errorMessage": errorMessage,
 		"createdAt": formatGlossaryTime(createdAt), "completedAt": formatGlossaryTimePtr(completedAt),
+		"committedRunId": committedRunID,
+	}
+	if len(preview) > 0 {
+		report["preview"] = json.RawMessage(preview)
 	}
 	return map[string]any{"report": report, "entries": entries}, 200, nil
 }
@@ -1154,6 +1160,10 @@ const findImportConceptBySourceTermSQL = `select c.id from glossary_terms t
 	order by c.created_at, c.id limit 1`
 
 func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode string, concepts []glossaryImportConcept, parseDiagnostics []glossaryImportDiagnostic) ([]glossaryConceptRecord, map[string]int, []glossaryImportDiagnostic, string, error) {
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, nil, nil, "", err
+	}
 	counts := glossaryImportCounts(concepts, parseDiagnostics)
 	diagnostics := []glossaryImportDiagnostic{}
 	appliedIDs := []string{}
@@ -1232,7 +1242,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			if err != nil {
 				return nil, nil, nil, "", err
 			}
-			err = tx.QueryRow(ctx, `insert into glossary_concepts (id, glossary_id, primary_term, subject, definition, note, created_by_user_id, modified_by_user_id) values ($1,$2,$3,$4,$5,$6,$7,$7) returning id`, conceptID, g.ID, primary, incoming.Subject, incoming.Definition, incoming.Note, actor.userID).Scan(&conceptID)
+			err = tx.QueryRow(ctx, `insert into glossary_concepts (id, glossary_id, primary_term, subject, definition, note, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$7,$8) returning id`, conceptID, g.ID, primary, incoming.Subject, incoming.Definition, incoming.Note, actor.userID, glossaryReviewStatusFor(proposal)).Scan(&conceptID)
 			if err != nil {
 				return nil, nil, nil, "", err
 			}
@@ -1240,6 +1250,10 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			counts["conceptsCreated"]++
 		}
 		for _, term := range incoming.Terms {
+			if proposal != nil {
+				// Only a manager's review approves a contributor's terms, not their file.
+				term.ReviewStatus = ""
+			}
 			locale := strings.ReplaceAll(trimGlossaryInput(term.Locale), "_", "-")
 			text := trimGlossaryInput(term.Term)
 			if locale == "" || text == "" {
@@ -1277,6 +1291,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			forbidden := term.Forbidden
 			inserted, err := insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, glossaryConceptTermInput{
 				Locale: locale, Term: text, Description: &term.Description, Note: &term.Note, PartOfSpeech: &term.PartOfSpeech, Status: &status, Forbidden: &forbidden,
+				proposal: proposal,
 			})
 			if err != nil {
 				return nil, nil, nil, "", err
@@ -1294,6 +1309,18 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 	allDiagnostics := append(append([]glossaryImportDiagnostic{}, parseDiagnostics...), diagnostics...)
 	reportID, err := api.persistGlossaryImportRun(ctx, tx, actor, g, payload, mode, "completed", concepts, counts, allDiagnostics, nil)
 	if err != nil {
+		return nil, nil, nil, "", err
+	}
+	if err := appendGlossaryHistory(ctx, tx, glossaryHistoryInput{
+		organizationID: actor.organizationID, glossaryID: g.ID, resourceKind: "glossary",
+		eventType: "imported", actorUserID: actor.userID,
+		attributes: map[string]any{
+			"runId": reportID, "filename": payload.SourceFilename,
+			"created": counts["conceptsCreated"],
+			"updated": counts["conceptsUpdated"] + counts["conceptsMerged"],
+			"skipped": counts["conceptsSkipped"],
+		},
+	}); err != nil {
 		return nil, nil, nil, "", err
 	}
 	if err := refreshGlossaryLocaleCoverage(ctx, tx, g.ID, g.SourceLocale); err != nil {

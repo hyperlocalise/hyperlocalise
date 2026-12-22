@@ -24,10 +24,13 @@ import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
+
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 
 import {
   buildProjectIdByExternalKey,
+  filterLiveGlossaryRows,
   mapGlossaryToListRow,
   mapLiveTmsProviderGlossaryToListRow,
   type ApiGlossary,
@@ -36,6 +39,7 @@ import {
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import {
   CROWDIN_GLOSSARIES_DEFAULT_ORDER,
+  crowdinGlossariesOrder,
   type GlossaryCreateForm,
   type GlossaryListFilters,
 } from "../store/glossaries-page-store";
@@ -49,6 +53,7 @@ import { glossariesPageContentMessages } from "./glossaries-page-content.message
 type WorkspaceGlossariesResult = {
   glossaries: ApiGlossary[];
   total: number;
+  unfilteredTotal: number | null;
 };
 
 type LiveGlossariesResult = {
@@ -62,14 +67,12 @@ const CROWDIN_GLOSSARIES_PAGE_SIZE = 25;
 function buildGlossaryListQuery(
   page: number,
   filters: GlossaryListFilters,
-  source?: "native" | "external_tms",
+  sort: GlossarySort,
+  source: "native" | "external_tms",
 ) {
-  const query: {
-    limit: number;
-    offset: number;
-    search?: string;
-    source?: "native" | "external_tms";
-  } = {
+  const query: NonNullable<Parameters<GoSvcClient["glossary"]["list"]>[1]> = {
+    source,
+    sort,
     limit: GLOSSARIES_PAGE_SIZE,
     offset: (page - 1) * GLOSSARIES_PAGE_SIZE,
   };
@@ -78,7 +81,8 @@ function buildGlossaryListQuery(
   if (search) {
     query.search = search;
   }
-  if (source) query.source = source;
+  if (filters.projectId) query.projectId = filters.projectId;
+  if (filters.locale) query.locale = filters.locale;
 
   return query;
 }
@@ -89,16 +93,18 @@ async function fetchWorkspaceGlossaries(
   intl: ReturnType<typeof useIntl>,
   page: number,
   filters: GlossaryListFilters,
-  source?: "native" | "external_tms",
+  sort: GlossarySort,
+  source: "native" | "external_tms",
 ): Promise<WorkspaceGlossariesResult> {
   try {
     const body = await goSvcClient.glossary.list(
       organizationSlug,
-      buildGlossaryListQuery(page, filters, source),
+      buildGlossaryListQuery(page, filters, sort, source),
     );
     return {
       glossaries: body.glossaries as ApiGlossary[],
       total: body.total,
+      unfilteredTotal: body.unfilteredTotal ?? null,
     };
   } catch (error) {
     throw new Error(
@@ -143,7 +149,8 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useGlossariesPageStore();
   const organizationSlug = pageStore.organizationSlug;
-  const crowdinOrderBy = pageStore.crowdinOrderBy;
+  const { projectId, locale, sort } = pageStore;
+  const crowdinOrderBy = crowdinGlossariesOrder(sort);
   const createDialogOpen = pageStore.createDialogOpen;
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
@@ -154,12 +161,10 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const allowCreateGlossaries = canManageGlossaries;
   const filters = pageStore.filters;
   const searchQuery = pageStore.searchQuery;
-  const activeFilterCount = pageStore.activeFilterCount;
   const hasActiveFilters = pageStore.hasActiveFilters;
 
   const projectsQuery = useQuery({
     queryKey: projectsQueryKey(organizationSlug),
-    enabled: allowCreateGlossaries,
     queryFn: async () => {
       try {
         const body = await goSvcClient.project.list(organizationSlug);
@@ -200,10 +205,18 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   });
 
   const nativeGlossariesQuery = useInfiniteQuery({
-    queryKey: ["native-glossaries", organizationSlug, searchQuery],
+    queryKey: ["native-glossaries", organizationSlug, searchQuery, projectId, locale, sort],
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
-      fetchWorkspaceGlossaries(goSvcClient, organizationSlug, intl, pageParam, filters, "native"),
+      fetchWorkspaceGlossaries(
+        goSvcClient,
+        organizationSlug,
+        intl,
+        pageParam,
+        filters,
+        sort,
+        "native",
+      ),
     getNextPageParam: (lastPage, pages) => {
       const loaded = pages.reduce((count, page) => count + page.glossaries.length, 0);
       return loaded < lastPage.total ? pages.length + 1 : undefined;
@@ -211,7 +224,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   });
 
   const persistedExternalGlossariesQuery = useInfiniteQuery({
-    queryKey: ["external-glossaries", organizationSlug, searchQuery],
+    queryKey: ["external-glossaries", organizationSlug, searchQuery, projectId, locale, sort],
     initialPageParam: 1,
     enabled: !useLiveProviderGlossaries,
     queryFn: ({ pageParam }) =>
@@ -221,6 +234,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         intl,
         pageParam,
         filters,
+        sort,
         "external_tms",
       ),
     getNextPageParam: (lastPage, pages) => {
@@ -393,18 +407,22 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   );
 
   const externalGlossaries = useLiveCrowdinGlossaries
-    ? liveCrowdinGlossaries
+    ? filterLiveGlossaryRows(liveCrowdinGlossaries, { projectId, locale })
     : useLiveProviderGlossaries
-      ? (liveProviderGlossariesQuery.data?.liveRows ?? [])
+      ? filterLiveGlossaryRows(liveProviderGlossariesQuery.data?.liveRows ?? [], {
+          projectId,
+          locale,
+        })
       : persistedExternalGlossaries;
 
   const nativeTotal = nativeGlossariesQuery.data?.pages[0]?.total ?? nativeGlossaries.length;
-  const externalTotal = useLiveCrowdinGlossaries
-    ? liveCrowdinGlossaries.length
-    : useLiveProviderGlossaries
-      ? (liveProviderGlossariesQuery.data?.total ?? externalGlossaries.length)
-      : (persistedExternalGlossariesQuery.data?.pages[0]?.total ??
-        persistedExternalGlossaries.length);
+  const externalTotal = useLiveProviderGlossaries
+    ? externalGlossaries.length
+    : (persistedExternalGlossariesQuery.data?.pages[0]?.total ??
+      persistedExternalGlossaries.length);
+  const unfilteredTotal = useLiveProviderGlossaries
+    ? null
+    : (nativeGlossariesQuery.data?.pages[0]?.unfilteredTotal ?? null);
 
   useEffect(() => {
     pageStore.resetExternalProjectSelection();
@@ -491,7 +509,6 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       searchQuery={searchQuery}
       onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
       hasActiveFilters={hasActiveFilters}
-      activeFilterCount={activeFilterCount}
       onClearFilters={() => pageStore.clearFilters()}
       nativeHasMore={Boolean(nativeGlossariesQuery.hasNextPage)}
       nativeIsLoadingMore={nativeGlossariesQuery.isFetchingNextPage}
@@ -517,8 +534,12 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         }
         void persistedExternalGlossariesQuery.fetchNextPage();
       }}
-      crowdinOrderBy={crowdinOrderBy}
-      onCrowdinOrderByChange={(value) => pageStore.setCrowdinOrderBy(value)}
+      filters={filters}
+      onFilterChange={(field, value) => pageStore.setFilter(field, value)}
+      sort={sort}
+      onSortChange={(value) => pageStore.setSort(value)}
+      unfilteredTotal={unfilteredTotal}
+      filterProjects={projectsQuery.data ?? []}
       createDialogOpen={createDialogOpen}
       onCreateDialogOpenChange={(open) => pageStore.setCreateDialogOpen(open)}
       createForm={createForm}

@@ -18,6 +18,7 @@ import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
 import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -29,6 +30,7 @@ import { uiText } from "./ui-text";
 
 const detailMessages = glossaryDetailPageContentMessages;
 const historyMessages = glossaryInterchangeHistoryMessages;
+const importMessages = glossaryImportMessages;
 
 /** Time for the app to show something it already has, such as a polled status. */
 export const UI_WAIT = { timeout: 30_000 };
@@ -377,16 +379,34 @@ export function glossaryMimeType(format: GlossaryFormat) {
 /* ---------------------------------------------------------------------------------------------- */
 
 /**
- * Imports a file with this mode from the glossary page, which must be open, and waits for the run
- * to end. Returns its id and the run.
+ * Previews a file with this mode from the glossary page, which must be open, and waits for the
+ * preview to end. Returns its id and the run. Nothing is imported yet.
+ */
+export async function previewFileInApp(page: Page, mode: MessageDescriptor, file: UploadFile) {
+  const importPage = await openImportPage(page);
+  // Each choice's name also holds its description, so match the start of it.
+  await importPage
+    .getByRole("radio", { name: new RegExp(`^${escapeRegExp(uiText(mode))}`) })
+    .check();
+  await importFileInput(importPage).setInputFiles(file);
+  // The button waits for the file to be uploaded and read.
+  await previewImportButton(importPage).click(UI_WAIT);
+  const previewId = await waitForPathId(page, /\/glossaries\/[^/]+\/imports\/(?!new$)[^/]+$/);
+  await page.getByTestId("page-glossary-import").waitFor({ state: "visible", ...UI_WAIT });
+  return { previewId, preview: await waitForInterchangeRun(previewId) };
+}
+
+/**
+ * Previews a file with this mode from the glossary page, which must be open, imports it from the
+ * review, and waits for the import to end. Returns the import's id and run.
  */
 export async function importFileInApp(page: Page, mode: MessageDescriptor, file: UploadFile) {
-  const dialog = await openImportDialog(page);
-  // Each choice's name also holds its description, so match the start of it.
-  await dialog.getByRole("radio", { name: new RegExp(`^${escapeRegExp(uiText(mode))}`) }).check();
-  // Choosing the file starts the import.
-  await importFileInput(page, dialog).setInputFiles(file);
-  const runId = await waitForPathId(page, /\/glossaries\/[^/]+\/imports\/[^/]+$/);
+  const { previewId } = await previewFileInApp(page, mode, file);
+  await importConceptsButton(page).click(UI_WAIT);
+  const runId = await waitForPathId(
+    page,
+    new RegExp(`/glossaries/[^/]+/imports/(?!${escapeRegExp(previewId)}$)[^/]+$`),
+  );
   await page.getByTestId("page-glossary-import").waitFor({ state: "visible", ...UI_WAIT });
   return { runId, run: await waitForInterchangeRun(runId) };
 }
@@ -401,23 +421,38 @@ export async function importCsvInApp(
   return importFileInApp(page, mode, csvFile(name, rows));
 }
 
-/** Opens the import dialog from the glossary page's menu. */
-export async function openImportDialog(page: Page) {
+/** Opens the import page from the glossary page's menu. */
+export async function openImportPage(page: Page) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
     page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
     uiText(detailMessages.importGlossary),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(detailMessages.importGlossary) });
-  await dialog.waitFor({ state: "visible" });
-  return dialog;
+  const importPage = page.getByTestId("page-glossary-import-new");
+  await importPage.waitFor({ state: "visible", ...UI_WAIT });
+  return importPage;
 }
 
-export function importFileInput(page: Page, dialog: Locator) {
-  return dialog
-    .getByLabel(uiText(detailMessages.selectGlossaryFile), { exact: true })
-    .and(page.locator('input[type="file"]'));
+export function importFileInput(importPage: Locator) {
+  return importPage.getByLabel(uiText(detailMessages.selectGlossaryFile), { exact: true });
+}
+
+export function previewImportButton(importPage: Locator) {
+  return importPage.getByRole("button", {
+    name: uiText(importMessages.previewImport),
+    exact: true,
+  });
+}
+
+/** The review's "Import N concepts" button, whatever the number. */
+export function importConceptsButton(page: Page) {
+  const names = [1, 2].map((count) =>
+    escapeRegExp(uiText(importMessages.importConcepts, { count })).replace(/[12]/, "\\d+"),
+  );
+  return page
+    .getByTestId("page-glossary-import")
+    .getByRole("button", { name: new RegExp(`^(${names.join("|")})$`) });
 }
 
 /** Opens the export dialog from the glossary page's menu. */
@@ -552,11 +587,15 @@ export async function openInterchangeHistory(
 
 /** A run's card in the open history, found by the name the history gives it. */
 export function historyRunCard(page: Page, runName: string) {
-  return page
-    .locator("div")
-    .filter({ has: page.getByText(runName, { exact: true }) })
-    .filter({ hasText: uiText(historyMessages.viewReport) })
-    .last();
+  return (
+    page
+      .locator("div")
+      .filter({ has: page.getByText(runName, { exact: true }) })
+      .filter({ hasText: uiText(historyMessages.viewReport) })
+      // The preview of an import carries the same file name.
+      .filter({ hasNot: page.getByText(uiText(historyMessages.preview), { exact: true }) })
+      .last()
+  );
 }
 
 /** Opens a run's report from its card in the open history. Returns the report's run id. */

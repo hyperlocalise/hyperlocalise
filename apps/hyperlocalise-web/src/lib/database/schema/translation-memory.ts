@@ -119,9 +119,24 @@ export const glossaries = pgTable(
       .$type<Record<string, unknown>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // Matching default for new terms: also match plurals and inflected forms.
+    defaultIncludeWordForms: boolean("default_include_word_forms").notNull().default(true),
+    // Matching default for new terms: match letter case exactly.
+    defaultCaseSensitive: boolean("default_case_sensitive").notNull().default(false),
+    // Languages that need a preferred term before a concept counts as complete.
+    requiredLocales: jsonb("required_locales")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    // Whether members who cannot edit the glossary may propose terms for review.
+    allowProposals: boolean("allow_proposals").notNull().default(true),
+    // Who last changed the glossary or its content. Null for provider syncs and older rows.
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     // When the glossary was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    // When glossary metadata last changed.
+    // When the glossary or its content last changed.
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
@@ -139,6 +154,7 @@ export const glossaries = pgTable(
       table.targetLocale,
     ),
     index("idx_glossaries_org_created_at").on(table.organizationId, table.createdAt),
+    index("idx_glossaries_org_updated_at").on(table.organizationId, table.updatedAt),
     index("idx_glossaries_org_locale_pair").on(
       table.organizationId,
       table.sourceLocale,
@@ -284,12 +300,19 @@ export const glossaryTerms = pgTable(
     status: text("status").notNull().default("preferred"),
     // Whether source term matching should preserve case sensitivity.
     caseSensitive: boolean("case_sensitive").notNull().default(false),
+    // Whether matching also accepts plurals and inflected forms of the term.
+    includeWordForms: boolean("include_word_forms").notNull().default(true),
     // Whether the source term is explicitly forbidden in output.
     forbidden: boolean("forbidden").notNull().default(false),
     // Optional source label such as manual or sync.
     provenance: glossaryTermProvenanceEnum("provenance").notNull().default("manual"),
     // Review status for agent suggestions vs human-approved terms.
     reviewStatus: text("review_status").notNull().default("approved"),
+    // Where a proposal came from: contributor, content_editor, or qa_check. Null for terms that
+    // were never proposed by a person or a check, such as imported ones.
+    proposalSource: text("proposal_source"),
+    // The proposer's note on why the term is needed.
+    proposalReason: text("proposal_reason"),
     version: integer("version").notNull().default(1),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",

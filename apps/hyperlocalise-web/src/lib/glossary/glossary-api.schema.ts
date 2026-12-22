@@ -184,7 +184,9 @@ export const createGlossaryConceptTermBodySchema = z.object({
   pronunciation: z.string().max(200).nullable().optional(),
   status: glossaryTermStatusSchema.optional().default("draft"),
   description: z.string().max(10_000).optional(),
-  caseSensitive: z.boolean().optional().default(false),
+  /** Left out, the glossary's default applies. */
+  caseSensitive: z.boolean().optional(),
+  includeWordForms: z.boolean().optional(),
   forbidden: z.boolean().optional().default(false),
 });
 
@@ -213,6 +215,7 @@ export const upsertGlossaryConceptTermBodySchema = z.object({
   status: glossaryTermStatusSchema.optional(),
   description: z.string().max(10_000).optional(),
   caseSensitive: z.boolean().optional(),
+  includeWordForms: z.boolean().optional(),
   forbidden: z.boolean().optional(),
 });
 
@@ -285,6 +288,12 @@ export const glossaryRecordSchema = z.object({
   ),
   termCount: z.number().int().nullable(),
   projectCount: z.number().int().optional(),
+  defaultIncludeWordForms: z.boolean().optional(),
+  defaultCaseSensitive: z.boolean().optional(),
+  requiredLocales: z.array(z.string()).optional(),
+  allowProposals: z.boolean().optional(),
+  updatedByUserId: z.string().nullable().optional(),
+  updatedByName: z.string().nullable().optional(),
   syncState: z.string().nullable(),
   termCapabilities: z.record(z.string(), z.unknown()),
   externalUrl: z.string().nullable(),
@@ -312,6 +321,7 @@ export const glossaryConceptTermRecordSchema = z.object({
   pronunciation: z.string().nullable().optional(),
   status: glossaryTermStatusSchema,
   caseSensitive: z.boolean(),
+  includeWordForms: z.boolean().optional(),
   forbidden: z.boolean(),
   provenance: z.string(),
   externalKey: z.string().nullable().optional(),
@@ -361,16 +371,33 @@ export const glossaryProjectRecordSchema = z.object({
   sourceLocale: z.string().nullable(),
   targetLocales: z.array(z.string()),
   externalUrl: z.string().url().nullable(),
+  /** Every glossary the project uses, highest priority first. */
+  glossaries: z
+    .array(
+      z.object({
+        glossaryId: z.string(),
+        name: z.string(),
+        priority: z.number().int(),
+        localeCoverage: z.array(z.string()),
+      }),
+    )
+    .optional(),
 });
 
 export const glossaryResponseSchema = z.object({
   glossary: glossaryRecordSchema,
   canContribute: z.boolean(),
+  canPropose: z.boolean().optional(),
+  canReview: z.boolean().optional(),
+  missingRequiredLocaleCount: z.number().int().nonnegative().optional(),
+  proposalCount: z.number().int().nonnegative().optional(),
 });
 
 export const glossariesResponseSchema = z.object({
   glossaries: z.array(glossaryRecordSchema),
   total: z.number().int().nonnegative(),
+  /** Glossaries the reader can see before any filter. */
+  unfilteredTotal: z.number().int().nonnegative().optional(),
 });
 
 export const glossaryProjectsResponseSchema = z.object({
@@ -463,6 +490,13 @@ export const glossaryHistoryEventSchema = z.object({
   changedFields: z.array(z.string()),
   changes: z.array(glossaryHistoryChangeSchema),
   attributes: z.record(z.string(), z.unknown()),
+  category: z.string().optional(),
+  actorAvatarUrl: z.string().nullable().optional(),
+  primaryTerm: z.string().nullable().optional(),
+  term: z.string().nullable().optional(),
+  locale: z.string().nullable().optional(),
+  conceptExists: z.boolean().optional(),
+  restorable: z.boolean().optional(),
   occurredAt: z.string().datetime(),
 });
 

@@ -18,6 +18,7 @@ var glossaryImportModes = []string{"preview", "create", "update", "merge", "repl
 var glossaryImportErrorResponses = []storeErrorResponse{
 	{errGlossaryNotNative, http.StatusConflict, "glossary_import_unsupported", "Live provider glossaries cannot be imported into"},
 	{errGlossaryWriteForbidden, http.StatusForbidden, "forbidden", "The token owner cannot edit this glossary"},
+	{errGlossaryProposalsDisabled, http.StatusForbidden, "glossary_proposals_disabled", "This glossary does not accept proposals"},
 	{errGlossaryImportNotFound, http.StatusNotFound, "glossary_import_not_found", "Glossary import not found"},
 	{errGlossaryImportUnavailable, http.StatusServiceUnavailable, "glossary_import_unavailable", "Glossary import processing is unavailable"},
 }

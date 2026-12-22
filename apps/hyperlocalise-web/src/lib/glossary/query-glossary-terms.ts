@@ -17,6 +17,7 @@ import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { glossaryLocalesWithLanguages } from "./glossary-term-match";
 import {
   compareGlossaryTermQueryRows,
+  dropOverriddenGlossaryPairs,
   flattenNativeConceptTermsToPairs,
   type GlossaryTermQueryRow,
   type NativeConceptGroup,
@@ -73,6 +74,7 @@ export function groupConceptTerms(
     description: string;
     partOfSpeech: string;
     caseSensitive: boolean;
+    includeWordForms?: boolean;
     provenance: string;
     reviewStatus: string;
     forbidden?: boolean;
@@ -94,6 +96,7 @@ export function groupConceptTerms(
       description: row.description,
       partOfSpeech: row.partOfSpeech,
       caseSensitive: row.caseSensitive,
+      ...(row.includeWordForms === false ? { exactFormOnly: true } : {}),
       provenance: row.provenance,
       reviewStatus: row.reviewStatus,
       forbidden: row.forbidden ?? false,
@@ -283,6 +286,7 @@ async function fetchNativeConceptTermRows(
       description: schema.glossaryTerms.description,
       partOfSpeech: schema.glossaryTerms.partOfSpeech,
       caseSensitive: schema.glossaryTerms.caseSensitive,
+      includeWordForms: schema.glossaryTerms.includeWordForms,
       provenance: schema.glossaryTerms.provenance,
       reviewStatus: schema.glossaryTerms.reviewStatus,
       forbidden: schema.glossaryTerms.forbidden,
@@ -359,10 +363,10 @@ async function listNativeGlossaryTermPairsWithCap(
       glossaryPriority: input.glossaryPriority,
     });
 
-    pairs = mergeSortedGlossaryTermPairs(pairs, batchPairs, input.glossaryPriority).slice(
-      0,
-      input.maxPairs,
-    );
+    pairs = dropOverriddenGlossaryPairs(
+      mergeSortedGlossaryTermPairs(pairs, batchPairs, input.glossaryPriority),
+      input.glossaryPriority,
+    ).slice(0, input.maxPairs);
 
     if (
       pairs.length >= input.maxPairs &&
@@ -414,6 +418,7 @@ export async function listNativeGlossaryTermPairs(
       description: schema.glossaryTerms.description,
       partOfSpeech: schema.glossaryTerms.partOfSpeech,
       caseSensitive: schema.glossaryTerms.caseSensitive,
+      includeWordForms: schema.glossaryTerms.includeWordForms,
       provenance: schema.glossaryTerms.provenance,
       reviewStatus: schema.glossaryTerms.reviewStatus,
       forbidden: schema.glossaryTerms.forbidden,

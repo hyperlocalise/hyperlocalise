@@ -48,6 +48,44 @@ func ContainsTermExact(text, term string, caseSensitive bool) bool {
 	return containsOnBoundaries(text, term)
 }
 
+// ContainsSourceTerm is ContainsTerm for a term with its word forms setting: exactFormOnly turns
+// the English variants off.
+func ContainsSourceTerm(text, term string, caseSensitive, exactFormOnly bool) bool {
+	if exactFormOnly {
+		return ContainsTermExact(text, term, caseSensitive)
+	}
+	return ContainsTerm(text, term, caseSensitive)
+}
+
+// SourceTerm is a source term with the settings that decide which text it matches.
+type SourceTerm struct {
+	SourceTerm    string `json:"sourceTerm"`
+	CaseSensitive bool   `json:"caseSensitive"`
+	// ExactFormOnly turns off word forms: only the term as written matches.
+	ExactFormOnly bool `json:"exactFormOnly,omitempty"`
+}
+
+// Covers reports whether t matches every text the same term with other's settings matches.
+func (t SourceTerm) Covers(other SourceTerm) bool {
+	return (!t.CaseSensitive || (other.CaseSensitive && t.SourceTerm == other.SourceTerm)) &&
+		(!t.ExactFormOnly || other.ExactFormOnly)
+}
+
+// AppliesTo reports whether a glossary rule for t applies to source text: the text holds t, and
+// none of overriddenBy, the same term in glossaries with a higher priority (sourceContainsTerm in
+// TypeScript).
+func (t SourceTerm) AppliesTo(text string, overriddenBy []SourceTerm) bool {
+	if !ContainsSourceTerm(text, t.SourceTerm, t.CaseSensitive, t.ExactFormOnly) {
+		return false
+	}
+	for _, higher := range overriddenBy {
+		if ContainsSourceTerm(text, higher.SourceTerm, higher.CaseSensitive, higher.ExactFormOnly) {
+			return false
+		}
+	}
+	return true
+}
+
 // containsOnBoundaries matches a normalised term on token boundaries. Scripts written without
 // spaces between words have no token boundaries, so there it is a plain substring match.
 func containsOnBoundaries(text, term string) bool {

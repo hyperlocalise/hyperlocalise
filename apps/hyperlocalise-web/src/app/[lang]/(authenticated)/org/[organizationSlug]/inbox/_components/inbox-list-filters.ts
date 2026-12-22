@@ -48,6 +48,8 @@ export const INBOX_TYPE_FILTERS = [
   "job_due_soon",
   "job_overdue",
   "sent_back",
+  "glossary_proposal_approved",
+  "glossary_proposal_rejected",
 ] as const;
 
 export type InboxTypeFilter = (typeof INBOX_TYPE_FILTERS)[number];
@@ -81,6 +83,8 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "job_due_soon",
   "job_overdue",
   "sent_back",
+  "glossary_proposal_approved",
+  "glossary_proposal_rejected",
 ] as const satisfies readonly InboxTypeFilter[];
 
 export type InboxIndexItem =
