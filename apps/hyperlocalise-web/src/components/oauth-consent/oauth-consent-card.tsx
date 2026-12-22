@@ -121,7 +121,7 @@ export function OauthConsentSelectField({
 
   return (
     <>
-      {/* Native POST: Base UI Select hidden inputs are not reliable form participants. */}
+      {/* Native POST: Hidden inputs of our Select are not reliable form participants. */}
       <input type="hidden" name={name} value={value} />
       <Select
         value={value}
