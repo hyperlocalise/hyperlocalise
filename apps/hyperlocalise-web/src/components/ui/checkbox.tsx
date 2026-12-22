@@ -38,7 +38,7 @@ function Checkbox({
       indeterminate={indeterminate}
       onCheckedChange={(nextChecked) => onCheckedChange?.(nextChecked)}
       className={cn(
-        "peer size-4 shrink-0 rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid",
+        "peer inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid",
         className,
       )}
       {...props}

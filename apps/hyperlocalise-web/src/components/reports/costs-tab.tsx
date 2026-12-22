@@ -14,13 +14,20 @@
 
 import { useIntl } from "react-intl";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { describeChange } from "@/lib/reporting/report-period";
 
 import { costsTabMessages as messages } from "./costs-tab.messages";
 import { formatUsd, statCardChange } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
 import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { costsQuery, useReportCsv, useCosts, type SectionInput } from "./reports-queries";
 
@@ -33,7 +40,6 @@ export function CostsTab({ input }: { input: SectionInput }) {
   const intl = useIntl();
   const csv = useReportCsv(input.organizationSlug);
   const costs = useCosts(input);
-  const numeric = "text-right tabular-nums";
   return (
     <div className="flex flex-col gap-6">
       {costs.isPending && !costs.data ? (
@@ -76,67 +82,51 @@ export function CostsTab({ input }: { input: SectionInput }) {
             {data.rows.length === 0 && !hasOutsideProjects(data) ? (
               <ReportEmpty description={intl.formatMessage(messages.noCosts)} />
             ) : (
-              <Table aria-label={intl.formatMessage(messages.tableLabel)}>
+              <Table
+                density="compact"
+                rowHover
+                aria-label={intl.formatMessage(messages.tableLabel)}
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>{intl.formatMessage(messages.projectColumn)}</TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.people)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.aiOnTasks)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.aiOutsideTasks)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.totalColumn)}
-                    </TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.people)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.aiOnTasks)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.aiOutsideTasks)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.totalColumn)}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.rows.map((row) => (
                     <TableRow key={row.projectId}>
                       <TableCell>{row.projectName}</TableCell>
-                      <TableCell className={numeric}>{formatUsd(intl, row.peopleUsd)}</TableCell>
-                      <TableCell className={numeric}>{formatUsd(intl, row.aiOnTasksUsd)}</TableCell>
-                      <TableCell className={numeric}>
-                        {formatUsd(intl, row.aiOutsideTasksUsd)}
-                      </TableCell>
-                      <TableCell className={numeric}>{formatUsd(intl, row.totalUsd)}</TableCell>
+                      <TableCell numeric>{formatUsd(intl, row.peopleUsd)}</TableCell>
+                      <TableCell numeric>{formatUsd(intl, row.aiOnTasksUsd)}</TableCell>
+                      <TableCell numeric>{formatUsd(intl, row.aiOutsideTasksUsd)}</TableCell>
+                      <TableCell numeric>{formatUsd(intl, row.totalUsd)}</TableCell>
                     </TableRow>
                   ))}
                   {data.outsideProjects && hasOutsideProjects(data) ? (
                     <TableRow>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell tone="subtle">
                         {intl.formatMessage(messages.outsideProjects)}
                       </TableCell>
-                      <TableCell className={numeric}>{formatUsd(intl, null)}</TableCell>
-                      <TableCell className={numeric}>
+                      <TableCell numeric>{formatUsd(intl, null)}</TableCell>
+                      <TableCell numeric>
                         {formatUsd(intl, data.outsideProjects.aiOnTasksUsd)}
                       </TableCell>
-                      <TableCell className={numeric}>
+                      <TableCell numeric>
                         {formatUsd(intl, data.outsideProjects.aiOutsideTasksUsd)}
                       </TableCell>
-                      <TableCell className={numeric}>
-                        {formatUsd(intl, data.outsideProjects.aiUsd)}
-                      </TableCell>
+                      <TableCell numeric>{formatUsd(intl, data.outsideProjects.aiUsd)}</TableCell>
                     </TableRow>
                   ) : null}
-                  <TableRow className="border-t border-border/60 font-medium">
+                  <TableRow weight="medium">
                     <TableCell>{intl.formatMessage(pageMessages.total)}</TableCell>
-                    <TableCell className={numeric}>
-                      {formatUsd(intl, data.totals.peopleUsd)}
-                    </TableCell>
-                    <TableCell className={numeric}>
-                      {formatUsd(intl, data.totals.aiOnTasksUsd)}
-                    </TableCell>
-                    <TableCell className={numeric}>
-                      {formatUsd(intl, data.totals.aiOutsideTasksUsd)}
-                    </TableCell>
-                    <TableCell className={numeric}>
-                      {formatUsd(intl, data.totals.totalUsd)}
-                    </TableCell>
+                    <TableCell numeric>{formatUsd(intl, data.totals.peopleUsd)}</TableCell>
+                    <TableCell numeric>{formatUsd(intl, data.totals.aiOnTasksUsd)}</TableCell>
+                    <TableCell numeric>{formatUsd(intl, data.totals.aiOutsideTasksUsd)}</TableCell>
+                    <TableCell numeric>{formatUsd(intl, data.totals.totalUsd)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>

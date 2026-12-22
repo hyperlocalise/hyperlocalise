@@ -421,7 +421,7 @@ export function ReleaseDistributionsTab({
                         ) : null}
                       </div>
                     </HyperlabTableCell>
-                    <HyperlabTableCell className="px-4 py-3 text-end align-middle">
+                    <HyperlabTableCell align="end">
                       <div className="flex flex-wrap justify-end gap-2">
                         {distribution.manifestUrl ? (
                           <Button

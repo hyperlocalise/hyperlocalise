@@ -16,6 +16,14 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectSourceStringsPreview } from "@/api/routes/project/project.schema";
 import { ContentEditorMessagePreview } from "@/components/content-editor/editor/content-editor-target-editor";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { TypographyP } from "@/components/ui/typography";
 import type { SourceFileIngestState } from "@/lib/projects/files/source-file-ingest-state";
 
@@ -56,40 +64,36 @@ function SourceStringsTable({ preview }: { preview: ProjectSourceStringsPreview 
         </TypographyP>
       ) : null}
 
-      <div className="overflow-hidden rounded-md border border-border bg-background">
-        <div className="max-h-[min(24rem,50vh)] overflow-auto">
-          <table className="w-full min-w-[32rem] border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur-sm">
-              <tr>
-                <th className="px-3 py-2 font-medium text-muted-foreground">
-                  <FormattedMessage {...messages.keyColumn} />
-                </th>
-                <th className="px-3 py-2 font-medium text-muted-foreground">
-                  <FormattedMessage {...messages.textColumn} />
-                </th>
-                <th className="px-3 py-2 font-medium text-muted-foreground">
-                  <FormattedMessage {...messages.contextColumn} />
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {preview.entries.map((entry) => (
-                <tr key={entry.id ?? entry.key} className="align-top">
-                  <td className="px-3 py-2 font-mono text-foreground">{entry.key}</td>
-                  <td className="max-w-[14rem] px-3 py-2 whitespace-pre-wrap text-subtle-foreground">
-                    <ContentEditorMessagePreview message={entry.text} />
-                  </td>
-                  <td className="max-w-[12rem] px-3 py-2 whitespace-pre-wrap text-muted-foreground">
-                    {entry.context?.trim()
-                      ? entry.context
-                      : intl.formatMessage(messages.emptyContext)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <Table minWidth="medium" maxHeight="medium" stickyHeader frame="outline">
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              <FormattedMessage {...messages.keyColumn} />
+            </TableHead>
+            <TableHead>
+              <FormattedMessage {...messages.textColumn} />
+            </TableHead>
+            <TableHead>
+              <FormattedMessage {...messages.contextColumn} />
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {preview.entries.map((entry) => (
+            <TableRow key={entry.id ?? entry.key} alignY="top">
+              <TableCell mono overflow="anywhere">
+                {entry.key}
+              </TableCell>
+              <TableCell overflow="preserve" tone="subtlest">
+                <ContentEditorMessagePreview message={entry.text} />
+              </TableCell>
+              <TableCell overflow="preserve" tone="subtle">
+                {entry.context?.trim() ? entry.context : intl.formatMessage(messages.emptyContext)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

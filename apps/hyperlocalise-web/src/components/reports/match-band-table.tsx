@@ -15,12 +15,18 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
 
 import { bandLabel, formatCount } from "./report-format";
 import { reportsPageMessages as messages } from "./reports-page.messages";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 
 export type BandCounts = Partial<Record<MatchBucket, number>>;
 
@@ -78,21 +84,20 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
   beforeRows?: { label: string; bands: Partial<Record<MatchBucket, ReactNode>> };
 }) {
   const intl = useIntl();
-  const numeric = "text-right whitespace-nowrap tabular-nums";
   return (
-    <Table aria-label={label}>
+    <Table density="compact" rowHover aria-label={label}>
       <TableHeader>
         <TableRow>
           {leading.map((column) => (
             <TableHead key={column.key}>{column.header}</TableHead>
           ))}
           {bands.map((bucket) => (
-            <TableHead key={bucket} className="text-right">
+            <TableHead key={bucket} numeric>
               {bandLabel(intl, bucket)}
             </TableHead>
           ))}
           {trailing.map((column) => (
-            <TableHead key={column.key} className={cn(column.numeric && "text-right")}>
+            <TableHead key={column.key} numeric={column.numeric}>
               {column.header}
             </TableHead>
           ))}
@@ -101,11 +106,11 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
       <TableBody>
         {beforeRows ? (
           <TableRow>
-            <TableCell className="text-muted-foreground" colSpan={leading.length}>
+            <TableCell tone="subtle" colSpan={leading.length}>
               {beforeRows.label}
             </TableCell>
             {bands.map((bucket) => (
-              <TableCell key={bucket} className={cn(numeric, "text-muted-foreground")}>
+              <TableCell key={bucket} numeric tone="subtle">
                 {beforeRows.bands[bucket] ?? "—"}
               </TableCell>
             ))}
@@ -119,20 +124,22 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
             {leading.map((column) => (
               <TableCell
                 key={column.key}
-                className={cn(column.muted && "text-muted-foreground", column.numeric && numeric)}
+                numeric={column.numeric}
+                tone={column.muted ? "subtle" : undefined}
               >
                 {column.cell(row)}
               </TableCell>
             ))}
             {bands.map((bucket) => (
-              <TableCell key={bucket} className={numeric}>
+              <TableCell key={bucket} numeric>
                 {formatCount(intl, row.bands[bucket] ?? 0)}
               </TableCell>
             ))}
             {trailing.map((column) => (
               <TableCell
                 key={column.key}
-                className={cn(column.muted && "text-muted-foreground", column.numeric && numeric)}
+                numeric={column.numeric}
+                tone={column.muted ? "subtle" : undefined}
               >
                 {column.cell(row)}
               </TableCell>
@@ -140,15 +147,15 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
           </TableRow>
         ))}
         {totals ? (
-          <TableRow className="border-t border-border/60 font-medium">
+          <TableRow weight="medium">
             <TableCell colSpan={leading.length}>{intl.formatMessage(messages.total)}</TableCell>
             {bands.map((bucket) => (
-              <TableCell key={bucket} className={numeric}>
+              <TableCell key={bucket} numeric>
                 {formatCount(intl, totals.bands[bucket] ?? 0)}
               </TableCell>
             ))}
             {trailing.map((column, index) => (
-              <TableCell key={column.key} className={cn(column.numeric && numeric)}>
+              <TableCell key={column.key} numeric={column.numeric}>
                 {totals.trailing[index] ?? null}
               </TableCell>
             ))}
