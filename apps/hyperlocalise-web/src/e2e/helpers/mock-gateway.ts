@@ -32,3 +32,12 @@ export async function gatewayRequests(host: string, token?: string): Promise<Gat
   expect(response.status).toBe(200);
   return ((await response.json()) as { requests: GatewayRequest[] }).requests;
 }
+
+/** Whether the stack asked for this outside host and was refused. */
+export async function wasBlocked(host: string): Promise<boolean> {
+  const response = await fetch(
+    new URL(`/blocked?${new URLSearchParams({ host })}`, MOCK_GATEWAY_URL),
+  );
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { hosts: string[] }).hosts.includes(host);
+}

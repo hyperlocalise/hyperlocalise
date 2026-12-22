@@ -18,6 +18,11 @@
 // - a guideline with MOCK_AI_FORBID_<word> in its text forbids that word, of letters and digits. A
 //   guideline check finds a string that contains the word, in the same case, and the explanation
 //   quotes it. Any other guideline is never broken. MOCK_AI_FAIL in a checked string fails the check
+// - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
+//   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
+// - a translated image is the source PNG with other text in it. No pixels change: the text is in a
+//   MockText chunk of the file. "Sign out" becomes "[fr-FR] Sign out", which is also what the mock
+//   reads in the image when it is asked for its text. An image without that chunk has no text
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
@@ -36,6 +41,7 @@
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
+import { crc32 } from "node:zlib";
 
 import { LLMock } from "./dist/index.js";
 
@@ -57,6 +63,20 @@ const MAX_RECORDED_REQUESTS = 10_000;
 /** Where decision models answer, after AI_GATEWAY_EVALUATE_BASE_URL: `decidePath` in internal/aisdk. */
 const DECISION_PATH = "/v1/decision-model";
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
+/** Where images are translated: `generateImage` in the web app sends the source image along. */
+const IMAGE_EDIT_PATH = "/v1/images/edits";
+const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
+/** The keyword of the PNG chunk that holds an image's text: `pngWithText` in the e2e helpers. */
+const IMAGE_TEXT_KEYWORD = "MockText";
+const IMAGE_TEXT_PREFIX = "Text in the image:\n";
+/** Stands in for a source image that is not a PNG. */
+const ONE_PIXEL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
+/** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
+const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
 const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
@@ -106,6 +126,22 @@ function isBusyFor(prompt, times) {
   return true;
 }
 
+/** The error that a marker in `text` asks for, if any. `locale` is the one translated to. */
+function trouble(text, prompt, locale) {
+  const failure = FAIL_MARKER.exec(text);
+  if (failure && (!failure[1] || failure[1] === locale)) {
+    return refuse("The AI mock was asked to fail");
+  }
+  const busy = BUSY_MARKER.exec(text);
+  if (busy && isBusyFor(prompt, Number(busy[1]))) {
+    return {
+      error: { message: "Too many requests: the AI mock is busy", type: "rate_limit_error" },
+      status: 429,
+    };
+  }
+  return undefined;
+}
+
 /**
  * The tool call of an automation's agent. The app forces one planned tool on each model call:
  * `forcedWorkspaceOrchestratorStep` in the web app.
@@ -129,16 +165,24 @@ function forbiddenWord(passage, text) {
     .find((word) => text.includes(word));
 }
 
-/**
- * Answers a decision request: a guideline check, `classifyQuestions` in internal/guidelines/check.
- * Question "s2_P1" asks whether the second segment breaks the first passage.
- */
+/** Answers a decision request, by the JSON it is about. */
 function decide({ stateParts, questions }) {
-  const state = stateParts?.length === 1 ? stateParts[0].value : undefined;
+  const state = stateParts?.find((part) => part.type === "json")?.value;
   const ids = Object.keys(questions ?? {});
-  if (!state?.segments || !state.passages || ids.length === 0) {
-    return refuse("The AI mock only decides guideline checks");
+  if (ids.length > 0 && state?.segments && state.passages) {
+    return decideGuidelines(state, questions, ids);
   }
+  if (ids.length > 0 && Array.isArray(state) && ids.includes("s0_quality")) {
+    return decideQuality(state, questions, ids);
+  }
+  return refuse("The AI mock only decides guideline checks and quality estimates");
+}
+
+/**
+ * A guideline check: `classifyQuestions` in internal/guidelines/check. Question "s2_P1" asks whether
+ * the second segment breaks the first passage.
+ */
+function decideGuidelines(state, questions, ids) {
   if (FAIL_MARKER.test(JSON.stringify(state.segments))) {
     return refuse("The AI mock was asked to fail");
   }
@@ -154,6 +198,168 @@ function decide({ stateParts, questions }) {
     answers[id] = { type: "boolean", probability: broken ? 1 : 0 };
   }
   return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+const severityOf = (translation) => MQM_MARKER.exec(translation)?.[1] ?? "none";
+
+/**
+ * A quality estimate: `buildQualityDecisionQuestions` in the web app. For the first segment it asks
+ * "s0_quality", "s0_severity" and one question for each MQM dimension, such as "s0_accuracy".
+ */
+function decideQuality(segments, questions, ids) {
+  if (FAIL_MARKER.test(JSON.stringify(segments))) {
+    return refuse("The AI mock was asked to fail");
+  }
+  const answers = {};
+  for (const id of ids) {
+    const [, index, about] = /^s(\d+)_(.+)$/.exec(id) ?? [];
+    const { type } = questions[id];
+    if (!segments[index]) {
+      return refuse(`The AI mock does not know the question ${id}`);
+    }
+    const severity = severityOf(segments[index].translation);
+    if (type === "score") {
+      answers[id] = { type, score: QUALITY_LEVELS[severity] };
+    } else if (type === "choice") {
+      answers[id] = { type, choice: severity };
+    } else {
+      answers[id] = { type, probability: about === "accuracy" && severity !== "none" ? 1 : 0 };
+    }
+  }
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The errors of translations with a low estimate: `buildQualityEstimatePrompt` in the web app. */
+function explainQuality(prompt) {
+  const scores = { critical: 25, major: 55, minor: 75, none: 97 };
+  const segments = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2));
+  return json({
+    segments: segments.map(({ id, translation }) => {
+      const [text, severity = "none"] = MQM_MARKER.exec(translation) ?? [];
+      const explanation = `The AI mock calls this a ${severity} mistranslation.`;
+      return {
+        id,
+        score: scores[severity],
+        reason: text ? explanation : "No issues found.",
+        errors: text
+          ? [
+              {
+                text,
+                dimension: "accuracy",
+                subcategory: "mistranslation",
+                severity,
+                explanation,
+              },
+            ]
+          : [],
+      };
+    }),
+  });
+}
+
+/** The chunks of a PNG, as { type, data, bytes }. Empty for any other image. */
+function pngChunks(image) {
+  const chunks = [];
+  if (!image.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    return chunks;
+  }
+  for (let start = PNG_SIGNATURE.length; start + 12 <= image.length; ) {
+    const end = start + 12 + image.readUInt32BE(start);
+    chunks.push({
+      type: image.toString("latin1", start + 4, start + 8),
+      data: image.subarray(start + 8, end - 4),
+      bytes: image.subarray(start, end),
+    });
+    start = end;
+  }
+  return chunks;
+}
+
+// An iTXt chunk: the keyword, then five zero bytes for no compression, language or translation.
+const IMAGE_TEXT_HEADER = Buffer.from(`${IMAGE_TEXT_KEYWORD}\0\0\0\0\0`, "latin1");
+const isImageText = ({ type, data }) =>
+  type === "iTXt" && data.subarray(0, IMAGE_TEXT_HEADER.length).equals(IMAGE_TEXT_HEADER);
+
+function textInImage(image) {
+  const chunk = pngChunks(image).find(isImageText);
+  return chunk ? chunk.data.toString("utf8", IMAGE_TEXT_HEADER.length) : "";
+}
+
+/** The same image with this text in place of its own. */
+function imageWithText(image, text) {
+  const own = pngChunks(image);
+  const chunks = own.length > 0 ? own : pngChunks(ONE_PIXEL_PNG);
+  const body = Buffer.concat([Buffer.from("iTXt"), IMAGE_TEXT_HEADER, Buffer.from(text)]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(body.length - 4);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(body));
+  const kept = chunks.filter((chunk) => !isImageText(chunk)).map(({ bytes }) => bytes);
+  // The last chunk of a PNG is always its end.
+  return Buffer.concat([PNG_SIGNATURE, ...kept.slice(0, -1), length, body, checksum, kept.at(-1)]);
+}
+
+/** Translates the text in an image: `buildImageLocalizationPrompt` in the web app. */
+async function editImage(form) {
+  const prompt = String(form.get("prompt") ?? "");
+  const locale = line(prompt, "Target locale");
+  const file = form.get("image") ?? form.get("image[]");
+  if (!locale || !file) {
+    return refuse("The AI mock only translates images");
+  }
+  const image = Buffer.from(await file.arrayBuffer());
+  const source = textInImage(image);
+  // The prompt has the file's name, so a marker works there as well.
+  const error = trouble(`${source}\n${prompt}`, `${source}\n${prompt}`, locale);
+  if (error) {
+    return error;
+  }
+  const translated = source
+    .split("\n")
+    .map((text) => translate(locale, text))
+    .join("\n")
+    .trim();
+  return {
+    created: 0,
+    output_format: "png",
+    data: [{ b64_json: imageWithText(image, translated).toString("base64") }],
+    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+  };
+}
+
+/**
+ * aimock leaves images out of what it passes to `reply`. So a message that is only an image goes to
+ * it as the text in that image. Any other request stays as it is.
+ */
+function withImagesRead(body) {
+  let request;
+  try {
+    request = JSON.parse(body);
+  } catch {
+    return body;
+  }
+  let changed = false;
+  for (const message of Array.isArray(request?.input) ? request.input : []) {
+    const [part] = Array.isArray(message.content) ? message.content : [];
+    if (message.content?.length === 1 && part.type === "input_image") {
+      const image = Buffer.from(String(part.image_url).replace(/^data:[^,]*,/, ""), "base64");
+      message.content = [{ type: "input_text", text: `${IMAGE_TEXT_PREFIX}${textInImage(image)}` }];
+      changed = true;
+    }
+  }
+  return changed ? Buffer.from(JSON.stringify(request)) : body;
+}
+
+/** The text regions of an image, one for each line: `extractImageText` in the web app. */
+function readImage(text) {
+  const lines = text.split("\n").filter(Boolean);
+  const height = 1 / Math.max(lines.length, 1);
+  return json({
+    regions: lines.map((text, index) => ({
+      text,
+      bounds: { x: 0, y: index * height, width: 1, height },
+    })),
+  });
 }
 
 /** The explanation of a guideline check: `userPrompt` in internal/guidelines/check. */
@@ -207,16 +413,9 @@ function reply(request) {
   // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
   // in go-svc) both end with the source text.
   const source = fileString?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
-  const failure = FAIL_MARKER.exec(source ?? prompt);
-  if (failure && (!failure[1] || failure[1] === fileString?.[1])) {
-    return refuse("The AI mock was asked to fail");
-  }
-  const busy = BUSY_MARKER.exec(source ?? prompt);
-  if (busy && isBusyFor(prompt, Number(busy[1]))) {
-    return {
-      error: { message: "Too many requests: the AI mock is busy", type: "rate_limit_error" },
-      status: 429,
-    };
+  const error = trouble(source ?? prompt, prompt, fileString?.[1]);
+  if (error) {
+    return error;
   }
   // `composeWebChatInstructions` in the web app. Before the replies below, which go by the message:
   // a visitor may write anything.
@@ -246,6 +445,12 @@ function reply(request) {
 
   if (prompt.startsWith("Guideline passages:\n")) {
     return explainGuidelines(prompt);
+  }
+  if (prompt.startsWith(IMAGE_TEXT_PREFIX)) {
+    return readImage(prompt.slice(IMAGE_TEXT_PREFIX.length));
+  }
+  if (/^You are a professional \S+ to \S+ translation reviewer\.\n/.test(prompt)) {
+    return explainQuality(prompt);
   }
   // The check of a workspace's own key, before it is saved: `validateProviderCredential`.
   if (prompt === "ping") {
@@ -301,6 +506,15 @@ function sendJson(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
+/** Sends an answer made here, not by aimock, and records its status. */
+function sendReply(res, entry, { status = 200, ...reply }) {
+  if (reply.error) {
+    console.error(reply.error.message);
+  }
+  entry.status = status;
+  sendJson(res, status, reply);
+}
+
 /** The key of a request: a bearer token, or the header Anthropic's own API uses. */
 function keyOf(req) {
   return req.headers["x-api-key"] ?? /^Bearer (.+)$/i.exec(req.headers.authorization ?? "")?.[1];
@@ -342,17 +556,21 @@ async function answer(service, req, res) {
   }
   // aimock does not know the gateway's protocol for decisions.
   if (service === "gateway" && req.method === "POST" && req.url === DECISION_PATH) {
-    const { error, status = 200, ...decision } = decide(JSON.parse(entry.body));
-    if (error) {
-      console.error(error.message);
-    }
     // The model is only in a header.
     entry.model = req.headers["ai-model-id"] ?? null;
-    entry.status = status;
-    sendJson(res, status, error ? { error } : decision);
+    sendReply(res, entry, decide(JSON.parse(entry.body)));
+    return;
+  }
+  if (req.method === "POST" && req.url === IMAGE_EDIT_PATH) {
+    const form = await new Response(body, {
+      headers: { "content-type": req.headers["content-type"] },
+    }).formData();
+    entry.model = form.get("model");
+    sendReply(res, entry, await editImage(form));
     return;
   }
 
+  const forwarded = withImagesRead(body);
   const { "transfer-encoding": _chunked, connection: _connection, ...headers } = req.headers;
   const upstream = httpRequest(
     {
@@ -365,7 +583,7 @@ async function answer(service, req, res) {
       headers: {
         ...headers,
         host: `127.0.0.1:${REPLY_PORT}`,
-        "content-length": body.length,
+        "content-length": forwarded.length,
       },
     },
     (reply) => {
@@ -387,7 +605,7 @@ async function answer(service, req, res) {
       upstream.destroy();
     }
   });
-  upstream.end(body);
+  upstream.end(forwarded);
 }
 
 async function handleProvider(req, res) {
