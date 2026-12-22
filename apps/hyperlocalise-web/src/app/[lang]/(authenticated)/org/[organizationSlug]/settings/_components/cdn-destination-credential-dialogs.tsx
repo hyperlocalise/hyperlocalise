@@ -26,7 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -174,11 +175,11 @@ export function TestConnectionDialog({
             {destination.name} · {destination.bucket}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4" aria-live="polite" aria-busy={isRunning}>
+        <Box display="grid" spacing="2u" aria-live="polite" aria-busy={isRunning}>
           {isRunning ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...formMessages.testing} />
-            </TypographyP>
+            </Text>
           ) : test.isError ? (
             <DestinationFailure error={test.error} />
           ) : (
@@ -191,12 +192,12 @@ export function TestConnectionDialog({
                   </li>
                 ))}
               </ul>
-              <TypographyP size="small" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.publicUrlNotTested} />
-              </TypographyP>
+              </Text>
             </>
           )}
-        </div>
+        </Box>
         <DialogFooter>
           {test.isError ? (
             <Button type="button" variant="outline" onClick={() => mutate()}>

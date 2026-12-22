@@ -22,8 +22,9 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
 import type {
   GlossaryImportPreview,
   GlossaryImportPreviewRow,
@@ -91,14 +92,14 @@ export function GlossaryImportReview({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Box display="flex" flexWrap="wrap" alignY="end" alignX="spaceBetween" spacing="2u">
         <div className="min-w-0">
           <TypographyH1>
             <FormattedMessage {...messages.reviewTitle} />
           </TypographyH1>
-          <TypographyP tone="subtle" breakBehavior="anywhere">
+          <Text tone="subtle" breakBehavior="anywhere">
             {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
-          </TypographyP>
+          </Text>
         </div>
         <Button
           variant="outline"
@@ -107,7 +108,7 @@ export function GlossaryImportReview({
         >
           <FormattedMessage {...messages.backToGlossary} />
         </Button>
-      </div>
+      </Box>
 
       {run.status === "failed" ? (
         <>
@@ -135,9 +136,9 @@ export function GlossaryImportReview({
           <PreviewChanges rows={preview.rows} />
           {preview.skipped.length > 0 ? <PreviewSkipped skipped={preview.skipped} /> : null}
           {preview.truncated ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.truncated} />
-            </TypographyP>
+            </Text>
           ) : null}
 
           {run.committedRunId ? (
@@ -183,16 +184,16 @@ export function GlossaryImportReview({
           )}
 
           {preview.replaceBlocked ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               <FormattedMessage {...messages.replaceBlocked} />
-            </p>
+            </Text>
           ) : null}
           {commit.isError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               {goSvcErrorMessage(commit.error, intl.formatMessage(messages.commitFailed))}
-            </p>
+            </Text>
           ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
+          <Box display="flex" flexWrap="wrap" alignX="end" spacing="1u">
             {chooseAnotherFile}
             {run.committedRunId ? null : (
               <Button
@@ -205,7 +206,7 @@ export function GlossaryImportReview({
                 <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
               </Button>
             )}
-          </div>
+          </Box>
         </>
       )}
     </main>
@@ -269,19 +270,19 @@ const KIND_BADGES = {
 
 function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
   return (
-    <section className="grid gap-3">
+    <Box tagName="section" display="grid" spacing="1.5u">
       <TypographyH2 size="small">
         <FormattedMessage {...messages.changesTitle} />
       </TypographyH2>
       {rows.length === 0 ? (
-        <TypographyP
+        <Text
           size="small"
           tone="subtle"
           alignment="center"
           className="rounded-xl border border-dashed border-border px-5 py-10"
         >
           <FormattedMessage {...messages.changesEmpty} />
-        </TypographyP>
+        </Text>
       ) : (
         <PreviewTable
           headers={[
@@ -309,7 +310,7 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
           ))}
         </PreviewTable>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -327,9 +328,9 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
           return (
             // eslint-disable-next-line react/no-array-index-key
             <li key={index} className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
-              <span className="text-xs text-muted-foreground">
+              <Text tagName="span" size="xsmall" tone="subtle">
                 {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
-              </span>
+              </Text>
               {change.before !== null ? (
                 <del
                   className="text-muted-foreground"
@@ -365,7 +366,7 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
 function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"] }) {
   const intl = useIntl();
   return (
-    <section className="grid gap-3">
+    <Box tagName="section" display="grid" spacing="1.5u">
       <TypographyH2 size="small">
         <FormattedMessage {...messages.skippedTitle} />
       </TypographyH2>
@@ -393,6 +394,6 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
           );
         })}
       </PreviewTable>
-    </section>
+    </Box>
   );
 }

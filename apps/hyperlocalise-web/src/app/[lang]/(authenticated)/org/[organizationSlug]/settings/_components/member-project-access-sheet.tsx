@@ -17,6 +17,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -128,45 +130,49 @@ export function MemberProjectAccessBody({
   const intl = useIntl();
   if (isPending) {
     return (
-      <div className="flex justify-center py-6">
+      <Box display="flex" alignX="center" paddingY="3u">
         <Spinner />
-      </div>
+      </Box>
     );
   }
   if (error || !data) {
-    return <p className="text-sm text-destructive">{error}</p>;
+    return (
+      <Text size="small" tone="critical">
+        {error}
+      </Text>
+    );
   }
   if (data.allProjects) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage
           {...messages.allProjects}
           values={{ role: getRoleLabel(member.role, intl), name: member.displayName }}
         />
-      </p>
+      </Text>
     );
   }
 
   return (
     <>
-      <div className="flex items-center gap-2">
+      <Box display="flex" alignY="center" spacing="1u">
         <h3 className="flex-1 text-sm font-semibold">
           <FormattedMessage {...messages.title} />
         </h3>
-        <span className="text-sm text-muted-foreground">
+        <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage
             {...messages.count}
             values={{ count: data.projects.length, total: data.totalProjects }}
           />
-        </span>
-      </div>
-      <p className="text-sm text-muted-foreground">
+        </Text>
+      </Box>
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.explanation} />
-      </p>
+      </Text>
       {data.projects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.empty} values={{ name: member.displayName }} />
-        </p>
+        </Text>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
           {data.projects.map((project) => (
@@ -188,9 +194,9 @@ export function MemberProjectAccessBody({
           ))}
         </ul>
       )}
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.changeHint} />
-      </p>
+      </Text>
     </>
   );
 }

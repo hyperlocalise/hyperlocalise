@@ -30,8 +30,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -232,7 +233,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         ) : null}
 
         {isLoaded && status ? (
-          <div className="flex flex-wrap gap-2">
+          <Box display="flex" flexWrap="wrap" spacing="1u">
             {status.projects.map((project) => (
               <Button
                 key={project.id}
@@ -247,13 +248,13 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
                 />
               </Button>
             ))}
-          </div>
+          </Box>
         ) : null}
 
         {statusQuery.isError ? (
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.statusFailed} />
-          </TypographyP>
+          </Text>
         ) : null}
       </Rows>
 

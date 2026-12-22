@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -34,7 +35,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import type {
   CdnDestination,
   CdnDestinationCreateInput,
@@ -296,16 +297,16 @@ export function CdnDestinationFormSheet(props: FormProps) {
             className="grid gap-4 border-t pt-4"
             aria-label={intl.formatMessage(messages.credentials)}
           >
-            <div className="grid gap-1">
-              <h3 className="text-sm font-medium">
+            <Box display="grid" spacing="0.5u">
+              <Title tagName="h3" size="xxsmall" weight="medium">
                 <FormattedMessage {...messages.credentials} />
-              </h3>
+              </Title>
               {needsKeys ? (
-                <TypographyP size="small" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.permissionsHelp} />
-                </TypographyP>
+                </Text>
               ) : null}
-            </div>
+            </Box>
             {destination ? (
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>
@@ -361,7 +362,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
         </form>
         <SheetFooter className="border-t">
           {failure ? <DestinationFailure error={failure} /> : null}
-          <TypographyP size="small" tone="subtle" role="status">
+          <Text size="small" tone="subtle" role="status">
             <FormattedMessage
               {...(isSubmitting
                 ? isInline
@@ -371,8 +372,8 @@ export function CdnDestinationFormSheet(props: FormProps) {
                   ? messages.returnAfterSaving
                   : messages.shared)}
             />
-          </TypographyP>
-          <div className="flex flex-wrap justify-end gap-2">
+          </Text>
+          <Box display="flex" flexWrap="wrap" alignX="end" spacing="1u">
             <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
               <FormattedMessage {...messages.cancel} />
             </Button>
@@ -381,7 +382,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 {...(isSubmitting ? messages.verifying : failure ? messages.retry : submitLabel)}
               />
             </Button>
-          </div>
+          </Box>
         </SheetFooter>
       </SheetContent>
     </Sheet>

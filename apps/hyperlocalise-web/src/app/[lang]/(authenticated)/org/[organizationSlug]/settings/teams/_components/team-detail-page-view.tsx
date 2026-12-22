@@ -43,6 +43,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -52,7 +54,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
@@ -357,7 +359,7 @@ export function TeamDetailPageView({
     <WorkspacePageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         <Button
           nativeButton={false}
           render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
@@ -387,18 +389,18 @@ export function TeamDetailPageView({
             ) : null
           }
         />
-      </div>
+      </Rows>
 
       <section
         aria-label={intl.formatMessage(teamDetailPageViewMessages.sectionLabel)}
         className="min-w-0"
       >
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold text-foreground">
+          <Rows spacing="0.5u">
+            <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.membersHeading} />
-            </h2>
-            <TypographyP size="small" tone="subtle">
+            </Title>
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(team?.isVendor
                   ? teamDetailPageViewMessages.vendorMembersDescription
@@ -414,8 +416,8 @@ export function TeamDetailPageView({
                   ),
                 }}
               />
-            </TypographyP>
-          </div>
+            </Text>
+          </Rows>
           {pageState.canManageMembers ? (
             <Button
               type="button"
@@ -430,28 +432,28 @@ export function TeamDetailPageView({
         </div>
 
         {isLoading ? (
-          <TypographyP className="py-8" size="small" tone="subtle">
+          <Text className="py-8" size="small" tone="subtle">
             <FormattedMessage {...teamDetailPageViewMessages.loading} />
-          </TypographyP>
+          </Text>
         ) : error ? (
-          <div className="py-8">
-            <TypographyP tone="critical" size="small" weight="medium">
+          <Box paddingY="4u">
+            <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
+            </Text>
+            <Text className="mt-1" size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamDetailPageViewMessages.loadFailedFallback)}
-            </TypographyP>
-          </div>
+            </Text>
+          </Box>
         ) : pageState.members.length === 0 ? (
           <div className="py-10">
-            <TypographyP size="small" weight="medium" tone="content">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
-            </TypographyP>
-            <TypographyP className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            </Text>
+            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
-            </TypographyP>
+            </Text>
           </div>
         ) : (
           <div role="table" className="min-w-0 overflow-hidden rounded-xl border border-border">
@@ -528,7 +530,7 @@ export function TeamDetailPageView({
                     </div>
                   </div>
 
-                  <div role="cell" className="flex items-center justify-end">
+                  <Box role="cell" display="flex" alignY="center" alignX="end">
                     {pageState.canManageMembers ? (
                       <MemberRowActions
                         member={member}
@@ -539,7 +541,7 @@ export function TeamDetailPageView({
                         onRemoveMember={onRemovingMemberChange}
                       />
                     ) : null}
-                  </div>
+                  </Box>
                 </div>
               );
             })}
@@ -552,12 +554,12 @@ export function TeamDetailPageView({
           aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
           className="flex min-w-0 flex-col gap-3"
         >
-          <h2 className="text-lg font-semibold text-foreground">
+          <Title tagName="h2" typographyRole="section-title" tone="content">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
-          </h2>
-          <TypographyP size="small" tone="subtle">
+          </Title>
+          <Text size="small" tone="subtle">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsDescription} />
-          </TypographyP>
+          </Text>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {sharedProjects.map((shared) => (
               <li
@@ -570,11 +572,11 @@ export function TeamDetailPageView({
                 >
                   {shared.projectName}
                 </OrgNavLink>
-                <span className="text-sm text-muted-foreground">
+                <Text tagName="span" size="small" tone="subtle">
                   {shared.locales.length === 0
                     ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
                     : shared.locales.join(", ")}
-                </span>
+                </Text>
               </li>
             ))}
           </ul>

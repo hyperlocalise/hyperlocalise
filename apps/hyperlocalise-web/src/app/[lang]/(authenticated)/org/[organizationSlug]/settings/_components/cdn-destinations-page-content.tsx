@@ -23,9 +23,10 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -127,13 +128,13 @@ export function CdnDestinationsPageContent({
         </nav>
 
         {listQuery.isPending ? (
-          <div className="grid gap-3" aria-busy="true">
+          <Box display="grid" spacing="1.5u" aria-busy="true">
             <span className="sr-only" role="status">
               <FormattedMessage {...messages.loading} />
             </span>
             <Skeleton height={9} width={64} />
             <Skeleton height={40} width="full" />
-          </div>
+          </Box>
         ) : listQuery.isError ? (
           <Alert announce="urgent" intent="destructive">
             <AlertDescription className="flex flex-wrap items-center gap-3">
@@ -169,7 +170,7 @@ export function CdnDestinationsPageContent({
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
               <div className="min-w-0 flex-1 basis-72">
                 <SettingsPageHeader
                   visible
@@ -183,7 +184,7 @@ export function CdnDestinationsPageContent({
                   <FormattedMessage {...messages.addButton} />
                 </Button>
               ) : null}
-            </div>
+            </Box>
             {canManage ? null : (
               <Alert announce="static" intent="info">
                 <AlertDescription>
@@ -194,15 +195,15 @@ export function CdnDestinationsPageContent({
             <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
               {listQuery.data.length === 0 ? (
                 <div className="grid gap-1 rounded-lg border border-dashed p-6">
-                  <TypographyP size="small" weight="medium" tone="content">
+                  <Text size="small" weight="medium" tone="content">
                     <FormattedMessage {...messages.emptyTitle} />
-                  </TypographyP>
-                  <TypographyP size="small" tone="subtle">
+                  </Text>
+                  <Text size="small" tone="subtle">
                     <FormattedMessage {...messages.emptyDescription} />
-                  </TypographyP>
+                  </Text>
                 </div>
               ) : (
-                <div className="grid gap-3">
+                <Box display="grid" spacing="1.5u">
                   <ul className="divide-y rounded-lg border">
                     {listQuery.data.map((destination) => (
                       <DestinationRow
@@ -212,10 +213,10 @@ export function CdnDestinationsPageContent({
                       />
                     ))}
                   </ul>
-                  <TypographyP size="small" tone="subtle">
+                  <Text size="small" tone="subtle">
                     <FormattedMessage {...messages.verificationNote} />
-                  </TypographyP>
-                </div>
+                  </Text>
+                </Box>
               )}
             </section>
           </>
@@ -254,15 +255,15 @@ function DestinationRow({
         >
           {destination.name}
         </Link>
-        <TypographyP size="xsmall" tone="subtle" breakBehavior="word">
+        <Text size="xsmall" tone="subtle" breakBehavior="word">
           <FormattedMessage {...providerMessage(destination)} /> · {destination.bucket} ·{" "}
           {destination.region}
-        </TypographyP>
+        </Text>
         <code className="truncate font-mono text-xs">{destination.publicBaseUrl}</code>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
           <DestinationStatus destination={destination} />
           <DestinationUsageBadges destination={destination} />
-        </div>
+        </Box>
       </div>
       <CaretRightIcon
         aria-hidden
@@ -281,7 +282,7 @@ function DestinationStatus({ destination }: { destination: CdnDestination }) {
         <FormattedMessage {...(status?.label ?? messages.statusUnvalidated)} />
       </Badge>
       {destination.lastValidatedAt ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.lastChecked}
             values={{
@@ -291,7 +292,7 @@ function DestinationStatus({ destination }: { destination: CdnDestination }) {
               }),
             }}
           />
-        </span>
+        </Text>
       ) : null}
     </>
   );
@@ -317,18 +318,18 @@ function DestinationDetail({
   const isInUse = (destination.activeDistributionCount ?? 0) > 0;
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <Box display="grid" spacing="3u">
+      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
         <div className="grid min-w-0 flex-1 basis-72 gap-2">
           <h1 className="text-2xl font-semibold tracking-[-0.02em] break-words">
             {destination.name}
           </h1>
-          <div className="flex flex-wrap items-center gap-2">
+          <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
             <DestinationStatus destination={destination} />
-          </div>
+          </Box>
         </div>
         {canManage ? (
-          <div className="flex flex-wrap gap-2">
+          <Box display="flex" flexWrap="wrap" spacing="1u">
             <Button type="button" variant="outline" onClick={() => setOpen("test")}>
               <FormattedMessage {...messages.testConnection} />
             </Button>
@@ -336,9 +337,9 @@ function DestinationDetail({
               <PencilSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.editDestination} />
             </Button>
-          </div>
+          </Box>
         ) : null}
-      </div>
+      </Box>
 
       {destination.validationStatus === "invalid" ? (
         <Alert announce="static" intent="warning">
@@ -369,24 +370,29 @@ function DestinationDetail({
           <span className="font-mono break-all">{destination.publicBaseUrl}</span>
         </DetailRow>
         <DetailRow label={messages.detailCredentials}>
-          <div className="flex flex-wrap items-center gap-3">
+          <Box display="flex" flexWrap="wrap" alignY="center" spacing="1.5u">
             <span className="font-mono">{destination.maskedSecretSuffix}</span>
             {canManage ? (
               <Button type="button" size="sm" variant="outline" onClick={() => setOpen("replace")}>
                 <FormattedMessage {...formMessages.replaceCredentials} />
               </Button>
             ) : null}
-          </div>
+          </Box>
         </DetailRow>
       </dl>
 
-      <section className="grid gap-3" aria-label={intl.formatMessage(messages.usedByHeading)}>
-        <h2 className="text-base font-semibold">
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="1.5u"
+        aria-label={intl.formatMessage(messages.usedByHeading)}
+      >
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.usedByHeading} />
-        </h2>
-        <div className="flex flex-wrap gap-1.5">
+        </Title>
+        <Box display="flex" flexWrap="wrap" spacing="0.75u">
           <DestinationUsageBadges destination={destination} />
-        </div>
+        </Box>
         {/* The server lists the distributions only for members who can change destinations. */}
         {canManage ? (
           <CdnDestinationUsageOverview
@@ -394,7 +400,7 @@ function DestinationDetail({
             destination={destination}
           />
         ) : null}
-      </section>
+      </Box>
 
       {canManage ? (
         <Button
@@ -458,7 +464,7 @@ function DestinationDetail({
           }}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }
 

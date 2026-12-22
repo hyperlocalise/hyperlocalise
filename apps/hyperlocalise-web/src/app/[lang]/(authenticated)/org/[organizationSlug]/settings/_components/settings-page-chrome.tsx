@@ -14,6 +14,7 @@
  */
 import type { ReactNode } from "react";
 
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 export function SettingsPageHeader({
@@ -30,10 +31,21 @@ export function SettingsPageHeader({
   }
 
   return (
-    <header className="flex w-full flex-col items-start gap-2">
+    <Box
+      tagName="header"
+      display="flex"
+      width="full"
+      flexDirection="column"
+      alignY="start"
+      spacing="1u"
+    >
       <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
-      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-    </header>
+      {description ? (
+        <Text size="small" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 

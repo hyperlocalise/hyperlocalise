@@ -31,9 +31,10 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import type { ApiKeyPermission } from "@/lib/go-svc/go-svc-client.types";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH4 } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -87,10 +88,10 @@ function PermissionSelector({
       <legend className="mb-2 text-sm font-medium">
         <FormattedMessage {...apiKeysPageContentMessages.permissionsLabel} />
       </legend>
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...apiKeysPageContentMessages.permissionsHelp} />
-      </p>
-      <div className="overflow-hidden rounded-lg border border-border">
+      </Text>
+      <Box overflow="hidden" borderRadius="medium" border="standard">
         <div className="grid grid-cols-[1fr_4rem_4rem] bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
           <FormattedMessage {...apiKeysPageContentMessages.resource} />
           <FormattedMessage {...apiKeysPageContentMessages.read} />
@@ -121,7 +122,7 @@ function PermissionSelector({
             )}
           </div>
         ))}
-      </div>
+      </Box>
     </fieldset>
   );
 }
@@ -325,7 +326,7 @@ export function ApiKeySettingsPageContent({
               <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
             </TypographyH4>
           )}
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <Box display="flex" flexSize="fixed" flexWrap="wrap" alignX="end" spacing="1u">
             {view !== "hyperlab" ? (
               <Button
                 type="button"
@@ -357,7 +358,7 @@ export function ApiKeySettingsPageContent({
                 <FormattedMessage {...hyperlabKeysMessages.create} />
               </Button>
             ) : null}
-          </div>
+          </Box>
         </Row>
 
         {view === "hyperlab" ? (
@@ -376,19 +377,19 @@ export function ApiKeySettingsPageContent({
         {view !== "hyperlab" ? (
           <section aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}>
             {apiKeysQuery.isLoading || (view === "all" && hyperlabKeysQuery.isLoading) ? (
-              <TypographyP size="small" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...apiKeysPageContentMessages.loading} />
-              </TypographyP>
+              </Text>
             ) : apiKeysQuery.isError ? (
               <Rows spacing="0.5u">
-                <TypographyP size="small" weight="medium" tone="critical">
+                <Text size="small" weight="medium" tone="critical">
                   <FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />
-                </TypographyP>
-                <TypographyP size="small" tone="subtle">
+                </Text>
+                <Text size="small" tone="subtle">
                   {apiKeysQuery.error instanceof Error
                     ? apiKeysQuery.error.message
                     : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)}
-                </TypographyP>
+                </Text>
               </Rows>
             ) : view === "all" && activeKeys.length + hyperlabKeys.length > 0 ? (
               <AllApiKeysTable
@@ -402,17 +403,12 @@ export function ApiKeySettingsPageContent({
               />
             ) : activeKeys.length === 0 ? (
               <Rows spacing="1u">
-                <TypographyP size="small" weight="medium" tone="content">
+                <Text size="small" weight="medium" tone="content">
                   <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
-                </TypographyP>
-                <TypographyP
-                  className="max-w-xl leading-6"
-                  wrapStyle="pretty"
-                  size="small"
-                  tone="subtle"
-                >
+                </Text>
+                <Text className="max-w-xl leading-6" wrapStyle="pretty" size="small" tone="subtle">
                   <FormattedMessage {...apiKeysPageContentMessages.emptyDescription} />
-                </TypographyP>
+                </Text>
               </Rows>
             ) : (
               <>
@@ -477,7 +473,7 @@ export function ApiKeySettingsPageContent({
           </DialogHeader>
 
           {createdKey ? (
-            <div className="grid gap-4">
+            <Box display="grid" spacing="2u">
               <div className="relative">
                 <Input readOnly value={createdKey} font="mono" className="pr-24" />
                 <Button
@@ -500,7 +496,7 @@ export function ApiKeySettingsPageContent({
                   )}
                 </Button>
               </div>
-            </div>
+            </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">
               <Field className="gap-2">
@@ -567,7 +563,9 @@ export function ApiKeySettingsPageContent({
               <FormattedMessage {...apiKeysPageContentMessages.editDescription} />
             </DialogDescription>
           </DialogHeader>
-          <p className="text-sm font-medium">{editingKey?.name}</p>
+          <Text size="small" weight="medium">
+            {editingKey?.name}
+          </Text>
           <PermissionSelector
             value={editPermissions}
             available={available}

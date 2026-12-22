@@ -28,9 +28,10 @@ import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-te
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -175,15 +176,15 @@ export function JobTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-job-templates">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
         <div>
           <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+          <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
             <FormattedMessage {...messages.pageDescription} />
-          </TypographyP>
+          </Text>
         </div>
-        <div className="flex shrink-0 items-center gap-4">
-          <div className="flex items-center gap-2">
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="2u">
+          <Box display="flex" alignY="center" spacing="1u">
             <Switch
               id={showArchivedId}
               checked={showArchived}
@@ -192,29 +193,29 @@ export function JobTemplatesPageContent({
             <Label htmlFor={showArchivedId} className="text-sm font-normal">
               <FormattedMessage {...messages.showArchived} />
             </Label>
-          </div>
+          </Box>
           {canManage ? (
             <Button type="button" onClick={() => setDialog({ mode: "create" })}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addButton} />
             </Button>
           ) : null}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {templatesQuery.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner />
         </div>
       ) : templatesQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           {templatesQuery.error.message}
-        </TypographyP>
+        </Text>
       ) : templates.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-          </TypographyP>
+          </Text>
         </div>
       ) : (
         <ul className="grid gap-3">
@@ -235,7 +236,9 @@ export function JobTemplatesPageContent({
                     ) : null}
                   </div>
                   {template.description ? (
-                    <p className="text-sm text-muted-foreground">{template.description}</p>
+                    <Text size="small" tone="subtle">
+                      {template.description}
+                    </Text>
                   ) : null}
                   <ol
                     aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
@@ -268,11 +271,11 @@ export function JobTemplatesPageContent({
                       </li>
                     ))}
                   </ol>
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.revision, { revision: template.revision })}
-                  </p>
+                  </Text>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <Box display="flex" flexSize="fixed" spacing="1u">
                   {canManage && !isArchived ? (
                     <Button
                       type="button"
@@ -310,7 +313,7 @@ export function JobTemplatesPageContent({
                       <FormattedMessage {...(isArchived ? messages.restore : messages.archive)} />
                     </Button>
                   ) : null}
-                </div>
+                </Box>
               </li>
             );
           })}

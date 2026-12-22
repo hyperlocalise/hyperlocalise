@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -132,9 +133,9 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
       ) : (
         <>
           {rows.every((row) => !row.changed) ? (
-            <p role="status" className="text-sm text-muted-foreground">
+            <Text role="status" size="small" tone="subtle">
               <FormattedMessage {...messages.compareSame} />
-            </p>
+            </Text>
           ) : null}
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[34rem] table-fixed text-start text-sm">

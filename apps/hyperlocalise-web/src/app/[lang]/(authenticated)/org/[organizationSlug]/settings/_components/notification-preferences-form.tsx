@@ -19,7 +19,7 @@ import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsSelectTrigger } from "@/components/settings/settings-select-trigger";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
 
 import { notificationPreferencesFormMessages as messages } from "./notification-preferences-form.messages";
@@ -114,9 +114,9 @@ export function NotificationPreferencesForm({
       ) : null}
 
       {isSaving ? (
-        <TypographyP size="small" tone="subtle" className="py-2">
+        <Text size="small" tone="subtle" className="py-2">
           <FormattedMessage {...messages.saving} />
-        </TypographyP>
+        </Text>
       ) : null}
     </SettingsSection>
   );

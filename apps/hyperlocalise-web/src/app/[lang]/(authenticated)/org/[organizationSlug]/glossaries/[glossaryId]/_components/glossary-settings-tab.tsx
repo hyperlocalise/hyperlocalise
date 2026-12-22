@@ -27,6 +27,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
@@ -105,11 +107,11 @@ export function GlossarySettingsTab({
         />
       </SettingsSection>
       <SettingsSection title={messages.requiredTitle} description={messages.requiredDescription}>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
           {settings.requiredLocales.length === 0 ? (
-            <span className="text-sm text-muted-foreground">
+            <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...messages.requiredEmpty} />
-            </span>
+            </Text>
           ) : null}
           {settings.requiredLocales.map((locale) => (
             <span
@@ -157,7 +159,7 @@ export function GlossarySettingsTab({
               }
             />
           ) : null}
-        </div>
+        </Box>
         {missingRequiredLocaleCount > 0 ? (
           <p className="flex items-center gap-2 text-sm text-warning">
             <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
@@ -193,9 +195,9 @@ export function GlossarySettingsTab({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...projectMessages.empty} />
-          </p>
+          </Text>
         )}
         {canManage ? (
           <Button type="button" variant="link" width="content" onClick={onManageProjects}>
@@ -219,16 +221,16 @@ function SettingsSection({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="grid gap-4 py-6 first:pt-0">
-      <div className="grid gap-0.5">
-        <h2 id={headingId} className="text-sm font-semibold">
+      <Box display="grid" spacing="0.25u">
+        <Title tagName="h2" id={headingId} size="xxsmall">
           <FormattedMessage {...title} />
-        </h2>
+        </Title>
         {description ? (
-          <p className="text-sm text-pretty text-muted-foreground">
+          <Text size="small" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...description} />
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Box>
       {children}
     </section>
   );
@@ -249,15 +251,15 @@ function SettingSwitch({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-6">
-      <div className="grid gap-0.5">
+    <Box display="flex" alignY="start" alignX="spaceBetween" spacing="3u">
+      <Box display="grid" spacing="0.25u">
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
           <FormattedMessage {...label} />
         </label>
-        <p id={`${id}-help`} className="text-sm text-pretty text-muted-foreground">
+        <Text id={`${id}-help`} size="small" wrapStyle="pretty" tone="subtle">
           <FormattedMessage {...help} />
-        </p>
-      </div>
+        </Text>
+      </Box>
       <Switch
         id={id}
         aria-labelledby={`${id}-label`}
@@ -266,7 +268,7 @@ function SettingSwitch({
         disabled={disabled}
         onCheckedChange={onChange}
       />
-    </div>
+    </Box>
   );
 }
 
