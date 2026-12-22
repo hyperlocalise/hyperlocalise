@@ -134,7 +134,7 @@ describe("GuidelineTextDocumentDialog template", () => {
       { wrapper },
     );
 
-    expect(screen.getByRole("dialog").className).toMatch(/max-h-\[min\(90dvh,48rem\)\]/);
+    expect(screen.getByRole("dialog").className).toMatch(/max-h-\[90dvh\]/);
     expect(screen.getByRole("dialog").className).toMatch(/overflow-hidden/);
   });
 
