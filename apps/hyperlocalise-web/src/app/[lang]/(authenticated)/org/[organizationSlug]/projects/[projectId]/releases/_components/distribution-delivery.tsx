@@ -50,6 +50,7 @@ import {
   normalizeOtaLocale,
   resolveOtaLocale,
 } from "@/lib/ota/locale-delivery";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   deliveryQueryKey,
@@ -455,16 +456,16 @@ function TurnOffDialog({
             <h3 className="font-medium">
               <FormattedMessage {...messages.affectedRequests} />
             </h3>
-            <ul className="grid gap-1">
+            <List spacing="0.5u">
               {requestsAffectedByTurningOff(delivery, locale).map((request) => (
-                <li key={request.requested}>
+                <ListItem key={request.requested}>
                   <FormattedMessage
                     {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
                     values={{ requested: request.requested, locale: request.locale }}
                   />
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           </section>
           <AffectedExperiments scope={scope} query={impact} />
         </div>

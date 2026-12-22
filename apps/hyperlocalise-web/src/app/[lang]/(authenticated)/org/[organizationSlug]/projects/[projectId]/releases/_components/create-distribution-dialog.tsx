@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { CdnDestinationFormSheet } from "../../../../settings/_components/cdn-destination-form-sheet";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
@@ -376,9 +377,9 @@ export function CreateDistributionDialog({
                       <FormattedMessage {...messages.resourceNamesTitle} />
                     </AlertTitle>
                     <AlertDescription>
-                      <ul className="grid gap-1">
+                      <List spacing="0.5u">
                         {collisions.slice(0, MAX_LISTED_COLLISIONS).map((collision) => (
-                          <li key={`${collision.sourcePath}:${collision.name}`}>
+                          <ListItem key={`${collision.sourcePath}:${collision.name}`}>
                             <FormattedMessage
                               {...messages.resourceNameRow}
                               values={{
@@ -387,9 +388,9 @@ export function CreateDistributionDialog({
                                 file: collision.sourcePath,
                               }}
                             />
-                          </li>
+                          </ListItem>
                         ))}
-                      </ul>
+                      </List>
                       {collisions.length > MAX_LISTED_COLLISIONS ? (
                         <p>
                           <FormattedMessage

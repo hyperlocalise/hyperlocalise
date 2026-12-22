@@ -31,6 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { List, ListItem } from "@/components/ui/list";
 
 import { CopyableValue } from "./copyable-value";
 import { distributionChangeDialogsMessages as messages } from "./distribution-change-dialogs.messages";
@@ -240,9 +241,9 @@ export function AffectedExperiments({
           <FormattedMessage {...messages.noExperiments} />
         </TypographyP>
       ) : (
-        <ul className="grid gap-1 text-sm">
+        <List spacing="0.5u" size="small">
           {experiments.map((experiment) => (
-            <li key={experiment.id}>
+            <ListItem key={experiment.id}>
               <Link
                 className="font-medium underline-offset-4 hover:underline"
                 href={buildHyperlabPath(scope.organizationSlug, `experiments/${experiment.id}`)}
@@ -259,9 +260,9 @@ export function AffectedExperiments({
                   }}
                 />
               </span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </section>
   );

@@ -33,6 +33,7 @@ import {
   translationBuildDownloadHref,
   waitForTranslationBuild,
 } from "@/lib/projects/files/translation-build-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
@@ -150,18 +151,20 @@ async function downloadTranslationFile(
 function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale: string }[] }) {
   const more = files.length - MAX_LEFT_OUT_FILES_SHOWN;
   return (
-    <ul className="break-all">
+    <List spacing="0">
       {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
-        <li key={`${locale}:${sourcePath}`}>
-          <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
-        </li>
+        <ListItem key={`${locale}:${sourcePath}`}>
+          <span className="break-all">
+            <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
+          </span>
+        </ListItem>
       ))}
       {more > 0 ? (
-        <li>
+        <ListItem>
           <FormattedMessage {...messages.buildLeftOutMore} values={{ count: more }} />
-        </li>
+        </ListItem>
       ) : null}
-    </ul>
+    </List>
   );
 }
 
@@ -318,7 +321,7 @@ export function DownloadTranslationsDialog({
               <p className="text-sm font-medium text-foreground">
                 <FormattedMessage {...messages.sourceFilesLabel} />
               </p>
-              <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+              <div className="max-h-48 space-y-2 overflow-y-auto pe-1">
                 {sourcePaths.map((sourcePath) => {
                   const checked = selectedSourcePaths.includes(sourcePath);
                   return (

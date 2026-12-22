@@ -52,6 +52,7 @@ import {
 } from "@/lib/agents/content-sync/content-sync-types";
 import { apiClient } from "@/lib/api-client-instance";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectContentSyncPanelMessages as messages } from "./project-content-sync-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
@@ -1236,123 +1237,125 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
           <FormattedMessage {...messages.noRuns} />
         </TypographyP>
       ) : (
-        <ul className="grid gap-2">
+        <List spacing="1u">
           {runs.map((run) => {
             const pullRequestUrl = sanitizeExternalUrl(run.pullRequestUrl);
             return (
-              <li
-                key={run.id}
-                className="grid gap-1 rounded-md border border-border bg-background p-3"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={runStatusBadges[run.status]}>
-                    <FormattedMessage {...runStatusMessages[run.status]} />
-                  </Badge>
-                  <TypographyP size="small">
-                    {intl.formatDate(run.startedAt, { dateStyle: "medium", timeStyle: "short" })}
-                  </TypographyP>
-                  <TypographyP size="xsmall" tone="subtle">
-                    <FormattedMessage
-                      {...(run.trigger === "scheduled"
-                        ? messages.runScheduled
-                        : run.trigger === "push"
-                          ? messages.runOnPush
-                          : messages.runManual)}
-                    />
-                  </TypographyP>
+              <ListItem key={run.id}>
+                <div className="grid gap-1 rounded-md border border-border bg-background p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={runStatusBadges[run.status]}>
+                      <FormattedMessage {...runStatusMessages[run.status]} />
+                    </Badge>
+                    <TypographyP size="small">
+                      {intl.formatDate(run.startedAt, { dateStyle: "medium", timeStyle: "short" })}
+                    </TypographyP>
+                    <TypographyP size="xsmall" tone="subtle">
+                      <FormattedMessage
+                        {...(run.trigger === "scheduled"
+                          ? messages.runScheduled
+                          : run.trigger === "push"
+                            ? messages.runOnPush
+                            : messages.runManual)}
+                      />
+                    </TypographyP>
+                  </div>
+                  {run.status === "succeeded" && run.pulled ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runPulled}
+                        values={{ uploaded: run.pulled.uploaded, skipped: run.pulled.skipped }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.pulled && run.pulled.unmatched > 0 ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runUnmatched}
+                        values={{ unmatched: run.pulled.unmatched }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.hiddenKeys.length > 0 ? (
+                    <RunKeyList files={run.hiddenKeys} summary={messages.runHiddenKeys} />
+                  ) : null}
+                  {run.status === "succeeded" && run.clashes.length > 0 ? (
+                    <RunKeyList files={run.clashes} summary={messages.runClashes} />
+                  ) : null}
+                  {run.status === "succeeded" && run.sourceWritten && !run.pushError ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runSourceWritten}
+                        values={{ count: run.sourceWritten }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.written !== null && !run.pushError ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runWritten}
+                        values={{ written: run.written }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.heldBack ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.runHeldBack} values={{ held: run.heldBack }} />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.listsHeldBack ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runListsHeldBack}
+                        values={{ count: run.listsHeldBack }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.conflicts ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runConflicts}
+                        values={{ count: run.conflicts }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.notSent ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.runNotSent} values={{ count: run.notSent }} />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.pushError ? (
+                    <TypographyP tone="critical" size="small">
+                      <FormattedMessage
+                        {...messages.runPushError}
+                        values={{ reason: run.pushError.message }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "failed" ? (
+                    <TypographyP tone="critical" size="small">
+                      <RunError run={run} provider={run.provider} />
+                    </TypographyP>
+                  ) : null}
+                  {pullRequestUrl ? (
+                    <a
+                      href={pullRequestUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-primary underline-offset-4 hover:underline"
+                    >
+                      <FormattedMessage
+                        {...(run.provider === "github" || run.provider === "bitbucket"
+                          ? messages.openPullRequest
+                          : messages.openMergeRequest)}
+                      />
+                    </a>
+                  ) : null}
                 </div>
-                {run.status === "succeeded" && run.pulled ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runPulled}
-                      values={{ uploaded: run.pulled.uploaded, skipped: run.pulled.skipped }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.pulled && run.pulled.unmatched > 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runUnmatched}
-                      values={{ unmatched: run.pulled.unmatched }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.hiddenKeys.length > 0 ? (
-                  <RunKeyList files={run.hiddenKeys} summary={messages.runHiddenKeys} />
-                ) : null}
-                {run.status === "succeeded" && run.clashes.length > 0 ? (
-                  <RunKeyList files={run.clashes} summary={messages.runClashes} />
-                ) : null}
-                {run.status === "succeeded" && run.sourceWritten && !run.pushError ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runSourceWritten}
-                      values={{ count: run.sourceWritten }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.written !== null && !run.pushError ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.runWritten} values={{ written: run.written }} />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.heldBack ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.runHeldBack} values={{ held: run.heldBack }} />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.listsHeldBack ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runListsHeldBack}
-                      values={{ count: run.listsHeldBack }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.conflicts ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runConflicts}
-                      values={{ count: run.conflicts }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.notSent ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.runNotSent} values={{ count: run.notSent }} />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.pushError ? (
-                  <TypographyP tone="critical" size="small">
-                    <FormattedMessage
-                      {...messages.runPushError}
-                      values={{ reason: run.pushError.message }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "failed" ? (
-                  <TypographyP tone="critical" size="small">
-                    <RunError run={run} provider={run.provider} />
-                  </TypographyP>
-                ) : null}
-                {pullRequestUrl ? (
-                  <a
-                    href={pullRequestUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-primary underline-offset-4 hover:underline"
-                  >
-                    <FormattedMessage
-                      {...(run.provider === "github" || run.provider === "bitbucket"
-                        ? messages.openPullRequest
-                        : messages.openMergeRequest)}
-                    />
-                  </a>
-                ) : null}
-              </li>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
     </section>
   );
@@ -1372,23 +1375,25 @@ function RunKeyList({
       <summary className="cursor-pointer">
         <FormattedMessage {...summary} values={{ count }} />
       </summary>
-      <ul className="mt-1 grid gap-1">
-        {files.map((file) => (
-          <li key={file.path}>
-            <span className="font-mono">{file.path}</span>:{" "}
-            <span className="font-mono">{file.keys.join(", ")}</span>
-            {file.keyCount > file.keys.length ? (
-              <>
-                {" "}
-                <FormattedMessage
-                  {...messages.runHiddenKeysMore}
-                  values={{ more: file.keyCount - file.keys.length }}
-                />
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-1">
+        <List spacing="0.5u">
+          {files.map((file) => (
+            <ListItem key={file.path}>
+              <span className="font-mono">{file.path}</span>:{" "}
+              <span className="font-mono">{file.keys.join(", ")}</span>
+              {file.keyCount > file.keys.length ? (
+                <>
+                  {" "}
+                  <FormattedMessage
+                    {...messages.runHiddenKeysMore}
+                    values={{ more: file.keyCount - file.keys.length }}
+                  />
+                </>
+              ) : null}
+            </ListItem>
+          ))}
+        </List>
+      </div>
     </details>
   );
 }

@@ -42,6 +42,7 @@ import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   fetchTranslationAsSourceSends,
@@ -393,25 +394,29 @@ export function UseTranslationAsSourceDialog({
                   />
                 </p>
                 {sendError.details.missingStrings.length > 0 ? (
-                  <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
-                    {sendError.details.missingStrings.map((missing) => (
-                      <li key={missing.key} className="truncate" title={missing.sourceText}>
-                        {missing.sourceText}
-                      </li>
-                    ))}
-                    {sendError.details.missingCount > sendError.details.missingStrings.length ? (
-                      <li className="text-muted-foreground">
-                        <FormattedMessage
-                          {...messages.moreMissing}
-                          values={{
-                            count:
-                              sendError.details.missingCount -
-                              sendError.details.missingStrings.length,
-                          }}
-                        />
-                      </li>
-                    ) : null}
-                  </ul>
+                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
+                    <List spacing="0.5u" size="small" maxHeight="small">
+                      {sendError.details.missingStrings.map((missing) => (
+                        <ListItem key={missing.key} title={missing.sourceText}>
+                          <div className="truncate">{missing.sourceText}</div>
+                        </ListItem>
+                      ))}
+                      {sendError.details.missingCount > sendError.details.missingStrings.length ? (
+                        <ListItem>
+                          <div className="text-muted-foreground">
+                            <FormattedMessage
+                              {...messages.moreMissing}
+                              values={{
+                                count:
+                                  sendError.details.missingCount -
+                                  sendError.details.missingStrings.length,
+                              }}
+                            />
+                          </div>
+                        </ListItem>
+                      ) : null}
+                    </List>
+                  </div>
                 ) : null}
               </div>
             ) : sendError ? (

@@ -34,6 +34,9 @@ import type {
   ProjectCaptureNodeStatus,
   ProjectCaptureNodeString,
 } from "@/lib/visual-context/project-captures.types";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dialog";
@@ -107,11 +110,11 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
               <FormattedMessage {...messages.bindingsEmpty} />
             </p>
           ) : (
-            <ul className="flex flex-col divide-y rounded-lg border">
+            <List variant="divided" density="compact" frame="outline">
               {nodes.map((node) => (
                 <NodeRow key={node.nodeId} node={node} {...props} />
               ))}
-            </ul>
+            </List>
           )}
         </div>
         <DialogFooter>
@@ -158,65 +161,67 @@ function NodeRow({
           ? messages.unboundHelp
           : null;
   return (
-    <li className="flex flex-col gap-2 px-3 py-2.5">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-xs" title={node.key}>
-          {node.key}
-        </span>
-        <span className="font-mono text-xs text-muted-foreground">#{node.nodeId}</span>
-        <Badge variant={status.variant}>
-          <FormattedMessage {...status.label} />
-        </Badge>
-      </div>
-      {node.binding ? (
+    <ListItem>
+      <Rows spacing="1u">
         <div className="flex items-center gap-2">
-          <StringLine value={node.binding} />
-          {canChange ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={isSaving}
-              onClick={() => onBind(node.nodeId, null)}
-            >
-              {isPending ? <Spinner /> : null}
-              <FormattedMessage {...messages.unbind} />
-            </Button>
-          ) : null}
+          <span className="min-w-0 flex-1 truncate font-mono text-xs" title={node.key}>
+            {node.key}
+          </span>
+          <span className="font-mono text-xs text-muted-foreground">#{node.nodeId}</span>
+          <Badge variant={status.variant}>
+            <FormattedMessage {...status.label} />
+          </Badge>
         </div>
-      ) : (
-        <>
-          {help ? (
-            <p className="text-xs text-muted-foreground">
-              <FormattedMessage {...help} values={{ branch: branchName }} />
-            </p>
-          ) : null}
-          {node.candidates.map((candidate) => (
-            <div key={candidate.translationKeyId} className="flex items-center gap-2">
-              <StringLine value={candidate} />
-              {canChange ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isSaving}
-                  onClick={() => onBind(node.nodeId, candidate.translationKeyId)}
-                >
-                  {isPending ? <Spinner /> : null}
-                  <FormattedMessage {...messages.bind} />
-                </Button>
-              ) : null}
-            </div>
-          ))}
-          {canChange && node.status === "not_found" ? (
-            <ProjectCaptureStringSearch
-              initial={node.key}
-              disabled={isSaving}
-              onSearchKeys={onSearchKeys}
-              onPick={(id) => onBind(node.nodeId, id)}
-            />
-          ) : null}
-        </>
-      )}
-    </li>
+        {node.binding ? (
+          <div className="flex items-center gap-2">
+            <StringLine value={node.binding} />
+            {canChange ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={isSaving}
+                onClick={() => onBind(node.nodeId, null)}
+              >
+                {isPending ? <Spinner /> : null}
+                <FormattedMessage {...messages.unbind} />
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            {help ? (
+              <p className="text-xs text-muted-foreground">
+                <FormattedMessage {...help} values={{ branch: branchName }} />
+              </p>
+            ) : null}
+            {node.candidates.map((candidate) => (
+              <div key={candidate.translationKeyId} className="flex items-center gap-2">
+                <StringLine value={candidate} />
+                {canChange ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isSaving}
+                    onClick={() => onBind(node.nodeId, candidate.translationKeyId)}
+                  >
+                    {isPending ? <Spinner /> : null}
+                    <FormattedMessage {...messages.bind} />
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+            {canChange && node.status === "not_found" ? (
+              <ProjectCaptureStringSearch
+                initial={node.key}
+                disabled={isSaving}
+                onSearchKeys={onSearchKeys}
+                onPick={(id) => onBind(node.nodeId, id)}
+              />
+            ) : null}
+          </>
+        )}
+      </Rows>
+    </ListItem>
   );
 }
 
@@ -270,24 +275,26 @@ export function ProjectCaptureStringSearch({
           <FormattedMessage {...messages.noStringsFound} />
         </p>
       ) : (
-        <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+        <List spacing="0.5u" maxHeight="medium">
           {results.map((option) => (
-            <li key={option.id} className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{option.sourceText}</p>
-                <p className="truncate font-mono text-xs text-muted-foreground">{option.key}</p>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={disabled}
-                onClick={() => onPick(option.id)}
-              >
-                <FormattedMessage {...messages.bind} />
-              </Button>
-            </li>
+            <ListItem key={option.id}>
+              <Row spacing="1u" alignY="center">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm">{option.sourceText}</p>
+                  <p className="truncate font-mono text-xs text-muted-foreground">{option.key}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={disabled}
+                  onClick={() => onPick(option.id)}
+                >
+                  <FormattedMessage {...messages.bind} />
+                </Button>
+              </Row>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </div>
   );
