@@ -56,6 +56,8 @@ export async function provisionGuidelineWorld(page: Page) {
     projectA,
     projectB,
     secret,
+    /** The distinctive word. A new text must have it too for the search to find it. */
+    word,
     title: `checkout-${word}.txt`,
     content: `Always keep ${word} in capitals on checkout buttons.`,
     sourceText: `Pay with ${word} at checkout`,
@@ -189,8 +191,8 @@ async function translateString(world: GuidelineWorld, project: NativeProjectFixt
   return finished.id;
 }
 
-/** Whether a translation of the world's string in the project used the guideline. */
-export async function translationUses(
+/** What a translation of the world's string in the project used of the guideline, if anything. */
+export async function guidelineUse(
   world: GuidelineWorld,
   project: NativeProjectFixture,
   documentId: string,
@@ -202,9 +204,18 @@ export async function translationUses(
     .where(eq(schema.jobs.id, jobId));
   const provenance = parseGenerationProvenance(job?.provenance);
   expect(provenance, `job ${jobId} has no generation provenance`).not.toBeNull();
-  return provenance!.guidelines.documents.some((document) =>
+  return provenance!.guidelines.documents.find((document) =>
     sameDocument(document.documentId, documentId),
   );
+}
+
+/** Whether a translation of the world's string in the project used the guideline. */
+export async function translationUses(
+  world: GuidelineWorld,
+  project: NativeProjectFixture,
+  documentId: string,
+) {
+  return (await guidelineUse(world, project, documentId)) !== undefined;
 }
 
 /** The guideline's row on the knowledge page. */

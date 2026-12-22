@@ -35,6 +35,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
   guidelineDocumentsQueryKey,
+  PROCESSING_POLL_MS,
   useGuidelineDocumentUpload,
 } from "./guideline-documents-section";
 import { guidelineTextDocumentDialogMessages as messages } from "./guideline-text-document-dialog.messages";
@@ -105,7 +106,10 @@ export function GuidelineTextDocumentDialog({
   const [titleError, setTitleError] = useState<string | null>(null);
   const [contentError, setContentError] = useState<string | null>(null);
 
-  const contentSyncedForRef = useRef<string | null>(null);
+  /** The guideline whose saved text is in `content`. The editor waits for it. */
+  const [contentLoadedFor, setContentLoadedFor] = useState<string | null>(null);
+  /** The saved text as the editor writes it, so that opening it does not count as an edit. */
+  const unchangedContentRef = useRef("");
 
   const documentIsText = document?.contentType?.startsWith("text/") ?? false;
   const contentQuery = useQuery({
@@ -113,13 +117,20 @@ export function GuidelineTextDocumentDialog({
     enabled: open && editing && documentIsText && !loading,
     queryFn: ({ signal }) =>
       client.guidelines.getDocument(organizationSlug, document!.id, projectId, { signal }),
+    // Do not open with a cached copy: it can be older than the saved text.
+    gcTime: 0,
+    // The text is empty until the worker has read the file.
+    refetchInterval: (query) =>
+      query.state.data?.status === "processing" ? PROCESSING_POLL_MS : false,
   });
-  const loadedContent = contentQuery.data?.content ?? "";
+  const savedDocument =
+    contentQuery.data && contentQuery.data.status !== "processing" ? contentQuery.data : null;
   const contentEditable = replacementFile == null && (!editing || documentIsText);
   const selectedFile =
     replacementFile ?? (document ? { name: document.filename, size: document.byteSize } : null);
 
   useEffect(() => {
+    setContentLoadedFor(null);
     if (open) {
       setTitle(document?.title ?? "");
       setContent("");
@@ -127,16 +138,22 @@ export function GuidelineTextDocumentDialog({
       setReplacementFile(null);
       setTitleError(null);
       setContentError(null);
-      contentSyncedForRef.current = null;
     }
   }, [open, document?.id, document?.title, editing]);
 
   useEffect(() => {
-    if (open && editing && contentQuery.data && contentSyncedForRef.current !== document?.id) {
-      setContent(contentQuery.data.content ?? "");
-      contentSyncedForRef.current = document?.id ?? null;
+    if (open && savedDocument && contentLoadedFor !== savedDocument.id) {
+      const savedContent = savedDocument.content ?? "";
+      setContent(savedContent);
+      unchangedContentRef.current = savedContent;
+      setContentLoadedFor(savedDocument.id);
     }
-  }, [open, editing, contentQuery.data, document?.id]);
+  }, [open, savedDocument, contentLoadedFor]);
+
+  const handleInitialContent = (initialContent: string) => {
+    setContent(initialContent);
+    unchangedContentRef.current = initialContent;
+  };
 
   const uploadDocument = useGuidelineDocumentUpload(organizationSlug, projectId);
 
@@ -149,8 +166,8 @@ export function GuidelineTextDocumentDialog({
       const contentChanged =
         !replacementFile &&
         contentEditable &&
-        contentQuery.data != null &&
-        content !== loadedContent;
+        contentLoadedFor === document!.id &&
+        content !== unchangedContentRef.current;
       if (replacementFile) {
         await client.guidelines.replaceDocument(
           organizationSlug,
@@ -189,7 +206,7 @@ export function GuidelineTextDocumentDialog({
         void queryClient.invalidateQueries({
           queryKey: ["guideline-document", organizationSlug, projectId, document.id],
         });
-        void queryClient.invalidateQueries({
+        queryClient.removeQueries({
           queryKey: ["guideline-document-content", organizationSlug, projectId, document.id],
         });
       }
@@ -251,7 +268,8 @@ export function GuidelineTextDocumentDialog({
   };
 
   const pending = uploadDocument.isPending || saveEdit.isPending;
-  const loadingContent = editing && contentEditable && contentQuery.isPending;
+  const loadingContent =
+    editing && contentEditable && !contentQuery.isError && contentLoadedFor !== document.id;
 
   const applyTemplate = () => {
     setContent(GUIDELINE_TEMPLATE_CONTENT);
@@ -325,7 +343,7 @@ export function GuidelineTextDocumentDialog({
                   id="guideline-text-content"
                   value={content}
                   onChange={setContent}
-                  onInitialContent={setContent}
+                  onInitialContent={handleInitialContent}
                   disabled={pending}
                   placeholder={intl.formatMessage(messages.contentPlaceholder)}
                   ariaLabel={intl.formatMessage(messages.contentLabel)}
