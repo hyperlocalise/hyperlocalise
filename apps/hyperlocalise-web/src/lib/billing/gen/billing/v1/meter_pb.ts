@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file billing/v1/meter.proto.
  */
 export const file_billing_v1_meter: GenFile = /*@__PURE__*/
-  fileDesc("ChZiaWxsaW5nL3YxL21ldGVyLnByb3RvEgpiaWxsaW5nLnYxIsMBCgpUb2tlblVzYWdlEhQKDGlucHV0X3Rva2VucxgBIAEoAxIVCg1vdXRwdXRfdG9rZW5zGAIgASgDEhkKEWNhY2hlX3JlYWRfdG9rZW5zGAMgASgDEhoKEmNhY2hlX3dyaXRlX3Rva2VucxgEIAEoAxIYChByZWFzb25pbmdfdG9rZW5zGAUgASgDEhoKEmF1ZGlvX2lucHV0X3Rva2VucxgGIAEoAxIbChNhdWRpb19vdXRwdXRfdG9rZW5zGAcgASgDIsAECg1SZWNvcmRSZXF1ZXN0EhUKDW9wZXJhdGlvbl9rZXkYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhQKDGxpbmVfaXRlbV9pZBgDIAEoCRIQCghxdWFudGl0eRgEIAEoCRIMCgR1bml0GAUgASgJEiYKBnRva2VucxgGIAEoCzIWLmJpbGxpbmcudjEuVG9rZW5Vc2FnZRIQCghtb2RlbF9pZBgHIAEoCRI3ChFjcmVkZW50aWFsX3NvdXJjZRgIIAEoDjIcLmJpbGxpbmcudjEuQ3JlZGVudGlhbFNvdXJjZRIeChZwcm92aWRlcl9nZW5lcmF0aW9uX2lkGAkgASgJEhIKCnByb2plY3RfaWQYCiABKAkSDgoGam9iX2lkGAsgASgJEhYKDmludGVyYWN0aW9uX2lkGAwgASgJEhUKDWFjdG9yX3VzZXJfaWQYDSABKAkSEgoKYXBpX2tleV9pZBgOIAEoCRIVCg1yZXNvdXJjZV90eXBlGA8gASgJEhMKC3Jlc291cmNlX2lkGBAgASgJEjAKDHBlcmlvZF9zdGFydBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKcGVyaW9kX2VuZBgSIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMY29tcGxldGVkX2F0GBMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdob2xkX2lkGBQgASgJIjoKDlJlY29yZFJlc3BvbnNlEigKBnN0YXR1cxgBIAEoDjIYLmJpbGxpbmcudjEuUmVjb3JkU3RhdHVzIkAKElJlY29yZEJhdGNoUmVxdWVzdBIqCgdyZWNvcmRzGAEgAygLMhkuYmlsbGluZy52MS5SZWNvcmRSZXF1ZXN0IkAKE1JlY29yZEJhdGNoUmVzcG9uc2USKQoHcmVzdWx0cxgBIAMoCzIYLmJpbGxpbmcudjEuUmVjb3JkUmVzdWx0IoYBCgxSZWNvcmRSZXN1bHQSFQoNb3BlcmF0aW9uX2tleRgBIAEoCRIqCgZzdGF0dXMYAiABKA4yGC5iaWxsaW5nLnYxLlJlY29yZFN0YXR1c0gAEigKBWVycm9yGAMgASgLMhcuYmlsbGluZy52MS5SZWNvcmRFcnJvckgAQgkKB291dGNvbWUiMQoLUmVjb3JkRXJyb3ISDwoHbWVzc2FnZRgBIAEoCRIRCglyZXRyeWFibGUYAiABKAgi4QEKEEF1dGhvcml6ZVJlcXVlc3QSFQoNb3BlcmF0aW9uX2tleRgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSFAoMbGluZV9pdGVtX2lkGAMgASgJEhoKEmVzdGltYXRlZF9xdWFudGl0eRgEIAEoCRIMCgR1bml0GAUgASgJEhAKCG1vZGVsX2lkGAYgASgJEjcKEWNyZWRlbnRpYWxfc291cmNlGAcgASgOMhwuYmlsbGluZy52MS5DcmVkZW50aWFsU291cmNlEhIKCnByb2plY3RfaWQYCCABKAkilwEKEUF1dGhvcml6ZVJlc3BvbnNlEg8KB2FsbG93ZWQYASABKAgSKwoGcmVhc29uGAIgASgOMhsuYmlsbGluZy52MS5BdXRob3JpemVSZWFzb24SDwoHaG9sZF9pZBgDIAEoCRIzCg9ob2xkX2V4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKnAKEENyZWRlbnRpYWxTb3VyY2USIQodQ1JFREVOVElBTF9TT1VSQ0VfVU5TUEVDSUZJRUQQABIdChlDUkVERU5USUFMX1NPVVJDRV9HQVRFV0FZEAESGgoWQ1JFREVOVElBTF9TT1VSQ0VfQllPSxACKmQKDFJlY29yZFN0YXR1cxIdChlSRUNPUkRfU1RBVFVTX1VOU1BFQ0lGSUVEEAASGgoWUkVDT1JEX1NUQVRVU19SRUNPUkRFRBABEhkKFVJFQ09SRF9TVEFUVVNfUEVORElORxACKpkBCg9BdXRob3JpemVSZWFzb24SIAocQVVUSE9SSVpFX1JFQVNPTl9VTlNQRUNJRklFRBAAEiMKH0FVVEhPUklaRV9SRUFTT05fRlJFRV9BTExPV0FOQ0UQARIiCh5BVVRIT1JJWkVfUkVBU09OX09VVF9PRl9DUkVESVQQAhIbChdBVVRIT1JJWkVfUkVBU09OX0JVREdFVBADMukBCgxNZXRlclNlcnZpY2USPwoGUmVjb3JkEhkuYmlsbGluZy52MS5SZWNvcmRSZXF1ZXN0GhouYmlsbGluZy52MS5SZWNvcmRSZXNwb25zZRJOCgtSZWNvcmRCYXRjaBIeLmJpbGxpbmcudjEuUmVjb3JkQmF0Y2hSZXF1ZXN0Gh8uYmlsbGluZy52MS5SZWNvcmRCYXRjaFJlc3BvbnNlEkgKCUF1dGhvcml6ZRIcLmJpbGxpbmcudjEuQXV0aG9yaXplUmVxdWVzdBodLmJpbGxpbmcudjEuQXV0aG9yaXplUmVzcG9uc2VCQ1pBZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vYmlsbGluZy92MTtiaWxsaW5ndjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZiaWxsaW5nL3YxL21ldGVyLnByb3RvEgpiaWxsaW5nLnYxIsMBCgpUb2tlblVzYWdlEhQKDGlucHV0X3Rva2VucxgBIAEoAxIVCg1vdXRwdXRfdG9rZW5zGAIgASgDEhkKEWNhY2hlX3JlYWRfdG9rZW5zGAMgASgDEhoKEmNhY2hlX3dyaXRlX3Rva2VucxgEIAEoAxIYChByZWFzb25pbmdfdG9rZW5zGAUgASgDEhoKEmF1ZGlvX2lucHV0X3Rva2VucxgGIAEoAxIbChNhdWRpb19vdXRwdXRfdG9rZW5zGAcgASgDIkgKDE1lZGlhRGV0YWlscxISCgpyZXNvbHV0aW9uGAEgASgJEhYKCWhhc19hdWRpbxgCIAEoCEgAiAEBQgwKCl9oYXNfYXVkaW8i6QQKDVJlY29yZFJlcXVlc3QSFQoNb3BlcmF0aW9uX2tleRgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSFAoMbGluZV9pdGVtX2lkGAMgASgJEhAKCHF1YW50aXR5GAQgASgJEgwKBHVuaXQYBSABKAkSJgoGdG9rZW5zGAYgASgLMhYuYmlsbGluZy52MS5Ub2tlblVzYWdlEhAKCG1vZGVsX2lkGAcgASgJEjcKEWNyZWRlbnRpYWxfc291cmNlGAggASgOMhwuYmlsbGluZy52MS5DcmVkZW50aWFsU291cmNlEh4KFnByb3ZpZGVyX2dlbmVyYXRpb25faWQYCSABKAkSEgoKcHJvamVjdF9pZBgKIAEoCRIOCgZqb2JfaWQYCyABKAkSFgoOaW50ZXJhY3Rpb25faWQYDCABKAkSFQoNYWN0b3JfdXNlcl9pZBgNIAEoCRISCgphcGlfa2V5X2lkGA4gASgJEhUKDXJlc291cmNlX3R5cGUYDyABKAkSEwoLcmVzb3VyY2VfaWQYECABKAkSMAoMcGVyaW9kX3N0YXJ0GBEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpwZXJpb2RfZW5kGBIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxjb21wbGV0ZWRfYXQYEyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2hvbGRfaWQYFCABKAkSJwoFbWVkaWEYFSABKAsyGC5iaWxsaW5nLnYxLk1lZGlhRGV0YWlscyI6Cg5SZWNvcmRSZXNwb25zZRIoCgZzdGF0dXMYASABKA4yGC5iaWxsaW5nLnYxLlJlY29yZFN0YXR1cyJAChJSZWNvcmRCYXRjaFJlcXVlc3QSKgoHcmVjb3JkcxgBIAMoCzIZLmJpbGxpbmcudjEuUmVjb3JkUmVxdWVzdCJAChNSZWNvcmRCYXRjaFJlc3BvbnNlEikKB3Jlc3VsdHMYASADKAsyGC5iaWxsaW5nLnYxLlJlY29yZFJlc3VsdCKGAQoMUmVjb3JkUmVzdWx0EhUKDW9wZXJhdGlvbl9rZXkYASABKAkSKgoGc3RhdHVzGAIgASgOMhguYmlsbGluZy52MS5SZWNvcmRTdGF0dXNIABIoCgVlcnJvchgDIAEoCzIXLmJpbGxpbmcudjEuUmVjb3JkRXJyb3JIAEIJCgdvdXRjb21lIjEKC1JlY29yZEVycm9yEg8KB21lc3NhZ2UYASABKAkSEQoJcmV0cnlhYmxlGAIgASgIIuEBChBBdXRob3JpemVSZXF1ZXN0EhUKDW9wZXJhdGlvbl9rZXkYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhQKDGxpbmVfaXRlbV9pZBgDIAEoCRIaChJlc3RpbWF0ZWRfcXVhbnRpdHkYBCABKAkSDAoEdW5pdBgFIAEoCRIQCghtb2RlbF9pZBgGIAEoCRI3ChFjcmVkZW50aWFsX3NvdXJjZRgHIAEoDjIcLmJpbGxpbmcudjEuQ3JlZGVudGlhbFNvdXJjZRISCgpwcm9qZWN0X2lkGAggASgJIpcBChFBdXRob3JpemVSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIEisKBnJlYXNvbhgCIAEoDjIbLmJpbGxpbmcudjEuQXV0aG9yaXplUmVhc29uEg8KB2hvbGRfaWQYAyABKAkSMwoPaG9sZF9leHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCpwChBDcmVkZW50aWFsU291cmNlEiEKHUNSRURFTlRJQUxfU09VUkNFX1VOU1BFQ0lGSUVEEAASHQoZQ1JFREVOVElBTF9TT1VSQ0VfR0FURVdBWRABEhoKFkNSRURFTlRJQUxfU09VUkNFX0JZT0sQAipkCgxSZWNvcmRTdGF0dXMSHQoZUkVDT1JEX1NUQVRVU19VTlNQRUNJRklFRBAAEhoKFlJFQ09SRF9TVEFUVVNfUkVDT1JERUQQARIZChVSRUNPUkRfU1RBVFVTX1BFTkRJTkcQAiqZAQoPQXV0aG9yaXplUmVhc29uEiAKHEFVVEhPUklaRV9SRUFTT05fVU5TUEVDSUZJRUQQABIjCh9BVVRIT1JJWkVfUkVBU09OX0ZSRUVfQUxMT1dBTkNFEAESIgoeQVVUSE9SSVpFX1JFQVNPTl9PVVRfT0ZfQ1JFRElUEAISGwoXQVVUSE9SSVpFX1JFQVNPTl9CVURHRVQQAzLpAQoMTWV0ZXJTZXJ2aWNlEj8KBlJlY29yZBIZLmJpbGxpbmcudjEuUmVjb3JkUmVxdWVzdBoaLmJpbGxpbmcudjEuUmVjb3JkUmVzcG9uc2USTgoLUmVjb3JkQmF0Y2gSHi5iaWxsaW5nLnYxLlJlY29yZEJhdGNoUmVxdWVzdBofLmJpbGxpbmcudjEuUmVjb3JkQmF0Y2hSZXNwb25zZRJICglBdXRob3JpemUSHC5iaWxsaW5nLnYxLkF1dGhvcml6ZVJlcXVlc3QaHS5iaWxsaW5nLnYxLkF1dGhvcml6ZVJlc3BvbnNlQkNaQWdpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2JpbGxpbmcvdjE7YmlsbGluZ3YxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * TokenUsage counts the tokens of model calls. The pools do not overlap: a
@@ -67,6 +67,37 @@ export type TokenUsage = Message<"billing.v1.TokenUsage"> & {
  */
 export const TokenUsageSchema: GenMessage<TokenUsage> = /*@__PURE__*/
   messageDesc(file_billing_v1_meter, 0);
+
+/**
+ * MediaDetails describes media made by a model. They matter because some models
+ * use more for a higher resolution, or for sound.
+ *
+ * @generated from message billing.v1.MediaDetails
+ */
+export type MediaDetails = Message<"billing.v1.MediaDetails"> & {
+  /**
+   * The resolution or size of the result, as the model's API names it, for
+   * example "720p", "4k" or "2K". Empty when it is not known.
+   *
+   * @generated from field: string resolution = 1;
+   */
+  resolution: string;
+
+  /**
+   * Whether the model made sound with the video. Leave it unset when that is
+   * not known: unset is not the same as false.
+   *
+   * @generated from field: optional bool has_audio = 2;
+   */
+  hasAudio?: boolean | undefined;
+};
+
+/**
+ * Describes the message billing.v1.MediaDetails.
+ * Use `create(MediaDetailsSchema)` to create a new message.
+ */
+export const MediaDetailsSchema: GenMessage<MediaDetails> = /*@__PURE__*/
+  messageDesc(file_billing_v1_meter, 1);
 
 /**
  * RecordRequest is one finished unit of work. usage_outbox stores it as
@@ -214,6 +245,13 @@ export type RecordRequest = Message<"billing.v1.RecordRequest"> & {
    * @generated from field: string hold_id = 20;
    */
   holdId: string;
+
+  /**
+   * Set for image and video line items.
+   *
+   * @generated from field: billing.v1.MediaDetails media = 21;
+   */
+  media?: MediaDetails | undefined;
 };
 
 /**
@@ -221,7 +259,7 @@ export type RecordRequest = Message<"billing.v1.RecordRequest"> & {
  * Use `create(RecordRequestSchema)` to create a new message.
  */
 export const RecordRequestSchema: GenMessage<RecordRequest> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 1);
+  messageDesc(file_billing_v1_meter, 2);
 
 /**
  * @generated from message billing.v1.RecordResponse
@@ -238,7 +276,7 @@ export type RecordResponse = Message<"billing.v1.RecordResponse"> & {
  * Use `create(RecordResponseSchema)` to create a new message.
  */
 export const RecordResponseSchema: GenMessage<RecordResponse> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 2);
+  messageDesc(file_billing_v1_meter, 3);
 
 /**
  * @generated from message billing.v1.RecordBatchRequest
@@ -257,7 +295,7 @@ export type RecordBatchRequest = Message<"billing.v1.RecordBatchRequest"> & {
  * Use `create(RecordBatchRequestSchema)` to create a new message.
  */
 export const RecordBatchRequestSchema: GenMessage<RecordBatchRequest> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 3);
+  messageDesc(file_billing_v1_meter, 4);
 
 /**
  * @generated from message billing.v1.RecordBatchResponse
@@ -276,7 +314,7 @@ export type RecordBatchResponse = Message<"billing.v1.RecordBatchResponse"> & {
  * Use `create(RecordBatchResponseSchema)` to create a new message.
  */
 export const RecordBatchResponseSchema: GenMessage<RecordBatchResponse> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 4);
+  messageDesc(file_billing_v1_meter, 5);
 
 /**
  * RecordResult is the outcome of one record in a batch.
@@ -316,7 +354,7 @@ export type RecordResult = Message<"billing.v1.RecordResult"> & {
  * Use `create(RecordResultSchema)` to create a new message.
  */
 export const RecordResultSchema: GenMessage<RecordResult> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 5);
+  messageDesc(file_billing_v1_meter, 6);
 
 /**
  * @generated from message billing.v1.RecordError
@@ -342,7 +380,7 @@ export type RecordError = Message<"billing.v1.RecordError"> & {
  * Use `create(RecordErrorSchema)` to create a new message.
  */
 export const RecordErrorSchema: GenMessage<RecordError> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 6);
+  messageDesc(file_billing_v1_meter, 7);
 
 /**
  * @generated from message billing.v1.AuthorizeRequest
@@ -411,7 +449,7 @@ export type AuthorizeRequest = Message<"billing.v1.AuthorizeRequest"> & {
  * Use `create(AuthorizeRequestSchema)` to create a new message.
  */
 export const AuthorizeRequestSchema: GenMessage<AuthorizeRequest> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 7);
+  messageDesc(file_billing_v1_meter, 8);
 
 /**
  * @generated from message billing.v1.AuthorizeResponse
@@ -449,7 +487,7 @@ export type AuthorizeResponse = Message<"billing.v1.AuthorizeResponse"> & {
  * Use `create(AuthorizeResponseSchema)` to create a new message.
  */
 export const AuthorizeResponseSchema: GenMessage<AuthorizeResponse> = /*@__PURE__*/
-  messageDesc(file_billing_v1_meter, 8);
+  messageDesc(file_billing_v1_meter, 9);
 
 /**
  * CredentialSource says whose provider account paid for the work.

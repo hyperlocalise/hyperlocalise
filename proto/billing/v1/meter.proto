@@ -53,6 +53,17 @@ message TokenUsage {
   int64 audio_output_tokens = 7;
 }
 
+// MediaDetails describes media made by a model. They matter because some models
+// use more for a higher resolution, or for sound.
+message MediaDetails {
+  // The resolution or size of the result, as the model's API names it, for
+  // example "720p", "4k" or "2K". Empty when it is not known.
+  string resolution = 1;
+  // Whether the model made sound with the video. Leave it unset when that is
+  // not known: unset is not the same as false.
+  optional bool has_audio = 2;
+}
+
 // RecordRequest is one finished unit of work. usage_outbox stores it as
 // protobuf JSON, so its field names are part of the stored format.
 message RecordRequest {
@@ -105,6 +116,9 @@ message RecordRequest {
 
   // The hold from Authorize that this work uses, if there is one.
   string hold_id = 20;
+
+  // Set for image and video line items.
+  MediaDetails media = 21;
 }
 
 enum RecordStatus {

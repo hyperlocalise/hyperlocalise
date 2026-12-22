@@ -47,6 +47,17 @@ func TestRecordFromStoredJSON(t *testing.T) {
 			"periodEnd": "2027-01-21T00:00:00Z",
 			"completedAt": "2027-01-21T00:00:00Z"
 		}`,
+		"silent video": `{
+			"operationKey": "iris-generation:1",
+			"organizationId": "org-1",
+			"lineItemId": "media.video",
+			"quantity": "8",
+			"unit": "second",
+			"modelId": "google/veo-3.1-generate-001",
+			"credentialSource": "CREDENTIAL_SOURCE_GATEWAY",
+			"completedAt": "2027-01-20T00:00:00Z",
+			"media": {"resolution": "720p", "hasAudio": false}
+		}`,
 	}
 	for name, stored := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -64,5 +75,21 @@ func TestRecordFromStoredJSON(t *testing.T) {
 			require.Equal(t, billingv1.RecordStatus_RECORD_STATUS_RECORDED, res.Msg.GetStatus())
 			require.True(t, proto.Equal(&req, meter.got), "the service must receive the stored record unchanged")
 		})
+	}
+}
+
+// The billing service has to tell "no sound" from "not known".
+func TestUnknownAudioIsNotStoredAsSilent(t *testing.T) {
+	for stored, want := range map[string]*bool{
+		`{"media":{"hasAudio":false}}`:     proto.Bool(false),
+		`{"media":{"hasAudio":true}}`:      proto.Bool(true),
+		`{"media":{"resolution":"1080p"}}`: nil,
+	} {
+		var req billingv1.RecordRequest
+		require.NoError(t, protojson.Unmarshal([]byte(stored), &req))
+		require.Equal(t, want, req.GetMedia().HasAudio)
+		again, err := protojson.Marshal(&req)
+		require.NoError(t, err)
+		require.JSONEq(t, stored, string(again))
 	}
 }
