@@ -30,12 +30,17 @@ import {
 } from "@/api/response.schema";
 import { isWriteBackTranslationAllowed } from "@/api/auth/capability-guards";
 import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
+import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   maxProjectFileUploadBytes,
   projectFileTranslationImportBodySchema,
 } from "@/api/routes/project/project.schema";
 import { createStoredFile, discardStoredFile } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
+import {
+  grantScopeAllowsLocales,
+  type ProjectGrantAction,
+} from "@/lib/projects/access/project-grant-policy";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
 import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
@@ -72,6 +77,7 @@ import {
 import {
   branchNotFoundResponse,
   invalidTranslationPayloadResponse,
+  localeForbiddenResponse,
   localeNotInProjectResponse,
   projectNotFoundResponse,
   createTranslationBuildErrorResponse,
@@ -104,6 +110,20 @@ const validateDownloadQuery = validator("query", (value, c) => {
   }
   return parsed.data;
 });
+
+/**
+ * Whether the key's owner may take the action in every one of these languages. A project can limit
+ * its owning team to some languages, which the project gate alone does not check.
+ */
+async function callerAllowsLocales(
+  access: ApiAuthContext,
+  projectId: string,
+  action: ProjectGrantAction,
+  locales: readonly string[],
+) {
+  const level = await resolveCallerProjectAccessLevel(access, projectId);
+  return level.kind === "full" || grantScopeAllowsLocales(level.scope, action, locales);
+}
 
 export function createPublicTranslationRoutes(
   options: {
@@ -140,6 +160,11 @@ export function createPublicTranslationRoutes(
         const targetLocale = resolveProjectTargetLocale(project, requested.locale);
         if (!targetLocale) {
           return localeNotInProjectResponse(c);
+        }
+        if (
+          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", [targetLocale]))
+        ) {
+          return localeForbiddenResponse(c);
         }
         const branchName = await resolveExportBranch(project.id, requested.branch);
         if (!branchName) {
@@ -199,6 +224,11 @@ export function createPublicTranslationRoutes(
           }
           locales.push(locale);
         }
+        // Without locales the build writes every language, so it needs access to each of them.
+        const builtLocales = locales.length > 0 ? locales : project.targetLocales;
+        if (!(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", builtLocales))) {
+          return localeForbiddenResponse(c);
+        }
         const branchName = await resolveExportBranch(project.id, body.branch);
         if (!branchName) {
           return branchNotFoundResponse(c);
@@ -254,6 +284,11 @@ export function createPublicTranslationRoutes(
         if (!build) {
           return notFoundResponse(c, "build_not_found", "Build not found.");
         }
+        if (
+          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", build.locales))
+        ) {
+          return localeForbiddenResponse(c);
+        }
         return c.json({ build }, 200);
       },
     )
@@ -270,10 +305,21 @@ export function createPublicTranslationRoutes(
         if (!project) {
           return projectNotFoundResponse(c);
         }
-        const archive = await loadProjectTranslationBuildArchive({
+        const buildRef = {
           organizationId: c.var.auth.organization.localOrganizationId,
           projectId: project.id,
           buildId: params.buildId,
+        };
+        // The zip may be a colleague's, with languages this person may not read.
+        const build = await getProjectTranslationBuild(buildRef);
+        if (
+          build &&
+          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", build.locales))
+        ) {
+          return localeForbiddenResponse(c);
+        }
+        const archive = await loadProjectTranslationBuildArchive({
+          ...buildRef,
           fileStorageAdapter: options.fileStorageAdapter,
         });
         if (isErr(archive)) {
@@ -335,6 +381,9 @@ export function createPublicTranslationRoutes(
         const locale = resolveProjectTargetLocale(project, parsed.data.locale);
         if (!locale) {
           return localeNotInProjectResponse(c);
+        }
+        if (!(await callerAllowsLocales(access, project.id, "edit", [locale]))) {
+          return localeForbiddenResponse(c);
         }
         if (!isTranslationFileCompatible(upload.name, parsed.data.sourcePath)) {
           return badRequestResponse(

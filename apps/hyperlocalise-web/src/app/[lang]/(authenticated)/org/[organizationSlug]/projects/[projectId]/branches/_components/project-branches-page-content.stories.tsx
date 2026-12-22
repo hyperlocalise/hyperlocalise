@@ -51,6 +51,9 @@ const meta = {
     onConfirmSync: noop,
     isSyncing: false,
     onDelete: noop,
+    deleteBranch: null,
+    onCloseDelete: noop,
+    onConfirmDelete: noop,
     isDeleting: false,
     mergeBranch: null,
     mergeStrategy: "use_base",
@@ -127,6 +130,22 @@ export const MergeDialogLoading: Story = {
   args: {
     mergeBranch: projectBranchesFeatureFixture,
     isMergePreviewLoading: true,
+  },
+};
+
+export const DeleteDialog: Story = {
+  args: {
+    deleteBranch: projectBranchesFeatureFixture.name,
+    onConfirmDelete: fn(),
+  },
+  play: async ({ args }) => {
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Delete feature-checkout?",
+    });
+    const inDialog = within(dialog);
+    await expect(inDialog.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    await userEvent.click(inDialog.getByRole("button", { name: "Delete branch" }));
+    await expect(args.onConfirmDelete).toHaveBeenCalledOnce();
   },
 };
 

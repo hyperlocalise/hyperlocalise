@@ -12,6 +12,7 @@
  */
 import {
   badRequestResponse,
+  forbiddenResponse,
   internalErrorResponse,
   JsonContext,
   notFoundResponse,
@@ -38,6 +39,15 @@ export function localeNotInProjectResponse(c: JsonContext) {
     c,
     "locale_not_in_project",
     "The locale is not one of the project's target locales.",
+  );
+}
+
+/** The same answer as the public API's own string and review routes. */
+export function localeForbiddenResponse(c: JsonContext) {
+  return forbiddenResponse(
+    c,
+    "locale_forbidden",
+    "This project is shared with you for other languages",
   );
 }
 

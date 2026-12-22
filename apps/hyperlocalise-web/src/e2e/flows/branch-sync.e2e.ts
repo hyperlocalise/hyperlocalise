@@ -281,7 +281,7 @@ describe("syncing a version branch from its parent", () => {
       const page = getE2ePage();
       const { projectId } = project;
       const child = "hotfix";
-      await createBranch(page, project, child, BRANCH);
+      await createBranch(page, project, child, { copyFrom: BRANCH });
       const onMain = { ...BASE, help: { ...BASE.help, sourceText: "Any questions?" } };
       const onParent = { ...BASE, pay: { ...BASE.pay, sourceText: "Pay for the order" } };
       await uploadSource(page, project, "main", onMain);
