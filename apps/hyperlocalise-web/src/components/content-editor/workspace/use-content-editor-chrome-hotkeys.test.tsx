@@ -14,7 +14,7 @@
 
 import { act, fireEvent, render } from "@testing-library/react";
 import { observer } from "mobx-react-lite";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 
@@ -46,6 +46,12 @@ function press(init: KeyboardEventInit) {
 }
 
 describe("useContentEditorChromeHotkeys with the dockable workspace", () => {
+  // Test files in a worker share storage, and a files panel another file left closed changes the
+  // layout here.
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it("maximizes the centre and resets the layout", () => {
     const workspace = setup({ docked: true });
 
