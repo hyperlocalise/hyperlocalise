@@ -30,6 +30,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { CredentialFields, DestinationFailure } from "./cdn-destination-fields";
 import { cdnDestinationFormMessages as formMessages } from "./cdn-destination-form.messages";
@@ -184,14 +186,16 @@ export function TestConnectionDialog({
             <DestinationFailure error={test.error} />
           ) : (
             <>
-              <ul className="grid gap-2 text-sm">
+              <List spacing="1u" size="small">
                 {CHECKS.map((check) => (
-                  <li key={check.id} className="flex items-center gap-2">
-                    <CheckCircleIcon aria-hidden className="size-4 shrink-0 text-success" />
-                    <FormattedMessage {...check} />
-                  </li>
+                  <ListItem key={check.id}>
+                    <Row spacing="1u" alignY="center">
+                      <CheckCircleIcon aria-hidden className="size-4 shrink-0 text-success" />
+                      <FormattedMessage {...check} />
+                    </Row>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
               <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.publicUrlNotTested} />
               </Text>
