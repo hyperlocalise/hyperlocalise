@@ -1,12 +1,12 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin and turbopuffer mocks, a gateway for services with a fixed
+# emulator, AI, Autumn, Vercel Blob, Crowdin, Linear and turbopuffer mocks, a gateway for services with a fixed
 # HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock linear-mock turbopuffer-mock mock-gateway go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -92,6 +92,8 @@ x-app: &app
     blob-mock:
       condition: service_healthy
     crowdin-mock:
+      condition: service_healthy
+    linear-mock:
       condition: service_healthy
     turbopuffer-mock:
       condition: service_healthy
@@ -258,6 +260,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
+  # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
+  # Linear fail, and read the issues it received on the published control port.
+  linear-mock:
+    build:
+      context: .
+      dockerfile: docker/linear-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4080:4080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for turbopuffer, behind mock-gateway. docker/turbopuffer-mock-e2e/server.mjs keeps the
   # guideline index in memory. Tests read it on the published port.
   turbopuffer-mock:
@@ -293,6 +311,7 @@ services:
           - api.crowdin.com
           - api.crowdin-mock.test
           - e2e.turbopuffer.com
+          - api.linear.app
           - api.contentful.com
           - upload.contentful.com
           - gitlab.com

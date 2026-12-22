@@ -56,21 +56,28 @@ const EXPORT_PAGE_SIZE = 100;
 export function QaWorkspacePageContent({
   organizationSlug,
   canPromoteFindings,
+  canSendToLinear,
 }: {
   organizationSlug: string;
   canPromoteFindings: boolean;
+  canSendToLinear: boolean;
 }) {
   return (
     <QaWorkspaceUiStoreProvider organizationSlug={organizationSlug}>
-      <QaWorkspacePageContentView canPromoteFindings={canPromoteFindings} />
+      <QaWorkspacePageContentView
+        canPromoteFindings={canPromoteFindings}
+        canSendToLinear={canSendToLinear}
+      />
     </QaWorkspaceUiStoreProvider>
   );
 }
 
 const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView({
   canPromoteFindings,
+  canSendToLinear,
 }: {
   canPromoteFindings: boolean;
+  canSendToLinear: boolean;
 }) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -277,6 +284,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               total={findingsQuery.data?.pages[0]?.total ?? 0}
               shownCount={findings.length}
               canPromote={canPromoteFindings}
+              canSendToLinear={canSendToLinear}
               promoteScope="workspace"
               lastCompletedByProject={lastCompletedByProject}
               hasMore={findingsQuery.hasNextPage}

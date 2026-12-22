@@ -57,15 +57,17 @@ export function QaSendToLinearMenu({
   organizationSlug: string;
   findingIds: readonly string[];
   disabled: boolean;
-  onSent: () => void;
+  /** The findings that now have a Linear issue. */
+  onSent: (findingIds: string[]) => void;
 }) {
   const intl = useIntl();
   const { client: goSvcClient, loading } = useGoSvcClient();
   const [open, setOpen] = useState(false);
+  const tooMany = findingIds.length > LINEAR_QA_FINDING_ISSUES_MAX;
 
   const teamsQuery = useQuery({
     queryKey: ["linear-teams", organizationSlug],
-    enabled: open && !loading,
+    enabled: open && !loading && !tooMany,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<TeamsState> => {
       try {
@@ -78,28 +80,15 @@ export function QaSendToLinearMenu({
   });
 
   const send = useMutation({
-    mutationFn: async (team: LinearTeamOption) => {
-      const issues: { identifier: string; url: string }[] = [];
-      let missed = 0;
-      for (let offset = 0; offset < findingIds.length; offset += LINEAR_QA_FINDING_ISSUES_MAX) {
-        const batch = findingIds.slice(offset, offset + LINEAR_QA_FINDING_ISSUES_MAX);
-        try {
-          const body = await goSvcClient.devTools.createLinearQaFindingIssues(organizationSlug, {
-            teamId: team.id,
-            findingIds: [...batch],
-          });
-          issues.push(...body.issues);
-          missed += body.failedCount + body.skippedCount;
-        } catch (error) {
-          if (issues.length === 0) {
-            throw error;
-          }
-          missed += batch.length;
-        }
-      }
-      return { team, issues, missed };
-    },
-    onSuccess: ({ team, issues, missed }) => {
+    mutationFn: async (team: LinearTeamOption) => ({
+      team,
+      ...(await goSvcClient.devTools.createLinearQaFindingIssues(organizationSlug, {
+        teamId: team.id,
+        findingIds: [...findingIds],
+      })),
+    }),
+    onSuccess: ({ team, issues, failedCount, skippedCount }) => {
+      const missed = failedCount + skippedCount;
       const first = issues[0];
       const values = { count: issues.length, total: issues.length + missed, team: team.name };
       toast.success(
@@ -113,7 +102,7 @@ export function QaSendToLinearMenu({
             }
           : undefined,
       );
-      onSent();
+      onSent(issues.map((issue) => issue.findingId));
     },
     onError: (error) => {
       toast.error(
@@ -144,7 +133,11 @@ export function QaSendToLinearMenu({
       <DropdownMenuContent align="end" className="w-auto min-w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(messages.chooseTeam)}</DropdownMenuLabel>
-          {teamsQuery.isPending ? (
+          {tooMany ? (
+            <DropdownMenuItem disabled>
+              {intl.formatMessage(messages.tooMany, { max: LINEAR_QA_FINDING_ISSUES_MAX })}
+            </DropdownMenuItem>
+          ) : teamsQuery.isPending ? (
             <DropdownMenuItem disabled>
               {intl.formatMessage(messages.loadingTeams)}
             </DropdownMenuItem>

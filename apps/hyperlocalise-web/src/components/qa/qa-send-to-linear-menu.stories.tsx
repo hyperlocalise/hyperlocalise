@@ -95,6 +95,17 @@ export const LoadFailed: Story = {
   },
 };
 
+export const TooMany: Story = {
+  args: { findingIds: Array.from({ length: 26 }, (_, index) => `f${index}`) },
+  parameters: { msw: { handlers: [] } },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
+    await expect(
+      await screen.findByText("Select 25 findings or fewer to send them to Linear."),
+    ).toBeVisible();
+  },
+};
+
 export const Loading: Story = {
   parameters: {
     msw: {

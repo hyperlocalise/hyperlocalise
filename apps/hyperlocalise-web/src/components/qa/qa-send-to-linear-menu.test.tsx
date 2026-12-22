@@ -20,6 +20,7 @@ import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
 
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 
@@ -126,7 +127,7 @@ describe("QaSendToLinearMenu", () => {
     const onSent = await openMenu();
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
     expect(mocks.createLinearQaFindingIssues).toHaveBeenCalledWith("acme", {
       teamId: "t1",
       findingIds: ["f1"],
@@ -137,23 +138,34 @@ describe("QaSendToLinearMenu", () => {
     );
   });
 
-  it("keeps what was filed when a later batch fails", async () => {
-    mocks.createLinearQaFindingIssues
-      .mockResolvedValueOnce({
-        issues: [{ findingId: "f0", identifier: "ENG-1", url: "https://linear.app/i/ENG-1" }],
-        failedCount: 24,
-        skippedCount: 0,
-      })
-      .mockRejectedValueOnce(goSvcError("linear_rate_limited", 429));
-    const onSent = await openMenu(Array.from({ length: 30 }, (_, index) => `f${index}`));
+  it("says so when some findings got no issue, and which ones did", async () => {
+    mocks.createLinearQaFindingIssues.mockResolvedValue({
+      issues: [{ findingId: "f2", identifier: "ENG-1", url: "https://linear.app/i/ENG-1" }],
+      failedCount: 1,
+      skippedCount: 1,
+    });
+    const onSent = await openMenu(["f1", "f2", "f3"]);
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalled());
-    expect(mocks.createLinearQaFindingIssues.mock.calls[1]![1].findingIds).toHaveLength(5);
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f2"]));
     expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 of 30 Linear issues in Engineering. The rest were not sent.",
+      "Created 1 of 3 Linear issues in Engineering. The findings still selected have no issue.",
       expect.anything(),
     );
+  });
+
+  it("offers no team for more findings than one request may file", async () => {
+    const ids = Array.from({ length: LINEAR_QA_FINDING_ISSUES_MAX + 1 }, (_, index) => `f${index}`);
+    await openMenu(ids);
+    expect(
+      await screen.findByText("Select 25 findings or fewer to send them to Linear."),
+    ).toBeInTheDocument();
+    expect(mocks.listLinearTeams).not.toHaveBeenCalled();
+  });
+
+  it("offers the teams for as many findings as one request may file", async () => {
+    await openMenu(Array.from({ length: LINEAR_QA_FINDING_ISSUES_MAX }, (_, index) => `f${index}`));
+    expect(await screen.findByText("Engineering")).toBeInTheDocument();
   });
 
   it.each([

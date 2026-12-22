@@ -11,6 +11,7 @@ export const ROUTES = {
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
+  "api.linear.app": "http://linear-mock:4081",
   "api.contentful.com": null,
   "upload.contentful.com": null,
   "gitlab.com": null,
