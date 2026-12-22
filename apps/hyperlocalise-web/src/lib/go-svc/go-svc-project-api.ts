@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
+import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
 import type {
   CreateProjectBody,
   GoSvcRecord,
@@ -56,10 +57,12 @@ export class GoSvcProjectApi {
   }
 
   get(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ project: ProjectRecord }>(
-      orgPath(organizationSlug, "projects", projectId),
-      options,
-    );
+    return this.request.json<{
+      project: ProjectRecord;
+      /** Only for native projects, and missing from a go-svc released before these fields. */
+      qaChecks?: Partial<QaCheckPolicy>;
+      placeholderPatterns?: string[];
+    }>(orgPath(organizationSlug, "projects", projectId), options);
   }
 
   update(

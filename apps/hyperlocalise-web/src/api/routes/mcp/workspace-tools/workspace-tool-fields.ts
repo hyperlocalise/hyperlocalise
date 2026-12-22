@@ -21,6 +21,12 @@ export const projectField = z
 
 export const localeField = z.string().trim().min(1).max(32).describe("BCP-47 locale tag.");
 
+/** Text that is saved as given: leading and trailing spaces can matter where it is joined. */
+export const savedTextField = z
+  .string()
+  .max(100_000)
+  .refine((text) => text.trim() !== "", "Text cannot be blank.");
+
 export const sourcePathField = z
   .string()
   .trim()

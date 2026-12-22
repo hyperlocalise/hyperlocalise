@@ -266,7 +266,12 @@ describe("QA MCP tools", () => {
   });
 
   it("checks a translation against the project's settings, saving nothing", async () => {
-    fixture.answer(`GET ${P}/qa-reports`, { reports: [], settings: QA_SETTINGS });
+    // The QA settings route stays closed, as it is for someone the project is only shared with.
+    fixture.answer(`GET ${P}`, {
+      project: PROJECT,
+      qaChecks: { ...QA_SETTINGS.checks, spelling: { enabled: false, severity: "warning" } },
+      placeholderPatterns: ["%[A-Z]+%"],
+    });
     fixture.answer(`GET ${P}/dictionaries/resolved?locale=fr-FR`, { words: ["Zorbl"] });
     fixture.answer("POST /internal/qa/validate-segment", {
       checks: [
@@ -290,7 +295,35 @@ describe("QA MCP tools", () => {
     expect(fixture.sent().find(({ method }) => method === "POST")?.body).toMatchObject({
       targetText: "Bonjour",
       acceptedWords: ["Zorbl"],
+      placeholderPatterns: ["%[A-Z]+%"],
+      modes: expect.not.arrayContaining(["spelling"]),
     });
+  });
+
+  it("checks a translation with its file's saved placeholder settings", async () => {
+    fixture.answer(`GET ${P}`, { project: PROJECT, placeholderPatterns: ["%[A-Z]+%"] });
+    fixture.answer(`GET ${P}/files/settings?sourcePath=en.json&kind=placeholder`, {
+      settings: { messageFormat: "i18next", placeholderPatterns: ["\\$[a-z]+"] },
+    });
+    fixture.answer(`GET ${P}/dictionaries/resolved?locale=fr-FR`, { words: [] });
+    fixture.answer("POST /internal/qa/validate-segment", { checks: [] });
+    const { call } = await fixture.signIn();
+    const segment = {
+      project,
+      sourcePath: "en.json",
+      sourceText: "Hello",
+      targetText: "Bonjour",
+      targetLocale: "fr-FR",
+    };
+    const sentCheck = () => fixture.sent().findLast(({ method }) => method === "POST")?.body;
+
+    await call("validate_segment", segment);
+    expect(sentCheck()).toMatchObject({
+      messageFormat: "i18next",
+      placeholderPatterns: ["\\$[a-z]+"],
+    });
+    await call("validate_segment", { ...segment, messageFormat: "icu" });
+    expect(sentCheck()).toMatchObject({ messageFormat: "icu" });
   });
 
   it("does not check a translation in a project the person cannot open", async () => {
@@ -318,6 +351,44 @@ describe("QA MCP tools", () => {
       targetLocale: "fr-FR",
       sourceText: "Hello",
     });
+  });
+});
+
+describe("saved values and long lists in MCP tools", () => {
+  it("keeps the issue template settings a change leaves out", async () => {
+    const templateConfig = {
+      defaultTemplateKey: "bug",
+      assigneeByTemplate: [{ templateKey: "bug", userId: "user_1", assignable: true }],
+    };
+    fixture.answer(`GET ${P}/issue-sheet/template-config`, { templateConfig });
+    fixture.answer(`PUT ${P}/issue-sheet/template-config`, { templateConfig });
+    const { call } = await fixture.signIn();
+    const saved = () => fixture.sent().findLast(({ method }) => method === "PUT")?.body;
+
+    await call("update_issue_templates", { project, defaultTemplate: "task" });
+    expect(saved()).toEqual({
+      defaultTemplateKey: "task",
+      assigneeByTemplate: { bug: "user_1" },
+    });
+    await call("update_issue_templates", { project, assignees: {} });
+    expect(saved()).toEqual({ defaultTemplateKey: "bug", assigneeByTemplate: {} });
+  });
+
+  it("finds a dictionary that is not on the first page", async () => {
+    const page = Array.from({ length: 100 }, (_, index) => ({
+      id: `dictionary_${index}`,
+      name: `Dictionary ${index}`,
+    }));
+    fixture.answer("GET /dictionaries?limit=100&offset=0", { dictionaries: page, total: 101 });
+    fixture.answer("GET /dictionaries?limit=100&offset=100", {
+      dictionaries: [{ id: "dictionary_last", name: "Brand words" }],
+      total: 101,
+    });
+    const { call } = await fixture.signIn();
+    const { output } = await call("dictionaries");
+    expect(output.dictionaries).toHaveLength(101);
+    await call("dictionary", { id: "Brand words" });
+    expect(fixture.sent().at(-1)?.path).toContain("dictionary_last");
   });
 });
 
@@ -507,6 +578,13 @@ describe("string and file MCP tools", () => {
       output: answer,
     });
     expect(fixture.sent()[0]?.body).toMatchObject({ sourcePath, ...args });
+  });
+
+  it("saves source text with its outer spaces", async () => {
+    const { call } = await fixture.signIn();
+    const string = { project, sourcePath, externalStringId: "a" };
+    await call("set_source_text", { ...string, sourceText: " and " });
+    expect(fixture.sent().at(-1)?.body).toMatchObject({ sourceText: " and " });
   });
 
   it("reads where a string appears", async () => {

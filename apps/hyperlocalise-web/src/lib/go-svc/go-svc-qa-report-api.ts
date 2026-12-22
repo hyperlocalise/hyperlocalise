@@ -97,10 +97,15 @@ export class GoSvcQaReportFindingsApi {
     });
   }
 
-  review(organizationSlug: string, findingId: string, body: GoSvcRecord) {
+  review(
+    organizationSlug: string,
+    findingId: string,
+    body: GoSvcRecord,
+    options: GoSvcRequestOptions = {},
+  ) {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "qa-reports", "findings", findingId),
-      { method: "PATCH", body },
+      { method: "PATCH", body, ...options },
     );
   }
 

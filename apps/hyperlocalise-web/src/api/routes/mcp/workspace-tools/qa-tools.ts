@@ -185,6 +185,28 @@ async function orIfForbidden<T>(read: Promise<T>, fallback: T): Promise<T> {
   }
 }
 
+const placeholderSettingsSchema = z
+  .object({
+    messageFormat: z.enum(["auto", "icu", "i18next"]),
+    placeholderPatterns: z.array(z.string()),
+  })
+  .nullable();
+
+/** A file's saved placeholder syntax and patterns, or null when there is no such file. */
+async function readPlaceholderSettings(
+  { client, org, signal }: WorkspaceToolContext,
+  projectId: string,
+  sourcePath: string,
+) {
+  const { settings } = await client.project.fileSettings(
+    org,
+    projectId,
+    { sourcePath, kind: "placeholder" },
+    { signal },
+  );
+  return placeholderSettingsSchema.parse(settings);
+}
+
 export function registerQaMcpTools(registry: WorkspaceToolRegistry) {
   registerWorkspaceTool(
     registry,
@@ -294,11 +316,16 @@ export function registerQaMcpTools(registry: WorkspaceToolRegistry) {
           .describe("Why it is ignored. Required when ignoring."),
       }),
     },
-    async ({ finding, status, reason }, { client, org }) => {
+    async ({ finding, status, reason }, { client, org, signal }) => {
       if (status === "ignored" && !reason) {
         throw invalidInput("A reason is required to ignore a finding.");
       }
-      await client.qaReport.findings.review(org, finding, { status, reason: reason ?? "" });
+      await client.qaReport.findings.review(
+        org,
+        finding,
+        { status, reason: reason ?? "" },
+        { signal },
+      );
       return { finding: { id: finding, status } };
     },
   );
@@ -454,32 +481,33 @@ export function registerQaMcpTools(registry: WorkspaceToolRegistry) {
         messageFormat: z
           .enum(["auto", "icu", "i18next"])
           .optional()
-          .describe("Placeholder syntax; detected from the file when omitted."),
+          .describe("Placeholder syntax; the file's own setting when omitted."),
       }),
     },
     async ({ project, sourcePath, messageFormat, ...segment }, context) => {
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
-      const [checks, accepted] = await Promise.all([
-        orIfForbidden(
-          listRuns(context, id).then(({ settings }) => settings.checks),
-          {},
-        ),
+      // The QA settings route is only for the owning team; this one also serves shared projects.
+      const [detail, file, accepted] = await Promise.all([
+        client.project.get(org, id, { signal }),
+        sourcePath ? readPlaceholderSettings(context, id, sourcePath) : null,
         orIfForbidden(
           client.dictionary.project.resolvedWords(org, id, segment.targetLocale, { signal }),
           null,
         ),
       ]);
+      const format = messageFormat ?? file?.messageFormat;
       const result = await validateScanSegment(
         {
           ...segment,
           sourcePath,
-          messageFormat: messageFormat === "auto" ? undefined : messageFormat,
+          messageFormat: format === "auto" ? undefined : format,
+          placeholderPatterns: file?.placeholderPatterns ?? detail.placeholderPatterns,
         },
         accepted
           ? { words: accepted.words, caseSensitiveWords: accepted.caseSensitiveWords ?? [] }
           : undefined,
-        qaPolicyForLocale(resolveQaPolicy(checks), segment.targetLocale),
+        qaPolicyForLocale(resolveQaPolicy(detail.qaChecks), segment.targetLocale),
       );
       return {
         checks: result.checks,

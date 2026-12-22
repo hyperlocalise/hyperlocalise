@@ -21,6 +21,7 @@ import {
   sourcePathField,
   stringIdField,
   stringIdsField,
+  savedTextField,
 } from "./workspace-tool-fields";
 import {
   BULK_CONCURRENCY,
@@ -48,7 +49,7 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
         project: projectField,
         sourcePath: sourcePathField,
         externalStringId: stringIdField,
-        sourceText: z.string().trim().min(1).max(100_000).describe("The new source text."),
+        sourceText: savedTextField.describe("The new source text."),
         keepApproved: z
           .boolean()
           .optional()

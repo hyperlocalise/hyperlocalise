@@ -18,6 +18,8 @@ import {
   type ProjectFileContentEditorQueueSegment,
 } from "@/api/routes/project/project.schema";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { isErr } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
 import { uploadedBytes, uploadedFileFields } from "./uploaded-file";
 import { resolveProject } from "./workspace-resolvers";
@@ -67,7 +69,7 @@ async function collectExportRows(
       { signal },
     );
     segments.push(...page.segments);
-    more = page.segments.length === pageSize;
+    more = page.pagination?.hasMore ?? page.segments.length === pageSize;
   }
 
   const pathOf = (segment: ProjectFileContentEditorQueueSegment) =>
@@ -192,16 +194,10 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     },
     async ({ project, sourcePath, kind, settings }, context) => {
       const { client, org, signal } = context;
-      let parsed: unknown;
-      if (settings !== undefined) {
-        try {
-          parsed = JSON.parse(settings);
-        } catch {
-          throw invalidInput("settings is not valid JSON.");
-        }
-      }
+      const parsed = settings === undefined ? null : safeJsonParse(settings);
+      if (parsed && isErr(parsed)) throw invalidInput("settings is not valid JSON.");
       const { id } = await resolveProject(context, project);
-      if (settings === undefined) {
+      if (!parsed) {
         const current = await client.project.fileSettings(
           org,
           id,
@@ -213,10 +209,10 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
       const saved = await client.project.updateFileSettings(
         org,
         id,
-        { sourcePath, kind, settings: parsed },
+        { sourcePath, kind, settings: parsed.value },
         { signal },
       );
-      return { kind, sourcePath, settings: saved.settings ?? parsed };
+      return { kind, sourcePath, settings: saved.settings ?? parsed.value };
     },
   );
 

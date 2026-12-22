@@ -158,7 +158,9 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
         "Change a native project's name, identifier, description, translation brief or locales, or archive and restore it. Add or remove target locales without restating the rest, or replace the whole list. Removing a target locale hides its progress, so confirm with the user first.",
       annotations: CHANGE_TOOL,
       input: z.object({
-        id: projectField,
+        id: projectField.describe(
+          "The project: its ID, identifier, or exact name. An archived project needs its ID.",
+        ),
         name: z.string().trim().min(1).max(200).optional(),
         identifier: z
           .string()

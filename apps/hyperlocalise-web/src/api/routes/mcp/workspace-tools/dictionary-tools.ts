@@ -14,7 +14,12 @@ import { z } from "zod";
 
 import type { DictionaryRecord } from "@/lib/go-svc/go-svc-client.types";
 
-import { changeProjects, resolveDictionary, resolveProject } from "./workspace-resolvers";
+import {
+  changeProjects,
+  everyPage,
+  resolveDictionary,
+  resolveProject,
+} from "./workspace-resolvers";
 import { localeField, projectField } from "./workspace-tool-fields";
 import {
   CHANGE_TOOL,
@@ -69,7 +74,10 @@ export function registerDictionaryMcpTools(registry: WorkspaceToolRegistry) {
     async ({ search, project }, context) => {
       const { client, org, signal } = context;
       const projectId = project ? (await resolveProject(context, project)).id : undefined;
-      const { dictionaries } = await client.dictionary.list(org, { projectId }, { signal });
+      const dictionaries = await everyPage(async (page) => {
+        const answer = await client.dictionary.list(org, { projectId, ...page }, { signal });
+        return { rows: answer.dictionaries, total: answer.total };
+      });
       const needle = search?.toLowerCase();
       return {
         dictionaries: dictionaries

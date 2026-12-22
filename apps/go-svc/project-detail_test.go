@@ -9,6 +9,34 @@ import (
 )
 
 func TestProjectDetailHandler(t *testing.T) {
+	t.Run("gives someone with a project grant what a QA check needs", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		otherTeam := scope.MustTeam(t, "other-team", "Other team", "")
+		_, err := scope.Pool.Exec(t.Context(), `
+			update projects set team_id=$1, qa_check_policy='{"spelling":{"enabled":false,"severity":"warning"}}'::jsonb,
+				placeholder_patterns='["%[A-Z]+%"]'::jsonb
+			where id=$2`, otherTeam, scope.ProjectID)
+		require.NoError(t, err)
+		api.membership = scope.Membership("member")
+		path := scope.OrgPath("/projects/" + scope.ProjectID)
+		require.Equal(t, http.StatusNotFound, projectRequest(api, scope, path).Code)
+		_, err = scope.Pool.Exec(t.Context(), `
+			insert into project_access_grants (organization_id, project_id, user_id, role)
+			values ($1, $2, $3, 'reviewer')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+		require.NoError(t, err)
+
+		rec := projectRequest(api, scope, path)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			QaChecks            map[string]qaCheckSetting `json:"qaChecks"`
+			PlaceholderPatterns []string                  `json:"placeholderPatterns"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.False(t, body.QaChecks["spelling"].Enabled)
+		require.True(t, body.QaChecks["length"].Enabled)
+		require.Equal(t, []string{"%[A-Z]+%"}, body.PlaceholderPatterns)
+	})
+
 	t.Run("returns the full native project record with open job count", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
 		_, err := scope.Pool.Exec(t.Context(), `

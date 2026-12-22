@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import type { GlossaryRecord } from "@/lib/go-svc/go-svc-client.types";
 
-import { changeProjects, resolveGlossary, resolveProject } from "./workspace-resolvers";
+import { changeProjects, resolveGlossary, resolveProjects } from "./workspace-resolvers";
 import { localeField, projectField } from "./workspace-tool-fields";
 import {
   CHANGE_TOOL,
@@ -55,9 +55,7 @@ export function registerGlossaryMcpTools(registry: WorkspaceToolRegistry) {
     },
     async ({ name, sourceLocale, description, projects }, context) => {
       const { client, org, signal } = context;
-      const records = await Promise.all(
-        (projects ?? []).map((ref) => resolveProject(context, ref)),
-      );
+      const records = await resolveProjects(context, projects);
       const { glossary } = await client.glossary.create(
         org,
         {

@@ -238,7 +238,7 @@ The tools below act with your own workspace role, team, project and language acc
 | `validate_segment`    | Check one source and translation pair without saving anything                                                                                    |
 | `concordance`         | Find a project's glossary terms and translation memory matches for a source text                                                                 |
 
-`validate_segment` runs the checks the project turns on, and `blockingCount` counts the errors to fix before saving. It does not check glossary terms; use `concordance` for those.
+`validate_segment` runs the checks the project turns on, and `blockingCount` counts the errors to fix before saving. It also uses the placeholder settings saved for `sourcePath`. It does not check glossary terms; use `concordance` for those.
 
 ### Branches
 
@@ -257,7 +257,7 @@ The tools below act with your own workspace role, team, project and language acc
 | Tool                      | Description                                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
 | `create_project`          | Create a native project, or create one from a project template                                |
-| `update_project`          | Change a project's name, identifier, description, brief or locales, or archive and restore it |
+| `update_project`          | Change a project's name, identifier, description, brief or locales, or archive and restore it. Restoring needs the project's ID |
 | `project_templates`       | List project templates                                                                        |
 | `create_project_template` | Save a project template, optionally copied from a project                                     |
 | `editor_behavior`         | Read a project's editor and pre-translation settings                                          |

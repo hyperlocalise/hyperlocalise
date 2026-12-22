@@ -17,8 +17,14 @@ import type {
   MemoryRecord,
   ProjectRecord,
 } from "@/lib/go-svc/go-svc-client.types";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
-import { invalidInput, isGoSvcStatus, WorkspaceToolError } from "./workspace-tool";
+import {
+  BULK_CONCURRENCY,
+  invalidInput,
+  isGoSvcStatus,
+  WorkspaceToolError,
+} from "./workspace-tool";
 import type { WorkspaceToolContext } from "./workspace-tool";
 
 /** People name things by ID or by name. An ID that is not one answers 400 or 404. */
@@ -39,6 +45,21 @@ function byName<T extends { name: string }>(records: T[], ref: string, kind: str
     throw invalidInput(`More than one ${kind} has that name. Pass its ID instead.`);
   }
   return matches[0] ?? null;
+}
+
+/** go-svc's largest page for dictionaries, glossaries and memories. */
+const PAGE_SIZE = 100;
+
+/** Reads a whole list, so a name on a later page is found and two of one name are noticed. */
+export async function everyPage<T>(
+  read: (page: { limit: number; offset: number }) => Promise<{ rows: T[]; total: number }>,
+): Promise<T[]> {
+  const all: T[] = [];
+  while (true) {
+    const { rows, total } = await read({ limit: PAGE_SIZE, offset: all.length });
+    all.push(...rows);
+    if (rows.length === 0 || all.length >= total) return all;
+  }
 }
 
 /** A native project the caller can open. A project synced from another TMS is not found. */
@@ -65,6 +86,10 @@ export async function resolveProject(
   return project;
 }
 
+export function resolveProjects(context: WorkspaceToolContext, refs: string[] = []) {
+  return mapWithConcurrency(refs, BULK_CONCURRENCY, (ref) => resolveProject(context, ref));
+}
+
 export async function resolveGlossary(
   { client, org, signal }: WorkspaceToolContext,
   ref: string,
@@ -72,11 +97,14 @@ export async function resolveGlossary(
   const direct = await orNull(client.glossary.get(org, ref, { signal }));
   let glossary = direct?.glossary ?? null;
   if (!glossary) {
-    const { glossaries } = await client.glossary.list(
-      org,
-      { search: ref, source: "native", limit: 100 },
-      { signal },
-    );
+    const glossaries = await everyPage(async (page) => {
+      const answer = await client.glossary.list(
+        org,
+        { search: ref, source: "native", ...page },
+        { signal },
+      );
+      return { rows: answer.glossaries, total: answer.total };
+    });
     glossary = byName(glossaries, ref, "glossary");
   }
   if (!glossary || glossary.source !== "native") {
@@ -94,7 +122,10 @@ export async function resolveMemory(
 ): Promise<MemoryRecord> {
   const direct = await orNull(client.memory.get(org, ref, { signal }));
   if (direct) return direct.memory;
-  const { memories } = await client.memory.list(org, { limit: 100 }, { signal });
+  const memories = await everyPage(async (page) => {
+    const answer = await client.memory.list(org, page, { signal });
+    return { rows: answer.memories, total: answer.total };
+  });
   const memory = byName(memories, ref, "translation memory");
   if (!memory) {
     throw new WorkspaceToolError(
@@ -111,7 +142,10 @@ export async function resolveDictionary(
 ): Promise<DictionaryRecord> {
   const direct = await orNull(client.dictionary.get(org, ref, { signal }));
   if (direct) return direct.dictionary;
-  const { dictionaries } = await client.dictionary.list(org, {}, { signal });
+  const dictionaries = await everyPage(async (page) => {
+    const answer = await client.dictionary.list(org, page, { signal });
+    return { rows: answer.dictionaries, total: answer.total };
+  });
   const dictionary = byName(dictionaries, ref, "dictionary");
   if (!dictionary) {
     throw new WorkspaceToolError(
@@ -157,8 +191,8 @@ export async function changeProjects<T extends { projectId: string }>(
   let projects = input.current;
   let changed = false;
   // Resolve every project first, so a wrong name changes nothing.
-  const add = await Promise.all((input.add ?? []).map((ref) => resolveProject(context, ref)));
-  const remove = await Promise.all((input.remove ?? []).map((ref) => resolveProject(context, ref)));
+  const add = await resolveProjects(context, input.add);
+  const remove = await resolveProjects(context, input.remove);
   for (const { id } of add) {
     if (projects.some((row) => row.projectId === id)) continue;
     projects = (await input.attach(id)).projects;

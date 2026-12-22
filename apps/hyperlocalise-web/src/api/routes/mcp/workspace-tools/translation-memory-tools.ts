@@ -15,7 +15,7 @@ import { z } from "zod";
 import type { MemoryEntry, MemoryRecord } from "@/lib/go-svc/go-svc-client.types";
 
 import { resolveMemory, resolveProject } from "./workspace-resolvers";
-import { localeField, projectField } from "./workspace-tool-fields";
+import { localeField, projectField, savedTextField } from "./workspace-tool-fields";
 import {
   CHANGE_TOOL,
   invalidInput,
@@ -43,8 +43,6 @@ const entryIdField = z
   .min(1)
   .max(128)
   .describe("The entry's ID, from a concordance match.");
-
-const textField = z.string().trim().min(1).max(100_000);
 
 function memoryOf(memory: MemoryRecord) {
   return {
@@ -100,7 +98,7 @@ export function registerTranslationMemoryMcpTools(registry: WorkspaceToolRegistr
         "List the workspace's translation memories, with how many entries each holds and how many projects use it. To look up one source text, use concordance.",
       annotations: READ_TOOL,
       input: z.object({
-        limit: z.int().min(1).max(200).optional().describe("Memories to list (default 50)."),
+        limit: z.int().min(1).max(100).optional().describe("Memories to list (default 50)."),
         offset: z.int().min(0).optional().describe("Memories to skip."),
       }),
     },
@@ -126,7 +124,7 @@ export function registerTranslationMemoryMcpTools(registry: WorkspaceToolRegistr
         id: memoryField,
         entry: z.string().trim().min(1).max(256).optional().describe("Read only this entry."),
         search: z.string().trim().min(1).optional().describe("Only entries matching this text."),
-        limit: z.int().min(1).max(200).optional().describe("Entries to list (default 50)."),
+        limit: z.int().min(1).max(100).optional().describe("Entries to list (default 50)."),
         offset: z.int().min(0).optional().describe("Entries to skip."),
       }),
     },
@@ -164,8 +162,8 @@ export function registerTranslationMemoryMcpTools(registry: WorkspaceToolRegistr
         entry: z.string().trim().min(1).max(256).describe("The entry's ID."),
         sourceLocale: localeField.optional(),
         targetLocale: localeField.optional(),
-        sourceText: textField.optional(),
-        targetText: textField.optional(),
+        sourceText: savedTextField.optional(),
+        targetText: savedTextField.optional(),
         matchScore: z.int().min(0).max(100).optional(),
         reviewStatus: z.enum(["approved", "pending", "rejected"]).optional(),
       }),
@@ -227,7 +225,7 @@ export function registerTranslationMemoryMcpTools(registry: WorkspaceToolRegistr
       input: z.object({
         project: projectField,
         entryId: entryIdField,
-        sourceText: textField.describe("The source text to save."),
+        sourceText: savedTextField.describe("The source text to save."),
         records: z
           .array(
             z.object({

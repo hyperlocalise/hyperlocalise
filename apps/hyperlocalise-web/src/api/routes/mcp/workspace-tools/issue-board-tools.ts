@@ -17,6 +17,8 @@ import type {
   GoSvcIssueSheetTemplateConfig,
   IssueBulkActionBody,
 } from "@/lib/go-svc/go-svc-client.types";
+import { isErr } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
 import { resolveProject } from "./workspace-resolvers";
 import { projectField } from "./workspace-tool-fields";
@@ -99,6 +101,9 @@ function templatesOf(config: GoSvcIssueSheetTemplateConfig) {
     assignees: Object.fromEntries(
       config.assigneeByTemplate.map(({ templateKey, userId }) => [templateKey, userId]),
     ),
+    unassignable: config.assigneeByTemplate
+      .filter(({ assignable }) => !assignable)
+      .map(({ templateKey }) => templateKey),
   };
 }
 
@@ -262,7 +267,7 @@ export function registerIssueBoardMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Update issue templates",
       description:
-        "Set a project's default issue template, or who each template assigns issues to. `assignees` replaces the whole list, so read issue_templates first. Confirm with the user first.",
+        "Set a project's default issue template, or who each template assigns issues to. A field left out stays as it is. `assignees` replaces the whole list, so read issue_templates first. A change is refused while a saved assignee can no longer be assigned (`unassignable`); pass `assignees` without them. Confirm with the user first.",
       annotations: CHANGE_TOOL,
       input: z.object({
         project: projectField,
@@ -284,12 +289,16 @@ export function registerIssueBoardMcpTools(registry: WorkspaceToolRegistry) {
       if (defaultTemplate === undefined && assignees === undefined) throw nothingToChange();
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
+      const current = await client.issueSheet.templateConfig.get(org, id, { signal });
+      const saved = templatesOf(current.templateConfig);
+      // go-svc replaces the whole configuration, so send what stays too.
       const { templateConfig } = await client.issueSheet.templateConfig.update(
         org,
         id,
         {
-          ...(defaultTemplate === undefined ? {} : { defaultTemplateKey: defaultTemplate }),
-          ...(assignees === undefined ? {} : { assigneeByTemplate: assignees }),
+          defaultTemplateKey:
+            defaultTemplate === undefined ? saved.defaultTemplate : defaultTemplate,
+          assigneeByTemplate: assignees ?? saved.assignees,
         },
         { signal },
       );
@@ -418,13 +427,9 @@ function bulkChange(input: {
 }
 
 function parseMapping(mapping: string) {
-  let value: unknown;
-  try {
-    value = JSON.parse(mapping);
-  } catch {
-    throw invalidInput("mapping is not valid JSON.");
-  }
-  const parsed = mappingSchema.safeParse(value);
+  const json = safeJsonParse(mapping);
+  if (isErr(json)) throw invalidInput("mapping is not valid JSON.");
+  const parsed = mappingSchema.safeParse(json.value);
   if (!parsed.success) {
     throw invalidInput(
       "mapping must be a JSON array of csvHeader and target pairs. See the field's description.",
