@@ -4505,7 +4505,9 @@ paths:
         Requires `translation-memories:read`. Returns TMX 1.4 by default, or the Hyperlocalise
         CSV layout with `format=csv`. `sourceLocale` and `targetLocale` narrow the export to
         one language pair. Only approved entries are exported unless `reviewStatus` says
-        otherwise; TMX marks the others with an `x-review-status` prop, CSV does not.
+        otherwise. TMX marks the others with an `x-review-status` prop. The CSV columns are
+        `source_locale`, `target_locale`, `source_text`, `target_text`, `match_score`,
+        `review_status` and `context`.
       parameters:
         - name: format
           in: query
@@ -4677,7 +4679,9 @@ components:
     ReportTo:
       name: to
       in: query
-      description: Last day, inclusive (YYYY-MM-DD, UTC). Defaults to today.
+      description: >-
+        Last day, inclusive (YYYY-MM-DD, UTC). Defaults to today. A later day counts as today, except
+        in `delivery` by due date, which then includes tasks still to come.
       schema: { type: string, format: date }
     ReportProjectId:
       name: projectId

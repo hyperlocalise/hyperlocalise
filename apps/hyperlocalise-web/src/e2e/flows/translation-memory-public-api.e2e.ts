@@ -282,11 +282,12 @@ describe("translation memories through the public API", () => {
   );
 
   it(
-    "HL-1751: exports a memory, and a second memory gets the same entries from the file",
+    "HL-1751, HL-1768: exports a memory as TMX and CSV, and a new memory gets the same entries",
     async () => {
       const page = getE2ePage();
-      const { memoryIds, secret } = await signInWithKey(page, 4);
-      const [source, copy, approvedCopy, arabicCopy] = memoryIds as [
+      const { memoryIds, secret } = await signInWithKey(page, 5);
+      const [source, tmxCopy, csvCopy, approvedCopy, arabicCopy] = memoryIds as [
+        string,
         string,
         string,
         string,
@@ -304,14 +305,27 @@ describe("translation memories through the public API", () => {
       const stored = await readMemoryContent(source);
       const before = await snapshotEntries(source);
 
-      const all = await exportFile(secret, source, "?reviewStatus=all");
-      // Entries without a key get none in the file: a made-up one could match another entry.
-      expect(await readExportedFile(page, "tmx", all)).toEqual(stored);
-      const report = await importFile(secret, copy, "copy.tmx", all.toString("utf8"), {
-        reviewStatus: "approved",
-      });
-      expect(report).toMatchObject({ created: stored.length, updated: 0, skipped: 0, failed: 0 });
-      expect(await readMemoryContent(copy)).toEqual(stored);
+      for (const { format, copy } of [
+        { format: "tmx", copy: tmxCopy },
+        { format: "csv", copy: csvCopy },
+      ] as const) {
+        const all = await exportFile(secret, source, `?reviewStatus=all&format=${format}`);
+        // The file keeps the statuses, so importing it as approved does not approve the drafts.
+        const report = await importFile(secret, copy, `copy.${format}`, all.toString("utf8"), {
+          reviewStatus: "approved",
+        });
+        expect(report, format).toMatchObject({
+          created: stored.length,
+          updated: 0,
+          skipped: 0,
+          failed: 0,
+        });
+        expect(await readMemoryContent(copy), format).toEqual(stored);
+        if (format === "tmx") {
+          // Entries without a key get none in the file: a made-up one could match another entry.
+          expect(await readExportedFile(page, "tmx", all)).toEqual(stored);
+        }
+      }
 
       // Drafts and rejected entries stay behind unless the script asks for them.
       const approved = await exportFile(secret, source);

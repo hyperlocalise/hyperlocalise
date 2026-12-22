@@ -86,6 +86,7 @@ import {
   type McpAuthVariables,
 } from "@/api/auth/mcp";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { hasCapability } from "@/api/auth/policy";
 import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
@@ -2912,7 +2913,7 @@ async function createMcpServerForRequest(
       title: "Search guidelines",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Search workspace and project guideline documents for passages relevant to a question. Returns nothing found if no document matches.",
+        "Search workspace and project guideline documents for passages relevant to a question. Only admins and localization managers can use it; others use check_guidelines. Returns nothing found if no document matches.",
       inputSchema: mcpGetKnowledgeMemoryInputSchema,
     },
     async ({ query, scope, projectId, targetLocale }) => {
@@ -2920,6 +2921,15 @@ async function createMcpServerForRequest(
         return mcpToolError(
           "knowledge_memory_unavailable",
           "Workspace Knowledge is not enabled for this organization",
+        );
+      }
+
+      // The passages are guideline text, which only the people who manage guidelines may read.
+      // Everyone else checks their text with check_guidelines.
+      if (!hasCapability(apiAuth.membership.role, "workspace:update")) {
+        return mcpToolError(
+          "forbidden",
+          "Only workspace admins and localization managers can read guidelines. Use check_guidelines to check text against them.",
         );
       }
 

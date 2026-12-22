@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081 and 55432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -103,7 +103,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
-| `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received. Add `?host=<host>` for one service. |
+| `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received, and `/blocked` the outside hosts it blocked. Add `?host=<host>` for one host. |
 | `http://localhost:4080` | Resend emulator. `/emails` lists every email the app sent, and `/inbox` shows them. |
 | `http://localhost:4090` | WorkOS emulator's test control. `POST /invitations/<id>/expire` makes an invitation expire. |
 | `http://localhost:4100` | WorkOS emulator |
@@ -111,6 +111,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
+| `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
 
 To call public-api, create a key under **Settings**, then **API keys**:
 
@@ -150,7 +151,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
-| Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Images, video and speech are refused, and so is every decision that is not a guideline check. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
+| Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Video and speech are refused, and so is every decision that is not a guideline check or a quality estimate. A translated image has the same pixels as its source. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only. There are no file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty or fail, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). Every account holds the same content: one marketing email, no blog posts and no forms. It accepts any token, and nothing can be changed. Any other call gets 404. |
@@ -161,7 +162,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
 
-Postgres and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
+Postgres, PgBouncer and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
 
 The AI mock works out each reply from the request:
 
@@ -179,6 +180,9 @@ The AI mock works out each reply from the request:
 | Message "hello" in the public chat of an automation | `<automation name> replies to: hello`. With knowledge files, the mock looks the message up in them first, and names the files that had something at the end: `(from returns.md)`. The page itself does not work here yet: its bot check has no mock. |
 | A guideline check, in the editor or a QA scan | A guideline whose text contains `MOCK_AI_FORBID_Vexqil` is broken by every checked string that contains `Vexqil`, in the same case. The word may have letters and digits only. Any other guideline is never broken. `MOCK_AI_FAIL` in a checked string fails the check. |
 | **Explain** on a broken guideline | `The guideline forbids "Vexqil".`, with the word marked in the string |
+| A quality estimate in a QA scan | 97 out of 100. A translation that contains `MOCK_AI_MQM_minor` gets 75, `MOCK_AI_MQM_major` 55 and `MOCK_AI_MQM_critical` 25, with one mistranslation marked on that word. `MOCK_AI_FAIL` in a translation fails the estimate of every translation asked about with it. |
+| Translate an image to `fr-FR` | The same PNG, with the text it holds translated: "Sign out" becomes `[fr-FR] Sign out`. The text is stored in the file and not in its pixels. Make such an image with `pngWithText` and read it with `textInPng`, both in `helpers/image-file.ts`. Any other image has no text, and one that is not a PNG comes back as a one-pixel PNG. `MOCK_AI_FAIL` in the text or the file name fails it. Other image edits are refused. |
+| Read the text in an image | The text it holds, one region for each line |
 | Anything else | An error. The text is in `docker logs hyperlocalise-e2e-ai-mock-1`. |
 
 A new workspace is on the Growth plan, with every feature open. To try the Free plan, take the workspace's id from the `organizations` table and change its plan:
@@ -209,9 +213,41 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 
 Limits:
 
-- A host that is not in `routes.mjs` still leads to the real service.
 - The gateway speaks HTTP/1.1 only, without WebSockets.
 - AI providers do not use it. See the AI mock above.
+
+### Connection pooler
+
+`web`, go-svc, public-api and the worker Lambdas query Postgres through PgBouncer in transaction mode, so a query that such a pooler breaks fails a test. The settings are in `docker/pgbouncer-e2e/pgbouncer.ini`.
+
+- **What breaks:** whatever outlives a transaction, such as a named prepared statement, `SET`, `LISTEN`, a temporary table or a session advisory lock. In production it is lost only when another connection takes the next transaction. Here PgBouncer clears the connection every time, so the mistake always shows.
+- **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, and the lock of `file-translation-finish`.
+- **Who is connected:** each service gives its name. PgBouncer's console lists them:
+
+  ```bash
+  psql postgresql://hyperlocalise:hyperlocalise@localhost:56432/pgbouncer -c "SHOW CLIENTS"
+  ```
+
+To test without it, remove `DATABASE_POOLER_URL` from a service in `docker-compose.e2e.yml`, then run `up` again. It then uses `DATABASE_URL`.
+
+PgBouncer holds 40 connections to Postgres. A client that finds none free waits.
+
+### Outside hosts
+
+The stack cannot reach a real service by accident. For `web` (with `hl` in the sandbox), go-svc, public-api and the worker Lambdas, an outside host that has no mock does not exist: the call fails at once with an error such as `ENOTFOUND api.lokalise.com`. The mock gateway is their DNS server, and logs each host it blocked once:
+
+```bash
+docker logs hyperlocalise-e2e-mock-gateway-1 2>&1 | grep blocked
+```
+
+A test checks it with `wasBlocked` in `helpers/mock-gateway.ts`.
+
+To reach a real service on purpose, for example with a real key, add its host to `E2E_ALLOWED_HOSTS` in `.env.e2e`, then run `down` and `up`. Separate hosts with commas. A host allows the ones below it too. A host in `routes.mjs` always leads to the gateway.
+
+Limits:
+
+- Only names are blocked. A call to an IP address still leaves the stack.
+- The browser and the tests run on your machine, so nothing is blocked for them. Image builds are not blocked either.
 
 ### Pipes connections
 
@@ -333,7 +369,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service only when `E2E_ALLOWED_HOSTS` holds its host. See [Outside hosts](#outside-hosts). The stack always uses its mocks for AI, Autumn, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -413,10 +449,11 @@ Start from these helpers:
 | `helpers/hyperlab-fixture.ts` | Create or turn off a Hyperlab key on the settings page, and ask the evaluation API for one flag or every flag of a visitor, as a website does. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/file-job-fixture.ts` | Run an AI job on an uploaded file, wait for it, download the file it made, and attach a translation memory for it to reuse. |
+| `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
-| `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway. |
+| `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |
@@ -441,7 +478,7 @@ Start from these helpers:
 | `helpers/cron.ts` | Run a scheduled job now. |
 | `helpers/emails.ts` | Read the emails the app sent to a person. |
 | `helpers/inbox-fixture.ts` | Open the Inbox or an old link to a notification, find a row, check the unread badge, and read or age a person's notifications. |
-| `helpers/reporting-fixture.ts` | Seed people's work for Reports with dates in the past, or move work done in the editor back, record it, and read a report's numbers in one shape from the page, its CSV and the API. |
+| `helpers/reporting-fixture.ts` | Seed people's work for Reports with dates in the past, or move work done in the editor back, record it, and read a report's numbers in one shape from the page, its CSV and the API. Also seeds tasks of each step with due and done times, and reads the raw reports as JSON or CSV. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 
 - Sign in before you add a project. The first sign-in creates the person's database row.

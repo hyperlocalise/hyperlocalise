@@ -115,7 +115,7 @@ Provider-backed translation memories use entries already stored or synchronized 
 
 ### Knowledge memory
 
-`get_knowledge_memory` searches the guideline documents in scope for passages relevant to a question. It is read-only. With a project in scope, unassigned org-wide documents apply to every project; assigned org-wide documents apply only to listed projects. Legacy typed notes are not read.
+`get_knowledge_memory` searches the guideline documents in scope for passages relevant to a question. It is read-only, and only admins and localization managers can use it: for other roles it returns `forbidden`. They can check text with [`check_guidelines`](#guideline-checks). With a project in scope, unassigned org-wide documents apply to every project; assigned org-wide documents apply only to listed projects. Legacy typed notes are not read.
 
 ```json
 {
@@ -279,7 +279,7 @@ The tools below act with your own workspace role, team, project and language acc
 | `get_tm_segment`                  | Read the entry behind a concordance match                                        |
 | `update_tm_segment`               | Save new texts on that entry                                                     |
 | `delete_tm_segment_record`        | Delete one locale from that entry                                                |
-| `guidelines`                      | List guideline documents, or read one                                            |
+| `guidelines`                      | List guideline documents, or read one (admins and localization managers only)    |
 | `upload_guideline`                | Upload a guideline document                                                      |
 | `assign_guideline`                | Make a guideline apply to a project                                              |
 | `unassign_guideline`              | Stop a guideline applying to a project                                           |

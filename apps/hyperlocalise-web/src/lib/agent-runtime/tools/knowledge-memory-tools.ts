@@ -66,7 +66,8 @@ export function createGetKnowledgeMemoryTool(ctx: ToolContext) {
         return unavailableResult();
       }
 
-      if (!hasCapability(ctx.membershipRole, "memories:read")) {
+      // The passages are guideline text, which only the people who manage guidelines may read.
+      if (!hasCapability(ctx.membershipRole, "workspace:update")) {
         return permissionDeniedResult();
       }
 

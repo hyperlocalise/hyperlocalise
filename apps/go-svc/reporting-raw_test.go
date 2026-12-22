@@ -274,6 +274,40 @@ func TestReportingDeliveryCountsEachTaskAgainstItsDueDate(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"2026-06-01","de-DE","1","0","1","0","0.5"`)
 }
 
+func TestReportingDeliveryCountsTasksDueAfterToday(t *testing.T) {
+	f := seedReportingRaw(t)
+	// Today is 15 June: these are due later in the month, and after the last day asked for.
+	due := func(id, at string) string {
+		job := mustReportingTask(t, f.scope, id, f.scope.ProjectID, "proofread", "waiting_for_review", id, "")
+		f.exec(`update jobs set due_at = $2::timestamptz where id = $1`, job, at)
+		return job
+	}
+	ahead := due("task_f", "2026-06-30T23:00:00Z")
+	due("task_g", "2026-07-01T00:00:00Z")
+	read := func(query map[string]string) (string, []string, any) {
+		query["from"], query["interval"] = "2026-06-11", "period"
+		delivery := f.rawJSON(t, "delivery", "delivery", query)
+		ids := []string{}
+		for _, job := range delivery["jobs"].([]any) {
+			ids = append(ids, job.(map[string]any)["jobId"].(string))
+		}
+		return delivery["period"].(map[string]any)["to"].(string), ids, delivery["totals"].(map[string]any)["pending"]
+	}
+
+	to, ids, pending := read(map[string]string{"to": "2026-06-30"})
+	require.Equal(t, "2026-06-30", to)
+	require.Equal(t, []string{f.pending, ahead}, ids)
+	require.Equal(t, float64(2), pending)
+
+	// Without a last day the report ends today, and nothing has finished after today.
+	to, ids, _ = read(map[string]string{})
+	require.Equal(t, "2026-06-15", to)
+	require.Equal(t, []string{f.pending}, ids)
+	to, ids, _ = read(map[string]string{"to": "2026-06-30", "dateBy": "completed"})
+	require.Equal(t, "2026-06-15", to)
+	require.Empty(t, ids)
+}
+
 func TestReportingWordsGroupedByWeekHonourWeekStart(t *testing.T) {
 	f := seedReportingRaw(t)
 	query := url.Values{"from": {"2026-06-01"}, "to": {"2026-06-30"}, "mode": {"finished"}, "groupBy": {"week"}, "weekStart": {"friday"}}
