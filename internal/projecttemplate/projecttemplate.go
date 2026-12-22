@@ -445,6 +445,7 @@ func ProjectInput(t *Template, req ProjectRequest) (nativeproject.Input, error) 
 		in.SourceLocale = t.SourceLocale
 		in.TargetLocales = t.TargetLocales
 		in.TeamID = t.TeamID
+		in.TeamFromTemplate = t.TeamID != nil
 		in.Settings = nativeproject.Settings{
 			AutomaticallyGroupIdenticalStrings: t.AutomaticallyGroupIdenticalStrings,
 			SourceTextEditable:                 t.SourceTextEditable,
@@ -497,6 +498,7 @@ func ProjectInput(t *Template, req ProjectRequest) (nativeproject.Input, error) 
 			return nativeproject.Input{}, invalid("teamId", "teamId must be a team ID")
 		}
 		in.TeamID = &team
+		in.TeamFromTemplate = false
 	}
 	return in, nil
 }
