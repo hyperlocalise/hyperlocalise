@@ -25,7 +25,7 @@ import {
 } from "@/lib/billing/managed-ai-credit";
 import { recordAiUsage, type AiMeterUsage } from "@/lib/billing/ai-usage-meter";
 import type { InvalidUsageRecordError } from "@/lib/billing/meter";
-import { readUsageMeterMode } from "@/lib/billing/meter-switch";
+import { readUsageMeterMode, type UsageMeterMode } from "@/lib/billing/meter-mode";
 import { normalizeUsdAmount } from "@/lib/billing/managed-ai-pricing";
 import type { DatabaseClient } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
@@ -309,7 +309,7 @@ type AiCreditUsage = {
 /**
  * Charge AI Credit (`ai_tokens`) for the model tokens of a billed job or run. BYOK is $0.
  *
- * The usage meter switch decides who charges: Autumn directly, from the model ID and token counts,
+ * The workspace's billing feature flags decide who charges: Autumn directly, from the model ID and token counts,
  * or the billing service, from the records written here. The first attempt at an operation
  * decides, and every retry follows it.
  */
@@ -339,6 +339,7 @@ export async function trackAiCreditUsageInAutumn(
     operationKey,
     modelId: input.modelId,
     credentialSource,
+    mode: await readUsageMeterMode(input.db ?? db, input.organizationId),
   });
 
   if (!reserveResult.ok) {
@@ -379,7 +380,7 @@ export async function trackAiCreditUsageInAutumn(
 
 /**
  * Records AI usage that was free before the meter, so there is no old charge to fall back to. While
- * the switch is off it does nothing, and in shadow it leaves `usage_events` alone, because Reports
+ * the flags are off it does nothing, and in shadow it leaves `usage_events` alone, because Reports
  * shows those rows to customers.
  */
 export async function recordMeterOnlyAiUsage(
@@ -389,13 +390,14 @@ export async function recordMeterOnlyAiUsage(
 
   const operationKey = aiCreditOperationKey(input.parentOperationKey);
   const event = aiCreditEvent({ ...input, operationKey });
+  const mode = await readUsageMeterMode(input.db ?? db, input.organizationId);
+  if (mode === "off") return ok(undefined);
+
   const result = await (input.db ?? db).transaction(
     async (tx): Promise<Result<InsertedUsageEvent | null, UsageControlError>> => {
-      const mode = await readUsageMeterMode(tx, input.organizationId);
-      if (mode === "off") return ok(null);
-
       const recorded = await recordAiUsage(tx, {
         ...input,
+        mode,
         operationKey,
         projectId: projectIdOf(input),
       });
@@ -476,7 +478,7 @@ function announceAiTokensConsumed(input: Pick<AiCreditUsage, "source" | "tokenUs
 }
 
 /**
- * Reserves the token row and, when the switch says so, writes the meter's records with it. Both are
+ * Reserves the token row and, when `mode` says so, writes the meter's records with it. Both are
  * saved together, once per operation, so a retry finds the row and follows its `meterMode`.
  */
 async function reserveAiCreditEvent(
@@ -484,6 +486,7 @@ async function reserveAiCreditEvent(
     operationKey: string;
     modelId: string;
     credentialSource: AiCreditCredentialSource;
+    mode: UsageMeterMode;
   },
 ): Promise<Result<{ meterMode: UsageEvent["meterMode"]; isNew: boolean }, ReserveUsageEventError>> {
   const event = aiCreditEvent(input);
@@ -492,10 +495,10 @@ async function reserveAiCreditEvent(
       const inserted = await insertUsageEvent({ ...event, db: tx });
       if (!inserted.ok || !inserted.value.createdAt) return inserted;
 
-      const mode = await readUsageMeterMode(tx, input.organizationId);
+      const { mode } = input;
       if (mode === "off") return inserted;
 
-      const recorded = await recordAiUsage(tx, { ...input, projectId: projectIdOf(input) });
+      const recorded = await recordAiUsage(tx, { ...input, mode, projectId: projectIdOf(input) });
       if (!recorded.ok) {
         // The old charge still works, so the usage is not lost.
         console.error("[usage-control] the usage meter refused an AI charge", {

@@ -18,14 +18,24 @@ import { eq, like } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
-import { schema, type DatabaseTransaction } from "@/lib/database/client";
+import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 
-import { rolledBack, turnUsageMeterSwitch } from "./meter-switch.fixture";
+import type { UsageMeterMode } from "./meter-mode";
 import { recordMeterOnlyAiUsage, trackAiCreditUsageInAutumn } from "./usage-control";
+
+const flags = vi.hoisted(() => ({ mode: "off" as string }));
+vi.mock("./meter-mode", () => ({ readUsageMeterMode: async () => flags.mode }));
+
+const setMode = (mode: UsageMeterMode) => {
+  flags.mode = mode;
+};
+
+class Rollback extends Error {}
 
 const authFixture = createAuthTestFixture();
 
 afterEach(async () => {
+  setMode("off");
   vi.restoreAllMocks();
   await authFixture.cleanup();
 });
@@ -56,7 +66,7 @@ async function inWorkspace(
 ) {
   const { organization } = await authFixture.createLocalWorkosIdentity();
   const parentOperationKey = `usage_${randomUUID()}`;
-  await rolledBack(async (tx) => {
+  const work = db.transaction(async (tx) => {
     const trackTokens = vi.fn<NonNullable<Charge["trackTokens"]>>(async () => ({ value: 0.012 }));
     const usage = {
       db: tx,
@@ -95,11 +105,15 @@ async function inWorkspace(
         return event;
       },
     });
+    throw new Rollback();
+  });
+  await work.catch((error: unknown) => {
+    if (!(error instanceof Rollback)) throw error;
   });
 }
 
-describe("AI charges behind the usage meter switch", () => {
-  it("charges the old way and records nothing while the switch is off", async () => {
+describe("AI charges behind the billing feature flags", () => {
+  it("charges the old way and records nothing while the flags are off", async () => {
     await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
 
@@ -115,8 +129,8 @@ describe("AI charges behind the usage meter switch", () => {
 
   it("records the usage in shadow and still charges the old way", async () => {
     await inWorkspace(async (workspace) => {
-      const { tx, charge, trackTokens, outbox, usageEvent, organizationId } = workspace;
-      await turnUsageMeterSwitch(tx, { mode: "shadow" });
+      const { charge, trackTokens, outbox, usageEvent, organizationId } = workspace;
+      setMode("shadow");
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
 
       expect(trackTokens).toHaveBeenCalledOnce();
@@ -130,6 +144,7 @@ describe("AI charges behind the usage meter switch", () => {
             lineItemId: "ai.translate.tokens",
             quantity: "100",
             unit: "token",
+            shadow: true,
             modelId: "openai/gpt-6-luna",
             credentialSource: "CREDENTIAL_SOURCE_GATEWAY",
             tokens: {
@@ -145,8 +160,8 @@ describe("AI charges behind the usage meter switch", () => {
   });
 
   it("leaves the charge to the billing service once live, and never repeats it", async () => {
-    await inWorkspace(async ({ tx, charge, trackTokens, outbox, usageEvent }) => {
-      await turnUsageMeterSwitch(tx, { mode: "live" });
+    await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
+      setMode("live");
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
       expect(await usageEvent()).toMatchObject({
         status: "tracking_succeeded",
@@ -156,22 +171,24 @@ describe("AI charges behind the usage meter switch", () => {
       });
 
       expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
-      // The switch may be turned back between two attempts.
-      await turnUsageMeterSwitch(tx, { mode: "off" });
+      // The flag may be turned off between two attempts.
+      setMode("off");
       expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
 
       expect(trackTokens).not.toHaveBeenCalled();
-      expect(await outbox()).toHaveLength(1);
+      const rows = await outbox();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.payload).not.toHaveProperty("shadow");
       expect(await usageEvent()).toMatchObject({ status: "tracking_succeeded", meterMode: "live" });
     });
   });
 
-  it("finishes a charge the old way when it began before the switch was turned", async () => {
-    await inWorkspace(async ({ tx, charge, trackTokens, outbox, usageEvent }) => {
+  it("finishes a charge the old way when it began before the flag was turned on", async () => {
+    await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
       trackTokens.mockRejectedValueOnce(new Error("Autumn is down"));
       expect(await charge()).toMatchObject({ ok: false });
 
-      await turnUsageMeterSwitch(tx, { mode: "live" });
+      setMode("live");
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
 
       expect(trackTokens).toHaveBeenCalledTimes(2);
@@ -180,20 +197,10 @@ describe("AI charges behind the usage meter switch", () => {
     });
   });
 
-  it("changes nothing for workspaces that are not on the switch's list", async () => {
-    await inWorkspace(async ({ tx, charge, trackTokens, outbox }) => {
-      await turnUsageMeterSwitch(tx, { mode: "live", organizationIds: [randomUUID()] });
-      await charge();
-
-      expect(trackTokens).toHaveBeenCalledOnce();
-      expect(await outbox()).toEqual([]);
-    });
-  });
-
   it("charges the old way when the meter refuses the record", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    await inWorkspace(async ({ tx, charge, trackTokens, outbox, usageEvent }) => {
-      await turnUsageMeterSwitch(tx, { mode: "live" });
+    await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
+      setMode("live");
       const result = await charge({
         meter: {
           lineItemId: "media.video",
@@ -212,8 +219,8 @@ describe("AI charges behind the usage meter switch", () => {
   });
 
   it("records work on the workspace's own key, at no charge", async () => {
-    await inWorkspace(async ({ tx, charge, trackTokens, outbox, usageEvent }) => {
-      await turnUsageMeterSwitch(tx, { mode: "live" });
+    await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
+      setMode("live");
       await charge({ credentialSource: "byok" });
 
       expect(trackTokens).not.toHaveBeenCalled();
@@ -225,8 +232,8 @@ describe("AI charges behind the usage meter switch", () => {
   });
 
   it("records an image or a video by what was made", async () => {
-    await inWorkspace(async ({ tx, charge, outbox }) => {
-      await turnUsageMeterSwitch(tx, { mode: "shadow" });
+    await inWorkspace(async ({ charge, outbox }) => {
+      setMode("shadow");
       await charge({
         meter: {
           lineItemId: "media.video",
@@ -253,7 +260,7 @@ describe("AI charges behind the usage meter switch", () => {
 
   it("adds the project and the chat that started the job", async () => {
     await inWorkspace(async ({ tx, organizationId, charge, outbox }) => {
-      await turnUsageMeterSwitch(tx, { mode: "shadow" });
+      setMode("shadow");
       const [interaction] = await tx
         .insert(schema.interactions)
         .values({ organizationId, source: "chat_ui", title: "Translate this" })
@@ -275,8 +282,8 @@ describe("AI charges behind the usage meter switch", () => {
   });
 
   it("writes one record per part when several calls add up to a long prompt", async () => {
-    await inWorkspace(async ({ tx, charge, outbox, parentOperationKey }) => {
-      await turnUsageMeterSwitch(tx, { mode: "live" });
+    await inWorkspace(async ({ charge, outbox, parentOperationKey }) => {
+      setMode("live");
       await charge({
         tokenUsage: { inputTokens: 170_001, outputTokens: 10, totalTokens: 170_011 },
       });
@@ -292,7 +299,7 @@ describe("AI charges behind the usage meter switch", () => {
 });
 
 describe("AI usage that was free before the meter", () => {
-  it("stays free while the switch is off", async () => {
+  it("stays free while the flags are off", async () => {
     await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
       expect(await recordMeterOnly()).toMatchObject({ ok: true });
       expect(await outbox()).toEqual([]);
@@ -301,8 +308,8 @@ describe("AI usage that was free before the meter", () => {
   });
 
   it("is recorded in shadow without showing in the workspace's Reports", async () => {
-    await inWorkspace(async ({ tx, recordMeterOnly, outbox, usageEvent }) => {
-      await turnUsageMeterSwitch(tx, { mode: "shadow" });
+    await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
+      setMode("shadow");
       expect(await recordMeterOnly()).toMatchObject({ ok: true });
       expect(await outbox()).toHaveLength(1);
       expect(await usageEvent()).toBeUndefined();
@@ -310,8 +317,8 @@ describe("AI usage that was free before the meter", () => {
   });
 
   it("is charged once when live", async () => {
-    await inWorkspace(async ({ tx, recordMeterOnly, outbox, usageEvent }) => {
-      await turnUsageMeterSwitch(tx, { mode: "live" });
+    await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
+      setMode("live");
       await recordMeterOnly();
       expect(await recordMeterOnly()).toMatchObject({ ok: true });
       expect(await outbox()).toHaveLength(1);

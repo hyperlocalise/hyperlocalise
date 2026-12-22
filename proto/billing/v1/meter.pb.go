@@ -388,7 +388,10 @@ type RecordRequest struct {
 	// The hold from Authorize that this work uses, if there is one.
 	HoldId string `protobuf:"bytes,20,opt,name=hold_id,json=holdId,proto3" json:"hold_id,omitempty"`
 	// Set for image and video line items.
-	Media         *MediaDetails `protobuf:"bytes,21,opt,name=media,proto3" json:"media,omitempty"`
+	Media *MediaDetails `protobuf:"bytes,21,opt,name=media,proto3" json:"media,omitempty"`
+	// The usage was also charged another way, and is reported only to compare the
+	// two. The billing service prices it but must never charge the customer.
+	Shadow        bool `protobuf:"varint,22,opt,name=shadow,proto3" json:"shadow,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -568,6 +571,13 @@ func (x *RecordRequest) GetMedia() *MediaDetails {
 		return x.Media
 	}
 	return nil
+}
+
+func (x *RecordRequest) GetShadow() bool {
+	if x != nil {
+		return x.Shadow
+	}
+	return false
 }
 
 type RecordResponse struct {
@@ -1052,7 +1062,7 @@ const file_billing_v1_meter_proto_rawDesc = "" +
 	"resolution\x12 \n" +
 	"\thas_audio\x18\x02 \x01(\bH\x00R\bhasAudio\x88\x01\x01B\f\n" +
 	"\n" +
-	"_has_audio\"\xe2\x06\n" +
+	"_has_audio\"\xfa\x06\n" +
 	"\rRecordRequest\x12#\n" +
 	"\roperation_key\x18\x01 \x01(\tR\foperationKey\x12'\n" +
 	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12 \n" +
@@ -1080,7 +1090,8 @@ const file_billing_v1_meter_proto_rawDesc = "" +
 	"period_end\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tperiodEnd\x12=\n" +
 	"\fcompleted_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12\x17\n" +
 	"\ahold_id\x18\x14 \x01(\tR\x06holdId\x12.\n" +
-	"\x05media\x18\x15 \x01(\v2\x18.billing.v1.MediaDetailsR\x05media\"B\n" +
+	"\x05media\x18\x15 \x01(\v2\x18.billing.v1.MediaDetailsR\x05media\x12\x16\n" +
+	"\x06shadow\x18\x16 \x01(\bR\x06shadow\"B\n" +
 	"\x0eRecordResponse\x120\n" +
 	"\x06status\x18\x01 \x01(\x0e2\x18.billing.v1.RecordStatusR\x06status\"I\n" +
 	"\x12RecordBatchRequest\x123\n" +

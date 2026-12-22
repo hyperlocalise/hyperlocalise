@@ -107,44 +107,6 @@ export const usageOutbox = pgTable(
   ],
 );
 
-/** How AI usage is charged. See `usageMeterSwitch`. */
-export const USAGE_METER_MODES = ["off", "shadow", "live"] as const;
-
-export type UsageMeterMode = (typeof USAGE_METER_MODES)[number];
-
-/**
- * The one switch that moves AI charges to the billing service. This app, go-svc and the Lambdas
- * read it for every charge, so they all change at the same moment:
- * - `off`: the old way only.
- * - `shadow`: records usage, and still charges the old way.
- * - `live`: records usage, and no longer charges the old way.
- *
- * Always exactly one row, so that two workspaces can never be in `shadow` and `live` at once: the
- * billing service cannot tell their records apart. Triggers in
- * `drizzle/0292_usage_meter_switch.sql` keep the row, and refuse a change between `shadow` and
- * `live` that would charge the wrong account.
- */
-export const usageMeterSwitch = pgTable(
-  "usage_meter_switch",
-  {
-    id: integer("id").primaryKey().default(1),
-    mode: text("mode").$type<UsageMeterMode>().notNull().default("off"),
-    /** The workspaces `mode` applies to; the others are `off`. Null means every workspace. */
-    organizationIds: uuid("organization_ids").array(),
-    /** The last mode that recorded usage, so the outbox can hold its rows. Set by a trigger. */
-    lastRecordingMode: text("last_recording_mode").$type<Exclude<UsageMeterMode, "off">>(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    check("usage_meter_switch_one_row_check", sql`${table.id} = 1`),
-    check("usage_meter_switch_mode_check", sql`${table.mode} IN ('off', 'shadow', 'live')`),
-    check(
-      "usage_meter_switch_last_recording_mode_check",
-      sql`${table.lastRecordingMode} IN ('shadow', 'live')`,
-    ),
-  ],
-);
-
 /**
  * Priced usage lines. Append-only: triggers refuse UPDATE, DELETE and TRUNCATE, and a correction or
  * refund is a new line with negative amounts and its own operation key.

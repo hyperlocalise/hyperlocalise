@@ -49,6 +49,9 @@ export const fileTranslationRuns = pgTable(
       .default("preparing"),
     // The model every chunk uses, as the AI Gateway names it.
     model: text("model").notNull(),
+    // How the run's tokens are charged: `shadow` or `live`, or null for the old way. Decided when
+    // the job starts, because the Lambdas cannot read the feature flags.
+    meterMode: text("meter_mode").$type<"shadow" | "live">(),
     sourceLocale: text("source_locale").notNull(),
     // The source file's extension (`.json`), so answers are checked like the format's strings.
     sourceExtension: text("source_extension").notNull(),

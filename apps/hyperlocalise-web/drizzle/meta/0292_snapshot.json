@@ -1,5 +1,5 @@
 {
-  "id": "11097966-6386-448b-9c1a-0754bae77c21",
+  "id": "a24d5307-6642-4ff0-adef-31199e0a96d0",
   "prevId": "7262ce1d-3599-4526-9ac2-eb97f2c0e2ff",
   "version": "7",
   "dialect": "postgresql",
@@ -37714,65 +37714,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.usage_meter_switch": {
-      "name": "usage_meter_switch",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "default": 1
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'off'"
-        },
-        "organization_ids": {
-          "name": "organization_ids",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_recording_mode": {
-          "name": "last_recording_mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "usage_meter_switch_one_row_check": {
-          "name": "usage_meter_switch_one_row_check",
-          "value": "\"usage_meter_switch\".\"id\" = 1"
-        },
-        "usage_meter_switch_mode_check": {
-          "name": "usage_meter_switch_mode_check",
-          "value": "\"usage_meter_switch\".\"mode\" IN ('off', 'shadow', 'live')"
-        },
-        "usage_meter_switch_last_recording_mode_check": {
-          "name": "usage_meter_switch_last_recording_mode_check",
-          "value": "\"usage_meter_switch\".\"last_recording_mode\" IN ('shadow', 'live')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.usage_outbox": {
       "name": "usage_outbox",
       "schema": "",
@@ -46479,6 +46420,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "meter_mode": {
+          "name": "meter_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "source_locale": {
           "name": "source_locale",
