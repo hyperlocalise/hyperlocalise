@@ -71,6 +71,7 @@ import {
 import { qaMqmMessages as mqmMessages } from "./qa-mqm.messages";
 import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
+import { GuidelinePassage } from "./guideline-passage";
 import { QaNotice } from "./qa-status";
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 import { QaFindingsTableStore, selectQaFindings } from "./qa-findings-table-store";
@@ -632,6 +633,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             />
           ) : null}
         </div>
+        {finding.passageText ? (
+          <GuidelinePassage className="ml-[18px]" text={finding.passageText} />
+        ) : null}
         {finding.ignoreReason ? (
           <p className="pl-[18px] text-xs text-muted-foreground">{finding.ignoreReason}</p>
         ) : null}

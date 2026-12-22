@@ -216,6 +216,8 @@ export const translationQaFindings = pgTable(
     message: text("message").notNull(),
     relatedTokens: jsonb("related_tokens").$type<string[]>().notNull().default([]),
     passageId: text("passage_id"),
+    /** The guideline text the finding cites. Saved when someone asks to explain the finding. */
+    passageText: text("passage_text"),
     reasoningAvailable: boolean("reasoning_available").notNull().default(false),
     sourceText: text("source_text").notNull(),
     targetText: text("target_text").notNull(),

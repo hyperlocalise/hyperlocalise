@@ -44,7 +44,7 @@ import {
   seedGuideline,
 } from "../helpers/guideline-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { runScan } from "../helpers/qa-findings-fixture";
+import { expandFindingRow, openProjectQa, runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -117,13 +117,13 @@ function readFindings(runId: string, checkType: "guideline" | "placeholder_misma
 }
 
 /**
- * The editor's next guideline request about `text`. The editor shows a check that failed as no
+ * The answer to the editor's next guideline check of `text`. The editor shows a check that failed as no
  * finding, so tests read the answer itself.
  */
-async function guidelineAnswer(page: Page, action: "check" | "explain", text: string) {
+async function guidelineAnswer(page: Page, text: string) {
   const response = await page.waitForResponse(
     (candidate) =>
-      new URL(candidate.url()).pathname.endsWith(`/guidelines/${action}`) &&
+      new URL(candidate.url()).pathname.endsWith("/guidelines/check") &&
       Boolean(candidate.request().postData()?.includes(JSON.stringify(text))),
     UI_WAIT,
   );
@@ -152,36 +152,33 @@ describe("Guideline checks", () => {
       const row = editorRow(page, KEPT_SOURCE);
       const typed = `Continuer avec ${word}`;
       const [flagged] = await Promise.all([
-        guidelineAnswer(page, "check", typed),
+        guidelineAnswer(page, typed),
         typeTranslation(page, row, typed),
       ]);
       expect(flagged.findings).toHaveLength(1);
       await notExplained.waitFor(VISIBLE);
 
-      const [explanation] = await Promise.all([
-        guidelineAnswer(page, "explain", typed),
-        checks
-          .getByRole("button", {
-            name: uiText(contentEditorGuidelineCheckMessages.explain),
-            exact: true,
-          })
-          .click(),
-      ]);
+      await checks
+        .getByRole("button", {
+          name: uiText(contentEditorGuidelineCheckMessages.explain),
+          exact: true,
+        })
+        .click();
       const explained = checks.getByText(`The guideline forbids "${word}".`, { exact: true });
       await explained.waitFor(VISIBLE);
       expect(await notExplained.count()).toBe(0);
-      // The app does not show the passage yet (HL-1778), so read it from the answer.
-      expect(explanation.passages.map(({ id, text }) => ({ id, text }))).toEqual([
-        { id: explanation.findings[0]?.passageId, text: world.content },
-      ]);
+      // The guideline text that the finding cites.
+      const passage = checks.getByText(world.content, { exact: true });
+      await passage.waitFor(VISIBLE);
 
       const fixed = "Continuer maintenant";
       const [cleared] = await Promise.all([
-        guidelineAnswer(page, "check", fixed),
+        guidelineAnswer(page, fixed),
         typeTranslation(page, row, fixed),
       ]);
       expect(cleared.findings).toEqual([]);
       await explained.waitFor({ state: "detached", ...UI_WAIT });
+      expect(await passage.count()).toBe(0);
       expect(await notExplained.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
@@ -222,6 +219,38 @@ describe("Guideline checks", () => {
           text: brokenText(word),
         },
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "explains a finding of a QA scan and keeps the guideline text it cites",
+    async () => {
+      const { page, world, word } = await provisionForbiddenWord();
+      const project = world.projectA;
+      await seedCheckedFile(project, word);
+      const run = await runScan(page, project);
+
+      const row = await expandFindingRow(page, BROKEN_KEY);
+      await row
+        .getByRole("button", {
+          name: uiText(contentEditorGuidelineCheckMessages.explain),
+          exact: true,
+        })
+        .click();
+      await row.getByText(world.content, { exact: true }).waitFor(VISIBLE);
+
+      const findings = schema.translationQaFindings;
+      expect(
+        await db
+          .select({ message: findings.message, passageText: findings.passageText })
+          .from(findings)
+          .where(and(eq(findings.runId, run.id), eq(findings.checkType, "guideline"))),
+      ).toEqual([{ message: `The guideline forbids "${word}".`, passageText: world.content }]);
+
+      await openProjectQa(page, project);
+      const reopened = await expandFindingRow(page, BROKEN_KEY);
+      await reopened.getByText(world.content, { exact: true }).waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
   );

@@ -276,10 +276,16 @@ export async function fetchEditorGuidelineExplain(
       targetLocale: input.targetLocale,
       label: input.label,
       severity: input.severity,
-    }).map((check, index) => ({
-      ...check,
-      id: index === 0 ? input.checkId : `${input.checkId}-${index}`,
-    }));
+    }).map((check, index) => {
+      const passageText = result.passages
+        .find((passage) => passage.id === check.passageId)
+        ?.text.trim();
+      return {
+        ...check,
+        id: index === 0 ? input.checkId : `${input.checkId}-${index}`,
+        ...(passageText ? { passageText } : {}),
+      };
+    });
   } catch (error) {
     if (input.signal?.aborted || isAbortError(error)) {
       throw error;
