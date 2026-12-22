@@ -36,10 +36,11 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
@@ -292,7 +293,7 @@ export function GlossariesPageView({
       )}
 
       {queriesHaveNoResults && hasActiveFilters ? (
-        <div className="text-sm text-muted-foreground">
+        <Text tagName="div" size="small" tone="subtle">
           <FormattedMessage
             {...glossariesPageViewMessages.noFilterMatches}
             values={{
@@ -307,11 +308,13 @@ export function GlossariesPageView({
               ),
             }}
           />
-        </div>
+        </Text>
       ) : null}
 
       {allowCreateGlossaries && hasAnyResults && liveProviderControls ? (
-        <div className="flex justify-end">{liveProviderControls}</div>
+        <Box display="flex" alignX="end">
+          {liveProviderControls}
+        </Box>
       ) : null}
 
       {showFirstRunExplainer ? (
@@ -420,7 +423,7 @@ export function GlossariesPageView({
               <FormattedMessage {...glossariesPageViewMessages.createDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             <Field className="gap-1.5">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.nameLabel} />
@@ -522,9 +525,9 @@ export function GlossariesPageView({
                   createErrors.projectIds ? [{ message: createErrors.projectIds }] : undefined
                 }
               />
-              <TypographyP size="xsmall" tone="subtle">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...glossariesPageViewMessages.projectOptional} />
-              </TypographyP>
+              </Text>
             </Field>
             <Field className="gap-1.5">
               <FieldLabel>
@@ -539,7 +542,7 @@ export function GlossariesPageView({
                 placeholder={intl.formatMessage(glossariesPageViewMessages.descriptionPlaceholder)}
               />
             </Field>
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"

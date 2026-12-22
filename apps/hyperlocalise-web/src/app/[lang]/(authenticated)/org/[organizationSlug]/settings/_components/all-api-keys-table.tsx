@@ -15,7 +15,9 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import type { HyperlabClientKey } from "../../hyperlab/_components/hyperlab-api";
 import { ApiKeyStatusBadge, ViewHyperlabFlagsLink } from "../../hyperlab/_components/hyperlab-keys";
@@ -55,7 +57,7 @@ export function AllApiKeysTable({
   const activeCount = rows.filter((row) => row.item.revokedAt === null).length;
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <HyperlabTable
         headers={[
           <FormattedMessage key="name" {...hyperlabKeysMessages.columnName} />,
@@ -132,15 +134,15 @@ export function AllApiKeysTable({
           );
         })}
       </HyperlabTable>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TypographyP size="small" tone="subtle">
+      <Box display="flex" flexWrap="wrap" alignY="center" alignX="spaceBetween" spacing="1u">
+        <Text size="small" tone="subtle">
           <FormattedMessage
             {...messages.summary}
             values={{ total: rows.length, active: activeCount }}
           />
-        </TypographyP>
+        </Text>
         <ViewHyperlabFlagsLink organizationSlug={organizationSlug} />
-      </div>
-    </div>
+      </Box>
+    </Rows>
   );
 }

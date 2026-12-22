@@ -34,7 +34,7 @@ import {
 import { Rows } from "@/components/ui/layout/rows";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { useUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import {
   formatAutomationTimeZoneLabel,
@@ -95,9 +95,9 @@ export function PreferencesForm() {
 
   if (isLoading) {
     return (
-      <TypographyP size="small" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.saving} />
-      </TypographyP>
+      </Text>
     );
   }
 
@@ -276,9 +276,9 @@ export function PreferencesForm() {
       </SettingsSection>
 
       {isSaving ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.saving} />
-        </TypographyP>
+        </Text>
       ) : null}
     </Rows>
   );

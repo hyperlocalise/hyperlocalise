@@ -17,7 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import type { AccessTokenSummary } from "./access-token-lifecycle";
@@ -98,7 +99,7 @@ export function SettingsAccessTokenTable({
           )}
         >
           <div role="cell" className="min-w-0">
-            <TypographyP
+            <Text
               className="leading-tight"
               lineClamp={1}
               size="small"
@@ -106,7 +107,7 @@ export function SettingsAccessTokenTable({
               tone="content"
             >
               {token.name}
-            </TypographyP>
+            </Text>
             {token.revokedAt ? <Badge variant="outline">{revokedLabel}</Badge> : null}
           </div>
           <div role="cell" className="min-w-0">
@@ -137,17 +138,17 @@ export function SettingsAccessTokenTable({
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnLastUsed} />
               </MobileColumnLabel>
-              <TypographyP
+              <Text
                 numeric="tabular"
                 className="leading-tight whitespace-nowrap"
                 size="small"
                 tone="subtle"
               >
                 {formatAccessTokenDate(intl, token.lastUsedAt, neverUsedLabel)}
-              </TypographyP>
+              </Text>
             </div>
           </div>
-          <div role="cell" className="flex items-center justify-end gap-1">
+          <Box role="cell" display="flex" alignY="center" alignX="end" spacing="0.5u">
             {onEdit && !token.revokedAt ? (
               <Button variant="ghost" size="sm" onClick={() => onEdit(token)}>
                 {editLabel}
@@ -164,7 +165,7 @@ export function SettingsAccessTokenTable({
                 {revokeLabel}
               </Button>
             ) : null}
-          </div>
+          </Box>
         </div>
       ))}
     </div>

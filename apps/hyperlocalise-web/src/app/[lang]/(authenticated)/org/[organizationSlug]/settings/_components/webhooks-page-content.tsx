@@ -40,6 +40,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -49,7 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { CONTENT_CHANGE_EVENT_TYPES } from "@/lib/content-change-events/content-change-events-contract";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -209,9 +210,9 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
         <Row spacing="2u" align="spaceBetween" alignY="start">
           <div className="min-w-0 flex-1">
             <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-            <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+            <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
               <FormattedMessage {...messages.pageDescription} />
-            </TypographyP>
+            </Text>
           </div>
           {!isEmpty ? (
             <Button type="button" onClick={() => setIsCreateOpen(true)}>
@@ -223,28 +224,36 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 
         <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {endpointsQuery.isPending ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
-            </TypographyP>
+            </Text>
           ) : endpointsQuery.isError ? (
-            <TypographyP size="small" weight="medium" tone="critical">
+            <Text size="small" weight="medium" tone="critical">
               <FormattedMessage {...messages.loadFailed} />
-            </TypographyP>
+            </Text>
           ) : endpoints.length === 0 ? (
             <WebhookEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (
             <ul className="divide-y rounded-lg border">
               {endpoints.map((endpoint) => (
                 <li key={endpoint.id} className="grid gap-3 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <Box
+                    display="flex"
+                    flexWrap="wrap"
+                    alignY="start"
+                    alignX="spaceBetween"
+                    spacing="1.5u"
+                  >
                     <div className="grid min-w-0 gap-1">
-                      <span className="truncate font-mono text-sm">{endpoint.url}</span>
+                      <Text tagName="span" lineClamp={1} font="mono" size="small">
+                        {endpoint.url}
+                      </Text>
                       {endpoint.description ? (
-                        <TypographyP size="small" tone="subtle">
+                        <Text size="small" tone="subtle">
                           {endpoint.description}
-                        </TypographyP>
+                        </Text>
                       ) : null}
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
                         <EndpointStatusBadge endpoint={endpoint} />
                         {endpoint.projectId ? (
                           <Badge variant="outline">
@@ -275,9 +284,9 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                             </Badge>
                           ))
                         )}
-                      </div>
+                      </Box>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <Box display="flex" flexWrap="wrap" spacing="1u">
                       <Button
                         type="button"
                         size="sm"
@@ -336,11 +345,11 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                       >
                         <FormattedMessage {...messages.deleteEndpoint} />
                       </Button>
-                    </div>
-                  </div>
-                  <TypographyP size="small" tone="subtle">
+                    </Box>
+                  </Box>
+                  <Text size="small" tone="subtle">
                     <FormattedMessage {...messages.endpointActionHelp} />
-                  </TypographyP>
+                  </Text>
                   {expandedId === endpoint.id ? (
                     <EndpointDeliveries
                       organizationSlug={organizationSlug}
@@ -415,9 +424,9 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
             <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               <FormattedMessage {...messages.emptyTitle} />
             </h2>
-            <TypographyP tone="subtle">
+            <Text tone="subtle">
               <FormattedMessage {...messages.emptyDescription} />
-            </TypographyP>
+            </Text>
           </div>
           <Button type="button" size="lg" onClick={onAdd}>
             <PlusIcon data-icon="inline-start" />
@@ -437,22 +446,22 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
           className="rounded-lg border bg-background p-4 sm:p-5"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-foreground">
+            <Text tagName="span" size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.emptyDiagramTitle} />
-            </span>
+            </Text>
             <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
               HTTPS
             </span>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
                 <FormattedMessage {...messages.emptyEventJob} />
               </span>
               <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
                 <FormattedMessage {...messages.emptyEventContent} />
               </span>
-            </div>
+            </Box>
             <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             <div className="grid justify-items-center gap-2 rounded-lg bg-primary/10 px-3 py-4 text-center text-primary">
               <ShieldCheckIcon className="size-5" aria-hidden="true" />
@@ -481,14 +490,14 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
               {index + 1}
             </span>
-            <div className="grid gap-1">
-              <span className="text-sm font-medium text-foreground">
+            <Box display="grid" spacing="0.5u">
+              <Text tagName="span" size="small" weight="medium" tone="content">
                 <FormattedMessage {...title} />
-              </span>
+              </Text>
               <span className="text-sm leading-5 text-muted-foreground">
                 <FormattedMessage {...description} />
               </span>
-            </div>
+            </Box>
           </li>
         ))}
       </ol>
@@ -552,16 +561,16 @@ function EndpointDeliveries({
   }
   if (deliveriesQuery.isError) {
     return (
-      <TypographyP size="small" tone="critical">
+      <Text size="small" tone="critical">
         <FormattedMessage {...messages.actionFailed} />
-      </TypographyP>
+      </Text>
     );
   }
   if (deliveries.length === 0) {
     return (
-      <TypographyP size="small" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.noDeliveries} />
-      </TypographyP>
+      </Text>
     );
   }
 
@@ -783,17 +792,17 @@ function EventTypeCheckboxes({
   onChange: (update: (current: WebhookEventType[]) => WebhookEventType[]) => void;
 }) {
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Label>
         <FormattedMessage {...label} />
       </Label>
       {hint ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...hint} />
-        </TypographyP>
+        </Text>
       ) : null}
       {types.map((eventType) => (
-        <div key={eventType} className="flex items-center gap-2">
+        <Box key={eventType} display="flex" alignY="center" spacing="1u">
           <Checkbox
             id={`webhook-event-${eventType}`}
             checked={selected.includes(eventType)}
@@ -808,9 +817,9 @@ function EventTypeCheckboxes({
           <Label htmlFor={`webhook-event-${eventType}`}>
             <FormattedMessage {...EVENT_LABELS[eventType]} />
           </Label>
-        </div>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -855,7 +864,7 @@ function SecretDialog({
           </DialogDescription>
         </DialogHeader>
         {revealed?.previousSecretExpiresAt ? (
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...messages.previousSecretValidUntil}
               values={{
@@ -865,7 +874,7 @@ function SecretDialog({
                 }),
               }}
             />
-          </TypographyP>
+          </Text>
         ) : null}
         {secret ? (
           <div className="relative">

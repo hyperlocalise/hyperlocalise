@@ -18,6 +18,7 @@ import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -120,9 +121,9 @@ function MatrixGroupHeader({ groupId }: { groupId: RolePermissionGroupId }) {
     <Columns spacing="0" role="row">
       <Column width="fluid" role="columnheader" aria-colspan={MATRIX_COLUMN_COUNT}>
         <Box background="muted" paddingX="1.5u" paddingY="1u" borderRadius="standard">
-          <span className="text-xs font-medium text-muted-foreground">
+          <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...groupMessages[groupId]} />
-          </span>
+          </Text>
         </Box>
       </Column>
     </Columns>
@@ -194,9 +195,9 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
         ))}
       </Rows>
 
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.vendorNote} />
-      </p>
+      </Text>
     </WorkspacePageShell>
   );
 }

@@ -15,7 +15,7 @@
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 
@@ -35,13 +35,13 @@ export function GlossaryLoadError({
 }) {
   return (
     <div role="alert" className={className}>
-      <TypographyP size="small" weight="medium" tone="critical">
+      <Text size="small" weight="medium" tone="critical">
         <FormattedMessage {...title} />
-      </TypographyP>
+      </Text>
       {error?.message ? (
-        <TypographyP className="mt-1" size="xsmall" tone="subtle">
+        <Text className="mt-1" size="xsmall" tone="subtle">
           {error.message}
-        </TypographyP>
+        </Text>
       ) : null}
       <Button
         type="button"

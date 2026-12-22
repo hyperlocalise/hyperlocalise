@@ -21,8 +21,9 @@ import { type ImplementedActivityEventType } from "@/lib/activity-log/activity-l
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import { ActivityLogEventTypeFilter } from "./activity-log-event-type-filter";
 import { ActivityLogList, type ActivityLogItem } from "./activity-log-list";
@@ -152,27 +153,32 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             <FormattedMessage {...messages.pageTitle} />
           </h1>
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.pageDescription} />
-          </TypographyP>
+          </Text>
         </div>
 
         <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
+          <Box display="flex" flexWrap="wrap" alignY="center" alignX="spaceBetween" spacing="1.5u">
+            <Box display="flex" alignY="center" spacing="1u">
+              <Title tagName="h2" size="xxsmall" tone="content">
                 <FormattedMessage {...messages.activityHeading} />
-              </h2>
+              </Title>
               {activityLogs.length > 0 ? (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                   {intl.formatMessage(messages.loadedEvents, { count: activityLogs.length })}
                 </span>
               ) : null}
-            </div>
-            <div
+            </Box>
+            <Box
               role="group"
               aria-label={intl.formatMessage(messages.viewSettings)}
-              className="flex items-center gap-1 rounded-full bg-muted p-1"
+              display="flex"
+              alignY="center"
+              spacing="0.5u"
+              borderRadius="full"
+              background="muted"
+              padding="0.5u"
             >
               <Button
                 type="button"
@@ -192,8 +198,8 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
               >
                 <FormattedMessage {...messages.compactView} />
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
             <ActivityLogEventTypeFilter value={eventTypes} onChange={setEventTypes} />
@@ -253,14 +259,14 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
             ) : null}
           </div>
           {activityQuery.isLoading ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
-            </TypographyP>
+            </Text>
           ) : activityQuery.isError && !activityQuery.data ? (
             <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="critical">
+              <Text size="small" weight="medium" tone="critical">
                 <FormattedMessage {...messages.loadErrorTitle} />
-              </TypographyP>
+              </Text>
               <Button
                 type="button"
                 variant="outline"
@@ -272,12 +278,12 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
             </Rows>
           ) : activityLogs.length === 0 ? (
             <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="content">
+              <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
+              </Text>
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
+              </Text>
             </Rows>
           ) : (
             <ActivityLogList
@@ -291,11 +297,11 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
         </section>
 
         {activityQuery.hasNextPage ? (
-          <div className="flex flex-col items-center gap-2">
+          <Rows spacing="1u" alignX="center">
             {activityQuery.isFetchNextPageError ? (
-              <TypographyP size="small" tone="critical" role="alert">
+              <Text size="small" tone="critical" role="alert">
                 <FormattedMessage {...messages.loadErrorTitle} />
-              </TypographyP>
+              </Text>
             ) : null}
             <Button
               type="button"
@@ -305,7 +311,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
             >
               <FormattedMessage {...messages.loadMore} />
             </Button>
-          </div>
+          </Rows>
         ) : null}
       </Rows>
     </SettingsPageBody>

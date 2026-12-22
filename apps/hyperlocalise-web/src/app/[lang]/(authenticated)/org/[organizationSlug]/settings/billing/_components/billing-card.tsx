@@ -16,6 +16,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 /** A bordered billing section with 20px padding. */
 export function BillingCard({ className, ...props }: ComponentProps<"section">) {
@@ -29,10 +30,10 @@ export function BillingCard({ className, ...props }: ComponentProps<"section">) 
 
 export function BillingCardHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u">
       <h2 className="text-base leading-snug font-semibold text-foreground">{title}</h2>
       {action}
-    </div>
+    </Box>
   );
 }
 

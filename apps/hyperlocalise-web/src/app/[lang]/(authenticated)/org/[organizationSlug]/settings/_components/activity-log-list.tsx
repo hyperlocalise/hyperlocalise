@@ -36,6 +36,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { Row } from "@/components/ui/layout/row";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -440,7 +441,7 @@ function ActivityLogRow({
         {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-3">
+        <Row spacing="1.5u" alignY="start">
           <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
             {intl.formatMessage(messages.eventDescription, {
               actor: actorNode,
@@ -455,7 +456,7 @@ function ActivityLogRow({
           >
             {intl.formatRelativeTime(relative.value, relative.unit, { numeric: "auto" })}
           </time>
-        </div>
+        </Row>
         <div
           className={cn(
             "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",

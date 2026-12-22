@@ -17,6 +17,7 @@
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { Text, Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 
 export function GeneralSettingsView({
@@ -28,22 +29,22 @@ export function GeneralSettingsView({
 }) {
   return (
     <Rows spacing="4u">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-foreground">
+      <Rows tagName="header" spacing="1u">
+        <Title tagName="h1" typographyRole="page-title" tone="content">
           <FormattedMessage
             id="MtaQi7PiPN"
             defaultMessage="General"
             description="Workspace general settings page heading"
           />
-        </h1>
-        <p className="text-sm text-muted-foreground">
+        </Title>
+        <Text size="small" tone="subtle">
           <FormattedMessage
             id="SRSLW+EVIo"
             defaultMessage="Manage your workspace identity and general settings."
             description="General settings page description"
           />
-        </p>
-      </header>
+        </Text>
+      </Rows>
       {workspace}
       {sampleData}
     </Rows>

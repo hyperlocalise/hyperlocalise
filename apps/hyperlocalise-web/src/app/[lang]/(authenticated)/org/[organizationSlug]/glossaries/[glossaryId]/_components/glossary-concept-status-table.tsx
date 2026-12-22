@@ -46,6 +46,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -117,10 +119,13 @@ export function GlossaryTermStatusChips({
 }) {
   const intl = useIntl();
   return (
-    <div
+    <Box
       role="group"
       aria-label={intl.formatMessage(messages.termStatusLabel)}
-      className="flex flex-wrap items-center gap-1.5"
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="0.75u"
     >
       {/* `total` counts the concepts the list shows, which a status narrows: it is the
           count of all statuses only while none is picked. */}
@@ -148,7 +153,7 @@ export function GlossaryTermStatusChips({
           <FormattedMessage {...messages.clearFilters} />
         </Button>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -235,7 +240,9 @@ export function GlossaryLanguagesMenu({
               onCheckedChange={() => onToggle(language.locale)}
             >
               <span className="flex-1">{language.name}</span>
-              <span className="text-xs text-muted-foreground">{language.locale}</span>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                {language.locale}
+              </Text>
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>
@@ -248,9 +255,9 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   const intl = useIntl();
   if (terms.length === 0) {
     return (
-      <span className="text-sm text-muted-foreground">
+      <Text tagName="span" size="small" tone="subtle">
         <FormattedMessage {...messages.missingTerm} />
-      </span>
+      </Text>
     );
   }
   const ordered = orderTerms(terms);
@@ -501,7 +508,7 @@ export function GlossaryConceptTableFooter({
       <span className="tabular-nums">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </span>
-      <div className="flex flex-wrap items-center gap-3">
+      <Box display="flex" flexWrap="wrap" alignY="center" spacing="1.5u">
         <span className="inline-flex items-center gap-1.5">
           <TermUsageDot status="preferred" />
           <FormattedMessage {...messages.statusPreferred} />
@@ -514,7 +521,7 @@ export function GlossaryConceptTableFooter({
           <FormattedMessage {...messages.legendQa} />
         </span>
         {children}
-      </div>
+      </Box>
     </div>
   );
 }
@@ -543,7 +550,7 @@ export function GlossaryConceptBulkBar({
       aria-label={intl.formatMessage(messages.selectedCount, { count })}
       className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-solid px-3 py-1.5 text-sm text-neutral-foreground"
     >
-      <div className="flex items-center gap-2">
+      <Box display="flex" alignY="center" spacing="1u">
         <span className="font-semibold tabular-nums">
           {intl.formatMessage(messages.selectedCount, { count })}
         </span>
@@ -556,8 +563,8 @@ export function GlossaryConceptBulkBar({
           <FormattedMessage {...messages.clearSelection} />
         </button>
         {busy ? <Spinner className="size-3.5" /> : null}
-      </div>
-      <div className="flex items-center gap-1">
+      </Box>
+      <Box display="flex" alignY="center" spacing="0.5u">
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
@@ -571,7 +578,9 @@ export function GlossaryConceptBulkBar({
               <DropdownMenuSub key={language.locale}>
                 <DropdownMenuSubTrigger>
                   <span className="flex-1">{language.name}</span>
-                  <span className="text-xs text-muted-foreground">{language.locale}</span>
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    {language.locale}
+                  </Text>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="min-w-52">
                   <DropdownMenuGroup>
@@ -604,7 +613,7 @@ export function GlossaryConceptBulkBar({
             <FormattedMessage {...messages.deleteSelected} />
           </button>
         ) : null}
-      </div>
+      </Box>
     </div>
   );
 }

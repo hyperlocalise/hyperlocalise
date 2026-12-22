@@ -22,10 +22,12 @@ import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -94,9 +96,9 @@ export function ProviderGlossaryDetail({
   }
   if (!glossary) {
     return (
-      <TypographyP className="py-8" size="small" tone="subtle">
+      <Text className="py-8" size="small" tone="subtle">
         <FormattedMessage {...messages.notFound} />
-      </TypographyP>
+      </Text>
     );
   }
 
@@ -105,7 +107,7 @@ export function ProviderGlossaryDetail({
       className="mx-auto flex w-full max-w-7xl flex-col gap-6"
       data-testid="page-provider-glossary"
     >
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         <div>
           <Button
             nativeButton={false}
@@ -118,7 +120,7 @@ export function ProviderGlossaryDetail({
             <FormattedMessage {...messages.backToList} />
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
           <BookOpenTextIcon className="size-5 text-muted-foreground" />
           <Badge variant="outline">
             <FormattedMessage {...messages.sourceProvider} />
@@ -128,24 +130,31 @@ export function ProviderGlossaryDetail({
               {language.name} <span className="ml-1 text-2xs opacity-70">{language.locale}</span>
             </Badge>
           ))}
-        </div>
+        </Box>
         <TypographyH1 className="text-3xl md:text-4xl" weight="bold" wrapStyle="balance">
           {glossary.name}
         </TypographyH1>
-        <TypographyP className="max-w-3xl leading-6" size="small" tone="subtle">
+        <Text className="max-w-3xl leading-6" size="small" tone="subtle">
           {glossary.description || intl.formatMessage(messages.descriptionFallback)}
-        </TypographyP>
-      </section>
+        </Text>
+      </Rows>
 
       {isLiveCrowdin ? (
-        <section className="grid gap-4 rounded-lg border border-border p-4">
+        <Box
+          tagName="section"
+          display="grid"
+          spacing="2u"
+          borderRadius="medium"
+          border="standard"
+          padding="2u"
+        >
           <div>
-            <TypographyP size="small" weight="medium" tone="content">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.conceptsTitle} />
-            </TypographyP>
-            <TypographyP size="xsmall" tone="subtle">
+            </Text>
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.providerReadOnly} />
-            </TypographyP>
+            </Text>
           </div>
           {conceptsQuery.isError ? (
             <GlossaryLoadError
@@ -207,13 +216,13 @@ export function ProviderGlossaryDetail({
               </table>
             </div>
           )}
-        </section>
+        </Box>
       ) : (
-        <section className="rounded-lg border border-border p-4">
-          <TypographyP size="small" tone="subtle">
+        <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.providerReadOnly} />
-          </TypographyP>
-        </section>
+          </Text>
+        </Box>
       )}
     </main>
   );
