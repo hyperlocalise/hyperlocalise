@@ -21,7 +21,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { openKnowledge, provisionGuidelineWorld, seedGuideline } from "../helpers/guideline-fixture";
+import {
+  openKnowledge,
+  provisionGuidelineWorld,
+  seedGuideline,
+} from "../helpers/guideline-fixture";
 import { gatewayRequests } from "../helpers/mock-gateway";
 
 const NO_MOCK = 400;
