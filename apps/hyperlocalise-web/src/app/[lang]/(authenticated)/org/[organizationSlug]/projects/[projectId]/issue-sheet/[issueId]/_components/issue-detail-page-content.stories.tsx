@@ -173,7 +173,7 @@ export const ColumnsError: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(canvas.getByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
   },

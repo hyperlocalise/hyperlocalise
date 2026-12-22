@@ -27,6 +27,7 @@ import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang
 import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
 import { glossariesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-table.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -530,7 +531,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
       );
       await setCrowdinMode(workspace.token, "normal");
       await page
-        .getByRole("button", { name: uiText(detailMessages.retryLoad), exact: true })
+        .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
         .click();
       await page
         .getByRole("heading", { name: glossary.name })

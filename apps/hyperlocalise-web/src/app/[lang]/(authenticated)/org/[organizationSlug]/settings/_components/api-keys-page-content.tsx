@@ -19,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -370,6 +371,7 @@ export function ApiKeySettingsPageContent({
         ) : null}
         {view === "all" && hyperlabKeysQuery.isError ? (
           <HyperlabLoadError
+            size="compact"
             error={hyperlabKeysQuery.error}
             onRetry={() => void hyperlabKeysQuery.refetch()}
           />
@@ -381,16 +383,15 @@ export function ApiKeySettingsPageContent({
                 <FormattedMessage {...apiKeysPageContentMessages.loading} />
               </Text>
             ) : apiKeysQuery.isError ? (
-              <Rows spacing="0.5u">
-                <Text size="small" weight="medium" tone="critical">
-                  <FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />
-                </Text>
-                <Text size="small" tone="subtle">
-                  {apiKeysQuery.error instanceof Error
+              <LoadError
+                title={<FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />}
+                description={
+                  apiKeysQuery.error instanceof Error
                     ? apiKeysQuery.error.message
-                    : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)}
-                </Text>
-              </Rows>
+                    : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)
+                }
+                onRetry={() => void apiKeysQuery.refetch()}
+              />
             ) : view === "all" && activeKeys.length + hyperlabKeys.length > 0 ? (
               <AllApiKeysTable
                 organizationSlug={organizationSlug}

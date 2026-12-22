@@ -17,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -224,9 +225,11 @@ export function ContentEditorStoryblokPushDialog({
               <FormattedMessage {...messages.loadingDocuments} />
             </div>
           ) : itemsQuery.isError ? (
-            <p className="p-6 text-center text-sm text-destructive">
-              <FormattedMessage {...messages.loadDocumentsError} />
-            </p>
+            <LoadError
+              title={<FormattedMessage {...messages.loadDocumentsError} />}
+              onRetry={() => void itemsQuery.refetch()}
+              frame="none"
+            />
           ) : visibleItems.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               <FormattedMessage

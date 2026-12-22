@@ -163,6 +163,7 @@ export function HyperlabPackComparison({
           {comparisonQuery.isPending ? <HyperlabLoadingRows rows={2} /> : null}
           {comparisonQuery.isError ? (
             <HyperlabLoadError
+              size="compact"
               error={comparisonQuery.error}
               onRetry={() => void comparisonQuery.refetch()}
             />

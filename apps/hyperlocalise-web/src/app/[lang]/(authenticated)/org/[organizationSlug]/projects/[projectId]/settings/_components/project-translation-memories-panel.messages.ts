@@ -108,9 +108,4 @@ export const projectTranslationMemoriesMessages = defineMessages({
     id: "SFhhFl1X3Z",
     description: "Error in the promote confirmation when the memory's projects fail to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "xVOVTpcrVY",
-    description: "Button that loads the memory's projects again",
-  },
 });

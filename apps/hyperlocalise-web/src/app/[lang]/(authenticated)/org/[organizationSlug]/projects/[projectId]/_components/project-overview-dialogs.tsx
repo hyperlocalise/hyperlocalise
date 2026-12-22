@@ -19,6 +19,7 @@ import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
 import { JobModelField } from "@/components/model-picker/model-picker";
@@ -223,9 +224,11 @@ export function TranslateConfirmDialog({
             ]}
           />
           {filesQuery.isError ? (
-            <Text size="small" tone="critical">
-              {filesQuery.error.message}
-            </Text>
+            <LoadError
+              size="compact"
+              title={filesQuery.error.message}
+              onRetry={() => void filesQuery.refetch()}
+            />
           ) : !filesQuery.isLoading && files.length === 0 ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.noTranslatableFiles} />

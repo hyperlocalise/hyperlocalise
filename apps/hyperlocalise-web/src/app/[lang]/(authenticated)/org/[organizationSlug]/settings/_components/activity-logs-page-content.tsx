@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { type ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -277,19 +278,10 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
               <FormattedMessage {...messages.loading} />
             </Text>
           ) : activityQuery.isError && !activityQuery.data ? (
-            <Rows spacing="1u">
-              <Text size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadErrorTitle} />
-              </Text>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => activityQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </Rows>
+            <LoadError
+              title={<FormattedMessage {...messages.loadErrorTitle} />}
+              onRetry={() => void activityQuery.refetch()}
+            />
           ) : activityLogs.length === 0 ? (
             <Rows spacing="1u">
               <Text size="small" weight="medium" tone="content">

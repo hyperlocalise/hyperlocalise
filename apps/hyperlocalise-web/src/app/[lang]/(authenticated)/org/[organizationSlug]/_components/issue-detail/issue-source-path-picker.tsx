@@ -16,6 +16,7 @@ import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -126,20 +127,13 @@ export function IssueSourcePathPicker({
             )}
           </CommandList>
           {filesQuery.isError ? (
-            <div className="grid justify-items-center gap-2 px-3 py-4 text-center">
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage {...messages.loadError} />
-              </p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void filesQuery.refetch();
-                }}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
+            <div className="px-3 py-1">
+              <LoadError
+                size="compact"
+                title={<FormattedMessage {...messages.loadError} />}
+                onRetry={() => void filesQuery.refetch()}
+                frame="none"
+              />
             </div>
           ) : (
             <CommandEmpty>

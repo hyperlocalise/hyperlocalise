@@ -14,6 +14,7 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import {
   ContentEditorDetailsTmSection,
   tmMatchesForDisplay,
@@ -21,7 +22,6 @@ import {
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { ContentEditorTmSearchBody } from "@/components/content-editor/intelligence/content-editor-tm-search";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 
 import { ContentEditorDetailsToolView } from "./content-editor-details-tool-view";
@@ -45,16 +45,11 @@ function ContentEditorTmWithSearch(props: ContentEditorIntelligencePanelProps) {
       <ContentEditorDetailsTmSection {...props} />
       {/* The section hides itself without matches; the tab says why instead of standing empty. */}
       {!props.isConcordanceLoading && props.isConcordanceFailed ? (
-        <div role="alert" className="flex flex-col items-start gap-2">
-          <Text size="small" tone="critical">
-            <FormattedMessage {...contentEditorSideBySidePanelMessages.tmLookupFailed} />
-          </Text>
-          {props.onRetryConcordance ? (
-            <Button type="button" size="sm" variant="outline" onClick={props.onRetryConcordance}>
-              <FormattedMessage {...contentEditorSideBySidePanelMessages.tmLookupRetry} />
-            </Button>
-          ) : null}
-        </div>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...contentEditorSideBySidePanelMessages.tmLookupFailed} />}
+          onRetry={props.onRetryConcordance}
+        />
       ) : !props.isConcordanceLoading && tmMatchesForDisplay(props).length === 0 ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...contentEditorSideBySidePanelMessages.noTmMatches} />

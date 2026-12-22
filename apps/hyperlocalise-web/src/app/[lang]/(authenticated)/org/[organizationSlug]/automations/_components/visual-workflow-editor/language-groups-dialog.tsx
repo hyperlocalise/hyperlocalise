@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -250,9 +251,11 @@ function GroupsBody({
           {groupsQuery.isPending ? (
             <Spinner className="size-4" />
           ) : groupsQuery.isError ? (
-            <Text role="alert" size="small" tone="critical">
-              <FormattedMessage {...messages.groupsLoadFailed} />
-            </Text>
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.groupsLoadFailed} />}
+              onRetry={() => void groupsQuery.refetch()}
+            />
           ) : groups.length === 0 ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.groupNone} />

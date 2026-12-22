@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
@@ -191,7 +192,6 @@ function ConceptDetailSkeleton() {
   );
 }
 
-import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 export function GlossaryConceptDetail({
@@ -434,12 +434,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     return <ConceptDetailSkeleton />;
   if (glossaryLoadFailed) {
     return (
-      <GlossaryLoadError
-        className="py-8"
-        title={messages.loadGlossaryFailed}
-        error={glossaryQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+        description={glossaryQuery.error?.message}
         onRetry={() => void glossaryQuery.refetch()}
-        isRetrying={glossaryQuery.isFetching}
+        retrying={glossaryQuery.isFetching}
       />
     );
   }
@@ -457,12 +456,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   }
   if (!isCreatingConcept && conceptQuery.isError) {
     return (
-      <GlossaryLoadError
-        className="py-8"
-        title={messages.loadConceptsFailed}
-        error={conceptQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadConceptsFailed} />}
+        description={conceptQuery.error?.message}
         onRetry={() => void conceptQuery.refetch()}
-        isRetrying={conceptQuery.isFetching}
+        retrying={conceptQuery.isFetching}
       />
     );
   }

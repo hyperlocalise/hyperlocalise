@@ -75,11 +75,6 @@ export const automationDetailPageContentMessages = defineMessages({
     description:
       "Shown on an automation detail page when the automation is missing or not visible to the person",
   },
-  retryLoad: {
-    defaultMessage: "Try again",
-    id: "WphJEETLKL",
-    description: "Button that loads an automation again after it failed to load",
-  },
   runNow: {
     defaultMessage: "Run now",
     id: "P5eC/nlEOZ",

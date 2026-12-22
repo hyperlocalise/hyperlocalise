@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeftIcon, BookOpenTextIcon } from "@phosphor-icons/react";
 
 import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,6 @@ import { Text, TypographyH1 } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 function ProviderGlossaryDetailSkeleton() {
@@ -95,11 +95,11 @@ export function ProviderGlossaryDetail({
   if (glossaryLoadFailed) {
     return (
       <main className="mx-auto w-full max-w-7xl py-8" data-testid="page-provider-glossary">
-        <GlossaryLoadError
-          title={messages.loadGlossaryFailed}
-          error={glossaryQuery.error}
+        <LoadError
+          title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+          description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
-          isRetrying={glossaryQuery.isFetching}
+          retrying={glossaryQuery.isFetching}
         />
       </main>
     );
@@ -167,11 +167,11 @@ export function ProviderGlossaryDetail({
             </Text>
           </div>
           {conceptsQuery.isError ? (
-            <GlossaryLoadError
-              title={messages.loadConceptsFailed}
-              error={conceptsQuery.error}
+            <LoadError
+              title={<FormattedMessage {...messages.loadConceptsFailed} />}
+              description={conceptsQuery.error?.message}
               onRetry={() => void conceptsQuery.refetch()}
-              isRetrying={conceptsQuery.isFetching}
+              retrying={conceptsQuery.isFetching}
             />
           ) : (
             <Table minWidth="large" frame="outline" rowHover>

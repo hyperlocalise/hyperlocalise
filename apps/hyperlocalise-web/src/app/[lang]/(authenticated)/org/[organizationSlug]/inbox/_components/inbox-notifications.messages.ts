@@ -189,11 +189,6 @@ export const inboxNotificationsMessages = defineMessages({
     id: "qx8DtFD/By",
     description: "Message when loading the inbox notification in the URL failed",
   },
-  retryNotificationLoad: {
-    defaultMessage: "Try again",
-    id: "HOOIYrSRm8",
-    description: "Button that retries loading the inbox notification in the URL",
-  },
   jobAssigned: {
     defaultMessage: "{actor} assigned you this task",
     id: "DoeJVD3L4K",

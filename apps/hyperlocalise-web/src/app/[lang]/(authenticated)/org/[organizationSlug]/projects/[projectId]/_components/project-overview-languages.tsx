@@ -18,7 +18,6 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   FunnelSimpleIcon,
-  InfoIcon,
   LightningIcon,
   MagnifyingGlassIcon,
   XIcon,
@@ -26,6 +25,15 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +47,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -597,35 +604,6 @@ function SortMenu({
   );
 }
 
-function CenteredState({
-  icon,
-  title,
-  description,
-  actions,
-}: {
-  icon: ReactNode;
-  title: ReactNode;
-  description: ReactNode;
-  actions: ReactNode;
-}) {
-  return (
-    <Box paddingX="3u" paddingY="6u" role="status">
-      <Rows spacing="1u" align="center">
-        <span className="text-muted-foreground [&_svg]:size-5">{icon}</span>
-        <Text weight="bold" alignment="center">
-          {title}
-        </Text>
-        <Text size="small" tone="subtle" alignment="center" wrapStyle="pretty">
-          {description}
-        </Text>
-        <Row spacing="1u" wrap="wrap" align="center">
-          {actions}
-        </Row>
-      </Rows>
-    </Box>
-  );
-}
-
 export type ProjectOverviewLanguagesProps = {
   locales: readonly ProjectLocaleProgressRow[];
   jobs: readonly ApiJob[];
@@ -835,28 +813,23 @@ export function ProjectOverviewLanguages({
       </div>
 
       {isError && !isRetrying ? (
-        <Box borderRadius="panel" border="standard" background="surface">
-          <CenteredState
-            icon={<InfoIcon className="text-warning" />}
-            title={<FormattedMessage {...messages.loadErrorTitle} />}
-            description={<FormattedMessage {...messages.loadErrorDescription} />}
-            actions={
-              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                <FormattedMessage {...messages.retryLoad} />
-              </Button>
-            }
-          />
-        </Box>
+        <LoadError
+          title={<FormattedMessage {...messages.loadErrorTitle} />}
+          description={<FormattedMessage {...messages.loadErrorDescription} />}
+          onRetry={onRetry}
+        />
       ) : !busy && rows.length === 0 ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.noLanguages} />
         </Text>
       ) : !busy && visible.length === 0 ? (
-        <Box borderRadius="panel" border="standard" background="surface">
-          <CenteredState
-            icon={<FunnelSimpleIcon />}
-            title={
-              query.trim() && filter !== "all" ? (
+        <Empty role="status" size="compact" frame="outline">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FunnelSimpleIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {query.trim() && filter !== "all" ? (
                 <FormattedMessage
                   {...messages.noMatchesInFilter}
                   values={{ query: query.trim(), filter: filterLabel(filter, intl) }}
@@ -868,39 +841,34 @@ export function ProjectOverviewLanguages({
                   {...messages.noMatchesFilterOnly}
                   values={{ filter: filterLabel(filter, intl) }}
                 />
-              )
-            }
-            description={
-              filter !== "all" && counts[filter] > 0 ? (
+              )}
+            </EmptyTitle>
+            <EmptyDescription>
+              {filter !== "all" && counts[filter] > 0 ? (
                 <FormattedMessage
                   {...messages.noMatchesHint}
                   values={{ count: counts[filter], filter: filterLabel(filter, intl) }}
                 />
               ) : (
                 <FormattedMessage {...messages.noMatchesGeneric} />
-              )
-            }
-            actions={
-              <>
-                {query.trim() ? (
-                  <Button type="button" size="sm" onClick={() => setQuery("")}>
-                    <FormattedMessage {...messages.clearSearch} />
-                  </Button>
-                ) : null}
-                {filter !== "all" ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFilter("all")}
-                  >
-                    <FormattedMessage {...messages.removeStatusFilter} />
-                  </Button>
-                ) : null}
-              </>
-            }
-          />
-        </Box>
+              )}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Row spacing="1u" wrap="wrap" align="center">
+              {query.trim() ? (
+                <Button type="button" size="sm" onClick={() => setQuery("")}>
+                  <FormattedMessage {...messages.clearSearch} />
+                </Button>
+              ) : null}
+              {filter !== "all" ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setFilter("all")}>
+                  <FormattedMessage {...messages.removeStatusFilter} />
+                </Button>
+              ) : null}
+            </Row>
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
           {/* Desktop table */}

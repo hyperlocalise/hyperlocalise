@@ -61,11 +61,6 @@ export const guidelineDocumentAssignmentsMessages = defineMessages({
     id: "+Hg4XksdX1",
     description: "Error when assignment data fails to load",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "0DIbZhFGv/",
-    description: "Retry loading assignments",
-  },
   assignFailed: {
     defaultMessage: "Could not assign the project.",
     id: "PGszZ1zTVn",

@@ -16,6 +16,7 @@ import { BroadcastIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -104,6 +105,15 @@ export function VisualWorkflowExecutionsPanel({
               <p className="px-4 py-3 text-sm text-muted-foreground">
                 <FormattedMessage {...messages.executionsLoading} />
               </p>
+            ) : runsQuery.isError && !runsQuery.data ? (
+              <Box paddingX="2u" paddingY="0.5u">
+                <LoadError
+                  size="compact"
+                  frame="none"
+                  title={<FormattedMessage {...messages.executionsLoadFailed} />}
+                  onRetry={() => void runsQuery.refetch()}
+                />
+              </Box>
             ) : runs.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">
                 <FormattedMessage {...messages.executionsEmpty} />
@@ -302,7 +312,12 @@ export function VisualWorkflowExecutionsPanel({
                 </pre>
               ) : null}
             </Rows>
-          ) : null}
+          ) : (
+            <LoadError
+              title={<FormattedMessage {...messages.executionLoadFailed} />}
+              onRetry={() => void selectedRunQuery.refetch()}
+            />
+          )}
         </Box>
       </ScrollArea>
     </Box>

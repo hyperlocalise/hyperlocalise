@@ -16,11 +16,11 @@ import { useRef, type ReactNode } from "react";
 import { ChatCircleDotsIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { ChatDockEmptyState } from "@/components/app-shell/chat-dock/chat-dock-empty-state";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -196,22 +196,11 @@ export function ConversationPanel({
           className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
           data-testid="conversation-load-failed"
         >
-          <Box
-            display="flex"
-            flexDirection="column"
-            alignItems="center"
-            justifyContent="center"
-            gap="1u"
-            height="full"
-            background="canvas"
-          >
-            <TypographyMuted>
-              <FormattedMessage {...conversationPanelMessages.conversationLoadFailed} />
-            </TypographyMuted>
-            <Button type="button" variant="outline" size="sm" onClick={onRetryConversationLoad}>
-              <FormattedMessage {...conversationPanelMessages.retryConversationLoad} />
-            </Button>
-          </Box>
+          <LoadError
+            frame="none"
+            title={<FormattedMessage {...conversationPanelMessages.conversationLoadFailed} />}
+            onRetry={onRetryConversationLoad}
+          />
         </section>
       );
     }

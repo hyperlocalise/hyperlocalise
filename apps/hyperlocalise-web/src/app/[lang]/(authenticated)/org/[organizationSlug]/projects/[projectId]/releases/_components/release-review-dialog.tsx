@@ -19,6 +19,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -379,22 +381,11 @@ export function ReleaseReviewDialog({
                     <Skeleton height={24} width="full" />
                   </Box>
                 ) : reviewQuery.isError ? (
-                  <Alert announce="urgent" intent="destructive">
-                    <AlertTitle>
-                      <FormattedMessage {...messages.loadFailed} />
-                    </AlertTitle>
-                    <AlertDescription className="flex flex-col items-start gap-2">
-                      {reviewQuery.error.message}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void reviewQuery.refetch()}
-                      >
-                        <FormattedMessage {...messages.retry} />
-                      </Button>
-                    </AlertDescription>
-                  </Alert>
+                  <LoadError
+                    title={<FormattedMessage {...messages.loadFailed} />}
+                    description={reviewQuery.error.message}
+                    onRetry={() => void reviewQuery.refetch()}
+                  />
                 ) : (
                   <ReviewBody
                     review={reviewQuery.data}
@@ -934,21 +925,25 @@ function ReviewBody({
       ) : null}
 
       {groups.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-4">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.noMatches} />
-          </TypographyP>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.noMatches} />
+            </EmptyDescription>
+          </EmptyHeader>
           {filters !== EMPTY_REVIEW_FILTERS ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
-            >
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
+            <EmptyContent>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
+              >
+                <FormattedMessage {...messages.clearFilters} />
+              </Button>
+            </EmptyContent>
           ) : null}
-        </div>
+        </Empty>
       ) : (
         groups.map((group) => (
           <Rows

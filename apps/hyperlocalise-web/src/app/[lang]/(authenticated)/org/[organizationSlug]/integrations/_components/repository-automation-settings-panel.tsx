@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -421,27 +422,26 @@ export function RepositoryAutomationSettingsPanel({
     );
   }
 
+  // Before the skeleton, which waits for a form that a failed load never fills in.
+  if (settingsQuery.isError && !form) {
+    return (
+      <LoadError
+        title={
+          settingsQuery.error instanceof Error
+            ? settingsQuery.error.message
+            : intl.formatMessage(repositoryAutomationSettingsPanelMessages.loadError)
+        }
+        onRetry={() => void settingsQuery.refetch()}
+      />
+    );
+  }
+
   if (settingsQuery.isLoading || !form) {
     return (
       <Rows spacing="1.5u">
         <Skeleton height={8} width="2/3" />
         <Skeleton height={24} width="full" />
         <Skeleton height={24} width="full" />
-      </Rows>
-    );
-  }
-
-  if (settingsQuery.isError) {
-    return (
-      <Rows spacing="1.5u">
-        <Text size="small" tone="critical">
-          {settingsQuery.error instanceof Error
-            ? settingsQuery.error.message
-            : intl.formatMessage(repositoryAutomationSettingsPanelMessages.loadError)}
-        </Text>
-        <Button variant="outline" size="sm" onClick={() => void settingsQuery.refetch()}>
-          <FormattedMessage {...repositoryAutomationSettingsPanelMessages.retry} />
-        </Button>
       </Rows>
     );
   }

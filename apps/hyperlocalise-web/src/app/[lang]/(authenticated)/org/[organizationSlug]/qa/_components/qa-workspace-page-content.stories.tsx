@@ -214,7 +214,7 @@ export const LoadError: Story = {
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 
@@ -232,7 +232,7 @@ export const FindingsError: Story = {
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 

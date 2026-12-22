@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -219,15 +221,18 @@ export function ProjectTemplatesPageContent({
           <Spinner />
         </div>
       ) : templatesQuery.isError ? (
-        <Text size="small" tone="subtle">
-          {templatesQuery.error.message}
-        </Text>
+        <LoadError
+          title={templatesQuery.error.message}
+          onRetry={() => void templatesQuery.refetch()}
+        />
       ) : templates.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-          </Text>
-        </div>
+        <Empty frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <List spacing="1.5u">
           {templates.map((template) => (

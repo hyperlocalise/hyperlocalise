@@ -20,6 +20,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -140,19 +142,10 @@ export function CdnDestinationsPageContent({
             <Skeleton height={40} width="full" />
           </Box>
         ) : listQuery.isError ? (
-          <Alert announce="urgent" intent="destructive">
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              <FormattedMessage {...messages.loadFailed} />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void listQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <LoadError
+            title={<FormattedMessage {...messages.loadFailed} />}
+            onRetry={() => void listQuery.refetch()}
+          />
         ) : selected ? (
           <DestinationDetail
             key={selected.id}
@@ -204,14 +197,16 @@ export function CdnDestinationsPageContent({
             )}
             <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
               {listQuery.data.length === 0 ? (
-                <div className="grid gap-1 rounded-lg border border-dashed p-6">
-                  <Text size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.emptyTitle} />
-                  </Text>
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.emptyDescription} />
-                  </Text>
-                </div>
+                <Empty frame="dashed">
+                  <EmptyHeader>
+                    <EmptyTitle>
+                      <FormattedMessage {...messages.emptyTitle} />
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      <FormattedMessage {...messages.emptyDescription} />
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               ) : (
                 <Box display="grid" spacing="1.5u">
                   <List variant="divided" frame="outline" itemHover>

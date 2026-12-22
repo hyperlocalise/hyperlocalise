@@ -1146,7 +1146,7 @@ export function ProjectFilesPageContentView({
     return (
       <ProjectPageShell className="gap-4">
         <ProjectSectionHeader section={intl.formatMessage(messages.sectionTitle)} />
-        <Empty className="border border-dashed">
+        <Empty frame="dashed">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <GitBranchIcon />

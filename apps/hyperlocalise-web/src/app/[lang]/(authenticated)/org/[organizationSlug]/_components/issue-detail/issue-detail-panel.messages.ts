@@ -196,11 +196,6 @@ export const issueDetailPanelMessages = defineMessages({
     id: "ppqLcxUWCQ",
     description: "Error when issue sheet columns fail to load on issue detail",
   },
-  retryColumns: {
-    defaultMessage: "Retry",
-    id: "FtQgWtXBLP",
-    description: "Retry button when issue sheet columns fail to load",
-  },
   collapseSidebar: {
     defaultMessage: "Collapse properties",
     id: "eaNtS/5vOt",

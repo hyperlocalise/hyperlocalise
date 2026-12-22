@@ -15,6 +15,7 @@ import { useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -226,9 +227,10 @@ export function DomainAuditView({
   }
   if (runsQuery.isError) {
     return (
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.loadError} />
-      </TypographyP>
+      <LoadError
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={() => void runsQuery.refetch()}
+      />
     );
   }
 

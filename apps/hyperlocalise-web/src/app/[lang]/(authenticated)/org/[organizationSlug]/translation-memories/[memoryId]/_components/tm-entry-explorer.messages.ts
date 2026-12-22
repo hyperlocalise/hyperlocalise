@@ -445,11 +445,6 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "zY3jTIX8o6",
     description: "Error state when translation memory entries fail to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "uOKEevBA23",
-    description: "Button to retry loading translation memory entries",
-  },
   previousPage: {
     defaultMessage: "Previous",
     id: "GRBZS77KwX",
