@@ -46,6 +46,11 @@ export const contentEditorKeyTagsDialogMessages = defineMessages({
     id: "Lp8ZE0j8y6",
     description: "Error when more tags are typed than one change allows",
   },
+  saving: {
+    defaultMessage: "Saving tags",
+    id: "k+sO0gqvOP",
+    description: "Label beside a count of strings and a bar while tags are saved on many strings",
+  },
   saveFailed: {
     defaultMessage: "The tags could not be saved.",
     id: "uPi6FOf1vh",

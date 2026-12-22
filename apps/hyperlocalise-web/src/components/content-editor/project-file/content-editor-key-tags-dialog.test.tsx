@@ -42,12 +42,39 @@ describe("ContentEditorKeyTagsDialog", () => {
     await user.click(screen.getByRole("button", { name: "Save tags" }));
 
     await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({
-        addTags: ["release-7", "checkout"],
-        removeTags: ["old"],
-      }),
+      expect(onSave).toHaveBeenCalledWith(
+        { addTags: ["release-7", "checkout"], removeTags: ["old"] },
+        expect.any(Function),
+      ),
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("counts the strings and stays open while several requests save them", async () => {
+    const user = userEvent.setup();
+    let finish: () => void = () => {};
+    const onOpenChange = vi.fn();
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorKeyTagsDialog
+          open
+          onOpenChange={onOpenChange}
+          stringCount={450}
+          onSave={(_input, onProgress) => {
+            onProgress(200, 450);
+            return new Promise((resolve) => (finish = resolve));
+          }}
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    await user.type(screen.getByLabelText("Add tags"), "checkout");
+    await user.click(screen.getByRole("button", { name: "Save tags" }));
+    expect(await screen.findByText(/200.*450/)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    finish();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
   it("refuses a tag with a space-free rule break and keeps the dialog open", async () => {

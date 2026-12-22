@@ -143,6 +143,8 @@ export function ContentEditorQueueToolbar({
   isBulkActionPending = false,
   bulkAction = null,
   bulkProgress,
+  onStopBulkAction,
+  isBulkActionStopping,
   bulkActionLocale,
   isQueueLoading = false,
   onDownloadFilteredView,
@@ -190,6 +192,9 @@ export function ContentEditorQueueToolbar({
   bulkAction?: ContentEditorBulkAction | null;
   /** Left out when the action is one request, which reports no count. */
   bulkProgress?: { completed: number; total: number };
+  /** Set while the running bulk action can end part way. */
+  onStopBulkAction?: () => void;
+  isBulkActionStopping?: boolean;
   /**
    * Language that Approve, Lock and Unlock act on, named on those actions. Set where several
    * languages are on screen (the multilingual table). Hide and unhide act on every language,
@@ -318,6 +323,8 @@ export function ContentEditorQueueToolbar({
           isBulkActionPending={isBulkActionPending}
           bulkAction={bulkAction}
           bulkProgress={bulkProgress}
+          onStopBulkAction={onStopBulkAction}
+          isBulkActionStopping={isBulkActionStopping}
           selectAllButton={selectAllButton}
           onClearChecked={onClearChecked}
           onBulkApprove={onBulkApprove}
@@ -497,6 +504,8 @@ function ContentEditorBulkBar({
   isBulkActionPending,
   bulkAction = null,
   bulkProgress,
+  onStopBulkAction,
+  isBulkActionStopping,
   selectAllButton,
   onClearChecked,
   onBulkApprove,
@@ -517,6 +526,9 @@ function ContentEditorBulkBar({
   bulkAction?: ContentEditorBulkAction | null;
   /** Left out when the action is one request, which reports no count. */
   bulkProgress?: { completed: number; total: number };
+  /** Set while the running bulk action can end part way. */
+  onStopBulkAction?: () => void;
+  isBulkActionStopping?: boolean;
   selectAllButton: ReactNode;
   onClearChecked?: () => void;
   onBulkApprove?: () => void;
@@ -633,10 +645,13 @@ function ContentEditorBulkBar({
           label={
             <FormattedMessage
               {...BULK_ACTION_LABELS[bulkAction ?? "approve"]}
-              values={{ count: selectedCount }}
+              // Approved rows leave the selection, so its size shrinks during the run.
+              values={{ count: bulkProgress?.total ?? selectedCount }}
             />
           }
           {...bulkProgress}
+          onStop={onStopBulkAction}
+          isStopping={isBulkActionStopping}
         />
       ) : null}
       <Button

@@ -224,6 +224,8 @@ export const ContentEditorQueueToolbarConnected = observer(
             ? { completed: bulk.completedCount, total: bulk.totalCount }
             : undefined
         }
+        onStopBulkAction={bulk.isPending && bulk.canStop ? () => bulk.stop() : undefined}
+        isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
         onImportBilingualFile={onImportBilingualFile}

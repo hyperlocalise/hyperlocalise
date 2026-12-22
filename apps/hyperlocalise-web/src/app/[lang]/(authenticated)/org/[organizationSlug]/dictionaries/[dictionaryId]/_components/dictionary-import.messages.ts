@@ -212,6 +212,24 @@ export const dictionaryImportMessages = defineMessages({
     id: "0tiVdMf27Z",
     description: "Error when an import fails",
   },
+  addingWords: {
+    defaultMessage: "{count, plural, one {Adding # word} other {Adding # words}}",
+    id: "IkRkBYopWC",
+    description: "Label while pasted or uploaded words are saved to the dictionary",
+  },
+  importPartial: {
+    defaultMessage:
+      "{count, plural, one {# word was added, then some failed.} other {# words were added, then some failed.}} {error} Try again to add the rest. Words already added are skipped.",
+    id: "R7w3A8WX7r",
+    description:
+      "Error in the Add many or Import dialog when only some words were saved. {error} is a sentence with the first failure",
+  },
+  importStopped: {
+    defaultMessage:
+      "{count, plural, one {Stopped. # word was added.} other {Stopped. # words were added.}} Try again to add the rest. Words already added are skipped.",
+    id: "6y6dLFrZKe",
+    description: "Message in the Add many or Import dialog after the person stops it part way",
+  },
   resultTitle: {
     defaultMessage: "{count, plural, one {Imported # word} other {Imported # words}}",
     id: "YULOBH3nhS",

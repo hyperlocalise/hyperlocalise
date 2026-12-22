@@ -15,6 +15,7 @@
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -167,6 +168,20 @@ function chunkItems<T>(items: T[], size: number): T[][] {
     chunks.push(items.slice(index, index + size));
   }
   return chunks;
+}
+
+/** Counts rows as their batches are saved. One batch has no steps, so it reports nothing. */
+function batchProgress(chunks: string[][], onProgress?: ContentEditorBulkProgressListener) {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  let completed = 0;
+  const report = () => {
+    if (chunks.length > 1) onProgress?.(completed, total);
+  };
+  report();
+  return (chunk: string[]) => {
+    completed += chunk.length;
+    report();
+  };
 }
 
 /** File-tree `isHidden` and per-file progress both change when strings are hidden. */
@@ -1362,7 +1377,11 @@ export function useContentEditorMutations(input: {
   });
 
   const hiddenStringsMutation = useMutation({
-    mutationFn: async (mutationInput: { externalStringIds: string[]; isHidden: boolean }) => {
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      isHidden: boolean;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
       const uniqueIds = [...new Set(mutationInput.externalStringIds)];
       const chunks = chunkItems(uniqueIds, maxNativeContentEditorHiddenStringBatch);
       let updatedCount = 0;
@@ -1370,6 +1389,7 @@ export function useContentEditorMutations(input: {
         useContentEditorMutationsMessages.failedToUpdateHiddenStrings,
       );
 
+      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
       for (const externalStringIds of chunks) {
         const body = {
           sourcePath: input.sourcePath,
@@ -1405,6 +1425,7 @@ export function useContentEditorMutations(input: {
           fallback,
         );
         updatedCount += saved.updatedCount;
+        recordBatch(externalStringIds);
       }
 
       return { updatedCount, isHidden: mutationInput.isHidden };
@@ -1429,7 +1450,11 @@ export function useContentEditorMutations(input: {
   });
 
   const lockedStringsMutation = useMutation({
-    mutationFn: async (mutationInput: { externalStringIds: string[]; isLocked: boolean }) => {
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      isLocked: boolean;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
       const uniqueIds = [...new Set(mutationInput.externalStringIds)];
       const chunks = chunkItems(uniqueIds, maxCatLockedStringBatch);
       let updatedCount = 0;
@@ -1437,6 +1462,7 @@ export function useContentEditorMutations(input: {
         useContentEditorMutationsMessages.failedToUpdateLockedStrings,
       );
 
+      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
       for (const externalStringIds of chunks) {
         const body = {
           sourcePath: input.sourcePath,
@@ -1473,6 +1499,7 @@ export function useContentEditorMutations(input: {
           fallback,
         );
         updatedCount += saved.contentEditorSegmentLock.updatedCount;
+        recordBatch(externalStringIds);
       }
 
       return { updatedCount, isLocked: mutationInput.isLocked };
@@ -1561,6 +1588,7 @@ export function useContentEditorMutations(input: {
       externalStringIds: string[];
       addTags: string[];
       removeTags: string[];
+      onProgress?: ContentEditorBulkProgressListener;
     }) => {
       const fallback = intl.formatMessage(useContentEditorMutationsMessages.failedToUpdateTags);
       if (!input.goSvcClient) {
@@ -1571,6 +1599,7 @@ export function useContentEditorMutations(input: {
         maxNativeContentEditorHiddenStringBatch,
       );
       let updatedCount = 0;
+      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
       try {
         for (const externalStringIds of chunks) {
           const saved = await input.goSvcClient.cat.setTags(
@@ -1585,6 +1614,7 @@ export function useContentEditorMutations(input: {
             catOptions,
           );
           updatedCount += saved.updatedCount;
+          recordBatch(externalStringIds);
         }
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, fallback), { cause: error });

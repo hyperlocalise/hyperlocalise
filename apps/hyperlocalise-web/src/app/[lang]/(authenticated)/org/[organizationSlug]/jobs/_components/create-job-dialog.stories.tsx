@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { delay, http, HttpResponse } from "msw";
+import { expect, fn, screen } from "storybook/test";
 
 import { CreateJobDialog } from "./create-job-dialog";
 import {
@@ -64,5 +65,28 @@ export const Default: Story = {
     await expect(
       canvas.queryByRole("checkbox", { name: "marketing/campaigns/spring.json" }),
     ).not.toBeInTheDocument();
+  },
+};
+
+/** One job per file, with a count of files and Stop. The dialog can't close meanwhile. */
+export const CreatingJobs: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/projects/:projectId/jobs", async () => {
+          await delay("infinite");
+          return new HttpResponse(null, { status: 204 });
+        }),
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create job" }));
+    await expect(await screen.findByRole("button", { name: "Stop" })).toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   },
 };

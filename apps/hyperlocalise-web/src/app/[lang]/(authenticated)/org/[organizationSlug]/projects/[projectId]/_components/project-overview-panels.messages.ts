@@ -510,9 +510,21 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview dialog: toast after jobs start",
   },
   translationPartial: {
-    defaultMessage: "Started {created} of {total} jobs. {error}",
-    id: "Nw36f8TNaJ",
-    description: "Project overview dialog: toast when some jobs fail",
+    defaultMessage: "Started {created} of {total} jobs. {error} Start again for the rest.",
+    id: "fbfsKOwXot",
+    description:
+      "Project overview dialog: toast when some jobs fail. {error} is a sentence with the first failure. The dialog stays open on the files without a job",
+  },
+  translationStopped: {
+    defaultMessage: "Stopped. Started {created} of {total} jobs. Start again for the rest.",
+    id: "LPnurrfS5N",
+    description:
+      "Project overview dialog: toast after the person stops starting jobs part way. The dialog stays open on the files without a job",
+  },
+  startingJobs: {
+    defaultMessage: "Starting agent jobs",
+    id: "hUfjY7y88N",
+    description: "Project overview dialog: label beside a count and bar, one job per file",
   },
   translationFailed: {
     defaultMessage: "Couldn't start translation.",

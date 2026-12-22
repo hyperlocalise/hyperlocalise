@@ -38,6 +38,7 @@ const apiMocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastWarning: vi.fn(),
+  toastInfo: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -118,6 +119,7 @@ vi.mock("sonner", () => ({
     success: apiMocks.toastSuccess,
     error: apiMocks.toastError,
     warning: apiMocks.toastWarning,
+    info: apiMocks.toastInfo,
   },
 }));
 
@@ -532,6 +534,64 @@ describe("CreateJobDialog", () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Job created");
+  });
+
+  it("carries on after a file fails and keeps only that file selected", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const onCreated = vi.fn();
+    apiMocks.nativeJobsPost
+      .mockResolvedValueOnce(jsonResponse({ job: { id: "job_home" } }, 201))
+      .mockResolvedValueOnce(jsonResponse({ error: "boom", message: "The file is locked." }, 409));
+    renderDialog({ onOpenChange, onCreated });
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() =>
+      expect(apiMocks.toastWarning).toHaveBeenCalledWith(
+        expect.stringMatching(/^1 of 2 jobs created\..*1 file without a job is still selected\.$/),
+        expect.anything(),
+      ),
+    );
+    expect(onCreated).toHaveBeenCalledWith(["job_home"]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(
+      apiMocks.nativeJobsPost.mock.calls.map(([request]) => request.json.fileInput.sourceFileId),
+    ).toEqual(["file_home_json", "file_pricing_json", "file_pricing_json"]);
+  });
+
+  it("stops after the file in progress and stays open meanwhile", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    let finishFirst: (response: Response) => void = () => {};
+    apiMocks.nativeJobsPost.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (finishFirst = resolve)),
+    );
+    renderDialog({ onOpenChange });
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    finishFirst(jsonResponse({ job: { id: "job_home" } }, 201));
+
+    await waitFor(() =>
+      expect(apiMocks.toastInfo).toHaveBeenCalledWith(
+        "Stopped. 1 of 2 jobs created. 1 file without a job is still selected.",
+      ),
+    );
+    expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1);
   });
 
   it("renders Crowdin task type and description in the composer", async () => {
