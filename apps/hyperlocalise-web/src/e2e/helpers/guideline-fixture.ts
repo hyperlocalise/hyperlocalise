@@ -240,8 +240,9 @@ export async function translationUses(
   world: GuidelineWorld,
   project: NativeProjectFixture,
   documentId: string,
+  targetLocale = "fr-FR",
 ) {
-  return (await guidelineUse(world, project, documentId)) !== undefined;
+  return (await guidelineUse(world, project, documentId, targetLocale)) !== undefined;
 }
 
 /** The guideline's row on the knowledge page. */

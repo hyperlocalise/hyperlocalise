@@ -109,10 +109,17 @@ type loggingReranker struct {
 	client *rerank.Client
 }
 
-func (r loggingReranker) Rerank(ctx context.Context, query string, passages []string, topN int) ([]int, error) {
-	order, err := r.client.Rerank(ctx, query, passages, topN)
-	if err != nil && ctx.Err() == nil {
-		slog.Warn("guideline_rerank_failed", "model", rerank.Model, "passages", len(passages), "error", err)
+func (r loggingReranker) Rerank(ctx context.Context, query string, passages []string, topN int) ([]guidelines.Ranked, error) {
+	results, err := r.client.Rerank(ctx, query, passages, topN)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("guideline_rerank_failed", "model", rerank.Model, "passages", len(passages), "error", err)
+		}
+		return nil, err
 	}
-	return order, err
+	ranked := make([]guidelines.Ranked, 0, len(results))
+	for _, result := range results {
+		ranked = append(ranked, guidelines.Ranked{Index: result.Index, Score: result.Score})
+	}
+	return ranked, nil
 }
