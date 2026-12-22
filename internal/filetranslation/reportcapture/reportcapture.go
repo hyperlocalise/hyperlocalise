@@ -4,18 +4,15 @@
 // translation workflow uses, with the same rows and rules, so the Go Lambdas and the web app can
 // record the same job.
 //
-// Every write to reporting_analyses or reporting_activity marks its days in
-// reporting_summary_queue in the same transaction (docs/adr/2026-10-23-reports-rework-design.md).
+// Every write to reporting_analyses or reporting_activity marks its strings in
+// reporting_summary_strings in the same transaction (docs/adr/2026-10-23-reports-rework-design.md).
 package reportcapture
 
 import (
-	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"slices"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -42,58 +39,36 @@ type Executor interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// SummaryMark is a project and UTC day whose daily summary rows must be worked out again.
+// SummaryMark is a string of a project whose summary counts must be worked out again.
 // An empty ProjectID (a deleted project) is skipped.
 type SummaryMark struct {
 	ProjectID string
-	Day       string
+	SegmentID string
 }
 
-// summaryDay is the UTC day a recorded time falls on, as the summary stores it.
-func summaryDay(at time.Time) string {
-	return at.UTC().Format(time.DateOnly)
-}
-
-func mark(projectID *string, at time.Time) SummaryMark {
-	if projectID == nil {
-		return SummaryMark{Day: summaryDay(at)}
-	}
-	return SummaryMark{ProjectID: *projectID, Day: summaryDay(at)}
-}
-
-// MarkSummaryDays ports markSummaryDays: it queues each distinct project and day for its summary
-// rows to be worked out again. Call it last inside the transaction of the write it follows, so the
-// mark commits with the write. Rows are written in a stable order, so two writes marking the same
-// days lock the queue rows in the same order.
-func MarkSummaryDays(ctx context.Context, db Executor, organizationID string, marks []SummaryMark) error {
-	unique := make([]SummaryMark, 0, len(marks))
+// MarkSummaryStrings ports markSummaryStrings: it queues each distinct string for its summary
+// counts to be worked out again. Call it inside the transaction of the write it follows, so the
+// mark commits with the write. Only the strings written need a mark: the refresh reads every
+// analysis of a marked string in the project, in any task and language.
+func MarkSummaryStrings(ctx context.Context, db Executor, organizationID string, marks []SummaryMark) error {
+	projectIDs := make([]string, 0, len(marks))
+	segmentIDs := make([]string, 0, len(marks))
 	seen := make(map[SummaryMark]bool, len(marks))
 	for _, m := range marks {
 		if m.ProjectID == "" || seen[m] {
 			continue
 		}
 		seen[m] = true
-		unique = append(unique, m)
+		projectIDs, segmentIDs = append(projectIDs, m.ProjectID), append(segmentIDs, m.SegmentID)
 	}
-	if len(unique) == 0 {
+	if len(projectIDs) == 0 {
 		return nil
 	}
-	slices.SortFunc(unique, func(a, b SummaryMark) int {
-		return cmp.Or(cmp.Compare(a.ProjectID, b.ProjectID), cmp.Compare(a.Day, b.Day))
-	})
-	projectIDs := make([]string, len(unique))
-	days := make([]string, len(unique))
-	for i, m := range unique {
-		projectIDs[i], days[i] = m.ProjectID, m.Day
-	}
-	if _, err := db.Exec(ctx, `INSERT INTO reporting_summary_queue (organization_id, project_id, day)
-		SELECT $1::uuid, m.project_id, m.day::date
-		FROM unnest($2::text[], $3::text[]) WITH ORDINALITY AS m(project_id, day, n)
-		ORDER BY m.n
-		ON CONFLICT (organization_id, project_id, day)
-		DO UPDATE SET generation = reporting_summary_queue.generation + 1, marked_at = now()`,
-		organizationID, projectIDs, days); err != nil {
-		return fmt.Errorf("mark summary days: %w", err)
+	if _, err := db.Exec(ctx, `INSERT INTO reporting_summary_strings (organization_id, project_id, segment_id)
+		SELECT $1::uuid, m.project_id, m.segment_id
+		FROM unnest($2::text[], $3::text[]) AS m(project_id, segment_id)`,
+		organizationID, projectIDs, segmentIDs); err != nil {
+		return fmt.Errorf("mark summary strings: %w", err)
 	}
 	return nil
 }

@@ -134,12 +134,12 @@ describe("review job reporting", () => {
     });
     const marks = () =>
       db
-        .select({ projectId: schema.reportingSummaryQueue.projectId })
-        .from(schema.reportingSummaryQueue)
-        .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
+        .select({ projectId: schema.reportingSummaryStrings.projectId })
+        .from(schema.reportingSummaryStrings)
+        .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
     await db
-      .delete(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
+      .delete(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
     expect(await marks()).toEqual([]);
 
     await failReviewJob({

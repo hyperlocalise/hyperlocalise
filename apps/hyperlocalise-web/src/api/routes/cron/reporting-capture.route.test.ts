@@ -22,9 +22,9 @@ const { captureEditorSavesMock, refreshReportingSummaryMock } = vi.hoisted(() =>
     segmentsRecorded: 2,
   })),
   refreshReportingSummaryMock: vi.fn(async (_input: { signal?: AbortSignal }) => ({
-    daysRefreshed: 4,
+    stringsRefreshed: 4,
     projectsSkipped: 0,
-    daysPending: 0,
+    stringsPending: 0,
     workspacesQueuedForBuild: 1,
   })),
 }));
@@ -81,9 +81,9 @@ describe("reporting capture cron route", () => {
         eventsProcessed: 3,
         segmentsRecorded: 2,
         summary: {
-          daysRefreshed: 4,
+          stringsRefreshed: 4,
           projectsSkipped: 0,
-          daysPending: 0,
+          stringsPending: 0,
           workspacesQueuedForBuild: 1,
         },
       },
