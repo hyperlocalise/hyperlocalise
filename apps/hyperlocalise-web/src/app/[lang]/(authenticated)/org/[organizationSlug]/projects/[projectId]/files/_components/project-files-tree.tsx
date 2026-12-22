@@ -13,16 +13,22 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { ContextMenuOpenContext, FileTreeRowDecorationContext } from "@pierre/trees";
-import { FileTree as PierreFileTree, useFileTree } from "@pierre/trees/react";
+import type {
+  ContextMenuOpenContext,
+  FileTree as PierreFileTreeModel,
+  FileTreeRowDecorationContext,
+} from "@pierre/trees";
+import { FileTree as PierreFileTree, useFileTree, useFileTreeSelector } from "@pierre/trees/react";
 import { preloadFileTree } from "@pierre/trees/ssr";
 import "@pierre/trees/web-components";
-import { useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { TypographyP } from "@/components/ui/typography";
+import { cn } from "@/lib/primitives/cn";
 import { isSourceFileIngestFailed } from "@/lib/projects/files/source-file-ingest-state";
 
 import {
@@ -55,8 +61,21 @@ export type ProjectFilesTreeFileSends = ReadonlyMap<string, readonly Translation
 /** The files sent here from another project, by path. */
 export type ProjectFilesTreeFileReceipts = ReadonlyMap<string, TranslationAsSourceReceipt>;
 
-/** Let the progress badge keep its width; long file names middle-truncate instead. */
-const PROJECT_FILES_TREE_UNSAFE_CSS = `[data-item-section="decoration"] { flex: 1 0 auto; }`;
+/**
+ * Let the progress badge keep its width; long file names middle-truncate instead.
+ *
+ * When a search matches nothing, Pierre drops its filter and lists the folders, so the rows and
+ * their "..." button are hidden behind the empty state. They keep their size, which Pierre measures to pick its rows.
+ */
+const PROJECT_FILES_TREE_UNSAFE_CSS = `
+[data-item-section="decoration"] { flex: 1 0 auto; }
+:host([data-search-empty]) [data-file-tree-virtualized-scroll],
+:host([data-search-empty]) [data-file-tree-virtualized-scroll] ~ * { visibility: hidden; }
+`;
+
+function searchMatchesNothing(model: PierreFileTreeModel) {
+  return model.getSearchValue() !== "" && model.getSearchMatchingPaths().length === 0;
+}
 
 const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -495,6 +514,8 @@ function ProjectFilesTreeView({
     },
   });
 
+  const isSearchEmpty = useFileTreeSelector(model, searchMatchesNothing);
+
   const { preserveCollapsedFolders, restoreCollapsedFolders } = useProjectFilesTreeCollapsedFolders(
     model,
     collapsedFoldersStorageKey,
@@ -582,18 +603,31 @@ function ProjectFilesTreeView({
   return (
     <div
       ref={containerRef}
-      className={
-        fillHeight ? "flex h-full min-h-0 w-full min-w-0 flex-col" : "flex w-full min-w-0 flex-col"
-      }
+      className={cn("relative flex w-full min-w-0 flex-col", fillHeight && "h-full min-h-0")}
     >
       <PierreFileTree
         aria-label={resolvedAriaLabel}
+        data-search-empty={isSearchEmpty ? "true" : undefined}
         className="w-full min-w-0 border-0 bg-transparent"
         id="project-files-tree"
         model={model}
         preloadedData={preloadedData ?? undefined}
         style={treeStyle}
       />
+      {isSearchEmpty ? (
+        <TypographyP
+          role="status"
+          size="small"
+          tone="subtle"
+          // Below the built-in search box, which stays in use.
+          className={cn(
+            "absolute inset-x-0 px-3 text-center",
+            hasExternalSearch ? "top-4" : "top-16",
+          )}
+        >
+          <FormattedMessage {...messages.searchEmpty} />
+        </TypographyP>
+      ) : null}
       {activeFileContextMenu && activeMenuFile && fileActions && activeMenuCapabilities ? (
         <ProjectFileTreeContextMenu
           file={activeMenuFile}

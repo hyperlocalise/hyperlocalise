@@ -44,8 +44,10 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import {
+  chooseFilesPanelAction,
   contentEditorUrl,
   editorRow,
+  filesPanelRow,
   openContentEditor,
   openContentEditorFirstVisit,
   provisionEditorFixture,
@@ -57,6 +59,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { readFileHidden } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -485,19 +488,6 @@ async function openEditorAsNewPerson({
   return { page, project, sourcePath: file.sourcePath };
 }
 
-/** A file's row in the editor's files panel. */
-function filesPanelRow(page: Page, sourcePath: string) {
-  return page.locator(`${WORKSPACE} [data-item-path="${sourcePath}"]`);
-}
-
-/** Chooses an item of a file's ⋯ menu in the files panel, which shows on the row under the pointer. */
-async function chooseFilesPanelAction(page: Page, sourcePath: string, item: MessageDescriptor) {
-  await filesPanelRow(page, sourcePath).hover();
-  // The file tree library names this button.
-  await page.getByRole("button", { name: "Options", exact: true }).click();
-  await page.getByRole("menuitem", { name: uiText(item), exact: true }).click();
-}
-
 function showHiddenFilesItem(page: Page) {
   return displayMenu(page).getByRole("switch", {
     name: uiText(contentEditorViewMenuMessages.showHiddenFiles),
@@ -512,19 +502,6 @@ async function setShowHiddenFiles(page: Page, shown: boolean) {
     await item.click();
   }
   await closeMenus(page);
-}
-
-async function readFileHidden(projectId: string, sourcePath: string) {
-  const [row] = await db
-    .select({ isHidden: schema.repositorySourceFiles.isHidden })
-    .from(schema.repositorySourceFiles)
-    .where(
-      and(
-        eq(schema.repositorySourceFiles.projectId, projectId),
-        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
-      ),
-    );
-  return row?.isHidden ?? null;
 }
 
 async function reloadEditor(page: Page) {

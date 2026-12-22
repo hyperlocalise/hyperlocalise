@@ -86,3 +86,23 @@ export const SearchFiles: Story = {
     });
   },
 };
+
+export const SearchWithNoMatch: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => {
+      void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
+    });
+
+    const root = canvasElement.querySelector("file-tree-container")?.shadowRoot;
+    const searchInput = root?.querySelector("[data-file-tree-search-input]");
+    if (!(searchInput instanceof HTMLInputElement)) {
+      throw new Error("Expected built-in file tree search input");
+    }
+    await userEvent.type(searchInput, "nothing-like-this");
+
+    await expect(await canvas.findByText("No files match this search.")).toBeVisible();
+    // The tree library keeps the folders in the DOM when nothing matches.
+    await expect(root?.querySelector('[data-item-path="marketing/"]')).not.toBeVisible();
+    await expect(searchInput).toBeVisible();
+  },
+};
