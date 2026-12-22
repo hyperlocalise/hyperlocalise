@@ -121,3 +121,12 @@ describe("multilingual drafts", () => {
     expect(drafts.dirtyCellIds.size).toBe(0);
   });
 });
+
+it("puts refused text back as unsaved text, unless the cell holds newer text", () => {
+  const drafts = new MultilingualDrafts();
+  const key = JSON.stringify(["p", "en.json", "a", "de"]);
+  expect(drafts.restore(key, "Hallo", "Guten Tag")).toBe(true);
+  expect(drafts.cells.get(key)).toMatchObject({ text: "Guten Tag", savedText: "Hallo" });
+  expect(drafts.dirty).toBe(true);
+  expect(drafts.restore(key, "Hallo", "Servus")).toBe(false);
+});

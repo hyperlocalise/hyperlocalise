@@ -12,11 +12,14 @@
  */
 import {
   type Cache,
+  type Outcome,
   type Owner,
   type Pending,
   type Queue,
   type Replica,
   emptyCache,
+  ownText,
+  savesSameCell,
   scopeKey,
 } from "./replica";
 
@@ -110,30 +113,39 @@ export class IndexedDbReplica implements Replica {
   enqueue(owner: Owner, edit: Pending) {
     return this.update(owner, (queue) => {
       queue.counter += BigInt(1);
+      // The person has seen that an earlier save was refused, and this one takes its place.
+      queue.rejected = queue.rejected?.filter((rejected) => !savesSameCell(rejected, edit));
       queue.edits.push({ ...edit, mutation: { ...edit.mutation, counter: queue.counter } });
     });
   }
 
-  settle(owner: Owner, mutationId: string, appliedVersion?: bigint) {
+  settle(owner: Owner, mutationId: string, outcome: Outcome) {
     return this.update(owner, (queue) => {
       const head = queue.edits[0];
       if (head?.mutation.mutationId !== mutationId) return;
       queue.edits.shift();
-      const intent = head.mutation.intent;
+      if ("rejection" in outcome) {
+        if (ownText(head) === undefined) return;
+        queue.rejected = [
+          ...(queue.rejected ?? []).filter((rejected) => !savesSameCell(rejected, head)),
+          { ...head, rejection: outcome.rejection },
+        ];
+        return;
+      }
       // Only advance edits based on our own successful save. A concurrent
       // writer must still produce a conflict, including after a reconnect.
-      if (appliedVersion === undefined || intent.case !== "saveTranslation") return;
       for (const edit of queue.edits) {
-        const next = edit.mutation.intent;
-        if (
-          scopeKey(edit.scope) === scopeKey(head.scope) &&
-          next.case === "saveTranslation" &&
-          next.value.keyId === intent.value.keyId &&
-          edit.mutation.baseVersion === head.mutation.baseVersion
-        ) {
-          edit.mutation.baseVersion = appliedVersion;
-        }
+        if (savesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
+          edit.mutation.baseVersion = outcome.version;
       }
+    });
+  }
+
+  dismiss(owner: Owner, mutationIds: readonly string[]) {
+    return this.update(owner, (queue) => {
+      queue.rejected = queue.rejected?.filter(
+        ({ mutation }) => !mutationIds.includes(mutation.mutationId),
+      );
     });
   }
 }

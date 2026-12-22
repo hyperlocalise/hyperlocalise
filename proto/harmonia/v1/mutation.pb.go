@@ -319,10 +319,20 @@ func (*Mutation_LockSegment) isMutation_Intent() {}
 func (*Mutation_UnlockSegment) isMutation_Intent() {}
 
 type SaveTranslation struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	KeyId         string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	Locale        string                 `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
-	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	KeyId  string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	Locale string                 `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
+	Text   string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	// Also approves the text, in one step, so nobody approves text they did not
+	// see. Otherwise the text is saved as a draft.
+	Approve bool `protobuf:"varint,4,opt,name=approve,proto3" json:"approve,omitempty"`
+	// Set to write the text to every copy of the source string. The copies change
+	// together, under one operation id in the activity log that undoes them all.
+	// The version in Applied is that of key_id's translation, or 0 when the save
+	// left that one as it was and it has none.
+	Group *SaveGroup `protobuf:"bytes,5,opt,name=group,proto3" json:"group,omitempty"`
+	// What the editor's checks said when the person saved.
+	Qa            *SaveQaReport `protobuf:"bytes,6,opt,name=qa,proto3" json:"qa,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -378,6 +388,205 @@ func (x *SaveTranslation) GetText() string {
 	return ""
 }
 
+func (x *SaveTranslation) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+func (x *SaveTranslation) GetGroup() *SaveGroup {
+	if x != nil {
+		return x.Group
+	}
+	return nil
+}
+
+func (x *SaveTranslation) GetQa() *SaveQaReport {
+	if x != nil {
+		return x.Qa
+	}
+	return nil
+}
+
+// SaveGroup says which copies of a source string a save writes to.
+type SaveGroup struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A file path, or "*" for the whole project.
+	SourcePath string `protobuf:"bytes,1,opt,name=source_path,json=sourcePath,proto3" json:"source_path,omitempty"`
+	// Narrows "*" to these files. Empty means all of them.
+	SourcePaths []string `protobuf:"bytes,2,rep,name=source_paths,json=sourcePaths,proto3" json:"source_paths,omitempty"`
+	// Narrows the save to these keys: the copies that share one translation.
+	OccurrenceIds []string `protobuf:"bytes,3,rep,name=occurrence_ids,json=occurrenceIds,proto3" json:"occurrence_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveGroup) Reset() {
+	*x = SaveGroup{}
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveGroup) ProtoMessage() {}
+
+func (x *SaveGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveGroup.ProtoReflect.Descriptor instead.
+func (*SaveGroup) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SaveGroup) GetSourcePath() string {
+	if x != nil {
+		return x.SourcePath
+	}
+	return ""
+}
+
+func (x *SaveGroup) GetSourcePaths() []string {
+	if x != nil {
+		return x.SourcePaths
+	}
+	return nil
+}
+
+func (x *SaveGroup) GetOccurrenceIds() []string {
+	if x != nil {
+		return x.OccurrenceIds
+	}
+	return nil
+}
+
+type SaveQaReport struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The person chose to save past failing checks.
+	Overridden bool `protobuf:"varint,1,opt,name=overridden,proto3" json:"overridden,omitempty"`
+	// Failing checks that only the editor runs. The server runs the others itself.
+	Failed        []*SaveQaFailure `protobuf:"bytes,2,rep,name=failed,proto3" json:"failed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveQaReport) Reset() {
+	*x = SaveQaReport{}
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveQaReport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveQaReport) ProtoMessage() {}
+
+func (x *SaveQaReport) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveQaReport.ProtoReflect.Descriptor instead.
+func (*SaveQaReport) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SaveQaReport) GetOverridden() bool {
+	if x != nil {
+		return x.Overridden
+	}
+	return false
+}
+
+func (x *SaveQaReport) GetFailed() []*SaveQaFailure {
+	if x != nil {
+		return x.Failed
+	}
+	return nil
+}
+
+type SaveQaFailure struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Category      string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveQaFailure) Reset() {
+	*x = SaveQaFailure{}
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveQaFailure) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveQaFailure) ProtoMessage() {}
+
+func (x *SaveQaFailure) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveQaFailure.ProtoReflect.Descriptor instead.
+func (*SaveQaFailure) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SaveQaFailure) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SaveQaFailure) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SaveQaFailure) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
 type SetTranslationStatus struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	KeyId         string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
@@ -389,7 +598,7 @@ type SetTranslationStatus struct {
 
 func (x *SetTranslationStatus) Reset() {
 	*x = SetTranslationStatus{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[3]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -401,7 +610,7 @@ func (x *SetTranslationStatus) String() string {
 func (*SetTranslationStatus) ProtoMessage() {}
 
 func (x *SetTranslationStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[3]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -414,7 +623,7 @@ func (x *SetTranslationStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTranslationStatus.ProtoReflect.Descriptor instead.
 func (*SetTranslationStatus) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{3}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SetTranslationStatus) GetKeyId() string {
@@ -456,7 +665,7 @@ type AddComment struct {
 
 func (x *AddComment) Reset() {
 	*x = AddComment{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[4]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -468,7 +677,7 @@ func (x *AddComment) String() string {
 func (*AddComment) ProtoMessage() {}
 
 func (x *AddComment) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[4]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -481,7 +690,7 @@ func (x *AddComment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddComment.ProtoReflect.Descriptor instead.
 func (*AddComment) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{4}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *AddComment) GetCommentId() string {
@@ -551,7 +760,7 @@ type ResolveComment struct {
 
 func (x *ResolveComment) Reset() {
 	*x = ResolveComment{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[5]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -563,7 +772,7 @@ func (x *ResolveComment) String() string {
 func (*ResolveComment) ProtoMessage() {}
 
 func (x *ResolveComment) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[5]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -576,7 +785,7 @@ func (x *ResolveComment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveComment.ProtoReflect.Descriptor instead.
 func (*ResolveComment) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{5}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ResolveComment) GetCommentId() string {
@@ -603,7 +812,7 @@ type LockSegment struct {
 
 func (x *LockSegment) Reset() {
 	*x = LockSegment{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[6]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -615,7 +824,7 @@ func (x *LockSegment) String() string {
 func (*LockSegment) ProtoMessage() {}
 
 func (x *LockSegment) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[6]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -628,7 +837,7 @@ func (x *LockSegment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockSegment.ProtoReflect.Descriptor instead.
 func (*LockSegment) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{6}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LockSegment) GetKeyId() string {
@@ -655,7 +864,7 @@ type UnlockSegment struct {
 
 func (x *UnlockSegment) Reset() {
 	*x = UnlockSegment{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[7]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -667,7 +876,7 @@ func (x *UnlockSegment) String() string {
 func (*UnlockSegment) ProtoMessage() {}
 
 func (x *UnlockSegment) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[7]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -680,7 +889,7 @@ func (x *UnlockSegment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlockSegment.ProtoReflect.Descriptor instead.
 func (*UnlockSegment) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{7}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UnlockSegment) GetKeyId() string {
@@ -707,7 +916,7 @@ type PushResult struct {
 
 func (x *PushResult) Reset() {
 	*x = PushResult{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[8]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -719,7 +928,7 @@ func (x *PushResult) String() string {
 func (*PushResult) ProtoMessage() {}
 
 func (x *PushResult) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[8]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -732,7 +941,7 @@ func (x *PushResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushResult.ProtoReflect.Descriptor instead.
 func (*PushResult) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{8}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PushResult) GetResults() []*MutationResult {
@@ -757,7 +966,7 @@ type MutationResult struct {
 
 func (x *MutationResult) Reset() {
 	*x = MutationResult{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[9]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -769,7 +978,7 @@ func (x *MutationResult) String() string {
 func (*MutationResult) ProtoMessage() {}
 
 func (x *MutationResult) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[9]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -782,7 +991,7 @@ func (x *MutationResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MutationResult.ProtoReflect.Descriptor instead.
 func (*MutationResult) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{9}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MutationResult) GetMutationId() string {
@@ -851,7 +1060,7 @@ type Applied struct {
 
 func (x *Applied) Reset() {
 	*x = Applied{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[10]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -863,7 +1072,7 @@ func (x *Applied) String() string {
 func (*Applied) ProtoMessage() {}
 
 func (x *Applied) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[10]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -876,7 +1085,7 @@ func (x *Applied) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Applied.ProtoReflect.Descriptor instead.
 func (*Applied) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{10}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Applied) GetVersion() int64 {
@@ -902,7 +1111,7 @@ type Rejected struct {
 
 func (x *Rejected) Reset() {
 	*x = Rejected{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +1123,7 @@ func (x *Rejected) String() string {
 func (*Rejected) ProtoMessage() {}
 
 func (x *Rejected) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +1136,7 @@ func (x *Rejected) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rejected.ProtoReflect.Descriptor instead.
 func (*Rejected) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{11}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Rejected) GetReason() RejectReason {
@@ -972,11 +1181,28 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\x0fresolve_comment\x18\r \x01(\v2\x1b.harmonia.v1.ResolveCommentH\x00R\x0eresolveComment\x12=\n" +
 	"\flock_segment\x18\x0e \x01(\v2\x18.harmonia.v1.LockSegmentH\x00R\vlockSegment\x12C\n" +
 	"\x0eunlock_segment\x18\x0f \x01(\v2\x1a.harmonia.v1.UnlockSegmentH\x00R\runlockSegmentB\b\n" +
-	"\x06intent\"T\n" +
+	"\x06intent\"\xc7\x01\n" +
 	"\x0fSaveTranslation\x12\x15\n" +
 	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12\x16\n" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\"}\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x18\n" +
+	"\aapprove\x18\x04 \x01(\bR\aapprove\x12,\n" +
+	"\x05group\x18\x05 \x01(\v2\x16.harmonia.v1.SaveGroupR\x05group\x12)\n" +
+	"\x02qa\x18\x06 \x01(\v2\x19.harmonia.v1.SaveQaReportR\x02qa\"v\n" +
+	"\tSaveGroup\x12\x1f\n" +
+	"\vsource_path\x18\x01 \x01(\tR\n" +
+	"sourcePath\x12!\n" +
+	"\fsource_paths\x18\x02 \x03(\tR\vsourcePaths\x12%\n" +
+	"\x0eoccurrence_ids\x18\x03 \x03(\tR\roccurrenceIds\"b\n" +
+	"\fSaveQaReport\x12\x1e\n" +
+	"\n" +
+	"overridden\x18\x01 \x01(\bR\n" +
+	"overridden\x122\n" +
+	"\x06failed\x18\x02 \x03(\v2\x1a.harmonia.v1.SaveQaFailureR\x06failed\"S\n" +
+	"\rSaveQaFailure\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x1a\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\"}\n" +
 	"\x14SetTranslationStatus\x12\x15\n" +
 	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12\x16\n" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\x126\n" +
@@ -1042,45 +1268,51 @@ func file_harmonia_v1_mutation_proto_rawDescGZIP() []byte {
 }
 
 var file_harmonia_v1_mutation_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_harmonia_v1_mutation_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_harmonia_v1_mutation_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_harmonia_v1_mutation_proto_goTypes = []any{
 	(RejectReason)(0),            // 0: harmonia.v1.RejectReason
 	(*Push)(nil),                 // 1: harmonia.v1.Push
 	(*Mutation)(nil),             // 2: harmonia.v1.Mutation
 	(*SaveTranslation)(nil),      // 3: harmonia.v1.SaveTranslation
-	(*SetTranslationStatus)(nil), // 4: harmonia.v1.SetTranslationStatus
-	(*AddComment)(nil),           // 5: harmonia.v1.AddComment
-	(*ResolveComment)(nil),       // 6: harmonia.v1.ResolveComment
-	(*LockSegment)(nil),          // 7: harmonia.v1.LockSegment
-	(*UnlockSegment)(nil),        // 8: harmonia.v1.UnlockSegment
-	(*PushResult)(nil),           // 9: harmonia.v1.PushResult
-	(*MutationResult)(nil),       // 10: harmonia.v1.MutationResult
-	(*Applied)(nil),              // 11: harmonia.v1.Applied
-	(*Rejected)(nil),             // 12: harmonia.v1.Rejected
-	(TranslationStatus)(0),       // 13: harmonia.v1.TranslationStatus
-	(CommentType)(0),             // 14: harmonia.v1.CommentType
-	(*Record)(nil),               // 15: harmonia.v1.Record
+	(*SaveGroup)(nil),            // 4: harmonia.v1.SaveGroup
+	(*SaveQaReport)(nil),         // 5: harmonia.v1.SaveQaReport
+	(*SaveQaFailure)(nil),        // 6: harmonia.v1.SaveQaFailure
+	(*SetTranslationStatus)(nil), // 7: harmonia.v1.SetTranslationStatus
+	(*AddComment)(nil),           // 8: harmonia.v1.AddComment
+	(*ResolveComment)(nil),       // 9: harmonia.v1.ResolveComment
+	(*LockSegment)(nil),          // 10: harmonia.v1.LockSegment
+	(*UnlockSegment)(nil),        // 11: harmonia.v1.UnlockSegment
+	(*PushResult)(nil),           // 12: harmonia.v1.PushResult
+	(*MutationResult)(nil),       // 13: harmonia.v1.MutationResult
+	(*Applied)(nil),              // 14: harmonia.v1.Applied
+	(*Rejected)(nil),             // 15: harmonia.v1.Rejected
+	(TranslationStatus)(0),       // 16: harmonia.v1.TranslationStatus
+	(CommentType)(0),             // 17: harmonia.v1.CommentType
+	(*Record)(nil),               // 18: harmonia.v1.Record
 }
 var file_harmonia_v1_mutation_proto_depIdxs = []int32{
 	2,  // 0: harmonia.v1.Push.mutations:type_name -> harmonia.v1.Mutation
 	3,  // 1: harmonia.v1.Mutation.save_translation:type_name -> harmonia.v1.SaveTranslation
-	4,  // 2: harmonia.v1.Mutation.set_translation_status:type_name -> harmonia.v1.SetTranslationStatus
-	5,  // 3: harmonia.v1.Mutation.add_comment:type_name -> harmonia.v1.AddComment
-	6,  // 4: harmonia.v1.Mutation.resolve_comment:type_name -> harmonia.v1.ResolveComment
-	7,  // 5: harmonia.v1.Mutation.lock_segment:type_name -> harmonia.v1.LockSegment
-	8,  // 6: harmonia.v1.Mutation.unlock_segment:type_name -> harmonia.v1.UnlockSegment
-	13, // 7: harmonia.v1.SetTranslationStatus.status:type_name -> harmonia.v1.TranslationStatus
-	14, // 8: harmonia.v1.AddComment.type:type_name -> harmonia.v1.CommentType
-	10, // 9: harmonia.v1.PushResult.results:type_name -> harmonia.v1.MutationResult
-	11, // 10: harmonia.v1.MutationResult.applied:type_name -> harmonia.v1.Applied
-	12, // 11: harmonia.v1.MutationResult.rejected:type_name -> harmonia.v1.Rejected
-	0,  // 12: harmonia.v1.Rejected.reason:type_name -> harmonia.v1.RejectReason
-	15, // 13: harmonia.v1.Rejected.current:type_name -> harmonia.v1.Record
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	7,  // 2: harmonia.v1.Mutation.set_translation_status:type_name -> harmonia.v1.SetTranslationStatus
+	8,  // 3: harmonia.v1.Mutation.add_comment:type_name -> harmonia.v1.AddComment
+	9,  // 4: harmonia.v1.Mutation.resolve_comment:type_name -> harmonia.v1.ResolveComment
+	10, // 5: harmonia.v1.Mutation.lock_segment:type_name -> harmonia.v1.LockSegment
+	11, // 6: harmonia.v1.Mutation.unlock_segment:type_name -> harmonia.v1.UnlockSegment
+	4,  // 7: harmonia.v1.SaveTranslation.group:type_name -> harmonia.v1.SaveGroup
+	5,  // 8: harmonia.v1.SaveTranslation.qa:type_name -> harmonia.v1.SaveQaReport
+	6,  // 9: harmonia.v1.SaveQaReport.failed:type_name -> harmonia.v1.SaveQaFailure
+	16, // 10: harmonia.v1.SetTranslationStatus.status:type_name -> harmonia.v1.TranslationStatus
+	17, // 11: harmonia.v1.AddComment.type:type_name -> harmonia.v1.CommentType
+	13, // 12: harmonia.v1.PushResult.results:type_name -> harmonia.v1.MutationResult
+	14, // 13: harmonia.v1.MutationResult.applied:type_name -> harmonia.v1.Applied
+	15, // 14: harmonia.v1.MutationResult.rejected:type_name -> harmonia.v1.Rejected
+	0,  // 15: harmonia.v1.Rejected.reason:type_name -> harmonia.v1.RejectReason
+	18, // 16: harmonia.v1.Rejected.current:type_name -> harmonia.v1.Record
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_mutation_proto_init() }
@@ -1097,7 +1329,7 @@ func file_harmonia_v1_mutation_proto_init() {
 		(*Mutation_LockSegment)(nil),
 		(*Mutation_UnlockSegment)(nil),
 	}
-	file_harmonia_v1_mutation_proto_msgTypes[9].OneofWrappers = []any{
+	file_harmonia_v1_mutation_proto_msgTypes[12].OneofWrappers = []any{
 		(*MutationResult_Applied)(nil),
 		(*MutationResult_Rejected)(nil),
 	}
@@ -1107,7 +1339,7 @@ func file_harmonia_v1_mutation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_mutation_proto_rawDesc), len(file_harmonia_v1_mutation_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -20,9 +20,9 @@ import { env } from "@/lib/env";
 import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
 
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
-import { HarmoniaClient, type ScopePeer, type ScopeView } from "./harmonia-client";
+import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
-import type { Owner } from "./replica";
+import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
 import { tokenSubject } from "./token-subject";
 
 /** Sent to the gateway, which can refuse versions it no longer supports. */
@@ -39,6 +39,8 @@ export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; edi
 
 export type HarmoniaReads = {
   owner: Owner;
+  /** The person's name as others see it, or "" when they have not set one. */
+  userName: string;
   /** Follows one file in one locale. The connection opens with the first one. */
   subscribe: (
     scope: HarmoniaScopeInput,
@@ -48,7 +50,19 @@ export type HarmoniaReads = {
   ) => () => void;
   /** Tells the others which string this person is on, or that they left it. */
   setFocus: (focus: HarmoniaFocusInput | null) => void;
+  /**
+   * Queues an edit and shows it at once. Resolves with its id when the browser has stored it, and
+   * rejects when the browser cannot store it.
+   */
+  edit: (scope: HarmoniaScopeInput, intent: EditIntent, context?: EditContext) => Promise<string>;
+  /** Forgets refused edits the person has dealt with. */
+  dismiss: (mutationIds: readonly string[]) => Promise<void>;
+  /** The person's own edits in every file. Calls back at once when they are known. */
+  watchEdits: (listener: (state: EditsState) => void) => () => void;
+  /** Calls back with the server's answer to an edit, before any scope shows it. */
+  onSettled: (listener: SettledListener) => () => void;
 };
+type SettledListener = (edit: Pending, outcome: Outcome) => void;
 
 const HarmoniaContext = createContext<HarmoniaReads | null>(null);
 
@@ -59,6 +73,7 @@ export const useHarmoniaReads = () => useContext(HarmoniaContext);
 export function HarmoniaProvider({
   enabled,
   userId,
+  userName = "",
   sessionUserId,
   organizationId,
   children,
@@ -67,6 +82,8 @@ export function HarmoniaProvider({
   /** go-svc's ids for the person and the workspace. */
   userId: string;
   organizationId: string;
+  /** Shown on the person's own comments until the server has them. Never an email address. */
+  userName?: string;
   /** The person's id in the access token. */
   sessionUserId: string;
   children: ReactNode;
@@ -85,6 +102,12 @@ export function HarmoniaProvider({
     }
     const owner = { userId, organizationId };
     let client: HarmoniaClient | undefined;
+    let edits: EditsState | undefined;
+    const editsListeners = new Set<(state: EditsState) => void>();
+    const settledListeners = new Set<SettledListener>();
+    const settled: SettledListener = (edit, outcome) => {
+      for (const listener of settledListeners) listener(edit, outcome);
+    };
     const connected = () => {
       if (client) return client;
       client = new HarmoniaClient({
@@ -98,26 +121,57 @@ export function HarmoniaProvider({
           const signedIn = token ? tokenSubject(token) === sessionUserId : true;
           return { token: token ?? "", organizationId, userId: signedIn ? userId : "" };
         },
-        // Reads fall back to REST through each scope's status, and nothing is saved here yet.
+        // Reads fall back to REST through each scope's status, and `onEdits` says when edits wait.
         onError: () => {},
-        onRejected: () => {},
+        onRejected: (edit, rejection) => settled(edit, { rejection }),
+        onApplied: (edit, version) => settled(edit, { version }),
+        onEdits: (state) => {
+          edits = state;
+          for (const listener of editsListeners) listener(state);
+        },
       });
       void client.start().catch(() => {});
       return client;
     };
     const toScope = (scope: HarmoniaScopeInput) =>
       create(ScopeSchema, { organizationId, ...scope });
+    // Edits left from an earlier visit are sent without waiting for the editor to open.
+    let disposed = false;
+    if (typeof indexedDB !== "undefined") {
+      void new IndexedDbReplica()
+        .queue(owner)
+        .then(({ edits: unsent }) => {
+          if (!disposed && unsent.length > 0) connected();
+        })
+        .catch(() => {});
+    }
     setReads({
       owner,
+      userName,
       subscribe: (scope, listener, onPeers) =>
         connected().subscribe(toScope(scope), listener, onPeers),
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
+      edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
+      dismiss: async (mutationIds) => client?.dismiss(mutationIds),
+      watchEdits: (listener) => {
+        editsListeners.add(listener);
+        if (edits) listener(edits);
+        return () => editsListeners.delete(listener);
+      },
+      onSettled: (listener) => {
+        settledListeners.add(listener);
+        return () => settledListeners.delete(listener);
+      },
     });
+    const wake = () => client?.wake();
+    window.addEventListener("online", wake);
     return () => {
+      disposed = true;
+      window.removeEventListener("online", wake);
       client?.close();
       setReads(null);
     };
-  }, [enabled, organizationId, sessionUserId, userId]);
+  }, [enabled, organizationId, sessionUserId, userId, userName]);
 
   return <HarmoniaContext.Provider value={reads}>{children}</HarmoniaContext.Provider>;
 }

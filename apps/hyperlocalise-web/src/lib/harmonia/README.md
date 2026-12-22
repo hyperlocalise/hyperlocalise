@@ -3,7 +3,9 @@
 The web editor reads through `HarmoniaProvider`, which owns one client for the signed-in person
 and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The provider opens
 the connection on first use, and `ContentEditorLiveSync` writes what arrives into the editor's
-TanStack Query caches. Saving still goes over REST.
+TanStack Query caches. Saves, approvals, comments, replies and resolves of the strings it follows go
+back through the same client. Everything else, such as issues, locks, tags, images, undo and restoring
+a revision, goes over REST, and its result arrives through the feed.
 
 Create one `HarmoniaClient` per signed-in user and active organization. Pass the
 internal user and organization IDs used by go-svc, the API origin, the build's
@@ -50,6 +52,33 @@ The promise resolves after the queue transaction commits. Track the ID in
 rejection)`. For a conflict, use the original intent and `rejection.current` to
 offer a choice. Keeping the local text requires a new save based on the current
 server version. Connection failures go to `onError`.
+
+## Edits
+
+`saveTranslation` is short for `edit`, which takes any intent of `mutation.proto`:
+
+```ts
+const intent = { case: "saveTranslation", value: { keyId, locale, text, approve: true } } as const;
+await client.edit(scope, intent, { baseVersion, baseText });
+```
+
+Pass `baseText`, the translation the person saw, so that approving a text is not mistaken for writing
+it. Edits are sent one at a time in the order they were made, also after a reload, and the server
+keeps a receipt for each: sending one again never writes a second revision. A group save changes all
+of its strings under one operation id, which the activity log undoes together.
+
+`onEdits` reports every edit that waits, whether the server can be reached, and the refused edits.
+A refused edit with text of its own stays in the browser until the person saves that string again or
+calls `dismiss`. In the editor:
+
+- `ContentEditorLiveSync.editRoute` picks the way for each edit. While the feed is down, REST is tried
+  first and the queue takes over when REST cannot be reached either.
+- A save resolves once the browser has stored it. Group saves and bulk approvals wait for the
+  server's answer, since they show what came of it, until the connection is reported down.
+- Refused text goes back into its input as unsaved text, and the header lists it with the reason.
+
+Deploy go-svc before the web app when `mutation.proto` gains a field: an older server ignores it, and
+would save an approval as a draft.
 
 ## Who else is here
 

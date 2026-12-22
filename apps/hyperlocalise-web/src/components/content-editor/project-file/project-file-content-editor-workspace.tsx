@@ -480,7 +480,9 @@ export function ProjectFileContentEditorWorkspace({
     grouped: isGrouped,
     branch,
   });
-  const harmoniaUserId = useHarmoniaReads()?.owner.userId ?? "";
+  const harmoniaReads = useHarmoniaReads();
+  const harmoniaUserId = harmoniaReads?.owner.userId ?? "";
+  const harmoniaUserName = harmoniaReads?.userName;
   const liveRows = contentEditorFile?.segments;
   const liveCanEdit = contentEditorFile?.canEditTranslations ?? false;
   const liveCanApprove = contentEditorFile?.canApproveTranslations ?? false;
@@ -497,6 +499,7 @@ export function ProjectFileContentEditorWorkspace({
       grouped: isGrouped,
       viewer: {
         userId: harmoniaUserId,
+        userName: harmoniaUserName,
         taskScoped,
         canEdit: liveCanEdit,
         canApprove: liveCanApprove,
@@ -507,6 +510,7 @@ export function ProjectFileContentEditorWorkspace({
     branch,
     externalResourceId,
     harmoniaUserId,
+    harmoniaUserName,
     isGrouped,
     liveCanApprove,
     liveCanEdit,
@@ -812,6 +816,13 @@ export function ProjectFileContentEditorWorkspace({
           ...(groupSourcePaths?.length ? { sourcePaths: groupSourcePaths } : {}),
         }
       : null,
+    liveSync,
+    onApprovalSynced: () => {
+      invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
+    },
   });
 
   const narrowedFile = useMemo(
@@ -1030,6 +1041,9 @@ export function ProjectFileContentEditorWorkspace({
       formatChecks?: readonly ContentEditorFormatCheck[],
     ): Promise<ContentEditorFormatCheck[]> => {
       if (!isNativeProject) return [];
+      // Without a network nothing can be checked here. The save waits in the browser, and go-svc
+      // checks it before it writes anything.
+      if (liveSync && !navigator.onLine) return [];
       // Someone here through a task cannot read the project's QA settings (and `refetch` would
       // ask for them even with the query off), so the gate uses the rules sent with the queue.
       let policy: QaCheckPolicy = qaPolicy;

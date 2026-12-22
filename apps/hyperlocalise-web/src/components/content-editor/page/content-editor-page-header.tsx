@@ -30,6 +30,7 @@ import {
   type ContentEditorShortcutId,
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorPresenceHeaderAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
@@ -149,6 +150,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
       </div>
 
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+        <ContentEditorSyncStatus />
         <ContentEditorPresenceHeaderAvatars />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}

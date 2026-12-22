@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniagateway"
 	pb "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )
@@ -135,4 +136,78 @@ func TestHarmoniaReplayAfterAccessRevoked(t *testing.T) {
 	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, replay.Results[0].GetRejected().GetReason())
 	require.Nil(t, replay.Results[0].GetRejected().GetCurrent())
 	require.Equal(t, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, replay.Results[1].GetRejected().GetReason())
+}
+
+func TestHarmoniaApprovesInOneStep(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	save := syncSave(f.keyID, "Bonjour", 1, 0)
+	save.GetSaveTranslation().Approve = true
+	save.GetSaveTranslation().Qa = &pb.SaveQaReport{Overridden: true, Failed: []*pb.SaveQaFailure{{Id: "spelling", Status: "warn", Category: "qa"}}}
+	require.NotNil(t, f.pushMutations(t, "admin", save).Results[0].GetApplied())
+	var status, reviewer, reported string
+	var revisions int
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+        select t.status::text, t.reviewed_by_user_id::text, r.qa_check#>>'{editorReported,0,id}', count(*) over ()
+        from project_translations t join project_translation_revisions r on r.translation_id=t.id
+        where t.translation_key_id=$1`, f.keyID).Scan(&status, &reviewer, &reported, &revisions))
+	require.Equal(t, []any{"approved", f.scope.UserID, "spelling", 1}, []any{status, reviewer, reported, revisions})
+
+	// Approving text someone changed since is refused, and shows their text.
+	stale := syncSave(f.keyID, "Salut", 2, 0)
+	stale.GetSaveTranslation().Approve = true
+	rejected := f.pushMutations(t, "admin", stale).Results[0].GetRejected()
+	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, rejected.GetReason())
+	require.Equal(t, "Bonjour", rejected.GetCurrent().GetTranslation().GetText())
+}
+
+func TestHarmoniaGroupSaveUndoesAsOneOperation(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	var fileID string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select repository_source_file_id::text from project_translation_keys where id=$1`, f.otherKey).Scan(&fileID))
+	copyID := mustEditorCatKey(t, f.scope, fileID, "greeting-copy", "Hello")
+	save := syncSave(f.keyID, "Bonjour", 1, 0)
+	save.GetSaveTranslation().Group = &pb.SaveGroup{SourcePath: "*"}
+	first := f.pushMutations(t, "admin", save)
+	require.Equal(t, int64(1), first.Results[0].GetApplied().GetVersion(), first.Results[0].String())
+	// A receipt lost on the way back must not write the group a second time.
+	require.True(t, proto.Equal(first, f.pushMutations(t, "admin", save)))
+
+	texts := func() []string {
+		rows, err := f.scope.Pool.Query(t.Context(), `select text from project_translations where translation_key_id=any($1::uuid[]) order by text`, []string{f.keyID, copyID})
+		require.NoError(t, err)
+		out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return out
+	}
+	require.Equal(t, []string{"Bonjour", "Bonjour"}, texts())
+	var operations, revisions int
+	var operationID string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+        select count(distinct operation_id), count(*), min(operation_id) from project_translation_revisions
+        where translation_key_id=any($1::uuid[])`, []string{f.keyID, copyID}).Scan(&operations, &revisions, &operationID))
+	require.Equal(t, []int{1, 2}, []int{operations, revisions})
+
+	api := editorCatAPI{pool: f.scope.Pool}
+	actor := editorCatActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "admin"}
+	r := httptest.NewRequest("POST", "/", nil)
+	r.SetPathValue("operationId", operationID)
+	_, _, err := api.undoOperation(r, actor, editorCatProject{ID: f.scope.ProjectID, Source: "native"})
+	require.NoError(t, err)
+	require.NotContains(t, texts(), "Bonjour")
+}
+
+// The copy a group save starts from can be locked. The others are saved, and there is no version
+// to report for it.
+func TestHarmoniaGroupSaveSkipsItsLockedCopy(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	var fileID string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select repository_source_file_id::text from project_translation_keys where id=$1`, f.otherKey).Scan(&fileID))
+	mustEditorCatKey(t, f.scope, fileID, "greeting-copy", "Hello")
+	_, err := f.scope.Pool.Exec(t.Context(), `insert into project_cat_segment_locks(organization_id,project_id,target_locale,external_string_id,locked_by_user_id) values($1,$2,'fr',$3,$4)`, f.scope.OrganizationID, f.scope.ProjectID, f.keyID, f.scope.UserID)
+	require.NoError(t, err)
+	save := syncSave(f.keyID, "Bonjour", 1, 0)
+	save.GetSaveTranslation().Group = &pb.SaveGroup{SourcePath: "*"}
+	result := f.pushMutations(t, "admin", save).Results[0]
+	require.NotNil(t, result.GetApplied(), result.String())
+	require.Zero(t, result.GetApplied().GetVersion())
 }

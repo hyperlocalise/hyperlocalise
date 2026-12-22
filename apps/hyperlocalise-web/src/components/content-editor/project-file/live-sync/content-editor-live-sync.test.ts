@@ -22,7 +22,11 @@ import {
   TranslationSchema,
   TranslationStatus,
 } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
-import type { ScopePeer, ScopeStatus, ScopeView } from "@/lib/harmonia/harmonia-client";
+import { RejectedSchema, RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
+import type { EditsState, ScopePeer, ScopeStatus, ScopeView } from "@/lib/harmonia/harmonia-client";
+import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { overlay, pendingEdit, type Outcome, type Pending } from "@/lib/harmonia/replica";
 
 import { projectFileCatSegmentCommentsQueryKey } from "../content-editor-segment-comments-key";
 import { projectFileCatSegmentTargetQueryKey } from "../content-editor-segment-target-key";
@@ -121,6 +125,48 @@ describe("ContentEditorLiveSync", () => {
   const fetchPage = vi.fn();
   const setFocus = vi.fn();
   const stop = vi.fn();
+  const dismiss = vi.fn(() => Promise.resolve());
+  let settle: (edit: Pending, outcome: Outcome) => void;
+  let showEdits: (state: EditsState) => void;
+  let sent: Pending[];
+  /** What the server has, and the unconfirmed edits the replica shows over it. */
+  let server: Parameters<typeof view>[0];
+  const edit: HarmoniaReads["edit"] = async (input, intent, context) => {
+    const editScope = create(ScopeSchema, { organizationId: "org", ...input });
+    const next = pendingEdit(editScope, intent, context);
+    sent.push(next);
+    publish();
+    return next.mutation.mutationId;
+  };
+  function publish() {
+    const next = view(server);
+    for (const pending of sent)
+      overlay(next as unknown as Parameters<typeof overlay>[0], pending, {
+        userId: "me",
+        organizationId: "org",
+      });
+    receive({ ...next, pending: [...sent] });
+  }
+  /** Answers the first edit, as the client does: the outcome, then the scope without the edit. */
+  function answer(outcome: Outcome, next: Partial<typeof server> = {}) {
+    const [head] = sent.splice(0, 1);
+    settle(head, outcome);
+    server = { ...server, ...next };
+    publish();
+  }
+  const refusal = (reason: RejectReason) => ({
+    rejection: create(RejectedSchema, { reason }),
+  });
+  const save = (text: string, extra = {}) => ({
+    sourcePath: "en.json",
+    targetLocale: "fr",
+    externalStringId: "a",
+    text,
+    approve: false,
+    baseVersion: 1,
+    baseText: "Bonjour",
+    ...extra,
+  });
   const text = (id: string) => queryClient.getQueryData<{ text: string } | null>(targetKey(id));
   const isStale = (queryKey: readonly unknown[]) =>
     queryClient.getQueryState(queryKey)?.isInvalidated;
@@ -163,12 +209,25 @@ describe("ContentEditorLiveSync", () => {
     queueSync = new ContentEditorQueueSync(queryClient);
     listeners = new Map();
     peerListeners = new Map();
+    sent = [];
+    server = {};
     fetchPage.mockResolvedValue({ segments: [row("a"), row("b")] });
     sync = new ContentEditorLiveSync(
       queryClient,
       {
         owner: { userId: "me", organizationId: "org" },
+        userName: "Me",
         setFocus,
+        edit,
+        dismiss,
+        watchEdits: (listener) => {
+          showEdits = listener;
+          return () => {};
+        },
+        onSettled: (listener) => {
+          settle = listener;
+          return () => {};
+        },
         subscribe: (input, listener, onPeers) => {
           const id = input.locale === "fr" ? input.fileId : `${input.fileId}:${input.locale}`;
           listeners.set(id, listener);
@@ -463,6 +522,117 @@ describe("ContentEditorLiveSync", () => {
       );
       configure({ targetLocale: "de" });
       expect(setFocus).toHaveBeenLastCalledWith(null);
+    });
+  });
+
+  describe("the person's own edits", () => {
+    beforeEach(() => {
+      configure();
+      queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+      queryClient.setQueryData(commentsKey("a"), []);
+      server = { rows: [translation("a", "Bonjour", 1)] };
+      publish();
+    });
+
+    it("shows a save at once, and moves to its version when it is confirmed", async () => {
+      const settled = vi.fn();
+      sync.onSettled(settled);
+      await expect(sync.save(save("Salut"))).resolves.toMatchObject({ text: "Salut", version: 1 });
+      expect(text("a")).toMatchObject({ text: "Salut", version: 1, status: "draft" });
+      answer({ version: BigInt(2) }, { rows: [translation("a", "Salut", 2)] });
+      expect(text("a")).toMatchObject({ text: "Salut", version: 2 });
+      expect(settled).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ segmentId: "a", version: 2 }),
+      );
+    });
+
+    it("lets text typed after a save be saved over it", async () => {
+      sync.attachDrafts({ isDirty: () => true, subscribe: () => () => {} });
+      await sync.save(save("Salut"));
+      answer({ version: BigInt(2) }, { rows: [translation("a", "Salut", 2)] });
+      expect(text("a")).toMatchObject({ text: "Salut", version: 2 });
+    });
+
+    it("keeps the version a waiting save was typed over when someone else saves first", async () => {
+      await sync.save(save("Salut"));
+      server = { rows: [translation("a", "Coucou", 5)] };
+      publish();
+      expect(text("a")).toMatchObject({ text: "Salut", version: 1 });
+    });
+
+    it("gives refused text back to its input, over the server's translation", async () => {
+      const restore = vi.fn(() => true);
+      const settled = vi.fn();
+      sync.attachDrafts({ isDirty: () => false, subscribe: () => () => {}, restore });
+      sync.onSettled(settled);
+      await sync.save(save("Salut"));
+      answer(refusal(RejectReason.CONFLICT), { rows: [translation("a", "Coucou", 5)] });
+      expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
+      expect(restore).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ segmentId: "a", text: "Salut", savedText: "Coucou" }),
+      );
+      expect(settled).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ isRestored: true, isAwaited: false }),
+      );
+    });
+
+    it("tells a caller that waits what the server said", async () => {
+      const saved = sync.save(save("Salut"), { waitForAnswer: true });
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await Promise.resolve();
+      answer({ version: BigInt(2) });
+      await expect(saved).resolves.toMatchObject({ version: 2 });
+
+      const refused = sync.save(save("Coucou"), { waitForAnswer: true });
+      const failure = expect(refused).rejects.toMatchObject({
+        rejection: { reason: RejectReason.LOCKED },
+      });
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await Promise.resolve();
+      answer(refusal(RejectReason.LOCKED));
+      await failure;
+      expect(dismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops waiting when the connection is down, and keeps the save", async () => {
+      const saved = sync.save(save("Salut"), { waitForAnswer: true });
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await Promise.resolve();
+      showEdits({ pending: sent, rejected: [], connection: "offline" });
+      await expect(saved).resolves.toMatchObject({ text: "Salut", version: 1 });
+      expect(sync.edits.unsyncedCount).toBe(1);
+    });
+
+    it("sends edits over REST for what it does not follow, and first while the feed is down", async () => {
+      const cell = { sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" };
+      expect(sync.editRoute(cell)).toBe("live");
+      expect(sync.editRoute({ ...cell, externalStringId: "other" })).toBe("rest");
+      expect(sync.editRoute({ ...cell, targetLocale: "de" })).toBe("rest");
+      server = { ...server, status: "unavailable" };
+      publish();
+      expect(sync.editRoute(cell)).toBe("rest_then_live");
+      // A second save must not overtake the first.
+      await sync.save(save("Salut"));
+      expect(sync.editRoute(cell)).toBe("live");
+    });
+
+    it("shows a comment before the server has it, also while the feed is down", async () => {
+      server = { ...server, status: "unavailable" };
+      publish();
+      const cell = { sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" };
+      await expect(sync.addComment(cell, { text: "Why?" })).resolves.toBe(true);
+      expect(queryClient.getQueryData(commentsKey("a"))).toMatchObject([
+        { text: "Why?", author: "Me" },
+      ]);
+    });
+
+    it("leaves issues to REST", async () => {
+      const issue = { id: "i", keyId: "a", locale: "fr", type: CommentType.ISSUE };
+      server = { ...server, comments: [issue] };
+      publish();
+      const cell = { sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" };
+      await expect(sync.resolveComment(cell, "i", true)).resolves.toBe(false);
+      await expect(sync.addComment(cell, { text: "Yes", parentId: "i" })).resolves.toBe(false);
     });
   });
 });

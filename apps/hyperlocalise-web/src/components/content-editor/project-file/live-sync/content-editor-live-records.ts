@@ -52,7 +52,8 @@ export function targetFromRecord(record: Translation): ProjectFileContentEditorT
     version: Number(record.version),
     revision: String(record.version),
     text: record.text,
-    externalTranslationId: record.id,
+    // A translation the server has not confirmed yet has no id.
+    externalTranslationId: record.id || null,
     isApproved: status === "approved",
     ...(status ? { status } : {}),
     ...(origin ? { origin } : {}),
@@ -71,6 +72,8 @@ function isoTime(time: Timestamp | undefined): string | null {
 /** What decides who may resolve a comment; the same rules as go-svc's canResolveComment. */
 export type ContentEditorCommentViewer = {
   userId: string;
+  /** Names the person's own comments until the server has them. */
+  userName?: string;
   taskScoped: boolean;
   canEdit: boolean;
   canApprove: boolean;
@@ -95,6 +98,7 @@ export function commentsFromRecords(
   const authors = new Map(
     previous?.map((comment) => [comment.externalCommentId, comment.author ?? null]),
   );
+  const ownName = (userId: string) => (userId === viewer.userId && viewer.userName) || null;
   return records
     .filter((record) => !(record.type === CommentType.ISSUE && record.linkedToQuery))
     .map((record) => ({
@@ -104,13 +108,13 @@ export function commentsFromRecords(
       text: record.text,
       createdAt: isoTime(record.createdAt),
       locale: record.locale,
-      author: record.authorName || authors.get(record.id) || null,
+      author: record.authorName || authors.get(record.id) || ownName(record.authorUserId),
       authorUserId: record.authorUserId || null,
       parentCommentId: record.parentId || null,
       canResolve: canResolve(record, viewer),
       mentionedUserIds: record.mentionedUserIds,
       resolvedAt: isoTime(record.resolvedAt),
-      resolvedBy: record.resolvedByName || null,
+      resolvedBy: record.resolvedByName || ownName(record.resolvedByUserId),
     }))
     .sort((left, right) => (left.createdAt ?? "").localeCompare(right.createdAt ?? ""));
 }

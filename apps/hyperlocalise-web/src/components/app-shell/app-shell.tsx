@@ -48,15 +48,17 @@ export async function AppShell({
   const auth = await requireAppAuthContext({ organizationSlug, allowVendor: true });
   const activeOrganizationSlug = auth.activeOrganization.slug ?? organizationSlug;
 
-  const displayName =
-    [auth.sessionUser.firstName, auth.sessionUser.lastName].filter(Boolean).join(" ") ||
-    auth.sessionUser.email;
+  const fullName = [auth.sessionUser.firstName, auth.sessionUser.lastName]
+    .filter(Boolean)
+    .join(" ");
+  const displayName = fullName || auth.sessionUser.email;
 
   const harmoniaReadsPromise = getWorkspaceFeatureFlagEnabled(workspaceHarmoniaReadsFlag, auth);
   const withHarmonia = (shell: ReactNode, enabled: boolean) => (
     <HarmoniaProvider
       enabled={enabled}
       userId={auth.user.localUserId}
+      userName={fullName}
       sessionUserId={auth.sessionUser.id}
       organizationId={auth.activeOrganization.localOrganizationId}
     >

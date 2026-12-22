@@ -244,6 +244,11 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       owner: { userId: `user-${status}`, organizationId: "org" },
       subscribe: () => () => {},
       setFocus: () => {},
+      userName: "Me",
+      edit: () => Promise.reject(new Error("Not stored")),
+      dismiss: () => Promise.resolve(),
+      watchEdits: () => () => {},
+      onSettled: () => () => {},
     };
     const first = renderWithContentEditorProviders(page("a.json"));
     await expectFileShown("a.json");

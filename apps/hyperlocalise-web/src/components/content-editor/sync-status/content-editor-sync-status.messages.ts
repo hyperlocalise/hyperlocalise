@@ -1,0 +1,76 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const contentEditorSyncStatusMessages = defineMessages({
+  unsynced: {
+    defaultMessage: "{count, plural, one {# unsynced change} other {# unsynced changes}}",
+    id: "F7KMXUWl3s",
+    description:
+      "Button in the editor header while saves and comments wait for the server's confirmation",
+  },
+  offline: {
+    defaultMessage: "Offline",
+    id: "PYWV6rktu4",
+    description: "Button in the editor header while the server cannot be reached",
+  },
+  offlineUnsynced: {
+    defaultMessage: "Offline, {count, plural, one {# unsynced change} other {# unsynced changes}}",
+    id: "hJdTUpEZaE",
+    description:
+      "Button in the editor header while the server cannot be reached and saves or comments wait for it",
+  },
+  notSaved: {
+    defaultMessage: "{count, plural, one {# change not saved} other {# changes not saved}}",
+    id: "R6pbkD1x6C",
+    description: "Button in the editor header when the server refused saves or comments",
+  },
+  unsyncedDetail: {
+    defaultMessage: "Your changes are kept in this browser while they are sent.",
+    id: "7uNVjIg1EN",
+    description: "Explains the unsynced changes button in the editor header",
+  },
+  offlineDetail: {
+    defaultMessage:
+      "You can keep working. Your changes are kept in this browser and sent when the connection is back.",
+    id: "+XbMdBTHSL",
+    description: "Explains what happens to edits while the server cannot be reached",
+  },
+  notSavedTitle: {
+    defaultMessage: "Not saved",
+    id: "MXXjXzEScw",
+    description: "Heading over the edits the server refused, each with its text and the reason",
+  },
+  copy: {
+    defaultMessage: "Copy text",
+    id: "KrBNpJeVjN",
+    description: "Button that copies the text of an edit the server refused",
+  },
+  copied: {
+    defaultMessage: "Text copied",
+    id: "tnwBRVjoGY",
+    description: "Confirmation after copying the text of an edit the server refused",
+  },
+  copyFailed: {
+    defaultMessage: "Couldn't copy the text. Select it and copy it yourself.",
+    id: "jOfVDSamjL",
+    description: "Error when the browser does not allow copying",
+  },
+  dismiss: {
+    defaultMessage: "Dismiss",
+    id: "mi/FK1CBtA",
+    description: "Button that forgets an edit the server refused, with its text",
+  },
+});

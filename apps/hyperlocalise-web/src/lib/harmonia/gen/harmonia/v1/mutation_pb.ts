@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/mutation.proto.
  */
 export const file_harmonia_v1_mutation: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYXJtb25pYS92MS9tdXRhdGlvbi5wcm90bxILaGFybW9uaWEudjEiMAoEUHVzaBIoCgltdXRhdGlvbnMYASADKAsyFS5oYXJtb25pYS52MS5NdXRhdGlvbiK4AwoITXV0YXRpb24SEwoLbXV0YXRpb25faWQYASABKAkSDwoHY291bnRlchgCIAEoBBIUCgxiYXNlX3ZlcnNpb24YAyABKAMSFwoPc3Vic2NyaXB0aW9uX2lkGAQgASgJEjgKEHNhdmVfdHJhbnNsYXRpb24YCiABKAsyHC5oYXJtb25pYS52MS5TYXZlVHJhbnNsYXRpb25IABJDChZzZXRfdHJhbnNsYXRpb25fc3RhdHVzGAsgASgLMiEuaGFybW9uaWEudjEuU2V0VHJhbnNsYXRpb25TdGF0dXNIABIuCgthZGRfY29tbWVudBgMIAEoCzIXLmhhcm1vbmlhLnYxLkFkZENvbW1lbnRIABI2Cg9yZXNvbHZlX2NvbW1lbnQYDSABKAsyGy5oYXJtb25pYS52MS5SZXNvbHZlQ29tbWVudEgAEjAKDGxvY2tfc2VnbWVudBgOIAEoCzIYLmhhcm1vbmlhLnYxLkxvY2tTZWdtZW50SAASNAoOdW5sb2NrX3NlZ21lbnQYDyABKAsyGi5oYXJtb25pYS52MS5VbmxvY2tTZWdtZW50SABCCAoGaW50ZW50Ij8KD1NhdmVUcmFuc2xhdGlvbhIOCgZrZXlfaWQYASABKAkSDgoGbG9jYWxlGAIgASgJEgwKBHRleHQYAyABKAkiZgoUU2V0VHJhbnNsYXRpb25TdGF0dXMSDgoGa2V5X2lkGAEgASgJEg4KBmxvY2FsZRgCIAEoCRIuCgZzdGF0dXMYAyABKA4yHi5oYXJtb25pYS52MS5UcmFuc2xhdGlvblN0YXR1cyK5AQoKQWRkQ29tbWVudBISCgpjb21tZW50X2lkGAEgASgJEg4KBmtleV9pZBgCIAEoCRIOCgZsb2NhbGUYAyABKAkSJgoEdHlwZRgEIAEoDjIYLmhhcm1vbmlhLnYxLkNvbW1lbnRUeXBlEgwKBHRleHQYBSABKAkSEQoJcGFyZW50X2lkGAYgASgJEhoKEm1lbnRpb25lZF91c2VyX2lkcxgHIAMoCRISCgppc3N1ZV90eXBlGAggASgJIjYKDlJlc29sdmVDb21tZW50EhIKCmNvbW1lbnRfaWQYASABKAkSEAoIcmVzb2x2ZWQYAiABKAgiLQoLTG9ja1NlZ21lbnQSDgoGa2V5X2lkGAEgASgJEg4KBmxvY2FsZRgCIAEoCSIvCg1VbmxvY2tTZWdtZW50Eg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkiOgoKUHVzaFJlc3VsdBIsCgdyZXN1bHRzGAEgAygLMhsuaGFybW9uaWEudjEuTXV0YXRpb25SZXN1bHQilQEKDk11dGF0aW9uUmVzdWx0EhMKC211dGF0aW9uX2lkGAEgASgJEg8KB2NvdW50ZXIYAiABKAQSJwoHYXBwbGllZBgKIAEoCzIULmhhcm1vbmlhLnYxLkFwcGxpZWRIABIpCghyZWplY3RlZBgLIAEoCzIVLmhhcm1vbmlhLnYxLlJlamVjdGVkSABCCQoHb3V0Y29tZSIaCgdBcHBsaWVkEg8KB3ZlcnNpb24YASABKAMibAoIUmVqZWN0ZWQSKQoGcmVhc29uGAEgASgOMhkuaGFybW9uaWEudjEuUmVqZWN0UmVhc29uEg8KB21lc3NhZ2UYAiABKAkSJAoHY3VycmVudBgDIAEoCzITLmhhcm1vbmlhLnYxLlJlY29yZCrvAQoMUmVqZWN0UmVhc29uEh0KGVJFSkVDVF9SRUFTT05fVU5TUEVDSUZJRUQQABIaChZSRUpFQ1RfUkVBU09OX0NPTkZMSUNUEAESIwofUkVKRUNUX1JFQVNPTl9QRVJNSVNTSU9OX0RFTklFRBACEhgKFFJFSkVDVF9SRUFTT05fTE9DS0VEEAMSJAogUkVKRUNUX1JFQVNPTl9JTlZBTElEX1RSQU5TSVRJT04QBBIiCh5SRUpFQ1RfUkVBU09OX0lOVkFMSURfQVJHVU1FTlQQBRIbChdSRUpFQ1RfUkVBU09OX05PVF9GT1VORBAGQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw", [file_harmonia_v1_entities]);
+  fileDesc("ChpoYXJtb25pYS92MS9tdXRhdGlvbi5wcm90bxILaGFybW9uaWEudjEiMAoEUHVzaBIoCgltdXRhdGlvbnMYASADKAsyFS5oYXJtb25pYS52MS5NdXRhdGlvbiK4AwoITXV0YXRpb24SEwoLbXV0YXRpb25faWQYASABKAkSDwoHY291bnRlchgCIAEoBBIUCgxiYXNlX3ZlcnNpb24YAyABKAMSFwoPc3Vic2NyaXB0aW9uX2lkGAQgASgJEjgKEHNhdmVfdHJhbnNsYXRpb24YCiABKAsyHC5oYXJtb25pYS52MS5TYXZlVHJhbnNsYXRpb25IABJDChZzZXRfdHJhbnNsYXRpb25fc3RhdHVzGAsgASgLMiEuaGFybW9uaWEudjEuU2V0VHJhbnNsYXRpb25TdGF0dXNIABIuCgthZGRfY29tbWVudBgMIAEoCzIXLmhhcm1vbmlhLnYxLkFkZENvbW1lbnRIABI2Cg9yZXNvbHZlX2NvbW1lbnQYDSABKAsyGy5oYXJtb25pYS52MS5SZXNvbHZlQ29tbWVudEgAEjAKDGxvY2tfc2VnbWVudBgOIAEoCzIYLmhhcm1vbmlhLnYxLkxvY2tTZWdtZW50SAASNAoOdW5sb2NrX3NlZ21lbnQYDyABKAsyGi5oYXJtb25pYS52MS5VbmxvY2tTZWdtZW50SABCCAoGaW50ZW50Ip4BCg9TYXZlVHJhbnNsYXRpb24SDgoGa2V5X2lkGAEgASgJEg4KBmxvY2FsZRgCIAEoCRIMCgR0ZXh0GAMgASgJEg8KB2FwcHJvdmUYBCABKAgSJQoFZ3JvdXAYBSABKAsyFi5oYXJtb25pYS52MS5TYXZlR3JvdXASJQoCcWEYBiABKAsyGS5oYXJtb25pYS52MS5TYXZlUWFSZXBvcnQiTgoJU2F2ZUdyb3VwEhMKC3NvdXJjZV9wYXRoGAEgASgJEhQKDHNvdXJjZV9wYXRocxgCIAMoCRIWCg5vY2N1cnJlbmNlX2lkcxgDIAMoCSJOCgxTYXZlUWFSZXBvcnQSEgoKb3ZlcnJpZGRlbhgBIAEoCBIqCgZmYWlsZWQYAiADKAsyGi5oYXJtb25pYS52MS5TYXZlUWFGYWlsdXJlIj0KDVNhdmVRYUZhaWx1cmUSCgoCaWQYASABKAkSDgoGc3RhdHVzGAIgASgJEhAKCGNhdGVnb3J5GAMgASgJImYKFFNldFRyYW5zbGF0aW9uU3RhdHVzEg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkSLgoGc3RhdHVzGAMgASgOMh4uaGFybW9uaWEudjEuVHJhbnNsYXRpb25TdGF0dXMiuQEKCkFkZENvbW1lbnQSEgoKY29tbWVudF9pZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEiYKBHR5cGUYBCABKA4yGC5oYXJtb25pYS52MS5Db21tZW50VHlwZRIMCgR0ZXh0GAUgASgJEhEKCXBhcmVudF9pZBgGIAEoCRIaChJtZW50aW9uZWRfdXNlcl9pZHMYByADKAkSEgoKaXNzdWVfdHlwZRgIIAEoCSI2Cg5SZXNvbHZlQ29tbWVudBISCgpjb21tZW50X2lkGAEgASgJEhAKCHJlc29sdmVkGAIgASgIIi0KC0xvY2tTZWdtZW50Eg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkiLwoNVW5sb2NrU2VnbWVudBIOCgZrZXlfaWQYASABKAkSDgoGbG9jYWxlGAIgASgJIjoKClB1c2hSZXN1bHQSLAoHcmVzdWx0cxgBIAMoCzIbLmhhcm1vbmlhLnYxLk11dGF0aW9uUmVzdWx0IpUBCg5NdXRhdGlvblJlc3VsdBITCgttdXRhdGlvbl9pZBgBIAEoCRIPCgdjb3VudGVyGAIgASgEEicKB2FwcGxpZWQYCiABKAsyFC5oYXJtb25pYS52MS5BcHBsaWVkSAASKQoIcmVqZWN0ZWQYCyABKAsyFS5oYXJtb25pYS52MS5SZWplY3RlZEgAQgkKB291dGNvbWUiGgoHQXBwbGllZBIPCgd2ZXJzaW9uGAEgASgDImwKCFJlamVjdGVkEikKBnJlYXNvbhgBIAEoDjIZLmhhcm1vbmlhLnYxLlJlamVjdFJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEiQKB2N1cnJlbnQYAyABKAsyEy5oYXJtb25pYS52MS5SZWNvcmQq7wEKDFJlamVjdFJlYXNvbhIdChlSRUpFQ1RfUkVBU09OX1VOU1BFQ0lGSUVEEAASGgoWUkVKRUNUX1JFQVNPTl9DT05GTElDVBABEiMKH1JFSkVDVF9SRUFTT05fUEVSTUlTU0lPTl9ERU5JRUQQAhIYChRSRUpFQ1RfUkVBU09OX0xPQ0tFRBADEiQKIFJFSkVDVF9SRUFTT05fSU5WQUxJRF9UUkFOU0lUSU9OEAQSIgoeUkVKRUNUX1JFQVNPTl9JTlZBTElEX0FSR1VNRU5UEAUSGwoXUkVKRUNUX1JFQVNPTl9OT1RfRk9VTkQQBkJFWkNnaXRodWIuY29tL2h5cGVybG9jYWxpc2UvaHlwZXJsb2NhbGlzZS9wcm90by9oYXJtb25pYS92MTtoYXJtb25pYXYxYgZwcm90bzM", [file_harmonia_v1_entities]);
 
 /**
  * Push sends queued mutations in the order they were made.
@@ -138,6 +138,31 @@ export type SaveTranslation = Message<"harmonia.v1.SaveTranslation"> & {
    * @generated from field: string text = 3;
    */
   text: string;
+
+  /**
+   * Also approves the text, in one step, so nobody approves text they did not
+   * see. Otherwise the text is saved as a draft.
+   *
+   * @generated from field: bool approve = 4;
+   */
+  approve: boolean;
+
+  /**
+   * Set to write the text to every copy of the source string. The copies change
+   * together, under one operation id in the activity log that undoes them all.
+   * The version in Applied is that of key_id's translation, or 0 when the save
+   * left that one as it was and it has none.
+   *
+   * @generated from field: harmonia.v1.SaveGroup group = 5;
+   */
+  group?: SaveGroup | undefined;
+
+  /**
+   * What the editor's checks said when the person saved.
+   *
+   * @generated from field: harmonia.v1.SaveQaReport qa = 6;
+   */
+  qa?: SaveQaReport | undefined;
 };
 
 /**
@@ -146,6 +171,94 @@ export type SaveTranslation = Message<"harmonia.v1.SaveTranslation"> & {
  */
 export const SaveTranslationSchema: GenMessage<SaveTranslation> = /*@__PURE__*/
   messageDesc(file_harmonia_v1_mutation, 2);
+
+/**
+ * SaveGroup says which copies of a source string a save writes to.
+ *
+ * @generated from message harmonia.v1.SaveGroup
+ */
+export type SaveGroup = Message<"harmonia.v1.SaveGroup"> & {
+  /**
+   * A file path, or "*" for the whole project.
+   *
+   * @generated from field: string source_path = 1;
+   */
+  sourcePath: string;
+
+  /**
+   * Narrows "*" to these files. Empty means all of them.
+   *
+   * @generated from field: repeated string source_paths = 2;
+   */
+  sourcePaths: string[];
+
+  /**
+   * Narrows the save to these keys: the copies that share one translation.
+   *
+   * @generated from field: repeated string occurrence_ids = 3;
+   */
+  occurrenceIds: string[];
+};
+
+/**
+ * Describes the message harmonia.v1.SaveGroup.
+ * Use `create(SaveGroupSchema)` to create a new message.
+ */
+export const SaveGroupSchema: GenMessage<SaveGroup> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_mutation, 3);
+
+/**
+ * @generated from message harmonia.v1.SaveQaReport
+ */
+export type SaveQaReport = Message<"harmonia.v1.SaveQaReport"> & {
+  /**
+   * The person chose to save past failing checks.
+   *
+   * @generated from field: bool overridden = 1;
+   */
+  overridden: boolean;
+
+  /**
+   * Failing checks that only the editor runs. The server runs the others itself.
+   *
+   * @generated from field: repeated harmonia.v1.SaveQaFailure failed = 2;
+   */
+  failed: SaveQaFailure[];
+};
+
+/**
+ * Describes the message harmonia.v1.SaveQaReport.
+ * Use `create(SaveQaReportSchema)` to create a new message.
+ */
+export const SaveQaReportSchema: GenMessage<SaveQaReport> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_mutation, 4);
+
+/**
+ * @generated from message harmonia.v1.SaveQaFailure
+ */
+export type SaveQaFailure = Message<"harmonia.v1.SaveQaFailure"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string status = 2;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string category = 3;
+   */
+  category: string;
+};
+
+/**
+ * Describes the message harmonia.v1.SaveQaFailure.
+ * Use `create(SaveQaFailureSchema)` to create a new message.
+ */
+export const SaveQaFailureSchema: GenMessage<SaveQaFailure> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_mutation, 5);
 
 /**
  * @generated from message harmonia.v1.SetTranslationStatus
@@ -172,7 +285,7 @@ export type SetTranslationStatus = Message<"harmonia.v1.SetTranslationStatus"> &
  * Use `create(SetTranslationStatusSchema)` to create a new message.
  */
 export const SetTranslationStatusSchema: GenMessage<SetTranslationStatus> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 3);
+  messageDesc(file_harmonia_v1_mutation, 6);
 
 /**
  * @generated from message harmonia.v1.AddComment
@@ -228,7 +341,7 @@ export type AddComment = Message<"harmonia.v1.AddComment"> & {
  * Use `create(AddCommentSchema)` to create a new message.
  */
 export const AddCommentSchema: GenMessage<AddComment> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 4);
+  messageDesc(file_harmonia_v1_mutation, 7);
 
 /**
  * @generated from message harmonia.v1.ResolveComment
@@ -252,7 +365,7 @@ export type ResolveComment = Message<"harmonia.v1.ResolveComment"> & {
  * Use `create(ResolveCommentSchema)` to create a new message.
  */
 export const ResolveCommentSchema: GenMessage<ResolveComment> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 5);
+  messageDesc(file_harmonia_v1_mutation, 8);
 
 /**
  * @generated from message harmonia.v1.LockSegment
@@ -274,7 +387,7 @@ export type LockSegment = Message<"harmonia.v1.LockSegment"> & {
  * Use `create(LockSegmentSchema)` to create a new message.
  */
 export const LockSegmentSchema: GenMessage<LockSegment> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 6);
+  messageDesc(file_harmonia_v1_mutation, 9);
 
 /**
  * @generated from message harmonia.v1.UnlockSegment
@@ -296,7 +409,7 @@ export type UnlockSegment = Message<"harmonia.v1.UnlockSegment"> & {
  * Use `create(UnlockSegmentSchema)` to create a new message.
  */
 export const UnlockSegmentSchema: GenMessage<UnlockSegment> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 7);
+  messageDesc(file_harmonia_v1_mutation, 10);
 
 /**
  * @generated from message harmonia.v1.PushResult
@@ -315,7 +428,7 @@ export type PushResult = Message<"harmonia.v1.PushResult"> & {
  * Use `create(PushResultSchema)` to create a new message.
  */
 export const PushResultSchema: GenMessage<PushResult> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 8);
+  messageDesc(file_harmonia_v1_mutation, 11);
 
 /**
  * @generated from message harmonia.v1.MutationResult
@@ -354,7 +467,7 @@ export type MutationResult = Message<"harmonia.v1.MutationResult"> & {
  * Use `create(MutationResultSchema)` to create a new message.
  */
 export const MutationResultSchema: GenMessage<MutationResult> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 9);
+  messageDesc(file_harmonia_v1_mutation, 12);
 
 /**
  * Applied means the mutation committed. Its changes also arrive in a Delta.
@@ -375,7 +488,7 @@ export type Applied = Message<"harmonia.v1.Applied"> & {
  * Use `create(AppliedSchema)` to create a new message.
  */
 export const AppliedSchema: GenMessage<Applied> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 10);
+  messageDesc(file_harmonia_v1_mutation, 13);
 
 /**
  * Rejected means the mutation did not commit. Retrying it will not help; the
@@ -410,7 +523,7 @@ export type Rejected = Message<"harmonia.v1.Rejected"> & {
  * Use `create(RejectedSchema)` to create a new message.
  */
 export const RejectedSchema: GenMessage<Rejected> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 11);
+  messageDesc(file_harmonia_v1_mutation, 14);
 
 /**
  * @generated from enum harmonia.v1.RejectReason

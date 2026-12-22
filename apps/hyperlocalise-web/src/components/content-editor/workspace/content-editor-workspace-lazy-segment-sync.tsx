@@ -209,12 +209,26 @@ export function ContentEditorWorkspaceLazySegmentSync({
             ].join("\0"),
           () => listener(),
         ),
+      restore: ({ sourcePath: path, segmentId, targetLocale: locale, text, savedText }) =>
+        locale !== targetLocale || store.visibleViews.has("multilingual")
+          ? multilingualDrafts.restore(
+              // The key of the All languages view's cells.
+              JSON.stringify([projectId, path, segmentId, locale]),
+              savedText,
+              text,
+            )
+          : store.restoreRefusedText(segmentId, text),
     });
-  }, [liveSync, store, targetLocale]);
-  useLayoutEffect(
-    () => (liveSync ? store.attachPresence(liveSync.presence) : undefined),
-    [liveSync, store],
-  );
+  }, [liveSync, projectId, store, targetLocale]);
+  useLayoutEffect(() => {
+    if (!liveSync) return;
+    const detachPresence = store.attachPresence(liveSync.presence);
+    const detachEdits = store.attachEdits(liveSync.edits);
+    return () => {
+      detachPresence();
+      detachEdits();
+    };
+  }, [liveSync, store]);
 
   const segmentQueries = store.segmentQueries;
   useLayoutEffect(() => {

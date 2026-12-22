@@ -17,9 +17,18 @@ import type {
   ProjectFileContentEditorComment,
   ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
-import type { Comment } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
+import { CommentType, type Comment } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
+import type { Rejected } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import {
+  ownText,
+  type EditContext,
+  type EditIntent,
+  type Outcome,
+  type Pending,
+} from "@/lib/harmonia/replica";
+import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 
 import { ContentEditorPresenceStore } from "../../presence/content-editor-presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
@@ -34,6 +43,7 @@ import {
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
   segmentTargetQueryIdentity,
 } from "../content-editor-segment-target-key";
+import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import {
   commentsFromRecords,
   liveRowFromRecord,
@@ -53,6 +63,9 @@ export const LIVE_OPEN_TIMEOUT_MS = 3_000;
 export const LIVE_LIST_REFRESH_DELAY_MS = 1_000;
 /** And at most this often while changes keep coming. */
 export const LIVE_LIST_REFRESH_INTERVAL_MS = 5_000;
+
+/** How long a caller that needs a save's answer waits for it. The save itself is kept for longer. */
+export const LIVE_ANSWER_TIMEOUT_MS = 15_000;
 
 export type ContentEditorLiveSyncInput = {
   organizationSlug: string;
@@ -89,7 +102,62 @@ export type ContentEditorLiveDrafts = {
   isDirty: (segmentId: string, targetLocale: string) => boolean;
   /** Calls back when a row stops being dirty. */
   subscribe: (listener: () => void) => () => void;
+  /**
+   * Puts text the server refused back as unsaved text, unless the person has typed something
+   * newer. Returns whether an input holds it now.
+   */
+  restore?: (refused: {
+    sourcePath: string;
+    targetLocale: string;
+    segmentId: string;
+    text: string;
+    /** The server's text, which the row shows without it. */
+    savedText: string;
+  }) => boolean;
 };
+
+/** One string in one language. */
+type Cell = { sourcePath: string; targetLocale: string; externalStringId: string };
+
+export type ContentEditorLiveSave = Cell & {
+  text: string;
+  approve: boolean;
+  /** The translation the person saw: its version, or 0 for none, and its text. */
+  baseVersion: number;
+  baseText: string | undefined;
+  group?: { sourcePath: string; sourcePaths?: string[]; occurrenceIds?: string[] } | null;
+  qa?: TranslationSaveQaReport;
+};
+
+/**
+ * How an edit to a string should be sent: through Harmonia, over REST, or over REST with Harmonia
+ * keeping it when REST cannot be reached either.
+ */
+export type ContentEditorEditRoute = "live" | "rest" | "rest_then_live";
+
+export type ContentEditorSettledEdit = {
+  edit: Pending;
+  segmentId: string;
+  targetLocale: string;
+  sourcePath: string;
+} & (
+  | { version: number }
+  | {
+      rejection: Rejected;
+      /** The refused text is in its input again. */
+      isRestored: boolean;
+      /** Whoever sent it waited for the answer, and shows it. */
+      isAwaited: boolean;
+    }
+);
+
+/** The server refused a save that its caller waited for. */
+export class ContentEditorRejectedSaveError extends Error {
+  override readonly name = "ContentEditorRejectedSaveError";
+  constructor(readonly rejection: Rejected) {
+    super(rejection.message);
+  }
+}
 
 type LiveScope = { organizationSlug: string; projectId: string };
 
@@ -125,25 +193,53 @@ export class ContentEditorLiveSync {
   private listRefreshedAt = Number.NEGATIVE_INFINITY;
   private listMembersChanged = false;
   private unsubscribeCache: (() => void) | undefined;
+  /** The person's edits the server has not confirmed, and those it refused. */
+  readonly edits: ContentEditorEditsStore;
+  private stopEdits: (() => void) | undefined;
+  /** Callers that wait for the server's answer, by mutation id. */
+  private readonly answers = new Map<string, (outcome: Outcome | null) => void>();
+  private readonly settledListeners = new Set<(settled: ContentEditorSettledEdit) => void>();
+  /** Refused edits whose scope has not been published without them yet. */
+  private refusals: { edit: Pending; rejection: Rejected; isAwaited: boolean }[] = [];
 
   constructor(
     private readonly queryClient: QueryClient,
     private readonly reads: HarmoniaReads,
     private readonly queueSync: ContentEditorQueueSync,
-  ) {}
+  ) {
+    this.edits = new ContentEditorEditsStore((mutationIds) => reads.dismiss(mutationIds));
+  }
 
   start() {
+    if (!this.stopEdits) {
+      const stopWatching = this.reads.watchEdits((state) => {
+        this.edits.update(state);
+        if (state.connection === "offline") this.stopWaiting();
+      });
+      const stopSettled = this.reads.onSettled((edit, outcome) => this.settled(edit, outcome));
+      this.stopEdits = () => {
+        stopWatching();
+        stopSettled();
+      };
+    }
     // A REST read that began before a change can land after it and put the old value back.
     this.unsubscribeCache ??= this.queryClient.getQueryCache().subscribe((event) => {
       if (event.type !== "updated" || event.action.type !== "success" || event.action.manual) {
         return;
       }
       const cell = this.cell(event.query.queryKey);
-      const file = cell && this.liveFile(cell.sourcePath, cell.targetLocale);
+      const file = cell && this.file(cell.sourcePath, cell.targetLocale);
       if (!file) return;
       void Promise.resolve().then(() => {
         if (!this.unsubscribeCache) return;
         const ids = new Set([cell.externalStringId]);
+        if (file.view?.status !== "live") {
+          // REST does not know about an edit that has not been sent.
+          if (cell.kind === "target" && pendingSave(file.view, cell.externalStringId))
+            this.syncTargets(file, ids);
+          else if (cell.kind === "comments") this.syncPendingComments(file);
+          return;
+        }
         // The read may also be ahead of the feed, so only a newer version replaces it.
         if (cell.kind === "target") this.syncTargets(file, ids, () => false);
         else if (this.isOpenLocale(file)) this.syncComments(file, ids);
@@ -154,6 +250,9 @@ export class ContentEditorLiveSync {
   dispose() {
     this.unsubscribeCache?.();
     this.unsubscribeCache = undefined;
+    this.stopEdits?.();
+    this.stopEdits = undefined;
+    this.stopWaiting();
     this.focus = null;
     this.clearFiles();
   }
@@ -296,7 +395,15 @@ export class ContentEditorLiveSync {
           cached !== undefined &&
           target?.version !== cached?.version &&
           this.drafts?.isDirty(row.externalStringId, targetLocale);
-        if (isNewer && !replacesUnderDraft) {
+        const { sourcePath } = segmentTargetQueryIdentity(row, input.fileIdentity);
+        const file = this.file(sourcePath, targetLocale);
+        if (file && pendingSave(file.view, row.externalStringId)) {
+          // The person's own save is newer than anything the page can say.
+          if (cached === undefined) {
+            this.queryClient.setQueryData<Target | null>(queryKey, target);
+            this.syncTargets(file, new Set([row.externalStringId]));
+          }
+        } else if (isNewer && !replacesUnderDraft) {
           this.queryClient.setQueryData<Target | null>(queryKey, target);
         }
       }
@@ -313,6 +420,221 @@ export class ContentEditorLiveSync {
       [...view.comments.values()].filter((comment) => comment.keyId === input.externalStringId),
       this.input.viewer,
     );
+  }
+
+  /** How to send an edit to this string. */
+  editRoute(cell: Cell): ContentEditorEditRoute {
+    const { view } = this.file(cell.sourcePath, cell.targetLocale) ?? {};
+    if (!view?.keys.has(cell.externalStringId) || view.status === "denied") return "rest";
+    // Edits to one string must arrive in the order they were made.
+    if (pendingSave(view, cell.externalStringId)) return "live";
+    return view.status === "unavailable" ? "rest_then_live" : "live";
+  }
+
+  /**
+   * Saves a translation through Harmonia, which shows it at once. Resolves with what the editor
+   * shows once the browser has stored the save, or, with `waitForAnswer`, once the server has
+   * answered or cannot be reached. Resolves with undefined when the save has to go over REST.
+   */
+  async save(
+    save: ContentEditorLiveSave,
+    options?: { waitForAnswer?: boolean },
+  ): Promise<Target | undefined> {
+    const { externalStringId: keyId, targetLocale, text, approve, group, qa } = save;
+    const file = this.file(save.sourcePath, targetLocale);
+    if (!file) return undefined;
+    const mutationId = await this.send(
+      file,
+      {
+        case: "saveTranslation",
+        value: { keyId, locale: targetLocale, text, approve, group: group ?? undefined, qa },
+      },
+      { baseVersion: BigInt(save.baseVersion), baseText: save.baseText },
+    );
+    if (mutationId === undefined) return undefined;
+    const record = file.view?.rows.get(keyId);
+    const saved: Target = record
+      ? withVersion(targetFromRecord(record), save.baseVersion)
+      : { text, externalTranslationId: null, isApproved: approve, version: save.baseVersion };
+    if (!options?.waitForAnswer) return saved;
+    const outcome = await this.answer(mutationId);
+    if (!outcome) return saved;
+    if ("rejection" in outcome) throw new ContentEditorRejectedSaveError(outcome.rejection);
+    return withVersion(saved, Number(outcome.version));
+  }
+
+  /** Posts a comment, or a reply, on a string. Resolves false when it has to go over REST. */
+  async addComment(
+    cell: Cell,
+    comment: { text: string; parentId?: string; mentionedUserIds?: string[] },
+  ) {
+    const file = this.file(cell.sourcePath, cell.targetLocale);
+    if (!file || !this.canComment(file, comment.parentId)) return false;
+    const mutationId = await this.send(file, {
+      case: "addComment",
+      value: {
+        commentId: crypto.randomUUID(),
+        keyId: cell.externalStringId,
+        locale: cell.targetLocale,
+        type: CommentType.COMMENT,
+        ...comment,
+      },
+    });
+    return mutationId !== undefined;
+  }
+
+  /** Resolves or reopens a comment. Resolves false when it has to go over REST. */
+  async resolveComment(cell: Cell, commentId: string, resolved: boolean) {
+    const file = this.file(cell.sourcePath, cell.targetLocale);
+    if (!file || !this.canComment(file, commentId)) return false;
+    const mutationId = await this.send(file, {
+      case: "resolveComment",
+      value: { commentId, resolved },
+    });
+    return mutationId !== undefined;
+  }
+
+  /** Issues are more than comments, and other languages' comments are read over REST. */
+  private canComment(file: LiveFile, commentId: string | undefined) {
+    if (!this.isOpenLocale(file)) return false;
+    return (
+      commentId === undefined || file.view?.comments.get(commentId)?.type === CommentType.COMMENT
+    );
+  }
+
+  /** Calls back with the server's answers to edits in the open files. */
+  onSettled(listener: (settled: ContentEditorSettledEdit) => void) {
+    this.settledListeners.add(listener);
+    return () => {
+      this.settledListeners.delete(listener);
+    };
+  }
+
+  /** The browser may be unable to store the edit, as in some private windows. */
+  private async send(file: LiveFile, intent: EditIntent, context?: EditContext) {
+    const { projectId, branch } = this.input!;
+    const scope = { projectId, branch, fileId: file.fileId, locale: file.targetLocale };
+    try {
+      return await this.reads.edit(scope, intent, context);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private answer(mutationId: string) {
+    return new Promise<Outcome | null>((resolve) => {
+      if (this.edits.isOffline) return resolve(null);
+      const finish = (outcome: Outcome | null) => {
+        clearTimeout(timer);
+        this.answers.delete(mutationId);
+        resolve(outcome);
+      };
+      const timer = setTimeout(() => finish(null), LIVE_ANSWER_TIMEOUT_MS);
+      this.answers.set(mutationId, finish);
+    });
+  }
+
+  private stopWaiting() {
+    for (const finish of this.answers.values()) finish(null);
+  }
+
+  /** Runs before the edit's scope is published with the outcome in it. */
+  private settled(edit: Pending, outcome: Outcome) {
+    const { mutationId, intent, baseVersion } = edit.mutation;
+    const answer = this.answers.get(mutationId);
+    const { input } = this;
+    const file =
+      input?.projectId === edit.scope.projectId && input.branch === edit.scope.branch
+        ? this.files.get(liveFileKey(edit.scope.fileId, edit.scope.locale))
+        : undefined;
+    if ("rejection" in outcome) {
+      if (file) {
+        const isAwaited = answer !== undefined;
+        this.refusals.push({ edit, rejection: outcome.rejection, isAwaited });
+        // Whoever waited still has the text, in the input it was saved from.
+        if (isAwaited) this.edits.dismiss([mutationId]);
+      }
+    } else if (file && intent.case === "saveTranslation" && outcome.version > BigInt(0)) {
+      // The text on screen is now this version, also under newer unsaved text: that was typed over
+      // the person's own save, so it must not be refused as out of date.
+      const { keyId, text } = intent.value;
+      for (const { query } of this.queriesFor(
+        SEGMENT_TARGET_QUERY_KEY_PREFIX,
+        file,
+        new Set([keyId]),
+      )) {
+        const cached = query.state.data as Target | null | undefined;
+        if (cached?.text === text && (cached.version ?? 0) === Number(baseVersion)) {
+          this.queryClient.setQueryData<Target | null>(
+            query.queryKey,
+            withVersion(cached, Number(outcome.version)),
+          );
+        }
+      }
+    }
+    answer?.(outcome);
+    const segmentId = file && editedKey(file.view, edit);
+    if (file && segmentId && "version" in outcome) {
+      const { sourcePath, targetLocale } = file;
+      const version = Number(outcome.version);
+      this.report({ edit, segmentId, sourcePath, targetLocale, version });
+    }
+  }
+
+  private report(settled: ContentEditorSettledEdit) {
+    for (const listener of this.settledListeners) listener(settled);
+  }
+
+  /** Shows the server's translation again in place of a refused one, and keeps its text. */
+  private settleRefusals(file: LiveFile) {
+    const { view } = file;
+    const refusals = this.refusals.filter(
+      ({ edit }) => liveFileKey(edit.scope.fileId, edit.scope.locale) === fileKey(file),
+    );
+    if (!view || refusals.length === 0) return;
+    this.refusals = this.refusals.filter((refusal) => !refusals.includes(refusal));
+    for (const { edit, rejection, isAwaited } of refusals) {
+      const segmentId = editedKey(view, edit);
+      if (!segmentId) continue;
+      let isRestored = false;
+      if (edit.mutation.intent.case === "saveTranslation" && !pendingSave(view, segmentId)) {
+        const record = view.rows.get(segmentId);
+        for (const { query } of this.queriesFor(
+          SEGMENT_TARGET_QUERY_KEY_PREFIX,
+          file,
+          new Set([segmentId]),
+        )) {
+          if (query.state.data === undefined) continue;
+          this.queryClient.setQueryData<Target | null>(
+            query.queryKey,
+            record ? targetFromRecord(record) : null,
+          );
+        }
+        this.held.get(file.targetLocale)?.delete(segmentId);
+        const text = ownText(edit);
+        isRestored =
+          !isAwaited &&
+          text !== undefined &&
+          (this.drafts?.restore?.({
+            sourcePath: file.sourcePath,
+            targetLocale: file.targetLocale,
+            segmentId,
+            text,
+            savedText: record?.text ?? "",
+          }) ??
+            false);
+      }
+      const { sourcePath, targetLocale } = file;
+      this.report({
+        edit,
+        segmentId,
+        sourcePath,
+        targetLocale,
+        rejection,
+        isRestored,
+        isAwaited,
+      });
+    }
   }
 
   private file(sourcePath: string, targetLocale: string) {
@@ -397,6 +719,7 @@ export class ContentEditorLiveSync {
     this.presence.clear();
     this.sendFocus();
     this.held.clear();
+    this.refusals = [];
     clearTimeout(this.openTimer);
     this.openTimer = undefined;
     clearTimeout(this.listTimer);
@@ -439,6 +762,14 @@ export class ContentEditorLiveSync {
         }
       }
     }
+    if (view.status !== "live") {
+      const saves = [...(previous?.pending ?? []), ...view.pending].flatMap(({ mutation }) =>
+        mutation.intent.case === "saveTranslation" ? [mutation.intent.value.keyId] : [],
+      );
+      this.syncTargets(file, new Set(saves));
+      this.syncPendingComments(file);
+    }
+    this.settleRefusals(file);
     this.settleOpen();
   }
 
@@ -487,14 +818,29 @@ export class ContentEditorLiveSync {
       const cached = query.state.data as Target | null | undefined;
       if (cached === undefined) continue;
       const record = view.rows.get(segmentId);
+      const save = pendingSave(view, segmentId);
+      if (save) {
+        // Shown against the version it was typed over. Someone else's newer version waits for the
+        // server's answer to this save, which says who was first.
+        if (record) {
+          this.queryClient.setQueryData<Target | null>(
+            query.queryKey,
+            withVersion(targetFromRecord(record), Number(save.mutation.baseVersion)),
+          );
+        }
+        continue;
+      }
       const ahead = isAhead(segmentId, cached);
       // A translation deleted and written again is a new row, whose version starts over.
       const changed = record
         ? Number(record.version) > (cached?.version ?? 0) ||
-          (ahead && cached?.externalTranslationId !== record.id)
+          (ahead && (cached?.externalTranslationId ?? null) !== (record.id || null))
         : cached !== null && ahead && view.keys.has(segmentId);
       if (!changed) continue;
-      if (this.drafts?.isDirty(segmentId, file.targetLocale)) {
+      // The row of the person's own save arrives after its version, and moves nothing.
+      const isSameText =
+        record && cached?.text === record.text && cached.version === Number(record.version);
+      if (!isSameText && this.drafts?.isDirty(segmentId, file.targetLocale)) {
         const held = this.held.get(file.targetLocale) ?? new Map<string, Target | null>();
         this.held.set(file.targetLocale, held);
         held.set(segmentId, cached);
@@ -552,6 +898,42 @@ export class ContentEditorLiveSync {
         query.queryKey,
         commentsFromRecords(byKey.get(segmentId) ?? [], this.input.viewer, cached),
       );
+    }
+  }
+
+  /**
+   * Adds comments the server does not have yet to those on screen. While the feed is not live, what
+   * REST read can be newer than the replica, so the rest stay as they are.
+   */
+  private syncPendingComments(file: LiveFile) {
+    const { view } = file;
+    if (!view || !this.input || !this.isOpenLocale(file)) return;
+    const byKey = new Map<string, Comment[]>();
+    for (const { mutation } of view.pending) {
+      const { intent } = mutation;
+      if (intent.case !== "addComment" && intent.case !== "resolveComment") continue;
+      const comment = view.comments.get(intent.value.commentId);
+      if (comment) byKey.set(comment.keyId, [...(byKey.get(comment.keyId) ?? []), comment]);
+    }
+    for (const { query, segmentId } of this.queriesFor(
+      SEGMENT_COMMENTS_QUERY_KEY_PREFIX,
+      file,
+      new Set(byKey.keys()),
+    )) {
+      const cached = query.state.data as ProjectFileContentEditorComment[] | undefined;
+      if (!cached) continue;
+      const edited = commentsFromRecords(byKey.get(segmentId) ?? [], this.input.viewer, cached);
+      this.queryClient.setQueryData(query.queryKey, [
+        ...cached.map(
+          (comment) =>
+            edited.find((entry) => entry.externalCommentId === comment.externalCommentId) ??
+            comment,
+        ),
+        ...edited.filter(
+          (comment) =>
+            !cached.some((entry) => entry.externalCommentId === comment.externalCommentId),
+        ),
+      ]);
     }
   }
 
@@ -682,6 +1064,27 @@ export class ContentEditorLiveSync {
 }
 
 const liveFileKey = (fileId: string, targetLocale: string) => `${fileId}\0${targetLocale}`;
+const fileKey = (file: LiveFile) => liveFileKey(file.fileId, file.targetLocale);
+
+const withVersion = (target: Target, version: number): Target => ({
+  ...target,
+  version,
+  revision: String(version),
+});
+
+/** The person's last unconfirmed save of a string. */
+function pendingSave(view: ScopeView | undefined, segmentId: string) {
+  return view?.pending.findLast(
+    ({ mutation: { intent } }) =>
+      intent.case === "saveTranslation" && intent.value.keyId === segmentId,
+  );
+}
+
+/** The string an edit is about. */
+function editedKey(view: ScopeView | undefined, { mutation: { intent } }: Pending) {
+  if (intent.case === "resolveComment") return view?.comments.get(intent.value.commentId)?.keyId;
+  return intent.value?.keyId;
+}
 
 /** Keys whose record was added, replaced or removed. Records are never changed in place. */
 function changedIds<T>(

@@ -623,6 +623,11 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
           owner: { userId: "user", organizationId: "org" },
           subscribe: () => () => {},
           setFocus: () => {},
+          userName: "Me",
+          edit: () => Promise.reject(new Error("Not stored")),
+          dismiss: () => Promise.resolve(),
+          watchEdits: () => () => {},
+          onSettled: () => () => {},
         }
       : null;
     const queue = vi.fn().mockResolvedValueOnce({ contentEditorQueue: page });

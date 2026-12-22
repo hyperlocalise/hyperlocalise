@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
-import type { MutableRefObject } from "react";
+import { useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import {
   maxCatLockedStringBatch,
   maxNativeContentEditorHiddenStringBatch,
   type ProjectFileContentEditorQueueFile,
+  type ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -47,12 +48,20 @@ import { requireProviderExternalResourceId } from "./project-file-content-editor
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
+import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
   loadedSegmentTargetVersion,
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
 } from "./use-content-editor-segment-target";
+import {
+  ContentEditorRejectedSaveError,
+  type ContentEditorLiveSync,
+  type ContentEditorSettledEdit,
+} from "./live-sync/content-editor-live-sync";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
+import { rejectionMessage } from "./live-sync/content-editor-rejection-message";
+import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
@@ -78,6 +87,17 @@ export type ContentEditorSendBackInput = { externalStringId: string; reason: str
 export type ContentEditorSegmentEditInput =
   | { kind: "split"; externalStringId: string; offset: number }
   | { kind: "join"; externalStringId: string };
+
+/** Edits run without a network: Harmonia keeps them, and a REST request fails at once. */
+const EDIT_OPTIONS = { networkMode: "always" } as const;
+
+/** Whether a request got no answer, so that it is not known whether the server saw it. */
+function isUnreachable(error: unknown) {
+  return (
+    (error instanceof GoSvcClientError && error.code === "network_error") ||
+    (typeof navigator !== "undefined" && navigator.onLine === false)
+  );
+}
 
 const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
 const SESSION_EXPIRED_TOAST_ID = "content-editor-session-expired";
@@ -288,7 +308,7 @@ async function runNativeCat<T>(
     if (error instanceof GoSvcClientError && error.code === "internal_error") {
       throw new Error(fallback);
     }
-    throw new Error(goSvcErrorMessage(error, fallback));
+    throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
   }
 }
 
@@ -311,6 +331,10 @@ export function useContentEditorMutations(input: {
   branch?: string | null;
   /** Queue scope for grouped rows. Saves on rows with several occurrences write to all of them. */
   groupScope?: ContentEditorGroupSaveScope | null;
+  /** Sends saves and comments through Harmonia for the strings it follows. */
+  liveSync?: ContentEditorLiveSync | null;
+  /** The server has approved a translation, which can be some time after it was sent. */
+  onApprovalSynced?: () => void;
 }) {
   const intl = useIntl();
   const catOptions = withCatBranch(input.branch);
@@ -392,7 +416,66 @@ export function useContentEditorMutations(input: {
         }
       : resolveCatMutationFileIdentity(input, variables.externalStringId, intl);
 
+  const { liveSync } = input;
+
+  /** Finishes an edit once the server has answered, however long ago the editor sent it. */
+  const settleLiveEdit = useEffectEvent((settled: ContentEditorSettledEdit) => {
+    const { edit, segmentId, sourcePath, targetLocale } = settled;
+    const { intent } = edit.mutation;
+    const { organizationSlug, projectId } = input;
+    if ("rejection" in settled) {
+      if (settled.isAwaited) return;
+      const message = rejectionMessage(intl, settled.rejection);
+      if (settled.rejection.reason === RejectReason.CONFLICT) {
+        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+      } else {
+        toast.error(message);
+      }
+      return;
+    }
+    queueSync.noteRowsChanged([segmentId]);
+    if (intent.case === "addComment") {
+      void captureNativeCatCommentProductUsageViaApp({
+        organizationSlug,
+        projectId,
+        sourcePath,
+        targetLocale,
+        externalStringId: segmentId,
+        text: intent.value.text,
+        type: "comment",
+      });
+    }
+    if (intent.case !== "saveTranslation") return;
+    const { text, approve, group } = intent.value;
+    void captureNativeCatTranslationSideEffectsViaApp({
+      organizationSlug,
+      projectId,
+      sourcePath,
+      targetLocale,
+      externalStringId: segmentId,
+      text,
+      approve,
+    });
+    void queryClient
+      .invalidateQueries({
+        queryKey: group
+          ? qaHistoryQueryKeyRoot(organizationSlug, projectId)
+          : qaHistoryQueryKey(organizationSlug, projectId, segmentId, targetLocale),
+      })
+      .catch(() => undefined);
+    if (group) {
+      void invalidateContentEditorTargets(queryClient, input).catch(() => undefined);
+      void queryClient
+        .invalidateQueries({ queryKey: catGroupVariantsQueryKeyRoot(organizationSlug, projectId) })
+        .catch(() => undefined);
+    }
+    queueSync.dropInactiveLists();
+    if (approve) input.onApprovalSynced?.();
+  });
+  useEffect(() => liveSync?.onSettled((settled) => settleLiveEdit(settled)), [liveSync]);
+
   const saveMutation = useMutation({
+    ...EDIT_OPTIONS,
     mutationFn: async (mutationInput: {
       externalStringId: string;
       text: string;
@@ -445,10 +528,59 @@ export function useContentEditorMutations(input: {
         ? loadedSegmentTargetVersion(queryClient, targetInput)
         : undefined;
 
-      return runNativeCat(
+      const cell = {
+        sourcePath,
+        targetLocale: mutationInput.targetLocale ?? input.targetLocale,
+        externalStringId: mutationInput.externalStringId,
+      };
+      const route =
+        prefersGoSvcCat(input) && (group || baseVersion !== undefined)
+          ? (liveSync?.editRoute(cell) ?? "rest")
+          : "rest";
+      const saveLive = async () => {
+        const shown = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
+          projectFileCatSegmentTargetQueryKey({
+            organizationSlug: input.organizationSlug,
+            projectId: input.projectId,
+            ...saveFileIdentity(mutationInput),
+            ...cell,
+          }),
+        );
+        try {
+          return await liveSync?.save(
+            {
+              ...cell,
+              text: mutationInput.text,
+              approve: mutationInput.approve ?? false,
+              baseVersion: baseVersion ?? shown?.version ?? 0,
+              baseText: shown?.text,
+              group,
+              qa: mutationInput.qa,
+            },
+            // A group's other strings are only known once it is saved, and a bulk approval counts
+            // what the server refused.
+            { waitForAnswer: Boolean(group || mutationInput.deferQueueRefresh) },
+          );
+        } catch (error) {
+          if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
+          const message = rejectionMessage(intl, error.rejection);
+          if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);
+          toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+          throw new ContentEditorStaleTranslationError(message);
+        }
+      };
+
+      return runNativeCat<{
+        translation: ProjectFileContentEditorTranslation;
+        isLive: boolean;
+      }>(
         prefersGoSvcCat(input),
         async () => {
-          const body = await input
+          if (route === "live") {
+            const translation = await saveLive();
+            if (translation) return { translation, isLive: true };
+          }
+          const saved = await input
             .goSvcClient!.cat.saveTranslation(
               input.organizationSlug,
               input.projectId,
@@ -465,6 +597,10 @@ export function useContentEditorMutations(input: {
               catOptions,
             )
             .catch(async (error: unknown) => {
+              if (route !== "rest" && isUnreachable(error)) {
+                const translation = await saveLive();
+                if (translation) return { translation, isLive: true };
+              }
               if (isSessionExpiredError(error)) {
                 throw new ContentEditorSessionExpiredError(showSessionExpired());
               }
@@ -485,6 +621,7 @@ export function useContentEditorMutations(input: {
               toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
               throw new ContentEditorStaleTranslationError(message);
             });
+          if ("isLive" in saved) return saved;
           // Product analytics only; Reports learns of the save from the Go service's activity
           // event through the reporting-capture cron, so the save does not wait on this.
           void captureNativeCatTranslationSideEffectsViaApp({
@@ -496,7 +633,7 @@ export function useContentEditorMutations(input: {
             text: mutationInput.text,
             approve: mutationInput.approve,
           });
-          return body.translation;
+          return { translation: saved.translation, isLive: false };
         },
         async () => {
           const response = await apiClient.api.orgs[":organizationSlug"].projects[
@@ -521,7 +658,7 @@ export function useContentEditorMutations(input: {
           }
 
           const body = await response.json();
-          return body.translation;
+          return { translation: body.translation, isLive: false };
         },
         fallback,
       );
@@ -538,7 +675,7 @@ export function useContentEditorMutations(input: {
     onError: (_error, _variables, context) => {
       context?.handle.reject();
     },
-    onSuccess: async (translation, variables, context) => {
+    onSuccess: async ({ translation, isLive }, variables, context) => {
       // The server decides whether the save approved: show what it says.
       const settled = groupSettleMutation(variables, {
         text: variables.text,
@@ -556,6 +693,8 @@ export function useContentEditorMutations(input: {
         (entry) => entry.externalStringId === variables.externalStringId,
       );
       const groupSave = resolveGroupSave(input.groupScope, segment, variables.variant);
+      // The save is in the cache already, and `settleLiveEdit` does the rest once it is confirmed.
+      if (isLive && !groupSave) return;
       // The new revision and its save check belong in the QA history; a group save writes
       // several strings, so it refreshes every history in the project.
       void queryClient
@@ -611,7 +750,35 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  /** Sends a comment edit through Harmonia, or over REST when that cannot take it. */
+  const sendCommentEdit = async <T>(
+    variables: { externalStringId: string; targetLocale?: string },
+    live: (cell: {
+      sourcePath: string;
+      targetLocale: string;
+      externalStringId: string;
+    }) => Promise<boolean> | undefined,
+    rest: () => Promise<T>,
+  ): Promise<T | undefined> => {
+    const cell = {
+      sourcePath: resolveCatMutationFileIdentity(input, variables.externalStringId, intl)
+        .sourcePath,
+      targetLocale: variables.targetLocale ?? input.targetLocale,
+      externalStringId: variables.externalStringId,
+    };
+    const route = prefersGoSvcCat(input) ? (liveSync?.editRoute(cell) ?? "rest") : "rest";
+    if (route === "live" && (await live(cell))) return undefined;
+    try {
+      return await rest();
+    } catch (error) {
+      const cause = error instanceof Error && error.cause ? error.cause : error;
+      if (route === "rest" || !isUnreachable(cause) || !(await live(cell))) throw error;
+      return undefined;
+    }
+  };
+
   const commentMutation = useMutation({
+    ...EDIT_OPTIONS,
     mutationFn: async (mutationInput: {
       externalStringId: string;
       text: string;
@@ -744,6 +911,7 @@ export function useContentEditorMutations(input: {
   });
 
   const resolveCommentMutation = useMutation({
+    ...EDIT_OPTIONS,
     mutationFn: async (mutationInput: {
       externalStringId: string;
       externalCommentId: string;
@@ -854,6 +1022,31 @@ export function useContentEditorMutations(input: {
       ]);
     },
   });
+
+  const saveTranslation = async (variables: Parameters<typeof saveMutation.mutateAsync>[0]) =>
+    (await saveMutation.mutateAsync(variables)).translation;
+
+  const postComment = (variables: Parameters<typeof commentMutation.mutateAsync>[0]) =>
+    sendCommentEdit(
+      variables,
+      (cell) =>
+        // An issue is more than a comment, and only REST can raise one.
+        variables.type === "issue" || variables.issueType
+          ? undefined
+          : liveSync?.addComment(cell, {
+              text: variables.text,
+              parentId: variables.parentCommentId,
+              mentionedUserIds: variables.mentionedUserIds,
+            }),
+      () => commentMutation.mutateAsync(variables),
+    );
+
+  const resolveComment = (variables: Parameters<typeof resolveCommentMutation.mutateAsync>[0]) =>
+    sendCommentEdit(
+      variables,
+      (cell) => liveSync?.resolveComment(cell, variables.externalCommentId, !variables.reopen),
+      () => resolveCommentMutation.mutateAsync(variables),
+    );
 
   async function invalidateAfterImageChange(
     externalStringId: string,
@@ -1666,11 +1859,11 @@ export function useContentEditorMutations(input: {
 
   return {
     saveMutation,
-    saveTranslation: saveMutation.mutateAsync,
+    saveTranslation,
     commentMutation,
-    postComment: commentMutation.mutateAsync,
+    postComment,
     resolveCommentMutation,
-    resolveComment: resolveCommentMutation.mutateAsync,
+    resolveComment,
     regenerateImageMutation,
     regenerateImage: regenerateImageMutation.mutateAsync,
     editImageMutation,

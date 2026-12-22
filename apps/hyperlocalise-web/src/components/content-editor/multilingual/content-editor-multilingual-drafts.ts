@@ -124,6 +124,14 @@ export class MultilingualDrafts {
     }
     return cell;
   }
+  /** Puts text back that could not be saved, unless the cell holds newer text. */
+  restore(key: string, savedText: string, text: string) {
+    if (this.cells.get(key)?.dirty) return false;
+    const cell = new MultilingualDraft(savedText);
+    cell.text = text;
+    this.cells.set(key, cell);
+    return true;
+  }
   /** `activeIds` is the open cell's string, or every form of a plural row's string. */
   releaseInactive(
     activeIds: string | readonly string[] | undefined,
