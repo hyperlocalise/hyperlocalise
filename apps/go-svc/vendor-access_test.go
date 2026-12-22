@@ -963,6 +963,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	require.Equal(t, []string{
 		"../../internal/contenteditor/issue-org-notify.go", "../../internal/contenteditor/organization-actor.go",
 		"../../internal/contenteditor/project-access.go",
+		// Presence: a vendor sees only the people in their own vendor team.
+		"../../internal/harmoniaservice/access.go",
 		"issue-org-bulk.go", "issue-sheet-access.go", "issue-sheet-issues.go",
 		"member-handlers.go", "project-access-members.go", "project-grants.go",
 		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",

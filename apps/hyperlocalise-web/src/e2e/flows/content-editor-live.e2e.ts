@@ -12,12 +12,12 @@
  */
 /**
  * Two people work in one file with the workspace-harmonia-reads flag on, from opening it to coming
- * back to it: they see each other's changes in every layout of a string file (HL-1107) and where
- * the other is (HL-1109), save and comment through Harmonia, also without a connection (HL-1108),
- * and choose when both changed a string (HL-1110).
+ * back to it and having the flag switched off: they see each other's changes in every layout of a
+ * string file (HL-1107) and where the other is (HL-1109), save and comment through Harmonia, also
+ * without a connection (HL-1108), and choose when both changed a string (HL-1110).
  *
  * It is one flow, so each step starts from what the one before it left. Each step leaves a picture
- * in test-results/e2e/content-editor-live/. go-svc must run with HARMONIA_GATEWAY_ENABLED=true.
+ * in test-results/e2e/content-editor-live/.
  */
 import { eq } from "drizzle-orm";
 import type { Locator, Page, WebSocketRoute } from "playwright";
@@ -42,6 +42,7 @@ import {
   chooseStringAction,
   contentEditorUrl,
   editorRow,
+  isSaveUrl,
   lockString,
   openContentEditor,
   openRow,
@@ -63,7 +64,7 @@ import { applyLayoutPreset } from "../helpers/document-fixture";
 import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
-import { enableWorkspaceFlag } from "../helpers/workspace-flags";
+import { disableWorkspaceFlag, enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 600_000;
 /** A change reaches the other editor in about a second. More means it came some other way. */
@@ -432,6 +433,47 @@ describe("two people in one file, live", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       await visible(page.getByText("Régler (sans socket)"), UI);
       await picture(page, "17-no-socket");
+
+      // 18. The workspace stops using live editing while a save still waits in this browser. The
+      // editor works as it did before, connects to nothing, and offers the text that was not sent.
+      await page.route(/\/v1\/harmonia\//, (route) => route.abort());
+      await openRow(editorRow(page, TITLE));
+      await page.context().setOffline(true);
+      await save(page, TITLE, "Jamais envoyé");
+      await shows(page, TITLE, "Jamais envoyé");
+      await disableWorkspaceFlag(owner, WORKSPACE_HARMONIA_READS_FLAG);
+      const harmoniaCalls: string[] = [];
+      const note = (call: { url(): string }) => {
+        if (call.url().includes("/v1/harmonia/")) harmoniaCalls.push(call.url());
+      };
+      page.on("request", note);
+      page.on("websocket", note);
+      // What the page before this one still asks for does not count.
+      page.once("framenavigated", () => {
+        harmoniaCalls.length = 0;
+      });
+      await page.context().setOffline(false);
+      await page.goto(contentEditorUrl(project, file.sourcePath), {
+        waitUntil: "domcontentloaded",
+        ...UI,
+      });
+      await shows(page, TITLE, "Le panier", UI);
+      const saved = page.waitForResponse((response) => isSaveUrl(new URL(response.url())));
+      await saveDraft(page, editorRow(page, OPEN), "Ouvrir (sans direct)");
+      expect((await saved).ok()).toBe(true);
+      await stored("cart.open", "Ouvrir (sans direct)");
+      // Another tab could still be sending a save this young, so it is offered after a minute.
+      const unsent = syncStatus(page).getByRole("button", {
+        name: uiText(syncMessages.notSaved, { count: 1 }),
+      });
+      await visible(unsent, { timeout: 90_000 });
+      await unsent.click();
+      const lostText = page.getByRole("listitem").filter({ hasText: "Jamais envoyé" });
+      await visible(lostText.getByText(uiText(syncMessages.unsent)));
+      await picture(page, "18-switched-off");
+      await button(lostText, syncMessages.dismiss).click();
+      await syncStatus(page).waitFor({ state: "detached", ...LIVE });
+      expect(harmoniaCalls).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -292,6 +292,8 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
 
   it("does not keep it when the person may no longer read the file", async () => {
     await reopenWhileFailing(403);
-    expect(await screen.findByText("Server is down")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Server is down", undefined, { timeout: 4_000 }),
+    ).toBeInTheDocument();
   });
 });

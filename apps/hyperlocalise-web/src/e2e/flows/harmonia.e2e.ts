@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 
-import { provisionWorkspaceIdentity, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   provisionEditorFixture,
   provisionFileTranslator,
@@ -58,7 +58,8 @@ describe("Harmonia sync", () => {
 
   /** A file that its owner and a translator both have open. */
   async function twoPeople() {
-    const owner = await provisionWorkspaceIdentity();
+    // Our database gets the owner when they first sign in.
+    const owner = await loginAsAdmin(getE2ePage());
     const { project, file } = await provisionEditorFixture(owner, STRINGS);
     const translator = await provisionFileTranslator(owner, project, file);
     const scope = await harmoniaScope(project, file, FRENCH);

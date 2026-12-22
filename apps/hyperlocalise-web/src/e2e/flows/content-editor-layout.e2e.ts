@@ -281,7 +281,8 @@ async function closeMenus(page: Page) {
   await vi.waitFor(async () => {
     if ((await menus.count()) > 0) {
       await page.keyboard.press("Escape");
-    } else if ((await displayMenu(page).count()) > 0) {
+    } else if ((await viewMenuTrigger(page).getAttribute("aria-expanded")) === "true") {
+      // Not again while the menu fades out: that would open it.
       await viewMenuTrigger(page).click();
     }
     expect(await menus.count()).toBe(0);
@@ -1403,7 +1404,9 @@ describe("content editor layout", () => {
 
         await showPanelTab(page, "tm");
         await movePanelWithMenu(page, "tm", "top");
-        await chooseHelpItem(page, contentEditorLayoutMessages.changeStartingLayout);
+        // The question opens over the menu, whose button cannot be clicked until it is answered.
+        await openViewMenu(page);
+        await layoutAction(page, contentEditorLayoutMessages.changeStartingLayout).click();
         const gridContext = CONTENT_EDITOR_LAYOUT_PRESET_LABELS["grid-context"];
         await page
           .getByRole("button", {
@@ -1422,6 +1425,7 @@ describe("content editor layout", () => {
           .catch(() => {
             // The tour runs once; a replayed layout question may not start it again.
           });
+        await closeMenus(page);
         await expectPlaces(page, {
           key: "top",
           grid: "center",
