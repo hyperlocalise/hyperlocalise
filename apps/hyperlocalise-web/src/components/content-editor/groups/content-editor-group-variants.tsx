@@ -604,7 +604,7 @@ const VariantEditor = observer(function VariantEditor({
         <ul className="space-y-0.5 text-muted-foreground text-xs">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
             <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-mono text-foreground/80">{occurrence.key}</span>
+              <span className="truncate font-mono text-muted-foreground">{occurrence.key}</span>
               <span className="truncate">{occurrence.sourcePath}</span>
               {occurrence.isLocked && unlockedCount > 0 ? (
                 <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />

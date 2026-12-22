@@ -200,11 +200,7 @@ function Sparkline({ label, series }: { label: string; series: readonly number[]
   });
 
   return (
-    <div
-      className="flex h-10 w-full shrink-0 items-end gap-[5px]"
-      role="group"
-      aria-label={chartLabel}
-    >
+    <div className="flex h-10 w-full shrink-0 items-end gap-1" role="group" aria-label={chartLabel}>
       {series.map((value, index) => {
         const day = days[index];
         const tooltip = intl.formatMessage(dashboardPageViewMessages.sparklineBarTooltip, {

@@ -53,7 +53,7 @@ and 900–1000 are text. Semantic tokens follow those roles.
 | `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
 | `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
 | `sidebar`    | App navigation                                                      | background-200 | gray-100        |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%      |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | black at 50%   | black at 70%    |
 
 `muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
 muted element covers something that must not show through, such as a sticky header or a stacked
@@ -208,9 +208,9 @@ the intent tokens.
 
 ## Brand (marketing only)
 
-`dew-*`, `ice`, `ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
+`ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
 change with the theme. Marketing pages, OG images and emails may use them. Product UI may not.
-`ink` is also the fixed dark used for `warning-foreground`, `overlay`, and text on fixed light
+`ink` is also the fixed dark used for `warning-foreground` and text on fixed light
 marketing surfaces (`bg-white text-ink`).
 
 ## Typography
@@ -267,8 +267,8 @@ level and replacing size overrides with the appropriate role.
 | `rounded-full` | —    | Pills, badges, avatars, dots                               |
 
 Don't use `rounded-[1.75rem]`, `rounded-[1.5rem]`, `rounded-3xl` or arbitrary radii in
-product UI. `--radius` (0.625rem) is set today but nothing reads it: either drive the scale
-above from it, or delete it.
+product UI. There is no plain `--radius` variable: in styles that can't use a class, read
+`var(--radius-lg)` and the other steps.
 
 ## Elevation
 
