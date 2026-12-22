@@ -9,9 +9,40 @@
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
 // - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
+//
+// It answers at two kinds of address and records which one each request used, and with which key:
+//
+// - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL)
+// - 443, HTTPS: the AI providers in PROVIDER_HOSTS, which the web app calls with a workspace's own
+//   key. docker-compose.e2e.yml points those names here, so such a key never leaves the stack.
+//
+// Controls, over plain HTTP on 4060:
+//
+// - GET /requests?contains=<text>: the requests with this text in their body, oldest first, as
+//   { service, key, model, status }. `service` is "gateway" or the provider's host name. Without
+//   `contains`, `?key=<key>` returns the requests sent with this key.
+// - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
+import { copyFileSync, readFileSync } from "node:fs";
+import { createServer as createHttpServer, request as httpRequest } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
+
 import { LLMock } from "./dist/index.js";
 
-const PORT = 4010;
+const GATEWAY_PORT = 4010;
+const PROVIDER_PORT = 443;
+const CONTROL_PORT = 4060;
+/** Where aimock listens, inside this container only. */
+const REPLY_PORT = 4009;
+const CERT_DIR = "/app/certs";
+const PROVIDER_HOSTS = [
+  "api.openai.com",
+  "api.anthropic.com",
+  "generativelanguage.googleapis.com",
+  "api.groq.com",
+  "api.mistral.ai",
+];
+/** Older requests are forgotten, so a long run does not fill the memory. */
+const MAX_RECORDED_REQUESTS = 10_000;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
 function textOf(message) {
@@ -78,6 +109,11 @@ function reply(request) {
     });
   }
 
+  // The check of a workspace's own key, before it is saved: `validateProviderCredential`.
+  if (prompt === "ping") {
+    return { content: "pong" };
+  }
+
   // `classifyConversation` before a chat turn.
   if (prompt.startsWith("Classify this Hyperlocalise agent conversation")) {
     return json({
@@ -96,7 +132,7 @@ function reply(request) {
   return refuse(`The AI mock has no reply for this request: ${prompt.slice(0, 200)}`);
 }
 
-const mock = new LLMock({ host: "0.0.0.0", port: PORT });
+const mock = new LLMock({ host: "127.0.0.1", port: REPLY_PORT });
 mock.on({ endpoint: "chat", predicate: () => true }, (request) => {
   const response = reply(request);
   if (response.error) {
@@ -105,8 +141,175 @@ mock.on({ endpoint: "chat", predicate: () => true }, (request) => {
   return response;
 });
 await mock.start();
-console.log(`AI mock listening on ${PORT}`);
+
+const recorded = [];
+const rejectedKeys = new Set();
+
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+function sendJson(res, status, value) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(value));
+}
+
+/** The key of a request: a bearer token, or the header Anthropic's own API uses. */
+function keyOf(req) {
+  return req.headers["x-api-key"] ?? /^Bearer (.+)$/i.exec(req.headers.authorization ?? "")?.[1];
+}
+
+function modelOf(body) {
+  try {
+    return JSON.parse(body).model ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Records a request to `service`, then answers it with aimock, or refuses its key. */
+async function answer(service, req, res) {
+  const body = await readBody(req);
+  const key = keyOf(req) ?? null;
+  const refused = service !== "gateway" && (key === null || rejectedKeys.has(key));
+  const entry = { service, key, model: null, status: null, body: "" };
+  if (req.method === "POST") {
+    entry.body = body.toString("utf8");
+    entry.model = modelOf(entry.body);
+    recorded.push(entry);
+    if (recorded.length > MAX_RECORDED_REQUESTS) {
+      recorded.shift();
+    }
+  }
+  if (refused) {
+    entry.status = 401;
+    sendJson(res, 401, {
+      error: {
+        message: "Incorrect API key provided.",
+        type: "invalid_request_error",
+        param: null,
+        code: "invalid_api_key",
+      },
+    });
+    return;
+  }
+
+  const { "transfer-encoding": _chunked, connection: _connection, ...headers } = req.headers;
+  const upstream = httpRequest(
+    {
+      host: "127.0.0.1",
+      port: REPLY_PORT,
+      method: req.method,
+      path: req.url,
+      agent: false,
+      // The body was read whole, so it goes with its length instead of in chunks.
+      headers: {
+        ...headers,
+        host: `127.0.0.1:${REPLY_PORT}`,
+        "content-length": body.length,
+      },
+    },
+    (reply) => {
+      entry.status = reply.statusCode;
+      res.writeHead(reply.statusCode, reply.headers);
+      reply.pipe(res);
+    },
+  );
+  upstream.on("error", (error) => {
+    console.error(`${service}: ${error.message}`);
+    if (res.headersSent) {
+      res.destroy();
+    } else {
+      sendJson(res, 502, { error: { message: error.message, type: "server_error" } });
+    }
+  });
+  res.on("close", () => {
+    if (!res.writableFinished) {
+      upstream.destroy();
+    }
+  });
+  upstream.end(body);
+}
+
+async function handleProvider(req, res) {
+  const host = (req.headers.host ?? "").replace(/:\d+$/, "");
+  if (!PROVIDER_HOSTS.includes(host)) {
+    sendJson(res, 421, { error: { message: `The AI mock does not serve ${host}` } });
+    return;
+  }
+  await answer(host, req, res);
+}
+
+async function handleControl(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  if (req.method === "GET" && url.pathname === "/requests") {
+    const text = url.searchParams.get("contains");
+    const key = url.searchParams.get("key");
+    if (!text && !key) {
+      sendJson(res, 400, { error: "contains or key is required" });
+      return;
+    }
+    const requests = recorded
+      .filter((entry) => (!text || entry.body.includes(text)) && (!key || entry.key === key))
+      .map(({ body: _body, ...entry }) => entry);
+    sendJson(res, 200, { requests });
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/rejected-keys") {
+    const { key } = JSON.parse((await readBody(req)).toString("utf8"));
+    if (typeof key !== "string" || !key) {
+      sendJson(res, 400, { error: "key is required" });
+      return;
+    }
+    rejectedKeys.add(key);
+    sendJson(res, 200, { rejected: true });
+    return;
+  }
+  sendJson(res, 404, { error: "not_found" });
+}
+
+/** Answers 500 when a handler throws, instead of stopping the mock. */
+const guard = (handler) => (req, res) => {
+  handler(req, res).catch((error) => {
+    console.error(error);
+    if (res.headersSent) {
+      res.destroy();
+    } else {
+      sendJson(res, 500, { error: { message: String(error), type: "server_error" } });
+    }
+  });
+};
+
+// The CA certificate goes to the shared volume, for web to trust.
+copyFileSync(`${CERT_DIR}/ca.pem`, "/ca/ca.pem");
+
+const servers = [
+  [createHttpServer(guard((req, res) => answer("gateway", req, res))), GATEWAY_PORT],
+  [
+    createHttpsServer(
+      {
+        key: readFileSync(`${CERT_DIR}/server-key.pem`),
+        cert: readFileSync(`${CERT_DIR}/server.pem`),
+      },
+      guard(handleProvider),
+    ),
+    PROVIDER_PORT,
+  ],
+  [createHttpServer(guard(handleControl)), CONTROL_PORT],
+];
+for (const [server, port] of servers) {
+  server.listen(port, "0.0.0.0", () => console.log(`AI mock listening on ${port}`));
+}
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => void mock.stop().then(() => process.exit(0)));
+  process.on(signal, () => {
+    for (const [server] of servers) {
+      server.close();
+    }
+    void mock.stop().then(() => process.exit(0));
+  });
 }

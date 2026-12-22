@@ -172,12 +172,19 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for Vercel AI Gateway and OpenAI. docker/ai-mock-e2e/server.mjs holds the replies.
+  # Stands in for Vercel AI Gateway, and for the AI providers that a workspace's own key is sent to.
+  # docker/ai-mock-e2e/server.mjs holds the replies. Tests read the requests it received, and make a
+  # provider refuse a key, on the published control port. It writes its CA certificate to the
+  # ai-mock-ca volume, which web trusts.
   ai-mock:
     build:
       context: .
       dockerfile: docker/ai-mock-e2e/Dockerfile
     init: true
+    volumes:
+      - ai-mock-ca:/ca
+    ports:
+      - "127.0.0.1:4060:4060"
     healthcheck:
       test:
         - CMD
@@ -432,16 +439,29 @@ services:
       # the CDN cache could not be cleared.
       OTA_S3_BUCKET: *ota-bucket
       OTA_S3_FORCE_PATH_STYLE: "true"
-      # Trusts crowdin-mock, on top of Node's own CAs.
-      NODE_EXTRA_CA_CERTS: /crowdin-mock-ca/ca.pem
+      # Trusts crowdin-mock and ai-mock, on top of Node's own CAs. The command below writes the file.
+      NODE_EXTRA_CA_CERTS: /tmp/mock-cas.pem
+      # The same for `hl`, which src/e2e/sandbox runs here.
+      SSL_CERT_DIR: /ai-mock-ca
     volumes:
       - crowdin-mock-ca:/crowdin-mock-ca:ro
+      - ai-mock-ca:/ai-mock-ca:ro
+    # The providers a workspace's own key is sent to. Their addresses are fixed in the app and in
+    # `hl`, so the names lead here, and port 443 is forwarded to ai-mock below.
+    extra_hosts:
+      - "api.openai.com:127.0.0.1"
+      - "api.anthropic.com:127.0.0.1"
+      - "generativelanguage.googleapis.com:127.0.0.1"
+      - "api.groq.com:127.0.0.1"
+      - "api.mistral.ai:127.0.0.1"
     # The web server calls go-svc at NEXT_PUBLIC_API_BASE_URL from e2e.env, as the browser does, so
     # localhost:8080 is forwarded to go-svc here.
     command:
       - sh
       - -c
       - >-
+        cat /crowdin-mock-ca/ca.pem /ai-mock-ca/ca.pem > /tmp/mock-cas.pem;
+        socat TCP-LISTEN:443,bind=127.0.0.1,fork,reuseaddr TCP:ai-mock:443 &
         socat TCP-LISTEN:4100,bind=127.0.0.1,fork,reuseaddr TCP:workos-emulator:4100 &
         socat TCP-LISTEN:4010,bind=127.0.0.1,fork,reuseaddr TCP:ai-mock:4010 &
         socat TCP-LISTEN:8080,bind=127.0.0.1,fork,reuseaddr TCP:go-svc:8080 &
@@ -468,3 +488,4 @@ services:
 volumes:
   workers:
   crowdin-mock-ca:
+  ai-mock-ca:

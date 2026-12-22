@@ -85,7 +85,10 @@ export function AiEnginePageContent({
     new Set([...visibleProviders, ...(settings?.connections.map((k) => k.provider) ?? [])]),
   );
   return (
-    <main className="mx-auto flex w-full max-w-[860px] flex-col gap-7">
+    <main
+      className="mx-auto flex w-full max-w-[860px] flex-col gap-7"
+      data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
+    >
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold">{t(m.title)}</h1>
         <p className="text-sm text-muted-foreground">{t(m.intro)}</p>
@@ -132,7 +135,11 @@ export function AiEnginePageContent({
                 const connection = settings.connections.find((k) => k.provider === p);
                 const name = catalog[p].label;
                 return (
-                  <div key={p} className="flex items-center gap-3 px-4 py-3">
+                  <div
+                    key={p}
+                    className="flex items-center gap-3 px-4 py-3"
+                    data-testid={`ai-provider-${p}`}
+                  >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                       <ProviderLogo provider={p} large />
                     </span>
