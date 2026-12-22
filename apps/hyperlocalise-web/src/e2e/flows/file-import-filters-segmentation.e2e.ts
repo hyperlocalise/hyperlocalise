@@ -35,6 +35,7 @@ import {
   signInMember,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
+import { showView } from "../helpers/document-fixture";
 import { openPanel } from "../helpers/editor-actions";
 import {
   expectSettingsChangeForbidden,
@@ -106,10 +107,15 @@ async function translateAndApprove(page: Page, row: Locator, text: string) {
   await approveButton(row).click({ timeout: UI_TIMEOUT_MS });
 }
 
+/** A check box by its label. Its label also names a hidden input, so `field` finds two. */
+function checkbox(dialog: Locator, label: MessageDescriptor) {
+  return dialog.getByRole("checkbox", { name: uiText(label), exact: true });
+}
+
 /** Turns segmentation on in its open dialog, with the file's own rules. */
 async function chooseCustomRules(dialog: Locator) {
-  await field(dialog, segmentationMessages.enableLabel).check();
-  await field(dialog, segmentationMessages.useCustomLabel).check();
+  await checkbox(dialog, segmentationMessages.enableLabel).check();
+  await checkbox(dialog, segmentationMessages.useCustomLabel).check();
   await field(dialog, srxEditorMessages.beforeBreakLabel).first().waitFor({ state: "visible" });
 }
 
@@ -294,6 +300,8 @@ describe("import filters", () => {
         excludedAttributes: ["alt"],
       });
       await openContentEditor(page, project, path);
+      // An HTML file opens in its preview, which has no rows.
+      await showView(page, "grid");
       await expectEditorRows(page, ["Your cart", "Pay when you are ready"]);
       const strings = await readFileStrings(projectId, path);
 
@@ -383,17 +391,18 @@ describe("segmentation", () => {
       const { page, project } = await signInWithProject("Segmentation E2E");
       const { projectId } = project;
       const path = "delivery.html";
+      // A sentence keeps the space before it, so the file gets the same text back.
       const sentences = [
         "Your order is packed.",
-        "We ship it tomorrow.",
-        "You can track it online.",
+        " We ship it tomorrow.",
+        " You can track it online.",
       ];
       const french = [
         "Votre commande est prête.",
-        "Nous l'expédions demain.",
-        "Vous pouvez la suivre en ligne.",
+        " Nous l'expédions demain.",
+        " Vous pouvez la suivre en ligne.",
       ];
-      const paragraph = sentences.join(" ");
+      const paragraph = sentences.join("");
       const wholeFrench = "Votre commande part demain, suivez-la en ligne.";
       await uploadFileInBrowser(
         page,
@@ -409,7 +418,7 @@ describe("segmentation", () => {
       });
 
       const dialog = await openFileSetting(page, project, path, "segmentation");
-      await field(dialog, segmentationMessages.enableLabel).check();
+      await checkbox(dialog, segmentationMessages.enableLabel).check();
       await saveFileSetting(dialog, "segmentation");
       expect((await readFileSettings(projectId, path)).segmentation).toMatchObject({
         enabled: true,
@@ -442,12 +451,12 @@ describe("segmentation", () => {
       await openFilesPage(page, project, path);
       const { content } = await downloadApprovedTranslations(page, path, TARGET_LOCALE);
       const html = content.toString("utf8");
-      expect(html).toContain(`<p>${french.join(" ")}</p>`);
+      expect(html).toContain(`<p>${french.join("")}</p>`);
       expect(html).toContain("<h1>Delivery</h1>");
       expect(html.match(/<p>/g)).toHaveLength(1);
 
       const off = await openFileSetting(page, project, path, "segmentation");
-      await field(off, segmentationMessages.enableLabel).uncheck();
+      await checkbox(off, segmentationMessages.enableLabel).uncheck();
       await saveFileSetting(off, "segmentation");
       await waitForSourceTexts(projectId, path, ["Delivery", paragraph]);
       expect((await readFileStrings(projectId, path))[whole[0]]).toMatchObject({
@@ -479,8 +488,8 @@ describe("segmentation", () => {
       await saveFileSetting(starter, "segmentation");
       await waitForSourceTexts(projectId, path, [
         "Delivery takes approx.",
-        "3 days.",
-        "Pay when it arrives.",
+        " 3 days.",
+        " Pay when it arrives.",
       ]);
 
       // The first rule that matches decides, so the exception goes before the general rule.
@@ -494,13 +503,13 @@ describe("segmentation", () => {
       await saveFileSetting(dialog, "segmentation");
       await waitForSourceTexts(projectId, path, [
         "Delivery takes approx. 3 days.",
-        "Pay when it arrives.",
+        " Pay when it arrives.",
       ]);
       const saved = await readFileSettings(projectId, path);
       expect(saved.segmentation).toMatchObject({ enabled: true, template: "custom" });
       expect(saved.segmentation.customSrxXml).toContain("\\bapprox\\.");
       await openContentEditor(page, project, path);
-      await expectEditorRows(page, ["Delivery takes approx. 3 days.", "Pay when it arrives."]);
+      await expectEditorRows(page, ["Delivery takes approx. 3 days.", " Pay when it arrives."]);
       const strings = await readFileStrings(projectId, path);
 
       const invalid = await openFileSetting(page, project, path, "segmentation");
@@ -547,9 +556,9 @@ describe("who can change a file's import filters and segmentation", () => {
 
       await signInMember(page, identity, "developer");
       const segmentation = await openFileSetting(page, project, path, "segmentation");
-      await field(segmentation, segmentationMessages.enableLabel).check();
+      await checkbox(segmentation, segmentationMessages.enableLabel).check();
       await saveFileSetting(segmentation, "segmentation");
-      await waitForSourceTexts(projectId, path, ["Need a hand?", "Write to us."]);
+      await waitForSourceTexts(projectId, path, ["Need a hand?", " Write to us."]);
       const saved = await readFileSettings(projectId, path);
 
       await signInMember(page, identity, "translator");
@@ -569,7 +578,7 @@ describe("who can change a file's import filters and segmentation", () => {
       expect(await readFileSettings(projectId, path)).toEqual(saved);
       expect(await readVisibleSourceTexts(projectId, path)).toEqual([
         "Need a hand?",
-        "Write to us.",
+        " Write to us.",
       ]);
     },
     TEST_TIMEOUT_MS,

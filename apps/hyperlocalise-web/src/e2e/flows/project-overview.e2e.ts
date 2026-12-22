@@ -95,8 +95,12 @@ async function expectNextStep(page: Page, message: MessageDescriptor) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** A button of the page or of a dialog, not of the sidebar, which has a **Review** section. */
 function button(page: Page, message: MessageDescriptor) {
-  return page.getByRole("button", { name: uiText(message), exact: true });
+  return page
+    .getByTestId("page-project-overview")
+    .or(page.getByRole("dialog"))
+    .getByRole("button", { name: uiText(message), exact: true });
 }
 
 /** Waits until a language's row shows what the database says about it, and returns that. */

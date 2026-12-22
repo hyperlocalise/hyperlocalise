@@ -218,7 +218,7 @@ async function renderedRowTexts(page: Page) {
     await frame();
     for (let step = 0; step < 500; step += 1) {
       for (const item of scroller.querySelectorAll<HTMLElement>("[data-index]")) {
-        const row = item.querySelector<HTMLElement>(":scope > [data-segment-row]");
+        const row = item.querySelector<HTMLElement>("[data-segment-row]");
         if (row) seen.set(Number(item.dataset.index), row.innerText);
       }
       if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) break;

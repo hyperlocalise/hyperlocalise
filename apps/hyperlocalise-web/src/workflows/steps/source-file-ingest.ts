@@ -62,10 +62,18 @@ export async function writeSourceIngestFileStep(
   sandboxId: string,
   filename: string,
   content: Buffer,
+  /** For a source file: `hl entries` then reads an XLIFF file's source text, not its targets. */
+  options?: { sourceTextOnly?: boolean },
 ) {
   "use step";
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
-  return writeFileToSandbox(sandboxId, filename, content);
+  const { isXliffFilename, removeXliffTargets } =
+    await import("@/lib/projects/files/bilingual-file-inspection");
+  return writeFileToSandbox(
+    sandboxId,
+    filename,
+    options?.sourceTextOnly && isXliffFilename(filename) ? removeXliffTargets(content) : content,
+  );
 }
 
 export async function extractSourceIngestEntriesStep(

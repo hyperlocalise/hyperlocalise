@@ -144,6 +144,53 @@ describe("searchGlossaryConcordance", () => {
     );
   });
 
+  describe("with two native glossaries at different priorities", () => {
+    const attach = (id: string, priority: number) => ({
+      glossary: { id, name: id, source: "native", status: "active", termCapabilities: {} },
+      priority,
+      projectSource: "native",
+    });
+    const search = async (matches: Record<string, Partial<NormalizedGlossaryMatch>>) => {
+      mocks.createGlossary.mockImplementation(({ glossary }: { glossary: { id: string } }) => ({
+        searchConcordance: vi
+          .fn()
+          .mockResolvedValue(
+            matches[glossary.id] ? [{ ...nativeMatch(glossary.id), ...matches[glossary.id] }] : [],
+          ),
+      }));
+      const found = await searchGlossaryConcordance({
+        organizationId: "org-1",
+        projectId: "project-1",
+        sourceLocale: "en",
+        targetLocales: ["fr"],
+        sourceText: "Save",
+      });
+      return found.map((match) => match.glossaryId);
+    };
+
+    beforeEach(() => {
+      mocks.selectAttachedGlossaries.mockResolvedValue([attach("lower", 1), attach("higher", 0)]);
+    });
+
+    it("lets the higher one win for a term both hold, in any case", async () => {
+      expect(await search({ higher: { sourceTerm: "SAVE" }, lower: {} })).toEqual(["higher"]);
+    });
+
+    it("keeps the lower one where the higher one does not match or has no translation", async () => {
+      expect(await search({ lower: {} })).toEqual(["lower"]);
+      expect(await search({ higher: { targetTerm: "" }, lower: {} })).toEqual(["higher", "lower"]);
+    });
+
+    it("keeps both for different terms and for the same priority", async () => {
+      expect(await search({ higher: { sourceTerm: "Save as" }, lower: {} })).toEqual([
+        "higher",
+        "lower",
+      ]);
+      mocks.selectAttachedGlossaries.mockResolvedValue([attach("lower", 0), attach("higher", 0)]);
+      expect((await search({ higher: {}, lower: {} })).toSorted()).toEqual(["higher", "lower"]);
+    });
+  });
+
   it("batches attached Crowdin glossaries into one concordance search", async () => {
     mocks.selectAttachedGlossaries.mockResolvedValue([
       {

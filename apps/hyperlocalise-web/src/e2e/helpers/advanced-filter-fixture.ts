@@ -196,7 +196,9 @@ export function expectedFilterKeys(
             : f.excludeLabelIds.every(has);
         if (excluded) return false;
       }
-      if (f.stringType && string.type !== f.stringType) return false;
+      // A plural is written as an ICU message, so the ICU type keeps it too.
+      const types = string.type === "plural" ? ["plural", "icu"] : [string.type];
+      if (f.stringType && !types.includes(f.stringType)) return false;
       if (
         f.translationStatus === "untranslated" &&
         (state !== "none" || (string.hidden && f.visibility !== "hidden"))

@@ -26,6 +26,7 @@ import {
 } from "@/lib/glossary/glossary";
 import { filterByGlossaryLocale, glossaryLocaleLanguage } from "@/lib/glossary/glossary-term-match";
 import {
+  hasGlossaryExpectedTarget,
   mergeGlossaryMatches,
   type NormalizedGlossaryMatch,
 } from "@/lib/providers/contracts/glossary-match";
@@ -37,6 +38,9 @@ const CROWDIN_GLOSSARY_CONCORDANCE_BATCH_CONCURRENCY = 5;
 export { buildGlossaryTsQuery };
 
 type AttachedGlossaryRecord = GlossaryRecord;
+
+/** A glossary to search. Lower priority numbers win; glossaries named by ID have none. */
+type SearchedGlossary = { glossary: AttachedGlossaryRecord; priority?: number };
 
 export type GlossaryConcordanceSearchInput = GlossaryConcordanceQuery & {
   projectId?: string;
@@ -153,9 +157,9 @@ function createConcordanceProviderContext(input: {
 
 async function loadGlossariesForSearch(
   input: GlossaryConcordanceSearchInput,
-): Promise<AttachedGlossaryRecord[]> {
+): Promise<SearchedGlossary[]> {
   if (input.glossaryIds && input.glossaryIds.length > 0) {
-    return db
+    const glossaries = await db
       .select()
       .from(schema.glossaries)
       .where(
@@ -165,6 +169,7 @@ async function loadGlossariesForSearch(
           eq(schema.glossaries.source, "native"),
         ),
       );
+    return glossaries.map((glossary) => ({ glossary }));
   }
 
   if (!input.projectId) {
@@ -194,9 +199,14 @@ async function resolveOrganizationId(
   return project?.organizationId;
 }
 
-async function loadAttachedGlossaries(projectId: string): Promise<AttachedGlossaryRecord[]> {
+/** The project's active glossaries, the highest priority first. */
+async function loadAttachedGlossaries(projectId: string): Promise<SearchedGlossary[]> {
   const rows = await db
-    .select({ glossary: schema.glossaries, projectSource: schema.projects.source })
+    .select({
+      glossary: schema.glossaries,
+      priority: schema.projectGlossaries.priority,
+      projectSource: schema.projects.source,
+    })
     .from(schema.projectGlossaries)
     .innerJoin(schema.glossaries, eq(schema.projectGlossaries.glossaryId, schema.glossaries.id))
     .innerJoin(schema.projects, eq(schema.projectGlossaries.projectId, schema.projects.id))
@@ -210,7 +220,34 @@ async function loadAttachedGlossaries(projectId: string): Promise<AttachedGlossa
 
   return rows
     .filter((row) => shouldIncludeAttachedGlossary(row.projectSource, row.glossary))
-    .map((row) => row.glossary);
+    .map(({ glossary, priority }) => ({ glossary, priority }))
+    .toSorted((left, right) => left.priority - right.priority);
+}
+
+/**
+ * Lets the higher of two native glossaries win for a source term both match in the text. A term
+ * the higher one has no translation for hides nothing, and glossaries with the same priority all
+ * count. Keep in step with searchConcordanceGlossary in apps/go-svc and with
+ * dropOverriddenGlossaryPairs, which does the same for terms not yet matched to a text.
+ */
+function dropOverriddenMatches(
+  matches: NormalizedGlossaryMatch[],
+  priorityByGlossaryId: ReadonlyMap<string, number>,
+): NormalizedGlossaryMatch[] {
+  const termKey = (match: NormalizedGlossaryMatch) =>
+    `${match.sourceTerm.toLowerCase()}\u0000${match.targetLocale}`;
+  const translatedAt = new Map<string, number>();
+  for (const match of matches) {
+    const priority = priorityByGlossaryId.get(match.glossaryId);
+    if (priority === undefined || !hasGlossaryExpectedTarget(match)) continue;
+    const key = termKey(match);
+    translatedAt.set(key, Math.min(priority, translatedAt.get(key) ?? priority));
+  }
+  return matches.filter((match) => {
+    const priority = priorityByGlossaryId.get(match.glossaryId);
+    const highest = translatedAt.get(termKey(match));
+    return priority === undefined || highest === undefined || priority <= highest;
+  });
 }
 
 export async function searchGlossaryConcordance(
@@ -228,7 +265,8 @@ export async function searchGlossaryConcordance(
   }
 
   const attached = await loadGlossariesForSearch(input);
-  const searchable = attached.filter(supportsConcordanceSearch);
+  const searched = attached.filter(({ glossary }) => supportsConcordanceSearch(glossary));
+  const searchable = searched.map(({ glossary }) => glossary);
   if (searchable.length === 0) {
     return [];
   }
@@ -307,7 +345,15 @@ export async function searchGlossaryConcordance(
     ),
   ]);
 
-  return mergeGlossaryMatches([...nativeMatchGroups.flat(), ...crowdinMatchGroups.flat()], limit);
+  const nativePriorities = new Map(
+    searched.flatMap(({ glossary, priority }) =>
+      priority !== undefined && isNativeAttachedGlossary(glossary)
+        ? [[glossary.id, priority] as const]
+        : [],
+    ),
+  );
+  const nativeMatches = dropOverriddenMatches(nativeMatchGroups.flat(), nativePriorities);
+  return mergeGlossaryMatches([...nativeMatches, ...crowdinMatchGroups.flat()], limit);
 }
 
 /** At most this many banned terms reach one string's checks. */
@@ -353,10 +399,10 @@ async function queryForbiddenGlossaryTargetTerms(input: {
 }): Promise<GlossaryForbiddenTargetTerm[]> {
   const glossaryIds = (await loadAttachedGlossaries(input.projectId))
     .filter(
-      (glossary) =>
+      ({ glossary }) =>
         isNativeAttachedGlossary(glossary) && glossary.sourceLocale === input.sourceLocale,
     )
-    .map((glossary) => glossary.id);
+    .map(({ glossary }) => glossary.id);
   if (glossaryIds.length === 0) {
     return [];
   }

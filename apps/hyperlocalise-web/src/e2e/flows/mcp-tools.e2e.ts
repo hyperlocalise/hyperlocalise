@@ -36,7 +36,6 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
-import { shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionEditorFixture,
   readTranslations,
@@ -52,7 +51,6 @@ import { addTeammate } from "../helpers/job-template-fixture";
 import {
   attachMemory,
   createTeam,
-  localIds,
   seedGlossary,
   seedMemory,
   seedMemoryEntries,
@@ -61,7 +59,6 @@ import {
 import { callMcpTool, mcpToolJson, signInMcpClient } from "../helpers/mcp-client";
 import { joinTeam, seedPersonTasks } from "../helpers/person-task-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -490,17 +487,17 @@ describe("MCP tools", () => {
         { targetLocales: [FRENCH, GERMAN] },
       );
       const { organizationId, projectId } = project;
-      // Owned by a team the translator is not in, so the French share is their only way in.
-      await setProjectTeam(projectId, await createTeam(organizationId, "Owner team"));
-      const translator = await provisionWorkspaceMember(admin, "translator");
-      const { userId } = await localIds(translator);
-      await shareProjectWithPerson(
-        `Bearer ${await emulatorAccessToken(admin)}`,
-        admin.organizationSlug,
-        { projectId, workosUserId: translator.workosUserId, locales: [FRENCH] },
-      );
-      await seedTaskForFile(project, userId, file, [FRENCH]);
-      const agent = await signInAgent(page, translator);
+      // Their team works on the project in French only.
+      const translator = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Ana",
+        lastName: "French",
+      });
+      await db
+        .update(schema.projects)
+        .set({ owningTeamLocales: [FRENCH] })
+        .where(eq(schema.projects.id, projectId));
+      await seedTaskForFile(project, translator.userId, file, [FRENCH]);
+      const agent = await signInAgent(page, translator.identity);
       const translationKeyId = file.keyIds["home.title"]!;
       const french = { translationKeyId, targetLocale: FRENCH };
       const german = { translationKeyId, targetLocale: GERMAN };

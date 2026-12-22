@@ -88,6 +88,12 @@ beforeEach(() => {
 describe("sourceFileIngestWorkflow reconciliation", () => {
   it("reconciles a valid empty snapshot before dispatching automations", async () => {
     await sourceFileIngestWorkflow(event);
+    expect(mocks.writeSourceIngestFileStep).toHaveBeenCalledWith(
+      expect.anything(),
+      "en.json",
+      "{}",
+      { sourceTextOnly: true },
+    );
     expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith({
       organizationId: "org",
       projectId: "project",
