@@ -52,7 +52,9 @@ import {
   resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
 import {
+  accessAllowsIssueEdit,
   accessAllowsLocale,
+  accessAllowsProjectManagement,
   mcpLocaleForbidden,
   mcpOutsideAssignedTask,
   mcpLocaleReadForbidden,
@@ -1582,6 +1584,8 @@ async function createMcpServerForRequest(
         return mcpToolError("issue_not_found", "Issue not found");
       }
 
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+
       try {
         const result = await issueSheetService.updateIssue({
           organizationId: apiAuth.organization.localOrganizationId,
@@ -1591,6 +1595,7 @@ async function createMcpServerForRequest(
           body: updates,
           priority,
           returnOutcome: true,
+          allowsLocale: (locale) => accessAllowsIssueEdit(access, locale),
         });
 
         if (!result) {
@@ -1614,6 +1619,10 @@ async function createMcpServerForRequest(
         };
       } catch (error) {
         if (error instanceof Error) {
+          if (error.message === "issue_locale_forbidden") {
+            return mcpToolError("locale_forbidden", "You cannot change issues in this language");
+          }
+
           if (error.message === "assignee_not_assignable") {
             return mcpToolError(
               "assignee_not_assignable",
@@ -1673,6 +1682,11 @@ async function createMcpServerForRequest(
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsIssueEdit(access, body.targetLocale)) {
+        return mcpToolError("locale_forbidden", "You cannot create issues in this language");
       }
 
       let issue: Awaited<ReturnType<IssueSheetService["createIssue"]>> | null = null;
@@ -2181,6 +2195,14 @@ async function createMcpServerForRequest(
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsProjectManagement(access)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include creating translation jobs",
+        );
       }
 
       const localeValidation = validateJobLocalesAgainstProject(project, {

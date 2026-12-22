@@ -21,8 +21,10 @@ import {
   buildAccessibleJobsWhere,
   canAccessProject,
   ownedProjectWhere,
+  resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { accessAllowsProjectManagement } from "@/api/routes/mcp/mcp-locale-access";
 import {
   MCP_DESTRUCTIVE_TOOL,
   MCP_READ_ONLY_TOOL,
@@ -395,6 +397,28 @@ function toMcpJobSummary(row: JobSummaryRow, now: Date) {
   };
 }
 
+/**
+ * Whether the caller's access to the job's project leaves out changing its jobs, as go-svc's
+ * `holdJobActionToGrants` decides it. A job they cannot manage is left to the caller to answer.
+ */
+async function isJobProjectManagementRefused(
+  apiAuth: ApiAuthContext,
+  jobId: string,
+  manageWhere: SQL,
+): Promise<boolean> {
+  const [job] = await db
+    .select({ projectId: schema.jobs.projectId })
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.id, jobId), manageWhere))
+    .limit(1);
+  if (!job?.projectId) {
+    return false;
+  }
+  return !accessAllowsProjectManagement(
+    await resolveCallerProjectAccessLevel(apiAuth, job.projectId),
+  );
+}
+
 export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAuthContext) {
   const organizationId = apiAuth.organization.localOrganizationId;
 
@@ -529,6 +553,12 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
           userId: apiAuth.user.localUserId,
         }),
       )!;
+      if (await isJobProjectManagementRefused(apiAuth, jobId, manageWhere)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include updating jobs",
+        );
+      }
       const body = {
         ...(title !== undefined ? { title } : {}),
         ...(description !== undefined ? { description } : {}),
@@ -583,17 +613,25 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         return mcpToolError("forbidden", "Insufficient permissions to cancel jobs");
       }
 
+      const manageWhere = and(
+        await buildAccessibleJobsWhere(apiAuth),
+        jobManagementWhere({
+          role: apiAuth.membership.role,
+          userId: apiAuth.user.localUserId,
+        }),
+      )!;
+      if (await isJobProjectManagementRefused(apiAuth, jobId, manageWhere)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include cancelling jobs",
+        );
+      }
+
       const result = await cancelNativeJob({
         organizationId,
         jobId,
         actorUserId: apiAuth.user.localUserId,
-        accessWhere: and(
-          await buildAccessibleJobsWhere(apiAuth),
-          jobManagementWhere({
-            role: apiAuth.membership.role,
-            userId: apiAuth.user.localUserId,
-          }),
-        ),
+        accessWhere: manageWhere,
       });
 
       if (isErr(result)) {
