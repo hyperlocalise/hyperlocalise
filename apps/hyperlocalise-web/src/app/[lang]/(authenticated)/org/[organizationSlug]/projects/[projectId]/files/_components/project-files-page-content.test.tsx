@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -55,7 +55,7 @@ const {
   isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
   uploadMutation: {
     run: (_input: unknown): Promise<unknown> => Promise.resolve(),
-    fail: (_error: Error): void => {},
+    succeed: (_data: unknown): Promise<void> => Promise.resolve(),
   },
   invalidateQueriesMock: vi.fn(),
   goSvcClientMock: {
@@ -84,10 +84,10 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
     ...actual,
     useMutation: (options: {
       mutationFn: (input: unknown) => Promise<unknown>;
-      onError: (error: Error) => void;
+      onSuccess: (data: unknown) => Promise<void>;
     }) => {
       uploadMutation.run = options.mutationFn;
-      uploadMutation.fail = options.onError;
+      uploadMutation.succeed = options.onSuccess;
       return { mutate: uploadMutateMock, isPending: false };
     },
     useQuery: () => ({ data: behaviorMock() }),
@@ -550,7 +550,10 @@ describe("ProjectFilesPageContent uploads", () => {
   });
 
   it("stores each file in S3, then records it as part of one drop", async () => {
-    await expect(uploadMutation.run(variables)).resolves.toEqual({ started: [] });
+    await expect(uploadMutation.run(variables)).resolves.toMatchObject({
+      result: { succeeded: [en, home], failed: [] },
+      started: [],
+    });
 
     expect(goSvcClientMock.storedFile.startUpload).toHaveBeenCalledWith(
       "acme",
@@ -578,7 +581,9 @@ describe("ProjectFilesPageContent uploads", () => {
       "fetch",
       vi.fn(async () => new Response(null, { status: 403 })),
     );
-    await expect(uploadMutation.run(variables)).rejects.toThrow("Failed to upload en.json");
+    await expect(uploadMutation.run(variables)).resolves.toMatchObject({
+      result: { failed: [en, home], firstError: new Error("Failed to upload en.json") },
+    });
     expect(goSvcClientMock.project.uploadFile).not.toHaveBeenCalled();
   });
 
@@ -590,9 +595,9 @@ describe("ProjectFilesPageContent uploads", () => {
         status: 409,
       }),
     );
-    await expect(uploadMutation.run(variables)).rejects.toThrow(
-      "Failed to upload en.json: This branch is protected.",
-    );
+    await expect(uploadMutation.run(variables)).resolves.toMatchObject({
+      result: { firstError: new Error("Failed to upload en.json: This branch is protected.") },
+    });
   });
 
   it("names an empty file, which go-svc refuses before it is stored", async () => {
@@ -603,16 +608,44 @@ describe("ProjectFilesPageContent uploads", () => {
         status: 400,
       }),
     );
-    await expect(uploadMutation.run(variables)).rejects.toThrow(
-      "Failed to upload en.json: The file is empty",
-    );
+    await expect(uploadMutation.run(variables)).resolves.toMatchObject({
+      result: { firstError: new Error("Failed to upload en.json: The file is empty") },
+    });
     expect(goSvcClientMock.project.uploadFile).not.toHaveBeenCalled();
   });
 
-  it("reads the file list again when a batch fails, for the files saved before that", () => {
+  it("carries on after a file fails and leaves only that file to upload again", async () => {
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [en, home] },
+    });
+    goSvcClientMock.project.uploadFile.mockRejectedValueOnce(new Error("offline"));
     invalidateQueriesMock.mockClear();
-    uploadMutation.fail(new Error("Failed to upload home.json"));
+
+    await act(async () => {
+      await uploadMutation.succeed(await uploadMutation.run(variables));
+    });
+
+    expect(goSvcClientMock.project.uploadFile).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("en.json")).toBeInTheDocument();
+    expect(screen.queryByText("home.json")).not.toBeInTheDocument();
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
+  });
+
+  it("starts no translation import for a file that did not upload", async () => {
+    goSvcClientMock.project.uploadFile.mockRejectedValue(new Error("offline"));
+    await uploadMutation.run({
+      ...variables,
+      files: [en],
+      translationImports: [
+        {
+          file: en,
+          locale: "vi",
+          status: "needs_review",
+          protections: { allowEqualToSource: false, overwriteApproved: false },
+        },
+      ],
+    });
+    expect(goSvcClientMock.project.importTranslations).not.toHaveBeenCalled();
   });
 
   it("keeps the uploads when a translation import cannot start", async () => {

@@ -115,6 +115,17 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "FIt4eaikXg",
     description: "Inline error when Import is pressed with no files listed",
   },
+  startingImports: {
+    defaultMessage: "Uploading translations",
+    id: "zXA593hLUs",
+    description:
+      "Label beside a count and bar while each translated file, or each locale of a String Catalog, is sent for import",
+  },
+  importStopped: {
+    defaultMessage: "Not imported. You stopped before this one.",
+    id: "xiE9Dk53/D",
+    description: "Reason on an import the person stopped before it was sent",
+  },
   importFailed: {
     defaultMessage: "Couldn't start the import. Try again.",
     id: "OtHoHODwSx",

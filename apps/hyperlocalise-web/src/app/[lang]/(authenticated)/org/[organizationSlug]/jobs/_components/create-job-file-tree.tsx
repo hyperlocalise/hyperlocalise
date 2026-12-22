@@ -306,7 +306,7 @@ export function CreateJobFileTree({
   const filesLabel = intl.formatMessage(createJobDialogMessages.filesLabel);
 
   return (
-    <div className="flex min-h-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
+    <div className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
       <div className="flex items-center justify-between gap-2 px-0.5">
         <div className="flex min-w-0 items-center gap-2">
           <p className="text-xs font-medium text-muted-foreground">{filesLabel}</p>

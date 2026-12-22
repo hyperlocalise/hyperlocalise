@@ -22,6 +22,7 @@ import {
 import type {
   ContentEditorAiRecommendationResult,
   ContentEditorBulkApproveResult,
+  ContentEditorBulkProgressListener,
   ContentEditorSegmentConcordanceResult,
   ContentEditorWorkspaceReview,
   ContentEditorWorkspaceServices,
@@ -970,7 +971,10 @@ export class ContentEditorReviewController {
     const segmentIds = [...this.workspace.queue.checkedSegmentIds];
     if (segmentIds.length === 0 || this.workspace.bulk.isPending) return;
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
-    this.workspace.bulk.begin("approve", this.ports.review?.onBulkApprove ? 0 : segmentIds.length);
+    const approvesRowByRow = !this.ports.review?.onBulkApprove;
+    this.workspace.bulk.begin("approve", approvesRowByRow ? segmentIds.length : 0, {
+      canStop: approvesRowByRow && segmentIds.length > 1,
+    });
     // Counted only when this controller approves row by row; onBulkApprove reports its own.
     let result: ContentEditorBulkApproveResult | undefined;
     try {
@@ -982,6 +986,10 @@ export class ContentEditorReviewController {
         const counts = result;
         await mapWithConcurrency(segmentIds, 3, async (segmentId) => {
           if (!this.isCurrentFileScope(fileScopeGeneration)) return;
+          if (this.workspace.bulk.isStopping) {
+            counts.stopped = (counts.stopped ?? 0) + 1;
+            return;
+          }
           const segment = this.workspace.getSegmentView(segmentId);
           if (!segment) {
             this.workspace.bulk.recordCompleted();
@@ -1101,6 +1109,14 @@ export class ContentEditorReviewController {
     await this.bulkSetLocked(false);
   }
 
+  private bulkProgressListener(fileScopeGeneration: number): ContentEditorBulkProgressListener {
+    return (completed, total) => {
+      if (this.isCurrentFileScope(fileScopeGeneration)) {
+        this.workspace.bulk.setProgress(completed, total);
+      }
+    };
+  }
+
   private async bulkSetHidden(isHidden: boolean) {
     const segmentIds = [...this.workspace.queue.checkedSegmentIds];
     if (segmentIds.length === 0) {
@@ -1115,15 +1131,17 @@ export class ContentEditorReviewController {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.bulk.begin(isHidden ? "hide" : "unhide");
     try {
-      await handler(segmentIds);
+      await handler(segmentIds, { onProgress: this.bulkProgressListener(fileScopeGeneration) });
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
       }
       this.workspace.setSegmentsHidden(segmentIds, isHidden);
+      this.workspace.clearChecked();
+    } catch {
+      // The handler has told the person. The rows stay ticked, so they can try again.
     } finally {
       if (this.isCurrentFileScope(fileScopeGeneration)) {
         this.workspace.bulk.end();
-        this.workspace.clearChecked();
       }
     }
   }
@@ -1142,15 +1160,17 @@ export class ContentEditorReviewController {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     this.workspace.bulk.begin(isLocked ? "lock" : "unlock");
     try {
-      await handler(segmentIds);
+      await handler(segmentIds, { onProgress: this.bulkProgressListener(fileScopeGeneration) });
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
       }
       this.workspace.setSegmentsLocked(segmentIds, isLocked);
+      this.workspace.clearChecked();
+    } catch {
+      // The handler has told the person. The rows stay ticked, so they can try again.
     } finally {
       if (this.isCurrentFileScope(fileScopeGeneration)) {
         this.workspace.bulk.end();
-        this.workspace.clearChecked();
       }
     }
   }

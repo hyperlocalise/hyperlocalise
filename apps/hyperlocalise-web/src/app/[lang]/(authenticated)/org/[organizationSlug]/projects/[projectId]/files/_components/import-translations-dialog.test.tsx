@@ -174,6 +174,25 @@ describe("ImportTranslationsDialog", () => {
     );
   });
 
+  it("lists the files left out when the person stops part way", async () => {
+    let finishFirst: (value: unknown) => void = () => {};
+    mocks.importTranslations.mockImplementationOnce(
+      () => new Promise((resolve) => (finishFirst = resolve)),
+    );
+    render(dialogTree(createQueryClient(), { targetLocales: ["fr", "de"] }));
+    await chooseFiles([
+      jsonFile(),
+      new File(['{"greeting":"Hallo"}'], "de.json", { type: "application/json" }),
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Import 2 files" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
+    finishFirst({ import: { id: IMPORT_ID } });
+
+    expect(await screen.findByText("Not imported. You stopped before this one.")).toBeTruthy();
+    expect(mocks.importTranslations).toHaveBeenCalledTimes(1);
+  });
+
   it("approves nothing when review is still wanted", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);

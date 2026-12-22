@@ -14,11 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 
-import {
-  fetchAllProjectFiles,
-  queueAgentTranslationJobs,
-  selectAgentTranslatableFiles,
-} from "./agent-translation-jobs";
+import { fetchAllProjectFiles, selectAgentTranslatableFiles } from "./agent-translation-jobs";
 
 function projectFile(overrides: Partial<ProjectFileRecord>): ProjectFileRecord {
   return {
@@ -84,26 +80,5 @@ describe("fetchAllProjectFiles", () => {
       { limit: 1_000, offset: 0 },
       { limit: 1_000, offset: 1_000 },
     ]);
-  });
-});
-
-describe("queueAgentTranslationJobs", () => {
-  it("keeps queuing and counts created jobs when a request throws", async () => {
-    const attempted: number[] = [];
-
-    const result = await queueAgentTranslationJobs(
-      [1, 2, 3, 4, 5],
-      async (item) => {
-        attempted.push(item);
-        if (item === 2) {
-          throw new Error("Network down");
-        }
-        return { ok: true };
-      },
-      "Failed",
-    );
-
-    expect(attempted.toSorted((left, right) => left - right)).toEqual([1, 2, 3, 4, 5]);
-    expect(result).toEqual({ createdCount: 4, totalCount: 5, errorMessage: "Network down" });
   });
 });
