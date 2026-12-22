@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -52,5 +52,20 @@ export const Overview: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Review settings")).toBeInTheDocument();
+  },
+};
+
+/** `side` names the real edge, so the border stays on the inner side in both directions. */
+export const RightToLeft: Story = {
+  ...Overview,
+  globals: { direction: "rtl" },
+  play: async ({ canvasElement }) => {
+    const sheet = await waitFor(() => {
+      const element = canvasElement.ownerDocument.querySelector('[data-slot="sheet-content"]');
+      if (!element) throw new Error("The sheet is not open yet");
+      return element;
+    });
+    await expect(getComputedStyle(sheet).borderLeftWidth).toBe("1px");
+    await expect(getComputedStyle(sheet).borderRightWidth).toBe("0px");
   },
 };

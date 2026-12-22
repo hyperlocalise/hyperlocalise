@@ -23,6 +23,11 @@ const (
 	guidelineRetrieveDefault     = 8
 	guidelineRetrieveConcurrency = 4
 	guidelineRetrieveMaxQuery    = 16000
+	// guidelineMinRelevance is the lowest reranker score of a passage that reaches a prompt. In
+	// Voyage's published rerank-3 example unrelated documents score 0.26 to 0.29 and the related
+	// one 0.94. It sits just above the unrelated ones: a missing rule costs more than an extra one.
+	// It belongs to rerank.Model, so check it again when that changes.
+	guidelineMinRelevance = 0.3
 )
 
 type guidelineRetriever interface {
@@ -146,7 +151,34 @@ func (api *guidelineRetrieveAPI) retrieve(ctx context.Context, payload guideline
 		slog.WarnContext(ctx, "guideline_retrieve_failed", "organization_id", organizationID, "project_id", scope.ProjectID, "locales", len(locales), "error", err)
 		return guidelineRetrieveResult{}, knowledgeMemoryFailure(503, "guideline_retrieve_failed", "Guideline retrieval failed")
 	}
+	dropped, highestDropped := 0, 0.0
+	for i := range results {
+		count, highest := dropUnrelatedPassages(&results[i])
+		dropped += count
+		highestDropped = max(highestDropped, highest)
+	}
+	if dropped > 0 {
+		slog.InfoContext(ctx, "guideline_passages_dropped", "organization_id", organizationID, "project_id", scope.ProjectID, "dropped", dropped, "highest_score", highestDropped, "min_relevance", guidelineMinRelevance)
+	}
 	return api.merge(ctx, scope, locales, results, limit)
+}
+
+// dropUnrelatedPassages removes the passages that scored below guidelineMinRelevance, and returns
+// how many and the highest score among them. Passages without a score stay: when the reranker is
+// unavailable, an extra passage is better than a missing rule.
+func dropUnrelatedPassages(result *guidelines.Result) (int, float64) {
+	kept := make([]guidelines.Chunk, 0, len(result.Passages))
+	highest := 0.0
+	for _, passage := range result.Passages {
+		if score, scored := result.Relevance[passage.ID]; scored && score < guidelineMinRelevance {
+			highest = max(highest, score)
+			continue
+		}
+		kept = append(kept, passage)
+	}
+	dropped := len(result.Passages) - len(kept)
+	result.Passages = kept
+	return dropped, highest
 }
 
 func normalizeRetrieveLocales(raw []string) ([]string, error) {

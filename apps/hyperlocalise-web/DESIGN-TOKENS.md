@@ -338,3 +338,16 @@ src/app/globals.css  imports, base layer, keyframes only
 - Load `eslint-plugin-better-tailwindcss` through `vp lint` `jsPlugins` with
   `no-unregistered-classes` and an arbitrary-value ban for color, font size, radius and
   shadow. Allow palette steps only under chart, illustration and marketing paths.
+
+## Right-to-left languages
+
+`<html dir>` follows the app locale. To see a story in RTL, use the Direction toolbar in Storybook or
+set `globals: { direction: "rtl" }` on the story.
+
+- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right.
+- Add `rtl:rotate-180` to arrows and carets that point forward or back.
+- In JavaScript, read the direction with `useDirection` from
+  [`direction.tsx`](src/components/ui/direction.tsx).
+- Wrap key sequences in `KbdGroup`, which keeps them left to right.
+- Put `dir="auto"` on fields and text that hold a translation. Arabic and Hebrew text then gets its
+  font (Google Sans) and no letter spacing, also on an English page.

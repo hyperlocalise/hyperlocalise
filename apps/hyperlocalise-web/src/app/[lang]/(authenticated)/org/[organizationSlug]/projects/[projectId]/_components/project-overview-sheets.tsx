@@ -15,18 +15,19 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CaretDownIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
-import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { CaretDownIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -60,8 +61,6 @@ import type { AgentRunRecord } from "../jobs/[jobId]/_components/job-detail-type
 import { jobTitle } from "./project-overview-focus";
 import { summarizeJobProgress } from "./project-overview-focus-model";
 import {
-  MENU_CONTENT_CLASS_NAME,
-  MENU_ITEM_CLASS_NAME,
   languageRowAction,
   type LanguageRowAction,
   type LanguagesMode,
@@ -375,33 +374,32 @@ function LocalePicker({
   const label = (locale: string | null) =>
     locale ? formatLocaleDisplayName(intl, locale) : intl.formatMessage(messages.allLanguages);
   return (
-    <Menu presentation="auto">
-      <MenuTrigger
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger
         render={<Button type="button" variant="outline" size="sm" />}
         aria-label={intl.formatMessage(messages.languageLabel)}
       >
         {label(value)}
         <CaretDownIcon data-icon="inline-end" />
-      </MenuTrigger>
-      <MenuContent align="start" sideOffset={6} className={MENU_CONTENT_CLASS_NAME}>
-        <MenuRadioGroup
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={6}>
+        <DropdownMenuRadioGroup
           value={value ?? ""}
           onValueChange={(next) => onChange((next as string) || null)}
         >
           {["", ...locales].map((locale) => (
-            <MenuRadioItem
+            <DropdownMenuRadioItem
               key={locale || "all"}
               value={locale}
               closeOnSelect
-              className={cn(MENU_ITEM_CLASS_NAME, "group/radio")}
+              indicator="start"
             >
-              <CheckIcon className="invisible text-primary group-data-checked/radio:visible" />
               {label(locale || null)}
-            </MenuRadioItem>
+            </DropdownMenuRadioItem>
           ))}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

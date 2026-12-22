@@ -17,9 +17,11 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
 import { cn } from "@/lib/primitives/cn";
 import { usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover({ onOpenChange, ...props }: PopoverPrimitive.Root.Props) {
+  const handleOpenChange = useEscapeAfterNestedPopup(onOpenChange);
+  return <PopoverPrimitive.Root data-slot="popover" onOpenChange={handleOpenChange} {...props} />;
 }
 
 function PopoverTrigger({

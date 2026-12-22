@@ -16,9 +16,9 @@
  * whether it is always sent or only when the search finds it. Each test checks the stored scope
  * and the guidelines a string job recorded in `jobs.generation_provenance`.
  *
- * With Always apply off, go-svc sends the eight passages closest to the text, however far they
- * are. A guideline that shares no words with the text is therefore only left out when eight
- * better passages exist (HL-1781), so that test adds a second guideline with eight of them.
+ * The search returns the closest passages, however far they are, and go-svc drops the ones the
+ * reranker scores too low. The AI mock gives a passage that shares no words with the text such a
+ * score.
  *
  * `guideline-assignment.e2e.ts` covers a guideline with no project, assigning from the
  * guideline's own page, and deletion.
@@ -55,8 +55,6 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 const listMessages = guidelineDocumentsSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;
 const VISIBLE = { state: "visible", timeout: 30_000 } as const;
-/** `UPLOADED_GUIDELINES_PASSAGE_LIMIT`: the most passages one translation gets. */
-const PASSAGE_LIMIT = 8;
 
 /** Opens the upload page and chooses the world's file, ready to set its scope. */
 async function openUploadWithFile(page: Page, world: GuidelineWorld) {
@@ -228,24 +226,14 @@ describe("Guideline scope", () => {
       const page = getE2ePage();
       const world = await provisionGuidelineWorld(page);
       const auth = await openKnowledge(page, world);
-      // Shares no words with the source text, unlike every passage of the closer guideline.
+      // Shares no words with the source text, unlike the world's own guideline.
       const unrelated = {
         ...world,
         title: `unrelated-${world.title}`,
         content: "Never translate legal disclaimers.",
       };
-      const closer = {
-        ...world,
-        title: `closer-${world.title}`,
-        content: Array.from(
-          { length: PASSAGE_LIMIT },
-          (_, index) => `${world.sourceText}, rule ${index + 1}.`,
-        ).join("\n\n"),
-      };
       const unrelatedId = await seedGuideline(auth, unrelated);
-      const closerId = await seedGuideline(auth, closer);
       await seedAssignment(auth, world, unrelatedId, world.projectA);
-      await seedAssignment(auth, world, closerId, world.projectA);
 
       await openPage(page, organizationPath(world.slug, "/knowledge"), "page-guidelines");
       await dismissUpdateAnnouncer(page, 1_000);
@@ -273,8 +261,11 @@ describe("Guideline scope", () => {
 
       await setAlwaysApply(false);
       expect(await translationUses(world, world.projectA, unrelatedId)).toBe(false);
-      // The search still ran: it found the closer guideline.
-      expect(await translationUses(world, world.projectA, closerId)).toBe(true);
+      // The search still runs: it finds a guideline that matches.
+      const relatedId = await seedGuideline(auth, world);
+      await seedAssignment(auth, world, relatedId, world.projectA);
+      expect(await translationUses(world, world.projectA, relatedId)).toBe(true);
+      expect(await translationUses(world, world.projectA, unrelatedId)).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );

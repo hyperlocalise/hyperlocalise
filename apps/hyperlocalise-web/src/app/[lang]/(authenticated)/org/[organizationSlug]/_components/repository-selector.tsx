@@ -251,7 +251,7 @@ export function RepositorySelector({
                 key={repository.selectionKey}
                 checked={checked}
                 disabled={!checked && selectionFull}
-                closeOnClick={false}
+                closeOnSelect={false}
                 onCheckedChange={() =>
                   onSelectedRepositoryKeysChange(
                     toggleChatRepositorySelection(selectedRepositoryKeys, repository.selectionKey),

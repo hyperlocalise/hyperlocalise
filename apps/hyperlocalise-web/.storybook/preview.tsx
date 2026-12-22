@@ -1,5 +1,6 @@
+/// <reference types="vite-plus/client" />
 import type { Preview } from "@storybook/nextjs-vite";
-import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
+import { Google_Sans, Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
 import "@pierre/trees/web-components";
@@ -12,16 +13,28 @@ import { TooltipProvider } from "../src/components/ui/tooltip";
 import { SUPPORTED_APP_LOCALES } from "../src/lib/app-i18n/locales";
 import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
-import { StorybookDecorator, type StorybookTheme } from "./storybook-decorator";
+import {
+  StorybookDecorator,
+  type StorybookDirection,
+  type StorybookTheme,
+} from "./storybook-decorator";
 
 const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin", "latin-ext", "vietnamese"],
-  variable: "--font-sans",
+  variable: "--font-google-sans-flex",
 });
 
 const googleSansCode = Google_Sans_Code({
   variable: "--font-google-sans-code",
   subsets: ["latin"],
+});
+
+// Google Sans Flex has no Arabic or Hebrew letters. globals.css uses this only for right-to-left
+// text, so browsers download it only when a page shows some.
+const googleSans = Google_Sans({
+  subsets: ["arabic", "hebrew"],
+  variable: "--font-google-sans",
+  preload: false,
 });
 
 const preview: Preview = {
@@ -35,6 +48,19 @@ const preview: Preview = {
           value: locale,
           title: locale.toUpperCase(),
         })),
+        dynamicTitle: true,
+      },
+    },
+    direction: {
+      description: "Reading direction",
+      toolbar: {
+        title: "Direction",
+        icon: "transfer",
+        items: [
+          { value: "auto", title: "Follow locale" },
+          { value: "ltr", title: "Left to right" },
+          { value: "rtl", title: "Right to left" },
+        ],
         dynamicTitle: true,
       },
     },
@@ -53,6 +79,7 @@ const preview: Preview = {
     },
   },
   initialGlobals: {
+    direction: import.meta.env.VITE_STORYBOOK_DIRECTION ?? "auto",
     locale: "en",
     theme: "light",
   },
@@ -67,6 +94,7 @@ const preview: Preview = {
         >
           <StorybookDecorator
             locale={globals.locale ?? "en"}
+            direction={(globals.direction as StorybookDirection | undefined) ?? "auto"}
             theme={(globals.theme as StorybookTheme | undefined) ?? "light"}
           >
             <TooltipProvider>
@@ -75,6 +103,7 @@ const preview: Preview = {
                   "font-sans antialiased",
                   googleSansCode.variable,
                   googleSansFlex.variable,
+                  googleSans.variable,
                 )}
               >
                 <Story />
@@ -110,6 +139,7 @@ const preview: Preview = {
       "antialiased",
       googleSansCode.variable,
       googleSansFlex.variable,
+      googleSans.variable,
     );
   },
 };
