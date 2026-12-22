@@ -328,16 +328,19 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     <section
       ref={panelRef}
       className={cn(
-        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[30rem]",
+        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:right-3 sm:w-[30rem]",
         // Grows up out of the footer tab that opened it. Enter only; closing is instant.
-        "origin-bottom transition-[opacity,translate,scale] duration-200 ease-out-quint starting:translate-y-2 starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
+        "origin-bottom transition-[opacity,translate,scale] duration-150 ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
       )}
       aria-label={tab.title}
     >
       <header className="h-12 shrink-0 border-b border-border">
         <Box paddingX="1.5u" display="flex" alignItems="center" height="full">
           <Row spacing="1u" alignY="center">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+            <p
+              title={tab.title}
+              className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+            >
               {tab.title}
             </p>
             {!tab.isPending ? (
@@ -378,7 +381,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       </header>
 
       {tab.lastError ? (
-        <div className="border-b border-border bg-destructive-muted">
+        <div className="max-h-[25%] overflow-y-auto border-b border-border bg-destructive-muted wrap-anywhere">
           <Box paddingX="1.5u" paddingY="1u">
             <TypographyMuted size="xsmall" tone="critical">
               {tab.lastError}
@@ -440,7 +443,12 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             placeholder={intl.formatMessage(chatDockMessages.emptyComposer)}
             turnControls={turnControls}
           />
-        ) : null}
+        ) : (
+          // Match the empty composer (textarea, tools, padding and borders) while access resolves.
+          <div aria-hidden className="shrink-0 border-t border-border p-3">
+            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted/30" />
+          </div>
+        )}
       </div>
     </section>
   );
