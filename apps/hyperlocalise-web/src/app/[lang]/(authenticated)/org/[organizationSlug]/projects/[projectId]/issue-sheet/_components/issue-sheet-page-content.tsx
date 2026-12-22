@@ -171,7 +171,7 @@ export function IssueSheetPageContent({
   const bulkIssues = selection.selectedTargets;
 
   return (
-    <ProjectPageShell data-testid="page-project-queries">
+    <ProjectPageShell data-testid={issueSheetQuery.isSuccess ? "page-project-queries" : undefined}>
       <div className="space-y-4">
         <PageHeaderTitle visibility="shell">
           {intl.formatMessage(messages.sectionTitle)}
