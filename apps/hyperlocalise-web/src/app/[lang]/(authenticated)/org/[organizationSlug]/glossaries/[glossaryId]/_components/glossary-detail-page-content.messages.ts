@@ -88,6 +88,11 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "zaVQwg8luK",
     description: "Prompt inside the glossary file upload area",
   },
+  termActionsColumn: {
+    defaultMessage: "Actions",
+    id: "iJugkYnd2S",
+    description: "Screen reader name of the terms table column that holds each term's buttons",
+  },
   moreActions: {
     defaultMessage: "More actions",
     id: "eBdsauAtw2",
