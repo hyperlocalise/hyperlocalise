@@ -971,6 +971,55 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		f.post("sync")
 		require.Equal(t, []string{"total"}, branchKeys(t, f))
 	})
+
+	t.Run("an edit on the parent while the sync reads it comes whole with the next one", func(t *testing.T) {
+		f := setup(t)
+		reword(f)
+		read := func() (source, text string) {
+			t.Helper()
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+				select source_text from project_translation_keys where id = $1`, f.branch).Scan(&source))
+			text, _, _ = french(t, f, f.branch)
+			return source, text
+		}
+		edited := false
+		pool := afterQueryPool{Pool: f.scope.Pool, after: func(sql string) {
+			if edited || !strings.Contains(sql, "from project_translation_keys k") {
+				return
+			}
+			edited = true
+			f.exec(`
+				update project_translation_keys set source_text = 'Grand total', normalized_source_text = 'grand total',
+					updated_at = now() where id = $1`, f.mainKey)
+			f.exec(`update project_translations set text = 'Total final', updated_at = now() where translation_key_id = $1`, f.mainKey)
+		}}
+		_, err := nativeproject.SyncBranch(t.Context(), pool, f.scope.ProjectID, "feature", "use_base")
+		require.NoError(t, err)
+		require.True(t, edited)
+		source, text := read()
+		require.Equal(t, "Order total", source)
+		require.Equal(t, "Total fr", text)
+
+		f.post("sync")
+		source, text = read()
+		require.Equal(t, "Grand total", source)
+		require.Equal(t, "Total final", text)
+	})
+}
+
+// afterQueryPool calls after once a query outside a transaction has started, so that it no longer
+// sees what after writes.
+type afterQueryPool struct {
+	nativeproject.Pool
+	after func(sql string)
+}
+
+func (p afterQueryPool) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	rows, err := p.Pool.Query(ctx, sql, args...)
+	if err == nil {
+		p.after(sql)
+	}
+	return rows, err
 }
 
 // go-svc can go live before the migration that adds the synced keys tables.

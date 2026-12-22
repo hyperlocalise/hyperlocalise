@@ -834,10 +834,22 @@ func (k keySnapshot) translation(locale string) *translationSnapshot {
 	return nil
 }
 
+// loadKeySnapshots reads a branch's keys with their translations in one statement. Two would each
+// see their own moment, and an edit committing between them would pair the earlier source text with
+// the later translation.
 func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) ([]keySnapshot, error) {
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
-			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only
+			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
+			coalesce((
+				select json_agg(json_build_object(
+					'locale', t.target_locale, 'text', t.text, 'status', t.status, 'provenance', t.provenance,
+					'origin', t.origin, 'reviewedByUserId', t.reviewed_by_user_id, 'reviewedAt', t.reviewed_at,
+					'updatedAt', t.updated_at, 'baseText', t.branch_base_text, 'baseStatus', t.branch_base_status,
+					'sourceOutdated', t.source_outdated))
+				from project_translations t
+				where t.translation_key_id = k.id
+			), '[]')
 		from project_translation_keys k
 		left join repository_source_files f on f.id = k.repository_source_file_id
 		where k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
@@ -846,56 +858,44 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 	}
 	defer rows.Close()
 	keys := []keySnapshot{}
-	ids := []string{}
 	for rows.Next() {
 		var snap keySnapshot
+		var translations []translationRow
 		if err := rows.Scan(
 			&snap.id, &snap.key, &snap.sourceText, &snap.context, &snap.keyType, &snap.maxLength,
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
-			&snap.pluralCategory, &snap.pluralTarget,
+			&snap.pluralCategory, &snap.pluralTarget, &translations,
 		); err != nil {
 			return nil, err
 		}
 		if snap.tags == nil {
 			snap.tags = []string{}
 		}
-		keys = append(keys, snap)
-		ids = append(ids, snap.id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if len(ids) == 0 {
-		return keys, nil
-	}
-	translations, err := db.Query(ctx, `
-		select translation_key_id::text, target_locale, text, status::text, provenance::text, origin::text,
-			reviewed_by_user_id::text, reviewed_at, updated_at, branch_base_text, branch_base_status::text,
-			source_outdated
-		from project_translations
-		where translation_key_id = any($1::uuid[])`, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer translations.Close()
-	byKey := map[string][]translationSnapshot{}
-	for translations.Next() {
-		var keyID string
-		var item translationSnapshot
-		if err := translations.Scan(&keyID, &item.locale, &item.text, &item.status, &item.provenance, &item.origin,
-			&item.reviewedByUserID, &item.reviewedAt, &item.updatedAt, &item.baseText, &item.baseStatus,
-			&item.sourceOutdated); err != nil {
-			return nil, err
+		for _, t := range translations {
+			snap.translations = append(snap.translations, translationSnapshot{
+				locale: t.Locale, text: t.Text, status: t.Status, provenance: t.Provenance, origin: t.Origin,
+				reviewedByUserID: t.ReviewedByUserID, reviewedAt: t.ReviewedAt, sourceOutdated: t.SourceOutdated,
+				updatedAt: t.UpdatedAt, baseText: t.BaseText, baseStatus: t.BaseStatus,
+			})
 		}
-		byKey[keyID] = append(byKey[keyID], item)
+		keys = append(keys, snap)
 	}
-	if err := translations.Err(); err != nil {
-		return nil, err
-	}
-	for i := range keys {
-		keys[i].translations = byKey[keys[i].id]
-	}
-	return keys, nil
+	return keys, rows.Err()
+}
+
+// translationRow is one translation in the JSON that loadKeySnapshots reads.
+type translationRow struct {
+	Locale           string     `json:"locale"`
+	Text             string     `json:"text"`
+	Status           string     `json:"status"`
+	Provenance       string     `json:"provenance"`
+	Origin           string     `json:"origin"`
+	ReviewedByUserID *string    `json:"reviewedByUserId"`
+	ReviewedAt       *time.Time `json:"reviewedAt"`
+	UpdatedAt        time.Time  `json:"updatedAt"`
+	BaseText         *string    `json:"baseText"`
+	BaseStatus       *string    `json:"baseStatus"`
+	SourceOutdated   bool       `json:"sourceOutdated"`
 }
 
 func keyIdentity(path *string, key string) string {
