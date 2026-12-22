@@ -34,6 +34,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseFileAction, openFilesPage, readSourceFiles } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
@@ -160,11 +161,12 @@ describe("deleting a project", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The menus offer both actions to everyone, so the server's refusal is what protects the data.
+  // The file menu offers Delete to everyone, and anyone can call the API, so the server's refusal is
+  // what protects the data.
   it(
-    "refuses a translator who deletes a file or types the project's name",
+    "refuses a translator who deletes a file, or the project through the API",
     async () => {
-      const { page, project, file } = await provisionProjectAs("translator");
+      const { page, identity, project, file } = await provisionProjectAs("translator");
       const filesBefore = await readSourceFiles(project.projectId);
       expect(filesBefore).toHaveLength(1);
 
@@ -177,10 +179,16 @@ describe("deleting a project", () => {
       // The server writes this text.
       await page.getByText("Insufficient permissions").waitFor({ state: "visible" });
 
-      const { nameInput, deleteButton } = await openDeleteDialog(page, project);
-      await nameInput.fill(project.projectName);
-      expect(await nextDeleteStatus(page, project.projectId, () => deleteButton.click())).toBe(403);
-      await page.getByText("Insufficient permissions").waitFor({ state: "visible" });
+      const authorization = await openMembersPage(page, identity);
+      expect(
+        await orgRequest(
+          authorization,
+          project.organizationSlug,
+          "DELETE",
+          `/projects/${project.projectId}`,
+          { confirmName: project.projectName },
+        ),
+      ).toMatchObject({ status: 403, body: { error: "forbidden" } });
 
       expect(await existingProjectIds(project.projectId)).toEqual([project.projectId]);
       expect(await readSourceFiles(project.projectId)).toEqual(filesBefore);

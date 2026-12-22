@@ -131,9 +131,12 @@ function RecentProjectsStrip({
 
 export const ProjectsPageContent = observer(function ProjectsPageContent({
   organizationSlug,
+  canEditProjects = false,
   canManageTemplates = false,
 }: {
   organizationSlug: string;
+  /** Admins, localization managers and developers create, edit and delete projects. */
+  canEditProjects?: boolean;
   /** Admins and localization managers can save a project as a template. */
   canManageTemplates?: boolean;
 }) {
@@ -397,12 +400,16 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       compactEmptyNative={compactNativeEmpty}
       hasMore={hasMoreNativeProjects}
       onLoadMore={() => pageStore.loadMoreNativeProjects()}
-      onEditProject={(project) => pageStore.openEditProjectDialog(project)}
-      onDeleteProject={(project) => pageStore.setDeleteProject(project)}
+      onEditProject={
+        canEditProjects ? (project) => pageStore.openEditProjectDialog(project) : undefined
+      }
+      onDeleteProject={
+        canEditProjects ? (project) => pageStore.setDeleteProject(project) : undefined
+      }
       onSaveAsTemplate={
         canManageTemplates ? (project) => pageStore.setTemplateSourceProject(project) : undefined
       }
-      onCreateProject={() => pageStore.openCreateProjectDialog()}
+      onCreateProject={canEditProjects ? () => pageStore.openCreateProjectDialog() : undefined}
       highlightedProjectId={pageStore.createdProjectId}
       onHighlightEnd={() => pageStore.clearCreatedProject()}
       onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
@@ -433,7 +440,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     <WorkspacePageShell className="min-w-0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
-        actions={createProjectAction}
+        actions={canEditProjects ? createProjectAction : null}
       />
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

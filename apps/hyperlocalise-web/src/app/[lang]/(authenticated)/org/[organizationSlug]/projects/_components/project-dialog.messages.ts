@@ -15,6 +15,26 @@
 import { defineMessages } from "react-intl";
 
 export const projectDialogMessages = defineMessages({
+  discardTitle: {
+    defaultMessage: "Discard your changes?",
+    id: "IK3eW66jvA",
+    description: "Title of the dialog shown when the user closes the project form with changes",
+  },
+  discardDescription: {
+    defaultMessage: "What you entered in this form is not saved. If you close it now, it is lost.",
+    id: "vN5rwJQpCr",
+    description: "Body of the dialog shown when the user closes the project form with changes",
+  },
+  keepEditing: {
+    defaultMessage: "Keep editing",
+    id: "T/2AeCi1uO",
+    description: "Button that goes back to the project form and keeps the entered changes",
+  },
+  discard: {
+    defaultMessage: "Discard changes",
+    id: "C3WKzvIY+j",
+    description: "Button that closes the project form and throws away the entered changes",
+  },
   templateLabel: {
     defaultMessage: "Start from",
     id: "nlzYqh4Y3f",

@@ -235,6 +235,7 @@ export function ProjectTargetLocalesPicker({
               className="h-7 px-2.5 text-xs"
               title={formatLocaleOptionLabel(intl, locale)}
               aria-label={formatLocaleOptionLabel(intl, locale)}
+              aria-pressed={isSelected}
             >
               {formatLocaleDisplayName(intl, locale)}
             </Button>
@@ -253,6 +254,7 @@ export function ProjectTargetLocalesPicker({
               className="h-7 px-2.5 text-xs"
               title={formatLocaleOptionLabel(intl, locale)}
               aria-label={formatLocaleOptionLabel(intl, locale)}
+              aria-pressed
             >
               {formatLocaleDisplayName(intl, locale)}
             </Button>
@@ -308,7 +310,8 @@ export function ProjectTargetLocalesPicker({
           <PlusIcon />
         </Button>
       )}
-      <FieldError errors={error || customError ? [{ message: error ?? customError }] : undefined} />
+      {/* The typed language's own error comes first: `error` is left from the last save. */}
+      <FieldError errors={customError || error ? [{ message: customError ?? error }] : undefined} />
     </Field>
   );
 }

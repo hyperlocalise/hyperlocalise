@@ -1,0 +1,721 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { asc, eq } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
+import { describe, expect, it } from "vite-plus/test";
+
+import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
+import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
+import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
+import { projectFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-form.messages";
+import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
+import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { db, schema } from "@/lib/database/client";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+
+import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  openDialog,
+  openPage,
+  useE2eBrowser,
+  waitForSettledPage,
+} from "../fixtures/browser";
+import { provisionEditorFixture, signInMember } from "../helpers/content-editor-fixture";
+import { attachGlossary } from "../helpers/glossary-access-fixture";
+import {
+  provisionNativeProjectFixture,
+  type NativeProjectFixture,
+} from "../helpers/issue-sheet-fixture";
+import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
+import { openMembersPage, orgRequest } from "../helpers/members";
+import { uiText } from "../helpers/ui-text";
+
+const TEST_TIMEOUT_MS = 240_000;
+const UI_TIMEOUT_MS = 30_000;
+
+/** The languages a new project starts with in the dialog. */
+const SUGGESTED_TARGETS = ["fr-FR", "de-DE"];
+
+function localeLabel(locale: string) {
+  return formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale);
+}
+
+/** Signs in a new admin with a workspace of their own. */
+async function signInNewAdmin() {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  return { page, identity, slug: identity.organizationSlug };
+}
+
+async function openProjects(page: Page, slug: string) {
+  await openPage(page, organizationProjectsPath(slug), "page-projects");
+  // Buttons and menus do nothing before the page hydrates.
+  await waitForSettledPage(page);
+}
+
+/** The table of projects, without the recently opened ones above it. */
+function projectsTable(page: Page) {
+  return page.getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) });
+}
+
+/** The link to a project in the table. */
+function projectLink(page: Page, name: string) {
+  return projectsTable(page).getByRole("link", { name, exact: true });
+}
+
+function createProjectButton(page: Page) {
+  return page.getByRole("button", {
+    name: uiText(projectsPageContentMessages.createProject),
+    exact: true,
+  });
+}
+
+async function openCreateDialog(page: Page) {
+  return openDialog(
+    page,
+    createProjectButton(page),
+    uiText(projectsPageContentMessages.createProjectTitle),
+  );
+}
+
+/** The button that opens a project's menu. */
+function projectActions(page: Page, projectName: string) {
+  return page.getByRole("button", {
+    name: uiText(projectsTableMessages.actionsForProject, { projectName }),
+    exact: true,
+  });
+}
+
+/** Opens a project's edit form from the Projects page, which must be open. */
+async function openEditDialog(page: Page, projectName: string) {
+  await chooseMenuItem(
+    page,
+    projectActions(page, projectName),
+    uiText(projectsTableMessages.editProject),
+  );
+  const dialog = page.getByRole("dialog", {
+    name: uiText(projectsPageContentMessages.editProjectTitle),
+  });
+  await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return dialog;
+}
+
+function button(scope: Page | Locator, message: MessageDescriptor) {
+  return scope.getByRole("button", { name: uiText(message), exact: true });
+}
+
+function nameField(dialog: Locator) {
+  return dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) });
+}
+
+/** The source language picker of the project form or the locale settings. */
+function sourceLocalePicker(scope: Page | Locator) {
+  return scope.getByRole("combobox", {
+    name: uiText(projectLocalePickerMessages.sourceLocaleLabel),
+  });
+}
+
+/** Picks a source language in the project form or the locale settings. */
+async function chooseSourceLocale(page: Page, scope: Page | Locator, locale: string) {
+  await sourceLocalePicker(scope).click();
+  const option = page.getByRole("option", { name: localeLabel(locale), exact: true });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
+/** The button that adds a target language, or removes one that is chosen. */
+function targetLocaleButton(scope: Page | Locator, locale: string) {
+  return scope.getByRole("button", { name: localeLabel(locale), exact: true });
+}
+
+/** go-svc's answer to the next save that this click sends. */
+async function saveAnswer(page: Page, method: "POST" | "PATCH", click: () => Promise<void>) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) =>
+        candidate.request().method() === method &&
+        /\/v1\/orgs\/[^/]+\/projects(\/[^/]+)?$/.test(new URL(candidate.url()).pathname),
+      { timeout: UI_TIMEOUT_MS },
+    ),
+    click(),
+  ]);
+  const body = (await response.json()) as { error?: string };
+  return { status: response.status(), error: body.error };
+}
+
+/** Waits for a message in the corner of the page. */
+async function waitForToast(page: Page, text: string) {
+  await page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: text })
+    .first()
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+async function openSettings(
+  page: Page,
+  project: Pick<NativeProjectFixture, "organizationSlug" | "projectId">,
+  section: "general" | "locales",
+) {
+  await openPage(
+    page,
+    organizationPath(
+      project.organizationSlug,
+      `/projects/${project.projectId}/settings?section=${section}`,
+    ),
+    "page-project-settings",
+  );
+  await waitForSettledPage(page);
+}
+
+function identifierField(page: Page) {
+  return page.getByRole("textbox", {
+    name: uiText(projectSettingsPageContentMessages.identifierLabel),
+    exact: true,
+  });
+}
+
+/** Opens a project's settings and saves this identifier. */
+async function saveIdentifier(page: Page, project: NativeProjectFixture, identifier: string) {
+  await openSettings(page, project, "general");
+  await identifierField(page).fill(identifier);
+  const answer = await saveAnswer(page, "PATCH", () =>
+    button(page, projectSettingsPageContentMessages.saveGeneralSettings).click(),
+  );
+  expect(answer).toEqual({ status: 200, error: undefined });
+  // Until the page says so, leaving it asks first.
+  await waitForToast(page, uiText(projectSettingsPageContentMessages.generalSaved));
+}
+
+/** Opens a project by its link in the list and waits for its page to show the name. */
+async function openProjectFromList(page: Page, name: string) {
+  await projectLink(page, name).click();
+  await page
+    .getByRole("heading", { name, exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** Creates an issue on the project's issue sheet, which must be open. */
+async function createIssue(page: Page, title: string) {
+  const dialog = await openDialog(
+    page,
+    button(page, issueSheetPageContentMessages.issue),
+    uiText(issueSheetCreateIssueDialogMessages.title),
+  );
+  await dialog
+    .getByRole("textbox", {
+      name: uiText(issueSheetCreateIssueDialogMessages.titleLabel),
+      exact: true,
+    })
+    .fill(title);
+  await button(dialog, issueSheetCreateIssueDialogMessages.submit).click();
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+async function openIssueSheet(page: Page, project: NativeProjectFixture) {
+  await page.goto(
+    e2eUrl(
+      organizationPath(project.organizationSlug, `/projects/${project.projectId}/issue-sheet`),
+    ),
+    { waitUntil: "domcontentloaded", timeout: 60_000 },
+  );
+  await button(page, issueSheetPageContentMessages.issue).waitFor({
+    state: "visible",
+    timeout: UI_TIMEOUT_MS,
+  });
+  await waitForSettledPage(page);
+}
+
+async function readProject(projectId: string) {
+  const [project] = await db
+    .select({
+      name: schema.projects.name,
+      identifier: schema.projects.identifier,
+      description: schema.projects.description,
+      sourceLocale: schema.projects.sourceLocale,
+      targetLocales: schema.projects.targetLocales,
+    })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, projectId));
+  return project!;
+}
+
+/** The names of a workspace's projects, sorted. */
+async function readProjectNames(organizationId: string) {
+  const rows = await db
+    .select({ name: schema.projects.name })
+    .from(schema.projects)
+    .where(eq(schema.projects.organizationId, organizationId));
+  return rows.map(({ name }) => name).sort();
+}
+
+/** A project's issues as `[ID, title]`, oldest first. */
+async function readIssues(projectId: string) {
+  const rows = await db
+    .select({
+      identifier: schema.issueSheetIssues.identifier,
+      title: schema.issueSheetIssues.title,
+    })
+    .from(schema.issueSheetIssues)
+    .where(eq(schema.issueSheetIssues.projectId, projectId))
+    .orderBy(asc(schema.issueSheetIssues.number));
+  return rows.map(({ identifier, title }) => [identifier, title]);
+}
+
+describe("creating, editing and finding projects", () => {
+  useE2eBrowser();
+
+  it(
+    "creates a project with the details and languages that were chosen",
+    async () => {
+      const { page, slug } = await signInNewAdmin();
+      const name = `Storefront E2E ${Date.now()}`;
+      const description = "Checkout and account pages";
+
+      await openProjects(page, slug);
+      const dialog = await openCreateDialog(page);
+      await nameField(dialog).fill(name);
+      await chooseSourceLocale(page, dialog, "en-GB");
+      // Swaps one of the suggested languages, so the test does not pass on the defaults.
+      await targetLocaleButton(dialog, "de-DE").click();
+      await targetLocaleButton(dialog, "it-IT").click();
+      await button(dialog, projectDialogMessages.settings).click();
+      await dialog
+        .getByRole("textbox", { name: uiText(projectDialogMessages.descriptionLabel) })
+        .fill(description);
+      expect(
+        await saveAnswer(page, "POST", () =>
+          button(dialog, projectDialogMessages.saveProject).click(),
+        ),
+      ).toEqual({ status: 201, error: undefined });
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+      const [created] = await db
+        .select({ id: schema.projects.id })
+        .from(schema.projects)
+        .where(eq(schema.projects.name, name));
+      const projectId = created!.id;
+      const saved = await readProject(projectId);
+      expect(saved).toMatchObject({ name, description, sourceLocale: "en-GB" });
+      expect([...saved.targetLocales].sort()).toEqual(["fr-FR", "it-IT"]);
+
+      await openProjectFromList(page, name);
+      const project = { organizationSlug: slug, projectId };
+      await openSettings(page, project, "general");
+      expect(
+        await page
+          .getByRole("textbox", {
+            name: uiText(projectSettingsPageContentMessages.nameLabel),
+            exact: true,
+          })
+          .inputValue(),
+      ).toBe(name);
+      expect(
+        await page
+          .getByRole("textbox", {
+            name: uiText(projectSettingsPageContentMessages.descriptionLabel),
+            exact: true,
+          })
+          .inputValue(),
+      ).toBe(description);
+
+      await openSettings(page, project, "locales");
+      expect(await sourceLocalePicker(page).textContent()).toContain("en-GB");
+      for (const [locale, chosen] of [
+        ["fr-FR", "true"],
+        ["it-IT", "true"],
+        ["de-DE", "false"],
+      ] as const) {
+        expect(await targetLocaleButton(page, locale).getAttribute("aria-pressed"), locale).toBe(
+          chosen,
+        );
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "shows a new name and identifier where the project is listed and opened",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Before rename E2E");
+      const name = `After rename E2E ${Date.now()}`;
+
+      await openProjects(page, slug);
+      const dialog = await openEditDialog(page, project.projectName);
+      await nameField(dialog).fill(name);
+      expect(
+        await saveAnswer(page, "PATCH", () =>
+          button(dialog, projectDialogMessages.saveProject).click(),
+        ),
+      ).toEqual({ status: 200, error: undefined });
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await projectLink(page, name).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await projectLink(page, project.projectName).count()).toBe(0);
+
+      // Typed in lower case: an identifier is always saved in capitals.
+      await saveIdentifier(page, project, "shop2");
+      expect(await readProject(project.projectId)).toMatchObject({ name, identifier: "SHOP2" });
+
+      await openSettings(page, project, "general");
+      expect(await identifierField(page).inputValue()).toBe("SHOP2");
+      await openProjects(page, slug);
+      await openProjectFromList(page, name);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps the IDs of issues made before the identifier changed",
+    async () => {
+      const { page, identity } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Issue IDs E2E");
+      await saveIdentifier(page, project, "OLD");
+
+      await openIssueSheet(page, project);
+      await createIssue(page, "Made before");
+      expect(await readIssues(project.projectId)).toEqual([["OLD-1", "Made before"]]);
+
+      await saveIdentifier(page, project, "NEW");
+      await openIssueSheet(page, project);
+      await createIssue(page, "Made after");
+      expect(await readIssues(project.projectId)).toEqual([
+        ["OLD-1", "Made before"],
+        ["NEW-2", "Made after"],
+      ]);
+      for (const id of ["OLD-1", "NEW-2"]) {
+        await page
+          .getByText(id, { exact: true })
+          .first()
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "finds projects by name and lists the recently opened ones, latest first",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const checkout = await provisionNativeProjectFixture(identity, "Checkout E2E");
+      const helpCenter = await provisionNativeProjectFixture(identity, "Help center E2E");
+      const bothShown = async () => {
+        for (const { projectName } of [checkout, helpCenter]) {
+          await projectLink(page, projectName).waitFor({
+            state: "visible",
+            timeout: UI_TIMEOUT_MS,
+          });
+        }
+      };
+
+      await openProjects(page, slug);
+      await bothShown();
+      const search = page.getByTestId("page-projects").getByRole("textbox", {
+        name: uiText(projectsPageContentMessages.searchLabel),
+        exact: true,
+      });
+      await search.fill("CHECKOUT");
+      await projectLink(page, helpCenter.projectName).waitFor({ state: "hidden" });
+      expect(await projectLink(page, checkout.projectName).count()).toBe(1);
+
+      await search.fill("no project has this name");
+      await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
+      // The button is the part of the message inside <clear>.
+      const clearLabel = /<clear>(.+)<\/clear>/.exec(
+        String(projectsPageContentMessages.noSearchResults.defaultMessage),
+      )![1]!;
+      await page.getByRole("button", { name: clearLabel, exact: true }).click();
+      await bothShown();
+      expect(await search.inputValue()).toBe("");
+
+      // The ids of the recently opened projects, in the order the page shows them.
+      const recentIds = () =>
+        page
+          .locator("section")
+          .filter({ hasText: uiText(projectsPageContentMessages.recentlyOpened) })
+          .locator("a")
+          .evaluateAll((links) =>
+            links.map((link) => link.getAttribute("href")?.split("/projects/")[1]),
+          );
+      expect(await recentIds()).toEqual([]);
+
+      const steps = [
+        { open: checkout, recent: [checkout] },
+        { open: helpCenter, recent: [helpCenter, checkout] },
+        { open: checkout, recent: [checkout, helpCenter] },
+      ];
+      for (const { open, recent } of steps) {
+        await openProjectFromList(page, open.projectName);
+        await openProjects(page, slug);
+        await expect
+          .poll(recentIds, { timeout: UI_TIMEOUT_MS })
+          .toEqual(recent.map(({ projectId }) => projectId));
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses a project without a name or target language, or with its source as a target",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const { organizationId } = await localIds(identity);
+      const authorization = await openMembersPage(page, identity);
+
+      await openProjects(page, slug);
+      const dialog = await openCreateDialog(page);
+      const save = button(dialog, projectDialogMessages.saveProject);
+      const showsError = (message: MessageDescriptor) =>
+        dialog
+          .getByRole("alert")
+          .filter({ hasText: uiText(message) })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      await save.click();
+      await showsError(projectFormMessages.nameRequired);
+
+      await nameField(dialog).fill("Refused E2E");
+      for (const locale of SUGGESTED_TARGETS) {
+        await targetLocaleButton(dialog, locale).click();
+      }
+      await save.click();
+      await showsError(projectFormMessages.targetLocalesRequired);
+
+      // The source language has no button among the targets, so a person has to type it.
+      expect(await targetLocaleButton(dialog, "en-US").count()).toBe(0);
+      await dialog
+        .getByRole("button", { name: uiText(projectLocalePickerMessages.addOtherTargetLocale) })
+        .click();
+      await dialog
+        .getByPlaceholder(uiText(projectLocalePickerMessages.otherTargetLocalePlaceholder))
+        .fill("en-US");
+      await button(dialog, projectLocalePickerMessages.add).click();
+      await showsError(projectLocalePickerMessages.targetMatchesSource);
+      expect(await targetLocaleButton(dialog, "en-US").count()).toBe(0);
+      expect(await readProjectNames(organizationId)).toEqual([]);
+
+      // The server checks the same, for a caller that skips the form.
+      const valid = { name: "Refused E2E", sourceLocale: "en-US", targetLocales: ["fr-FR"] };
+      for (const wrong of [
+        { name: "  " },
+        { targetLocales: [] },
+        { targetLocales: ["fr-FR", "en-US"] },
+      ]) {
+        expect(
+          await orgRequest(authorization, slug, "POST", "/projects", { ...valid, ...wrong }),
+          JSON.stringify(wrong),
+        ).toMatchObject({ status: 400, body: { error: "invalid_project_payload" } });
+      }
+      expect(await readProjectNames(organizationId)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses an identifier that is in use, starts with a digit or is too long",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const authorization = await openMembersPage(page, identity);
+      const other = await provisionNativeProjectFixture(identity, "Has identifier E2E");
+      const project = await provisionNativeProjectFixture(identity, "Wants identifier E2E");
+      const { identifier: taken } = await readProject(other.projectId);
+      const { identifier: original } = await readProject(project.projectId);
+
+      await openSettings(page, project, "general");
+      const save = button(page, projectSettingsPageContentMessages.saveGeneralSettings);
+      await identifierField(page).fill(taken);
+      expect(await saveAnswer(page, "PATCH", () => save.click())).toEqual({
+        status: 409,
+        error: "identifier_taken",
+      });
+      // go-svc writes this text.
+      await waitForToast(page, "This project identifier is already in use");
+
+      for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
+        await identifierField(page).fill(wrong);
+        await save.click();
+        await page
+          .getByTestId("page-project-settings")
+          .getByRole("alert")
+          .filter({ hasText: uiText(projectFormMessages.invalidIdentifier) })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(
+          await orgRequest(authorization, slug, "PATCH", `/projects/${project.projectId}`, {
+            identifier: wrong,
+          }),
+          wrong,
+        ).toMatchObject({ status: 400, body: { error: "invalid_identifier" } });
+      }
+      expect((await readProject(project.projectId)).identifier).toBe(original);
+      // Leaves nothing unsaved, or the page asks before the next test leaves it.
+      await identifierField(page).fill(original);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "changes the source language only while no file or glossary depends on it",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const empty = await provisionNativeProjectFixture(identity, "Empty E2E");
+      const withGlossary = await provisionNativeProjectFixture(identity, "Glossary E2E");
+      const glossary = await seedGlossary(withGlossary.organizationId, { sourceLocale: "en-US" });
+      await attachGlossary(withGlossary, glossary.id);
+      const { project: withFile } = await provisionEditorFixture(identity, [
+        { key: "home.hello", sourceText: "Hello" },
+      ]);
+
+      await openSettings(page, withFile, "locales");
+      expect(await sourceLocalePicker(page).isDisabled()).toBe(true);
+      await page
+        .getByText(uiText(projectSettingsPageContentMessages.sourceLocaleLockedDescription))
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The edit form on the Projects page leaves the check to the server.
+      const changeSource = async (project: NativeProjectFixture) => {
+        await openProjects(page, slug);
+        const dialog = await openEditDialog(page, project.projectName);
+        await chooseSourceLocale(page, dialog, "en-GB");
+        const answer = await saveAnswer(page, "PATCH", () =>
+          button(dialog, projectDialogMessages.saveProject).click(),
+        );
+        return { ...answer, sourceLocale: (await readProject(project.projectId)).sourceLocale };
+      };
+      expect(await changeSource(withFile)).toEqual({
+        status: 409,
+        error: "source_locale_locked",
+        sourceLocale: "en-US",
+      });
+      // go-svc writes this text, and the next one.
+      await waitForToast(page, "The source locale cannot change once the project has strings");
+
+      expect(await changeSource(withGlossary)).toEqual({
+        status: 400,
+        error: "project_source_locale_attached_glossaries",
+        sourceLocale: "en-US",
+      });
+      await waitForToast(page, "attached glossaries use a different source locale");
+
+      expect(await changeSource(empty)).toEqual({
+        status: 200,
+        error: undefined,
+        sourceLocale: "en-GB",
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "asks before it discards what was typed in the form",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const { organizationId } = await localIds(identity);
+      const typed = "Not saved E2E";
+      const confirm = page.getByRole("alertdialog", {
+        name: uiText(projectDialogMessages.discardTitle),
+      });
+
+      await openProjects(page, slug);
+      const dialog = await openCreateDialog(page);
+      await nameField(dialog).fill(typed);
+      await page.keyboard.press("Escape");
+      await button(confirm, projectDialogMessages.keepEditing).click();
+      await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await nameField(dialog).inputValue()).toBe(typed);
+
+      await button(dialog, projectDialogMessages.cancel).click();
+      await button(confirm, projectDialogMessages.discard).click();
+      await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await readProjectNames(organizationId)).toEqual([]);
+
+      // The form is empty again, and closes at once when nothing was changed.
+      await openCreateDialog(page);
+      expect(await nameField(dialog).inputValue()).toBe("");
+      await button(dialog, projectDialogMessages.cancel).click();
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await confirm.count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "lets admins, localization managers and developers create and edit, but not a translator",
+    async () => {
+      const { page, identity: admin, slug } = await signInNewAdmin();
+      const { organizationId } = await localIds(admin);
+      const expectedNames: string[] = [];
+
+      const editors: OrganizationMembershipRole[] = ["admin", "localization_manager", "developer"];
+      for (const role of editors) {
+        if (role !== "admin") {
+          await signInMember(page, admin, role);
+        }
+        const name = `Created by ${role}`;
+        await openProjects(page, slug);
+        const createDialog = await openCreateDialog(page);
+        await nameField(createDialog).fill(name);
+        const created = await saveAnswer(page, "POST", () =>
+          button(createDialog, projectDialogMessages.saveProject).click(),
+        );
+        expect(created.status, `${role} creates`).toBe(201);
+        await createDialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+        const editDialog = await openEditDialog(page, name);
+        await nameField(editDialog).fill(`${name}, then edited`);
+        const edited = await saveAnswer(page, "PATCH", () =>
+          button(editDialog, projectDialogMessages.saveProject).click(),
+        );
+        expect(edited.status, `${role} edits`).toBe(200);
+        await editDialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expectedNames.push(`${name}, then edited`);
+        expect(await readProjectNames(organizationId)).toEqual([...expectedNames].sort());
+      }
+
+      const project = await provisionNativeProjectFixture(admin, "Not for translators E2E");
+      expectedNames.push(project.projectName);
+      const { identity: translator } = await signInMember(page, admin, "translator");
+      await openProjects(page, slug);
+      await projectLink(page, project.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await createProjectButton(page).count()).toBe(0);
+      expect(await projectActions(page, project.projectName).count()).toBe(0);
+
+      const authorization = await openMembersPage(page, translator);
+      const forbidden = { status: 403, body: { error: "forbidden" } };
+      expect(
+        await orgRequest(authorization, slug, "POST", "/projects", {
+          name: "Created by translator",
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+        }),
+      ).toMatchObject(forbidden);
+      expect(
+        await orgRequest(authorization, slug, "PATCH", `/projects/${project.projectId}`, {
+          name: "Edited by translator",
+        }),
+      ).toMatchObject(forbidden);
+      expect(await readProjectNames(organizationId)).toEqual([...expectedNames].sort());
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

@@ -102,7 +102,7 @@ const meta = {
       ],
     },
   },
-  args: { organizationSlug: ORGANIZATION_SLUG },
+  args: { organizationSlug: ORGANIZATION_SLUG, canEditProjects: true },
   loaders: [
     () => {
       recordRecentProjectVisit(ORGANIZATION_SLUG, "help", { visitedAt: 1 });
@@ -115,6 +115,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Mixed: Story = {};
+/** A translator, reviewer or member: no create button and no project menus. */
+export const ReadOnly: Story = { args: { canEditProjects: false } };
 export const SearchAndFilter: Story = {
   play: async ({ canvas, userEvent }) => {
     const table = within(await canvas.findByRole("table", { name: "Projects" }));
