@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -437,10 +436,14 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 	if err := copyAddedFiles(ctx, tx, source, target.Name); err != nil {
 		return BranchRecord{}, nil, err
 	}
-	if err := moveBranchJobs(ctx, tx, input.ProjectID, source.Name, target.Name); err != nil {
+	pairs, err := loadBranchKeyPairs(ctx, tx, input.ProjectID, source.Name, target.Name)
+	if err != nil {
 		return BranchRecord{}, nil, err
 	}
-	removed, err := moveBranchScreenshots(ctx, tx, input.ProjectID, source, target)
+	if err := moveBranchJobs(ctx, tx, input.ProjectID, source.Name, target.Name, pairs); err != nil {
+		return BranchRecord{}, nil, err
+	}
+	removed, err := moveBranchScreenshots(ctx, tx, input.ProjectID, source, target, pairs)
 	if err != nil {
 		return BranchRecord{}, nil, err
 	}
@@ -459,7 +462,7 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 		return BranchRecord{}, nil, err
 	}
 	if input.DeleteAfter == nil || *input.DeleteAfter {
-		if err := moveBranchHistory(ctx, tx, input.ProjectID, source.Name, target.Name); err != nil {
+		if err := moveBranchHistory(ctx, tx, input.ProjectID, source.Name, target.Name, pairs); err != nil {
 			return BranchRecord{}, nil, err
 		}
 		if err := deleteBranchContent(ctx, tx, input.ProjectID, source.Name); err != nil {
@@ -660,7 +663,7 @@ func recordWithCounts(ctx context.Context, db DB, projectID string, row branchRo
 // the same files and strings there once the merged branch's content is gone. A file job moves to
 // the latest upload of the file at the same path; a key job to the string with the same key in
 // the same file. A file or string the target lacks stays where it was.
-func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName string) error {
+func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName string, pairs branchKeyPairs) error {
 	if _, err := db.Exec(ctx, `
 		update translation_job_details tjd
 		set source_file_version_id = latest.id
@@ -680,16 +683,10 @@ func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName stri
 		return fmt.Errorf("move branch file jobs: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
-		with moved as (
-			select jk.job_id, jk.translation_key_id as from_id, tk.id as to_id
-			from translation_job_keys jk
-			join project_translation_keys sk on sk.id = jk.translation_key_id
-			left join repository_source_files sf on sf.id = sk.repository_source_file_id
-			join project_translation_keys tk on tk.project_id = sk.project_id
-				and tk.branch_name = $3 and tk.key = sk.key
-			left join repository_source_files tf on tf.id = tk.repository_source_file_id
-			where sk.project_id = $1 and sk.branch_name = $2
-				and sf.source_path is not distinct from tf.source_path
+		with pairs as (`+branchKeyPairsSQL+`), moved as (
+			select jk.job_id, p.from_key_id as from_id, p.to_key_id as to_id
+			from pairs p
+			join translation_job_keys jk on jk.translation_key_id = p.from_key_id
 		), linked as (
 			insert into translation_job_keys (job_id, translation_key_id)
 			select job_id, to_id from moved
@@ -698,7 +695,7 @@ func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName stri
 		delete from translation_job_keys d
 		using moved m
 		where d.job_id = m.job_id and d.translation_key_id = m.from_id`,
-		projectID, fromName, toName); err != nil {
+		pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch key jobs: %w", err)
 	}
 	// The branch a job names opens the editor there and finds an upload saved without its file.
@@ -883,6 +880,16 @@ func (k keySnapshot) translation(locale string) *translationSnapshot {
 // see their own moment, and an edit committing between them would pair the earlier source text with
 // the later translation.
 func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) ([]keySnapshot, error) {
+	return queryKeySnapshots(ctx, db, "", projectID, branchName)
+}
+
+// loadKeySnapshotsNamed is loadKeySnapshots for the strings with one of these keys, in any file.
+func loadKeySnapshotsNamed(ctx context.Context, db DB, projectID, branchName string, keys []string) ([]keySnapshot, error) {
+	return queryKeySnapshots(ctx, db, " and k.key = any($3::text[])", projectID, branchName, keys)
+}
+
+// queryKeySnapshots reads the strings of project $1 on branch $2 that filter lets through.
+func queryKeySnapshots(ctx context.Context, db DB, filter string, args ...any) ([]keySnapshot, error) {
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
@@ -898,7 +905,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 			), '[]')
 		from project_translation_keys k
 		left join repository_source_files f on f.id = k.repository_source_file_id
-		where k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
+		where k.project_id = $1 and k.branch_name = $2`+filter, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1268,7 +1275,9 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 		return err
 	}
 	// One statement copies the strings with their translations, so both come from the same moment. An
-	// edit on the parent that commits meanwhile comes whole with the next sync.
+	// edit on the parent that commits meanwhile comes whole with the next sync. Counting the copied
+	// strings writes them, and logs them, before their translations. Joining them would compare each
+	// with every other: PostgreSQL expects one row when it has no statistics for the parent's strings.
 	_, err := db.Exec(ctx, `
 		with source as materialized (
 			select k.id as source_id, gen_random_uuid() as id, nf.id as file_id
@@ -1298,242 +1307,12 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 			organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, metadata,
 			reviewed_by_user_id, reviewed_at, source_outdated, branch_base_text, branch_base_status
 		)
-		select t.organization_id, t.project_id, copied.id, t.target_locale, t.text, t.status, t.provenance, t.origin, t.metadata,
+		select t.organization_id, t.project_id, s.id, t.target_locale, t.text, t.status, t.provenance, t.origin, t.metadata,
 			t.reviewed_by_user_id, t.reviewed_at, t.source_outdated, t.text, t.status
-		from copied
-		join source s on s.id = copied.id
-		join project_translations t on t.translation_key_id = s.source_id`, projectID, fromName, toName)
+		from source s
+		join project_translations t on t.translation_key_id = s.source_id
+		where (select count(*) from copied) > 0`, projectID, fromName, toName)
 	return err
-}
-
-type applyOptions struct {
-	// baseSide is the side that holds the recorded base.
-	baseSide branchBaseSide
-	// baseSettings are the settings both sides last agreed on, by the parent's key id.
-	baseSettings map[string]*branchSettings
-	// written, when set, collects the ids of the source keys whose source text was written.
-	written map[string]bool
-	// sourceKeys are the source branch's keys, when the caller has read them; nil reads them.
-	sourceKeys []keySnapshot
-	// propagateRemovals hides on the target the keys a merge's source removed.
-	propagateRemovals bool
-	// keepHidden keeps a key as it is on the target, hidden or shown, when a sync writes source text:
-	// one the branch hid stays hidden, and one an upload to the parent removed stays shown. A merge
-	// shows again a key an upload to the target removed.
-	keepHidden bool
-	// actorUserID is recorded on the revisions; empty records the system.
-	actorUserID string
-}
-
-func applyBranchChanges(
-	ctx context.Context,
-	db DB,
-	organizationID, projectID, sourceBranch, targetBranch string,
-	changes []MergeChange,
-	strategy string,
-	opts applyOptions,
-) error {
-	useBranch := strategy == "use_branch"
-	accepted := make([]MergeChange, 0, len(changes))
-	for _, change := range changes {
-		if change.Kind == "removed" {
-			if opts.propagateRemovals {
-				if err := hideRemovedKey(ctx, db, projectID, targetBranch, change); err != nil {
-					return err
-				}
-			}
-			continue
-		}
-		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
-		if !writesSource && len(change.Translations) == 0 && (!useBranch || len(change.ConflictedTranslations) == 0) {
-			continue
-		}
-		accepted = append(accepted, change)
-	}
-	if len(accepted) == 0 {
-		return nil
-	}
-	sourceKeys := opts.sourceKeys
-	if sourceKeys == nil {
-		loaded, err := loadKeySnapshots(ctx, db, projectID, sourceBranch)
-		if err != nil {
-			return err
-		}
-		sourceKeys = loaded
-	}
-	sourceByID := map[string]keySnapshot{}
-	for _, key := range sourceKeys {
-		sourceByID[keyIdentity(key.sourcePath, key.key)] = key
-	}
-	fileRows, err := db.Query(ctx, `
-		select id::text, source_path from repository_source_files
-		where project_id = $1 and branch_name = $2`, projectID, targetBranch)
-	if err != nil {
-		return err
-	}
-	fileIDByPath := map[string]string{}
-	for fileRows.Next() {
-		var id, path string
-		if err := fileRows.Scan(&id, &path); err != nil {
-			fileRows.Close()
-			return err
-		}
-		fileIDByPath[path] = id
-	}
-	if err := fileRows.Err(); err != nil {
-		fileRows.Close()
-		return err
-	}
-	fileRows.Close()
-	var sourceChangeNeedsReview bool
-	if err := db.QueryRow(ctx, `
-		select approved_translations_on_source_change = 'needs_review' from projects where id::text = $1`,
-		projectID).Scan(&sourceChangeNeedsReview); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-
-	// The strings this adds to each file, by key, to place among the target's own afterwards.
-	addedByPath := map[string]map[string]string{}
-	for _, change := range accepted {
-		snapshot, ok := sourceByID[keyIdentity(change.SourcePath, change.Key)]
-		if !ok {
-			continue
-		}
-		var fileID *string
-		if change.SourcePath != nil && *change.SourcePath != "" {
-			if existing, found := fileIDByPath[*change.SourcePath]; found {
-				id := existing
-				fileID = &id
-			} else {
-				created, err := copyBranchFile(ctx, db, projectID, sourceBranch, *change.SourcePath, targetBranch)
-				if errors.Is(err, pgx.ErrNoRows) {
-					err = db.QueryRow(ctx, `
-						insert into repository_source_files (organization_id, project_id, source_path, branch_name)
-						values ($1, $2, $3, $4)
-						returning id::text`,
-						organizationID, projectID, *change.SourcePath, targetBranch).Scan(&created)
-				}
-				if err != nil {
-					return err
-				}
-				fileID = &created
-				fileIDByPath[*change.SourcePath] = created
-			}
-		}
-		normalized := memoryinterchange.FoldSourceText(snapshot.sourceText)
-		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
-		var keyID, targetSource string
-		var held branchSettings
-		existed := true
-		err := db.QueryRow(ctx, `
-			select id::text, source_text, context, max_length, tags
-			from project_translation_keys
-			where project_id = $1 and branch_name = $2 and key = $3
-				and repository_source_file_id is not distinct from $4::uuid
-			limit 1`, projectID, targetBranch, snapshot.key, fileID).Scan(&keyID, &targetSource,
-			&held.Context, &held.MaxLength, &held.Tags)
-		if errors.Is(err, pgx.ErrNoRows) {
-			existed = false
-			err = db.QueryRow(ctx, `
-				insert into project_translation_keys (
-					organization_id, project_id, repository_source_file_id, key, branch_name,
-					source_text, normalized_source_text, context, type, max_length, tags, is_hidden,
-					plural_category, plural_target_only,
-					imported_source_text, design_url, hidden_by_sync_at, metadata, inline_tags
-				)
-				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18::jsonb, $19::jsonb)
-				returning id::text`,
-				organizationID, projectID, fileID, snapshot.key, targetBranch, snapshot.sourceText, normalized,
-				snapshot.context, snapshot.keyType, snapshot.maxLength, snapshot.tags, snapshot.isHidden,
-				snapshot.pluralCategory, snapshot.pluralTarget,
-				snapshot.importedSourceText, snapshot.designURL, snapshot.hiddenBySyncAt, snapshot.metadata, snapshot.inlineTags,
-			).Scan(&keyID)
-			if err == nil && change.SourcePath != nil {
-				if addedByPath[*change.SourcePath] == nil {
-					addedByPath[*change.SourcePath] = map[string]string{}
-				}
-				addedByPath[*change.SourcePath][snapshot.key] = keyID
-			}
-		} else if err == nil && writesSource {
-			var base *branchSettings
-			switch opts.baseSide {
-			case branchBaseOnFrom:
-				base = opts.baseSettings[keyID]
-			case branchBaseOnTo:
-				base = opts.baseSettings[snapshot.id]
-			}
-			settings := mergeBranchSettings(base, snapshot.settings(), held, useBranch)
-			_, err = db.Exec(ctx, `
-				update project_translation_keys
-				set source_text = $2, normalized_source_text = $3, context = $4, type = $5,
-					max_length = $6, tags = $7, plural_category = $9, plural_target_only = $10,
-					inline_tags = $11::jsonb,
-					is_hidden = case when $12 then is_hidden or ($8 and not $13) else $8 end,
-					hidden_by_sync_at = case when $12 then hidden_by_sync_at else null end,
-					updated_at = now()
-				where id = $1`,
-				keyID, snapshot.sourceText, normalized, settings.Context, snapshot.keyType, settings.MaxLength, settings.Tags, snapshot.isHidden,
-				snapshot.pluralCategory, snapshot.pluralTarget, snapshot.inlineTags, opts.keepHidden, snapshot.removedByUpload())
-		}
-		if err != nil {
-			return err
-		}
-		if opts.written != nil && writesSource {
-			opts.written[snapshot.id] = true
-		}
-		// Every translation writer takes the key's row lock before it reads the segment locks,
-		// so a lock set at the same time is either seen here or waits for this write.
-		if _, err := db.Exec(ctx, `
-			select 1 from project_translation_keys where id = $1 for no key update`, keyID); err != nil {
-			return err
-		}
-		locked, err := lockedSegmentLocales(ctx, db, organizationID, projectID, keyID)
-		if err != nil {
-			return err
-		}
-		writes := append([]MergeTranslation{}, change.Translations...)
-		if useBranch {
-			writes = append(writes, change.ConflictedTranslations...)
-		}
-		// A locked segment on the receiving branch keeps its translation, as it does for every
-		// other writer; the merge or sync carries over the rest.
-		carried := make([]translationSnapshot, 0, len(writes))
-		carriedLocales := make([]string, 0, len(writes))
-		for _, item := range writes {
-			translation := snapshot.translation(item.Locale)
-			if translation == nil || locked[item.Locale] {
-				continue
-			}
-			carried = append(carried, *translation)
-			carriedLocales = append(carriedLocales, translation.locale)
-		}
-		if existed && writesSource && targetSource != snapshot.sourceText {
-			// The target's translations were written for its old source, as when any source
-			// writer changes it; the ones this merge carries over take the branch's state below.
-			if _, err := db.Exec(ctx, `
-				update project_translations set source_outdated = true
-				where translation_key_id = $1 and not source_outdated and text <> ''`, keyID); err != nil {
-				return err
-			}
-			// Surrounding whitespace alone is not a source change, as on import and the public API.
-			if sourceChangeNeedsReview && strings.TrimSpace(targetSource) != strings.TrimSpace(snapshot.sourceText) {
-				if err := sendApprovedTranslationsToReview(ctx, db, organizationID, projectID, keyID, carriedLocales, opts.actorUserID); err != nil {
-					return err
-				}
-			}
-		}
-		for _, translation := range carried {
-			if err := writeBranchTranslation(ctx, db, organizationID, projectID, keyID, translation, opts.actorUserID); err != nil {
-				return err
-			}
-		}
-	}
-	for path, added := range addedByPath {
-		if err := placeAddedKeys(ctx, db, projectID, targetBranch, path, positionedSnapshots(sourceKeys, path), added); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // positionedKey is a string with its place in its file, from 1.
@@ -1666,160 +1445,58 @@ func positionsWithAdded(source, target []positionedKey, added map[string]string)
 	return moved
 }
 
-// lockedSegmentLocales returns the locales in which a key's segment is locked.
-func lockedSegmentLocales(ctx context.Context, db DB, organizationID, projectID, keyID string) (map[string]bool, error) {
+// branchKeyPairs pairs strings of two branches that have the same file path and key: from[i] is the
+// id on one branch and to[i] the id on the other.
+type branchKeyPairs struct {
+	from, to []string
+}
+
+// branchKeyPairsSQL is the pairs given as the parameters $1 and $2.
+const branchKeyPairsSQL = `select * from unnest($1::uuid[], $2::uuid[]) as pair(from_key_id, to_key_id)`
+
+// loadBranchKeyPairs pairs the strings here, not with a join. PostgreSQL knows nothing about a branch
+// made or filled a moment ago and expects it to have one string, so it compares each string of one
+// branch with every string of the other. That takes minutes on a large project.
+func loadBranchKeyPairs(ctx context.Context, db DB, projectID, fromName, toName string) (branchKeyPairs, error) {
 	rows, err := db.Query(ctx, `
-		select target_locale from project_cat_segment_locks
-		where organization_id = $1 and project_id = $2 and external_string_id = $3::text`,
-		organizationID, projectID, keyID)
+		select k.id::text, k.branch_name = $3, f.source_path, k.key
+		from project_translation_keys k
+		left join repository_source_files f on f.id = k.repository_source_file_id
+		where k.project_id = $1 and k.branch_name in ($2, $3)`, projectID, fromName, toName)
 	if err != nil {
-		return nil, err
+		return branchKeyPairs{}, fmt.Errorf("pair branch keys: %w", err)
 	}
 	defer rows.Close()
-	locked := map[string]bool{}
+	type stringOnBranch struct{ id, identity string }
+	from := []stringOnBranch{}
+	to := map[string][]string{}
 	for rows.Next() {
-		var locale string
-		if err := rows.Scan(&locale); err != nil {
-			return nil, err
+		var id, key string
+		var onTo bool
+		var path *string
+		if err := rows.Scan(&id, &onTo, &path, &key); err != nil {
+			return branchKeyPairs{}, fmt.Errorf("pair branch keys: %w", err)
 		}
-		locked[locale] = true
+		identity := keyIdentity(path, key)
+		if onTo {
+			to[identity] = append(to[identity], id)
+		} else {
+			from = append(from, stringOnBranch{id: id, identity: identity})
+		}
 	}
-	return locked, rows.Err()
+	if err := rows.Err(); err != nil {
+		return branchKeyPairs{}, fmt.Errorf("pair branch keys: %w", err)
+	}
+	pairs := branchKeyPairs{from: []string{}, to: []string{}}
+	for _, key := range from {
+		// Strings in no file can share a key.
+		for _, id := range to[key.identity] {
+			pairs.from = append(pairs.from, key.id)
+			pairs.to = append(pairs.to, id)
+		}
+	}
+	return pairs, nil
 }
-
-// sendApprovedTranslationsToReview moves a key's approved translations to needs_review after a
-// merge or sync changed its source text, keeping their text, and records a revision for each: a
-// baseline of the earlier state for a translation without history, then the new state. A locked
-// translation stays approved, as on import, and so do the locales in skipLocales, which the
-// caller overwrites with the branch's translation. The caller holds the key's row lock.
-func sendApprovedTranslationsToReview(ctx context.Context, db DB, organizationID, projectID, keyID string, skipLocales []string, actorUserID string) error {
-	const match = `t.translation_key_id = $1 and t.status = 'approved'
-		and not (t.target_locale = any($2::text[]))
-		and not exists (
-			select 1 from project_cat_segment_locks l
-			where l.organization_id = $3 and l.project_id = $4
-				and l.external_string_id = t.translation_key_id::text and l.target_locale = t.target_locale
-		)`
-	if _, err := db.Exec(ctx, `
-		insert into project_translation_revisions (
-			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-			provenance, origin, source_job_id, actor_kind, created_at
-		)
-		select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text, t.status,
-			t.provenance, t.origin, t.source_job_id,
-			case t.provenance when 'agent' then 'agent' when 'manual' then 'user' else 'system' end,
-			t.updated_at
-		from project_translations t
-		where `+match+`
-			and not exists (select 1 from project_translation_revisions r where r.translation_id = t.id)`,
-		keyID, skipLocales, organizationID, projectID); err != nil {
-		return err
-	}
-	actorKind := "system"
-	if actorUserID != "" {
-		actorKind = "user"
-	}
-	_, err := db.Exec(ctx, `
-		with moved as (
-			update project_translations t
-			set status = 'needs_review', reviewed_by_user_id = null, reviewed_at = null,
-				source_outdated = true, updated_at = now()
-			where `+match+`
-			returning t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text,
-				t.status, t.provenance, t.origin, t.source_job_id
-		)
-		insert into project_translation_revisions (
-			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-			provenance, origin, source_job_id, actor_kind, actor_user_id, created_at
-		)
-		select organization_id, project_id, id, translation_key_id, target_locale, text, status,
-			provenance, origin, source_job_id, $5, $6::uuid, clock_timestamp()
-		from moved`,
-		keyID, skipLocales, organizationID, projectID, actorKind, nullableUser(actorUserID))
-	return err
-}
-
-// writeBranchTranslation writes one translation a merge or sync carries over, with its review,
-// and records revisions as the editor does: a baseline of the earlier state for a translation
-// without history, then the new state.
-func writeBranchTranslation(ctx context.Context, db DB, organizationID, projectID, keyID string, t translationSnapshot, actorUserID string) error {
-	if _, err := db.Exec(ctx, `
-		insert into project_translation_revisions (
-			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-			provenance, origin, source_job_id, actor_kind, created_at
-		)
-		select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text, t.status,
-			t.provenance, t.origin, t.source_job_id,
-			case t.provenance when 'agent' then 'agent' when 'manual' then 'user' else 'system' end,
-			t.updated_at
-		from project_translations t
-		where t.translation_key_id = $1 and t.target_locale = $2
-			and not exists (select 1 from project_translation_revisions r where r.translation_id = t.id)`,
-		keyID, t.locale); err != nil {
-		return err
-	}
-	actorKind := "system"
-	if actorUserID != "" {
-		actorKind = "user"
-	}
-	_, err := db.Exec(ctx, `
-		with saved as (
-			insert into project_translations (
-				organization_id, project_id, translation_key_id, target_locale, text, status,
-				provenance, origin, reviewed_by_user_id, reviewed_at, source_outdated
-			) values ($1, $2, $3, $4, $5, $6::text::project_translation_status,
-				$7::text::project_translation_provenance, $8::text::project_translation_origin, $9::uuid, $10, $13)
-			on conflict (translation_key_id, target_locale) do update set
-				text = excluded.text, status = excluded.status, provenance = excluded.provenance,
-				origin = excluded.origin, reviewed_by_user_id = excluded.reviewed_by_user_id,
-				reviewed_at = excluded.reviewed_at, source_outdated = excluded.source_outdated,
-				updated_at = now()
-			returning *
-		)
-		insert into project_translation_revisions (
-			organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-			provenance, origin, source_job_id, actor_kind, actor_user_id, created_at
-		)
-		select organization_id, project_id, id, translation_key_id, target_locale, text, status,
-			provenance, origin, source_job_id, $11, $12::uuid, clock_timestamp()
-		from saved`,
-		organizationID, projectID, keyID, t.locale, t.text, t.status, t.provenance, t.origin,
-		t.reviewedByUserID, t.reviewedAt, actorKind, nullableUser(actorUserID), t.sourceOutdated)
-	if err != nil || !t.sourceOutdated {
-		return err
-	}
-	// The upsert's new text lets the clear_project_translation_source_outdated trigger drop the
-	// flag; an outdated translation on the branch stays outdated here. Text is unchanged in this
-	// write, so the trigger keeps it.
-	_, err = db.Exec(ctx, `
-		update project_translations set source_outdated = true
-		where translation_key_id = $1 and target_locale = $2 and not source_outdated`, keyID, t.locale)
-	return err
-}
-
-// hideRemovedKey hides on the target a key the merged branch removed, as an upload without the
-// key does: an upload that has it again shows it again, and merging the target into its own
-// parent carries the removal on.
-func hideRemovedKey(ctx context.Context, db DB, projectID, targetBranch string, change MergeChange) error {
-	_, err := db.Exec(ctx, `
-		update project_translation_keys k
-		set is_hidden = true, hidden_by_sync_at = now(), updated_at = now()
-		where k.project_id = $1 and k.branch_name = $2 and k.key = $3 and not k.is_hidden
-			and (select f.source_path from repository_source_files f where f.id = k.repository_source_file_id)
-				is not distinct from $4::text`,
-		projectID, targetBranch, change.Key, change.SourcePath)
-	return err
-}
-
-// branchKeyPairsSQL pairs each key on branch $2 with the key of the same file path and key on
-// branch $3 of project $1.
-const branchKeyPairsSQL = `
-	select fk.id as from_key_id, tk.id as to_key_id
-	from project_translation_keys fk
-	left join repository_source_files ff on ff.id = fk.repository_source_file_id
-	join project_translation_keys tk on tk.project_id = fk.project_id and tk.branch_name = $3 and tk.key = fk.key
-	left join repository_source_files tf on tf.id = tk.repository_source_file_id
-	where fk.project_id = $1 and fk.branch_name = $2 and ff.source_path is not distinct from tf.source_path`
 
 // rebaseBranch records the parent's values as the branch's base after a sync, so the next merge or
 // sync compares against what both sides now share. parentKeys are the values the sync copied, not
@@ -1906,7 +1583,7 @@ func rebaseBranch(ctx context.Context, db DB, projectID, branchName string, pare
 // moveBranchHistory moves a merged branch's revisions, comments, issue links and activity onto the
 // matching strings of the target, and its localized images and videos onto the matching files,
 // before the branch's content is deleted, so they stay with the target.
-func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, targetName string) error {
+func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, targetName string, pairs branchKeyPairs) error {
 	if _, err := db.Exec(ctx, `
 		with pairs as (`+branchKeyPairsSQL+`)
 		update project_translation_revisions r
@@ -1914,7 +1591,7 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		from pairs p
 		join project_translations bt on bt.translation_key_id = p.from_key_id
 		join project_translations tt on tt.translation_key_id = p.to_key_id and tt.target_locale = bt.target_locale
-		where r.translation_id = bt.id`, projectID, branchName, targetName); err != nil {
+		where r.translation_id = bt.id`, pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch revisions: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
@@ -1922,7 +1599,7 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		update project_translation_comments c
 		set translation_key_id = p.to_key_id
 		from pairs p
-		where c.translation_key_id = p.from_key_id`, projectID, branchName, targetName); err != nil {
+		where c.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch comments: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
@@ -1930,7 +1607,7 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		update issue_sheet_issues i
 		set translation_key_id = p.to_key_id
 		from pairs p
-		where i.translation_key_id = p.from_key_id`, projectID, branchName, targetName); err != nil {
+		where i.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch issues: %w", err)
 	}
 	// The editor's Activity panel finds a string's events by its ID. Only the events of work that
@@ -1941,13 +1618,13 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		set target_id = p.to_key_id::text,
 			payload = jsonb_set(e.payload, '{segmentId}', to_jsonb(p.to_key_id::text))
 		from pairs p
-		join projects on projects.id = $1
+		join projects on projects.id = $3
 		where e.organization_id = projects.organization_id and e.target_kind = 'string_segment'
 			and e.payload->>'segmentId' = p.from_key_id::text
 			and e.event_type in (
 				'string_segment_translation_updated', 'string_segment_approved',
 				'string_segment_status_changed', 'string_segment_commented'
-			)`, projectID, branchName, targetName); err != nil {
+			)`, pairs.from, pairs.to, projectID); err != nil {
 		return fmt.Errorf("move branch activity: %w", err)
 	}
 	// A project has one variant per path and locale, whatever the branch, and it goes with the
