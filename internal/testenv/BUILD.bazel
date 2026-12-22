@@ -1,4 +1,9 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "testenv",
@@ -20,7 +25,7 @@ go_library(
     ],
 )
 
-go_test(
+go_integration_test(
     name = "testenv_test",
     srcs = [
         "deps_test.go",

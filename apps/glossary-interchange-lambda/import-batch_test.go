@@ -206,6 +206,30 @@ func TestSaveConceptsMatchesSavingOneAtATime(t *testing.T) {
 	}
 }
 
+// Another import or an editor can add a concept while a long import runs. The batches after that
+// must find it, as saving one concept at a time does.
+func TestSaveConceptsFindsConceptsAddedMeanwhile(t *testing.T) {
+	f := newGlossaryFixture(t)
+	ctx := t.Context()
+	tx, err := f.pool.Begin(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	options := saveConceptOptions{sourceLocale: "en-US", deduplicate: true}
+	file := func(term string) []interchangeConcept {
+		return []interchangeConcept{{ID: "row", PrimaryTerm: term, Present: conceptFieldPresence{PrimaryTerm: true}, Terms: []interchangeTerm{{Locale: "en-US", Term: term}}}}
+	}
+	saved, err := saveConceptBatch(ctx, tx, f.glossaryID, file("Cart"), "merge", options)
+	require.NoError(t, err)
+	require.Equal(t, 1, saved[0].ConceptsCreated)
+
+	var other string
+	require.NoError(t, f.pool.QueryRow(ctx, `insert into glossary_concepts (glossary_id, primary_term) values ($1, 'Checkout') returning id::text`, f.glossaryID).Scan(&other))
+	saved, err = saveConceptBatch(ctx, tx, f.glossaryID, file("Checkout"), "merge", options)
+	require.NoError(t, err)
+	require.Equal(t, 1, saved[0].ConceptsMerged)
+	require.Equal(t, other, saved[0].ConceptID)
+}
+
 // glossaryImportMaxRoundTripsPerBatch is what each further importBatchConcepts concepts may cost.
 const glossaryImportMaxRoundTripsPerBatch = 15
 

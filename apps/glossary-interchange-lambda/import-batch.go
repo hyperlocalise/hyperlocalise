@@ -47,14 +47,10 @@ type matchedTerm struct {
 // the result is the same as calling saveConcept for each one.
 func saveConcepts(ctx context.Context, tx pgx.Tx, glossaryID string, concepts []interchangeConcept, mode string, options saveConceptOptions) ([]savedConcept, error) {
 	results := make([]savedConcept, 0, len(concepts))
-	index, err := loadConceptIndex(ctx, tx, glossaryID, options.sourceLocale)
-	if err != nil {
-		return nil, err
-	}
 	size := importBatchConcepts
 	for len(results) < len(concepts) {
 		window := batchWindow(concepts[len(results):], size)
-		saved, err := saveConceptBatch(ctx, tx, index, window, mode, options)
+		saved, err := saveConceptBatch(ctx, tx, glossaryID, window, mode, options)
 		if err != nil && isDataError(err) {
 			// Saving one at a time gives the file's own error, or succeeds when only the batch failed.
 			slog.WarnContext(ctx, "glossary_import_batch_failed", servicelog.ErrorAttrs(err)...)
@@ -69,15 +65,6 @@ func saveConcepts(ctx context.Context, tx pgx.Tx, glossaryID string, concepts []
 			size = min(max(len(saved)*2, importMinBatchConcepts), importBatchConcepts)
 		} else {
 			size = min(size*2, importBatchConcepts)
-		}
-		var savedIDs []string
-		for _, concept := range saved {
-			if concept.ConceptID != "" {
-				savedIDs = append(savedIDs, concept.ConceptID)
-			}
-		}
-		if err := index.refresh(ctx, savedIDs); err != nil {
-			return nil, err
 		}
 		results = append(results, saved...)
 	}
@@ -116,13 +103,13 @@ func isDataError(err error) bool {
 
 // saveConceptBatch saves the window's first concepts, up to one that depends on an earlier one.
 // When it fails, nothing of it is saved.
-func saveConceptBatch(ctx context.Context, tx pgx.Tx, index *conceptIndex, window []interchangeConcept, mode string, options saveConceptOptions) ([]savedConcept, error) {
+func saveConceptBatch(ctx context.Context, tx pgx.Tx, glossaryID string, window []interchangeConcept, mode string, options saveConceptOptions) ([]savedConcept, error) {
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = savepoint.Rollback(ctx) }()
-	b := conceptBatch{tx: savepoint, index: index, glossaryID: index.glossaryID, mode: mode, options: options}
+	b := conceptBatch{tx: savepoint, glossaryID: glossaryID, mode: mode, options: options}
 	plans, err := b.plan(ctx, window)
 	if err != nil {
 		return nil, err
@@ -137,7 +124,6 @@ func saveConceptBatch(ctx context.Context, tx pgx.Tx, index *conceptIndex, windo
 
 type conceptBatch struct {
 	tx               pgx.Tx
-	index            *conceptIndex
 	glossaryID, mode string
 	options          saveConceptOptions
 }
@@ -155,8 +141,12 @@ func (b conceptBatch) plan(ctx context.Context, window []interchangeConcept) ([]
 	if err := b.lowerTexts(ctx, plans); err != nil {
 		return nil, err
 	}
+	index, err := b.loadConceptIndex(ctx, plans)
+	if err != nil {
+		return nil, err
+	}
 	for _, p := range plans {
-		b.matchConcept(p)
+		index.match(p)
 	}
 	if err := b.matchTermsByID(ctx, plans); err != nil {
 		return nil, err
@@ -189,16 +179,18 @@ func (b conceptBatch) lowerTexts(ctx context.Context, plans []*conceptPlan) erro
 	return nil
 }
 
-func (b conceptBatch) matchConcept(p *conceptPlan) {
+func conceptStableID(concept interchangeConcept) string { return strings.TrimPrefix(concept.ID, "c-") }
+
+func (x *conceptIndex) match(p *conceptPlan) {
 	var match *indexedConcept
-	if id, err := uuid.Parse(strings.TrimPrefix(p.concept.ID, "c-")); err == nil {
-		match = b.index.concepts[id.String()]
+	if id, err := uuid.Parse(conceptStableID(p.concept)); err == nil {
+		match = x.concepts[id.String()]
 	}
 	if match == nil && shouldLookupConceptByPrimaryTerm(p.concept) {
-		match = oldest(b.index.byPrimaryTerm[p.concept.PrimaryTerm])
+		match = x.byPrimaryTerm[p.concept.PrimaryTerm]
 	}
 	if match == nil && p.sourceTerm != "" {
-		match = oldest(b.index.bySourceTerm[p.loweredSourceTerm])
+		match = x.bySourceTerm[p.loweredSourceTerm]
 		p.matchedByDedupe = match != nil
 	}
 	if match != nil {
