@@ -128,6 +128,18 @@ export const downloadTranslationsDialogMessages = defineMessages({
     id: "tCY+cc89GI",
     description: "Warning after a zip downloads when some files were skipped or failed",
   },
+  buildLeftOutFile: {
+    defaultMessage: "{sourcePath} ({locale})",
+    id: "DFoZHPKqgO",
+    description:
+      "A file and target locale left out of a downloaded zip, in the warning toast's list",
+  },
+  buildLeftOutMore: {
+    defaultMessage: "{count, plural, one {and # more} other {and # more}}",
+    id: "dfi6gpLIHP",
+    description:
+      "End of the warning toast's list of files left out of a zip, when it is too long to show in full",
+  },
   buildEmpty: {
     defaultMessage: "None of the chosen files have translations to download.",
     id: "CjNqMhOk1R",

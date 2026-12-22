@@ -12,14 +12,26 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 import { IntlProvider } from "react-intl";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  startTranslationBuild,
+  waitForTranslationBuild,
+} from "@/lib/projects/files/translation-build-client";
 
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
+
+vi.mock("@/lib/projects/files/translation-build-client", () => ({
+  startTranslationBuild: vi.fn(),
+  waitForTranslationBuild: vi.fn(),
+  translationBuildDownloadHref: () => "/zip",
+}));
 
 function renderDialog(ui: ReactElement) {
   return render(
@@ -138,5 +150,71 @@ describe("DownloadTranslationsDialog", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=marketing%2Fhome.json&locale=fr-FR&branch=release-2&approvedOnly=true&skipUntranslatedFiles=true",
     );
+  });
+
+  it("names the files a zip leaves out, and counts those past the fifth", async () => {
+    const build = {
+      id: "build_1",
+      projectId: "proj_1",
+      status: "finished" as const,
+      branch: "main",
+      locales: ["fr-FR", "de-DE"],
+      sourcePaths: null,
+      approvedOnly: false,
+      skipUntranslatedStrings: false,
+      skipUntranslatedFiles: true,
+      pathTemplate: "{{target}}/{{sourcePath}}",
+      progress: { total: 8, done: 8 },
+      fileCount: 1,
+      skipped: ["a", "b", "c", "d", "e", "f"].map((name) => ({
+        sourcePath: `${name}.json`,
+        locale: "de-DE",
+        reason: "file_untranslated",
+      })),
+      failures: [
+        { sourcePath: "g.docx", locale: "fr-FR", code: "export_failed", message: "Failed" },
+      ],
+      error: null,
+      createdAt: "2026-12-22T00:00:00.000Z",
+      finishedAt: "2026-12-22T00:00:01.000Z",
+    };
+    vi.mocked(startTranslationBuild).mockResolvedValue(build);
+    vi.mocked(waitForTranslationBuild).mockResolvedValue(build);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("zip", { status: 200 })));
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:zip"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["a.json"]}
+        initialSourcePath="a.json"
+        targetLocales={["fr-FR", "de-DE"]}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("All target locales"));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
+    const [title, options] = vi.mocked(toast.warning).mock.calls[0]!;
+    expect(title).toMatch(/^7 files were left out/);
+    renderDialog(<>{options?.description as ReactNode}</>);
+    expect(
+      screen.getAllByRole("listitem", { hidden: true }).map((item) => item.textContent),
+    ).toEqual([
+      "a.json (de-DE)",
+      "b.json (de-DE)",
+      "c.json (de-DE)",
+      "d.json (de-DE)",
+      "e.json (de-DE)",
+      "and 2 more",
+    ]);
   });
 });
