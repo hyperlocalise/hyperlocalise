@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { List, ListItem } from "@/components/ui/list";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { editText } from "@/lib/harmonia/replica";
 import { cn } from "@/lib/primitives/cn";
@@ -123,29 +124,31 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
             {kept.length > 0 ? (
               <div className="flex flex-col gap-2">
                 <PopoverTitle>{intl.formatMessage(messages.notSavedTitle)}</PopoverTitle>
-                <ul className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+                <List spacing="1.5u" maxHeight="medium">
                   {kept.map(({ id, text, reason, dismiss }) => (
-                    <li key={id} className="flex flex-col gap-1">
-                      <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
-                        {text}
-                      </p>
-                      <p className="text-xs text-pretty text-muted-foreground">{reason}</p>
-                      <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          onClick={() => void copyText(text)}
-                        >
-                          {intl.formatMessage(messages.copy)}
-                        </Button>
-                        <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
-                          {intl.formatMessage(messages.dismiss)}
-                        </Button>
+                    <ListItem key={id}>
+                      <div className="flex flex-col gap-1">
+                        <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
+                          {text}
+                        </p>
+                        <p className="text-xs text-pretty text-muted-foreground">{reason}</p>
+                        <div className="flex gap-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => void copyText(text)}
+                          >
+                            {intl.formatMessage(messages.copy)}
+                          </Button>
+                          <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
+                            {intl.formatMessage(messages.dismiss)}
+                          </Button>
+                        </div>
                       </div>
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               </div>
             ) : null}
           </PopoverContent>

@@ -25,19 +25,43 @@ type SlotProps<T extends React.ElementType> = Omit<
   className?: string;
 };
 
-/** Scrolls its content, with thin scrollbars and a fade at each edge that has more behind it. */
-function ScrollArea({ className, children, ...props }: SlotProps<typeof SDK.ScrollArea>) {
+const MAX_HEIGHT_CLASS_NAMES = {
+  none: undefined,
+  small: "max-h-40",
+  medium: "max-h-64",
+  large: "max-h-96",
+} as const;
+
+type ScrollAreaProps = SlotProps<typeof SDK.ScrollArea> & {
+  /** The area grows with its content up to this height, then scrolls. */
+  maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
+};
+
+/**
+ * Scrolls its content, with thin scrollbars. Content blurs and fades at each edge that has more
+ * past it: at the bottom while there is more to read, and at the top once scrolled down.
+ */
+function ScrollArea({ className, maxHeight = "none", children, ...props }: ScrollAreaProps) {
   return (
-    <SDK.ScrollArea className={cn("relative overflow-hidden", className)} {...props}>
-      <SDK.ScrollAreaViewport className="focus-ring size-full rounded-[inherit]">
+    <SDK.ScrollArea
+      className={cn(
+        "relative isolate flex min-w-0 flex-col overflow-hidden",
+        // The focus ring is drawn above the edges, or they would blur it.
+        "after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:ring-ring after:ring-inset has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:ring-2",
+        MAX_HEIGHT_CLASS_NAMES[maxHeight],
+        className,
+      )}
+      {...props}
+    >
+      <SDK.ScrollAreaViewport className="scroll-edge-viewport min-h-0 w-full flex-1 rounded-[inherit] outline-none">
         <SDK.ScrollAreaContent>{children}</SDK.ScrollAreaContent>
       </SDK.ScrollAreaViewport>
+      <div aria-hidden className="scroll-edge" data-edge="y-start" />
+      <div aria-hidden className="scroll-edge" data-edge="y-end" />
+      <div aria-hidden className="scroll-edge" data-edge="x-start" />
+      <div aria-hidden className="scroll-edge" data-edge="x-end" />
       <ScrollBar />
       <SDK.ScrollAreaCorner />
-      <ScrollFade edge="y-start" className="inset-x-0 top-0 bg-linear-to-b" />
-      <ScrollFade edge="y-end" className="inset-x-0 bottom-0 bg-linear-to-t" />
-      <ScrollFade edge="x-start" className="inset-y-0 start-0 bg-linear-to-r rtl:bg-linear-to-l" />
-      <ScrollFade edge="x-end" className="inset-y-0 end-0 bg-linear-to-l rtl:bg-linear-to-r" />
     </SDK.ScrollArea>
   );
 }
@@ -51,7 +75,7 @@ function ScrollBar({
     <SDK.ScrollAreaScrollbar
       orientation={orientation}
       className={cn(
-        "flex p-px opacity-0 transition-[background-color,opacity] duration-feedback ease-out-quint hover:bg-muted data-visible:opacity-100",
+        "z-20 flex p-px opacity-0 transition-[background-color,opacity] duration-feedback ease-out-quint hover:bg-muted data-visible:opacity-100",
         orientation === "vertical" && "w-2.5 border-s border-s-transparent",
         orientation === "horizontal" && "h-2.5 flex-col border-t border-t-transparent",
         className,
@@ -66,26 +90,6 @@ function ScrollBar({
         )}
       />
     </SDK.ScrollAreaScrollbar>
-  );
-}
-
-/** Grows with the distance scrolled past its edge, up to 30px, so scrolling never renders React. */
-function ScrollFade({
-  edge,
-  className,
-}: {
-  edge: "y-start" | "y-end" | "x-start" | "x-end";
-  className: string;
-}) {
-  const distance = `--scroll-area-overflow-${edge}`;
-  const size = `min(var(${distance}, 0px), 30px)`;
-
-  return (
-    <div
-      aria-hidden
-      className={cn("pointer-events-none absolute z-10 from-background to-transparent", className)}
-      style={{ [distance]: "inherit", [edge.startsWith("y") ? "height" : "width"]: size }}
-    />
   );
 }
 

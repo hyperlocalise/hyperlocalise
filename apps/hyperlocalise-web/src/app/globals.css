@@ -819,6 +819,165 @@ html {
   }
 }
 
+/* Scroll edges: content blurs and fades where more of it waits past the edge of a ScrollArea.
+   Used only by components/ui/scroll-area.tsx.
+
+   ui-sdk keeps the distance to each edge on the root and does not let it inherit. Each rule takes
+   it with `inherit` and grows with it, so the effect follows the finger and React never renders.
+
+   The content fades through a mask, so it works on any surface colour. */
+@utility scroll-edge-viewport {
+  --scroll-area-overflow-y-start: inherit;
+  --scroll-area-overflow-y-end: inherit;
+  --scroll-area-overflow-x-start: inherit;
+  --scroll-area-overflow-x-end: inherit;
+  --scroll-edge-size: min(--spacing(10), 20%);
+  --scroll-edge-inline: to right;
+  /* A focused or scrolled-to row stops clear of the blur. */
+  scroll-padding: var(--scroll-edge-size);
+
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+    --scroll-edge-inline: to left;
+  }
+
+  @media not print {
+    @media (prefers-contrast: no-preference) and (forced-colors: none) {
+      [data-overflow-y] > & {
+        --scroll-edge-mask-y: linear-gradient(
+          to bottom,
+          rgb(0 0 0 / 0.25),
+          #000 min(var(--scroll-area-overflow-y-start, 0px), var(--scroll-edge-size)),
+          #000 calc(100% - min(var(--scroll-area-overflow-y-end, 0px), var(--scroll-edge-size))),
+          rgb(0 0 0 / 0.25)
+        );
+      }
+      [data-overflow-x] > & {
+        --scroll-edge-mask-x: linear-gradient(
+          var(--scroll-edge-inline),
+          rgb(0 0 0 / 0.25),
+          #000 min(var(--scroll-area-overflow-x-start, 0px), var(--scroll-edge-size)),
+          #000 calc(100% - min(var(--scroll-area-overflow-x-end, 0px), var(--scroll-edge-size))),
+          rgb(0 0 0 / 0.25)
+        );
+      }
+      [data-overflow-y] > &,
+      [data-overflow-x] > & {
+        mask-image:
+          var(--scroll-edge-mask-y, linear-gradient(#000, #000)),
+          var(--scroll-edge-mask-x, linear-gradient(#000, #000));
+        mask-composite: intersect;
+      }
+    }
+  }
+}
+
+/* The blur over the faded content, one per edge. Two layers, weak then strong, read as one blur
+   that builds toward the edge. Each layer adds drawing cost, so don't add more. */
+@utility scroll-edge {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  &::before {
+    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(var(--scroll-edge-inward), #000 40%, transparent);
+  }
+  &::after {
+    backdrop-filter: blur(6px);
+    mask-image: linear-gradient(var(--scroll-edge-inward), #000, transparent 60%);
+  }
+
+  &[data-edge^="y"] {
+    inset-inline: 0;
+    height: min(--spacing(10), 20%);
+  }
+  &[data-edge^="x"] {
+    inset-block: 0;
+    width: min(--spacing(10), 20%);
+  }
+  /* Slides in from outside the edge by the distance scrolled. */
+  &[data-edge="y-start"] {
+    --scroll-area-overflow-y-start: inherit;
+    --scroll-edge-inward: to bottom;
+    top: 0;
+    translate: 0 min(0px, calc(var(--scroll-area-overflow-y-start, 0px) - 100%));
+  }
+  &[data-edge="y-end"] {
+    --scroll-area-overflow-y-end: inherit;
+    --scroll-edge-inward: to top;
+    bottom: 0;
+    translate: 0 max(0px, calc(100% - var(--scroll-area-overflow-y-end, 0px)));
+  }
+  &[data-edge="x-start"] {
+    --scroll-area-overflow-x-start: inherit;
+    --scroll-edge-inward: to right;
+    inset-inline-start: 0;
+    translate: min(0px, calc(var(--scroll-area-overflow-x-start, 0px) - 100%)) 0;
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      --scroll-edge-inward: to left;
+      translate: max(0px, calc(100% - var(--scroll-area-overflow-x-start, 0px))) 0;
+    }
+  }
+  &[data-edge="x-end"] {
+    --scroll-area-overflow-x-end: inherit;
+    --scroll-edge-inward: to left;
+    inset-inline-end: 0;
+    translate: max(0px, calc(100% - var(--scroll-area-overflow-x-end, 0px))) 0;
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      --scroll-edge-inward: to right;
+      translate: min(0px, calc(var(--scroll-area-overflow-x-end, 0px) - 100%)) 0;
+    }
+  }
+
+  /* No blur is drawn at an edge with nothing past it. */
+  [data-at-y-start] > &[data-edge="y-start"],
+  [data-at-y-end] > &[data-edge="y-end"],
+  [data-at-x-start] > &[data-edge="x-start"],
+  [data-at-x-end] > &[data-edge="x-end"] {
+    display: none;
+  }
+
+  /* Less transparency: the fade stays, the blur goes. */
+  @media (prefers-reduced-transparency: reduce) {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+  /* More contrast: text stays sharp to the edge, and a line marks where it is cut. */
+  @media (prefers-contrast: more), (forced-colors: active) {
+    translate: none !important;
+    &::before {
+      display: none;
+    }
+    &::after {
+      backdrop-filter: none;
+      mask-image: none;
+    }
+    &[data-edge="y-start"]::after {
+      border-top: 1px solid var(--foreground);
+    }
+    &[data-edge="y-end"]::after {
+      border-bottom: 1px solid var(--foreground);
+    }
+    &[data-edge="x-start"]::after {
+      border-inline-start: 1px solid var(--foreground);
+    }
+    &[data-edge="x-end"]::after {
+      border-inline-end: 1px solid var(--foreground);
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
 /* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
 @keyframes skeleton-reveal {
   from {
