@@ -110,6 +110,27 @@ describe("upsertSetupGuidelineDocument", () => {
     expect(guidelinesMock.uploadDocument.mock.calls[0]![1].mandatory).toBe(false);
   });
 
+  it.each([
+    { name: "a long document", characterCount: 5_700, byteSize: 5_700, mandatory: true, on: false },
+    { name: "a file in process", characterCount: 0, byteSize: 5_700, mandatory: true, on: false },
+    { name: "a short document", characterCount: 500, byteSize: 500, mandatory: true, on: true },
+    { name: "a searched one", characterCount: 9_000, byteSize: 9_000, mandatory: false, on: true },
+  ])("sets Always apply to $on beside $name", async ({ on, name: _name, ...other }) => {
+    guidelinesMock.listDocuments.mockResolvedValue([
+      { id: "doc_0", projectId: null, title: "Style guide", revisionId: "rev_0", ...other },
+    ]);
+    guidelinesMock.uploadDocument.mockResolvedValue({ id: "doc_1", revisionId: "rev_1" });
+
+    await upsertSetupGuidelineDocument({
+      organizationSlug: "acme",
+      voice: VOICE,
+      rules: RULES,
+      sourceUrl: "https://example.com",
+    });
+
+    expect(guidelinesMock.uploadDocument.mock.calls[0]![1].mandatory).toBe(on);
+  });
+
   it("replaces the setup document when content changed", async () => {
     guidelinesMock.listDocuments.mockResolvedValue([
       { id: "doc_1", projectId: null, title: ENGINE_SETUP_DOCUMENT_TITLE, revisionId: "rev_1" },

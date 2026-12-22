@@ -3,7 +3,8 @@
 -- "Always apply" on for it. A translation carries 6,000 characters of guidelines and omits an
 -- always-applied document that does not fit, so leave a workspace alone when its wizard document
 -- and the documents already always applied would not fit together. A file that is still being
--- processed has no content yet; its byte size stands in. The search index does not hold this
+-- processed has no content yet; its byte size stands in. The limit counts UTF-16 units, so a
+-- character above U+FFFF, such as an emoji, counts twice. The search index does not hold this
 -- flag, so the revision stays.
 UPDATE "guideline_documents" d
 SET "mandatory" = true
@@ -12,7 +13,8 @@ WHERE d."project_id" IS NULL
   AND NOT d."mandatory"
   AND (
     SELECT sum(
-      CASE WHEN o."content" = '' THEN o."byte_size" ELSE char_length(o."content") END
+      CASE WHEN o."content" = '' THEN o."byte_size" ELSE char_length(o."content")
+        + char_length(regexp_replace(o."content", '[^\U00010000-\U0010FFFF]', '', 'g')) END
       + char_length(o."title") + 40
     )
     FROM "guideline_documents" o
