@@ -85,6 +85,21 @@ describe("editor subscription boundaries", () => {
     }
   });
 
+  it("gives queue rows the file's message format and placeholder patterns", () => {
+    const state = createContentEditorWorkspaceState();
+    const store = createCatWorkspace({
+      ...state,
+      fileContext: {
+        ...state.fileContext,
+        messageFormat: "i18next",
+        placeholderPatterns: ["%%[a-z]+%%"],
+      },
+    });
+    const row = store.queuePanelSegments[0]!;
+    expect(row.messageFormat).toBe("i18next");
+    expect(row.placeholderPatterns).toEqual(["%%[a-z]+%%"]);
+  });
+
   it("keeps the ordered queue subscription stable when a draft changes", () => {
     const store = createCatWorkspace(createContentEditorWorkspaceState());
     let listReads = 0;

@@ -276,12 +276,10 @@ describe("correcting a translated document", () => {
       await importXliff(page, editTargetAroundTags(xliff, machine(TERMS), TERMS_CORRECTION));
 
       await waitForImport(page, 1);
-      // Every other string is still the job's, in review.
+      // An import leaves what it changes in review, and every other string is still the job's.
       expect(await readFrench(document)).toEqual(
         before.map((string) =>
-          string.id === terms.id
-            ? { ...string, text: corrected(terms.text!), status: "approved" }
-            : string,
+          string.id === terms.id ? { ...string, text: corrected(terms.text!) } : string,
         ),
       );
       expect(await readOrigins(projectId)).toEqual({
@@ -366,7 +364,7 @@ describe("correcting a translated document", () => {
         .first()
         .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
       expect(await readFrench(document)).toEqual([
-        { ...before[0], text: "Bienvenue", status: "approved" },
+        { ...before[0], text: "Bienvenue" },
         before[1],
         before[2],
       ]);

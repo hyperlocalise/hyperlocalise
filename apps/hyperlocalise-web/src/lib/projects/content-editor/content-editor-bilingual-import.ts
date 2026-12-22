@@ -33,7 +33,7 @@ export type CatBilingualImportCounts = {
    * the downloaded file would have shown the source instead.
    */
   tagMismatch: number;
-  /** The first of those rows' keys, at most `maxReportedTagMismatchKeys`. */
+  /** The first of those rows' keys, at most `maxReportedImportKeys`. */
   tagMismatchKeys: string[];
   /** Rows skipped because their string is hidden, counted in `skipped`. */
   hidden?: number;
@@ -45,10 +45,12 @@ export type CatBilingualImportCounts = {
   keptApproved?: number;
   /** Rows whose text fails a QA check the project makes must fix, counted in `skipped`. */
   qaMustFix?: number;
+  /** The first of those rows' keys, at most `maxReportedImportKeys`. */
+  qaMustFixKeys?: string[];
 };
 
-/** How many tag-mismatched keys an import result lists. */
-export const maxReportedTagMismatchKeys = 20;
+/** How many keys an import result lists for each reason it names skipped rows for. */
+export const maxReportedImportKeys = 20;
 
 /** Imports a bilingual file with the approval choice and protections the person picked. */
 export type CatBilingualImportHandler = (
@@ -148,10 +150,13 @@ export async function postCatBilingualImport(
     ...counts,
     unchanged: typeof counts.unchanged === "number" ? counts.unchanged : 0,
     tagMismatch: typeof counts.tagMismatch === "number" ? counts.tagMismatch : 0,
-    tagMismatchKeys: Array.isArray(counts.tagMismatchKeys)
-      ? counts.tagMismatchKeys.filter((key): key is string => typeof key === "string")
-      : [],
+    tagMismatchKeys: reportedKeys(counts.tagMismatchKeys),
+    ...(counts.qaMustFixKeys ? { qaMustFixKeys: reportedKeys(counts.qaMustFixKeys) } : {}),
   };
+}
+
+function reportedKeys(keys: unknown): string[] {
+  return Array.isArray(keys) ? keys.filter((key): key is string => typeof key === "string") : [];
 }
 
 function isCatBilingualImportCounts(value: unknown): value is CatBilingualImportCounts {

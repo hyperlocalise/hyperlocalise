@@ -77,13 +77,13 @@ export async function readFileJob(jobId: string) {
   return { ...job!, outcome: (job!.outcome ?? {}) as JobOutcome };
 }
 
-/** How a job ended. */
-export async function waitForFileJob(jobId: string) {
+/** How a job ended. A job with many languages can need more time than `FILE_JOB_WORK`. */
+export async function waitForFileJob(jobId: string, work = FILE_JOB_WORK) {
   return vi.waitFor(async () => {
     const job = await readFileJob(jobId);
     expect(["queued", "running"]).not.toContain(job.status);
     return job;
-  }, FILE_JOB_WORK);
+  }, work);
 }
 
 /** Downloads the file a job made for one language. */

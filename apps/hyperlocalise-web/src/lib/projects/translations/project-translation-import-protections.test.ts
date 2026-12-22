@@ -243,7 +243,13 @@ describe("importApprovedTranslationsFromEntries with protections", () => {
       protections: { overwriteApproved: true },
     });
 
-    expect(result).toMatchObject({ imported: 0, unchanged: 1, qaMustFix: 1, skipped: 1 });
+    expect(result).toMatchObject({
+      imported: 0,
+      unchanged: 1,
+      qaMustFix: 1,
+      qaMustFixKeys: ["open"],
+      skipped: 1,
+    });
     expect(mocks.validateSegment).toHaveBeenCalledTimes(1);
     expect(mocks.validateSegment.mock.calls[0]![0]).toMatchObject({
       sourceText: "Source open",

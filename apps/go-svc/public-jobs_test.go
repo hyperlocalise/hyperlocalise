@@ -361,6 +361,7 @@ func TestPublicJobsRead(t *testing.T) {
             "lastError":"`+longError+`",
             "title":null,"description":null,"dueAt":null,"ownerEmail":null,
             "outputFiles":[{"fileId":"file_output_fr","locale":"fr-FR","filename":"source.fr-FR.xliff"}],
+            "failedLocales":[],"followUpJobId":null,
             "sourceFile":null,"sourceLocale":null,"targetLocales":null,"step":null,"after":null,"delivery":null}}`, rec.Body.String())
 	})
 
@@ -454,6 +455,18 @@ func TestPublicJobsRead(t *testing.T) {
 		require.Nil(t, job["lastError"])
 		require.Nil(t, job["outputFiles"])
 		require.Contains(t, job, "outputFiles")
+	})
+
+	t.Run("names the languages a succeeded job left and its retry", func(t *testing.T) {
+		f := newPublicJobsFixture(t, "admin", nil)
+		id := mustPublicJob(t, f.scope, publicJobSeed{
+			jobType: "file", outcomeKind: "file_result",
+			outcomePayload: `{"outputFiles":[{"fileId":"f","locale":"fr-FR","filename":"a"}],"failedLocales":["sv-SE"],"followUpJobId":"job_retry"}`,
+		})
+		job := decodePublicJob(t, f.get(t, "/v1/jobs/"+id))
+		require.Equal(t, "succeeded", job["status"])
+		require.Equal(t, []any{"sv-SE"}, job["failedLocales"])
+		require.Equal(t, "job_retry", job["followUpJobId"])
 	})
 
 	t.Run("returns malformed output metadata as null", func(t *testing.T) {
