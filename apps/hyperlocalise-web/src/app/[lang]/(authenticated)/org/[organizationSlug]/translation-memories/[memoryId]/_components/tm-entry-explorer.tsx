@@ -645,7 +645,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         >
           <div
             className={cn(
-              "sticky top-0 z-10 hidden items-center gap-4 border-b border-border bg-muted px-4 py-2 text-xs font-medium text-muted-foreground md:grid",
+              "sticky top-0 z-10 hidden items-center gap-4 border-b border-border bg-muted-opaque px-4 py-2 text-xs font-medium text-muted-foreground md:grid",
               canSelectEntries
                 ? "md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]"
                 : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]",

@@ -46,14 +46,18 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token        | Use for                                                             | Light          | Dark           |
-| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background` | Page canvas                                                         | background-100 | background-100 |
-| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token        | Use for                                                             | Light          | Dark            |
+| ------------ | ------------------------------------------------------------------- | -------------- | --------------- |
+| `background` | Page canvas                                                         | background-100 | background-100  |
+| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
+| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
+| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
+| `sidebar`    | App navigation                                                      | background-200 | gray-100        |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%      |
+
+`muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
+muted element covers something that must not show through, such as a sticky header or a stacked
+avatar, use `bg-muted-opaque`. Don't make `muted` fainter with opacity like `bg-muted/40`.
 
 ### Text
 
@@ -72,9 +76,13 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 | `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
 | `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `input`                              | Form field borders                                                  | gray-alpha-400             | gray-alpha-500             |
+| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+`border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
+3:1 that WCAG 1.4.11 asks for: about 1.6:1 in light mode and 1.9:1 in dark mode. `bg-input/30` fills
+use the separate, fainter `--input` value.
 
 ## Intent tokens
 
