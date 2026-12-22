@@ -24,6 +24,7 @@ import {
   index,
   unique,
   uniqueIndex,
+  bigserial,
   boolean,
   date,
   primaryKey,
@@ -283,8 +284,9 @@ const summarySource = () => text("source").notNull().default("");
 /**
  * Reports' daily summary, worked out from `reporting_analyses` and `reporting_activity` so the
  * Reports page never joins those two large tables while it is read. One set of rows per workspace,
- * project and UTC day, rewritten whole by `refreshSummaryDay`. There is no unique key, so the
- * foreign-key actions below, which mirror the raw tables, can never fail.
+ * project and UTC day, changed by what each changed string adds and takes away
+ * (`refreshStrings`). There is no unique key, so the foreign-key actions below, which mirror the
+ * raw tables, can never fail.
  */
 export const reportingDailyByTask = pgTable(
   "reporting_daily_by_task",
@@ -429,8 +431,86 @@ export const reportingTaskAnalyses = pgTable(
   (t) => [primaryKey({ columns: [t.organizationId, t.jobId, t.step] })],
 );
 /**
- * Workspace, project and day whose summary rows need working out again. A write bumps
- * `generation`; a refresh removes the mark only if no write bumped it while the refresh ran.
+ * How the daily summary counts one analysis at the moment. A refresh works out how a changed
+ * string counts now, takes away what is stored here and adds the new, so it never reads the
+ * strings that did not change. The rows of a project, added up, are its summary rows.
+ */
+export const reportingCountedAnalyses = pgTable("reporting_counted_analyses", {
+  analysisId: uuid("analysis_id")
+    .primaryKey()
+    .references(() => reportingAnalyses.id, { onDelete: "cascade" }),
+  payable: boolean("payable").notNull(),
+  /** The analysis is current, so it counts as arrived in its task. */
+  arrived: boolean("arrived").notNull(),
+  /** It carries the text's source counts for its task. */
+  representative: boolean("representative").notNull(),
+  done: boolean("done").notNull(),
+  abandoned: boolean("abandoned").notNull(),
+  /** It is the one the project counts the string on, however many tasks hold it. */
+  projectArrived: boolean("project_arrived").notNull(),
+  projectRepresentative: boolean("project_representative").notNull(),
+  projectDone: boolean("project_done").notNull(),
+  projectAbandoned: boolean("project_abandoned").notNull(),
+  /** It is the string's newest, which the project's current strings count. */
+  newest: boolean("newest").notNull(),
+  /** The day it was finished, and how; null until it is. */
+  finishedDay: date("finished_day", { mode: "string" }),
+  finishedBy: uuid("finished_by"),
+  finishedSource: text("finished_source"),
+  finishedUnchanged: boolean("finished_unchanged"),
+  finishedPostEditBucket: text("finished_post_edit_bucket"),
+});
+
+/**
+ * Strings whose summary counts must be worked out again. Rows are only ever added by writers and
+ * removed by the refresh that counts them, so writers never wait for each other or for a refresh;
+ * a string can be in it more than once.
+ */
+export const reportingSummaryStrings = pgTable(
+  "reporting_summary_strings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    organizationId: organizationId(),
+    projectId: text("project_id").notNull(),
+    segmentId: text("segment_id").notNull(),
+    markedAt: timestamp("marked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("reporting_summary_strings_project").on(t.organizationId, t.projectId, t.segmentId),
+  ],
+);
+
+/** How each project's summary is being kept, for `refreshPendingSummary`. */
+export const reportingSummaryProjects = pgTable(
+  "reporting_summary_projects",
+  {
+    projectId: text("project_id")
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    organizationId: organizationId(),
+    /**
+     * Every string is being counted from the start. The summary rows keep their last numbers
+     * until the last string is counted, and are then replaced in one go.
+     */
+    rebuilding: boolean("rebuilding").notNull().default(false),
+    /** When every string was last counted from the start. */
+    rebuiltAt: timestamp("rebuilt_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When strings were last counted: a project unchanged since `rebuiltAt` needs no rebuild. */
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Fewer strings to take at once, set when a refresh timed out and doubled as they succeed. */
+    stringLimit: integer("string_limit"),
+    /** Set when a refresh timed out, so the next run starts with other projects. */
+    timedOutAt: timestamp("timed_out_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("reporting_summary_projects_organization").on(t.organizationId),
+    index("reporting_summary_projects_rebuilt").on(t.rebuiltAt),
+  ],
+);
+
+/**
+ * @deprecated Days marked by a version of the app from before strings were marked. Each run turns
+ * them into `reporting_summary_strings`; nothing writes them any more.
  */
 export const reportingSummaryQueue = pgTable(
   "reporting_summary_queue",

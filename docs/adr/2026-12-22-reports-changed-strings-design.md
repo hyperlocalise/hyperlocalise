@@ -1,0 +1,25 @@
+# Reports: counting only changed strings
+
+**Status:** Accepted
+
+## Context
+
+Every 15 minutes `/api/cron/reporting-capture` refreshes the [daily summary](./2026-10-23-reports-rework-design.md). A write marked its project and UTC day, and the refresh read every string of the marked days again, then every current string of the project. The cost followed the size of the project and of its busiest day, not the work that changed: with 1.26 million recorded strings in a project and 600,000 of them on one day, one saved string took 24.6 s and touched 26.5 GB of database pages.
+
+## Decision
+
+- **Writers mark strings.** `reporting_summary_strings` holds the organization, project and string (`segment_id`). Rows are only added by writers and only removed by the refresh, so a writer never waits for another writer or for a refresh. A string can be in it more than once.
+- **`reporting_counted_analyses` holds how each analysis was last counted**: arrived, done, abandoned, the one the project counts, and when and by whom it was finished. Added up, a project's rows in it are its summary rows.
+- **A refresh applies differences.** For each project with marks, in one transaction under the project's advisory lock, `refreshStrings` removes the marks of up to 5,000 strings, works out how each analysis of those strings counts now, takes away how it was counted before and adds the new counts to the summary rows. Every rule of the summary looks at one string of one project, so reading all analyses of the marked strings, in any task and language, is enough. The four summary tables and everything that reads them are unchanged.
+- **Projects take turns**, one batch each, so a project with a lot waiting does not hold up the others. After a statement times out, the project takes half as many strings the next time and goes behind the others.
+- **A rebuild uses the same path.** It marks every string of the project and sets `reporting_summary_projects.rebuilding`. Until the last string is counted, only `reporting_counted_analyses` is written and Reports keeps showing the last numbers; then the summary rows are replaced in one transaction. A new `SUMMARY_VERSION` rebuilds every workspace this way.
+- **Projects that changed are rebuilt every seven days**, at most five at once. This picks up what no write marks, such as the unfinished strings of a deleted task, and repairs a wrong number.
+- **Days marked by an older version still count.** The web app, go-svc, public-api and the Lambdas are deployed on their own, so each run first turns days in `reporting_summary_queue` into marks for the strings that arrived or were finished on them. The table can be dropped once no older version runs.
+
+## Consequences
+
+- On the same invented data (local PostgreSQL 16, single runs): one changed string takes 0.10 s instead of 24.6 s, 2,000 changed strings 1.8 s instead of 24.8 s, and a new task of 10,000 strings 8.3 s. The rows were identical to a full recount by the previous version.
+- `reporting_counted_analyses` takes about 115 bytes for each analysis (209 MB for 1.83 million).
+- The first refresh after this is deployed rebuilds every workspace. It took 3.5 minutes for 1.83 million analyses, so a large workspace can need several runs. Reports says that recent work is still being counted meanwhile.
+- `pendingDays` in the settings and public API answers keeps its name and is zero when nothing waits, but counts waiting strings, not days.
+- New rules for the summary must depend only on the analyses of one string in one project. One that compares strings with each other cannot be kept this way.
