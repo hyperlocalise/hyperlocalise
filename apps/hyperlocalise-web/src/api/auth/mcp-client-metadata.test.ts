@@ -157,6 +157,55 @@ describe("isRegisteredRedirectUri", () => {
 });
 
 describe("resolveMcpClientMetadata", () => {
+  // Copied from the live documents on 22 December 2026.
+  it.each([
+    {
+      client_id: "https://claude.ai/oauth/mcp-oauth-client-metadata",
+      client_name: "Claude",
+      client_uri: "https://claude.ai",
+      redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+      grant_types: [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      ],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    },
+    {
+      client_id: "https://chatgpt.com/oauth/client.json",
+      client_uri: "https://chatgpt.com/",
+      client_ip_ranges_uri: "https://openai.com/chatgpt-connectors-oauth.json",
+      redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"],
+      client_name: "ChatGPT",
+      logo_uri: "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+      token_endpoint_auth_method: "private_key_jwt",
+      token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+      grant_types: [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      ],
+      response_types: ["code"],
+      token_endpoint_auth_signing_alg: "RS256",
+      jwks_uri: "https://chatgpt.com/oauth/jwks.json",
+    },
+  ])("accepts the published $client_name document", async (document) => {
+    const result = await resolveMcpClientMetadata(
+      { clientId: document.client_id, redirectUri: document.redirect_uris[0] },
+      { fetchDocument: vi.fn().mockResolvedValue(document) },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        clientId: document.client_id,
+        clientName: document.client_name,
+        redirectUris: document.redirect_uris,
+      },
+    });
+  });
+
   it("accepts a random loopback port when the document registers none", async () => {
     const clientId = "https://client.example/oauth/metadata.json";
     const redirectUris = ["http://localhost/callback", "http://127.0.0.1/callback"];
