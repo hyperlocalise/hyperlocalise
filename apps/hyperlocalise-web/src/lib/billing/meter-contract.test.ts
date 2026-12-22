@@ -59,4 +59,14 @@ describe("meter contract", () => {
     expect(response.status).toBe(RecordStatus.RECORDED);
     expect(received).toEqual([record]);
   });
+
+  it("keeps silent video apart from unknown audio in stored JSON", () => {
+    const store = (media: { resolution?: string; hasAudio?: boolean }) =>
+      toJson(RecordRequestSchema, create(RecordRequestSchema, { media }));
+
+    expect(store({ resolution: "720p", hasAudio: false })).toEqual({
+      media: { resolution: "720p", hasAudio: false },
+    });
+    expect(store({ resolution: "720p" })).toEqual({ media: { resolution: "720p" } });
+  });
 });

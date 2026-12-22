@@ -280,6 +280,64 @@ func (x *TokenUsage) GetAudioOutputTokens() int64 {
 	return 0
 }
 
+// MediaDetails describes media made by a model. They matter because some models
+// use more for a higher resolution, or for sound.
+type MediaDetails struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resolution or size of the result, as the model's API names it, for
+	// example "720p", "4k" or "2K". Empty when it is not known.
+	Resolution string `protobuf:"bytes,1,opt,name=resolution,proto3" json:"resolution,omitempty"`
+	// Whether the model made sound with the video. Leave it unset when that is
+	// not known: unset is not the same as false.
+	HasAudio      *bool `protobuf:"varint,2,opt,name=has_audio,json=hasAudio,proto3,oneof" json:"has_audio,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MediaDetails) Reset() {
+	*x = MediaDetails{}
+	mi := &file_billing_v1_meter_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MediaDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MediaDetails) ProtoMessage() {}
+
+func (x *MediaDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_meter_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MediaDetails.ProtoReflect.Descriptor instead.
+func (*MediaDetails) Descriptor() ([]byte, []int) {
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *MediaDetails) GetResolution() string {
+	if x != nil {
+		return x.Resolution
+	}
+	return ""
+}
+
+func (x *MediaDetails) GetHasAudio() bool {
+	if x != nil && x.HasAudio != nil {
+		return *x.HasAudio
+	}
+	return false
+}
+
 // RecordRequest is one finished unit of work. usage_outbox stores it as
 // protobuf JSON, so its field names are part of the stored format.
 type RecordRequest struct {
@@ -328,14 +386,16 @@ type RecordRequest struct {
 	// When the work finished. Required.
 	CompletedAt *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
 	// The hold from Authorize that this work uses, if there is one.
-	HoldId        string `protobuf:"bytes,20,opt,name=hold_id,json=holdId,proto3" json:"hold_id,omitempty"`
+	HoldId string `protobuf:"bytes,20,opt,name=hold_id,json=holdId,proto3" json:"hold_id,omitempty"`
+	// Set for image and video line items.
+	Media         *MediaDetails `protobuf:"bytes,21,opt,name=media,proto3" json:"media,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecordRequest) Reset() {
 	*x = RecordRequest{}
-	mi := &file_billing_v1_meter_proto_msgTypes[1]
+	mi := &file_billing_v1_meter_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -347,7 +407,7 @@ func (x *RecordRequest) String() string {
 func (*RecordRequest) ProtoMessage() {}
 
 func (x *RecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[1]
+	mi := &file_billing_v1_meter_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -360,7 +420,7 @@ func (x *RecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordRequest.ProtoReflect.Descriptor instead.
 func (*RecordRequest) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{1}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *RecordRequest) GetOperationKey() string {
@@ -503,6 +563,13 @@ func (x *RecordRequest) GetHoldId() string {
 	return ""
 }
 
+func (x *RecordRequest) GetMedia() *MediaDetails {
+	if x != nil {
+		return x.Media
+	}
+	return nil
+}
+
 type RecordResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Status        RecordStatus           `protobuf:"varint,1,opt,name=status,proto3,enum=billing.v1.RecordStatus" json:"status,omitempty"`
@@ -512,7 +579,7 @@ type RecordResponse struct {
 
 func (x *RecordResponse) Reset() {
 	*x = RecordResponse{}
-	mi := &file_billing_v1_meter_proto_msgTypes[2]
+	mi := &file_billing_v1_meter_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -524,7 +591,7 @@ func (x *RecordResponse) String() string {
 func (*RecordResponse) ProtoMessage() {}
 
 func (x *RecordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[2]
+	mi := &file_billing_v1_meter_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -537,7 +604,7 @@ func (x *RecordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordResponse.ProtoReflect.Descriptor instead.
 func (*RecordResponse) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{2}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RecordResponse) GetStatus() RecordStatus {
@@ -557,7 +624,7 @@ type RecordBatchRequest struct {
 
 func (x *RecordBatchRequest) Reset() {
 	*x = RecordBatchRequest{}
-	mi := &file_billing_v1_meter_proto_msgTypes[3]
+	mi := &file_billing_v1_meter_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -569,7 +636,7 @@ func (x *RecordBatchRequest) String() string {
 func (*RecordBatchRequest) ProtoMessage() {}
 
 func (x *RecordBatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[3]
+	mi := &file_billing_v1_meter_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -582,7 +649,7 @@ func (x *RecordBatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordBatchRequest.ProtoReflect.Descriptor instead.
 func (*RecordBatchRequest) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{3}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RecordBatchRequest) GetRecords() []*RecordRequest {
@@ -602,7 +669,7 @@ type RecordBatchResponse struct {
 
 func (x *RecordBatchResponse) Reset() {
 	*x = RecordBatchResponse{}
-	mi := &file_billing_v1_meter_proto_msgTypes[4]
+	mi := &file_billing_v1_meter_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +681,7 @@ func (x *RecordBatchResponse) String() string {
 func (*RecordBatchResponse) ProtoMessage() {}
 
 func (x *RecordBatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[4]
+	mi := &file_billing_v1_meter_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +694,7 @@ func (x *RecordBatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordBatchResponse.ProtoReflect.Descriptor instead.
 func (*RecordBatchResponse) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{4}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RecordBatchResponse) GetResults() []*RecordResult {
@@ -652,7 +719,7 @@ type RecordResult struct {
 
 func (x *RecordResult) Reset() {
 	*x = RecordResult{}
-	mi := &file_billing_v1_meter_proto_msgTypes[5]
+	mi := &file_billing_v1_meter_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -664,7 +731,7 @@ func (x *RecordResult) String() string {
 func (*RecordResult) ProtoMessage() {}
 
 func (x *RecordResult) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[5]
+	mi := &file_billing_v1_meter_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +744,7 @@ func (x *RecordResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordResult.ProtoReflect.Descriptor instead.
 func (*RecordResult) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{5}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RecordResult) GetOperationKey() string {
@@ -742,7 +809,7 @@ type RecordError struct {
 
 func (x *RecordError) Reset() {
 	*x = RecordError{}
-	mi := &file_billing_v1_meter_proto_msgTypes[6]
+	mi := &file_billing_v1_meter_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -754,7 +821,7 @@ func (x *RecordError) String() string {
 func (*RecordError) ProtoMessage() {}
 
 func (x *RecordError) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[6]
+	mi := &file_billing_v1_meter_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -767,7 +834,7 @@ func (x *RecordError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordError.ProtoReflect.Descriptor instead.
 func (*RecordError) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{6}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RecordError) GetMessage() string {
@@ -809,7 +876,7 @@ type AuthorizeRequest struct {
 
 func (x *AuthorizeRequest) Reset() {
 	*x = AuthorizeRequest{}
-	mi := &file_billing_v1_meter_proto_msgTypes[7]
+	mi := &file_billing_v1_meter_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -821,7 +888,7 @@ func (x *AuthorizeRequest) String() string {
 func (*AuthorizeRequest) ProtoMessage() {}
 
 func (x *AuthorizeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[7]
+	mi := &file_billing_v1_meter_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -834,7 +901,7 @@ func (x *AuthorizeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeRequest.ProtoReflect.Descriptor instead.
 func (*AuthorizeRequest) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{7}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *AuthorizeRequest) GetOperationKey() string {
@@ -908,7 +975,7 @@ type AuthorizeResponse struct {
 
 func (x *AuthorizeResponse) Reset() {
 	*x = AuthorizeResponse{}
-	mi := &file_billing_v1_meter_proto_msgTypes[8]
+	mi := &file_billing_v1_meter_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -920,7 +987,7 @@ func (x *AuthorizeResponse) String() string {
 func (*AuthorizeResponse) ProtoMessage() {}
 
 func (x *AuthorizeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_v1_meter_proto_msgTypes[8]
+	mi := &file_billing_v1_meter_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -933,7 +1000,7 @@ func (x *AuthorizeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeResponse.ProtoReflect.Descriptor instead.
 func (*AuthorizeResponse) Descriptor() ([]byte, []int) {
-	return file_billing_v1_meter_proto_rawDescGZIP(), []int{8}
+	return file_billing_v1_meter_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AuthorizeResponse) GetAllowed() bool {
@@ -978,7 +1045,14 @@ const file_billing_v1_meter_proto_rawDesc = "" +
 	"\x12cache_write_tokens\x18\x04 \x01(\x03R\x10cacheWriteTokens\x12)\n" +
 	"\x10reasoning_tokens\x18\x05 \x01(\x03R\x0freasoningTokens\x12,\n" +
 	"\x12audio_input_tokens\x18\x06 \x01(\x03R\x10audioInputTokens\x12.\n" +
-	"\x13audio_output_tokens\x18\a \x01(\x03R\x11audioOutputTokens\"\xb2\x06\n" +
+	"\x13audio_output_tokens\x18\a \x01(\x03R\x11audioOutputTokens\"^\n" +
+	"\fMediaDetails\x12\x1e\n" +
+	"\n" +
+	"resolution\x18\x01 \x01(\tR\n" +
+	"resolution\x12 \n" +
+	"\thas_audio\x18\x02 \x01(\bH\x00R\bhasAudio\x88\x01\x01B\f\n" +
+	"\n" +
+	"_has_audio\"\xe2\x06\n" +
 	"\rRecordRequest\x12#\n" +
 	"\roperation_key\x18\x01 \x01(\tR\foperationKey\x12'\n" +
 	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12 \n" +
@@ -1005,7 +1079,8 @@ const file_billing_v1_meter_proto_rawDesc = "" +
 	"\n" +
 	"period_end\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tperiodEnd\x12=\n" +
 	"\fcompleted_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12\x17\n" +
-	"\ahold_id\x18\x14 \x01(\tR\x06holdId\"B\n" +
+	"\ahold_id\x18\x14 \x01(\tR\x06holdId\x12.\n" +
+	"\x05media\x18\x15 \x01(\v2\x18.billing.v1.MediaDetailsR\x05media\"B\n" +
 	"\x0eRecordResponse\x120\n" +
 	"\x06status\x18\x01 \x01(\x0e2\x18.billing.v1.RecordStatusR\x06status\"I\n" +
 	"\x12RecordBatchRequest\x123\n" +
@@ -1067,47 +1142,49 @@ func file_billing_v1_meter_proto_rawDescGZIP() []byte {
 }
 
 var file_billing_v1_meter_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_billing_v1_meter_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_billing_v1_meter_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_billing_v1_meter_proto_goTypes = []any{
 	(CredentialSource)(0),         // 0: billing.v1.CredentialSource
 	(RecordStatus)(0),             // 1: billing.v1.RecordStatus
 	(AuthorizeReason)(0),          // 2: billing.v1.AuthorizeReason
 	(*TokenUsage)(nil),            // 3: billing.v1.TokenUsage
-	(*RecordRequest)(nil),         // 4: billing.v1.RecordRequest
-	(*RecordResponse)(nil),        // 5: billing.v1.RecordResponse
-	(*RecordBatchRequest)(nil),    // 6: billing.v1.RecordBatchRequest
-	(*RecordBatchResponse)(nil),   // 7: billing.v1.RecordBatchResponse
-	(*RecordResult)(nil),          // 8: billing.v1.RecordResult
-	(*RecordError)(nil),           // 9: billing.v1.RecordError
-	(*AuthorizeRequest)(nil),      // 10: billing.v1.AuthorizeRequest
-	(*AuthorizeResponse)(nil),     // 11: billing.v1.AuthorizeResponse
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
+	(*MediaDetails)(nil),          // 4: billing.v1.MediaDetails
+	(*RecordRequest)(nil),         // 5: billing.v1.RecordRequest
+	(*RecordResponse)(nil),        // 6: billing.v1.RecordResponse
+	(*RecordBatchRequest)(nil),    // 7: billing.v1.RecordBatchRequest
+	(*RecordBatchResponse)(nil),   // 8: billing.v1.RecordBatchResponse
+	(*RecordResult)(nil),          // 9: billing.v1.RecordResult
+	(*RecordError)(nil),           // 10: billing.v1.RecordError
+	(*AuthorizeRequest)(nil),      // 11: billing.v1.AuthorizeRequest
+	(*AuthorizeResponse)(nil),     // 12: billing.v1.AuthorizeResponse
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_billing_v1_meter_proto_depIdxs = []int32{
 	3,  // 0: billing.v1.RecordRequest.tokens:type_name -> billing.v1.TokenUsage
 	0,  // 1: billing.v1.RecordRequest.credential_source:type_name -> billing.v1.CredentialSource
-	12, // 2: billing.v1.RecordRequest.period_start:type_name -> google.protobuf.Timestamp
-	12, // 3: billing.v1.RecordRequest.period_end:type_name -> google.protobuf.Timestamp
-	12, // 4: billing.v1.RecordRequest.completed_at:type_name -> google.protobuf.Timestamp
-	1,  // 5: billing.v1.RecordResponse.status:type_name -> billing.v1.RecordStatus
-	4,  // 6: billing.v1.RecordBatchRequest.records:type_name -> billing.v1.RecordRequest
-	8,  // 7: billing.v1.RecordBatchResponse.results:type_name -> billing.v1.RecordResult
-	1,  // 8: billing.v1.RecordResult.status:type_name -> billing.v1.RecordStatus
-	9,  // 9: billing.v1.RecordResult.error:type_name -> billing.v1.RecordError
-	0,  // 10: billing.v1.AuthorizeRequest.credential_source:type_name -> billing.v1.CredentialSource
-	2,  // 11: billing.v1.AuthorizeResponse.reason:type_name -> billing.v1.AuthorizeReason
-	12, // 12: billing.v1.AuthorizeResponse.hold_expires_at:type_name -> google.protobuf.Timestamp
-	4,  // 13: billing.v1.MeterService.Record:input_type -> billing.v1.RecordRequest
-	6,  // 14: billing.v1.MeterService.RecordBatch:input_type -> billing.v1.RecordBatchRequest
-	10, // 15: billing.v1.MeterService.Authorize:input_type -> billing.v1.AuthorizeRequest
-	5,  // 16: billing.v1.MeterService.Record:output_type -> billing.v1.RecordResponse
-	7,  // 17: billing.v1.MeterService.RecordBatch:output_type -> billing.v1.RecordBatchResponse
-	11, // 18: billing.v1.MeterService.Authorize:output_type -> billing.v1.AuthorizeResponse
-	16, // [16:19] is the sub-list for method output_type
-	13, // [13:16] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	13, // 2: billing.v1.RecordRequest.period_start:type_name -> google.protobuf.Timestamp
+	13, // 3: billing.v1.RecordRequest.period_end:type_name -> google.protobuf.Timestamp
+	13, // 4: billing.v1.RecordRequest.completed_at:type_name -> google.protobuf.Timestamp
+	4,  // 5: billing.v1.RecordRequest.media:type_name -> billing.v1.MediaDetails
+	1,  // 6: billing.v1.RecordResponse.status:type_name -> billing.v1.RecordStatus
+	5,  // 7: billing.v1.RecordBatchRequest.records:type_name -> billing.v1.RecordRequest
+	9,  // 8: billing.v1.RecordBatchResponse.results:type_name -> billing.v1.RecordResult
+	1,  // 9: billing.v1.RecordResult.status:type_name -> billing.v1.RecordStatus
+	10, // 10: billing.v1.RecordResult.error:type_name -> billing.v1.RecordError
+	0,  // 11: billing.v1.AuthorizeRequest.credential_source:type_name -> billing.v1.CredentialSource
+	2,  // 12: billing.v1.AuthorizeResponse.reason:type_name -> billing.v1.AuthorizeReason
+	13, // 13: billing.v1.AuthorizeResponse.hold_expires_at:type_name -> google.protobuf.Timestamp
+	5,  // 14: billing.v1.MeterService.Record:input_type -> billing.v1.RecordRequest
+	7,  // 15: billing.v1.MeterService.RecordBatch:input_type -> billing.v1.RecordBatchRequest
+	11, // 16: billing.v1.MeterService.Authorize:input_type -> billing.v1.AuthorizeRequest
+	6,  // 17: billing.v1.MeterService.Record:output_type -> billing.v1.RecordResponse
+	8,  // 18: billing.v1.MeterService.RecordBatch:output_type -> billing.v1.RecordBatchResponse
+	12, // 19: billing.v1.MeterService.Authorize:output_type -> billing.v1.AuthorizeResponse
+	17, // [17:20] is the sub-list for method output_type
+	14, // [14:17] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_billing_v1_meter_proto_init() }
@@ -1115,7 +1192,8 @@ func file_billing_v1_meter_proto_init() {
 	if File_billing_v1_meter_proto != nil {
 		return
 	}
-	file_billing_v1_meter_proto_msgTypes[5].OneofWrappers = []any{
+	file_billing_v1_meter_proto_msgTypes[1].OneofWrappers = []any{}
+	file_billing_v1_meter_proto_msgTypes[6].OneofWrappers = []any{
 		(*RecordResult_Status)(nil),
 		(*RecordResult_Error)(nil),
 	}
@@ -1125,7 +1203,7 @@ func file_billing_v1_meter_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_billing_v1_meter_proto_rawDesc), len(file_billing_v1_meter_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
