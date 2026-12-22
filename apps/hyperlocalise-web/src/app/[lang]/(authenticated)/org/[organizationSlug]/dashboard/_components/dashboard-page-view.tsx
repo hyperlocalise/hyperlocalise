@@ -215,9 +215,8 @@ function Sparkline({ label, series }: { label: string; series: readonly number[]
         });
 
         return (
-          <Tooltip key={day?.toISOString() ?? index}>
+          <Tooltip key={day?.toISOString() ?? index} delay={0}>
             <TooltipTrigger
-              delay={0}
               render={
                 <button
                   type="button"

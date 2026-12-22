@@ -36,6 +36,15 @@ const markdownWithImage = [
   "Keep the product name in English.",
 ].join("\n");
 
+const markdownWithTable = [
+  "Use these terms on checkout buttons.",
+  "",
+  "| Term | Use it for |",
+  "| --- | --- |",
+  "| **Pay** | The last step |",
+  "| Continue | Every step before it |",
+].join("\n");
+
 const markdownWithProxyImage = [
   "## Uploaded asset",
   "",
@@ -114,6 +123,16 @@ export const WithImage: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox", { name: "Markdown editor" })).toBeInTheDocument();
     await expect(await canvas.findByRole("img", { name: "Launch banner" })).toBeInTheDocument();
+  },
+};
+
+export const WithTable: Story = {
+  args: {
+    value: markdownWithTable,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("table")).toBeInTheDocument();
+    await expect(canvas.getByRole("cell", { name: "The last step" })).toBeInTheDocument();
   },
 };
 
