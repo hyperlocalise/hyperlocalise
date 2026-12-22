@@ -21,8 +21,8 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Button to import translation memory entries from a CSV or TMX file",
   },
   importLabel: {
-    defaultMessage: "Import CSV or TMX file",
-    id: "B1NsXVl3wA",
+    defaultMessage: "Import TMX, XLIFF, XLSX, or CSV file",
+    id: "TuMa9ZJU+N",
     description: "Accessible label for the hidden translation memory import file input",
   },
   importDialogTitle: {
@@ -32,18 +32,18 @@ export const tmImportExportPanelMessages = defineMessages({
   },
   importDialogDescription: {
     defaultMessage:
-      "Upload a CSV or TMX file. The import runs in the background and opens a report page with results and diagnostics.",
-    id: "kvjMFI8hYp",
+      "Upload a TMX, XLIFF, XLSX, or CSV file. The import runs in the background and opens a report page with results and diagnostics.",
+    id: "q0caWAXWyC",
     description: "Description for the translation memory file picker dialog",
   },
   selectImportFile: {
-    defaultMessage: "Choose a CSV or TMX file",
-    id: "5g8T9JckU6",
+    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file",
+    id: "N2G6dnSFIL",
     description: "Prompt inside the translation memory file upload area",
   },
   importFormats: {
-    defaultMessage: "CSV or TMX · up to 100 MB",
-    id: "n/tSL48HZk",
+    defaultMessage: "TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
+    id: "aH1cvHrqut",
     description: "Accepted translation memory import formats",
   },
   preparingImport: {
@@ -68,8 +68,8 @@ export const tmImportExportPanelMessages = defineMessages({
   },
   exportDescription: {
     defaultMessage:
-      "Download the full memory, or limit the file to one source and target locale pair. Choose CSV or TMX.",
-    id: "M9z6IP66I+",
+      "Download the full memory, or limit the file to one source and target locale pair. Choose a file format and the details to include.",
+    id: "wUp2mLTEgt",
     description: "Description for the translation memory export dialog",
   },
   exportFormatLabel: {
@@ -109,14 +109,14 @@ export const tmImportExportPanelMessages = defineMessages({
   },
   importFileTooLarge: {
     defaultMessage:
-      "This file is larger than the {maxMegabytes, number} MB import limit. Split the memory into smaller TMX files.",
-    id: "S1WdU+6z/U",
+      "This file is larger than the {maxMegabytes, number} MB import limit. Split it into smaller files.",
+    id: "0g6Vyo6cdS",
     description: "Error when a translation memory import file exceeds the documented size limit",
   },
   unsupportedImportFormat: {
-    defaultMessage: "Choose a TMX or CSV file.",
-    id: "6Hh/TB07+q",
-    description: "Error when a translation memory import file is not TMX or CSV",
+    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file.",
+    id: "7bt2SI/x77",
+    description: "Error when a translation memory import file is not a supported format",
   },
   importFailed: {
     defaultMessage: "Unable to import entries",
@@ -176,5 +176,96 @@ export const tmImportExportPanelMessages = defineMessages({
     id: "qOJ6NsW/tv",
     description:
       "Export option: include entries of every review status and record each status in the file",
+  },
+  exportFormatXliff: {
+    defaultMessage: "XLIFF",
+    id: "jlCRR6mPZH",
+    description: "Translation memory export format option for XLIFF 2.0",
+  },
+  exportFormatXlsx: {
+    defaultMessage: "XLSX",
+    id: "awa08mkmmv",
+    description: "Translation memory export format option for Excel workbooks",
+  },
+  exportFormatTmxNote: {
+    defaultMessage: "Works with most translation tools. Match scores are not included.",
+    id: "VMD+e9uHUh",
+    description: "Explains the TMX translation memory export format",
+  },
+  exportFormatXliffNote: {
+    defaultMessage:
+      "XLIFF 2.0. Each file holds one locale pair, so choose a source and a target locale.",
+    id: "Z5kHmEtBPI",
+    description: "Explains why an XLIFF translation memory export needs a locale pair",
+  },
+  exportFormatXlsxNote: {
+    defaultMessage: "Opens in Excel. Entries longer than 32,767 characters need another format.",
+    id: "x1iWONjnW2",
+    description: "Explains the limit of the XLSX translation memory export format",
+  },
+  exportFormatCsvNote: {
+    defaultMessage: "Plain table with one entry per row.",
+    id: "pm5qmqrzLx",
+    description: "Explains the CSV translation memory export format",
+  },
+  exportMetadataLabel: {
+    defaultMessage: "Include",
+    id: "Upbpj0liF4",
+    description: "Label for choosing which optional fields a translation memory export includes",
+  },
+  exportMetadataKeys: {
+    defaultMessage: "Keys",
+    id: "wDqbr0tXTn",
+    description: "Export option: include string keys and entry identifiers",
+  },
+  exportMetadataContext: {
+    defaultMessage: "Context",
+    id: "YwHRQ3fdNg",
+    description: "Export option: include the context of each translation memory entry",
+  },
+  exportMetadataProject: {
+    defaultMessage: "Project",
+    id: "qp8FIuUd8c",
+    description: "Export option: include the project each translation memory entry came from",
+  },
+  exportMetadataAuthor: {
+    defaultMessage: "Author",
+    id: "gsq5jHCYwj",
+    description:
+      "Export option: include who created and last changed each translation memory entry",
+  },
+  exportMetadataDates: {
+    defaultMessage: "Dates",
+    id: "FEemp+cKRp",
+    description:
+      "Export option: include when each translation memory entry was created and last changed",
+  },
+  exportMetadataIdentityNote: {
+    defaultMessage:
+      "Without keys and context, importing this file again can add duplicate entries.",
+    id: "JkeZ8jQZmi",
+    description:
+      "Warning in the translation memory export dialog when keys or context are left out",
+  },
+  exportEstimatePair: {
+    defaultMessage: "{source} to {target}: about {count, plural, one {# entry} other {# entries}}",
+    id: "twqmZCNqBU",
+    description:
+      "Estimated size of a translation memory export of one locale pair. source and target are locale codes.",
+  },
+  exportEstimateAll: {
+    defaultMessage: "All locales: about {count, plural, one {# entry} other {# entries}}",
+    id: "qFKeyNJvqO",
+    description: "Estimated size of a translation memory export of every locale",
+  },
+  exportEstimateLoading: {
+    defaultMessage: "Counting entries...",
+    id: "E8S6gbcNrb",
+    description: "Status while the translation memory export dialog counts entries",
+  },
+  exportEstimateFailed: {
+    defaultMessage: "The entry count is not available. You can still export.",
+    id: "OkPsHwY0TV",
+    description: "Shown when the translation memory export dialog cannot count entries",
   },
 });

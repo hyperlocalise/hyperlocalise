@@ -381,7 +381,7 @@ export const memoryImportAttemptRecordSchema = z.object({
   operation: z.enum(["import", "export"]),
   status: memoryImportAttemptStatusSchema,
   importBatchId: z.string().uuid(),
-  format: z.enum(["csv", "tmx"]),
+  format: z.enum(["csv", "tmx", "xliff", "xlsx"]),
   options: z.record(z.string(), z.unknown()),
   sourceFilename: z.string().nullable(),
   sourceByteSize: z.number().int().nonnegative().nullable(),

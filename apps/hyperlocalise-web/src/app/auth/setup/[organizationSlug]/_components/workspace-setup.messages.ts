@@ -36,9 +36,9 @@ export const workspaceSetupMessages = defineMessages({
     description: "Error when importing a translation memory file during workspace setup fails",
   },
   memoryFileUnsupported: {
-    defaultMessage: "Use a TMX or CSV file.",
-    id: "ST7Tm2h0L+",
-    description: "Error when the translation memory file is not TMX or CSV",
+    defaultMessage: "Use a TMX, XLIFF, XLSX, or CSV file.",
+    id: "/BM2cJprBw",
+    description: "Error when the translation memory file is not a supported format",
   },
   glossaryFileUnsupported: {
     defaultMessage: "Use a CSV, TBX or XLSX file.",
@@ -166,8 +166,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Label for the translation memory file picker",
   },
   memoryHint: {
-    defaultMessage: "TMX or CSV",
-    id: "DEuJp3P/yg",
+    defaultMessage: "TMX, XLIFF, XLSX, or CSV",
+    id: "FwGyJ7zVcl",
     description: "File types accepted for a translation memory",
   },
   chooseFile: {

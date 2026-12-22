@@ -11,7 +11,7 @@ A translation memory (TM) stores pairs of source text and approved translations.
 You need the **Admin** or **Localization manager** role.
 
 1. Open **Translation Memories** in the workspace sidebar and select **Create translation memory**.
-2. Name it. Optionally upload a TMX or CSV file to start from your existing translations.
+2. Name it. Optionally upload a TMX, XLIFF, XLSX, or CSV file to start from your existing translations.
 3. On the memory page, select **Assign to project** for each project that should use it, and choose its [role](#working-master-and-reference-memories) in that project.
 
 A memory is used only by the projects listed on its page. One memory can serve many projects, which is useful when products share wording.
@@ -52,7 +52,7 @@ Project [templates](/platform/projects/templates) save each memory's role, so pr
 - **From translation jobs.** Jobs save each new translation to the project's Working memory as a **Draft**.
 - **From review.** Drafts are not reused until someone approves them. Approving strings in the Content Editor and approving drafts on the memory page both count.
 - **From promotion.** A Master memory gets approved translations when they're [promoted](#promote-approved-translations-to-a-master-memory).
-- **From imports.** Import CSV or TMX files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
+- **From imports.** Import TMX, XLIFF, XLSX, or CSV files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
 - **By hand.** Select **Add entry** to save a source and target pair yourself.
 
 Very long segments, such as a whole rich-text article in one field, are not stored. They would never match a new string exactly anyway.
