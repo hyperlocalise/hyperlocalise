@@ -13,7 +13,15 @@
  * Version 2.0 or later.
  */
 import { create } from "@bufbuild/protobuf";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 
 import { env } from "@/lib/env";
@@ -66,19 +74,15 @@ type SettledListener = (edit: Pending, outcome: Outcome) => void;
 
 const HarmoniaContext = createContext<HarmoniaReads | null>(null);
 
+const HarmoniaOffContext = createContext<Owner | null>(null);
+
+/** The signed-in person in a workspace without Harmonia, or null in one that has it. */
+export const useHarmoniaOffOwner = () => useContext(HarmoniaOffContext);
+
 /** Live reads for the signed-in person, or null when the workspace does not have them. */
 export const useHarmoniaReads = () => useContext(HarmoniaContext);
 
-/** Owns the page's one Harmonia client: opened on first use, closed with the workspace. */
-export function HarmoniaProvider({
-  enabled,
-  userId,
-  userName = "",
-  sessionUserId,
-  organizationId,
-  children,
-}: {
-  enabled: boolean;
+type ConnectionProps = {
   /** go-svc's ids for the person and the workspace. */
   userId: string;
   organizationId: string;
@@ -86,20 +90,45 @@ export function HarmoniaProvider({
   userName?: string;
   /** The person's id in the access token. */
   sessionUserId: string;
-  children: ReactNode;
-}) {
+};
+
+/** Gives the page Harmonia when the workspace has it. Otherwise nothing connects or loads. */
+export function HarmoniaProvider({
+  enabled,
+  children,
+  ...connection
+}: ConnectionProps & { enabled: boolean; children: ReactNode }) {
+  const [reads, setReads] = useState<HarmoniaReads | null>(null);
+  const { userId, organizationId } = connection;
+  const offOwner = useMemo(
+    () => (enabled ? null : { userId, organizationId }),
+    [enabled, userId, organizationId],
+  );
+  return (
+    <HarmoniaOffContext.Provider value={offOwner}>
+      <HarmoniaContext.Provider value={reads}>
+        {enabled ? <HarmoniaConnection {...connection} onReads={setReads} /> : null}
+        {children}
+      </HarmoniaContext.Provider>
+    </HarmoniaOffContext.Provider>
+  );
+}
+
+/** Owns the page's one Harmonia client: opened on first use, closed with the workspace. */
+function HarmoniaConnection({
+  userId,
+  userName = "",
+  sessionUserId,
+  organizationId,
+  onReads: setReads,
+}: ConnectionProps & { onReads: (reads: HarmoniaReads | null) => void }) {
   const { getAccessToken, refresh } = useAccessToken();
   const tokens = useRef({ getAccessToken, refresh });
   useEffect(() => {
     tokens.current = { getAccessToken, refresh };
   }, [getAccessToken, refresh]);
 
-  const [reads, setReads] = useState<HarmoniaReads | null>(null);
   useEffect(() => {
-    if (!enabled) {
-      setReads(null);
-      return;
-    }
     const owner = { userId, organizationId };
     let client: HarmoniaClient | undefined;
     let edits: EditsState | undefined;
@@ -171,7 +200,7 @@ export function HarmoniaProvider({
       client?.close();
       setReads(null);
     };
-  }, [enabled, organizationId, sessionUserId, userId, userName]);
+  }, [organizationId, sessionUserId, setReads, userId, userName]);
 
-  return <HarmoniaContext.Provider value={reads}>{children}</HarmoniaContext.Provider>;
+  return null;
 }

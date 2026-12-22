@@ -58,6 +58,13 @@ export const contentEditorSyncStatusMessages = defineMessages({
     id: "q1XOSH6SVW",
     description: "Reason in the header's list of unsaved text, for a string that no longer exists",
   },
+  unsent: {
+    defaultMessage:
+      "Live editing was turned off before this was sent. Copy the text and save it again.",
+    id: "08c98FkQ3v",
+    description:
+      "Reason in the header's list of unsaved text, for an edit kept in the browser that was never sent",
+  },
   copy: {
     defaultMessage: "Copy text",
     id: "KrBNpJeVjN",

@@ -17,33 +17,42 @@ import { useIntl } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorConflictNotice } from "../conflicts/content-editor-conflict-notice";
+import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorPresenceMarker } from "./content-editor-presence-marker";
 import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
 import { usePresenceNames } from "./use-presence-names";
+
+type FieldProps = {
+  /** The strings the input saves to: more than one when identical strings are merged. */
+  segmentIds: readonly string[];
+  targetLocale: string;
+  className?: string;
+  children: ReactNode;
+};
+
+/** Adds nothing around the input of an editor without live sync. */
+export function ContentEditorPresenceField(props: FieldProps) {
+  const liveSync = useContentEditorLiveSync();
+  return liveSync ? <LiveField {...props} liveSync={liveSync} /> : props.children;
+}
 
 /**
  * Goes around every translation input. It tells the others when this person is in it, marks who
  * else is, and warns when both are editing or when someone else changed the string first. It never
  * stops anyone from typing.
  */
-export const ContentEditorPresenceField = observer(function ContentEditorPresenceField({
+const LiveField = observer(function LiveField({
   segmentIds,
   targetLocale,
   className,
   children,
-}: {
-  /** The strings the input saves to: more than one when identical strings are merged. */
-  segmentIds: readonly string[];
-  targetLocale: string;
-  className?: string;
-  children: ReactNode;
-}) {
+  liveSync,
+}: FieldProps & { liveSync: ContentEditorLiveSync }) {
   // Reads the store through a method: the React Compiler would cache its answer.
   "use no memo";
   const intl = useIntl();
   const { namesOf } = usePresenceNames();
-  const liveSync = useContentEditorLiveSync();
   const fieldRef = useRef<HTMLDivElement>(null);
   const isEditing = useRef(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -53,14 +62,14 @@ export const ContentEditorPresenceField = observer(function ContentEditorPresenc
   const report = (editing: boolean) => {
     isEditing.current = editing;
     if (fieldRef.current) {
-      liveSync?.focusString(fieldRef.current, { segmentIds, targetLocale, editing });
+      liveSync.focusString(fieldRef.current, { segmentIds, targetLocale, editing });
     }
   };
 
   // The same field can move to another string. An input removed while focused sends no blur.
   useEffect(() => {
     const field = fieldRef.current;
-    if (!liveSync || !field) return;
+    if (!field) return;
     const focused = hasFocus();
     setIsFocused(focused);
     if (focused) report(false);
@@ -69,9 +78,7 @@ export const ContentEditorPresenceField = observer(function ContentEditorPresenc
   }, [liveSync, segmentKey, targetLocale]);
 
   const editors = isFocused
-    ? (liveSync?.presence.peopleOn(segmentIds, targetLocale) ?? []).filter(
-        (person) => person.editing,
-      )
+    ? liveSync.presence.peopleOn(segmentIds, targetLocale).filter((person) => person.editing)
     : [];
 
   return (
@@ -87,7 +94,7 @@ export const ContentEditorPresenceField = observer(function ContentEditorPresenc
         // Switching to another window leaves the caret here, and so the person.
         if (event.currentTarget.contains(event.relatedTarget as Node | null) || hasFocus()) return;
         setIsFocused(false);
-        liveSync?.leaveString(event.currentTarget);
+        liveSync.leaveString(event.currentTarget);
       }}
       onInput={() => {
         if (!isEditing.current) report(true);

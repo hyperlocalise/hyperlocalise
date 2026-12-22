@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { create } from "@bufbuild/protobuf";
+
+import { RejectedSchema } from "./gen/harmonia/v1/mutation_pb";
 import {
   type Cache,
   type Outcome,
@@ -17,21 +20,36 @@ import {
   type Pending,
   type Queue,
   type Replica,
+  editText,
   emptyCache,
   ownText,
   savesSameCell,
   scopeKey,
 } from "./replica";
 
+export const HARMONIA_DATABASE = "harmonia";
 const VERSION = 2;
 /** Rows by scope. Version 1 kept translations alone here, under "translations". */
 const CACHE = "scopes";
 const QUEUES = "queues";
+/** Another tab can still be sending an edit younger than this. */
+export const UNSENT_AFTER_MS = 60_000;
+
+/** Every key that starts with this person in this workspace. */
+export const ownerRange = ({ userId, organizationId }: Owner) =>
+  IDBKeyRange.bound([userId, organizationId], [userId, organizationId, []]);
+
+/** Whether this browser has the database, without creating it. */
+export async function hasIndexedDb(name: string) {
+  if (typeof indexedDB === "undefined") return false;
+  const known = await indexedDB.databases?.();
+  return known?.some((database) => database.name === name) ?? true;
+}
 
 export class IndexedDbReplica implements Replica {
   private readonly database: Promise<IDBDatabase>;
 
-  constructor(name = "harmonia") {
+  constructor(name = HARMONIA_DATABASE) {
     this.database = new Promise((resolve, reject) => {
       const request = indexedDB.open(name, VERSION);
       request.onupgradeneeded = () => {
@@ -138,6 +156,35 @@ export class IndexedDbReplica implements Replica {
         if (savesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
           edit.mutation.baseVersion = outcome.version;
       }
+    });
+  }
+
+  /**
+   * For a workspace that stopped using Harmonia: drops its rows, and turns edits that were never
+   * sent into refused ones, so that their text can be shown.
+   */
+  async retire(owner: Owner): Promise<Queue> {
+    const db = await this.database;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(CACHE, "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.objectStore(CACHE).delete(ownerRange(owner));
+    });
+    return this.update(owner, (queue) => {
+      const newest = Math.max(0, ...queue.edits.map((edit) => edit.createdAt ?? 0));
+      if (queue.edits.length === 0 || Date.now() - newest < UNSENT_AFTER_MS) return;
+      for (const edit of queue.edits) {
+        if (editText(edit) === undefined) continue;
+        queue.rejected = [
+          ...(queue.rejected ?? []).filter((rejected) => !savesSameCell(rejected, edit)),
+          { ...edit, rejection: create(RejectedSchema), isUnsent: true },
+        ];
+      }
+      queue.edits = [];
+      // The server expects one client's edits without a gap, so the next ones start afresh.
+      queue.clientId = crypto.randomUUID();
+      queue.counter = BigInt(0);
     });
   }
 

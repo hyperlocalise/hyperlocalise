@@ -57,7 +57,11 @@ export type Pending = {
   createdAt?: number;
 };
 /** An edit the server refused for good, kept so that the person does not lose what they wrote. */
-export type RejectedEdit = Pending & { rejection: Rejected };
+export type RejectedEdit = Pending & {
+  rejection: Rejected;
+  /** It was never sent: the workspace stopped using Harmonia first. */
+  isUnsent?: boolean;
+};
 export type Outcome = { version: bigint } | { rejection: Rejected };
 export type EditIntent = NonNullable<MessageInitShape<typeof MutationSchema>["intent"]>;
 export type Queue = {
@@ -117,6 +121,13 @@ export function ownText({ mutation, baseText }: Pending): string | undefined {
   if (intent.case === "addComment") return intent.value.text;
   if (intent.case === "saveTranslation" && intent.value.text !== baseText) return intent.value.text;
   return undefined;
+}
+
+/** The text an edit carries, also when the server may have it already. */
+export function editText({ mutation: { intent } }: Pending): string | undefined {
+  return intent.case === "addComment" || intent.case === "saveTranslation"
+    ? intent.value.text
+    : undefined;
 }
 
 /** Whether both edits save the same string in the same language. */

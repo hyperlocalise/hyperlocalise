@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
-import { useEffect, useEffectEvent, type MutableRefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -88,8 +88,8 @@ export type ContentEditorSegmentEditInput =
   | { kind: "split"; externalStringId: string; offset: number }
   | { kind: "join"; externalStringId: string };
 
-/** Edits run without a network: Harmonia keeps them, and a REST request fails at once. */
-const EDIT_OPTIONS = { networkMode: "always" } as const;
+/** Live edits run without a network: Harmonia keeps them, and a REST request fails at once. */
+const LIVE_EDIT_OPTIONS = { networkMode: "always" } as const;
 
 /** Whether a request got no answer, so that it is not known whether the server saw it. */
 function isUnreachable(error: unknown) {
@@ -417,6 +417,8 @@ export function useContentEditorMutations(input: {
       : resolveCatMutationFileIdentity(input, variables.externalStringId, intl);
 
   const { liveSync } = input;
+  // Without live sync, an edit made offline waits for the network.
+  const editOptions = liveSync ? LIVE_EDIT_OPTIONS : undefined;
 
   /** Finishes an edit once the server has answered, however long ago the editor sent it. */
   const settleLiveEdit = useEffectEvent((settled: ContentEditorSettledEdit) => {
@@ -475,7 +477,7 @@ export function useContentEditorMutations(input: {
   useEffect(() => liveSync?.onSettled((settled) => settleLiveEdit(settled)), [liveSync]);
 
   const saveMutation = useMutation({
-    ...EDIT_OPTIONS,
+    ...editOptions,
     mutationFn: async (mutationInput: {
       externalStringId: string;
       text: string;
@@ -763,13 +765,14 @@ export function useContentEditorMutations(input: {
     }) => Promise<boolean> | undefined,
     rest: () => Promise<T>,
   ): Promise<T | undefined> => {
+    if (!liveSync) return rest();
     const cell = {
       sourcePath: resolveCatMutationFileIdentity(input, variables.externalStringId, intl)
         .sourcePath,
       targetLocale: variables.targetLocale ?? input.targetLocale,
       externalStringId: variables.externalStringId,
     };
-    const route = prefersGoSvcCat(input) ? (liveSync?.editRoute(cell) ?? "rest") : "rest";
+    const route = prefersGoSvcCat(input) ? liveSync.editRoute(cell) : "rest";
     if (route === "live" && (await live(cell))) return undefined;
     try {
       return await rest();
@@ -781,7 +784,7 @@ export function useContentEditorMutations(input: {
   };
 
   const commentMutation = useMutation({
-    ...EDIT_OPTIONS,
+    ...editOptions,
     mutationFn: async (mutationInput: {
       externalStringId: string;
       text: string;
@@ -914,7 +917,7 @@ export function useContentEditorMutations(input: {
   });
 
   const resolveCommentMutation = useMutation({
-    ...EDIT_OPTIONS,
+    ...editOptions,
     mutationFn: async (mutationInput: {
       externalStringId: string;
       externalCommentId: string;
@@ -1026,8 +1029,11 @@ export function useContentEditorMutations(input: {
     },
   });
 
-  const saveTranslation = async (variables: Parameters<typeof saveMutation.mutateAsync>[0]) =>
-    (await saveMutation.mutateAsync(variables)).translation;
+  const { mutateAsync: save } = saveMutation;
+  const saveTranslation = useCallback(
+    async (variables: Parameters<typeof save>[0]) => (await save(variables)).translation,
+    [save],
+  );
 
   const postComment = (variables: Parameters<typeof commentMutation.mutateAsync>[0]) =>
     sendCommentEdit(

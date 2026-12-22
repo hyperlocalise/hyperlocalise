@@ -49,6 +49,19 @@ describe("ContentEditorPresenceField", () => {
     vi.clearAllMocks();
   });
 
+  it("adds nothing around the input without live sync", () => {
+    const { container } = renderWithContentEditorProviders(
+      <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" className="flex-1">
+        <textarea aria-label="Translation" />
+      </ContentEditorPresenceField>,
+    );
+    const input = screen.getByRole("textbox");
+    fireEvent.focus(input);
+    fireEvent.input(input, { target: { value: "Salut" } });
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild).toBe(input);
+  });
+
   it("names the person on the string, and follows them to another", () => {
     renderWithContentEditorProviders(field("a"));
     graceIsOn("a", false);

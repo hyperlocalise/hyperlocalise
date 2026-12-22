@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import {
@@ -242,6 +242,27 @@ afterEach(() => {
 });
 
 describe("useContentEditorMutations", () => {
+  it("keeps a save made offline until the network is back, without live sync", async () => {
+    const translation = createCatTranslation({});
+    contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
+    const { result } = renderCatMutations();
+    onlineManager.setOnline(false);
+    try {
+      let saved: Promise<unknown> | undefined;
+      act(() => {
+        saved = result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
+      });
+      await waitFor(() => expect(result.current.saveMutation.isPaused).toBe(true));
+      expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
+      await act(async () => {
+        onlineManager.setOnline(true);
+        expect(await saved).toEqual(translation);
+      });
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it("saves translations and notes the saved row without reading the queue again", async () => {
     const translation = createCatTranslation({ isApproved: true });
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));

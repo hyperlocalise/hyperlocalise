@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
+import { hasIndexedDb, ownerRange } from "@/lib/harmonia/indexed-db-replica";
 import type { Owner } from "@/lib/harmonia/replica";
 
 import type { ProjectFileContentEditorQueuePage } from "../project-file-content-editor-api";
@@ -92,6 +93,13 @@ export class ContentEditorSavedQueues {
   /** Forgets a list the person may no longer read. */
   async remove(queueId: string) {
     await this.write((store) => void store.delete(this.key(queueId)));
+  }
+
+  /** Forgets every list of this person in this workspace. */
+  async clear() {
+    if (await hasIndexedDb(DATABASE)) {
+      await this.write((store) => void store.delete(ownerRange(this.owner)));
+    }
   }
 
   private async write(change: (store: IDBObjectStore) => void) {
