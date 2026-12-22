@@ -40,6 +40,7 @@ import {
   isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
+import { List, ListItem } from "@/components/ui/list";
 
 import { SampleWorkspaceRow } from "./sample-workspace-row";
 import { sampleWorkspaceSectionMessages as messages } from "./sample-workspace-section.messages";
@@ -211,25 +212,27 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     >
       <Rows spacing="3u">
         {showSteps ? (
-          <ul className="flex flex-col gap-2">
+          <List spacing="1u" size="small">
             {STEPS.map((step) => (
-              <li key={step.id} className="flex items-center gap-2 text-sm">
-                <StepIcon state={steps[step.id]} />
-                <span
-                  className={
-                    steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
-                  }
-                >
-                  <FormattedMessage {...step.label} />
-                </span>
-                {steps[step.id] === "skipped" ? (
-                  <Badge variant="outline">
-                    <FormattedMessage {...messages.stepSkipped} />
-                  </Badge>
-                ) : null}
-              </li>
+              <ListItem key={step.id}>
+                <Row spacing="1u" alignY="center">
+                  <StepIcon state={steps[step.id]} />
+                  <span
+                    className={
+                      steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
+                    }
+                  >
+                    <FormattedMessage {...step.label} />
+                  </span>
+                  {steps[step.id] === "skipped" ? (
+                    <Badge variant="outline">
+                      <FormattedMessage {...messages.stepSkipped} />
+                    </Badge>
+                  ) : null}
+                </Row>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         {isLoaded && status ? (

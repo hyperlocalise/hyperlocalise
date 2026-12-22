@@ -73,6 +73,7 @@ type PlainListProps = {
   marker?: keyof typeof MARKER_CLASS_NAMES;
   density?: never;
   frame?: never;
+  itemHover?: never;
 };
 
 type DividedListProps = {
@@ -81,6 +82,11 @@ type DividedListProps = {
   density?: "compact" | "default";
   /** Border and background around the list. A framed list also pads its items at the sides. */
   frame?: keyof typeof FRAME_CLASS_NAMES;
+  /**
+   * Highlights the item under the pointer, for items that open something. Each item is
+   * positioned, so a link can stretch over it with `after:absolute after:inset-0`.
+   */
+  itemHover?: boolean;
   spacing?: never;
   marker?: never;
 };
@@ -98,6 +104,7 @@ function List({
   marker = "none",
   density = "default",
   frame = "none",
+  itemHover = false,
   size = "inherit",
   tone = "inherit",
   maxHeight = "none",
@@ -120,6 +127,10 @@ function List({
             ITEM_PADDING_CLASS_NAMES[density],
             frame === "none" ? "[--list-item-px:0px]" : "[--list-item-px:--spacing(4)]",
             FRAME_CLASS_NAMES[frame],
+            itemHover && "[&>li]:relative [&>li]:hover:bg-muted/40",
+            itemHover &&
+              frame !== "none" &&
+              "[&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl",
           )
         : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
       SIZE_CLASS_NAMES[size],
