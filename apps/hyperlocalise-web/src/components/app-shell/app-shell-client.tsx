@@ -63,6 +63,8 @@ type AppShellClientProps = {
   showMembersLink?: boolean;
   canInviteMembers?: boolean;
   canWriteProjects?: boolean;
+  /** Admins and localization managers; the Guideline pages are closed to everyone else. */
+  canManageGuidelines?: boolean;
   canDeleteQueries?: boolean;
   /** Admins and localization managers act on many jobs at once from the jobs list. */
   canManageJobs?: boolean;
@@ -87,6 +89,7 @@ export function AppShellClient({
   showMembersLink = false,
   canInviteMembers = false,
   canWriteProjects = false,
+  canManageGuidelines = false,
   canDeleteQueries = false,
   canManageJobs = false,
   user,
@@ -98,10 +101,12 @@ export function AppShellClient({
     () =>
       navigationGroups ??
       annotateNavigationByWorkspaceFlags(
-        buildGlobalNavigationGroups(organizationSlug, intl),
+        buildGlobalNavigationGroups(organizationSlug, intl, {
+          showGuideline: canManageGuidelines,
+        }),
         workspaceFeatureFlags,
       ),
-    [intl, navigationGroups, organizationSlug, workspaceFeatureFlags],
+    [canManageGuidelines, intl, navigationGroups, organizationSlug, workspaceFeatureFlags],
   );
   const projectRoute = parseProjectRoute(pathname);
   const isContentEditorWorkspaceRoute = Boolean(parseContentEditorRoute(pathname));
@@ -124,6 +129,7 @@ export function AppShellClient({
   return (
     <AppShellSessionProvider
       canDeleteQueries={canDeleteQueries}
+      canManageGuidelines={canManageGuidelines}
       canManageJobs={canManageJobs}
       currentUser={currentUser}
     >
@@ -227,6 +233,7 @@ export function AppShellClient({
             showGuideline={knowledgeEnabled && isContentEditorWorkspaceRoute}
             showStyleGuide={!knowledgeEnabled && isContentEditorWorkspaceRoute}
             canWriteProjects={canWriteProjects}
+            canManageGuidelines={canManageGuidelines}
             currentUser={organizationSlug ? currentUser : undefined}
           />
         </SidebarProvider>

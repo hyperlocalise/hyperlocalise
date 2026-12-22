@@ -86,8 +86,8 @@ func TestGuidelineDocumentProjectAssignment(t *testing.T) {
 	env.handler.workspace.membership = env.scope.Membership("member")
 	forbidden := env.json(http.MethodPost, projectsPath, `{"projectId":"`+assignedID+`"}`)
 	require.Equal(t, http.StatusForbidden, forbidden.Code, forbidden.Body.String())
-	readable := env.json(http.MethodGet, projectsPath, "")
-	require.Equal(t, http.StatusOK, readable.Code, readable.Body.String())
+	unreadable := env.json(http.MethodGet, projectsPath, "")
+	require.Equal(t, http.StatusForbidden, unreadable.Code, unreadable.Body.String())
 }
 
 func TestGuidelineDocumentMetadataUpdateWithoutIngestPublisher(t *testing.T) {

@@ -10,14 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { redirect } from "next/navigation";
-
-import { hasCapability } from "@/api/auth/policy";
 import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
+import { requireAppCapability } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 import { GuidelineUploadContent } from "./_components/guideline-upload-content";
@@ -47,7 +44,7 @@ async function GuidelineUploadLoader({
   const search = (await searchParams) ?? {};
   const rawProject = Array.isArray(search.project) ? search.project[0] : search.project;
   const initialProjectId = rawProject?.trim() ? rawProject.trim() : undefined;
-  const auth = await requireAppAuthContext({ organizationSlug });
+  const auth = await requireAppCapability("workspace:update", { organizationSlug });
   const knowledgeEnabled = await getAutumnWorkspaceBooleanFeatureEnabled(
     autumnFeatureIds.guidelines,
     auth,
@@ -55,10 +52,6 @@ async function GuidelineUploadLoader({
 
   if (!knowledgeEnabled) {
     return <FeatureTeaserPage feature="guideline" />;
-  }
-
-  if (!hasCapability(auth.membership.role, "workspace:update")) {
-    redirect(buildOrganizationPath(organizationSlug, "knowledge"));
   }
 
   return (

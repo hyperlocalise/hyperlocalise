@@ -63,6 +63,7 @@ import {
   type NavigationGroup,
   type NavigationItem,
 } from "./navigation-config";
+import { useOptionalAppShellSession } from "./store/app-shell-session-context";
 import { useAppShellStore } from "./store/app-shell-store-context";
 import { createElement } from "react";
 
@@ -259,9 +260,14 @@ function ProjectNavigation({
   });
 
   const store = useAppShellStore();
+  const session = useOptionalAppShellSession();
   const rawGroups =
     groups ??
-    (items ? [{ items }] : buildProjectNavigationGroups(organizationSlug, projectId, intl));
+    (items
+      ? [{ items }]
+      : buildProjectNavigationGroups(organizationSlug, projectId, intl, {
+          showGuideline: session?.canManageGuidelines === true,
+        }));
   const resolvedGroups = annotateNavigationByWorkspaceFlags(rawGroups, store.workspaceFeatureFlags);
   const tryLabel = intl.formatMessage(appShellNavigationMessages.trySection);
   const grouped = groupPreviewNavigationGroups(resolvedGroups, tryLabel);

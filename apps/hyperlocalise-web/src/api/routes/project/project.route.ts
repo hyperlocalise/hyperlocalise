@@ -37,6 +37,7 @@ import {
 import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-distribution.route";
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
+import { createProjectLiveGuidelineRoutes } from "@/api/routes/project/project-live-guidelines.route";
 import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
 import {
   branchNotFoundResponse,
@@ -1295,6 +1296,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       }),
     )
     .route("/:projectId/ota-distributions", createOtaDistributionRoutes())
+    .route("/:projectId/files/detail/cat/guidance/documents", createProjectLiveGuidelineRoutes())
     .get(
       "/:projectId/files/detail/cat/queue",
       validateProjectParams,

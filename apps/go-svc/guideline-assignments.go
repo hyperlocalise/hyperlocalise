@@ -67,6 +67,9 @@ func listGuidelineAssignmentProjects(ctx context.Context, db dictionaryDB, actor
 }
 
 func (api *guidelineDocumentAPI) listAllDocumentAssignments(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	rows, err := api.knowledge.workspace.pool.Query(r.Context(), `select g.document_id::text, g.project_id from guideline_document_projects g
 		join guideline_documents d on d.id = g.document_id
 		join projects p on p.id = g.project_id and p.organization_id = $1
@@ -114,6 +117,9 @@ func (api *guidelineDocumentAPI) resolveOrgWideDocument(ctx context.Context, act
 }
 
 func (api *guidelineDocumentAPI) listDocumentProjects(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	record, err := api.resolveOrgWideDocument(r.Context(), actor, r.PathValue("documentId"))
 	if err != nil {
 		return 0, nil, err
