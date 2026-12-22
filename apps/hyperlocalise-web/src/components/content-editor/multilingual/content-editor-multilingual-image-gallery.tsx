@@ -223,7 +223,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
       />
     );
   } else if (query.isPending) {
-    body = <Skeleton className="w-full rounded-lg" style={{ aspectRatio }} />;
+    body = <Skeleton shape="control" width="full" aspectRatio={aspectRatio} />;
   } else if (query.isError && target === undefined) {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>

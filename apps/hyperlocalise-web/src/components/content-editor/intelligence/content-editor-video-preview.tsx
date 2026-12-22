@@ -257,7 +257,7 @@ const VideoCapture = observer(function VideoCapture(
             <span className="sr-only">
               <FormattedMessage {...messages.loading} />
             </span>
-            <Skeleton shape="control" width="full" className="aspect-video" />
+            <Skeleton shape="control" width="full" aspectRatio="16/9" />
           </div>
         ) : null}
         {video ? (

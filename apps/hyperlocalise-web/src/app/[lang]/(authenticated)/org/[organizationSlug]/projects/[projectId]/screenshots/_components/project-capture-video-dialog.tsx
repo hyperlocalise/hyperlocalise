@@ -88,7 +88,7 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
               </Button>
             </div>
           ) : isLoading || !video ? (
-            <Skeleton shape="control" width="full" className="aspect-video" />
+            <Skeleton shape="control" width="full" aspectRatio="16/9" />
           ) : (
             <>
               {!canChange ? (

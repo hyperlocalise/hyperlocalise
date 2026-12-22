@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { contentEditorWorkspaceSkeletonMessages } from "./content-editor-workspace-skeleton.messages";
 
@@ -102,7 +103,9 @@ export function ContentEditorIntelligencePanelSkeleton() {
     >
       <div className="shrink-0 border-b border-border px-4 py-3">
         <Skeleton shape="round" height={4} width={32} />
-        <Skeleton shape="round" height={3} width="full" className="mt-2 max-w-xs" />
+        <Box paddingTop="1u">
+          <Skeleton shape="round" height={3} width="full" maxWidth={80} />
+        </Box>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {[0, 1, 2].map((item) => (

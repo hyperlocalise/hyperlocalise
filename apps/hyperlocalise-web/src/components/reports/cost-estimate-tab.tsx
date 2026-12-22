@@ -160,7 +160,7 @@ export function CostEstimateTab({
           onClose={() => setQuoting(false)}
         />
       ) : null}
-      <ReportSectionState query={estimate} skeletonHeight={360}>
+      <ReportSectionState query={estimate} skeletonHeight={90}>
         {(data) => (
           <EstimateBody
             data={data}

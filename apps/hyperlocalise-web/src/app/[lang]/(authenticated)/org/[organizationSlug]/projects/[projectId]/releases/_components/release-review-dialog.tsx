@@ -338,7 +338,7 @@ export function ReleaseReviewDialog({
     >
       <DialogContent size="5xl" scroll="body" spacing="2u" data-testid="release-review-dialog">
         <DialogHeader>
-          <DialogTitle className="break-words">
+          <DialogTitle>
             <FormattedMessage {...messages.title} values={{ name: distribution.name }} />
           </DialogTitle>
           <DialogDescription>

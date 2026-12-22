@@ -351,11 +351,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        size="lg"
-        scroll="content"
-        className="overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable] sm:pb-4"
-      >
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

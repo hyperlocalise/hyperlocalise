@@ -26,6 +26,14 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { glossaryTermUsageStatus } from "@/lib/glossary/glossary";
 import type {
@@ -35,7 +43,6 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
@@ -207,148 +214,138 @@ export function GlossaryProposalsTab({
           </div>
         </div>
       ) : null}
-      <Box overflow="scrollX" borderRadius="medium" border="standard">
-        <table className="w-full min-w-[56rem] text-start text-sm">
-          <thead className="border-b border-border text-xs text-muted-foreground">
-            <tr>
-              {canReview ? (
-                <th scope="col" className="w-10 px-3 py-2.5">
-                  <Checkbox
-                    className="flex"
-                    checked={allSelected}
-                    indeterminate={selected.length > 0 && !allSelected}
-                    onCheckedChange={() =>
-                      setSelectedIds(
-                        allSelected ? new Set() : new Set(proposals.map(({ termId }) => termId)),
-                      )
-                    }
-                    aria-label={intl.formatMessage(messages.selectAll)}
+
+      <Table minWidth="xlarge" frame="outline">
+        <TableHeader>
+          <TableRow>
+            {canReview ? (
+              <TableHead width="icon">
+                <Checkbox
+                  className="flex"
+                  checked={allSelected}
+                  indeterminate={selected.length > 0 && !allSelected}
+                  onCheckedChange={() =>
+                    setSelectedIds(
+                      allSelected ? new Set() : new Set(proposals.map(({ termId }) => termId)),
+                    )
+                  }
+                  aria-label={intl.formatMessage(messages.selectAll)}
+                />
+              </TableHead>
+            ) : null}
+            <ColumnHeader message={messages.columnTerm} />
+            <ColumnHeader message={messages.columnAdds} />
+            <ColumnHeader message={messages.columnSource} />
+            <ColumnHeader message={messages.columnProposed} />
+            {canReview ? (
+              <TableHead hideLabel>
+                <FormattedMessage {...messages.columnActions} />
+              </TableHead>
+            ) : null}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {proposals.map((proposal) => {
+            const isSelected = selectedIds.has(proposal.termId);
+            const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
+            const time = formatRelativeTimestamp(proposal.createdAt, intl);
+            return (
+              <TableRow key={proposal.termId} selected={isSelected} alignY="top">
+                {canReview ? (
+                  <TableCell>
+                    <Checkbox
+                      className="flex"
+                      checked={isSelected}
+                      onCheckedChange={() => toggle(proposal.termId)}
+                      aria-label={intl.formatMessage(messages.selectTerm, {
+                        term: proposal.term,
+                      })}
+                    />
+                  </TableCell>
+                ) : null}
+                <TableCell maxWidth="medium">
+                  <Text weight="medium" breakBehavior="anywhere" size="inherit">
+                    {proposal.term}
+                  </Text>
+                  <LocaleName locale={proposal.locale} className="text-xs text-muted-foreground" />
+                </TableCell>
+                <TableCell maxWidth="large">
+                  <Text breakBehavior="anywhere" size="inherit">
+                    {glossaryProposalEffect(proposal, intl)}
+                  </Text>
+                  {proposal.reason ? (
+                    <p className="mt-0.5 text-sm text-pretty text-muted-foreground wrap-anywhere">
+                      {proposal.reason}
+                    </p>
+                  ) : null}
+                </TableCell>
+                <TableCell tone="subtle">
+                  <FormattedMessage
+                    {...(SOURCE_MESSAGES[proposal.source] ?? messages.sourceContributor)}
                   />
-                </th>
-              ) : null}
-              <ColumnHeader message={messages.columnTerm} />
-              <ColumnHeader message={messages.columnAdds} />
-              <ColumnHeader message={messages.columnSource} />
-              <ColumnHeader message={messages.columnProposed} />
-              {canReview ? (
-                <th scope="col" className="px-3 py-2.5">
-                  <VisuallyHidden>
-                    <FormattedMessage {...messages.columnActions} />
-                  </VisuallyHidden>
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {proposals.map((proposal) => {
-              const isSelected = selectedIds.has(proposal.termId);
-              const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
-              const time = formatRelativeTimestamp(proposal.createdAt, intl);
-              return (
-                <tr
-                  key={proposal.termId}
-                  data-selected={isSelected || undefined}
-                  className={cn("align-top", isSelected && "bg-primary-muted/40")}
-                >
-                  {canReview ? (
-                    <td className="px-3 py-3">
-                      <Checkbox
-                        className="flex"
-                        checked={isSelected}
-                        onCheckedChange={() => toggle(proposal.termId)}
-                        aria-label={intl.formatMessage(messages.selectTerm, {
+                </TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <GlossaryPersonAvatar
+                      name={name}
+                      userId={proposal.proposedBy?.userId}
+                      avatarUrl={proposal.proposedBy?.avatarUrl}
+                    />
+                    <span title={intl.formatDate(proposal.createdAt, { dateStyle: "long" })}>
+                      <FormattedMessage {...messages.meta} values={{ name, time }} />
+                    </span>
+                  </span>
+                </TableCell>
+                {canReview ? (
+                  <TableCell>
+                    <Row spacing="0.75u" alignX="end" width="auto">
+                      <GlossaryProposalRejectPopover
+                        count={1}
+                        disabled={review.isPending}
+                        trigger={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={intl.formatMessage(messages.rejectTerm, {
+                              term: proposal.term,
+                            })}
+                          >
+                            <XIcon data-icon="inline-start" />
+                            <FormattedMessage {...messages.reject} />
+                          </Button>
+                        }
+                        onReject={(rejection) =>
+                          review.mutate({
+                            termIds: [proposal.termId],
+                            decision: "reject",
+                            ...rejection,
+                          })
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={review.isPending}
+                        aria-label={intl.formatMessage(messages.approveTerm, {
                           term: proposal.term,
                         })}
-                      />
-                    </td>
-                  ) : null}
-                  <td className="max-w-64 px-3 py-3">
-                    <Text weight="medium" breakBehavior="anywhere" size="inherit">
-                      {proposal.term}
-                    </Text>
-                    <LocaleName
-                      locale={proposal.locale}
-                      className="text-xs text-muted-foreground"
-                    />
-                  </td>
-                  <td className="max-w-80 px-3 py-3">
-                    <Text breakBehavior="anywhere" size="inherit">
-                      {glossaryProposalEffect(proposal, intl)}
-                    </Text>
-                    {proposal.reason ? (
-                      <p className="mt-0.5 text-sm text-pretty text-muted-foreground wrap-anywhere">
-                        {proposal.reason}
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3 text-muted-foreground">
-                    <FormattedMessage
-                      {...(SOURCE_MESSAGES[proposal.source] ?? messages.sourceContributor)}
-                    />
-                  </td>
-                  <td className="px-3 py-3">
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <GlossaryPersonAvatar
-                        name={name}
-                        userId={proposal.proposedBy?.userId}
-                        avatarUrl={proposal.proposedBy?.avatarUrl}
-                      />
-                      <span title={intl.formatDate(proposal.createdAt, { dateStyle: "long" })}>
-                        <FormattedMessage {...messages.meta} values={{ name, time }} />
-                      </span>
-                    </span>
-                  </td>
-                  {canReview ? (
-                    <td className="px-3 py-2.5">
-                      <Row spacing="0.75u" alignX="end" width="auto">
-                        <GlossaryProposalRejectPopover
-                          count={1}
-                          disabled={review.isPending}
-                          trigger={
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              aria-label={intl.formatMessage(messages.rejectTerm, {
-                                term: proposal.term,
-                              })}
-                            >
-                              <XIcon data-icon="inline-start" />
-                              <FormattedMessage {...messages.reject} />
-                            </Button>
-                          }
-                          onReject={(rejection) =>
-                            review.mutate({
-                              termIds: [proposal.termId],
-                              decision: "reject",
-                              ...rejection,
-                            })
-                          }
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={review.isPending}
-                          aria-label={intl.formatMessage(messages.approveTerm, {
-                            term: proposal.term,
-                          })}
-                          onClick={() =>
-                            review.mutate({ termIds: [proposal.termId], decision: "approve" })
-                          }
-                        >
-                          <CheckIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.approve} />
-                        </Button>
-                      </Row>
-                    </td>
-                  ) : null}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </Box>
+                        onClick={() =>
+                          review.mutate({ termIds: [proposal.termId], decision: "approve" })
+                        }
+                      >
+                        <CheckIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.approve} />
+                      </Button>
+                    </Row>
+                  </TableCell>
+                ) : null}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
       {proposalsQuery.hasNextPage ? (
         <Button
           type="button"
@@ -366,8 +363,8 @@ export function GlossaryProposalsTab({
 
 function ColumnHeader({ message }: { message: MessageDescriptor }) {
   return (
-    <th scope="col" className="px-3 py-2.5 text-start font-medium">
+    <TableHead>
       <FormattedMessage {...message} />
-    </th>
+    </TableHead>
   );
 }

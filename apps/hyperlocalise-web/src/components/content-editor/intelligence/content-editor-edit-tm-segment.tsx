@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -300,7 +301,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
   return (
     <>
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent size="lg" className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
+        <DialogContent size="lg" scroll="body">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegment} />
@@ -313,57 +314,59 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
               <Spinner className="size-5" />
             </div>
           ) : (
-            <FieldGroup className="-mx-1 min-h-0 overflow-y-auto px-1">
-              <TmSegmentRecordField
-                record={segment.source}
-                value={sourceText}
-                onChange={(value) =>
-                  setDrafts((current) => ({ ...current, [draftKey(segment.source)]: value }))
-                }
-              />
-              {!activeLocaleRecord && targetRecords.length > 1 && pickedRecord ? (
-                <Field>
-                  <FieldLabel htmlFor="tm-segment-target-locale">
-                    <FormattedMessage
-                      {...contentEditorIntelligencePanelMessages.editTmSegmentTargetLocale}
-                    />
-                  </FieldLabel>
-                  <Select
-                    value={draftKey(pickedRecord)}
-                    onValueChange={(value) => {
-                      if (typeof value === "string") {
-                        setPickedRecordKey(value);
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="tm-segment-target-locale" width="full">
-                      <SelectValue>
-                        {formatLocaleDisplayName(intl, pickedRecord.locale)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {targetRecords.map((record) => (
-                        <SelectItem key={draftKey(record)} value={draftKey(record)}>
-                          {formatLocaleDisplayName(intl, record.locale)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              ) : null}
-              {pickedRecord ? (
+            <DialogBody>
+              <FieldGroup>
                 <TmSegmentRecordField
-                  key={draftKey(pickedRecord)}
-                  record={pickedRecord}
-                  value={drafts[draftKey(pickedRecord)] ?? pickedRecord.text}
+                  record={segment.source}
+                  value={sourceText}
                   onChange={(value) =>
-                    setDrafts((current) => ({ ...current, [draftKey(pickedRecord)]: value }))
+                    setDrafts((current) => ({ ...current, [draftKey(segment.source)]: value }))
                   }
-                  onDelete={match.canDelete ? () => setPendingDelete(pickedRecord) : undefined}
                 />
-              ) : null}
-              {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
-            </FieldGroup>
+                {!activeLocaleRecord && targetRecords.length > 1 && pickedRecord ? (
+                  <Field>
+                    <FieldLabel htmlFor="tm-segment-target-locale">
+                      <FormattedMessage
+                        {...contentEditorIntelligencePanelMessages.editTmSegmentTargetLocale}
+                      />
+                    </FieldLabel>
+                    <Select
+                      value={draftKey(pickedRecord)}
+                      onValueChange={(value) => {
+                        if (typeof value === "string") {
+                          setPickedRecordKey(value);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="tm-segment-target-locale" width="full">
+                        <SelectValue>
+                          {formatLocaleDisplayName(intl, pickedRecord.locale)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {targetRecords.map((record) => (
+                          <SelectItem key={draftKey(record)} value={draftKey(record)}>
+                            {formatLocaleDisplayName(intl, record.locale)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ) : null}
+                {pickedRecord ? (
+                  <TmSegmentRecordField
+                    key={draftKey(pickedRecord)}
+                    record={pickedRecord}
+                    value={drafts[draftKey(pickedRecord)] ?? pickedRecord.text}
+                    onChange={(value) =>
+                      setDrafts((current) => ({ ...current, [draftKey(pickedRecord)]: value }))
+                    }
+                    onDelete={match.canDelete ? () => setPendingDelete(pickedRecord) : undefined}
+                  />
+                ) : null}
+                {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+              </FieldGroup>
+            </DialogBody>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -243,7 +243,7 @@ function AddManyForm({
       ) : null}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <DialogFooter className="items-center sm:justify-between">
+      <DialogFooter align="spaceBetween">
         <p className="text-xs text-muted-foreground">
           <FormattedMessage {...messages.invalidSkipped} />
         </p>

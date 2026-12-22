@@ -17,13 +17,7 @@ import { Command as CommandPrimitive } from "cmdk";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { MagnifyingGlassIcon, CheckIcon } from "@phosphor-icons/react";
 import { commandMessages } from "@/components/ui/command.messages";
@@ -45,13 +39,11 @@ function CommandDialog({
   title,
   description,
   children,
-  className,
   showCloseButton = false,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   title?: string;
   description?: string;
-  className?: string;
   showCloseButton?: boolean;
   children: React.ReactNode;
 }) {
@@ -61,14 +53,9 @@ function CommandDialog({
 
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
-        <DialogTitle>{resolvedTitle}</DialogTitle>
-        <DialogDescription>{resolvedDescription}</DialogDescription>
-      </DialogHeader>
-      <DialogContent
-        className={cn("top-1/3 translate-y-0 overflow-hidden rounded-lg! p-0", className)}
-        showCloseButton={showCloseButton}
-      >
+      <DialogContent padding="0" showCloseButton={showCloseButton}>
+        <DialogTitle visuallyHidden>{resolvedTitle}</DialogTitle>
+        <DialogDescription visuallyHidden>{resolvedDescription}</DialogDescription>
         {children}
       </DialogContent>
     </Dialog>

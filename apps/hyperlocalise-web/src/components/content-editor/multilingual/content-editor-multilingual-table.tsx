@@ -293,7 +293,11 @@ const TranslationCell = observer(function TranslationCell({
     }
   }, [active]);
   if (pending || query.isPending)
-    return <Skeleton height={4} width="3/4" className="row-start-2 mx-4 self-center" />;
+    return (
+      <div className="row-start-2 self-center px-4">
+        <Skeleton height={4} width="3/4" />
+      </div>
+    );
   if (query.isError && query.data === undefined) {
     return (
       <Button

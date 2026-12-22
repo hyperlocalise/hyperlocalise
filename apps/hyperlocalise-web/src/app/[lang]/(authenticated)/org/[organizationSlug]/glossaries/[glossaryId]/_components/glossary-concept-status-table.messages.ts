@@ -120,6 +120,12 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     id: "vcVWqwoukd",
     description: "Concepts table column header for the concept's review state",
   },
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "a2kevV3FGM",
+    description:
+      "Screen reader name of the concepts table column that holds each row's menu button",
+  },
   rowActions: {
     defaultMessage: "Actions for {term}",
     id: "wxSiMjU2/h",

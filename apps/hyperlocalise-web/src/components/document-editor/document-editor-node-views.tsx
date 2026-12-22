@@ -267,7 +267,7 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
           {node.attrs.name}
         </span>
         {props.length > 0 ? (
-          <span className="truncate text-xs text-muted-foreground/80">
+          <span className="truncate text-xs text-subtle-foreground">
             {props.map((prop) => prop.value).join(" · ")}
           </span>
         ) : null}

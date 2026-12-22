@@ -138,7 +138,7 @@ export function ContentEditorSideBySideInlineQa({
         >
           {presented.label}
         </Text>
-        <Text size="xsmall" wrapStyle="pretty" lineClamp={2} className="text-foreground/85">
+        <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
           {presented.message}
           {presented.suggestion ? (
             <>

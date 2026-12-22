@@ -93,8 +93,8 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 function JobRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
-      <Skeleton height={4} width={64} className="max-w-[50%]" />
-      <Skeleton height={4} width={16} className="ms-auto" />
+      <Skeleton height={4} width={64} maxWidth="1/2" />
+      <Skeleton height={4} width={16} align="end" />
       <Skeleton height={4} width={20} />
       <Skeleton height={4} width={10} />
     </div>
