@@ -12,24 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, GearSixIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, GearSixIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
@@ -735,48 +727,26 @@ function PreviousAddresses({
         </Button>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !deleteFiles.isPending) {
+          if (!open) {
             setDeleting(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteFilesTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteFilesDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deleteFiles.isError ? (
-            <Alert announce="urgent" intent="destructive">
-              <WarningIcon />
-              <AlertDescription>{deleteFiles.error.message}</AlertDescription>
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteFiles.isPending}>
-              <FormattedMessage {...tabMessages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleteFiles.isPending}
-              onClick={() => {
-                if (deleting) {
-                  deleteFiles.mutate(deleting.id);
-                }
-              }}
-            >
-              <FormattedMessage {...messages.deleteFiles} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteFilesTitle} />}
+        description={<FormattedMessage {...messages.deleteFilesDescription} />}
+        cancelLabel={<FormattedMessage {...tabMessages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteFiles} />}
+        destructive
+        pending={deleteFiles.isPending}
+        error={deleteFiles.error?.message}
+        onConfirm={() => {
+          if (deleting) {
+            deleteFiles.mutate(deleting.id);
+          }
+        }}
+      />
     </Section>
   );
 }

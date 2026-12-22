@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
@@ -955,40 +956,23 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </div>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={entryToDelete !== null}
         onOpenChange={(open) => {
-          if (!isDeleting && !open) setEntryToDelete(null);
+          if (!open) setEntryToDelete(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmEntryDeleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.confirmEntryDeleteBody} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              <FormattedMessage {...messages.cancelBulkDelete} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              type="button"
-              variant="destructive"
-              disabled={isDeleting || !entryToDelete}
-              onClick={() => {
-                if (entryToDelete) onDeleteEntry?.(entryToDelete);
-                setEntryToDelete(null);
-              }}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.confirmEntryDeleteAction} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmEntryDeleteTitle} />}
+        description={<FormattedMessage {...messages.confirmEntryDeleteBody} />}
+        cancelLabel={<FormattedMessage {...messages.cancelBulkDelete} />}
+        confirmLabel={<FormattedMessage {...messages.confirmEntryDeleteAction} />}
+        icon={TrashIcon}
+        destructive
+        pending={isDeleting}
+        onConfirm={() => {
+          if (entryToDelete) onDeleteEntry?.(entryToDelete);
+          setEntryToDelete(null);
+        }}
+      />
 
       <AlertDialog
         open={confirmBulkDeleteOpen || cleanupRequest !== null}

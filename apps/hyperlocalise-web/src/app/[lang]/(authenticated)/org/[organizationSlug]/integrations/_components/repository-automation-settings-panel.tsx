@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,15 +33,6 @@ import {
 } from "./github-repository-automation-view-model";
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "./github-repository-automation-view-model.messages";
 import { repositoryAutomationSettingsPanelMessages } from "./repository-automation-settings-panel.messages";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -974,40 +966,22 @@ export function RepositoryAutomationSettingsPanel({
         </div>
       </div>
 
-      <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...repositoryAutomationSettingsPanelMessages.resetDialogDescription}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={resetSettings.isPending}>
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={resetSettings.isPending}
-              onClick={() => resetSettings.mutate()}
-            >
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              {resetSettings.isPending ? (
-                <FormattedMessage
-                  {...repositoryAutomationSettingsPanelMessages.resettingSettings}
-                />
-              ) : (
-                <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetSettings} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={resetDialogOpen}
+        onOpenChange={setResetDialogOpen}
+        title={<FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogTitle} />}
+        description={
+          <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogDescription} />
+        }
+        cancelLabel={<FormattedMessage {...repositoryAutomationSettingsPanelMessages.cancel} />}
+        confirmLabel={
+          <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetSettings} />
+        }
+        icon={ArrowCounterClockwiseIcon}
+        destructive
+        pending={resetSettings.isPending}
+        onConfirm={() => resetSettings.mutate()}
+      />
     </>
   );
 }

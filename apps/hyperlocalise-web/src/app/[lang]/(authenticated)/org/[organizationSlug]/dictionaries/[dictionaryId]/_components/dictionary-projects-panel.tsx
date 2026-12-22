@@ -12,21 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -175,42 +167,27 @@ export function DictionaryProjectsPanel({
 
       {children}
 
-      <AlertDialog
+      <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(open) => {
-          if (!open && !removing) setConfirming(null);
+          if (!open) setConfirming(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmTitle} values={{ name: confirming?.name }} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.confirmDescription}
-                values={{ project: confirming?.name, count: wordCount, dictionary: dictionaryName }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removing}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removing}
-              onClick={() => {
-                if (!confirming) return;
-                void onRemove(confirming.id).then(() => setConfirming(null));
-              }}
-            >
-              {removing ? <Spinner data-icon="inline-start" /> : null}
-              <FormattedMessage {...messages.confirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmTitle} values={{ name: confirming?.name }} />}
+        description={
+          <FormattedMessage
+            {...messages.confirmDescription}
+            values={{ project: confirming?.name, count: wordCount, dictionary: dictionaryName }}
+          />
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.confirm} />}
+        destructive
+        pending={removing}
+        onConfirm={() => {
+          if (!confirming) return;
+          void onRemove(confirming.id).then(() => setConfirming(null));
+        }}
+      />
     </aside>
   );
 }

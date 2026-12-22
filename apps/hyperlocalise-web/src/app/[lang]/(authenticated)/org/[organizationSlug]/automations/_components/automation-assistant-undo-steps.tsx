@@ -12,19 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode, type RefObject } from "react";
 import { FormattedMessage } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import type { UndoOrigin, UndoStep } from "@/lib/undo-stack/undo-stack";
 
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
@@ -86,34 +77,20 @@ export function useAssistantUndoSteps<TForm>(
   };
 
   const undoConfirmDialog = (
-    <AlertDialog
+    <ConfirmDialog
       open={asking !== null}
       onOpenChange={(open) => {
         if (!open) {
           setAsking(null);
         }
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.undoTitle} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage {...messages.undoDescription} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <FormattedMessage {...messages.undoCancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction onClick={confirmUndo}>
-            <ArrowCounterClockwiseIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.undoConfirm} />
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      title={<FormattedMessage {...messages.undoTitle} />}
+      description={<FormattedMessage {...messages.undoDescription} />}
+      cancelLabel={<FormattedMessage {...messages.undoCancel} />}
+      confirmLabel={<FormattedMessage {...messages.undoConfirm} />}
+      icon={ArrowCounterClockwiseIcon}
+      onConfirm={confirmUndo}
+    />
   );
 
   return { runUndo, applyAssistantChange, undoConfirmDialog };

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type SyntheticEvent } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
@@ -414,29 +415,21 @@ export function CreateHyperlabKeyDialog({
           )}
         </DialogContent>
       </Dialog>
-      <AlertDialog open={confirmingDismiss} onOpenChange={setConfirmingDismiss}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.dismissTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.dismissDescription}
-                values={{ name: revealed?.name ?? "" }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.dismissStay} />
-            </AlertDialogCancel>
-            <Button type="button" variant="destructive" onClick={onClose}>
-              <FormattedMessage {...messages.dismissConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmingDismiss}
+        onOpenChange={setConfirmingDismiss}
+        title={<FormattedMessage {...messages.dismissTitle} />}
+        description={
+          <FormattedMessage
+            {...messages.dismissDescription}
+            values={{ name: revealed?.name ?? "" }}
+          />
+        }
+        cancelLabel={<FormattedMessage {...messages.dismissStay} />}
+        confirmLabel={<FormattedMessage {...messages.dismissConfirm} />}
+        destructive
+        onConfirm={onClose}
+      />
     </>
   );
 }

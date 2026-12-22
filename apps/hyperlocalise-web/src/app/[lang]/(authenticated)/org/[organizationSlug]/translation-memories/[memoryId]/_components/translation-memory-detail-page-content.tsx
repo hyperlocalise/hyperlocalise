@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMemo, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
@@ -33,15 +34,6 @@ import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import type { MemoryAttachmentRole } from "@/lib/go-svc/go-svc-client.types";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +61,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -624,42 +615,25 @@ const TranslationMemoryDetailPageContentView = observer(
           </DialogContent>
         </Dialog>
 
-        <AlertDialog
+        <ConfirmDialog
           open={pageStore.deleteMemoryOpen}
           onOpenChange={(open) => {
-            if (!deleteMemory.isPending) {
-              pageStore.setDeleteMemoryOpen(open);
-            }
+            pageStore.setDeleteMemoryOpen(open);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...messages.confirmDeleteMemoryTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage
-                  {...messages.confirmDeleteMemoryDescription}
-                  values={{ memoryName: memory.name, count: memory.segmentCount ?? 0 }}
-                />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteMemory.isPending}>
-                <FormattedMessage {...messages.cancelDeleteMemory} />
-              </AlertDialogCancel>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={deleteMemory.isPending}
-                onClick={() => deleteMemory.mutate()}
-              >
-                {deleteMemory.isPending ? <Spinner /> : <TrashIcon />}
-                <FormattedMessage {...messages.deleteMemory} />
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={<FormattedMessage {...messages.confirmDeleteMemoryTitle} />}
+          description={
+            <FormattedMessage
+              {...messages.confirmDeleteMemoryDescription}
+              values={{ memoryName: memory.name, count: memory.segmentCount ?? 0 }}
+            />
+          }
+          cancelLabel={<FormattedMessage {...messages.cancelDeleteMemory} />}
+          confirmLabel={<FormattedMessage {...messages.deleteMemory} />}
+          icon={TrashIcon}
+          destructive
+          pending={deleteMemory.isPending}
+          onConfirm={() => deleteMemory.mutate()}
+        />
 
         <Dialog open={projectsOpen} onOpenChange={(open) => pageStore.setProjectsOpen(open)}>
           <DialogContent size="lg">

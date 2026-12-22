@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
@@ -19,15 +20,6 @@ import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } fro
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -1185,40 +1177,20 @@ export function ProjectContentSyncPanel({
 
       {saved && savedDraft ? <ProjectContentSyncRuns runs={runs} /> : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={confirmRemove}
         onOpenChange={(open) => {
-          if (!open && !removeMutation.isPending) setConfirmRemove(false);
+          if (!open) setConfirmRemove(false);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeMutation.isPending}>
-              <FormattedMessage {...messages.removeCancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removeMutation.isPending}
-              onClick={() => removeMutation.mutate()}
-            >
-              {removeMutation.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <TrashIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...messages.removeConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.removeTitle} />}
+        description={<FormattedMessage {...messages.removeDescription} />}
+        cancelLabel={<FormattedMessage {...messages.removeCancel} />}
+        confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={removeMutation.isPending}
+        onConfirm={() => removeMutation.mutate()}
+      />
     </Box>
   );
 }

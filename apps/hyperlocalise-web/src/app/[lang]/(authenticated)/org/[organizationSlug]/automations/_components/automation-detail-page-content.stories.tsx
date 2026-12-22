@@ -294,7 +294,10 @@ export const DeletePendingDisablesSave: Story = {
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
     const dialog = body.getByRole("alertdialog", { name: "Delete automation?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await expect(within(dialog).getByRole("button", { name: /Deleting/ })).toBeDisabled();
+    await expect(within(dialog).getByRole("button", { name: "Delete" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await expect(canvas.getByRole("button", { name: "Save", hidden: true })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "More actions", hidden: true })).toBeDisabled();
   },

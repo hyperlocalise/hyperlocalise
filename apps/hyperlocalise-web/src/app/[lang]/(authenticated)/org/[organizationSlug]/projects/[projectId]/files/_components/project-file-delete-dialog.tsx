@@ -12,21 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
 import {
@@ -93,45 +84,23 @@ export function ProjectFileDeleteDialog({
   });
 
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!deleteFile.isPending) {
-          onOpenChange(nextOpen);
-        }
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.title} values={{ filename }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {branchName === DEFAULT_PROJECT_BRANCH_NAME ? (
-              <FormattedMessage {...messages.description} />
-            ) : (
-              <FormattedMessage {...messages.branchDescription} values={{ branch: branchName }} />
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteFile.isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteFile.isPending}
-            onClick={() => deleteFile.mutate()}
-          >
-            <TrashIcon data-icon="inline-start" />
-            {deleteFile.isPending ? (
-              <FormattedMessage {...messages.deleting} />
-            ) : (
-              <FormattedMessage {...messages.confirm} />
-            )}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} values={{ filename }} />}
+      description={
+        branchName === DEFAULT_PROJECT_BRANCH_NAME ? (
+          <FormattedMessage {...messages.description} />
+        ) : (
+          <FormattedMessage {...messages.branchDescription} values={{ branch: branchName }} />
+        )
+      }
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.confirm} />}
+      icon={TrashIcon}
+      destructive
+      pending={deleteFile.isPending}
+      onConfirm={() => deleteFile.mutate()}
+    />
   );
 }

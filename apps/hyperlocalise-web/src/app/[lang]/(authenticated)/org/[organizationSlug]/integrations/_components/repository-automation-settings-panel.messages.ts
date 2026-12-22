@@ -327,9 +327,4 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     id: "ODcZRmwDmR",
     description: "Cancel button label in reset automation settings dialog",
   },
-  resettingSettings: {
-    defaultMessage: "Resetting...",
-    id: "ALRaijWLiy",
-    description: "Button label while repository automation settings are resetting",
-  },
 });

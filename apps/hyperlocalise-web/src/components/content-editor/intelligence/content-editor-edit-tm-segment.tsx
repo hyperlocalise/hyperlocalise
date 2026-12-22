@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -23,16 +24,6 @@ import type {
   ContentEditorTmSegmentRef,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -383,35 +374,28 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <AlertDialog
+      <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription}
-                values={{
-                  locale: pendingDelete ? formatLocaleDisplayName(intl, pendingDelete.locale) : "",
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleDelete()} disabled={isDeleting}>
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle} />}
+        description={
+          <FormattedMessage
+            {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription}
+            values={{
+              locale: pendingDelete ? formatLocaleDisplayName(intl, pendingDelete.locale) : "",
+            }}
+          />
+        }
+        cancelLabel={
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
+        }
+        confirmLabel={
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
+        }
+        icon={TrashIcon}
+        pending={isDeleting}
+        onConfirm={() => void handleDelete()}
+      />
     </>
   );
 });

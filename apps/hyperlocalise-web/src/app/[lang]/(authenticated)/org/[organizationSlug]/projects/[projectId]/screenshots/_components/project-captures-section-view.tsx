@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRef, useState } from "react";
 import {
   BrowsersIcon,
@@ -26,16 +27,6 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -276,47 +267,32 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </>
       )}
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget ? (
-                <FormattedMessage
-                  {...messages.deleteDescription}
-                  values={{
-                    name: deleteTarget.title?.trim() || deleteTarget.screenId,
-                    viewport: captureViewportLabel(deleteTarget),
-                  }}
-                />
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={async () => {
-                if (!deleteTarget) return;
-                if (await onDelete(deleteTarget)) setDeleteTarget(null);
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={
+          deleteTarget ? (
+            <FormattedMessage
+              {...messages.deleteDescription}
+              values={{
+                name: deleteTarget.title?.trim() || deleteTarget.screenId,
+                viewport: captureViewportLabel(deleteTarget),
               }}
-            >
-              {isDeleting ? <Spinner /> : null}
-              <FormattedMessage {...messages.deleteConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            />
+          ) : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
+        destructive
+        pending={isDeleting}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          if (await onDelete(deleteTarget)) setDeleteTarget(null);
+        }}
+      />
     </Rows>
   );
 }

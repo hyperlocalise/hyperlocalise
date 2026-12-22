@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -36,15 +37,6 @@ import {
   PAT_AUTH_MODE,
 } from "@/lib/providers/contracts/external-tms-provider-credential";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -1158,63 +1150,42 @@ export function IntegrationsPageContent({
       </Tabs>
 
       {canManageProviderIntegrations ? (
-        <AlertDialog
+        <ConfirmDialog
           open={disconnectingTmsProvider !== null}
           onOpenChange={(open) => {
-            if (!deleteExternalTms.isPending) {
-              setDisconnectingTmsProvider(open ? disconnectingTmsProvider : null);
-            }
+            setDisconnectingTmsProvider(open ? disconnectingTmsProvider : null);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {intl.formatMessage(integrationsPageContentMessages.disconnectTmsDialogTitle, {
-                  providerName:
-                    disconnectingTmsProviderName ??
-                    intl.formatMessage(
-                      integrationsPageContentMessages.disconnectTmsDialogTitleFallback,
-                    ),
-                })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {intl.formatMessage(integrationsPageContentMessages.disconnectTmsDialogDescription)}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteExternalTms.isPending}>
-                {intl.formatMessage(integrationsPageContentMessages.cancel)}
-              </AlertDialogCancel>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={!disconnectingTmsProvider || deleteExternalTms.isPending}
-                onClick={() => {
-                  if (!disconnectingTmsProvider) {
-                    return;
-                  }
+          title={intl.formatMessage(integrationsPageContentMessages.disconnectTmsDialogTitle, {
+            providerName:
+              disconnectingTmsProviderName ??
+              intl.formatMessage(integrationsPageContentMessages.disconnectTmsDialogTitleFallback),
+          })}
+          description={intl.formatMessage(
+            integrationsPageContentMessages.disconnectTmsDialogDescription,
+          )}
+          cancelLabel={intl.formatMessage(integrationsPageContentMessages.cancel)}
+          confirmLabel={intl.formatMessage(integrationsPageContentMessages.disconnect)}
+          icon={TrashIcon}
+          destructive
+          pending={deleteExternalTms.isPending}
+          onConfirm={() => {
+            if (!disconnectingTmsProvider) {
+              return;
+            }
 
-                  deleteExternalTms.mutate(disconnectingTmsProvider, {
-                    onSuccess: () => {
-                      setDisconnectingTmsProvider(null);
-                      setExpandedTmsProvider(null);
-                      setTmsDisplayName("");
-                      setTmsSecret("");
-                      setTmsBaseUrl("");
-                      setTmsCrowdinAuthMode(OAUTH_AUTH_MODE);
-                      setShowTmsSecret(false);
-                    },
-                  });
-                }}
-              >
-                <TrashIcon />
-                {deleteExternalTms.isPending
-                  ? intl.formatMessage(integrationsPageContentMessages.disconnecting)
-                  : intl.formatMessage(integrationsPageContentMessages.disconnect)}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            deleteExternalTms.mutate(disconnectingTmsProvider, {
+              onSuccess: () => {
+                setDisconnectingTmsProvider(null);
+                setExpandedTmsProvider(null);
+                setTmsDisplayName("");
+                setTmsSecret("");
+                setTmsBaseUrl("");
+                setTmsCrowdinAuthMode(OAUTH_AUTH_MODE);
+                setShowTmsSecret(false);
+              },
+            });
+          }}
+        />
       ) : null}
     </WorkspacePageShell>
   );

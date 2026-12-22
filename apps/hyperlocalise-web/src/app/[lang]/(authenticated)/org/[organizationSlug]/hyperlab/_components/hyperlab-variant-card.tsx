@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LinkIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -20,17 +21,6 @@ import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -182,40 +172,29 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 </Button>
               ) : null}
               {isAb && hasSiblings && !variant.isControl ? (
-                <AlertDialog>
-                  <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-                    <TrashIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.deleteVariant} />
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>
-                        <FormattedMessage {...messages.deleteVariantConfirmTitle} />
-                      </AlertDialogTitle>
-                      <AlertDialogDescription>
-                        <FormattedMessage
-                          {...messages.deleteVariantConfirmBody}
-                          values={{ name: variant.key }}
-                        />
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>
-                        <FormattedMessage {...messages.cancel} />
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        disabled={change.isPending}
-                        onClick={() =>
-                          change.mutate(() => client.variants[":variantId"].$delete({ param }))
-                        }
-                      >
-                        <TrashIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.deleteVariant} />
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <ConfirmDialog
+                  trigger={
+                    <Button variant="ghost" size="sm">
+                      <TrashIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.deleteVariant} />
+                    </Button>
+                  }
+                  title={<FormattedMessage {...messages.deleteVariantConfirmTitle} />}
+                  description={
+                    <FormattedMessage
+                      {...messages.deleteVariantConfirmBody}
+                      values={{ name: variant.key }}
+                    />
+                  }
+                  cancelLabel={<FormattedMessage {...messages.cancel} />}
+                  confirmLabel={<FormattedMessage {...messages.deleteVariant} />}
+                  icon={TrashIcon}
+                  destructive
+                  pending={change.isPending}
+                  onConfirm={() =>
+                    change.mutate(() => client.variants[":variantId"].$delete({ param }))
+                  }
+                />
               ) : null}
             </div>
           ) : null}

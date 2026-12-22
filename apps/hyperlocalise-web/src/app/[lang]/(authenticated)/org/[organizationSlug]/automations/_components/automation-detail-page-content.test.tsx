@@ -237,7 +237,10 @@ describe("AutomationDetailPageContent write locking", () => {
     await user.click(await openDeleteMenu(user));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete automation?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(within(dialog).getByRole("button", { name: /Deleting/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Delete" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "Save", hidden: true })).toBeDisabled();
     expect(screen.getByRole("button", { name: "More actions", hidden: true })).toBeDisabled();
     expect(apiMocks.deleteAutomation).toHaveBeenCalledOnce();

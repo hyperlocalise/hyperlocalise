@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { CaretDownIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -19,15 +20,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -336,27 +328,17 @@ export function ProjectDialog({
           </DialogFooter>
         </form>
       </DialogContent>
-      <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...projectDialogMessages.discardTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...projectDialogMessages.discardDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...projectDialogMessages.keepEditing} />
-            </AlertDialogCancel>
-            <Button type="button" variant="destructive" onClick={discardChanges}>
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...projectDialogMessages.discard} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmDiscardOpen}
+        onOpenChange={setConfirmDiscardOpen}
+        title={<FormattedMessage {...projectDialogMessages.discardTitle} />}
+        description={<FormattedMessage {...projectDialogMessages.discardDescription} />}
+        cancelLabel={<FormattedMessage {...projectDialogMessages.keepEditing} />}
+        confirmLabel={<FormattedMessage {...projectDialogMessages.discard} />}
+        icon={TrashIcon}
+        destructive
+        onConfirm={discardChanges}
+      />
     </Dialog>
   );
 }
