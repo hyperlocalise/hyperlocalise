@@ -221,6 +221,7 @@ export const overviewPersonalStateFixture: OverviewAdaptiveState = {
     assignments: overviewAssignmentsFixture,
     isPartial: false,
     isCapped: false,
+    isOutdated: false,
   },
   personal: {
     isLoading: false,

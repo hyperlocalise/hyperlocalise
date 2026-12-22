@@ -318,6 +318,11 @@ export const overviewStateMessages = defineMessages({
     id: "FaouOImKXc",
     description: "Notice under a very long list of assignments that was cut off",
   },
+  assignmentsOutdated: {
+    defaultMessage: "Your assignments could not be updated, so this list may be out of date.",
+    id: "bGwTxDOAtu",
+    description: "Notice under assignments that loaded earlier, when the latest refresh failed",
+  },
   assignmentsPartial: {
     defaultMessage: "Some of your assignments could not be loaded.",
     id: "lc53wKkIgv",

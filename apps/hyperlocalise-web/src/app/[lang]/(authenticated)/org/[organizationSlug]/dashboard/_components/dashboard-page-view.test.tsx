@@ -268,7 +268,13 @@ describe("DashboardPageView states", () => {
     renderDashboard({
       adaptive: {
         ...overviewPersonalStateFixture,
-        mode: { kind: "personal", assignments: [], isPartial: true, isCapped: false },
+        mode: {
+          kind: "personal",
+          assignments: [],
+          isPartial: true,
+          isCapped: false,
+          isOutdated: false,
+        },
         personal: { data: undefined, isLoading: false, isError: true },
       },
     });
@@ -276,6 +282,23 @@ describe("DashboardPageView states", () => {
     expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
     expect(screen.getByText("Your assignments could not be loaded.")).toBeInTheDocument();
     expect(screen.queryByText("Nothing is waiting for a reply.")).not.toBeInTheDocument();
+  });
+
+  it("keeps the assignments and offers a retry when they could not be updated", () => {
+    const retryAssignments = vi.fn();
+    renderDashboard({
+      adaptive: {
+        ...overviewPersonalStateFixture,
+        mode: { ...overviewPersonalStateFixture.mode, isOutdated: true } as OverviewMode,
+        retryAssignments,
+      },
+    });
+
+    expect(screen.getByText(/this list may be out of date/)).toBeInTheDocument();
+    expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue: Home page" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retryAssignments).toHaveBeenCalledOnce();
   });
 
   it("gives no assignment total when the list was cut off", () => {

@@ -485,6 +485,34 @@ describe("DashboardPageContent", () => {
       expect(apiMocks.tmsJobs).toHaveBeenCalledWith(true);
     });
 
+    it("keeps the assignments shown and says so when a refresh fails", async () => {
+      apiMocks.jobs.mockResolvedValue({ jobs: [overviewJobFixture()] });
+      const { queryClient } = renderDashboard(false, { viewer: translator });
+      await waitFor(() =>
+        expect(latestViewProps?.adaptive.mode).toMatchObject({
+          kind: "personal",
+          isOutdated: false,
+        }),
+      );
+
+      apiMocks.jobs.mockRejectedValue(new Error("unavailable"));
+      await queryClient.refetchQueries({ queryKey: ["jobs", "acme", "native"] });
+      await waitFor(() =>
+        expect(latestViewProps?.adaptive.mode).toMatchObject({
+          kind: "personal",
+          assignments: [{ id: "job_home" }],
+          isPartial: false,
+          isOutdated: true,
+        }),
+      );
+
+      apiMocks.jobs.mockResolvedValue({ jobs: [overviewJobFixture()] });
+      latestViewProps!.adaptive.retryAssignments();
+      await waitFor(() =>
+        expect(latestViewProps?.adaptive.mode).toMatchObject({ isOutdated: false }),
+      );
+    });
+
     it("says when there are more assignments than one list holds", async () => {
       apiMocks.jobs.mockImplementation(async (_slug: string, query: { open?: boolean }) => ({
         jobs: query.open

@@ -299,9 +299,10 @@ export function useOverviewAdaptiveState({
     assignments: {
       data: assignments,
       isLoading: assignedNativeQuery.isLoading || assignedConnectedQuery.isLoading,
-      // A refresh that failed leaves the assignments already shown in place.
       isError: assignedNativeQuery.isLoadingError || assignedConnectedQuery.isLoadingError,
       isCapped: assignedNativeQuery.data?.isCapped ?? false,
+      // The assignments already loaded stay; the page says they may be out of date.
+      isOutdated: assignedNativeQuery.isRefetchError || assignedConnectedQuery.isRefetchError,
     },
     clear,
     completedLanguages: completedLanguageCount(

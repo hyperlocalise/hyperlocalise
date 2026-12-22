@@ -81,7 +81,7 @@ function modeInput(overrides: Partial<OverviewModeInput> = {}): OverviewModeInpu
     liveProjects: { ...ready, data: [] },
     work: mergeOverviewWork(overviewSummaryFixture),
     risks: { ...ready, data: { total: 0, items: [] } },
-    assignments: { ...ready, data: [], isCapped: false },
+    assignments: { ...ready, data: [], isCapped: false, isOutdated: false },
     clear: "open",
     completedLanguages: null,
     ...overrides,
@@ -133,10 +133,16 @@ describe("resolveOverviewMode", () => {
         modeInput({
           viewer: translator,
           risks,
-          assignments: { ...ready, data: [job], isCapped: false },
+          assignments: { ...ready, data: [job], isCapped: false, isOutdated: false },
         }),
       ),
-    ).toEqual({ kind: "personal", assignments: [job], isPartial: false, isCapped: false });
+    ).toEqual({
+      kind: "personal",
+      assignments: [job],
+      isPartial: false,
+      isCapped: false,
+      isOutdated: false,
+    });
     // The team's risks are not a translator's to resolve.
     expect(resolveOverviewMode(modeInput({ viewer: translator, risks }))).toMatchObject({
       kind: "default",
@@ -149,10 +155,22 @@ describe("resolveOverviewMode", () => {
       resolveOverviewMode(
         modeInput({
           viewer: translator,
-          assignments: { isLoading: false, isError: true, data: [], isCapped: false },
+          assignments: {
+            isLoading: false,
+            isError: true,
+            data: [],
+            isCapped: false,
+            isOutdated: false,
+          },
         }),
       ),
-    ).toEqual({ kind: "personal", assignments: [], isPartial: true, isCapped: false });
+    ).toEqual({
+      kind: "personal",
+      assignments: [],
+      isPartial: true,
+      isCapped: false,
+      isOutdated: false,
+    });
   });
 
   it("guides a new workspace, but not when connected projects could not be read", () => {

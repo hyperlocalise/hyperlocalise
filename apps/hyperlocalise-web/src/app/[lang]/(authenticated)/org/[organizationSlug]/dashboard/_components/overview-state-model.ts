@@ -75,6 +75,8 @@ export type OverviewMode =
       isPartial: boolean;
       /** A list was full, so there may be more assignments than these. */
       isCapped: boolean;
+      /** The latest refresh failed, so these are the assignments from before it. */
+      isOutdated: boolean;
     }
   | { kind: "attention"; risks: OverviewRiskGroup; projectCount: number | null }
   | { kind: "caught_up"; languageCount: number }
@@ -397,7 +399,7 @@ export type OverviewModeInput = {
   liveProjects: OverviewLoadable<readonly { id: string }[]>;
   work: OverviewWork | undefined;
   risks: OverviewLoadable<OverviewRiskGroup>;
-  assignments: OverviewLoadState & { data: JobRow[]; isCapped: boolean };
+  assignments: OverviewLoadState & { data: JobRow[]; isCapped: boolean; isOutdated: boolean };
   clear: "clear" | "open" | "loading";
   completedLanguages: number | "loading" | null;
 };
@@ -421,12 +423,18 @@ export function resolveOverviewMode(input: OverviewModeInput): OverviewMode {
 
   if (viewer.isContributor) {
     if (assignments.isLoading && assignments.data.length === 0) return loading;
-    if (assignments.data.length > 0 || assignments.isError || assignments.isCapped) {
+    if (
+      assignments.data.length > 0 ||
+      assignments.isError ||
+      assignments.isCapped ||
+      assignments.isOutdated
+    ) {
       return {
         kind: "personal",
         assignments: assignments.data,
         isPartial: assignments.isError,
         isCapped: assignments.isCapped,
+        isOutdated: assignments.isOutdated,
       };
     }
   } else {
