@@ -38,6 +38,7 @@ function job(overrides: Partial<ApiJob>): ApiJob {
 const approved: ProjectLocaleProgressRow[] = projectOverviewLocaleProgressFixture.map((row) => ({
   ...row,
   words: { total: 10, translated: 10, approved: 10 },
+  phrases: { total: 5, translated: 5, approved: 5 },
 }));
 
 function focus(input: {
@@ -84,6 +85,24 @@ describe("deriveProjectOverviewFocus", () => {
     expect(focus({ locales })).toEqual({
       kind: "ready-to-review",
       words: 6,
+      strings: 0,
+      locales: [approved[0]!.locale],
+    });
+  });
+
+  it("is not caught up while a string without words is left", () => {
+    const withStrings = (phrases: ProjectLocaleProgressRow["phrases"]) =>
+      focus({ locales: approved.map((row, index) => (index === 0 ? { ...row, phrases } : row)) });
+    expect(withStrings({ total: 5, translated: 4, approved: 4 })).toEqual({
+      kind: "work-to-translate",
+      words: 0,
+      strings: 1,
+      locales: [approved[0]!.locale],
+    });
+    expect(withStrings({ total: 5, translated: 5, approved: 4 })).toEqual({
+      kind: "ready-to-review",
+      words: 0,
+      strings: 1,
       locales: [approved[0]!.locale],
     });
   });

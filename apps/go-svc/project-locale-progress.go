@@ -325,9 +325,27 @@ func buildLocaleProgressRow(locale string, stats *localeProgressStats, wordTotal
 			row.LastActivityAt = &formatted
 		}
 	}
-	row.TranslationProgress = progressPercent(row.Words.Translated, wordTotal)
-	row.ApprovalProgress = progressPercent(row.Words.Approved, wordTotal)
+	row.TranslationProgress, row.ApprovalProgress = wordWeightedProgress(row.Words, row.Phrases)
 	return row
+}
+
+// wordWeightedProgress returns translation and approval percentages weighted by words. Strings with
+// no countable words, such as a lone placeholder, carry no weight but still count as work: they are
+// the basis when nothing has words, and while one is left the percentage stays below 100.
+func wordWeightedProgress(words, phrases localeProgressCounts) (translation, approval float64) {
+	basis := words
+	if basis.Total == 0 {
+		basis = phrases
+	}
+	translation = progressPercent(basis.Translated, basis.Total)
+	if phrases.Translated < phrases.Total {
+		translation = min(translation, maxPartialProgressPercent)
+	}
+	approval = progressPercent(basis.Approved, basis.Total)
+	if phrases.Approved < phrases.Total {
+		approval = min(approval, maxPartialProgressPercent)
+	}
+	return translation, approval
 }
 
 // progressPercentScale keeps two decimal places in progress percentages.

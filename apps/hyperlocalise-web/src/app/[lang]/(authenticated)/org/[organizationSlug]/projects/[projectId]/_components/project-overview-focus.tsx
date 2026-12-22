@@ -70,6 +70,13 @@ function localeList(locales: readonly string[], intl: IntlShape, max = 2) {
     : intl.formatList(names);
 }
 
+/** How much work is left: in words, or in strings when none of them has countable words. */
+function workAmount(work: { words: number; strings: number }, intl: IntlShape) {
+  return work.words > 0
+    ? intl.formatMessage(messages.wordsCount, { count: work.words })
+    : intl.formatMessage(messages.stringsCount, { count: work.strings });
+}
+
 export function jobTitle(job: ApiJob, intl: IntlShape) {
   return stripTrailingJobTimestamp(getJobName(job, intl));
 }
@@ -390,6 +397,8 @@ export type ProjectOverviewFocusPanelProps = {
   projectId: string;
   project: ProjectListRow;
   viewOnly: boolean;
+  /** People who cannot approve translations get no review button. */
+  canReview: boolean;
   providerLabel: string;
   /** Branch the overview shows; null for the default branch. */
   branch: string | null;
@@ -633,7 +642,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             <FormattedMessage
               {...(denied ? messages.workDescriptionNoAgent : messages.workDescription)}
               values={{
-                words: intl.formatMessage(messages.wordsCount, { count: focus.words }),
+                words: workAmount(focus, intl),
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: focus.locales.length,
                 }),
@@ -714,7 +723,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             <FormattedMessage
               {...messages.readyForReviewDescription}
               values={{
-                words: intl.formatMessage(messages.wordsCount, { count: focus.words }),
+                words: workAmount(focus, intl),
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: focus.locales.length,
                 }),
@@ -723,9 +732,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           </Description>
           {props.reviewHref ? (
             <ActionsRow>
-              <Button nativeButton={false} render={<Link href={props.reviewHref} />}>
-                <FormattedMessage {...messages.reviewInEditor} />
-              </Button>
+              {props.canReview ? (
+                <Button nativeButton={false} render={<Link href={props.reviewHref} />}>
+                  <FormattedMessage {...messages.reviewInEditor} />
+                </Button>
+              ) : null}
               <Button type="button" variant="outline" onClick={props.onDownloadTranslations}>
                 <DownloadSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.downloadTranslations} />
@@ -870,6 +881,20 @@ function SetupStep({
       </span>
       {action}
     </li>
+  );
+}
+
+/** A project with nothing to show yet, for people who cannot set it up. */
+export function ProjectOverviewSetupViewOnly() {
+  return (
+    <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
+      <Title tagName="h2" typographyRole="section-title">
+        <FormattedMessage {...messages.notSetUpTitle} />
+      </Title>
+      <TypographyP size="small" tone="subtle" wrapStyle="pretty">
+        <FormattedMessage {...messages.notSetUpDescription} />
+      </TypographyP>
+    </section>
   );
 }
 

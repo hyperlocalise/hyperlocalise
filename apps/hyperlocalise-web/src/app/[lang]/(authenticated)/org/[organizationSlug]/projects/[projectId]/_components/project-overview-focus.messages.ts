@@ -458,6 +458,22 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "GsbI9gG185",
     description: "Project overview focus panel: word count",
   },
+  stringsCount: {
+    defaultMessage: "{count, plural, one {# string} other {# strings}}",
+    id: "VZW7iqsur/",
+    description: "Project overview focus panel: string count, for strings without countable words",
+  },
+  notSetUpTitle: {
+    defaultMessage: "Nothing to translate yet",
+    id: "DfV7C3Uasq",
+    description: "Project overview title of an empty project, for people who cannot set it up",
+  },
+  notSetUpDescription: {
+    defaultMessage:
+      "This project needs languages and source files. Someone who manages it can add them.",
+    id: "ks+VAO4/lR",
+    description: "Project overview text of an empty project, for people who cannot set it up",
+  },
   readyForReviewTitle: {
     defaultMessage: "Ready for review",
     id: "PPW2wpKu1P",

@@ -24,19 +24,21 @@ import {
   paginate,
   selectedWordCount,
   wordProgressTotals,
+  type LanguageSort,
 } from "./project-overview-languages-model";
 import { projectOverviewJobsFixture } from "./project-overview.fixture";
 
 function row(
   locale: string,
-  words: { total: number; translated: number; approved: number },
+  words: ProjectLocaleProgressRow["words"],
+  phrases: ProjectLocaleProgressRow["phrases"] = words,
 ): ProjectLocaleProgressRow {
   return {
     locale,
     translationProgress: 0,
     approvalProgress: 0,
     words,
-    phrases: { total: 1, translated: 0, approved: 0 },
+    phrases,
     lastActivityAt: null,
   };
 }
@@ -59,7 +61,18 @@ describe("deriveLanguageStatus", () => {
     expect(deriveLanguageStatus(row("fr", { total: 10, translated: 4, approved: 4 }))).toEqual({
       kind: "words-left",
       words: 6,
+      strings: 6,
     });
+  });
+
+  it("does not finish a language while a string without words is left", () => {
+    const words = { total: 10, translated: 10, approved: 10 };
+    expect(
+      deriveLanguageStatus(row("fr", words, { total: 4, translated: 4, approved: 3 })).kind,
+    ).toBe("needs-review");
+    expect(
+      deriveLanguageStatus(row("fr", words, { total: 4, translated: 3, approved: 3 })),
+    ).toEqual({ kind: "words-left", words: 0, strings: 1 });
   });
 
   it("puts a failed job first, even when another job is queued", () => {
@@ -108,6 +121,25 @@ describe("language rows", () => {
     expect(filterLanguageRows(rows, { query: "ger", filter: "approved", sort: "az" })).toEqual([]);
   });
 
+  it("sorts by progress, with equal languages in name order", () => {
+    const byProgress = [
+      { locale: "fr-FR", label: "French", translated: 40, approved: 10 },
+      { locale: "es-ES", label: "Spanish", translated: 0, approved: 0 },
+      { locale: "nl-NL", label: "Dutch", translated: 40, approved: 20 },
+      { locale: "de-DE", label: "German", translated: 0, approved: 0 },
+    ].map(({ locale, label, translated, approved }) => ({
+      ...rows[0]!,
+      row: row(locale, { total: 100, translated, approved }),
+      label,
+      translatedPercent: translated,
+      approvedPercent: approved,
+    }));
+    const labels = (sort: LanguageSort) =>
+      filterLanguageRows(byProgress, { query: "", filter: "all", sort }).map(({ label }) => label);
+    expect(labels("least-translated")).toEqual(["German", "Spanish", "French", "Dutch"]);
+    expect(labels("most-translated")).toEqual(["Dutch", "French", "German", "Spanish"]);
+  });
+
   it("sums untranslated words of the selected languages", () => {
     expect(selectedWordCount(rows, new Set(["de-DE", "es-ES"]))).toBe(15);
   });
@@ -133,5 +165,12 @@ describe("wordProgressTotals", () => {
       translatedPercent: 99,
       approvedPercent: 50,
     });
+  });
+
+  it("never shows 100% while a string without words is left", () => {
+    const words = { total: 10, translated: 10, approved: 10 };
+    expect(
+      wordProgressTotals([row("fr", words, { total: 4, translated: 4, approved: 3 })]),
+    ).toMatchObject({ translatedPercent: 100, approvedPercent: 99 });
   });
 });

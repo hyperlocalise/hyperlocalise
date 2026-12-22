@@ -119,15 +119,11 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 
 	result := make([]fileProgressRow, 0, len(statsByPath))
 	for sourcePath, stats := range statsByPath {
-		// Strings with no countable words (numbers, placeholders) still count as work.
-		basis := stats.words
-		if basis.Total == 0 {
-			basis = stats.phrases
-		}
+		translation, approval := wordWeightedProgress(stats.words, stats.phrases)
 		result = append(result, fileProgressRow{
 			SourcePath:          sourcePath,
-			TranslationProgress: progressPercent(basis.Translated, basis.Total),
-			ApprovalProgress:    progressPercent(basis.Approved, basis.Total),
+			TranslationProgress: translation,
+			ApprovalProgress:    approval,
 			Phrases:             stats.phrases,
 		})
 	}

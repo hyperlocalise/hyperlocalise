@@ -366,6 +366,42 @@ func TestBuildLocaleProgressRowUsesWordTotals(t *testing.T) {
 	require.Nil(t, empty.LastActivityAt)
 }
 
+func TestWordWeightedProgress(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		words, phrases        localeProgressCounts
+		translation, approval float64
+	}{
+		{
+			name:        "a string without words keeps complete words below 100",
+			words:       localeProgressCounts{Total: 10, Translated: 10, Approved: 10},
+			phrases:     localeProgressCounts{Total: 4, Translated: 4, Approved: 3},
+			translation: 100,
+			approval:    99.99,
+		},
+		{
+			name:        "strings are the basis when nothing has words",
+			phrases:     localeProgressCounts{Total: 4, Translated: 3, Approved: 1},
+			translation: 75,
+			approval:    25,
+		},
+		{
+			name:        "complete",
+			words:       localeProgressCounts{Total: 10, Translated: 10, Approved: 10},
+			phrases:     localeProgressCounts{Total: 4, Translated: 4, Approved: 4},
+			translation: 100,
+			approval:    100,
+		},
+		{name: "empty"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			translation, approval := wordWeightedProgress(tc.words, tc.phrases)
+			require.InDelta(t, tc.translation, translation, 1e-9)
+			require.InDelta(t, tc.approval, approval, 1e-9)
+		})
+	}
+}
+
 func unmarshalBody(body []byte, target any) error {
 	return json.Unmarshal(body, target)
 }

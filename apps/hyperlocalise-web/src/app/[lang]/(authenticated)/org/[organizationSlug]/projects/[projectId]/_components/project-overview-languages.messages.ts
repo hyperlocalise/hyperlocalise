@@ -80,6 +80,16 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "uXNlRagTEb",
     description: "Sorts languages in reverse alphabetical order",
   },
+  sortLeastTranslated: {
+    defaultMessage: "Least translated first",
+    id: "t+k9yDKxi2",
+    description: "Sorts languages by progress, with the most work left first",
+  },
+  sortMostTranslated: {
+    defaultMessage: "Most translated first",
+    id: "x/iAhlwRYK",
+    description: "Sorts languages by progress, with the least work left first",
+  },
   selectAll: {
     defaultMessage: "Select all languages",
     id: "11h1fHIWw0",
@@ -174,6 +184,12 @@ export const projectOverviewLanguagesMessages = defineMessages({
     defaultMessage: "{count, plural, one {# word left} other {# words left}}",
     id: "2BExRaHcR8",
     description: "Language status with the untranslated word count",
+  },
+  statusStringsLeft: {
+    defaultMessage: "{count, plural, one {# string left} other {# strings left}}",
+    id: "3C+dKdmyxq",
+    description:
+      "Language status with the untranslated string count, when those strings have no countable words",
   },
   inspectJob: {
     defaultMessage: "Inspect job",

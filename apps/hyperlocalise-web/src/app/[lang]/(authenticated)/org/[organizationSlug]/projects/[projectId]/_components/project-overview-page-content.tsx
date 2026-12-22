@@ -51,6 +51,7 @@ import {
 import {
   ProjectOverviewFocusPanel,
   ProjectOverviewSetup,
+  ProjectOverviewSetupViewOnly,
   type AttentionAction,
 } from "./project-overview-focus";
 import {
@@ -73,6 +74,7 @@ import {
   type LanguagesMode,
 } from "./project-overview-languages";
 import {
+  hasUntranslatedWork,
   untranslatedWords,
   wordProgressTotals,
   type LanguageRowModel,
@@ -118,6 +120,8 @@ export type ProjectOverviewPageContentViewProps = {
   onRetryProject?: () => void;
   /** Members without `projects:write` see the read-only overview. */
   canEdit?: boolean;
+  /** Members without `reviews:approve` are not asked to review. */
+  canReview?: boolean;
   /** Recent jobs, for the activity list. */
   jobs: readonly ApiJob[];
   /** Open and failed jobs, for the focus panel and language status; `jobs` when omitted. */
@@ -195,7 +199,7 @@ export function translateTargets(
   pick?: ReadonlySet<string>,
 ): TranslateTarget[] {
   return locales
-    .filter((row) => (pick ? pick.has(row.locale) : untranslatedWords(row) > 0))
+    .filter((row) => (pick ? pick.has(row.locale) : hasUntranslatedWork(row)))
     .map((row) => ({ locale: row.locale, words: untranslatedWords(row) }));
 }
 
@@ -208,6 +212,7 @@ export function ProjectOverviewPageContentView({
   isProjectRetrying = false,
   onRetryProject = noop,
   canEdit = true,
+  canReview = true,
   jobs,
   openJobs = jobs,
   isJobsLoading,
@@ -342,6 +347,7 @@ export function ProjectOverviewPageContentView({
       projectId={projectId}
       project={project}
       viewOnly={viewOnly}
+      canReview={canReview}
       providerLabel={providerLabel ?? ""}
       branch={currentBranch}
       isDefaultBranch={isDefaultBranch}
@@ -371,11 +377,15 @@ export function ProjectOverviewPageContentView({
         <Rows spacing="4u">
           {header}
           {focus.kind === "setup" ? (
-            <ProjectOverviewSetup
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              project={project}
-            />
+            viewOnly ? (
+              <ProjectOverviewSetupViewOnly />
+            ) : (
+              <ProjectOverviewSetup
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                project={project}
+              />
+            )
           ) : (
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <div className="fade-in-on-mount">
@@ -469,10 +479,12 @@ export function ProjectOverviewPageContent({
   organizationSlug,
   projectId,
   canEdit = true,
+  canReview = true,
 }: {
   organizationSlug: string;
   projectId: string;
   canEdit?: boolean;
+  canReview?: boolean;
 }) {
   const router = useRouter();
   const [createJobOpen, setCreateJobOpen] = useState(false);
@@ -531,7 +543,7 @@ export function ProjectOverviewPageContent({
     [openJobs],
   );
   const agentProgress = useAgentJobProgress(organizationSlug, agentJobs);
-  const firstRemaining = locales.find((row) => untranslatedWords(row) > 0)?.locale ?? null;
+  const firstRemaining = locales.find(hasUntranslatedWork)?.locale ?? null;
   const fileProgressQuery = useLocaleFileProgress(organizationSlug, projectId, firstRemaining, {
     enabled: isNative,
     branch: selectedBranch,
@@ -642,6 +654,7 @@ export function ProjectOverviewPageContent({
         isProjectRetrying={projectQuery.isFetching}
         onRetryProject={() => void projectQuery.refetch()}
         canEdit={canEdit}
+        canReview={canReview}
         jobs={jobs}
         openJobs={openJobs}
         isJobsLoading={jobsQuery.isLoading}
