@@ -93,7 +93,7 @@ export function ContentEditorKeyTagsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} values={{ count: stringCount }} />

@@ -69,7 +69,7 @@ function TeamAvatar({ team }: { team: TeamSummaryRow }) {
     <div
       aria-hidden
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-xl text-[11px] leading-[14px] font-semibold",
+        "flex size-7 shrink-0 items-center justify-center rounded-xl text-2xs leading-[14px] font-semibold",
         identityTintClass(team.id),
       )}
     >
@@ -134,9 +134,9 @@ function TeamRowActions({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             size="icon-sm"
-            className="text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="hover:bg-accent"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}
@@ -232,7 +232,7 @@ export function TeamsPageView({
             <Button
               type="button"
               onClick={() => onCreateOpenChange(true)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
               disabled={isCreating}
             >
               <PlusIcon />
@@ -252,7 +252,7 @@ export function TeamsPageView({
           </TypographyP>
         ) : error ? (
           <div className="py-8">
-            <TypographyP className="text-destructive" size="small" weight="medium">
+            <TypographyP tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamsPageViewMessages.loadFailed} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">
@@ -305,7 +305,7 @@ export function TeamsPageView({
                         children: (
                           <>
                             <div className="flex min-w-0 items-center gap-2">
-                              <p className="truncate text-[15px] leading-[18px] font-medium text-foreground">
+                              <p className="truncate text-sm font-medium text-foreground">
                                 {team.name}
                               </p>
                               {team.isVendor ? (
@@ -314,7 +314,7 @@ export function TeamsPageView({
                                 </Badge>
                               ) : null}
                             </div>
-                            <p className="mt-0.5 truncate text-[13px] leading-4 text-muted-foreground md:hidden">
+                            <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
                               {team.slug}
                             </p>
                           </>
@@ -325,9 +325,7 @@ export function TeamsPageView({
                 </div>
 
                 <div role="cell" className="hidden min-w-0 md:block">
-                  <p className="truncate text-[13px] leading-4 text-muted-foreground">
-                    {team.slug}
-                  </p>
+                  <p className="truncate text-sm text-muted-foreground">{team.slug}</p>
                 </div>
 
                 <div role="cell" className="min-w-0">
@@ -335,7 +333,7 @@ export function TeamsPageView({
                     <span className="text-xs text-muted-foreground md:hidden">
                       <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
                     </span>
-                    <span className="text-[13px] leading-4 text-foreground">
+                    <span className="text-sm text-foreground">
                       {team.currentUserRole ? (
                         getTeamRoleLabel(team.currentUserRole, intl)
                       ) : (
@@ -399,7 +397,7 @@ export function TeamsPageView({
         open={deletingTeam !== null}
         onOpenChange={(open) => !open && onDeletingTeamChange(null)}
       >
-        <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...teamsPageViewMessages.deleteTeamTitle} />

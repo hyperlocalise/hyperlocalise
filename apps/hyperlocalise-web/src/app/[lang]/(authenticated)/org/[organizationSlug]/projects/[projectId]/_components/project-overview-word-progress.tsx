@@ -81,7 +81,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
         ) : null}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <Text tagName="span" size="xxlarge" weight="bold" className="tabular-nums">
+        <Text tagName="span" size="xxlarge" weight="bold" numeric="tabular">
           <FormattedMessage
             {...messages.percentValue}
             values={{ percent: totals.translatedPercent }}
@@ -107,11 +107,11 @@ function LegendRow({
   const intl = useIntl();
   return (
     <Row spacing="1u" alignY="center">
-      <span className={cn("size-2 shrink-0 rounded-[2px]", toneClassName)} aria-hidden />
+      <span className={cn("size-2 shrink-0 rounded-xs", toneClassName)} aria-hidden />
       <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
         {label}
       </Text>
-      <Text tagName="span" size="small" weight="bold" className="tabular-nums">
+      <Text tagName="span" size="small" weight="bold" numeric="tabular">
         {intl.formatNumber(value)}
       </Text>
     </Row>
@@ -134,13 +134,13 @@ export function ProjectOverviewWordProgress({
   if (state === "loading") {
     return (
       <Rows spacing="2u" aria-busy>
-        <Skeleton className="h-5 w-36" />
+        <Skeleton height={5} width={36} />
         <Row spacing="3u" alignY="center">
-          <Skeleton className="size-[132px] shrink-0 rounded-full" />
+          <Skeleton shape="round" size={33} fixed />
           <Rows spacing="1.5u">
-            <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-3 w-4/5" />
-            <Skeleton className="h-3 w-5/6" />
+            <Skeleton height={3} width="full" />
+            <Skeleton height={3} width="4/5" />
+            <Skeleton height={3} width="5/6" />
           </Rows>
         </Row>
       </Rows>
@@ -253,7 +253,7 @@ export function ProjectOverviewWordProgressBar({
           tone="subtle"
           className="inline-flex items-center gap-1.5"
         >
-          <span className={cn("size-1.5 rounded-[2px]", APPROVED_TONE_CLASS)} aria-hidden />
+          <span className={cn("size-1.5 rounded-xs", APPROVED_TONE_CLASS)} aria-hidden />
           <FormattedMessage
             {...messages.compactApproved}
             values={{ count: intl.formatNumber(totals.approved) }}
@@ -265,7 +265,7 @@ export function ProjectOverviewWordProgressBar({
           tone="subtle"
           className="inline-flex items-center gap-1.5"
         >
-          <span className={cn("size-1.5 rounded-[2px]", AWAITING_TONE_CLASS)} aria-hidden />
+          <span className={cn("size-1.5 rounded-xs", AWAITING_TONE_CLASS)} aria-hidden />
           <FormattedMessage
             {...messages.compactInReview}
             values={{ count: intl.formatNumber(totals.awaitingReview) }}
@@ -277,7 +277,7 @@ export function ProjectOverviewWordProgressBar({
           tone="subtle"
           className="inline-flex items-center gap-1.5"
         >
-          <span className={cn("size-1.5 rounded-[2px]", UNTRANSLATED_TONE_CLASS)} aria-hidden />
+          <span className={cn("size-1.5 rounded-xs", UNTRANSLATED_TONE_CLASS)} aria-hidden />
           <FormattedMessage
             {...messages.compactLeft}
             values={{ count: intl.formatNumber(totals.untranslated) }}

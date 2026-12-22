@@ -127,8 +127,8 @@ export function GuidelineDocumentDetailContent({
   if (loading || documentQuery.isPending) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full" />
+        <Skeleton height={8} width={48} />
+        <Skeleton height={32} width="full" />
       </div>
     );
   }

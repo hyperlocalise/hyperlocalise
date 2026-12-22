@@ -58,7 +58,9 @@ export function LocaleDialog({ open, onOpenChange }: LocaleDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         initialFocus={searchInputRef}
-        className="max-h-[min(40rem,calc(100svh-2rem))] grid-rows-[auto_auto_minmax(0,1fr)] gap-5 sm:max-w-3xl"
+        size="3xl"
+        spacing="2.5u"
+        className="max-h-[min(40rem,calc(100svh-2rem))] grid-rows-[auto_auto_minmax(0,1fr)]"
       >
         <DialogHeader className="pe-10">
           <DialogTitle>

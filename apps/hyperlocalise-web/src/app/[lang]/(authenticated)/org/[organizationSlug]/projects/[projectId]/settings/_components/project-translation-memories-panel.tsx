@@ -220,7 +220,7 @@ export function ProjectTranslationMemoriesPanel({
                 </div>
                 {attachment.role === "master" && pending !== null ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TypographyP size="small" tone="subtle" className="tabular-nums">
+                    <TypographyP size="small" tone="subtle" numeric="tabular">
                       <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
                     </TypographyP>
                     {canManage ? (

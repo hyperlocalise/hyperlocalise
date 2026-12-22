@@ -137,7 +137,7 @@ function MatrixPermissionRow({ row }: { row: RolePermissionRow }) {
           <span className="font-medium text-foreground">
             <FormattedMessage {...rowMessages[row.id]} />
           </span>
-          <span className="font-mono text-[11px] leading-4 text-muted-foreground">
+          <span className="font-mono text-2xs leading-4 text-muted-foreground">
             {row.capability}
           </span>
         </Rows>
@@ -165,9 +165,10 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
         <Button
           nativeButton={false}
           render={<Link href={`/org/${organizationSlug}/settings/members`} />}
-          variant="ghost"
+          variant="quiet"
           size="sm"
-          className="w-fit px-2 text-muted-foreground hover:text-foreground"
+          width="content"
+          className="px-2"
         >
           <ArrowLeftIcon />
           <FormattedMessage {...messages.backToMembers} />

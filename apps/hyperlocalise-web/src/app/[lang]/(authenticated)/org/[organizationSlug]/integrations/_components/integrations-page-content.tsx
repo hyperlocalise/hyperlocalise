@@ -586,7 +586,7 @@ function TmsIntegrationRow({
       showPanel={showPanel}
       action={
         isLoading && !isIncluded && userIsAdmin ? (
-          <Skeleton className="h-8 w-[5.75rem]" aria-hidden />
+          <Skeleton height={8} width={23} aria-hidden />
         ) : isIncluded ? (
           <Button
             type="button"

@@ -89,7 +89,7 @@ export function ReplaceCredentialsDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent scroll="content">
         <DialogHeader>
           <DialogTitle className="break-words">
             <FormattedMessage {...formMessages.replaceTitle} values={{ name: destination.name }} />

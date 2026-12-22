@@ -68,7 +68,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

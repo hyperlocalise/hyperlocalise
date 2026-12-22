@@ -137,7 +137,7 @@ function LocaleCatalogFieldSuggestions({
           type="button"
           variant={current === option ? "secondary" : "outline"}
           size="xs"
-          className="h-6 px-2 font-mono text-xs"
+          className="px-2 font-mono"
           onClick={() => onPick(option)}
         >
           {option}
@@ -882,7 +882,7 @@ export function WorkspaceAutomationSanitySettings({
                   }
                   placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}
                   disabled={!form.sanityDataset}
-                  className="font-mono text-sm"
+                  font="mono"
                   aria-invalid={
                     form.sanityLocaleCatalogDocumentType.trim().length > 0 &&
                     !isValidSanitySchemaFieldName(localeCatalogFields.documentType)
@@ -905,7 +905,7 @@ export function WorkspaceAutomationSanitySettings({
                 }
                 placeholder={DEFAULT_SANITY_LOCALE_CATALOG.tagField}
                 disabled={!form.sanityDataset}
-                className="font-mono text-sm"
+                font="mono"
                 aria-invalid={
                   form.sanityLocaleCatalogTagField.trim().length > 0 &&
                   !isValidSanitySchemaFieldName(localeCatalogFields.tagField)
@@ -933,7 +933,7 @@ export function WorkspaceAutomationSanitySettings({
                 }
                 placeholder={DEFAULT_SANITY_LOCALE_CATALOG.titleField}
                 disabled={!form.sanityDataset}
-                className="font-mono text-sm"
+                font="mono"
                 aria-invalid={
                   form.sanityLocaleCatalogTitleField.trim().length > 0 &&
                   !isValidSanitySchemaFieldName(localeCatalogFields.titleField)

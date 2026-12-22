@@ -39,7 +39,7 @@ export function ReleasesLoadingRows({ rows = 4 }: { rows?: number }) {
     <div className="flex flex-col gap-2" role="status" aria-busy="true">
       <span className="sr-only">{intl.formatMessage(messages.pageTitle)}</span>
       {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-12 w-full rounded-lg" />
+        <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
     </div>
   );
@@ -55,7 +55,7 @@ export function ReleasesLoadError({ onRetry }: { onRetry: () => void }) {
         <span>
           <FormattedMessage {...messages.loadErrorDescription} />
         </span>
-        <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onRetry}>
+        <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
           <FormattedMessage {...messages.retry} />
         </Button>
       </AlertDescription>

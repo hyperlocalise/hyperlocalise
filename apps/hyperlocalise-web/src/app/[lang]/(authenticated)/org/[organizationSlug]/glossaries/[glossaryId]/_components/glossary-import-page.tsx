@@ -185,8 +185,8 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   if (glossaryQuery.isPending) {
     return (
       <main className="mx-auto grid w-full max-w-3xl gap-4 py-8" aria-busy="true">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton height={10} width={64} />
+        <Skeleton height={64} width="full" />
       </main>
     );
   }

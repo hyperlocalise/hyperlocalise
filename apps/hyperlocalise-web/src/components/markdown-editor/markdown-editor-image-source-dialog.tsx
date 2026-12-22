@@ -109,7 +109,8 @@ function MarkdownEditorImageSourceDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="gap-4 sm:max-w-sm"
+        size="sm"
+        spacing="2u"
         data-markdown-image-source-dialog=""
       >
         <DialogHeader>

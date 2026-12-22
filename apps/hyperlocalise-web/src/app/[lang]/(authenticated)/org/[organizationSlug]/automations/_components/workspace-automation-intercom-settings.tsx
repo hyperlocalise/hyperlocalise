@@ -418,7 +418,9 @@ export function WorkspaceAutomationIntercomSettings({
                   type="button"
                   variant="outline"
                   disabled={!intercomConnected || collections.length === 0}
-                  className="w-full justify-between font-normal"
+                  width="full"
+                  align="between"
+                  className="font-normal"
                   id="intercom-collections"
                 />
               }
@@ -429,7 +431,7 @@ export function WorkspaceAutomationIntercomSettings({
                   : "All collections"}
               </span>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[var(--anchor-width)] p-0">
+            <PopoverContent align="start" width="anchor" padding="0">
               <Command>
                 <CommandInput placeholder="Search collections" />
                 <CommandList label="Collections" aria-multiselectable={true}>

@@ -771,7 +771,7 @@ function InboxLoadMoreNotifications({
         type="button"
         variant="ghost"
         size="sm"
-        className="w-full"
+        width="full"
         disabled={disabled}
         onClick={onLoadMore}
       >
@@ -895,7 +895,7 @@ function InboxListChip({ className, children }: { className?: string; children: 
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-1.5 py-px text-[11px] leading-4 font-medium whitespace-nowrap",
+        "inline-flex shrink-0 items-center rounded-full px-1.5 py-px text-2xs leading-4 font-medium whitespace-nowrap",
         className ?? INBOX_TONE_CLASS_NAMES.neutral.chip,
       )}
     >
@@ -939,13 +939,13 @@ function ConversationListSkeleton() {
           key={index}
           className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5"
         >
-          <Skeleton className="size-8 shrink-0 rounded-full bg-muted" />
+          <Skeleton shape="round" size={8} fixed />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <Skeleton className="h-4 w-3/4 bg-muted" />
-              <Skeleton className="h-3 w-10 bg-muted" />
+              <Skeleton height={4} width="3/4" />
+              <Skeleton height={3} width={10} />
             </div>
-            <Skeleton className="h-3 w-full bg-muted" />
+            <Skeleton height={3} width="full" />
           </div>
         </div>
       ))}

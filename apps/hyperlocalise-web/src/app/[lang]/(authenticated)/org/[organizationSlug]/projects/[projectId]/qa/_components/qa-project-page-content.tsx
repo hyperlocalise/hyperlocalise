@@ -289,7 +289,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         }
       />
       {list.isPending ? (
-        <Skeleton className="h-24 w-full" aria-label={intl.formatMessage(m.loading)} />
+        <Skeleton height={24} width="full" aria-label={intl.formatMessage(m.loading)} />
       ) : null}
       {list.isError ? (
         <QaNotice
@@ -388,7 +388,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 onClear={() => pageStore.clearFindingFilters()}
               />
               {detail.isPending ? (
-                <Skeleton className="h-40 w-full" aria-label={intl.formatMessage(m.loading)} />
+                <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
               ) : null}
               {detail.isError ? (
                 <QaNotice

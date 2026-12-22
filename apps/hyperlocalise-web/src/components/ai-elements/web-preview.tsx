@@ -120,7 +120,7 @@ export const WebPreviewNavigationButton = ({
       render={
         <Button
           aria-label={tooltip}
-          className="h-8 w-8 p-0 hover:text-foreground"
+          className="w-8 p-0 hover:text-foreground"
           disabled={disabled}
           onClick={onClick}
           size="sm"
@@ -173,7 +173,8 @@ export const WebPreviewUrl = ({
 
   return (
     <Input
-      className="h-8 flex-1 text-sm"
+      size="sm"
+      className="flex-1"
       onChange={onChange ?? handleChange}
       onKeyDown={handleKeyDown}
       placeholder={placeholder ?? intl.formatMessage(webPreviewMessages.urlPlaceholder)}
@@ -249,7 +250,9 @@ export const WebPreviewConsole = ({
       <CollapsibleTrigger
         render={
           <Button
-            className="flex w-full items-center justify-between p-4 text-start font-medium hover:bg-muted/50"
+            width="full"
+            align="between"
+            className="flex items-center p-4 font-medium hover:bg-muted/50"
             variant="ghost"
           />
         }

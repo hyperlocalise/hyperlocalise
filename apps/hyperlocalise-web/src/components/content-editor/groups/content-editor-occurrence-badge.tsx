@@ -37,7 +37,7 @@ export function ContentEditorOccurrenceBadge({
       variant={divergent ? "warning" : "secondary"}
       title={label}
       aria-label={label}
-      className={cn("h-5 px-1.5 font-mono font-normal text-[0.625rem]", className)}
+      className={cn("h-5 px-1.5 font-mono font-normal text-2xs", className)}
     >
       <FormattedMessage {...m.occurrenceBadge} values={{ count }} />
     </Badge>

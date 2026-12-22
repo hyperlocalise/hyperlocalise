@@ -382,7 +382,7 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
             <FormattedMessage {...messages.loading} />
           </span>
           <Skeleton
-            className="w-full rounded-lg bg-skeleton"
+            className="w-full rounded-lg"
             style={{ aspectRatio: `${capture.viewport.width} / ${capture.viewport.height}` }}
           />
         </div>

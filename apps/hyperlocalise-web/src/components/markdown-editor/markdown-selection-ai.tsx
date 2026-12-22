@@ -200,7 +200,9 @@ export function MarkdownSelectionAi({
                 key={item.key}
                 variant="ghost"
                 size="sm"
-                className="h-9 w-full justify-start gap-2"
+                width="full"
+                align="start"
+                className="h-9 gap-2"
                 onClick={() => void ask(item)}
               >
                 {item.key === "retranslate" ? (

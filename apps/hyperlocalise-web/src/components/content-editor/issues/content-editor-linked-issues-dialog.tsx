@@ -209,7 +209,7 @@ export function ContentEditorLinkedIssuesDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <DialogContent size="lg" scroll="body" padding="0" spacing="0">
           <DialogHeader className="border-b border-border px-6 py-4">
             <DialogTitle>
               <FormattedMessage {...messages.title} />
@@ -230,7 +230,7 @@ export function ContentEditorLinkedIssuesDialog({
                 >
                   <FormattedMessage {...messages.linkExisting} />
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start">
+                <PopoverContent width="lg" padding="0" align="start">
                   <Command shouldFilter={false}>
                     <CommandInput
                       placeholder={intl.formatMessage(messages.searchIssues)}

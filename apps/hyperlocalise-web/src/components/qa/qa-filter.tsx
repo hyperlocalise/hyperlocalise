@@ -319,7 +319,9 @@ export function QaFindingFilterBar({
           <Button
             variant="link"
             onClick={onClear}
-            className="ms-auto text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+            tone="muted"
+            size="xs"
+            className="ms-auto font-normal hover:no-underline"
           >
             {intl.formatMessage(m.clearAll)}
           </Button>

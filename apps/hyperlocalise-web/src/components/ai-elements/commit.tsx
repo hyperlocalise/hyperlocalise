@@ -283,7 +283,7 @@ const fileStatusStyles = {
   added: "text-success",
   deleted: "text-destructive",
   modified: "text-warning",
-  renamed: "text-blue-600 dark:text-blue-400",
+  renamed: "text-info",
 };
 
 const fileStatusLabels = {

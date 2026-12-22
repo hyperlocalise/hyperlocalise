@@ -21,8 +21,8 @@ import { jobDetailSkeletonMessages as messages } from "./job-detail-skeleton.mes
 function PropertyRowSkeleton() {
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 py-2">
-      <Skeleton className="h-5 w-20" />
-      <Skeleton className="h-5 w-full max-w-40" />
+      <Skeleton height={5} width={20} />
+      <Skeleton height={5} width="full" className="max-w-40" />
     </div>
   );
 }
@@ -38,42 +38,42 @@ export function JobDetailSkeleton() {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-4">
-          <Skeleton className="h-4 w-14" />
-          <Skeleton className="h-8 w-full max-w-md" />
+          <Skeleton height={4} width={14} />
+          <Skeleton height={8} width="full" className="max-w-md" />
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-5 w-28" />
-            <Skeleton className="h-5 w-36" />
+            <Skeleton height={5} width={32} />
+            <Skeleton height={5} width={28} />
+            <Skeleton height={5} width={36} />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-8 w-24" />
+          <Skeleton height={8} width={32} />
+          <Skeleton height={8} width={24} />
         </div>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <section className="rounded-lg border border-border bg-card p-5">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="mt-4 h-20 w-full" />
+            <Skeleton height={5} width={24} />
+            <Skeleton height={20} width="full" className="mt-4" />
           </section>
           <section className="rounded-lg border border-border bg-card p-5">
-            <Skeleton className="h-5 w-28" />
-            <Skeleton className="mt-4 h-10 w-full" />
-            <Skeleton className="mt-3 h-48 w-full" />
+            <Skeleton height={5} width={28} />
+            <Skeleton height={10} width="full" className="mt-4" />
+            <Skeleton height={48} width="full" className="mt-3" />
           </section>
           <section>
-            <Skeleton className="h-5 w-24" />
+            <Skeleton height={5} width={24} />
             <div className="mt-4 space-y-3">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
+              <Skeleton height={16} width="full" />
+              <Skeleton height={16} width="full" />
             </div>
           </section>
         </div>
         <aside className="flex min-w-0 flex-col gap-5">
           <section className="rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">
-            <Skeleton className="h-5 w-24" />
+            <Skeleton height={5} width={24} />
             <div className="mt-5">
               {Array.from({ length: 5 }).map((_, index) => (
                 <PropertyRowSkeleton key={index} />

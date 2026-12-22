@@ -56,7 +56,7 @@ function termStatus(term: ContentEditorGlossaryConceptTerm, intl: ReturnType<typ
     admitted: "border-info-border text-info",
     draft: "border-warning-border text-warning",
     not_recommended: "border-destructive-border text-destructive",
-    obsolete: "border-gray-600/30 text-gray-700",
+    obsolete: "border-neutral-border text-neutral",
   } satisfies Record<ContentEditorGlossaryTermStatus, string>;
   return { status, label: intl.formatMessage(labels[status]), className: classNames[status] };
 }
@@ -107,7 +107,7 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
   }
   return (
     <svg viewBox="0 0 16 16" fill="none" className="size-3.5 shrink-0" aria-hidden="true">
-      <circle cx="8" cy="8" r="7" className="fill-gray-600" />
+      <circle cx="8" cy="8" r="7" className="fill-neutral" />
       <path d="m5.5 5.5 5 5m0-5-5 5" stroke="white" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );
@@ -115,7 +115,7 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
 
 function UntranslatableBadge({ intl }: { intl: ReturnType<typeof useIntl> }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-600/30 px-1.5 py-0.5 text-xs font-medium text-gray-700">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-border px-1.5 py-0.5 text-xs font-medium text-neutral">
       {intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryUntranslatable)}
     </span>
   );
@@ -154,7 +154,8 @@ function ConceptTermRow({
     <div className="flex min-h-9 items-center gap-2 rounded-lg bg-input/30 px-2.5 py-1.5">
       <Badge
         variant="outline"
-        className="h-5 shrink-0 rounded-md border-input bg-background/30 px-1.5 text-[10px] tracking-wide"
+        size="sm"
+        className="rounded-md border-input bg-background/30 tracking-wide"
       >
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
@@ -190,7 +191,7 @@ function ConceptTermRow({
         type="button"
         variant="ghost"
         size="icon-xs"
-        className="shrink-0"
+
         onClick={() => void copyTerm()}
       >
         {copyState === "copied" ? (
@@ -313,17 +314,11 @@ export function ContentEditorGlossaryConceptCard({
           <span className="truncate text-base font-semibold text-foreground">
             {concept.primaryTerm}
           </span>
-          <Badge
-            variant="secondary"
-            className="h-6 max-w-full truncate rounded-md px-2 text-xs font-normal"
-          >
+          <Badge variant="secondary" className="h-6 max-w-full truncate rounded-md font-normal">
             {concept.glossaryName}
           </Badge>
           {teamName ? (
-            <Badge
-              variant="outline"
-              className="h-6 max-w-full truncate rounded-md px-2 text-xs font-normal"
-            >
+            <Badge variant="outline" className="h-6 max-w-full truncate rounded-md font-normal">
               {teamName}
             </Badge>
           ) : null}

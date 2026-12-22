@@ -72,8 +72,8 @@ const CALLOUT_STYLES: Record<
   important: {
     icon: MegaphoneSimpleIcon,
     label: messages.calloutImportant,
-    className: "border-purple-700/30 bg-purple-700/5",
-    iconClassName: "text-purple-800",
+    className: "border-category-2-border bg-category-2-muted",
+    iconClassName: "text-category-2",
   },
   warning: {
     icon: WarningIcon,
@@ -182,14 +182,15 @@ function MdxSourcePopover({
       }}
     >
       <PopoverTrigger render={<span />}>{trigger}</PopoverTrigger>
-      <PopoverContent align="start" className="w-[28rem]">
+      <PopoverContent align="start" width="2xl">
         <PopoverTitle className="text-sm">
           {intl.formatMessage(messages.mdxEditSource)}
         </PopoverTitle>
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
-          className="min-h-32 font-mono text-xs"
+          font="mono"
+          className="min-h-32"
           aria-label={intl.formatMessage(messages.mdxEditSource)}
         />
         <div className="flex justify-end gap-2">
@@ -272,12 +273,10 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
         ) : null}
         <div className="ms-auto">
           <Popover>
-            <PopoverTrigger
-              render={<Button size="xs" variant="ghost" className="text-muted-foreground" />}
-            >
+            <PopoverTrigger render={<Button size="xs" variant="quiet" />}>
               {intl.formatMessage(messages.mdxProperties)}
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
+            <PopoverContent align="end" width="lg">
               <PopoverTitle className="text-sm">{`<${node.attrs.name}>`}</PopoverTitle>
               {props.length === 0 ? (
                 <p className="text-sm text-muted-foreground">

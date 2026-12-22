@@ -262,7 +262,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
         </Text>
         {revision ? (
           <>
-            <Text size="small" tone="content" lineClamp={2} className="break-words">
+            <Text size="small" tone="content" lineClamp={2} breakBehavior="word">
               {revision.text || intl.formatMessage(messages.emptyText)}
             </Text>
             <Text size="xsmall" tone="subtle">

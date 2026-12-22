@@ -138,7 +138,10 @@ export function ReportsDateRange({
         <PopoverContent
           align="start"
           aria-label={intl.formatMessage(messages.dates)}
-          className="max-h-(--available-height) w-auto max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto p-0"
+          width="auto"
+          padding="0"
+          spacing="0"
+          className="max-h-(--available-height) overflow-y-auto"
         >
           <div className="flex flex-col sm:flex-row">
             <ul
@@ -151,7 +154,9 @@ export function ReportsDateRange({
                     variant="ghost"
                     size="sm"
                     aria-pressed={state.range === preset}
-                    className="w-full justify-start font-normal aria-pressed:bg-muted aria-pressed:font-medium"
+                    width="full"
+                    align="start"
+                    className="font-normal aria-pressed:bg-muted aria-pressed:font-medium"
                     onClick={() => {
                       onChange({ range: preset });
                       setOpen(false);

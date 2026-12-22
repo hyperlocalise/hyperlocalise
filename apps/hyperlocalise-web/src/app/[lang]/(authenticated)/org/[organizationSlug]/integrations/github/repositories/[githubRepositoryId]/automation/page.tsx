@@ -79,7 +79,7 @@ async function GithubRepositoryAutomationPageLoader({
         <Button
           variant="outline"
           size="sm"
-          className="w-fit"
+          width="content"
           nativeButton={false}
           render={<Link href={integrationsHref} />}
         >

@@ -194,7 +194,7 @@ export function JobTemplateDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[min(90dvh,52rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent size="2xl" scroll="body" padding="0" spacing="0">
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader className="shrink-0 gap-2 border-b border-border px-6 pt-6 pe-12 pb-4">
             <DialogTitle>

@@ -159,7 +159,7 @@ export function ContentEditorPluralFormTokens({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onInsert(token)}
           className={cn(
-            "max-w-full rounded-full border px-2 py-0.5 font-mono [overflow-wrap:anywhere] text-[11px] [transition:color_var(--duration-enter)_ease,background-color_var(--duration-enter)_ease,border-color_var(--duration-enter)_ease,transform_var(--duration-enter)_var(--ease-out-quint)] active:translate-y-px disabled:opacity-50 motion-reduce:active:translate-y-0",
+            "max-w-full rounded-full border px-2 py-0.5 font-mono [overflow-wrap:anywhere] text-2xs [transition:color_var(--duration-enter)_ease,background-color_var(--duration-enter)_ease,border-color_var(--duration-enter)_ease,transform_var(--duration-enter)_var(--ease-out-quint)] active:translate-y-px disabled:opacity-50 motion-reduce:active:translate-y-0",
             value.includes(token)
               ? "border-border text-muted-foreground"
               : "border-category-1-border bg-category-1-muted text-category-1",

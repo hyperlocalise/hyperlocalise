@@ -336,10 +336,7 @@ export function ReleaseReviewDialog({
         }
       }}
     >
-      <DialogContent
-        className="flex max-h-[90vh] flex-col gap-4 overflow-hidden sm:max-w-5xl"
-        data-testid="release-review-dialog"
-      >
+      <DialogContent size="5xl" scroll="body" spacing="2u" data-testid="release-review-dialog">
         <DialogHeader>
           <DialogTitle className="break-words">
             <FormattedMessage {...messages.title} values={{ name: distribution.name }} />
@@ -376,9 +373,9 @@ export function ReleaseReviewDialog({
               <PublishStatus phase={phase} destination={destinationLabel} />
               {reviewQuery.isPending ? (
                 <div className="grid gap-2" aria-busy="true">
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
+                  <Skeleton height={8} width="full" />
+                  <Skeleton height={24} width="full" />
+                  <Skeleton height={24} width="full" />
                 </div>
               ) : reviewQuery.isError ? (
                 <Alert announce="urgent" intent="destructive">
@@ -606,7 +603,7 @@ function ReceiptRow({
             type="button"
             size="icon-sm"
             variant="ghost"
-            className="ms-auto shrink-0"
+            className="ms-auto"
             aria-label={intl.formatMessage(messages.copyValue, { label: labelText })}
             onClick={() => void copyToClipboard(intl, value)}
           >
@@ -617,7 +614,7 @@ function ReceiptRow({
           <Button
             size="icon-sm"
             variant="ghost"
-            className="shrink-0"
+
             nativeButton={false}
             aria-label={intl.formatMessage(messages.openExample)}
             render={<a href={href} target="_blank" rel="noreferrer" />}
@@ -919,7 +916,8 @@ function ReviewBody({
         </ToggleGroup>
         <Input
           type="search"
-          className="h-7 w-full rounded-full text-xs sm:w-56"
+          size="compact"
+          className="rounded-full sm:w-56"
           value={filters.query}
           aria-label={intl.formatMessage(messages.searchLabel)}
           placeholder={intl.formatMessage(messages.searchPlaceholder)}

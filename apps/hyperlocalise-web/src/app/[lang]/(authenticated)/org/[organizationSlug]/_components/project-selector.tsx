@@ -120,7 +120,7 @@ export function ProjectSelector({
         disabled
       >
         <FoldersIcon className="size-4" />
-        <Skeleton className="h-3.5 w-24 rounded-full bg-muted" />
+        <Skeleton shape="round" height={3.5} width={24} />
       </ProjectSelectorTrigger>
     );
   }

@@ -360,7 +360,7 @@ function CustomerIoTreeGroup({
       {expandedGroups ? (
         <div className="pl-4">
           {libraryQuery.isLoading || (enabled && goSvcLoading) ? (
-            <Skeleton className="ml-8 h-6 rounded" />
+            <Skeleton shape="tile" height={6} className="ml-8" />
           ) : libraryQuery.isError ? (
             <TypographyP size="small" tone="subtle" className="py-1 pl-8">
               Could not load {group.label.toLowerCase()}.

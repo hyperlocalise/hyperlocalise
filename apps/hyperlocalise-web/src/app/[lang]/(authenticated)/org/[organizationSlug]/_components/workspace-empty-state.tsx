@@ -84,7 +84,7 @@ export function WorkspaceEmptyState({
         </div>
         <div
           aria-hidden="true"
-          className="relative flex aspect-[5/3] items-center justify-center overflow-hidden rounded-3xl bg-linear-to-br from-primary/20 via-accent/60 to-transparent"
+          className="relative flex aspect-[5/3] items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br from-primary/20 via-accent/60 to-transparent"
         >
           {preview}
         </div>

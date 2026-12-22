@@ -191,7 +191,9 @@ export function ContentEditorFileTreePicker({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 w-full max-w-44 justify-start font-mono text-xs"
+            width="full"
+            align="start"
+            className="h-8 max-w-44 font-mono text-xs"
             title={triggerTitle}
             aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.sourceFileAriaLabel)}
           />
@@ -200,7 +202,12 @@ export function ContentEditorFileTreePicker({
         <FilePickerIcon className="size-4 text-muted-foreground" />
         <span className="min-w-0 truncate">{triggerLabel}</span>
       </DialogTrigger>
-      <DialogContent className="flex h-[min(720px,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+      <DialogContent
+        size="3xl"
+        padding="0"
+        spacing="0"
+        className="flex h-[min(720px,calc(100svh-2rem))] flex-col overflow-hidden"
+      >
         <DialogHeader className="shrink-0 gap-2 px-6 pt-6 pe-12 pb-4">
           <DialogTitle>
             <FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileTitle} />
@@ -215,7 +222,7 @@ export function ContentEditorFileTreePicker({
             <Button
               type="button"
               variant={dialogAllFiles ? "default" : "outline"}
-              className="h-9 shrink-0 justify-start"
+              align="start"
               onClick={() => {
                 setDialogAllFiles(true);
                 setDialogSourcePath("");
@@ -227,7 +234,7 @@ export function ContentEditorFileTreePicker({
 
           {showRepositorySelect && repositoryFullNames ? (
             <div className="flex shrink-0 flex-col gap-1.5">
-              <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">
                 <FormattedMessage {...contentEditorHeaderPickersMessages.repositoryDialogLabel} />
               </p>
               <ContentEditorRepositorySelect

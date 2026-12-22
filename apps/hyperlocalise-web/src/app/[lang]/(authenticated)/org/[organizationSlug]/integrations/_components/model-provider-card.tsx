@@ -60,7 +60,7 @@ export function ModelProviderCard({
         <Badge
           variant="outline"
           className={cn(
-            "absolute top-4 right-4 text-[10px]",
+            "absolute top-4 right-4 text-2xs",
             "border-success-border bg-success-muted text-success",
           )}
         >
@@ -90,7 +90,7 @@ export function ModelProviderCard({
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="text-base font-medium text-foreground">{provider.label}</span>
         {isManaged ? (
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" size="sm">
             <FormattedMessage {...modelProviderCardMessages.managedBadge} />
           </Badge>
         ) : null}

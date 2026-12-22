@@ -162,7 +162,7 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
                   </Text>
                 ),
                 path: (chunks) => (
-                  <Text tagName="span" size="small" tone="content" className="font-mono">
+                  <Text tagName="span" size="small" tone="content" font="mono">
                     {chunks}
                   </Text>
                 ),

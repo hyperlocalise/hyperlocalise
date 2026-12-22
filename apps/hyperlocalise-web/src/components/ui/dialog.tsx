@@ -16,6 +16,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { FormattedMessage } from "react-intl";
 
+import { type LayoutSpace, gapClassNames, paddingClassNames } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "@phosphor-icons/react";
@@ -66,14 +67,49 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   );
 }
 
+const dialogSizeClassNames = {
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-md",
+  lg: "sm:max-w-lg",
+  xl: "sm:max-w-xl",
+  "2xl": "sm:max-w-2xl",
+  "3xl": "sm:max-w-3xl",
+  "4xl": "sm:max-w-4xl",
+  "5xl": "sm:max-w-5xl",
+} as const;
+
+export type DialogSize = keyof typeof dialogSizeClassNames;
+
+const dialogScrollClassNames = {
+  none: undefined,
+  content: "max-h-[90dvh] overflow-y-auto",
+  body: "flex max-h-[90dvh] flex-col overflow-hidden",
+} as const;
+
+export type DialogScroll = keyof typeof dialogScrollClassNames;
+
 function DialogContent({
   className,
+  size = "md",
+  scroll = "none",
+  padding = "3u",
+  spacing = "3u",
   portalContainer,
   children,
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
   portalContainer?: DialogPrimitive.Portal.Props["container"];
+  /** Maximum width from the `sm` breakpoint up. Phones always get the full width. */
+  size?: DialogSize;
+  /**
+   * How a dialog taller than the screen scrolls. `content` scrolls the whole panel. `body` keeps
+   * the header and footer in place and scrolls the `DialogBody` between them.
+   */
+  scroll?: DialogScroll;
+  padding?: LayoutSpace;
+  /** Gap between the header, body and footer. */
+  spacing?: LayoutSpace;
   showCloseButton?: boolean;
 }) {
   return (
@@ -82,7 +118,11 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 start-1/2 z-dialog grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-sm text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out-quint data-ending-style:duration-exit motion-reduce:transition-opacity outline-none sm:max-w-md data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
+          "fixed top-1/2 start-1/2 z-dialog grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface-raised text-sm text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out-quint data-ending-style:duration-exit motion-reduce:transition-opacity outline-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
+          dialogSizeClassNames[size],
+          paddingClassNames[padding],
+          gapClassNames[spacing],
+          dialogScrollClassNames[scroll],
           className,
         )}
         {...props}
@@ -118,6 +158,18 @@ function DialogContent({
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props} />
+  );
+}
+
+/** The part of a `scroll="body"` dialog that scrolls. */
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      // The negative margin keeps focus rings of full-width fields inside the scroll area.
+      className={cn("-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1", className)}
+      {...props}
+    />
   );
 }
 
@@ -170,6 +222,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

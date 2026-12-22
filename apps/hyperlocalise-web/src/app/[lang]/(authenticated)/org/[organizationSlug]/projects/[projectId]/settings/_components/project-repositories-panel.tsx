@@ -232,7 +232,7 @@ export function ProjectRepositoriesPanel({
                 <PlusIcon className="size-4" />
                 <FormattedMessage {...messages.addRepository} />
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 p-0" sideOffset={4}>
+              <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
                 <Command>
                   <CommandInput placeholder={intl.formatMessage(messages.searchRepositories)} />
                   <CommandList>
@@ -276,11 +276,11 @@ export function ProjectRepositoriesPanel({
 
       {projectRepositoriesQuery.isLoading ? (
         <div className="space-y-2">
-          <Skeleton className="h-16 w-full rounded-lg" />
-          <Skeleton className="h-16 w-full rounded-lg" />
+          <Skeleton shape="control" height={16} width="full" />
+          <Skeleton shape="control" height={16} width="full" />
         </div>
       ) : projectRepositoriesQuery.isError ? (
-        <TypographyP className="text-sm text-destructive">
+        <TypographyP size="small" tone="critical">
           <FormattedMessage {...messages.loadFailed} />
         </TypographyP>
       ) : rows.length === 0 ? (
@@ -396,7 +396,7 @@ export function ProjectRepositoriesPanel({
       )}
 
       {rows.length > 0 ? (
-        <TypographyP className="text-xs text-muted-foreground">
+        <TypographyP size="xsmall" tone="subtle">
           <FormattedMessage {...messages.orderHelp} />
         </TypographyP>
       ) : null}

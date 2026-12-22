@@ -46,7 +46,7 @@ export const FORM_FRAME_CLASS_NAME =
 export const FORM_LINE_CLASS_NAME =
   "flex min-h-[calc(var(--editor-line-height)+0.5rem)] min-w-0 items-start gap-2 py-1";
 export const FORM_KEY_CLASS_NAME =
-  "w-10 shrink-0 font-mono text-[11px] leading-(--editor-line-height) text-muted-foreground";
+  "w-10 shrink-0 font-mono text-2xs leading-(--editor-line-height) text-muted-foreground";
 /** Pairs a source form line with its target line, so the two can be levelled. */
 export const SOURCE_LINE_ATTRIBUTE = "data-plural-source-line";
 export const TARGET_LINE_ATTRIBUTE = "data-plural-target-line";
@@ -127,7 +127,7 @@ export function ContentEditorPluralFormsCondensed({
                   placeholder={formatPluralFormExample(intl, form)}
                   onChange={(event) => state.setFormValue(form.key, event.target.value)}
                   className={cn(
-                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-[2px] bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                     status === "error" && "outline-destructive",
                   )}
                 />

@@ -75,7 +75,7 @@ export function GlossaryProjectsDialog({
 }: DialogProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(85dvh,44rem)] flex-col sm:max-w-xl">
+      <DialogContent size="xl" scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.manage} />
@@ -140,7 +140,9 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="w-full justify-start font-normal"
+                    width="full"
+                    align="start"
+                    className="font-normal"
                     aria-label={intl.formatMessage(messages.add, { name: project.name })}
                     onClick={() => store.add(project)}
                   >
@@ -151,14 +153,14 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               <FormattedMessage
                 {...(store.search.trim() ? messages.noResults : messages.noAvailable)}
               />
             </p>
           )}
           {matches.length > shown.length ? (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               <FormattedMessage
                 {...messages.moreResults}
                 values={{ count: matches.length - shown.length }}
@@ -184,7 +186,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               <FormattedMessage {...messages.empty} />
             </p>
           )}
@@ -264,7 +266,7 @@ const ProjectRow = observer(function ProjectRow({
         <FolderSimpleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium wrap-anywhere">{project.projectName}</p>
-          <p className="text-[13px] text-pretty text-muted-foreground">
+          <p className="text-sm text-pretty text-muted-foreground">
             {project.isNew
               ? intl.formatMessage(messages.newProjectHelp)
               : projectCoverageLabel(project.targetLocales, glossaryLocales, intl)}
@@ -306,7 +308,7 @@ const ProjectRow = observer(function ProjectRow({
       </div>
       {expanded && canOrder ? (
         <div className="grid gap-2 ps-7">
-          <p className="text-[13px] text-pretty text-muted-foreground">
+          <p className="text-sm text-pretty text-muted-foreground">
             <FormattedMessage {...messages.orderHelp} />
           </p>
           <Reorder.Group

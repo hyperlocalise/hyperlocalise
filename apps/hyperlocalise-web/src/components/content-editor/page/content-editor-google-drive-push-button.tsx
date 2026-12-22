@@ -149,7 +149,7 @@ export function ContentEditorGoogleDrivePushButton({
       <Button
         type="button"
         size="sm"
-        className="h-8 shrink-0"
+
         disabled={isDisabled}
         onClick={() => {
           if (!isDisabled) {

@@ -272,7 +272,7 @@ function KeyTags({
               autoFocus
               placeholder={intl.formatMessage(messages.addTagPlaceholder)}
               aria-invalid={error ? true : undefined}
-              className="h-6 w-32 px-2 text-xs"
+              className="h-6 w-32 px-2"
               readOnly={isPending}
               onChange={(event) => {
                 setDraft(event.target.value);
@@ -297,7 +297,8 @@ function KeyTags({
           <Button
             variant="outline"
             size="xs"
-            className="rounded-md border-dashed bg-transparent px-2 text-muted-foreground hover:border-foreground/30 hover:bg-transparent"
+            tone="muted"
+            className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
             disabled={isSaving}
             onClick={startAdding}
           >
@@ -427,7 +428,7 @@ function DesignLink({
         {error ? (
           <FieldError>{error}</FieldError>
         ) : (
-          <p id={hintId} className="mt-1 text-[11px] text-subtle-foreground">
+          <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
             <FormattedMessage {...messages.designUrlHint} />
           </p>
         )}
@@ -443,7 +444,8 @@ function DesignLink({
       <Button
         variant="outline"
         size="xs"
-        className="rounded-md border-dashed bg-transparent px-2 text-muted-foreground hover:border-foreground/30 hover:bg-transparent"
+        tone="muted"
+        className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
         disabled={isSaving}
         onClick={startEditing}
       >

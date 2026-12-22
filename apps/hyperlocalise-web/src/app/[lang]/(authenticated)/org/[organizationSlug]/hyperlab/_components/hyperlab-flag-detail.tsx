@@ -234,7 +234,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                   onFormat={() => store.formatConfig()}
                 />
                 {store.configDirty ? (
-                  <TypographyP size="xsmall" tone="subtle" className="break-all">
+                  <TypographyP size="xsmall" tone="subtle" breakBehavior="all">
                     <FormattedMessage
                       {...messages.currentValue}
                       values={{

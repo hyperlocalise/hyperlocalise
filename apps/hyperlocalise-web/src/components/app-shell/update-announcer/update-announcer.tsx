@@ -143,7 +143,7 @@ export function UpdateAnnouncer({
       data-leaving={leaving || undefined}
       inert={leaving}
       className={cn(
-        "fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
+        "fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
         // Enters from the top edge and leaves through it. Transitions, not keyframes, so a dismiss
         // during the entrance reverses from where the card is.
         "transition-[opacity,translate] duration-300 ease-out-quint starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-opacity",
@@ -166,7 +166,8 @@ export function UpdateAnnouncer({
           size="icon-sm"
           onClick={dismiss}
           aria-label={intl.formatMessage(updateAnnouncerMessages.dismiss)}
-          className="absolute top-4 end-4 rounded-full bg-background/80 backdrop-blur hover:bg-background"
+          shape="pill"
+          className="absolute top-4 end-4 bg-background/80 backdrop-blur hover:bg-background"
         >
           <XIcon />
         </Button>

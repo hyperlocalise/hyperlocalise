@@ -284,7 +284,8 @@ function BranchPatternSelector({
             value={branchInput}
             disabled={disabled}
             placeholder="main"
-            className="h-8 min-w-0 flex-1 rounded-lg"
+            size="sm"
+            className="min-w-0 flex-1 rounded-lg"
             onChange={(event) => {
               setBranchInput(event.target.value);
               setInputError(undefined);
@@ -301,7 +302,7 @@ function BranchPatternSelector({
             size="sm"
             variant="outline"
             disabled={disabled}
-            className="h-8 shrink-0"
+
             onClick={handleAdd}
           >
             <FormattedMessage {...workspaceAutomationFormMessages.addBranch} />
@@ -579,7 +580,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
         variant="outline"
         size="sm"
         disabled={disabled}
-        className="h-8 rounded-full px-3"
+        shape="pill"
         onClick={() =>
           onChange({
             ...form,
@@ -645,7 +646,7 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
         type="button"
         variant="outline"
         size="sm"
-        className="h-8 rounded-full px-3"
+        shape="pill"
         nativeButton={false}
         render={<Link href={chatHref} target="_blank" rel="noreferrer" />}
       >
@@ -907,7 +908,9 @@ function TriggerMenu({
           <Button
             type="button"
             variant="outline"
-            className="h-8 max-w-full justify-between gap-2 rounded-lg border-input bg-input/30 px-3 text-sm font-medium text-foreground hover:bg-input/50"
+            align="between"
+            size="sm"
+            className="max-w-full gap-2 border-input bg-input/30 font-medium text-foreground hover:bg-input/50"
           />
         }
       >

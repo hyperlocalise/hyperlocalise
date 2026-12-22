@@ -118,9 +118,7 @@ export function ContributorsTab({
         </ReportStatCards>
       ) : null}
       {data && !data.financial ? (
-        <p className="text-[13px] text-muted-foreground">
-          {intl.formatMessage(messages.ownWorkOnly)}
-        </p>
+        <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownWorkOnly)}</p>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <UnitSwitch value={input.state.unit} onChange={(unit) => onChange({ unit })} />

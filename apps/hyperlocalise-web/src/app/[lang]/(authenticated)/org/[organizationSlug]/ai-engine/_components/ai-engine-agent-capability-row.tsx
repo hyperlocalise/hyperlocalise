@@ -49,7 +49,7 @@ export function AiEngineAgentCapabilityRow({
 
       <div className="flex shrink-0 flex-col items-start gap-2 sm:min-w-[14rem] sm:items-end">
         <p className="font-mono text-sm text-foreground">{effectiveModel}</p>
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" size="sm">
           <FormattedMessage
             {...(modelSource === "included"
               ? aiEnginePageContentMessages.includedBadge

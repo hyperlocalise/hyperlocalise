@@ -96,7 +96,7 @@ export function GlossaryImportReview({
           <TypographyH1>
             <FormattedMessage {...messages.reviewTitle} />
           </TypographyH1>
-          <TypographyP tone="subtle" className="wrap-anywhere">
+          <TypographyP tone="subtle" breakBehavior="anywhere">
             {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
           </TypographyP>
         </div>
@@ -277,7 +277,8 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
         <TypographyP
           size="small"
           tone="subtle"
-          className="rounded-xl border border-dashed border-border px-5 py-10 text-center"
+          alignment="center"
+          className="rounded-xl border border-dashed border-border px-5 py-10"
         >
           <FormattedMessage {...messages.changesEmpty} />
         </TypographyP>

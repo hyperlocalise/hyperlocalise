@@ -44,10 +44,14 @@ export function withoutLayoutOverrides<T extends object>(props: T): T {
 
 export const layoutSpaces = [
   "0",
+  "0.25u",
   "0.5u",
+  "0.75u",
   "1u",
+  "1.25u",
   "1.5u",
   "2u",
+  "2.5u",
   "3u",
   "4u",
   "6u",
@@ -58,14 +62,28 @@ export const layoutSpaces = [
 export type LayoutSpace = (typeof layoutSpaces)[number];
 export type LayoutBreakpoint = "small" | "medium" | "large";
 
+/**
+ * Turns a horizontal group into a vertical stack below a breakpoint. Children stretch once
+ * stacked, because the row's vertical alignment would otherwise narrow and shift them.
+ */
+export const collapseBelowClassNames = {
+  small: "max-sm:flex-col max-sm:items-stretch",
+  medium: "max-md:flex-col max-md:items-stretch",
+  large: "max-lg:flex-col max-lg:items-stretch",
+} as const satisfies Record<LayoutBreakpoint, string>;
+
 export const COLUMNS_GAP_CUSTOM_PROPERTY = "--layout-columns-gap";
 
 export const gapClassNames = {
   "0": "gap-0",
+  "0.25u": "gap-0.5",
   "0.5u": "gap-1",
+  "0.75u": "gap-1.5",
   "1u": "gap-2",
+  "1.25u": "gap-2.5",
   "1.5u": "gap-3",
   "2u": "gap-4",
+  "2.5u": "gap-5",
   "3u": "gap-6",
   "4u": "gap-8",
   "6u": "gap-12",
@@ -75,10 +93,14 @@ export const gapClassNames = {
 
 export const gapXClassNames = {
   "0": "gap-x-0",
+  "0.25u": "gap-x-0.5",
   "0.5u": "gap-x-1",
+  "0.75u": "gap-x-1.5",
   "1u": "gap-x-2",
+  "1.25u": "gap-x-2.5",
   "1.5u": "gap-x-3",
   "2u": "gap-x-4",
+  "2.5u": "gap-x-5",
   "3u": "gap-x-6",
   "4u": "gap-x-8",
   "6u": "gap-x-12",
@@ -88,10 +110,14 @@ export const gapXClassNames = {
 
 export const gapYClassNames = {
   "0": "gap-y-0",
+  "0.25u": "gap-y-0.5",
   "0.5u": "gap-y-1",
+  "0.75u": "gap-y-1.5",
   "1u": "gap-y-2",
+  "1.25u": "gap-y-2.5",
   "1.5u": "gap-y-3",
   "2u": "gap-y-4",
+  "2.5u": "gap-y-5",
   "3u": "gap-y-6",
   "4u": "gap-y-8",
   "6u": "gap-y-12",
@@ -101,10 +127,14 @@ export const gapYClassNames = {
 
 export const paddingClassNames = {
   "0": "p-0",
+  "0.25u": "p-0.5",
   "0.5u": "p-1",
+  "0.75u": "p-1.5",
   "1u": "p-2",
+  "1.25u": "p-2.5",
   "1.5u": "p-3",
   "2u": "p-4",
+  "2.5u": "p-5",
   "3u": "p-6",
   "4u": "p-8",
   "6u": "p-12",
@@ -114,10 +144,14 @@ export const paddingClassNames = {
 
 export const paddingXClassNames = {
   "0": "px-0",
+  "0.25u": "px-0.5",
   "0.5u": "px-1",
+  "0.75u": "px-1.5",
   "1u": "px-2",
+  "1.25u": "px-2.5",
   "1.5u": "px-3",
   "2u": "px-4",
+  "2.5u": "px-5",
   "3u": "px-6",
   "4u": "px-8",
   "6u": "px-12",
@@ -127,10 +161,14 @@ export const paddingXClassNames = {
 
 export const paddingYClassNames = {
   "0": "py-0",
+  "0.25u": "py-0.5",
   "0.5u": "py-1",
+  "0.75u": "py-1.5",
   "1u": "py-2",
+  "1.25u": "py-2.5",
   "1.5u": "py-3",
   "2u": "py-4",
+  "2.5u": "py-5",
   "3u": "py-6",
   "4u": "py-8",
   "6u": "py-12",
@@ -140,10 +178,14 @@ export const paddingYClassNames = {
 
 export const paddingTopClassNames = {
   "0": "pt-0",
+  "0.25u": "pt-0.5",
   "0.5u": "pt-1",
+  "0.75u": "pt-1.5",
   "1u": "pt-2",
+  "1.25u": "pt-2.5",
   "1.5u": "pt-3",
   "2u": "pt-4",
+  "2.5u": "pt-5",
   "3u": "pt-6",
   "4u": "pt-8",
   "6u": "pt-12",
@@ -153,10 +195,14 @@ export const paddingTopClassNames = {
 
 export const paddingBottomClassNames = {
   "0": "pb-0",
+  "0.25u": "pb-0.5",
   "0.5u": "pb-1",
+  "0.75u": "pb-1.5",
   "1u": "pb-2",
+  "1.25u": "pb-2.5",
   "1.5u": "pb-3",
   "2u": "pb-4",
+  "2.5u": "pb-5",
   "3u": "pb-6",
   "4u": "pb-8",
   "6u": "pb-12",
@@ -166,10 +212,14 @@ export const paddingBottomClassNames = {
 
 export const paddingStartClassNames = {
   "0": "ps-0",
+  "0.25u": "ps-0.5",
   "0.5u": "ps-1",
+  "0.75u": "ps-1.5",
   "1u": "ps-2",
+  "1.25u": "ps-2.5",
   "1.5u": "ps-3",
   "2u": "ps-4",
+  "2.5u": "ps-5",
   "3u": "ps-6",
   "4u": "ps-8",
   "6u": "ps-12",
@@ -179,10 +229,14 @@ export const paddingStartClassNames = {
 
 export const paddingEndClassNames = {
   "0": "pe-0",
+  "0.25u": "pe-0.5",
   "0.5u": "pe-1",
+  "0.75u": "pe-1.5",
   "1u": "pe-2",
+  "1.25u": "pe-2.5",
   "1.5u": "pe-3",
   "2u": "pe-4",
+  "2.5u": "pe-5",
   "3u": "pe-6",
   "4u": "pe-8",
   "6u": "pe-12",

@@ -513,9 +513,11 @@ export function TmsProviderCredentialPanel({
             render={
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 size="sm"
-                className="h-8 w-full justify-between px-2 text-muted-foreground hover:text-foreground"
+                width="full"
+                align="between"
+                className="px-2"
               >
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.reconnectOAuthApp)}
                 <CaretDownIcon
@@ -613,9 +615,11 @@ export function TmsProviderCredentialPanel({
             render={
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 size="sm"
-                className="h-8 w-full justify-between px-2 text-muted-foreground hover:text-foreground"
+                width="full"
+                align="between"
+                className="px-2"
               >
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.advancedSettings)}
                 <CaretDownIcon

@@ -126,7 +126,7 @@ export function GuidelineProjectDocumentPicker({
     : null;
 
   if (loading || documentsQuery.isPending || assignmentsQuery.isPending) {
-    return <Skeleton className="h-20 w-full" />;
+    return <Skeleton height={20} width="full" />;
   }
   if (available.length === 0) {
     return null;

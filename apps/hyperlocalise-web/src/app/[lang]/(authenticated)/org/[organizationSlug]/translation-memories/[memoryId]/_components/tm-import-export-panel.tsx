@@ -400,7 +400,7 @@ export function TmImportExportPanel({
           if (!open && fileInputRef.current) fileInputRef.current.value = "";
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.importDialogTitle} />
@@ -486,7 +486,7 @@ export function TmImportExportPanel({
       ) : null}
 
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.exportTitle} />

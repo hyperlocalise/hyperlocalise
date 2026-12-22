@@ -34,8 +34,8 @@ import {
   contextCoveragePercents,
 } from "./context-coverage-model";
 
-const COVERED_TONE_CLASS = "bg-[var(--ds-green-700)]";
-const PENDING_TONE_CLASS = "bg-[var(--ds-amber-700)]";
+const COVERED_TONE_CLASS = "bg-success-solid";
+const PENDING_TONE_CLASS = "bg-warning-solid";
 
 /** Prefix of every coverage query of a project, to refetch after bindings change. */
 export const contextCoverageQueryKey = (organizationSlug: string, projectId: string) =>
@@ -95,7 +95,7 @@ export function ContextCoverageCardView({
 
   if (isError) {
     return (
-      <p className="text-[13px] leading-5 text-pretty text-muted-foreground">
+      <p className="text-sm text-pretty text-muted-foreground">
         <FormattedMessage {...messages.loadError} />
       </p>
     );
@@ -205,7 +205,7 @@ export function ContextCoverageCardView({
             <h2 id={titleId} className="text-sm font-medium text-foreground">
               <FormattedMessage {...messages.title} />
             </h2>
-            <p className="text-[13px] leading-5 text-pretty text-muted-foreground">
+            <p className="text-sm text-pretty text-muted-foreground">
               <FormattedMessage
                 {...messages.summary}
                 values={{
@@ -226,7 +226,7 @@ export function ContextCoverageCardView({
             </p>
             <CoverageBar counts={coverage} label={barLabel} />
             {coverage.uncoveredStrings > 0 || coverage.pendingStrings > 0 ? (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 {coverage.uncoveredStrings > 0 ? (
                   <Link href={href("without")} className="font-medium text-primary hover:underline">
                     <FormattedMessage
@@ -254,7 +254,7 @@ export function ContextCoverageCardView({
       {(compact ? coverage.files.length > 0 : coverage.files.length > 1) ? (
         <div id={fileListId} hidden={compact && !filesOpen}>
           <div className={cn("flex flex-col gap-1.5", compact && "border-t pt-2")}>
-            <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <span className="text-2xs font-medium tracking-wider text-muted-foreground uppercase">
               <FormattedMessage {...messages.filesHeading} />
             </span>
             <ul className="flex flex-col">
@@ -265,14 +265,14 @@ export function ContextCoverageCardView({
                     key={file.sourcePath ?? ""}
                     className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 border-t border-border/50 py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_8rem_3rem_9rem]"
                   >
-                    <span className="truncate font-mono text-[13px] text-foreground">
+                    <span className="truncate font-mono text-sm text-foreground">
                       {file.sourcePath ?? intl.formatMessage(messages.noFile)}
                     </span>
                     <CoverageBar counts={file} label={barLabel} className="hidden sm:flex" />
-                    <span className="text-end font-mono text-[13px] tabular-nums text-muted-foreground">
+                    <span className="text-end font-mono text-sm tabular-nums text-muted-foreground">
                       {intl.formatNumber(filePercents.covered / 100, { style: "percent" })}
                     </span>
-                    <span className="col-span-2 flex flex-wrap gap-x-2 text-[13px] sm:col-span-1 sm:justify-end">
+                    <span className="col-span-2 flex flex-wrap gap-x-2 text-sm sm:col-span-1 sm:justify-end">
                       {compact && file.pendingStrings > 0 && file.sourcePath ? (
                         <Link
                           href={href("auto_only", file.sourcePath)}
@@ -309,7 +309,7 @@ export function ContextCoverageCardView({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="w-fit"
+                width="content"
                 onClick={() => setShowAllFiles((current) => !current)}
               >
                 {showAllFiles ? (

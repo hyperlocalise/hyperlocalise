@@ -469,7 +469,7 @@ export function ActivityLogEventTypeFilter({
               type="button"
               variant="pill"
               size="sm"
-              className="h-9 gap-2 px-3 text-xs"
+              className="h-9 gap-2 text-xs"
               aria-label={`${intl.formatMessage(messages.eventTypeLabel)}: ${
                 value.length === 0
                   ? intl.formatMessage(messages.allEventTypes)
@@ -494,12 +494,12 @@ export function ActivityLogEventTypeFilter({
             </span>
           </span>
           {value.length > 0 ? (
-            <Badge variant="outline" className="shrink-0">
+            <Badge variant="outline">
               {intl.formatMessage(messages.selectedEventTypes, { count: value.length })}
             </Badge>
           ) : null}
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] gap-3 p-2">
+        <PopoverContent align="start" width="xl" padding="1u" spacing="1.5u">
           <PopoverHeader className="flex-row items-center justify-between px-2 pt-1">
             <PopoverTitle className="flex items-center gap-2 text-sm font-medium">
               <FunnelIcon className="size-3.5 text-primary" />
@@ -570,13 +570,14 @@ export function ActivityLogEventTypeFilter({
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" className="max-w-full gap-1 pl-2">
+              <Badge key={eventType} variant="secondary" className="max-w-full pl-2">
                 <span className="truncate">{label}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="-mr-1 rounded-full"
+                  shape="pill"
+                  className="-mr-1"
                   aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
                   onClick={() => toggleEventType(eventType)}
                 >

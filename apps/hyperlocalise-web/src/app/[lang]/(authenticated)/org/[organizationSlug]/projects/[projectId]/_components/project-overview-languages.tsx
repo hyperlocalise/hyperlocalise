@@ -206,7 +206,7 @@ export function LocaleFlag({ locale }: { locale: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-muted px-1 font-mono text-[10px] font-medium text-muted-foreground uppercase"
+      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
     >
       {localeBadgeCode(locale)}
     </span>
@@ -307,12 +307,12 @@ function SkeletonRows({ count, selecting }: { count: number; selecting: boolean 
           )}
         >
           {selecting ? <span /> : null}
-          <Skeleton className="h-2.5 w-28" />
-          <Skeleton className="h-2.5 w-full" />
-          <Skeleton className="ms-auto h-2.5 w-10" />
-          <Skeleton className="ms-auto h-2.5 w-10" />
-          <Skeleton className="h-2.5 w-24" />
-          <Skeleton className="ms-auto h-2.5 w-16" />
+          <Skeleton height={2.5} width={28} />
+          <Skeleton height={2.5} width="full" />
+          <Skeleton height={2.5} width={10} className="ms-auto" />
+          <Skeleton height={2.5} width={10} className="ms-auto" />
+          <Skeleton height={2.5} width={24} />
+          <Skeleton height={2.5} width={16} className="ms-auto" />
         </div>
       ))}
     </>
@@ -403,13 +403,13 @@ function LanguageRow({
             label={intl.formatMessage(messages.progressLabel, { language: model.label })}
           />
         </span>
-        <span role="cell" className="text-end font-mono text-[13px] tabular-nums">
+        <span role="cell" className="text-end font-mono text-sm tabular-nums">
           <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
         </span>
-        <span role="cell" className="text-end font-mono text-[13px] tabular-nums">
+        <span role="cell" className="text-end font-mono text-sm tabular-nums">
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
         </span>
-        <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-[13px]", tone.text)}>
+        <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-sm", tone.text)}>
           <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden />
           <span className="truncate">{languageStatusLabel(status, mode, intl)}</span>
         </span>
@@ -417,7 +417,7 @@ function LanguageRow({
           <button
             type="button"
             onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] font-medium whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -459,7 +459,7 @@ function MobileLanguageRow({
             {languageStatusLabel(model.status, mode, intl)}
           </Text>
         </span>
-        <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
+        <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
             {...messages.mobileProgress}
             values={{
@@ -550,7 +550,7 @@ function StatusFilterMenu({
                 indicator="start"
               >
                 <span className="flex-1">{filterLabel(option, intl)}</span>
-                <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
+                <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatNumber(counts[option])}
                 </Text>
               </DropdownMenuRadioItem>
@@ -726,7 +726,7 @@ export function ProjectOverviewLanguages({
             size="small"
             weight="medium"
             tone="info"
-            className="tabular-nums"
+            numeric="tabular"
             aria-live="polite"
           >
             <FormattedMessage
@@ -740,7 +740,7 @@ export function ProjectOverviewLanguages({
             />
           </Text>
         ) : showTools && rows.length > PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD ? (
-          <Text tagName="span" size="small" tone="subtle" className="tabular-nums">
+          <Text tagName="span" size="small" tone="subtle" numeric="tabular">
             {isFiltered ? (
               <FormattedMessage
                 {...messages.filteredCount}
@@ -784,7 +784,8 @@ export function ProjectOverviewLanguages({
                     }}
                     placeholder={intl.formatMessage(messages.searchPlaceholder)}
                     aria-label={intl.formatMessage(messages.searchPlaceholder)}
-                    className="h-8 w-48 ps-8 pe-8 text-sm"
+                    size="sm"
+                    className="w-48 ps-8 pe-8"
                   />
                   {query ? (
                     <button
@@ -951,7 +952,7 @@ export function ProjectOverviewLanguages({
             {busy ? (
               <Rows spacing="1.5u">
                 {Array.from({ length: Math.min(Math.max(expectedLocaleCount, 1), 4) }, (_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
+                  <Skeleton key={i} height={10} width="full" />
                 ))}
               </Rows>
             ) : (

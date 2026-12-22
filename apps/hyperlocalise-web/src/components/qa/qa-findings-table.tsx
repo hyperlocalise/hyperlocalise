@@ -843,7 +843,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   <span className="hidden max-w-48 truncate font-mono lg:inline" title={first.key}>
                     {first.key}
                   </span>
-                  <Badge variant="outline" className="font-mono">
+                  <Badge variant="outline" font="mono">
                     {first.targetLocale}
                   </Badge>
                   {fileName ? (

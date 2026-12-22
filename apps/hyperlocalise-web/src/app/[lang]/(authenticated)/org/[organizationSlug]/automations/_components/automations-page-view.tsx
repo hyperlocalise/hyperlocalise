@@ -156,18 +156,18 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
           className={`${gridClass} border-b border-border px-4 py-4 last:border-b-0`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <Skeleton className="size-7 shrink-0 rounded-md bg-muted" />
+            <Skeleton shape="tile" size={7} fixed />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <Skeleton className="h-4 w-3/5 rounded-full bg-muted" />
-              <Skeleton className="h-3 w-2/5 rounded-full bg-muted" />
+              <Skeleton shape="round" height={4} width="3/5" />
+              <Skeleton shape="round" height={3} width="2/5" />
             </div>
           </div>
           {showProject ? (
-            <Skeleton className="hidden h-4 w-20 rounded-full bg-muted sm:block" />
+            <Skeleton shape="round" height={4} width={20} className="hidden sm:block" />
           ) : null}
-          <Skeleton className="hidden h-5 w-16 rounded-full bg-muted sm:block" />
-          <Skeleton className="h-5 w-14 rounded-full bg-muted" />
-          <Skeleton className="hidden h-4 w-12 rounded-full bg-muted sm:block" />
+          <Skeleton shape="round" height={5} width={16} className="hidden sm:block" />
+          <Skeleton shape="round" height={5} width={14} />
+          <Skeleton shape="round" height={4} width={12} className="hidden sm:block" />
         </div>
       ))}
     </div>
@@ -267,7 +267,7 @@ function AutomationProjectCell({
         </span>
       );
     case "loading":
-      return <Skeleton className="h-4 w-20 rounded-full bg-muted" />;
+      return <Skeleton shape="round" height={4} width={20} />;
     default:
       return assertNever(label);
   }
@@ -623,7 +623,7 @@ export function AutomationsPageView({
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
               <div className="px-4 py-10">
-                <TypographyP className="text-destructive" size="small" weight="medium">
+                <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
                 <TypographyP className="mt-1" size="xsmall" tone="subtle">

@@ -116,7 +116,7 @@ export function ContentEditorEditorHeader({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative"
+
           onClick={onPrevious}
           disabled={isNavigationBlocked || !hasPreviousSegment}
           aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
@@ -130,7 +130,7 @@ export function ContentEditorEditorHeader({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative"
+
           onClick={onNext}
           disabled={isNavigationBlocked || !hasNextSegment}
           aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}

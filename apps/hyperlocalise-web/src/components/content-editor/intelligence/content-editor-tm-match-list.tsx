@@ -218,7 +218,7 @@ function TranslationMemoryRow({
                 <Button
                   variant="outline"
                   size="xs"
-                  className="relative shrink-0"
+
                   onClick={() => onUse(match)}
                 >
                   <FormattedMessage {...messages.useTmMatch} />
@@ -253,7 +253,9 @@ function TranslationMemoryRow({
             <Button
               type="button"
               variant="link"
-              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground"
+              tone="muted"
+              size="xs"
+              className="underline-offset-2"
               aria-expanded={isExpanded}
               onClick={() => setIsExpanded((value) => !value)}
             >
@@ -320,9 +322,10 @@ export function ContentEditorTmMatchList({
         <div className="flex justify-center border-t border-border py-2">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs text-muted-foreground"
+            variant="quiet"
+            size="compact"
+            shape="pill"
+            className="px-3"
             aria-expanded={false}
             onClick={() => setIsExpanded(true)}
           >

@@ -407,7 +407,7 @@ function ConfiguredBillingSettingsPanel({
         />
 
         <BillingCard className="gap-2 lg:w-70.5 lg:shrink-0" data-testid="billing-plan-card">
-          <p className="text-[0.8125rem] leading-5 font-medium text-muted-foreground">
+          <p className="text-sm font-medium text-muted-foreground">
             <FormattedMessage {...billingSettingsContentMessages.currentPlanLabel} />
           </p>
           <div className="flex items-center gap-2">
@@ -420,7 +420,7 @@ function ConfiguredBillingSettingsPanel({
               </Badge>
             ) : null}
           </div>
-          <p className="text-[0.8125rem] leading-5 text-muted-foreground">{planCopy}</p>
+          <p className="text-sm text-muted-foreground">{planCopy}</p>
           <div className="flex flex-wrap items-center gap-1 pt-2">
             <Button
               variant="outline"
@@ -431,9 +431,9 @@ function ConfiguredBillingSettingsPanel({
             </Button>
             {canManageBilling && isScheduledForCancel ? (
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="sm"
-                className="text-muted-foreground"
+
                 disabled={actionPending !== null}
                 onClick={() => void handleUncancelSubscription()}
               >
@@ -446,9 +446,9 @@ function ConfiguredBillingSettingsPanel({
             ) : null}
             {canManageBilling && activeSubscription && !isScheduledForCancel ? (
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="sm"
-                className="text-muted-foreground"
+
                 disabled={actionPending !== null}
                 onClick={() => void handleCancelSubscription()}
               >
@@ -511,7 +511,7 @@ function ConfiguredBillingSettingsPanel({
                 type="button"
                 disabled={actionPending !== null}
                 onClick={() => void handleOpenPortal()}
-                className="inline-flex items-center gap-1 text-[0.8125rem] leading-5 font-semibold text-primary hover:underline disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <FormattedMessage {...billingSettingsContentMessages.viewAllInvoices} />
                 <ArrowUpRightIcon aria-hidden className="size-3.5" />
@@ -520,7 +520,7 @@ function ConfiguredBillingSettingsPanel({
           }
         />
         {invoices.length === 0 ? (
-          <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
             <FormattedMessage {...billingSettingsContentMessages.noInvoices} />
           </p>
         ) : (
@@ -528,7 +528,7 @@ function ConfiguredBillingSettingsPanel({
             {invoices.map((invoice) => (
               <li
                 key={invoice.id}
-                className="flex h-8.5 items-center gap-3 border-t border-border text-[0.8125rem] leading-5"
+                className="flex h-8.5 items-center gap-3 border-t border-border text-sm"
               >
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground">
                   {invoice.hostedInvoiceUrl ? (
@@ -664,9 +664,7 @@ function BillingAiCreditCard({
       <BillingCardHeader
         title={<FormattedMessage {...billingSettingsContentMessages.aiCreditThisCycle} />}
         action={
-          cycleLabel ? (
-            <span className="text-[0.8125rem] leading-5 text-muted-foreground">{cycleLabel}</span>
-          ) : null
+          cycleLabel ? <span className="text-sm text-muted-foreground">{cycleLabel}</span> : null
         }
       />
       {!meter ? (
@@ -676,7 +674,7 @@ function BillingAiCreditCard({
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
-            <p className="font-heading text-[2.5rem] leading-11 font-semibold tracking-[-0.04em] text-foreground tabular-nums">
+            <p className="font-heading text-4xl font-semibold tracking-[-0.04em] text-foreground tabular-nums">
               {formatBillingUsd(intl, meter.usage)}
             </p>
             <p className="pb-1 text-sm leading-5 text-muted-foreground">
@@ -712,7 +710,7 @@ function BillingAiCreditCard({
               />
             </div>
           ) : null}
-          <div className="flex justify-between gap-3 text-[0.8125rem] leading-5">
+          <div className="flex justify-between gap-3 text-sm">
             {meter.unlimited ? (
               <span />
             ) : (

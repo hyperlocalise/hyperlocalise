@@ -424,7 +424,7 @@ export function FigmaConnectionPanel({
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...figmaConnectionPanelMessages.tokenDialogTitle} />

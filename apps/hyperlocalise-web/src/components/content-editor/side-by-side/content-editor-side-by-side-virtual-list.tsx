@@ -760,8 +760,8 @@ function SideBySideMoreRowsPlaceholder({ height }: { height: number }) {
       className="flex w-full gap-4 border-t border-border/60 px-4 py-3"
       style={{ height }}
     >
-      <Skeleton className="h-full flex-1 rounded-lg" />
-      <Skeleton className="h-full flex-1 rounded-lg" />
+      <Skeleton shape="control" height="full" className="flex-1" />
+      <Skeleton shape="control" height="full" className="flex-1" />
     </div>
   );
 }

@@ -345,7 +345,7 @@ const VariantAudience = observer(function VariantAudience({
         <Button
           type="button"
           size="sm"
-          className="w-fit"
+          width="content"
           onClick={() => save.mutate(audienceId)}
           disabled={save.isPending}
         >

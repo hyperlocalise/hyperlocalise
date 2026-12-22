@@ -256,7 +256,8 @@ function DetailHero({
           </p>
           <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center">
             <Button
-              className="rounded-full px-5"
+              shape="pill"
+              className="px-5"
               nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
               size="lg"

@@ -105,7 +105,7 @@ export const MarkdownSlashCommandList = forwardRef<
               {groupHeading ? (
                 <p
                   role="presentation"
-                  className="px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase first:pt-0.5"
+                  className="px-2 pt-2 pb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0.5"
                 >
                   {groupHeading}
                 </p>
@@ -129,7 +129,7 @@ export const MarkdownSlashCommandList = forwardRef<
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium leading-5">{item.title}</span>
                 {shortcutLabel ? (
-                  <span className="shrink-0 font-mono text-[11px] tracking-wide text-muted-foreground">
+                  <span className="shrink-0 font-mono text-2xs tracking-wide text-muted-foreground">
                     {shortcutLabel}
                   </span>
                 ) : null}

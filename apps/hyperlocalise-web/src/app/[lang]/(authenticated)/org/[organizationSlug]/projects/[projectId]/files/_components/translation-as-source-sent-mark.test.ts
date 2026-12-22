@@ -103,7 +103,7 @@ describe("translation as source sent mark", () => {
         `Sent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}.`,
         `Sent to Requests (UK) on ${sentDate("2026-11-10T13:56:58.674Z")}. The English translation has changed since, or the file was uploaded again. Sending it again updates Requests (UK).`,
       ].join("\n"),
-      parts: [{ text: "Changed since sent", color: "var(--ds-amber-900)" }],
+      parts: [{ text: "Changed since sent", color: "var(--warning)" }],
     });
   });
 
@@ -135,7 +135,7 @@ describe("translation as source sent mark", () => {
       parts: [
         { text: "failed · " },
         { text: "From Customer support articl… · " },
-        { text: "Changed since sent", color: "var(--ds-amber-900)" },
+        { text: "Changed since sent", color: "var(--warning)" },
       ],
     });
     expect(decoration.title?.split("\n")[1]).toBe(
@@ -184,7 +184,7 @@ describe("translation as source sent mark", () => {
     ).toEqual({
       text: "Replaced in Requests (English)",
       title: `Sent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}. A file added there since replaced it; Use translation as source… shows what it is.`,
-      parts: [{ text: "Replaced in Requests (English)", color: "var(--ds-amber-900)" }],
+      parts: [{ text: "Replaced in Requests (English)", color: "var(--warning)" }],
     });
   });
 

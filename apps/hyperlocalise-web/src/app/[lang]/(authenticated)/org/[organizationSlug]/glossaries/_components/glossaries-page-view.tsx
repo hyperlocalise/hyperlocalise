@@ -264,7 +264,7 @@ export function GlossariesPageView({
               type="button"
               size="sm"
               onClick={() => onCreateDialogOpenChange(true)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
             >
               <PlusIcon />
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
@@ -411,7 +411,7 @@ export function GlossariesPageView({
       )}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent className="max-h-[min(85dvh,42rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent size="lg" scroll="content">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...glossariesPageViewMessages.createDialogTitle} />
@@ -464,7 +464,8 @@ export function GlossariesPageView({
                       type="button"
                       variant="outline"
                       disabled={isCreating}
-                      className="justify-between font-normal"
+                      align="between"
+                      className="font-normal"
                       aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
                     />
                   }
@@ -475,7 +476,7 @@ export function GlossariesPageView({
                       : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
                   </span>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-[min(24rem,calc(100vw-3rem))] p-0">
+                <PopoverContent align="start" width="xl" padding="0">
                   <Command>
                     <CommandInput
                       placeholder={intl.formatMessage(

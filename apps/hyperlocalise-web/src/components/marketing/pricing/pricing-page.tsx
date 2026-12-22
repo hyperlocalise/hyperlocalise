@@ -57,7 +57,7 @@ export function PricingPage({ locale, faqItems }: PricingPageProps) {
       <div className="mx-auto max-w-7xl">
         <section className="grid items-center gap-10 px-5 pt-14 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-14 lg:px-10">
           <div className="max-w-2xl space-y-5">
-            <TypographyH1 className="text-balance">
+            <TypographyH1 wrapStyle="balance">
               <span className="block">{headlineLead}</span>
               {headlineRest ? (
                 <span className="block text-primary/55 dark:text-primary/70">{headlineRest}</span>

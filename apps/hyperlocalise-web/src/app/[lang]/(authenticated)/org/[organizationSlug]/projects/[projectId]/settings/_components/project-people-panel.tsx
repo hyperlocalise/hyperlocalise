@@ -512,10 +512,7 @@ export function ProjectAccessPeopleSection({
       ) : error || !people ? (
         <p className="text-sm text-destructive">{error}</p>
       ) : (
-        <div
-          role="table"
-          className="overflow-hidden rounded-[10px] border border-border bg-background"
-        >
+        <div role="table" className="overflow-hidden rounded-xl border border-border bg-background">
           <div
             role="row"
             className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
@@ -543,7 +540,7 @@ export function ProjectAccessPeopleSection({
                   ) : null}
                   <AvatarFallback
                     className={cn(
-                      "rounded-full text-[11px] font-semibold",
+                      "rounded-full text-2xs font-semibold",
                       identityTintClass(person.workosUserId),
                     )}
                   >
@@ -557,10 +554,10 @@ export function ProjectAccessPeopleSection({
                   ) : null}
                 </div>
               </div>
-              <div role="cell" className="min-w-0 text-[13px] leading-4">
+              <div role="cell" className="min-w-0 text-sm">
                 <ProjectAccessPathList paths={person.access} />
               </div>
-              <div role="cell" className="min-w-0 text-[13px] leading-4">
+              <div role="cell" className="min-w-0 text-sm">
                 <ProjectAccessLanguages paths={person.access} />
               </div>
             </div>
@@ -611,7 +608,7 @@ function OwningTeamLanguagesDialog({
         onOpenChange(open);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
@@ -678,7 +675,7 @@ function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape })
   return (
     <>
       {locales.map((locale) => (
-        <Badge key={locale} variant="secondary" className="font-mono">
+        <Badge key={locale} variant="secondary" font="mono">
           {locale}
         </Badge>
       ))}
@@ -744,7 +741,7 @@ function ProjectGrantDialog({
         onOpenChange(open);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>

@@ -63,20 +63,20 @@ function ThumbnailNode({ node }: { node: ContentEditorLayoutNode }) {
     // A sidebar tucked into its rail, or a top or bottom panel tucked into its bar.
     return (
       <div
-        className={cn("shrink-0 rounded-[2px] bg-muted-foreground/25", isRail ? "w-1.5" : "h-1.5")}
+        className={cn("shrink-0 rounded-xs bg-muted-foreground/25", isRail ? "w-1.5" : "h-1.5")}
       />
     );
   }
   return (
     <div
       className={cn(
-        "flex min-h-0 min-w-0 gap-0.5 rounded-[2px]",
+        "flex min-h-0 min-w-0 gap-0.5 rounded-xs",
         isCenter ? "bg-primary-solid/35" : "bg-muted-foreground/20",
         node.tabPlacement === "right" && "flex-row-reverse",
       )}
       style={{ flex: `${isCenter ? FILL_WEIGHT : weightOf(node)} 1 0` }}
     >
-      {isRail ? <div className="w-1.5 shrink-0 rounded-[2px] bg-muted-foreground/25" /> : null}
+      {isRail ? <div className="w-1.5 shrink-0 rounded-xs bg-muted-foreground/25" /> : null}
     </div>
   );
 }

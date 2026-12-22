@@ -157,7 +157,7 @@ function IssueCommentBody({
     >
       <Avatar size="sm" className="mt-0.5 size-6">
         {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
-        <AvatarFallback className="text-[10px]">{initials(authorName)}</AvatarFallback>
+        <AvatarFallback className="text-2xs">{initials(authorName)}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -217,9 +217,9 @@ function IssueCommentBody({
             {comment.canEdit ? (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="size-7 text-muted-foreground hover:text-foreground"
+                variant="quiet"
+                size="icon-compact"
+
                 aria-label={intl.formatMessage(messages.edit)}
                 onClick={() => {
                   setDraft(comment.body);
@@ -233,8 +233,8 @@ function IssueCommentBody({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
-                className="size-7 text-muted-foreground hover:text-destructive"
+                size="icon-compact"
+                className="text-muted-foreground hover:text-destructive"
                 aria-label={intl.formatMessage(messages.delete)}
                 disabled={deleteComment.isPending}
                 onClick={() => setIsDeleteOpen(true)}
@@ -384,7 +384,7 @@ function IssueFeedActivityRow({
       ) : (
         <Avatar className="relative z-10 size-4 ring-2 ring-background after:hidden">
           {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
-          <AvatarFallback className="bg-muted text-[8px] leading-none">
+          <AvatarFallback className="bg-muted text-2xs leading-none">
             {initials(actorName)}
           </AvatarFallback>
         </Avatar>
@@ -687,8 +687,8 @@ export function IssueCommentThread({
 
       {isLoading ? (
         <div className="grid gap-2">
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton shape="control" height={24} width="full" />
+          <Skeleton shape="control" height={24} width="full" />
         </div>
       ) : null}
 
