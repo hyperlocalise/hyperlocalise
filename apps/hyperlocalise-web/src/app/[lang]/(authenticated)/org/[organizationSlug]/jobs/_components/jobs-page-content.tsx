@@ -33,7 +33,6 @@ import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { isNativeWorkspaceJob } from "@/lib/projects/workspace-resource-capabilities";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
@@ -45,7 +44,6 @@ import { CreateJobDialog } from "./create-job-dialog";
 import {
   JobsPageErrorMessage,
   JobsPageView,
-  type ApiJob,
   type JobRow,
   type JobsErrorRenderer,
   type JobsLinkRenderer,
@@ -54,6 +52,15 @@ import {
 } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
+import {
+  fetchNativeWorkspaceJobs,
+  fetchTmsWorkspaceJobs,
+  nativeJobsQueryKey as buildNativeJobsQueryKey,
+  tmsJobsQueryKey as buildTmsJobsQueryKey,
+  toJobRows,
+  toNativeJobRows,
+  type JobListResponse,
+} from "./workspace-jobs-query";
 
 function renderProductionJobLink({
   href,
@@ -139,39 +146,12 @@ const renderProductionJobsError: JobsErrorRenderer = ({ error, organizationSlug 
   return <JobsPageErrorMessage error={error} />;
 };
 
-type JobListResponse = ApiJob & { projectName?: string | null };
-
-function toJobRows(jobs: JobListResponse[]): JobRow[] {
-  return jobs.map((job) => ({
-    ...job,
-    projectName: job.projectName ?? null,
-  }));
-}
-
 function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): JobRow[] {
   if (statusFilter === "all") {
     return jobs;
   }
 
   return jobs.filter((job) => job.status === statusFilter);
-}
-
-function toNativeJobRows(jobs: JobRow[]): JobRow[] {
-  return jobs.filter(isNativeWorkspaceJob);
-}
-
-async function fetchNativeWorkspaceJobs(
-  jobApi: GoSvcJobApi,
-  organizationSlug: string,
-  statusFilter: JobsStatusFilter,
-  relationship?: "assigned" | "created" | "available",
-) {
-  const body = await jobApi.list<JobListResponse>(organizationSlug, {
-    limit: 100,
-    ...(relationship ? { relationship } : {}),
-    ...(statusFilter === "all" ? {} : { status: statusFilter }),
-  });
-  return body.jobs;
 }
 
 async function fetchNativeProjectJobs(
@@ -187,19 +167,6 @@ async function fetchNativeProjectJobs(
     ...(statusFilter === "all" ? {} : { status: statusFilter }),
   });
   return body.jobs;
-}
-
-async function fetchTmsWorkspaceJobs(
-  organizationSlug: string,
-  loadTmsJobsFailedMessage: string,
-  mine = false,
-) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs.$get({
-    param: { organizationSlug },
-    query: { mine: mine ? "true" : "false", recent: "false" },
-  });
-
-  return readTmsProviderListResponse<JobListResponse>(response, "jobs", loadTmsJobsFailedMessage);
 }
 
 async function fetchTmsProjectJobs(
@@ -246,22 +213,13 @@ export const JobsPageContent = observer(function JobsPageContent({
 
   // Available to me: only tasks nobody has yet that the person may claim.
   const availableOnly = scope !== "personal" && pageStore.availableOnly;
-  const nativeJobsQueryKey = [
-    "jobs",
-    organizationSlug,
-    "native",
+  const nativeJobsQueryKey = buildNativeJobsQueryKey(organizationSlug, {
     scope,
     statusFilter,
-    projectId ?? "workspace",
-    availableOnly ? "available" : "all",
-  ] as const;
-  const tmsJobsQueryKey = [
-    "jobs",
-    organizationSlug,
-    "tms-live",
-    scope,
-    projectId ?? "workspace",
-  ] as const;
+    projectId,
+    availableOnly,
+  });
+  const tmsJobsQueryKey = buildTmsJobsQueryKey(organizationSlug, { scope, projectId });
 
   const nativeJobsQuery = useQuery({
     queryKey: nativeJobsQueryKey,

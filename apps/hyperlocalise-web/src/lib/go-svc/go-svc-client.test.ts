@@ -1032,6 +1032,18 @@ describe("GoSvcClient", () => {
     expect(init.method).toBe("GET");
   });
 
+  it("asks for what is left in the given overview tasks", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ workload: [] }));
+    const client = clientWith(fetchMock);
+
+    await client.overview.workload("acme", ["job_1", "job_2"]);
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/overview/workload?job=job_1&job=job_2`,
+    );
+  });
+
   it("deletes issue-sheet resources with encoded path segments", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     const client = clientWith(fetchMock);

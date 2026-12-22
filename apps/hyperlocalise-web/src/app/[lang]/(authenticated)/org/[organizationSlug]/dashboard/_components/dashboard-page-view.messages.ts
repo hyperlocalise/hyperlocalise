@@ -41,8 +41,8 @@ export const dashboardPageViewMessages = defineMessages({
     description: "Overview metric card title for jobs created in the last 7 days",
   },
   translationsMetric: {
-    defaultMessage: "Translations",
-    id: "XrHgNqTVDc",
+    defaultMessage: "Translations updated",
+    id: "iXKfcjFLs4",
     description: "Overview metric card title for translations updated in the last 7 days",
   },
   automationsMetric: {
@@ -51,9 +51,9 @@ export const dashboardPageViewMessages = defineMessages({
     description: "Overview metric card title for workspace automations",
   },
   issuesMetric: {
-    defaultMessage: "Open issues",
-    id: "cgDZYF+DDY",
-    description: "Overview metric card title for open issues",
+    defaultMessage: "Open queries",
+    id: "hdkxAXTPPB",
+    description: "Overview metric card title for open queries",
   },
   lastSevenDays: {
     defaultMessage: "Last 7 days",
@@ -76,9 +76,9 @@ export const dashboardPageViewMessages = defineMessages({
     description: "Automations metric subtitle showing how many automations are paused",
   },
   p1Count: {
-    defaultMessage: "{count} P1 on Queries",
-    id: "MnuXzcJn6d",
-    description: "Open issues metric subtitle showing P1 issue count on Queries",
+    defaultMessage: "{count} marked P1",
+    id: "8OEQF4LpKr",
+    description: "Open queries metric subtitle showing P1 issue count on Queries",
   },
   automationActivityKind: {
     defaultMessage: "Automation",
@@ -116,9 +116,9 @@ export const dashboardPageViewMessages = defineMessages({
     description: "Link from overview projects to the projects page",
   },
   viewBoard: {
-    defaultMessage: "View Queries",
-    id: "9wRo7aY8DU",
-    description: "Link from overview Queries to the issues page",
+    defaultMessage: "View queries",
+    id: "/NGNBj0uZO",
+    description: "Link from overview Queries to the queries page",
   },
   viewAutomations: {
     defaultMessage: "View automations",
@@ -136,9 +136,9 @@ export const dashboardPageViewMessages = defineMessages({
     description: "Empty state when there are no workspace projects",
   },
   boardEmpty: {
-    defaultMessage: "No open issues.",
-    id: "Njk9QnNzuI",
-    description: "Empty state for overview Queries issues",
+    defaultMessage: "No open queries.",
+    id: "4Bt3AarYkr",
+    description: "Empty state for overview queries",
   },
   automationsEmpty: {
     defaultMessage: "No automation runs yet.",

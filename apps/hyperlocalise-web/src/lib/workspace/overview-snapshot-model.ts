@@ -65,6 +65,10 @@ export type OverviewProjectItem = {
   latestJobAt: string | null;
   openCount: number;
   failedCount: number;
+  /** The soonest due date still ahead among the project's open jobs. */
+  nextDueAt?: string | null;
+  /** The latest content sync or release failed. */
+  deliveryFailed?: boolean;
   href: string;
 };
 
@@ -87,6 +91,66 @@ export type OverviewAutomationItem = {
   status: string;
   updatedAt: string;
   href: string;
+};
+
+/** Open jobs of one kind of project: native, or connected through a provider. */
+export type OverviewOpenWork = {
+  openJobCount: number;
+  projectIds: string[];
+  nextDueAt: string | null;
+};
+
+export type OverviewSummary = {
+  native: OverviewOpenWork;
+  connected: OverviewOpenWork;
+  /** Capped by the service; `projectCount` is every project. */
+  projectIds: string[];
+  projectCount: number;
+  setup: { hasProject: boolean; hasContent: boolean; hasTeammates: boolean };
+  /** Automations whose latest run failed; null when the reader may not see automations. */
+  failedAutomations: number | null;
+  resolvedIssues: number;
+};
+
+export type OverviewRiskKind = "delivery_failed" | "job_failed" | "overdue" | "due_soon";
+
+export type OverviewRisk = {
+  id: string;
+  source: "job" | "content_sync" | "release";
+  kind: OverviewRiskKind;
+  title: OverviewResolvedTitle | null;
+  projectId: string | null;
+  projectName: string | null;
+  jobKind: string | null;
+  status: string;
+  targetLocales: string[];
+  owners: string[];
+  assignedToAgent: boolean;
+  dueAt: string | null;
+  href: string | null;
+};
+
+export type OverviewRiskGroup = { total: number; items: OverviewRisk[] };
+
+export type OverviewRisks = { native: OverviewRiskGroup; connected: OverviewRiskGroup };
+
+export type OverviewWaitingItem = OverviewBoardItem & { askedName: string | null };
+
+export type OverviewPersonal = {
+  jobsCompleted: OverviewMetricSeries;
+  /** Null when the workspace does not record words. */
+  wordsTranslated: OverviewMetricSeries | null;
+  waitingCount: number;
+  waiting: OverviewWaitingItem[];
+};
+
+export type OverviewWorkload = {
+  jobId: string;
+  sourceLocale: string;
+  untranslatedWords: number | null;
+  untranslatedStrings: number;
+  awaitingReviewWords: number | null;
+  awaitingReviewStrings: number;
 };
 
 export type WorkspaceOverviewSnapshot = {
@@ -314,6 +378,8 @@ export function overviewProjectFromLiveSource(
     latestJobAt: extras?.latestJobAt ?? null,
     openCount: extras?.openCount ?? project.openJobCount ?? 0,
     failedCount: extras?.failedCount ?? 0,
+    nextDueAt: extras?.nextDueAt ?? null,
+    deliveryFailed: extras?.deliveryFailed ?? false,
     href: extras?.href ?? `/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}`,
   };
 }

@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { QaAttentionCard } from "@/components/qa/qa-attention-card";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   OVERVIEW_PROJECT_LIMIT,
@@ -34,7 +33,13 @@ import {
 import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 import { dashboardPageContentMessages } from "./dashboard-page-content.messages";
 import { DashboardPageView } from "./dashboard-page-view";
+import type { OverviewViewer } from "./overview-state-model";
 import { SlackConnectInviteBanner } from "./slack-connect-invite-banner";
+import {
+  overviewQueryError,
+  overviewSectionQueryKey,
+  useOverviewAdaptiveState,
+} from "./use-overview-adaptive-state";
 
 const EMPTY_OVERVIEW: WorkspaceOverviewSnapshot = {
   metrics: {
@@ -51,19 +56,16 @@ const EMPTY_OVERVIEW: WorkspaceOverviewSnapshot = {
 
 const EMPTY_LIVE_PROJECTS: OverviewLiveProjectSource[] = [];
 
-const overviewSectionQueryKey = (organizationSlug: string, section: string) =>
-  ["workspace-overview", organizationSlug, section] as const;
-
-function overviewQueryError(error: unknown): Error {
-  return new Error(goSvcErrorMessage(error, "Failed to load workspace overview"), { cause: error });
-}
-
 export function DashboardPageContent({
   organizationSlug,
   automationsEnabled = false,
+  queriesEnabled,
+  viewer,
 }: {
   organizationSlug: string;
   automationsEnabled?: boolean;
+  queriesEnabled: boolean;
+  viewer: OverviewViewer;
 }) {
   const intl = useIntl();
   const searchParams = useSearchParams();
@@ -134,6 +136,7 @@ export function DashboardPageContent({
 
   const boardQuery = useQuery({
     queryKey: overviewSectionQueryKey(organizationSlug, "board"),
+    enabled: queriesEnabled,
     queryFn: async () => {
       try {
         const body = await goSvcClient.overview.board(organizationSlug);
@@ -179,8 +182,25 @@ export function DashboardPageContent({
     [activityQuery.data, automationsQuery.data, boardQuery.data, metricsQuery.data, projects],
   );
 
+  const adaptive = useOverviewAdaptiveState({
+    organizationSlug,
+    viewer,
+    automationsEnabled,
+    queriesEnabled,
+    metricsQuery,
+    liveProjectsQuery: {
+      data: liveProjectsQuery.data,
+      isLoading: liveProjectsQuery.isLoading,
+      isError: liveProjectsQuery.isError,
+    },
+    previewProjectIds: projects.map((project) => project.id),
+  });
+
   return (
     <DashboardPageView
+      adaptive={adaptive}
+      canManageJobs={viewer.canManageJobs}
+      queriesEnabled={queriesEnabled}
       organizationSlug={organizationSlug}
       overview={overview}
       automationsEnabled={automationsEnabled}
@@ -210,8 +230,8 @@ export function DashboardPageContent({
       onNewRequest={() => chatDock.openNewTab()}
       qaAttentionCard={<QaAttentionCard organizationSlug={organizationSlug} />}
       slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
-      renderLink={({ href, className, children, onClick }) => (
-        <Link href={href} className={className} onClick={onClick}>
+      renderLink={({ href, className, children, onClick, ariaLabel }) => (
+        <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
           {children}
         </Link>
       )}
