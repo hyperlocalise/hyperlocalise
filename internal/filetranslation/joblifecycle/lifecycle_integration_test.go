@@ -93,7 +93,7 @@ func (f fixture) seedJob(t *testing.T, metadata map[string]string) string {
 	return jobID
 }
 
-// fakeAutumn allows every check and charges $0.25 for tokens.
+// fakeAutumn allows every check. Tokens cost $0.40, but the balance only covers $0.25.
 type fakeAutumn struct {
 	mu    sync.Mutex
 	paths []string
@@ -109,7 +109,7 @@ func (a *fakeAutumn) client(t *testing.T) *autumn.Client {
 		case "/v1/balances.check":
 			_, _ = w.Write([]byte(`{"allowed":true}`))
 		case "/v1/balances.track_tokens":
-			_, _ = w.Write([]byte(`{"value":0.25}`))
+			_, _ = w.Write([]byte(`{"value":0.4,"balance":{"remaining":0},"deductions":[{"feature_id":"ai_tokens","value":0.25}]}`))
 		default:
 			_, _ = w.Write([]byte(`{}`))
 		}

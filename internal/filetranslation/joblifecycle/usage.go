@@ -491,7 +491,7 @@ func (s *Store) trackAITokens(ctx context.Context, db DB, operationKey, organiza
 	if _, err := db.Exec(ctx, `
         update usage_events set status = 'tracking_succeeded', amount_usd = $2::numeric, autumn_tracked_at = now(),
             autumn_track_error = null, updated_at = now()
-        where id = $1::uuid`, event.id, usdAmount(charged.Value)); err != nil {
+        where id = $1::uuid`, event.id, usdAmount(charged.ChargedUSD())); err != nil {
 		return "", fmt.Errorf("update usage event: %w", err)
 	}
 	return TrackSucceeded, nil

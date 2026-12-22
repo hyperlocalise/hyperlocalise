@@ -166,6 +166,15 @@ func TestIrisChargeRecordsLedgerRow(t *testing.T) {
 	api.charge(ctx, org, charge)
 	require.Len(t, meter.tokenTracks, 1)
 
+	// When the balance runs out, the row holds what was taken, not the full price.
+	meter.deductions = []autumn.TrackDeduction{{FeatureID: autumn.AITokens, Value: 0.1}}
+	partial := charge
+	partial.OperationKey = irisOperationKey("iris-chat")
+	api.charge(ctx, org, partial)
+	require.NoError(t, scope.Pool.QueryRow(ctx, `select amount_usd::text from usage_events where operation_key = $1`,
+		partial.OperationKey).Scan(&amount))
+	require.Equal(t, "0.100000000", amount)
+
 	// Unit charges keep their units apart from tokens, and a failed charge stays for reconciliation.
 	meter.trackErr = errors.New("autumn down")
 	failed := irisCharge{

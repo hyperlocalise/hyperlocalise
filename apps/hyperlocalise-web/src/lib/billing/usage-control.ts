@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 import { usageFeatureIds, type UsageFeatureId } from "@/lib/billing/autumn-ids";
 import {
   billableAutumnTokenUsage,
+  chargedAiCreditUsd,
   formatManagedAiCreditError,
   trackAutumnAiTokens,
   type AiCreditCredentialSource,
@@ -436,7 +437,7 @@ async function trackAiTokensInAutumnByOperationKey(input: {
       .update(schema.usageEvents)
       .set({
         status: "tracking_succeeded",
-        amountUsd: normalizeUsdAmount(positiveNumber(tracked.value)),
+        amountUsd: normalizeUsdAmount(positiveNumber(chargedAiCreditUsd(tracked))),
         autumnTrackedAt: new Date(),
         autumnTrackError: null,
       })

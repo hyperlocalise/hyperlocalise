@@ -276,6 +276,30 @@ describe("usage-control", () => {
     });
   });
 
+  it("records what Autumn took when the balance covers only part of the price", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+
+    await trackAiCreditUsageInAutumn({
+      organizationId: organization.id,
+      parentOperationKey: operationKey,
+      tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      source: "translation_job_complete",
+      modelId: "openai/gpt-6-luna",
+      credentialSource: "gateway",
+      autumnApiKey: "am_sk_test",
+      trackTokens: vi.fn(async () => ({
+        value: 0.5,
+        balance: { unlimited: false },
+        deductions: [{ featureId: "ai_tokens", value: 0.125 }],
+      })),
+    });
+
+    await expect(getUsageEvent(`${operationKey}:ai_tokens`)).resolves.toMatchObject({
+      status: "tracking_succeeded",
+      amountUsd: "0.125000000",
+    });
+  });
+
   it("stores extra details such as the project on the AI token row", async () => {
     const { operationKey, organization } = await reservedUsageEvent();
 

@@ -38,6 +38,7 @@ func testIrisCredits() irisCreditConfig {
 }
 
 type stubIrisMeter struct {
+	deductions  []autumn.TrackDeduction
 	features    bool
 	tokens      bool
 	checkErr    error
@@ -70,7 +71,7 @@ func (s *stubIrisMeter) Track(_ context.Context, req autumn.TrackRequest) error 
 
 func (s *stubIrisMeter) TrackTokensCharged(_ context.Context, req autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error) {
 	s.tokenTracks = append(s.tokenTracks, req)
-	return autumn.TrackTokensResponse{Value: s.charged}, s.trackErr
+	return autumn.TrackTokensResponse{Value: s.charged, Deductions: s.deductions}, s.trackErr
 }
 
 type presigningMemory struct {
