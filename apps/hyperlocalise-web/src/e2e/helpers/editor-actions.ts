@@ -501,7 +501,11 @@ export async function replyAndResolve(page: Page, question: string, answer: stri
   await thread.getByLabel(uiText(threadMessages.replyPlaceholder), { exact: true }).click();
   await page.keyboard.type(answer);
   await button(thread, threadMessages.sendReply).click();
-  await thread.getByText(answer, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+  // With live sync the reply can show just before the reply box is cleared.
+  await vi.waitFor(
+    async () => expect(await thread.getByText(answer, { exact: true }).count()).toBe(1),
+    { timeout: UI_TIMEOUT_MS },
+  );
   await button(thread, threadMessages.resolve).click();
   await button(thread, threadMessages.reopen).waitFor({ timeout: UI_TIMEOUT_MS });
 }

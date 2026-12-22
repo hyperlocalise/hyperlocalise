@@ -53,6 +53,7 @@ import {
   readTranslations,
   recordSaves,
   rowText,
+  rowTextBox,
   SAVED,
   saveDraft,
   typeTranslation,
@@ -202,6 +203,7 @@ describe("two people in one file, live", () => {
         // 1. Tess is in the header, and the string she opens has a border with her name.
         await visible(avatars, UI);
         await openRow(editorRow(tess, OPEN));
+        await rowTextBox(editorRow(tess, OPEN)).click();
         await visible(marker(editorRow(page, OPEN)));
         await picture(page, "01-who-is-where");
 
@@ -326,6 +328,7 @@ describe("two people in one file, live", () => {
         await picture(page, "11-back-online");
         await button(list, syncMessages.dismiss).click();
         await notSaved.waitFor({ state: "detached", ...LIVE });
+        await shows(page, HELP, "Aide");
         await page.keyboard.press("Escape");
 
         // 12. The server saves, and its answer is lost with the connection. The editor sends the
@@ -361,7 +364,12 @@ describe("two people in one file, live", () => {
         // 14. One save for identical strings, undone as one.
         await chooseDisplayOption(page, viewToolbarMessages.groupingLabel, "grouped");
         const merged = editorRow(page, COPY);
-        await visible(merged.getByText(uiText(groupMessages.occurrenceBadge, { count: 2 })), UI);
+        // Both copies show the count for a moment before they become one row.
+        await vi.waitFor(async () => {
+          expect(await merged.count()).toBe(1);
+          const count = uiText(groupMessages.occurrenceBadge, { count: 2 });
+          expect(await merged.getByText(count).count()).toBe(1);
+        }, SAVED);
         await saveDraft(page, merged, "Enregistrer");
         await stored("header.save", "Enregistrer");
         await stored("footer.save", "Enregistrer");
@@ -384,6 +392,10 @@ describe("two people in one file, live", () => {
           stop();
           expect(saves.map((request) => request.url())).toEqual([]);
         }
+      } catch (error) {
+        // The test's own artifacts show only the owner's page.
+        await picture(tess, "failed-tess").catch(() => undefined);
+        throw error;
       } finally {
         await second.context.close();
       }

@@ -74,8 +74,8 @@ export const contentEditorSyncStatusMessages = defineMessages({
     description: "Error when the browser does not allow copying",
   },
   dismiss: {
-    defaultMessage: "Dismiss",
-    id: "mi/FK1CBtA",
-    description: "Button that forgets an edit the server refused, with its text",
+    defaultMessage: "Discard",
+    id: "gU00/5RaSj",
+    description: "Button that drops the text of an edit the server refused",
   },
 });

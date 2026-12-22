@@ -24,10 +24,14 @@ export class ContentEditorEditsStore {
   /** What others did to the strings the person is working on. */
   readonly conflicts = new ContentEditorConflictsStore();
 
-  constructor(private readonly forget: (mutationIds: readonly string[]) => Promise<void>) {
-    makeAutoObservable<this, "state" | "forget">(this, {
+  constructor(
+    private readonly forget: (mutationIds: readonly string[]) => Promise<void>,
+    private readonly dropText?: (edit: RejectedEdit) => void,
+  ) {
+    makeAutoObservable<this, "state" | "forget" | "dropText">(this, {
       state: observableRef,
       forget: false,
+      dropText: false,
       conflicts: false,
     });
   }
@@ -48,6 +52,12 @@ export class ContentEditorEditsStore {
   /** Edits the server refused, with text the person has not dealt with yet. */
   get refused(): readonly RejectedEdit[] {
     return this.state.rejected;
+  }
+
+  /** Gives up a refused edit, and its text in the input: the person can be unable to edit that. */
+  discard(edit: RejectedEdit) {
+    this.dropText?.(edit);
+    this.dismiss([edit.mutation.mutationId]);
   }
 
   dismiss(mutationIds: readonly string[]) {

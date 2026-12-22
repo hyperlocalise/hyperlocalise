@@ -742,6 +742,16 @@ describe("ContentEditorLiveSync", () => {
       expect(sent).toEqual([]);
     });
 
+    it("drops refused text from its input when the person discards it", async () => {
+      await sync.save(save("Salut"));
+      const [edit] = sent;
+      answer(refusal(RejectReason.LOCKED));
+      expect(draft).toBe("Salut");
+      sync.edits.discard({ ...edit, ...refusal(RejectReason.LOCKED) });
+      expect(draft).toBeUndefined();
+      expect(dismiss).toHaveBeenCalledExactlyOnceWith([edit.mutation.mutationId]);
+    });
+
     it("follows the other text while the person decides", async () => {
       await refuse();
       server = { rows: [translation("a", "Bonsoir", 6)] };

@@ -47,7 +47,7 @@ export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus
       id: edit.mutation.mutationId,
       text: ownText(edit) ?? "",
       reason: rejectionMessage(intl, edit.rejection),
-      dismiss: () => edits?.dismiss([edit.mutation.mutationId]),
+      dismiss: () => edits?.discard(edit),
     })),
     ...(edits?.conflicts.deletedWithText ?? []).map(({ notice, text }) => ({
       id: `${notice.segmentId}:${notice.targetLocale}`,

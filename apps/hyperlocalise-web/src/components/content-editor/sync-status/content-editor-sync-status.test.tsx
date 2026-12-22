@@ -71,7 +71,7 @@ describe("ContentEditorSyncStatus", () => {
     fireEvent.click(screen.getByRole("button", { name: "1 change not saved" }));
     expect(screen.getByText("Salut")).toBeTruthy();
     expect(screen.getByText(/this string is locked/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(dismiss).toHaveBeenCalledExactlyOnceWith([edit.mutation.mutationId]);
   });
 });

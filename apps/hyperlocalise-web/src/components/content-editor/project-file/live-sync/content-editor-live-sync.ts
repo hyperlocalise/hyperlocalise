@@ -212,7 +212,10 @@ export class ContentEditorLiveSync {
     private readonly reads: HarmoniaReads,
     private readonly queueSync: ContentEditorQueueSync,
   ) {
-    this.edits = new ContentEditorEditsStore((mutationIds) => reads.dismiss(mutationIds));
+    this.edits = new ContentEditorEditsStore(
+      (mutationIds) => reads.dismiss(mutationIds),
+      (edit) => this.dropRefusedText(edit),
+    );
   }
 
   start() {
@@ -724,6 +727,19 @@ export class ContentEditorLiveSync {
     this.drafts?.discard?.({ sourcePath, targetLocale, segmentId, savedText });
     if ("mutationId" in notice && notice.mutationId) this.edits.dismiss([notice.mutationId]);
     this.edits.conflicts.clear(segmentId, targetLocale);
+  }
+
+  /** Leaves text the person has typed since. */
+  private dropRefusedText(edit: Pending) {
+    const file = this.files.get(liveFileKey(edit.scope.fileId, edit.scope.locale));
+    const { intent } = edit.mutation;
+    if (!file || intent.case !== "saveTranslation") return;
+    const { sourcePath, targetLocale } = file;
+    const cell = { sourcePath, targetLocale, segmentId: intent.value.keyId };
+    if (this.drafts?.unsavedText?.(cell) !== intent.value.text) return;
+    const savedText = this.cachedTarget(file, cell.segmentId)?.text ?? "";
+    this.drafts.discard?.({ ...cell, savedText });
+    this.edits.conflicts.clear(cell.segmentId, targetLocale);
   }
 
   private cachedTarget(file: LiveFile, segmentId: string) {
