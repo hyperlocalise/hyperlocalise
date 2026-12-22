@@ -73,24 +73,8 @@ func fileTaskSQL(includeWaiting bool) string {
 	return taskaudience.FileTaskSQL(includeWaiting)
 }
 
-// taskFileJoinSQL joins a job (aliased j) to the one file it is on: the file, on its branch, of
-// the upload the job was made for. A stored file can have uploads on several branches (creating
-// or merging a branch copies them), so the stored file id alone does not name a branch. A job
-// saved without that upload falls back to an upload of its stored file on the job's own branch.
-// The file is the same whatever upload names it, and the editor opens its latest one. Keep in
-// step with `taskFileVersionIdSql` in apps/hyperlocalise-web/src/lib/projects/jobs/task-access.ts.
-const taskFileJoinSQL = `join translation_job_details tjd on tjd.job_id = j.id
-        join repository_source_file_versions tv on tv.id = coalesce(tjd.source_file_version_id, (
-                select fv.id
-                from repository_source_file_versions fv
-                join repository_source_files ff on ff.id = fv.repository_source_file_id
-                where fv.organization_id = j.organization_id and fv.project_id = j.project_id
-                    and fv.stored_file_id = j.input_payload->>'sourceFileId'
-                    and ff.branch_name = coalesce(nullif(j.input_payload->>'branch', ''), 'main')
-                order by fv.created_at desc, fv.id desc
-                limit 1))
-            and tv.organization_id = j.organization_id and tv.project_id = j.project_id
-        join repository_source_files sf on sf.id = tv.repository_source_file_id`
+// taskFileJoinSQL joins a job (aliased j) to the one file it is on (taskaudience.FileJoinSQL).
+const taskFileJoinSQL = taskaudience.FileJoinSQL
 
 // editorTaskFile is one file a person reaches through open tasks they own, with the languages
 // those tasks cover. A language maps to true when one of the tasks is a proofread task.

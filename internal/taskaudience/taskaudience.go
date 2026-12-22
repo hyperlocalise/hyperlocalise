@@ -42,6 +42,56 @@ func FileTaskSQL(includeWaiting bool) string {
             and not exists (select 1 from external_job_details vx where vx.job_id = j.id)`
 }
 
+// FileJoinSQL joins a job (aliased j) to the one file it is on: the file, on its branch, of the
+// upload the job was made for. A stored file can have uploads on several branches (creating or
+// merging a branch copies them), so the stored file id alone does not name a branch. A job saved
+// without that upload falls back to an upload of its stored file on the job's own branch. The
+// file is the same whatever upload names it, and the editor opens its latest one. Keep in step
+// with `taskFileVersionIdSql` in apps/hyperlocalise-web/src/lib/projects/jobs/task-access.ts.
+const FileJoinSQL = `join translation_job_details tjd on tjd.job_id = j.id
+        join repository_source_file_versions tv on tv.id = coalesce(tjd.source_file_version_id, (
+                select fv.id
+                from repository_source_file_versions fv
+                join repository_source_files ff on ff.id = fv.repository_source_file_id
+                where fv.organization_id = j.organization_id and fv.project_id = j.project_id
+                    and fv.stored_file_id = j.input_payload->>'sourceFileId'
+                    and ff.branch_name = coalesce(nullif(j.input_payload->>'branch', ''), 'main')
+                order by fv.created_at desc, fv.id desc
+                limit 1))
+            and tv.organization_id = j.organization_id and tv.project_id = j.project_id
+        join repository_source_files sf on sf.id = tv.repository_source_file_id`
+
+// OwnedTaskKeysSQL selects, by id, which of the keys in $5 (a uuid array) an open task owned by
+// the user ($3) covers in the language ($4), in the organization ($1) and project ($2): a task on
+// a file covers every string of the file, a task on chosen strings covers those strings. Someone
+// whose workspace role is translator may only write to these. It reads the person's open tasks
+// once, however many keys it is asked about: an editor queue asks about a whole page. Keep in step
+// with taskRuleAllowsStringWrite in the web app's translator-task-strings.ts.
+func OwnedTaskKeysSQL() string {
+	return `with open_task as (
+            select j.id from jobs j
+            where j.organization_id = $1 and j.project_id = $2 and j.owner_user_id = $3::uuid
+                and ` + FileTaskStepSQL(false) + `
+                and (j.assignee_type is null or j.assignee_type <> 'agent')
+                and not exists (select 1 from external_job_details x where x.job_id = j.id)
+                and exists (
+                    select 1 from jsonb_array_elements_text(coalesce(j.input_payload->'targetLocales', '[]'::jsonb)) tl(locale)
+                    where lower(replace(btrim(tl.locale), '_', '-')) = lower(replace(btrim($4::text), '_', '-')))
+        )
+        select jk.translation_key_id::text
+        from translation_job_keys jk
+        join open_task on open_task.id = jk.job_id
+        where jk.translation_key_id = any($5::uuid[])
+        union
+        select wk.id::text
+        from open_task
+        join jobs j on j.id = open_task.id
+        ` + FileJoinSQL + `
+        join project_translation_keys wk on wk.repository_source_file_id = sf.id
+        where wk.id = any($5::uuid[])
+            and coalesce(j.input_payload->>'sourceFileId', '') <> ''`
+}
+
 // StringsTaskSQL matches a task on chosen strings (aliased j), of several files perhaps. It names
 // no file, so its owner cannot reach it through the task and works through project access, as for
 // a translate task. Keep in step with stringsTaskSql in task-audience.ts.

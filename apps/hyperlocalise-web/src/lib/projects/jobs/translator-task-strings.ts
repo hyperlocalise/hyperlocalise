@@ -24,8 +24,9 @@ import { taskFileVersionIdSql } from "./task-access";
  * task on a file covers every string of the file, a task on chosen strings covers those strings.
  * Other roles are not held to tasks.
  *
- * It says nothing of project or language access, which callers check first. The Go service keeps
- * the same rule in apps/go-svc/editor-cat-task-writes.go. Keep them in step.
+ * It says nothing of project or language access, which callers check first. The Go
+ * services keep the same rule in `OwnedTaskKeysSQL` (internal/taskaudience/taskaudience.go). Keep
+ * them in step.
  */
 export async function taskRuleAllowsStringWrite(input: {
   organizationId: string;
