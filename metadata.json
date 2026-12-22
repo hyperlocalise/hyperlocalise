@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MADJZ53YE86PFDNT28TEN0S2",
+  "strategy": "manual-commit",
+  "branch": "feat/glossary-improvements",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/.storybook/storybook.lock"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 908,
+    "cache_read_tokens": 421910,
+    "output_tokens": 562,
+    "api_call_count": 2
+  },
+  "redaction": {
+    "replacements": 323,
+    "layers": {
+      "betterleaks": 198,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 9,
+      "credentialed_uri": 34,
+      "entropy": 187,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
