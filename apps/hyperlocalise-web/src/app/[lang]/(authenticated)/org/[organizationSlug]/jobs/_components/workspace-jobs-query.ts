@@ -64,6 +64,27 @@ export function toNativeJobRows(jobs: JobRow[]): JobRow[] {
   return jobs.filter(isNativeWorkspaceJob);
 }
 
+/** The most jobs the service returns in one list. */
+export const NATIVE_JOBS_LIMIT = 100;
+
+/**
+ * The person's unfinished assignments, failed ones included. Finished work is left out by the
+ * service, so it cannot push an older open assignment past the limit.
+ */
+export async function fetchUnfinishedAssignments(jobApi: GoSvcJobApi, organizationSlug: string) {
+  const query = { limit: NATIVE_JOBS_LIMIT, relationship: "assigned" } as const;
+  const [open, failed] = await Promise.all([
+    jobApi.list<JobListResponse>(organizationSlug, { ...query, open: true }),
+    jobApi.list<JobListResponse>(organizationSlug, { ...query, status: "failed" }),
+  ]);
+  // A job can change status between the two reads.
+  const jobs = new Map([...open.jobs, ...failed.jobs].map((job) => [job.id, job]));
+  return {
+    jobs: [...jobs.values()],
+    isCapped: open.jobs.length >= NATIVE_JOBS_LIMIT || failed.jobs.length >= NATIVE_JOBS_LIMIT,
+  };
+}
+
 export async function fetchNativeWorkspaceJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
@@ -71,7 +92,7 @@ export async function fetchNativeWorkspaceJobs(
   relationship?: "assigned" | "created" | "available",
 ) {
   const body = await jobApi.list<JobListResponse>(organizationSlug, {
-    limit: 100,
+    limit: NATIVE_JOBS_LIMIT,
     ...(relationship ? { relationship } : {}),
     ...(statusFilter === "all" ? {} : { status: statusFilter }),
   });

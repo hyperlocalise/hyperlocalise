@@ -30,6 +30,7 @@ import {
   overviewPersonalStateFixture,
   overviewSetupStateFixture,
 } from "./overview-state.fixture";
+import type { OverviewMode } from "./overview-state-model";
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ""} />,
@@ -267,7 +268,7 @@ describe("DashboardPageView states", () => {
     renderDashboard({
       adaptive: {
         ...overviewPersonalStateFixture,
-        mode: { kind: "personal", assignments: [], isPartial: true },
+        mode: { kind: "personal", assignments: [], isPartial: true, isCapped: false },
         personal: { data: undefined, isLoading: false, isError: true },
       },
     });
@@ -275,6 +276,19 @@ describe("DashboardPageView states", () => {
     expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
     expect(screen.getByText("Your assignments could not be loaded.")).toBeInTheDocument();
     expect(screen.queryByText("Nothing is waiting for a reply.")).not.toBeInTheDocument();
+  });
+
+  it("gives no assignment total when the list was cut off", () => {
+    renderDashboard({
+      adaptive: {
+        ...overviewPersonalStateFixture,
+        mode: { ...overviewPersonalStateFixture.mode, isCapped: true } as OverviewMode,
+      },
+    });
+
+    expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
+    expect(screen.getByText(/some may be missing here/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue: Home page" })).toBeInTheDocument();
   });
 
   it("guides a new workspace without charts or a request button", () => {

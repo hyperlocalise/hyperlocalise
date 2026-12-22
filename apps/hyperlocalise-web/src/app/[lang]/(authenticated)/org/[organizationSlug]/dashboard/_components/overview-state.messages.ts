@@ -312,6 +312,12 @@ export const overviewStateMessages = defineMessages({
     id: "ZjXS8Ooshq",
     description: "Error in the Assigned to you section",
   },
+  assignmentsCapped: {
+    defaultMessage:
+      "Only your most recently updated assignments were checked, so some may be missing here.",
+    id: "FaouOImKXc",
+    description: "Notice under a very long list of assignments that was cut off",
+  },
   assignmentsPartial: {
     defaultMessage: "Some of your assignments could not be loaded.",
     id: "lc53wKkIgv",

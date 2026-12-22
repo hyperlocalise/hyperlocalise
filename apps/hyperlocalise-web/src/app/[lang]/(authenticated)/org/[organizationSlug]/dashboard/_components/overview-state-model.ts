@@ -73,6 +73,8 @@ export type OverviewMode =
       assignments: JobRow[];
       /** Some of the person's work could not be loaded, so the counts may be low. */
       isPartial: boolean;
+      /** A list was full, so there may be more assignments than these. */
+      isCapped: boolean;
     }
   | { kind: "attention"; risks: OverviewRiskGroup; projectCount: number | null }
   | { kind: "caught_up"; languageCount: number }
@@ -258,7 +260,19 @@ function wholePercent(count: number, total: number) {
 export function summarizeOverviewProgress(
   rows: readonly ProjectLocaleProgressRow[],
 ): OverviewProgress | null {
-  const unit = rows.some((row) => row.words.total > 0) ? "words" : "phrases";
+  // Strings such as "..." have no words, so approved words alone do not mean everything is reviewed.
+  const isComplete = rows.every(
+    ({ words, phrases }) =>
+      words.total + phrases.total > 0 &&
+      words.approved >= words.total &&
+      phrases.approved >= phrases.total,
+  );
+  const hasWords = rows.some((row) => row.words.total > 0);
+  const wordsHideWork =
+    !isComplete &&
+    rows.every((row) => row.words.approved >= row.words.total) &&
+    rows.some((row) => row.phrases.approved < row.phrases.total);
+  const unit = hasWords && !wordsHideWork ? "words" : "phrases";
   let total = 0;
   let approved = 0;
   let translated = 0;
@@ -282,10 +296,7 @@ export function summarizeOverviewProgress(
       rows
         .flatMap((row) => (row.lastActivityAt ? [row.lastActivityAt] : []))
         .toSorted((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null,
-    isComplete: rows.every((row) => {
-      const counts = row.words.total > 0 ? row.words : row.phrases;
-      return counts.total > 0 && counts.approved >= counts.total;
-    }),
+    isComplete,
   };
 }
 
@@ -386,7 +397,7 @@ export type OverviewModeInput = {
   liveProjects: OverviewLoadable<readonly { id: string }[]>;
   work: OverviewWork | undefined;
   risks: OverviewLoadable<OverviewRiskGroup>;
-  assignments: OverviewLoadState & { data: JobRow[] };
+  assignments: OverviewLoadState & { data: JobRow[]; isCapped: boolean };
   clear: "clear" | "open" | "loading";
   completedLanguages: number | "loading" | null;
 };
@@ -410,11 +421,12 @@ export function resolveOverviewMode(input: OverviewModeInput): OverviewMode {
 
   if (viewer.isContributor) {
     if (assignments.isLoading && assignments.data.length === 0) return loading;
-    if (assignments.data.length > 0 || assignments.isError) {
+    if (assignments.data.length > 0 || assignments.isError || assignments.isCapped) {
       return {
         kind: "personal",
         assignments: assignments.data,
         isPartial: assignments.isError,
+        isCapped: assignments.isCapped,
       };
     }
   } else {

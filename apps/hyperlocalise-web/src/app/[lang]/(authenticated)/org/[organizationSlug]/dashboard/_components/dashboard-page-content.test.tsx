@@ -14,7 +14,7 @@
 
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -479,8 +479,46 @@ describe("DashboardPageContent", () => {
         expect(latestViewProps?.adaptive.mode).toMatchObject({ kind: "personal" });
         expect(apiMocks.workload).toHaveBeenCalledWith("acme", ["job_home"]);
       });
-      expect(apiMocks.jobs).toHaveBeenCalledWith("acme", { limit: 100, relationship: "assigned" });
+      const assigned = { limit: 100, relationship: "assigned" };
+      expect(apiMocks.jobs).toHaveBeenCalledWith("acme", { ...assigned, open: true });
+      expect(apiMocks.jobs).toHaveBeenCalledWith("acme", { ...assigned, status: "failed" });
       expect(apiMocks.tmsJobs).toHaveBeenCalledWith(true);
+    });
+
+    it("says when there are more assignments than one list holds", async () => {
+      apiMocks.jobs.mockImplementation(async (_slug: string, query: { open?: boolean }) => ({
+        jobs: query.open
+          ? Array.from({ length: 100 }, (_, index) => overviewJobFixture({ id: `job_${index}` }))
+          : [overviewJobFixture({ id: "job_failed", status: "failed" })],
+      }));
+      renderDashboard(false, { viewer: translator });
+
+      await waitFor(() =>
+        expect(latestViewProps?.adaptive.mode).toMatchObject({
+          kind: "personal",
+          isPartial: false,
+          isCapped: true,
+        }),
+      );
+    });
+
+    it("finds work that became late while the page was open", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        renderDashboard();
+        await waitFor(() => expect(latestViewProps?.adaptive.mode.kind).toBe("default"));
+        const openedAt = latestViewProps!.adaptive.now;
+
+        apiMocks.risks.mockResolvedValue({
+          risks: { ...noRisks, native: { total: 1, items: [overviewRiskFixture()] } },
+        });
+        await act(() => vi.advanceTimersByTimeAsync(60_000));
+        expect(latestViewProps!.adaptive.now).toBeGreaterThanOrEqual(openedAt + 59_000);
+        await act(() => vi.advanceTimersByTimeAsync(61_000));
+        await waitFor(() => expect(latestViewProps?.adaptive.mode.kind).toBe("attention"));
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("does not ask for queries without access to them", async () => {

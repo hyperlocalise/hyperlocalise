@@ -216,7 +216,12 @@ export const overviewAssignmentsFixture: JobRow[] = [
 
 export const overviewPersonalStateFixture: OverviewAdaptiveState = {
   ...overviewDefaultStateFixture,
-  mode: { kind: "personal", assignments: overviewAssignmentsFixture, isPartial: false },
+  mode: {
+    kind: "personal",
+    assignments: overviewAssignmentsFixture,
+    isPartial: false,
+    isCapped: false,
+  },
   personal: {
     isLoading: false,
     isError: false,

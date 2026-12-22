@@ -522,7 +522,7 @@ function personalMetrics(
       });
     }
   }
-  if (!mode.isPartial) {
+  if (!mode.isPartial && !mode.isCapped) {
     const { overdue, dueToday } = countDueAssignments(mode.assignments, adaptive.now);
     metrics.push({
       key: "assigned",
@@ -624,7 +624,7 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
           });
     case "personal": {
       // Part of the work is unknown, so no total is given.
-      if (mode.isPartial) return null;
+      if (mode.isPartial || mode.isCapped) return null;
       const locales = [...new Set(mode.assignments.flatMap(getJobTargetLocaleIds))];
       const count = mode.assignments.length;
       const { overdue, dueToday } = countDueAssignments(mode.assignments, now);
@@ -995,6 +995,10 @@ export function DashboardPageView({
               )}
               onRetry={adaptive.retryAssignments}
             />
+          ) : mode.isCapped ? (
+            <p className="text-sm text-muted-foreground">
+              {intl.formatMessage(stateMessages.assignmentsCapped)}
+            </p>
           ) : null}
         </section>
       ) : null}

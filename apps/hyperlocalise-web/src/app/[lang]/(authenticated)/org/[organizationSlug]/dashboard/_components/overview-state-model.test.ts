@@ -81,7 +81,7 @@ function modeInput(overrides: Partial<OverviewModeInput> = {}): OverviewModeInpu
     liveProjects: { ...ready, data: [] },
     work: mergeOverviewWork(overviewSummaryFixture),
     risks: { ...ready, data: { total: 0, items: [] } },
-    assignments: { ...ready, data: [] },
+    assignments: { ...ready, data: [], isCapped: false },
     clear: "open",
     completedLanguages: null,
     ...overrides,
@@ -130,9 +130,13 @@ describe("resolveOverviewMode", () => {
     const job = overviewJobFixture();
     expect(
       resolveOverviewMode(
-        modeInput({ viewer: translator, risks, assignments: { ...ready, data: [job] } }),
+        modeInput({
+          viewer: translator,
+          risks,
+          assignments: { ...ready, data: [job], isCapped: false },
+        }),
       ),
-    ).toEqual({ kind: "personal", assignments: [job], isPartial: false });
+    ).toEqual({ kind: "personal", assignments: [job], isPartial: false, isCapped: false });
     // The team's risks are not a translator's to resolve.
     expect(resolveOverviewMode(modeInput({ viewer: translator, risks }))).toMatchObject({
       kind: "default",
@@ -145,10 +149,10 @@ describe("resolveOverviewMode", () => {
       resolveOverviewMode(
         modeInput({
           viewer: translator,
-          assignments: { isLoading: false, isError: true, data: [] },
+          assignments: { isLoading: false, isError: true, data: [], isCapped: false },
         }),
       ),
-    ).toEqual({ kind: "personal", assignments: [], isPartial: true });
+    ).toEqual({ kind: "personal", assignments: [], isPartial: true, isCapped: false });
   });
 
   it("guides a new workspace, but not when connected projects could not be read", () => {
@@ -269,6 +273,20 @@ describe("project progress", () => {
       awaitingLanguageCount: 1,
       isComplete: false,
     });
+  });
+
+  it("is not complete while a string without words is not reviewed", () => {
+    const words = { total: 1, translated: 1, approved: 1 };
+    const summarize = (approved: number) =>
+      summarizeOverviewProgress([
+        { ...row("de", 0, 0, 0), words, phrases: { total: 2, translated: approved, approved } },
+      ]);
+    expect(summarize(1)).toMatchObject({
+      isComplete: false,
+      approvedPercent: 50,
+      untranslatedPercent: 50,
+    });
+    expect(summarize(2)).toMatchObject({ isComplete: true, approvedPercent: 100 });
   });
 
   it("has no value when nothing was counted", () => {

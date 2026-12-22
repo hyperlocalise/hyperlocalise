@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
@@ -28,8 +28,8 @@ import type {
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
 import {
-  fetchNativeWorkspaceJobs,
   fetchTmsWorkspaceJobs,
+  fetchUnfinishedAssignments,
   nativeJobsQueryKey,
   tmsJobsQueryKey,
   toJobRows,
@@ -66,6 +66,13 @@ export type OverviewAdaptiveState = {
   retryAssignments: () => void;
   retryPersonal: () => void;
 };
+
+/** Due labels move on with this clock, between loads too. */
+const CLOCK_INTERVAL_MS = 60_000;
+/** Work becomes late without anyone changing it, so what depends on deadlines is read again. */
+const REFRESH_INTERVAL_MS = 2 * 60_000;
+/** Lists read live from the connected provider, which limits how often it may be asked. */
+const PROVIDER_REFRESH_INTERVAL_MS = 5 * 60_000;
 
 const NO_WORKLOAD: ReadonlyMap<string, OverviewWorkload> = new Map();
 
@@ -120,11 +127,16 @@ export function useOverviewAdaptiveState({
 }): OverviewAdaptiveState {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const [openedAt] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), CLOCK_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   const loadTmsJobsFailedMessage = intl.formatMessage(jobsPageContentMessages.loadTmsJobsFailed);
 
   const summaryQuery = useQuery({
     queryKey: overviewSectionQueryKey(organizationSlug, "summary"),
+    refetchInterval: REFRESH_INTERVAL_MS,
     queryFn: () =>
       loadOverviewSection(
         async () => (await goSvcClient.overview.summary(organizationSlug)).summary,
@@ -132,6 +144,7 @@ export function useOverviewAdaptiveState({
   });
   const risksQuery = useQuery({
     queryKey: overviewSectionQueryKey(organizationSlug, "risks"),
+    refetchInterval: REFRESH_INTERVAL_MS,
     queryFn: () =>
       loadOverviewSection(async () => (await goSvcClient.overview.risks(organizationSlug)).risks),
   });
@@ -143,27 +156,30 @@ export function useOverviewAdaptiveState({
   const connectedJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "all" }),
     enabled: hasProvider,
+    refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
     queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage),
   });
 
-  // The same lists as the Assigned tab of My Jobs.
   const assignedNativeQuery = useQuery({
     queryKey: [
       ...nativeJobsQueryKey(organizationSlug, { scope: "personal", statusFilter: "all" }),
       "assigned",
+      "unfinished",
     ],
     enabled: viewer.isContributor,
-    queryFn: () => fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, "all", "assigned"),
+    refetchInterval: REFRESH_INTERVAL_MS,
+    queryFn: () => fetchUnfinishedAssignments(goSvcClient.job, organizationSlug),
   });
   const assignedConnectedQuery = useQuery({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
     enabled: viewer.isContributor,
+    refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
     queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage, true),
   });
 
-  // Deadlines are judged at the latest load, so a page left open does not go stale.
+  // Never behind the data on the page.
   const now = Math.max(
-    openedAt,
+    clock,
     summaryQuery.dataUpdatedAt,
     risksQuery.dataUpdatedAt,
     assignedNativeQuery.dataUpdatedAt,
@@ -190,7 +206,7 @@ export function useOverviewAdaptiveState({
     () =>
       selectOverviewAssignments(
         [
-          ...toNativeJobRows(toJobRows(assignedNativeQuery.data ?? [])),
+          ...toNativeJobRows(toJobRows(assignedNativeQuery.data?.jobs ?? [])),
           ...toJobRows(assignedConnectedQuery.data ?? []),
         ],
         now,
@@ -283,7 +299,9 @@ export function useOverviewAdaptiveState({
     assignments: {
       data: assignments,
       isLoading: assignedNativeQuery.isLoading || assignedConnectedQuery.isLoading,
-      isError: assignedNativeQuery.isError || assignedConnectedQuery.isError,
+      // A refresh that failed leaves the assignments already shown in place.
+      isError: assignedNativeQuery.isLoadingError || assignedConnectedQuery.isLoadingError,
+      isCapped: assignedNativeQuery.data?.isCapped ?? false,
     },
     clear,
     completedLanguages: completedLanguageCount(
