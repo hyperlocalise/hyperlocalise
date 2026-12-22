@@ -934,6 +934,31 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		require.Equal(t, settings{context: &footer, limit: &limit, tags: []string{"ios"}}, read(f.mainKey))
 	})
 
+	t.Run("a branch without a record keeps its settings when the parent rewords the string", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`delete from project_branch_synced_keys k using project_branches b
+			where b.id = k.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`delete from project_branch_sync_records r using project_branches b
+			where b.id = r.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`update project_translation_keys set tags = '{ios}', max_length = 12 where id = $1`, f.branch)
+		reword(f)
+		f.post("sync")
+		// The sync recorded what the parent has, so the merge carries over the branch's settings.
+		f.exec(`update project_translation_keys set source_text = 'Sum', normalized_source_text = 'sum', updated_at = now()
+			where id = $1`, f.branch)
+		f.post("merge")
+		var source string
+		var limit *int
+		var tags []string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select source_text, max_length, tags from project_translation_keys where id = $1`, f.mainKey,
+		).Scan(&source, &limit, &tags))
+		require.Equal(t, "Sum", source)
+		require.NotNil(t, limit)
+		require.Equal(t, 12, *limit)
+		require.Equal(t, []string{"ios"}, tags)
+	})
+
 	t.Run("a record that a go-svc without it synced past is not used", func(t *testing.T) {
 		f := setup(t)
 		// That go-svc brought the string in without recording it, and the branch removed it.

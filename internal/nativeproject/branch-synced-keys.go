@@ -15,7 +15,7 @@ import (
 // go-svc and the migration that adds the tables can go live in any order, and two versions of
 // go-svc can run at once. While the tables are missing nothing is recorded, and a record that a
 // version without them has synced past is not used. Both leave a branch as it was before keys were
-// recorded: a sync goes by their creation time, and settings come with new source text.
+// recorded: a sync goes by their creation time, and mergeBranchSettings has no base.
 type syncedKeys struct {
 	// ready reports that the tables exist.
 	ready bool

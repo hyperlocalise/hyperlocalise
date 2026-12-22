@@ -17,10 +17,14 @@ func (k keySnapshot) settings() branchSettings {
 
 // mergeBranchSettings picks each setting for the receiving side (to): the from side's when only
 // that side changed it since the base, its own when only it did, and when both did, the from
-// side's if preferFrom. Without a recorded base the from side's settings are taken.
+// side's if preferFrom.
+//
+// Without a recorded base, both sides count as having started with nothing set. So a setting that
+// only one side has is kept, and two different ones count as changed on both sides. A setting that
+// one side cleared can come back, but none is lost unnoticed.
 func mergeBranchSettings(base *branchSettings, from, to branchSettings, preferFrom bool) branchSettings {
 	if base == nil {
-		return from
+		base = &branchSettings{}
 	}
 	merged := to
 	if takesFrom(equalPointers(from.Context, base.Context), equalPointers(to.Context, base.Context), preferFrom) {

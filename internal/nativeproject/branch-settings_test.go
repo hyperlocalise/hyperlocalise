@@ -27,7 +27,10 @@ func TestMergeBranchSettings(t *testing.T) {
 		{"both changed them, taking the other side", &base, settings("From", 1, "from"), settings("To", 2, "to"), true, settings("From", 1, "from")},
 		{"the other side cleared them", &base, unset, base, false, unset},
 		{"the receiving side cleared them", &base, base, unset, true, unset},
-		{"no recorded base", nil, settings("From", 1, "from"), settings("To", 2, "to"), false, settings("From", 1, "from")},
+		{"no base, only the receiving side has them", nil, unset, settings("To", 2, "to"), true, settings("To", 2, "to")},
+		{"no base, only the other side has them", nil, settings("From", 1, "from"), unset, false, settings("From", 1, "from")},
+		{"no base, both have them, keeping the receiving side", nil, settings("From", 1, "from"), settings("To", 2, "to"), false, settings("To", 2, "to")},
+		{"no base, both have them, taking the other side", nil, settings("From", 1, "from"), settings("To", 2, "to"), true, settings("From", 1, "from")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.Equal(t, tc.want, mergeBranchSettings(tc.base, tc.from, tc.to, tc.preferFrom))
