@@ -87,7 +87,7 @@ import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
-import { resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
+import { isRegisteredRedirectUri, resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -234,7 +234,7 @@ async function findMcpClient(clientId: string, redirectUri: string) {
     .where(eq(schema.mcpOAuthClients.clientId, clientId))
     .limit(1);
 
-  if (registeredClient?.redirectUris.includes(redirectUri)) {
+  if (registeredClient && isRegisteredRedirectUri(registeredClient.redirectUris, redirectUri)) {
     return registeredClient;
   }
 
