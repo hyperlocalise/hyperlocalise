@@ -28,7 +28,32 @@ export const CROWDIN_MOCK_BASE_URL = "https://api.crowdin-mock.test/api/v2";
 
 export type CrowdinMockMode = "normal" | "empty" | "fail";
 
-export type CrowdinMockProject = { id: number; name: string };
+export type CrowdinMockMember = { id: number; username: string; fullName?: string; role?: string };
+
+export type CrowdinMockTask = {
+  id: number;
+  title: string;
+  description?: string;
+  /** 0: translate, 1: proofread. */
+  type?: 0 | 1;
+  status: "todo" | "in_progress" | "done" | "closed" | "review";
+  targetLanguageId: string;
+  fileIds: number[];
+  /** Crowdin keeps an assignee who has left the project, so they may be missing from `members`. */
+  assignees?: { id: number; username: string }[];
+  /** ISO 8601 date and time. */
+  deadline?: string;
+};
+
+export type CrowdinMockProject = {
+  id: number;
+  name: string;
+  targetLanguageIds?: string[];
+  members?: CrowdinMockMember[];
+  files?: { id: number; name: string }[];
+  strings?: { id: number; fileId: number; identifier: string; text: string }[];
+  tasks?: CrowdinMockTask[];
+};
 
 export type CrowdinMockTerm = {
   id: number;
@@ -59,6 +84,8 @@ export type CrowdinMockRequest = {
   method: string;
   path: string;
   query: Record<string, string>;
+  /** What a write sent. A read has none. */
+  body?: unknown;
 };
 
 /** A Crowdin concept with its source term and its translations. */
