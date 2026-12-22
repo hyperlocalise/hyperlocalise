@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MADPNTP13BZNGA8AF5GJ6SZX",
+  "strategy": "manual-commit",
+  "branch": "feat/hyperlab-library-keys-integration",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/go-svc/hyperlab-usage.go",
+    "apps/go-svc/hyperlab-usage_test.go",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-audience-detail.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-json.test.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-json.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-queries.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-usage.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/store/hyperlab-audience-store.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/store/hyperlab-domain-stores.test.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/store/hyperlab-orchestrator.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/store/hyperlab-query-bridge.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 20,
+    "cache_creation_tokens": 69632,
+    "cache_read_tokens": 1882189,
+    "output_tokens": 12195,
+    "api_call_count": 10
+  },
+  "redaction": {
+    "replacements": 267,
+    "layers": {
+      "betterleaks": 226,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 21,
+      "credentialed_uri": 24,
+      "entropy": 42,
+      "key_context": 2,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
