@@ -1278,6 +1278,8 @@ export const projectFileCatSegmentSchema = z.object({
   resourceType: z.enum(["file", "key"]).optional(),
   /** Grouped queues only: identical source strings in scope, including this one. */
   occurrenceCount: z.number().int().positive().optional(),
+  /** Grouped rows: strictest character limit of the other copies a save writes (go-svc). */
+  otherCopiesMaxLength: z.number().int().positive().optional(),
   /** Grouped rows: least complete status among the occurrences in the queue locale. */
   groupStatus: z.enum(["pending", "needs_review", "reviewed"]).optional(),
   /** The string's translation in the queue language when the page was read (go-svc). */

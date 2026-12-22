@@ -352,6 +352,30 @@ describe("projectFileCatToWorkspaceState", () => {
     expect(state.segmentIntelligence?.["limited-string"]?.maxLength).toBe(24);
   });
 
+  it("keeps a merged row's own limit apart from the limit of its other copies", () => {
+    const state = projectFileCatToWorkspaceState(
+      contentEditorFile({
+        segments: [
+          {
+            externalStringId: "merged-string",
+            key: "hero.cta",
+            sourceText: "Get started",
+            context: null,
+            type: "text",
+            maxLength: 14,
+            occurrenceCount: 2,
+            otherCopiesMaxLength: 8,
+          },
+        ],
+      }),
+      "en-US",
+      testIntl,
+    );
+
+    expect(state.segmentIntelligence?.["merged-string"]?.maxLength).toBe(14);
+    expect(state.queueSegments[0]?.otherCopiesMaxLength).toBe(8);
+  });
+
   it("maps isHidden from CAT segments into queue state", () => {
     const state = projectFileCatToWorkspaceState(
       contentEditorFile({

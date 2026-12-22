@@ -411,8 +411,8 @@ func TestCheckOverwriteApproved(t *testing.T) {
 
 func TestImportsRefuseToReplaceApprovedTextForSomeoneWhoMayNotApprove(t *testing.T) {
 	calls := projectFileWorkflow(t, 200, `{"result":{"started":true}}`)
-	translator := projectActor{role: "translator", userID: "user_1", organizationID: "org_1"}
-	// The project is readable, and the translator is in its owning team for every language.
+	developer := projectActor{role: "developer", userID: "user_1", organizationID: "org_1"}
+	// The project is readable, and the developer is in its owning team for every language.
 	steps := func() []dbStep {
 		return []dbStep{{op: opQueryRow, scan: []any{true}}, {op: opQueryRow, scan: []any{true, []string(nil)}}}
 	}
@@ -430,7 +430,7 @@ func TestImportsRefuseToReplaceApprovedTextForSomeoneWhoMayNotApprove(t *testing
 			api := &projectAPI{pool: pool, storedFiles: service}
 			_, _, err := handler(api)(projectFileRequest(fileTestBody(t, map[string]any{
 				"overwriteApproved": true, "status": "approved",
-			})), translator)
+			})), developer)
 			requireProjectFailure(t, err, http.StatusForbidden, "overwrite_approved_forbidden")
 			require.NoError(t, pool.failed)
 			require.Equal(t, len(pool.steps), pool.n)

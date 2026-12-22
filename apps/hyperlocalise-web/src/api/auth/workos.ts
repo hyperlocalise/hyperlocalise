@@ -173,11 +173,17 @@ export function createWorkosAuthMiddleware() {
       });
     } catch (error) {
       if (error instanceof StaleOrganizationSlugError) {
-        return apiErrorResponse(c, 403, "stale_organization_slug", "Organization slug changed", {
-          requestedSlug: error.requestedSlug,
-          currentSlug: error.currentSlug,
-          redirectTo: workspaceHomePath(error.currentSlug, error.inVendorTeam),
-        });
+        return apiErrorResponse(
+          c,
+          403,
+          "stale_organization_slug",
+          "Workspace is archived; use another workspace",
+          {
+            requestedSlug: error.requestedSlug,
+            currentSlug: error.currentSlug,
+            redirectTo: workspaceHomePath(error.currentSlug, error.inVendorTeam),
+          },
+        );
       }
 
       if (error instanceof OrganizationSlugUnresolvableError) {

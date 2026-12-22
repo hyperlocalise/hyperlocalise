@@ -323,6 +323,23 @@
         "reviewStatus": "approved"
       },
       {
+        "id": "t11",
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Éclair",
+        "targetTerm": "Liebesknochen",
+        "targetLocale": "de-DE",
+        "description": "desc t9",
+        "partOfSpeech": "noun",
+        "status": "admitted",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
         "id": "t10",
         "conceptId": "c3",
         "glossaryId": "g1",
@@ -337,10 +354,7 @@
         "caseSensitive": false,
         "provenance": "manual",
         "externalKey": null,
-        "reviewStatus": "approved",
-        "acceptedTargetTerms": [
-          "Liebesknochen"
-        ]
+        "reviewStatus": "approved"
       },
       {
         "id": "t8",
@@ -661,6 +675,23 @@
         "reviewStatus": "approved"
       },
       {
+        "id": "t11",
+        "conceptId": "c3",
+        "glossaryId": "g1",
+        "glossaryName": "Alpha",
+        "sourceTerm": "Éclair",
+        "targetTerm": "Liebesknochen",
+        "targetLocale": "de-DE",
+        "description": "desc t9",
+        "partOfSpeech": "noun",
+        "status": "admitted",
+        "forbidden": false,
+        "caseSensitive": false,
+        "provenance": "manual",
+        "externalKey": null,
+        "reviewStatus": "approved"
+      },
+      {
         "id": "t10",
         "conceptId": "c3",
         "glossaryId": "g1",
@@ -675,10 +706,7 @@
         "caseSensitive": false,
         "provenance": "manual",
         "externalKey": null,
-        "reviewStatus": "approved",
-        "acceptedTargetTerms": [
-          "Liebesknochen"
-        ]
+        "reviewStatus": "approved"
       },
       {
         "id": "t8",

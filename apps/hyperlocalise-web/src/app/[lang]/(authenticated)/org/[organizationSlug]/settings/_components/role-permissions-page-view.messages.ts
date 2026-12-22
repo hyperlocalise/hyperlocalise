@@ -80,6 +80,11 @@ export const rolePermissionsPageViewMessages = defineMessages({
     id: "oEmsIJPKd5",
     description: "Permission row for pushing draft translations",
   },
+  rowImportTranslations: {
+    defaultMessage: "Import translation files",
+    id: "+2nDH2CQHy",
+    description: "Permission row for importing translated files",
+  },
   rowApproveReviews: {
     defaultMessage: "Approve reviews",
     id: "n7kQpjbGxA",
@@ -144,6 +149,11 @@ export const rolePermissionsPageViewMessages = defineMessages({
     defaultMessage: "Update workspace settings",
     id: "G6aiREcgX6",
     description: "Permission row for updating workspace settings",
+  },
+  rowManageWorkspace: {
+    defaultMessage: "Rename or archive the workspace",
+    id: "gMuSkv+qKD",
+    description: "Permission row: change the workspace name or slug, or archive the workspace",
   },
   rowManageBilling: {
     defaultMessage: "Manage billing",

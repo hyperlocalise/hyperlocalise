@@ -1,0 +1,22 @@
+// The host names the mock gateway answers for, and the mock behind each one. The Dockerfile puts
+// these names in the certificate. Each also needs a network alias on mock-gateway in
+// docker-compose.e2e.yml: server.mjs stops at start when one is missing, because calls to that host
+// would leave the stack.
+//
+// null: the stack has no mock for the service yet. A call gets an error and a log line instead of
+// reaching the real service.
+export const ROUTES = {
+  "api.crowdin.com": "http://crowdin-mock:4051",
+  // What tests save as a connection's base URL, so they never name the real service.
+  "api.crowdin-mock.test": "http://crowdin-mock:4051",
+  "api.hubapi.com": "http://hubspot-mock:4061",
+  // TURBOPUFFER_REGION is e2e.
+  "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
+  "api.linear.app": "http://linear-mock:4081",
+  "slack.com": "http://slack-mock:4120",
+  // A customer's own S3-compatible storage: Floci, which checks the keys. Buckets go in the path.
+  "storage.customer-bucket.test": "http://floci:4566",
+  "api.contentful.com": null,
+  "upload.contentful.com": null,
+  "gitlab.com": null,
+};

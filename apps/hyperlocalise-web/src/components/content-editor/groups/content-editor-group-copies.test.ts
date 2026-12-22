@@ -18,6 +18,7 @@ import {
   copyCharacterLimit,
   flattenCatGroupCopies,
   groupCopiesByContextNote,
+  strictestMaxLength,
 } from "./content-editor-group-copies";
 
 const copy = (id: string, key: string, extra: Partial<CatGroupOccurrence> = {}) => ({
@@ -76,5 +77,19 @@ describe("copyCharacterLimit", () => {
     expect(copyCharacterLimit(copy("1", "a", { maxLength: 12 }))).toBe(12);
     expect(copyCharacterLimit(copy("1", "a", { maxLength: 0 }))).toBeUndefined();
     expect(copyCharacterLimit(copy("1", "a"))).toBeUndefined();
+  });
+});
+
+describe("strictestMaxLength", () => {
+  it("takes the smallest limit there is", () => {
+    expect(strictestMaxLength(14, 8)).toBe(8);
+    expect(strictestMaxLength(8, 14)).toBe(8);
+    expect(strictestMaxLength(undefined, 8)).toBe(8);
+    expect(strictestMaxLength(14, undefined)).toBe(14);
+  });
+
+  it("ignores missing and non-positive limits", () => {
+    expect(strictestMaxLength(0, null)).toBeUndefined();
+    expect(strictestMaxLength(-1, 8)).toBe(8);
   });
 });

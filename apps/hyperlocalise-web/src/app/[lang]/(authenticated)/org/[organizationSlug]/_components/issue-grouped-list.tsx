@@ -195,9 +195,9 @@ export function IssueListRow({
           <time
             className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums"
             dateTime={issue.updatedAt}
-            title={formatRelativeTimestamp(issue.updatedAt)}
+            title={formatRelativeTimestamp(issue.updatedAt, intl)}
           >
-            {formatCompactRelativeTimestamp(issue.updatedAt)}
+            {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
           </time>
         </div>
       </div>

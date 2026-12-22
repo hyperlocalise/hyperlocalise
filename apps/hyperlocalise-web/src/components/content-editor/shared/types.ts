@@ -131,6 +131,8 @@ export interface ContentEditorQueueSegment {
   resourceType?: "file" | "key";
   /** Grouped queues: identical source strings this row saves to, including itself. */
   occurrenceCount?: number;
+  /** Grouped queues: strictest character limit of the other copies this row saves to. */
+  otherCopiesMaxLength?: number;
   /** Grouped queues: least complete status among the occurrences in the queue locale. */
   groupStatus?: "pending" | "needs_review" | "reviewed";
   /**
@@ -227,6 +229,8 @@ export interface ContentEditorSegment {
   sourceTextEditable?: boolean;
   /** Grouped queues: identical source strings this row saves to, including itself. */
   occurrenceCount?: number;
+  /** Grouped queues: strictest character limit of the other copies this row saves to. */
+  otherCopiesMaxLength?: number;
   /** Grouped queues: least complete status among the occurrences in the queue locale. */
   groupStatus?: "pending" | "needs_review" | "reviewed";
   /**

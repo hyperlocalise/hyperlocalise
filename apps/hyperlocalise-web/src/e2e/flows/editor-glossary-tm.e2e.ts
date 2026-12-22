@@ -99,7 +99,7 @@ const CHECKOUT_CONCEPT: EditorConcept = {
   ],
 };
 
-/** `cart → chariot`, with `chariot` banned: the guidance reads the status, not `forbidden`. */
+/** `cart → chariot`, with `chariot` banned as the app bans a term: by status and `forbidden`. */
 const CART_CONCEPT: EditorConcept = {
   primaryTerm: "cart",
   terms: [

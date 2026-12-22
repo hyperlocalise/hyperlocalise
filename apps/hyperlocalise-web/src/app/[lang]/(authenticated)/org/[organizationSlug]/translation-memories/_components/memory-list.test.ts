@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { effectiveWorkspaceSyncFilter } from "../../_components/workspace-filter-params";
@@ -20,6 +21,8 @@ import {
   mapLiveTmsProviderMemoryToListRow,
   mapMemoryToListRow,
 } from "./memory-list";
+
+const intl = createIntl({ locale: "en", messages: {} });
 
 describe("memory-list", () => {
   it("maps native and provider memories with project links", () => {
@@ -57,6 +60,7 @@ describe("memory-list", () => {
         updatedAt: "2026-05-01T00:00:00.000Z",
       },
       projectMap,
+      intl,
     );
 
     const provider = mapMemoryToListRow(
@@ -84,6 +88,7 @@ describe("memory-list", () => {
         updatedAt: "2026-05-20T12:00:00.000Z",
       },
       projectMap,
+      intl,
     );
 
     expect(native.capabilityLabel).toBe("Workspace managed");
@@ -111,6 +116,7 @@ describe("memory-list", () => {
         externalUrl: "https://phrase.com/tm/42",
       },
       "phrase",
+      intl,
     );
 
     const syncedFilter = effectiveWorkspaceSyncFilter("synced", true);
@@ -153,6 +159,7 @@ describe("memory-list", () => {
         updatedAt: "2026-05-20T12:00:00.000Z",
       },
       projectMap,
+      intl,
     );
     const stale = mapMemoryToListRow(
       {
@@ -179,6 +186,7 @@ describe("memory-list", () => {
         updatedAt: "2026-05-01T12:00:00.000Z",
       },
       projectMap,
+      intl,
     );
 
     expect(

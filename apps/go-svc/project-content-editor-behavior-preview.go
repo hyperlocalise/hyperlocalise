@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
 func (api *projectAPI) contentEditorBehaviorPreviewHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -41,7 +43,10 @@ func (api *projectAPI) contentEditorBehaviorPreview(
 			select count(*) as occurrences
 			from project_translation_keys k
 			join project p on p.id = k.project_id and p.organization_id = k.organization_id
-			group by k.source_text
+			-- Counted as the editor merges strings on the default branch: strings the file no
+			-- longer has are not copies, and a media URL only matches itself.
+			where k.branch_name = $5 and k.hidden_by_sync_at is null and `+editorCatExcludeCalloutFenceSQL("k")+`
+			group by `+editorCatGroupIdentitySQL("k")+`
 			having count(*) > 1
 		)
 		select exists(select 1 from project),
@@ -52,6 +57,7 @@ func (api *projectAPI) contentEditorBehaviorPreview(
 		actor.organizationID,
 		actor.canReadAllTeams(),
 		actor.userID,
+		nativeproject.DefaultBranchName,
 	).Scan(&exists, &groups, &affectedOccurrences)
 	if err != nil {
 		return nil, fmt.Errorf("preview native project content editor grouping: %w", err)

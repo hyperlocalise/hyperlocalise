@@ -194,7 +194,7 @@ func translationFileFits(filename, sourcePath string) bool {
 // importTranslationsHandler stores a translation file and starts its import. The stored file is
 // the import: it holds what the import does, and the workflow records its progress on it.
 func (api *projectAPI) importTranslationsHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !canWriteBackTranslation(actor) {
+	if !canImportTranslations(actor) {
 		return nil, 0, projectForbidden()
 	}
 	projectID, grants, err := api.managedWorkflowProject(r, actor)

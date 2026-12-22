@@ -857,6 +857,7 @@ export function IntegrationsPageContent({
                 organizationSlug={organizationSlug}
                 userCanManage={userCanManageAgents}
                 userIsAdmin={userIsAdmin}
+                userCanConnectLinear={hasCapability(membershipRole, "reviews:approve")}
               />
             </IntegrationCategorySection>
           ) : null}

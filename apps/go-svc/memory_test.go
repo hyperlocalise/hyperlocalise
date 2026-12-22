@@ -460,3 +460,17 @@ func TestMemoryProjectAttachmentWritable(t *testing.T) {
 	require.Equal(t, 200, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"writable":true`)
 }
+
+func TestDeleteMemoryRemovesItsProjectLinks(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	projectID := scope.MustProject(t, "", "Website")
+	deleted := scope.MustMemory(t, "", "Deleted")
+	kept := scope.MustMemory(t, "", "Kept")
+	mustAttachMemory(t, scope, projectID, deleted)
+	mustAttachMemory(t, scope, projectID, kept)
+
+	rec := memoryRequest(api, scope, http.MethodDelete, scope.OrgPath("/translation-memories/"+deleted), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+	require.Equal(t, []string{kept}, projectLinks(t, scope, "project_memories", "memory_id", projectID))
+}

@@ -14,16 +14,36 @@
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useIntl } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { storeActiveOrganizationSlugAction } from "./workspace-settings-actions";
 import { WorkspaceSettingsFormView } from "./workspace-settings-form-view";
 import { workspaceSettingsFormMessages } from "./workspace-settings-form.messages";
+
+/** Whether go-svc refused this field: `details.issues` names each refused field in its path. */
+function isRefusedField(details: unknown, field: "name" | "slug") {
+  const issues = (details as { issues?: Array<{ path?: unknown[] }> } | undefined)?.issues;
+  return Array.isArray(issues) && issues.some((issue) => issue.path?.[0] === field);
+}
+
+/** go-svc answers every refused name or slug with the same message, so say here what to change. */
+function updateErrorMessage(error: unknown, intl: IntlShape) {
+  if (error instanceof GoSvcClientError && error.code === "invalid_workspace_payload") {
+    if (isRefusedField(error.details, "name")) {
+      return intl.formatMessage(workspaceSettingsFormMessages.nameInvalid);
+    }
+    if (isRefusedField(error.details, "slug")) {
+      return intl.formatMessage(workspaceSettingsFormMessages.slugInvalid);
+    }
+  }
+  return goSvcErrorMessage(error, intl.formatMessage(workspaceSettingsFormMessages.updateFailed));
+}
 
 export function WorkspaceSettingsForm({
   canUpdateWorkspace,
@@ -45,31 +65,25 @@ export function WorkspaceSettingsForm({
     mutationFn: async () => {
       const trimmedName = name.trim();
       const trimmedSlug = slug.trim().toLowerCase();
-      const result = await client.workspace.update(organizationSlug, {
-        name: trimmedName,
-        slug: trimmedSlug,
-      });
-      const nextSlug = result.workspace.slug ?? organizationSlug;
-      try {
-        await storeActiveOrganizationSlugAction(nextSlug);
-      } catch {
-        // The redirect still lands on the new slug; app-auth repairs a stale cookie.
-      }
-      return result;
+      return client.workspace.update(organizationSlug, { name: trimmedName, slug: trimmedSlug });
     },
     onSuccess: (data) => {
       toast.success(intl.formatMessage(workspaceSettingsFormMessages.updatedToast));
       const nextSlug = data.workspace.slug ?? organizationSlug;
-      router.replace(data.redirectTo);
+      // Not the answer's `redirectTo`, which is the Account page: this form is on General.
+      router.replace(`/org/${nextSlug}/settings`);
       router.refresh();
+      // After the navigation: a server action that sets a cookie can render the open page again,
+      // and the page at the old slug would send the person to the workspace picker.
+      storeActiveOrganizationSlugAction(nextSlug).catch(() => {
+        // The new address still opens; app-auth copes with an old slug in the cookie.
+      });
       setEditing(null);
       setName(data.workspace.name);
       setSlug(nextSlug);
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(workspaceSettingsFormMessages.updateFailed)),
-      );
+      toast.error(updateErrorMessage(error, intl));
     },
   });
 

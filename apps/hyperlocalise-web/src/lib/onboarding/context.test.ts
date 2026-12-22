@@ -133,7 +133,7 @@ describe("loadOnboardingContext", () => {
     expect(clearStoredOnboardingStateMock).toHaveBeenCalledOnce();
   });
 
-  it("repairs stored onboarding slug and retries auth when the workspace slug changed", async () => {
+  it("repairs stored onboarding slug and retries auth when the stored workspace was archived", async () => {
     const { StaleOrganizationSlugError } = await import("@/api/auth/workos-session");
     const session = {
       user: { id: "user_123", email: "person@example.com" },
@@ -173,6 +173,32 @@ describe("loadOnboardingContext", () => {
       organizationSlug: "new-workspace",
     });
     expect(clearStoredOnboardingStateMock).not.toHaveBeenCalled();
+  });
+
+  it("forgets an old slug and opens the session's workspace", async () => {
+    const { OrganizationSlugUnresolvableError } = await import("@/api/auth/workos-session");
+    const session = {
+      user: { id: "user_123", email: "person@example.com" },
+      organizationId: "org_123",
+    };
+    const auth = { activeOrganization: { slug: "new-workspace" } };
+    withAuthMock.mockResolvedValue(session);
+    getStoredOnboardingStateMock.mockResolvedValue({
+      organizationSlug: "old-workspace",
+      providerSetupStatus: "pending" as const,
+    });
+    resolveApiAuthContextFromSessionMock
+      .mockRejectedValueOnce(new OrganizationSlugUnresolvableError("old-workspace"))
+      .mockResolvedValueOnce(auth);
+
+    const { loadOnboardingContext } = await import("./context");
+
+    await expect(loadOnboardingContext()).resolves.toEqual({
+      session,
+      onboardingState: null,
+      auth,
+    });
+    expect(resolveApiAuthContextFromSessionMock).toHaveBeenLastCalledWith({ session });
   });
 
   it("clears onboarding state when slug repair still cannot resolve auth", async () => {

@@ -60,6 +60,8 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+const projectQueryState = vi.hoisted(() => ({ isFetching: false }));
+
 vi.mock("../../_components/project-page-shell", () => ({
   useProjectPageQuery: () => ({
     data: {
@@ -67,6 +69,7 @@ vi.mock("../../_components/project-page-shell", () => ({
     },
     isLoading: false,
     isError: false,
+    isFetching: projectQueryState.isFetching,
   }),
 }));
 
@@ -306,6 +309,35 @@ describe("IssueSheetCreateIssueDialog", () => {
         "Otto Klein",
       );
     });
+  });
+
+  it("keeps the template's assignee when the project finishes loading after the template settings", async () => {
+    projectQueryState.isFetching = true;
+    const templateConfig = {
+      defaultTemplateKey: "tpl_qa_failure",
+      assigneeByTemplate: [
+        { templateKey: "tpl_qa_failure", userId: "user_mina", assignable: true },
+      ],
+    };
+    const answer = mockFetch();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        return url.includes("/template-config")
+          ? new Response(JSON.stringify({ templateConfig }), { status: 200 })
+          : answer(input, init);
+      }),
+    );
+
+    const { rerenderWith } = renderDialog();
+    const assignee = () => screen.getByRole("button", { name: "Select assignee" });
+    await waitFor(() => expect(assignee()).toHaveTextContent("Mina Chen"));
+
+    projectQueryState.isFetching = false;
+    rerenderWith({});
+    expect(assignee()).toHaveTextContent("Mina Chen");
   });
 
   it("reapplies the still-selected template's assignee binding after creating with create more enabled", async () => {

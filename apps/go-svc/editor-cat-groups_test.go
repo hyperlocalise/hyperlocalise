@@ -509,6 +509,61 @@ func TestEditorCatGroupedSaveValidatesEachOccurrenceMaxLength(t *testing.T) {
 	require.Zero(t, count)
 }
 
+func TestEditorCatGroupedQueueReportsStrictestLimitOfOtherCopies(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	row := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	strict := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	locked := mustEditorCatKey(t, scope, file, "member.c", "Member")
+	dropped := mustEditorCatKey(t, scope, file, "member.d", "Member")
+	mustEditorCatKey(t, scope, file, "member.e", "Member")
+	single := mustEditorCatKey(t, scope, file, "single", "Guest")
+	for id, limit := range map[string]int{row: 14, strict: 8, locked: 3, dropped: 2, single: 5} {
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=$2 where id=$1`, id, limit)
+		require.NoError(t, err)
+	}
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true, hidden_by_sync_at=now() where id=$1`, dropped)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `insert into project_cat_segment_locks(organization_id,project_id,target_locale,external_string_id) values($1,$2,'fr',$3)`,
+		scope.OrganizationID, scope.ProjectID, locked)
+	require.NoError(t, err)
+
+	segments := map[string]editorCatSegment{}
+	for _, segment := range readGroupedCatQueue(t, api, scope, "sourcePath=a.json").Segments {
+		segments[segment.SourceText] = segment
+	}
+	require.Len(t, segments, 2)
+	merged := segments["Member"]
+	require.Equal(t, row, merged.ExternalStringID)
+	require.NotNil(t, merged.MaxLength)
+	require.Equal(t, 14, *merged.MaxLength, "the row keeps its own limit")
+	require.NotNil(t, merged.OtherCopiesMaxLength)
+	require.Equal(t, 8, *merged.OtherCopiesMaxLength, "locked and dropped copies do not count")
+	require.Nil(t, segments["Guest"].OtherCopiesMaxLength)
+}
+
+func TestEditorCatGroupedQueueLimitLeavesOutCopiesOutsideTranslatorsTask(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	second := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=8 where id=$1`, second)
+	require.NoError(t, err)
+
+	limit := func() *int {
+		t.Helper()
+		queue := readGroupedCatQueue(t, api, scope, "sourcePath=a.json")
+		require.Len(t, queue.Segments, 1)
+		require.Equal(t, first, queue.Segments[0].ExternalStringID)
+		return queue.Segments[0].OtherCopiesMaxLength
+	}
+	require.Nil(t, limit(), "a save would not write the other copy")
+
+	editorCatGiveTask(t, scope, "fr")
+	require.NotNil(t, limit())
+	require.Equal(t, 8, *limit())
+}
+
 func TestEditorCatGroupedSaveAnywayPassesLengthAndRecordsOverridePerCopy(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	file := mustEditorCatSourceFile(t, scope, "a.json")

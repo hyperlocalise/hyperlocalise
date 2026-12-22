@@ -58,6 +58,17 @@ describe("buildChatDockSuggestions", () => {
     expect(suggestions[0]?.prompt).toBe('What\'s the context of "Submit order"?');
   });
 
+  it("keeps emoji intact at the label boundary", () => {
+    const prefix = "checkout.delivery.shippingAddress.";
+    const sourceText = prefix + "👩🏽‍💻.confirmationMessage";
+    const [suggestion] = buildChatDockSuggestions(
+      { kind: "content-editor-segment", segmentId: "checkout", key: "address", sourceText },
+      formatMessage,
+    );
+    expect(suggestion?.label).toBe(`Context of ${prefix}👩🏽‍💻…`);
+    expect(suggestion?.prompt).toContain(sourceText);
+  });
+
   it("truncates long source strings in the pill label only", () => {
     const longSource = "a".repeat(50);
     const pageContext: ChatDockPageContext = {

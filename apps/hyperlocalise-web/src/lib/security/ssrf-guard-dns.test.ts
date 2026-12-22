@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { resolveResolvablePublicHost } from "./ssrf-guard-dns";
+import { publicHostLookup, resolveResolvablePublicHost } from "./ssrf-guard-dns";
 
 const dnsMock = vi.hoisted(() => ({
   lookup: vi.fn(),
@@ -67,5 +67,38 @@ describe("ssrf-guard-dns", () => {
       ok: true,
       value: { address: "93.184.216.34", family: 4 },
     });
+  });
+});
+
+describe("publicHostLookup", () => {
+  const lookup = (hostname: string, options: { all?: boolean } = {}) =>
+    new Promise((resolve, reject) => {
+      publicHostLookup(hostname, options, (error, address, family) =>
+        error ? reject(error) : resolve(options.all ? address : { address, family }),
+      );
+    });
+
+  beforeEach(() => {
+    dnsMock.lookup.mockReset();
+  });
+
+  it("answers in the shape the caller asks for", async () => {
+    dnsMock.lookup.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
+
+    await expect(lookup("storage.example.test")).resolves.toEqual({
+      address: "93.184.216.34",
+      family: 4,
+    });
+    await expect(lookup("storage.example.test", { all: true })).resolves.toEqual([
+      { address: "93.184.216.34", family: 4 },
+    ]);
+  });
+
+  it("fails for a name that leads to a private address, or nowhere", async () => {
+    dnsMock.lookup.mockResolvedValue([{ address: "10.0.0.5", family: 4 }]);
+    await expect(lookup("storage.example.test")).rejects.toMatchObject({ code: "EHOSTUNREACH" });
+
+    dnsMock.lookup.mockRejectedValue(new Error("getaddrinfo ENOTFOUND"));
+    await expect(lookup("storage.example.test")).rejects.toMatchObject({ code: "ENOTFOUND" });
   });
 });

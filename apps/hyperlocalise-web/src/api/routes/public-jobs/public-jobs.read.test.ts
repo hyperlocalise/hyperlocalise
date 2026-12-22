@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   COMPACT_JOB_LAST_ERROR_MAX_LENGTH,
   publicJobOutputFiles,
+  publicJobUnfinishedLocales,
   toPublicJobEnvelope,
   truncatePublicJobLastError,
 } from "./public-jobs.read";
@@ -118,6 +119,30 @@ describe("toPublicJobEnvelope", () => {
         completedAt: createdAt,
       }).outputFiles,
     ).toBeNull();
+  });
+});
+
+describe("publicJobUnfinishedLocales", () => {
+  it.each([
+    [
+      "a file job with a retry",
+      { outputFiles: [], failedLocales: ["sv-SE", "de-DE"], followUpJobId: "job_retry" },
+      { failedLocales: ["sv-SE", "de-DE"], followUpJobId: "job_retry" },
+    ],
+    ["a file job that did all", { outputFiles: [] }, { failedLocales: [], followUpJobId: null }],
+    [
+      "a key job",
+      {
+        kind: "key_translation_result",
+        translated: { fr: 2 },
+        failed: { sv: 1, fr: 0 },
+        stale: { de: 1, sv: 1 },
+      },
+      { failedLocales: ["de", "sv"], followUpJobId: null },
+    ],
+    ["no outcome", null, { failedLocales: [], followUpJobId: null }],
+  ])("reads %s", (_name, outcomePayload, expected) => {
+    expect(publicJobUnfinishedLocales(outcomePayload)).toEqual(expected);
   });
 });
 

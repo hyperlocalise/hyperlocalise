@@ -17,7 +17,7 @@ Before you begin, [install Hyperlocalise CLI](/cli/getting-started/install) and 
 
 Treat the key like a password. Do not commit it to git. Revoke it from the same page if it leaks.
 
-Omitting permissions grants every scope the owner can hold. CLI sync needs `files:read` and `files:write`. Job permissions matter when your own scripts create or poll jobs. TMX import and export on the public API need `memories:read` and `memories:write`.
+Omitting permissions grants every scope the owner can hold. CLI sync needs `files:read` and `files:write`, and `sync push` uploads source files only with a key owned by an admin, localization manager or developer. Job permissions matter when your own scripts create or poll jobs. TMX import and export on the public API need `memories:read` and `memories:write`.
 
 ## Point the CLI at the project
 

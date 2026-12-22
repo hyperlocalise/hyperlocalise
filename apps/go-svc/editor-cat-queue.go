@@ -61,6 +61,9 @@ type editorCatSegment struct {
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	// Set in grouped queues: identical source strings in scope, including this one.
 	OccurrenceCount *int `json:"occurrenceCount,omitempty"`
+	// Set on grouped rows when other copies a save would write have a character limit: the
+	// strictest of those limits. MaxLength stays the limit of the row's own string.
+	OtherCopiesMaxLength *int `json:"otherCopiesMaxLength,omitempty"`
 	// Set on grouped rows with several occurrences. The least complete status among the
 	// occurrences in the queue locale, so a row is approved only when every copy is.
 	GroupStatus *string `json:"groupStatus,omitempty"`
@@ -1040,6 +1043,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		if err := api.attachGroupSummaries(r, segments, query.targetLocale, join, scopeWhere, scopeArgs); err != nil {
 			return nil, 0, err
 		}
+		if err := api.attachGroupLimits(r, actor, project.ID, segments, query.targetLocale, join, scopeWhere, scopeArgs); err != nil {
+			return nil, 0, err
+		}
 	} else if err := api.attachRepetitionCounts(r, segments, join, scopeWhere, scopeArgs); err != nil {
 		return nil, 0, err
 	}
@@ -1274,6 +1280,81 @@ func (api *editorCatAPI) attachGroupSummaries(r *http.Request, segments []editor
 		if !targetSeen[id] {
 			status := "pending"
 			segments[i].GroupStatus = &status
+		}
+	}
+	return nil
+}
+
+// attachGroupLimits reads the strictest character limit among the other copies each grouped row
+// on one queue page saves to. A save checks every copy, so the editor has to check the
+// strictest limit before it. Copies the save leaves out do not count: locked ones, and for a
+// translator the ones outside their open tasks.
+func (api *editorCatAPI) attachGroupLimits(r *http.Request, actor editorCatActor, projectID string, segments []editorCatSegment, targetLocale, join, scopeWhere string, scopeArgs []any) error {
+	byID := map[string]int{}
+	ids := make([]string, 0, len(segments))
+	for i, segment := range segments {
+		if segment.OccurrenceCount != nil && *segment.OccurrenceCount > 1 {
+			byID[segment.ExternalStringID] = i
+			ids = append(ids, segment.ExternalStringID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	args := append(append([]any(nil), scopeArgs...), ids, targetLocale)
+	idsN := strconv.Itoa(len(args) - 1)
+	localeN := strconv.Itoa(len(args))
+	identity := editorCatGroupIdentitySQL("k")
+	rows, err := api.pool.Query(r.Context(), `
+        with reps as (
+            select k.id as rep_id, `+identity+` as group_identity
+            from project_translation_keys k
+            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+idsN+`::text[]::uuid[])
+        )
+        select reps.rep_id::text, k.id::text, k.max_length
+        from project_translation_keys k`+join+`
+        join reps on reps.group_identity = `+identity+` and reps.rep_id <> k.id
+        where `+scopeWhere+` and k.max_length > 0
+            and not exists (select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2
+                and l.target_locale=$`+localeN+` and l.external_string_id=k.id::text)`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	type limitedCopy struct {
+		repID, id string
+		maxLength int
+	}
+	copies := []limitedCopy{}
+	copyIDs := []string{}
+	for rows.Next() {
+		var limited limitedCopy
+		if err := rows.Scan(&limited.repID, &limited.id, &limited.maxLength); err != nil {
+			return err
+		}
+		copies = append(copies, limited)
+		copyIDs = append(copyIDs, limited.id)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(copies) == 0 {
+		return nil
+	}
+	heldToTasks := actor.writesOnlyThroughTasks()
+	var allowed map[string]bool
+	if heldToTasks {
+		if allowed, err = translatorTaskKeyIDs(r.Context(), api.pool, actor, projectID, targetLocale, copyIDs); err != nil {
+			return err
+		}
+	}
+	for _, limited := range copies {
+		i, ok := byID[limited.repID]
+		if !ok || (heldToTasks && !allowed[canonicalEditorCatID(limited.id)]) {
+			continue
+		}
+		if current := segments[i].OtherCopiesMaxLength; current == nil || limited.maxLength < *current {
+			segments[i].OtherCopiesMaxLength = &limited.maxLength
 		}
 	}
 	return nil

@@ -57,6 +57,7 @@ go_integration_test(
         "log_test.go",
         "main_test.go",
         "preview_test.go",
+        "tbx2-repeat_test.go",
         "tbx_test.go",
         "worker_test.go",
     ],

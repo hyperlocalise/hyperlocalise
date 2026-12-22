@@ -41,6 +41,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     rm /workers/file-translation-chunk.zip; \
     zip -j /workers/file-translation-chunk.zip /build/forward/bootstrap /build/forward/handler
 
-FROM busybox:1.38
+FROM alpine:3.23
+RUN apk add --no-cache zip
 COPY --from=workers /workers /workers
-CMD ["cp", "-R", "/workers/.", "/out/"]
+# mock-gateway makes its CA when its image is built, so the CA certificate goes into each zip here.
+CMD ["sh", "-euc", "cp -R /workers/. /out/; mkdir /tmp/certs; cp /mock-gateway-ca/ca.pem /tmp/certs/; cd /tmp; for worker in /out/*.zip; do zip -q \"$worker\" certs/ca.pem; done"]

@@ -21,6 +21,7 @@ import { visualNotifySendSchema } from "@/lib/visual-workflows/schema/definition
 import type { VisualNotifySend } from "@/lib/visual-workflows/schema/types";
 
 import {
+  defaultDailyHourUtc,
   describeNotifySend,
   localHourToUtc,
   NOTIFY_GATHER_MAX_MINUTES,
@@ -29,7 +30,7 @@ import {
   NotifySlackSendFields,
 } from "./notify-send-fields";
 
-function renderSend(initial?: VisualNotifySend) {
+function renderSend(initial?: VisualNotifySend, timeZone = "UTC") {
   const onChange = vi.fn();
   function Harness() {
     const [send, setSend] = useState(initial);
@@ -45,7 +46,7 @@ function renderSend(initial?: VisualNotifySend) {
     );
   }
   render(
-    <IntlProvider locale="en" messages={{}} timeZone="UTC">
+    <IntlProvider locale="en" messages={{}} timeZone={timeZone}>
       <Harness />
     </IntlProvider>,
   );
@@ -114,6 +115,29 @@ describe("NotifySendFields", () => {
     await user.click(await screen.findByRole("option", { name: "8:00 AM" }));
 
     expect(onChange).toHaveBeenLastCalledWith({ mode: "daily", hourUtc: 8 });
+  });
+
+  it("starts a daily summary at 9 AM and lists the hours in the chosen time zone", async () => {
+    const { onChange, user } = renderSend(undefined, "Pacific/Pago_Pago");
+    await user.click(screen.getByRole("combobox", { name: "Send" }));
+    await user.click(await screen.findByRole("option", { name: "A summary every day at" }));
+    // Eleven hours behind UTC all year.
+    expect(onChange).toHaveBeenLastCalledWith({ mode: "daily", hourUtc: 20 });
+
+    await user.click(screen.getByRole("combobox", { name: "Time of day" }));
+    await screen.findByRole("option", { name: "12:00 AM" });
+    const hours = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(hours[0]).toMatch(/^12:00\sAM$/);
+    expect(hours.at(-1)).toMatch(/^11:00\sPM$/);
+  });
+
+  it("starts a daily summary at 9 AM also on the days the clocks change", () => {
+    const newYork = (now: string) => defaultDailyHourUtc("America/New_York", new Date(now));
+    // Before and after the change to summer time, then the change back.
+    expect(newYork("2026-03-08T05:30:00Z")).toBe(13);
+    expect(newYork("2026-03-08T18:00:00Z")).toBe(13);
+    expect(newYork("2026-11-01T04:30:00Z")).toBe(14);
+    expect(newYork("2026-11-01T18:00:00Z")).toBe(14);
   });
 
   it("turns a local hour into the UTC hour it is", () => {

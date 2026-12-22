@@ -246,7 +246,8 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       !!selectedNotificationId &&
       !selectedNotificationFromList,
   });
-  const selectedNotification = selectedNotificationFromList ?? selectedNotificationQuery.data;
+  const selectedNotification =
+    selectedNotificationFromList ?? selectedNotificationQuery.data ?? undefined;
   const markReadAttemptedNotificationIdRef = useRef<string | null>(null);
 
   const messagesQuery = useQuery({
@@ -560,6 +561,11 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
         selection?.kind === "notification" &&
         !selectedNotification &&
         (selectedNotificationQuery.isLoading || selectedNotificationQuery.isFetching)
+      }
+      onRetrySelectedNotification={
+        !selectedNotification && selectedNotificationQuery.isError
+          ? () => void selectedNotificationQuery.refetch()
+          : undefined
       }
       selection={selection}
       streamedAssistant={streamedAssistant}

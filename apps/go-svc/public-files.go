@@ -118,6 +118,11 @@ func publicProjectNotFound() error {
 	return &projectError{status: http.StatusNotFound, code: "project_not_found"}
 }
 
+// publicProjectWriteForbidden refuses a credential whose owner's role may not change projects.
+func publicProjectWriteForbidden() error {
+	return projectFailure(http.StatusForbidden, "forbidden", "Missing required role permission: projects:write")
+}
+
 func (api *publicFilesAPI) project(ctx context.Context, actor projectActor, raw string, notFound error) (publicProject, error) {
 	projectID, ok := jobProjectIDParam(raw)
 	if !ok {
@@ -259,7 +264,12 @@ func publicUploadInvalid() error {
 // upload stores a source file. A native project records it as the newest version of its path and
 // starts reading its strings; a project of another TMS sends it there, through the web app, which
 // holds those providers' clients and credentials.
+//
+// It needs the role the Files page asks for: a translator's or reviewer's key may hold files:write.
 func (api *publicFilesAPI) upload(w http.ResponseWriter, r *http.Request, actor projectActor) error {
+	if !actor.canMutateProjects() {
+		return publicProjectWriteForbidden()
+	}
 	if r.ContentLength > publicUploadBodyBytes {
 		return publicUploadTooLarge()
 	}
@@ -623,7 +633,7 @@ func (api *publicFilesAPI) sendTranslationAsSource(w http.ResponseWriter, r *htt
 		return invalid
 	}
 	if !actor.canMutateProjects() {
-		return projectFailure(http.StatusForbidden, "forbidden", "Missing required role permission: projects:write")
+		return publicProjectWriteForbidden()
 	}
 
 	source, err := api.project(ctx, actor, projectID, publicProjectNotFound())

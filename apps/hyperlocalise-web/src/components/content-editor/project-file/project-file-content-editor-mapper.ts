@@ -333,6 +333,7 @@ function queueSegmentFor(
     ...(segment.externalResourceId ? { externalResourceId: segment.externalResourceId } : {}),
     ...(segment.resourceType ? { resourceType: segment.resourceType } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
+    ...(segment.otherCopiesMaxLength ? { otherCopiesMaxLength: segment.otherCopiesMaxLength } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
     ...(segment.targetStatus ? { targetStatus: segment.targetStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),

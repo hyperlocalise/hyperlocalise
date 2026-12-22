@@ -46,6 +46,7 @@ const meta = {
   args: {
     organizationSlug: qaOrganizationSlug,
     canPromoteFindings: true,
+    canSendToLinear: true,
   },
 } satisfies Meta<typeof QaWorkspacePageContent>;
 
@@ -138,6 +139,7 @@ export const ViewProjectFindings: Story = {
 export const ReadOnly: Story = {
   args: {
     canPromoteFindings: false,
+    canSendToLinear: false,
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();

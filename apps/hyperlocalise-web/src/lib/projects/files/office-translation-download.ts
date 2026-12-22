@@ -184,6 +184,8 @@ export async function loadProjectOfficeTranslationDownload(input: {
       targetLocale: input.targetLocale,
       readyTranslationsOnly: true,
       approvedTranslationsOnly: input.approvedTranslationsOnly,
+      // The Excel writer clears a cell without a value, so a saved copy of the source must be here.
+      keepSameAsSource: true,
       branchName: input.branchName,
     }),
     getLatestRepositorySourceFileVersion({

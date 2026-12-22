@@ -86,7 +86,7 @@ var (
 // request waits, so no workflow starts. The file is only read once and goes when the import is
 // finished or refused; after an unknown outcome the import may still be reading it.
 func (api *projectAPI) bilingualImportHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !canWriteBackTranslation(actor) {
+	if !canImportTranslations(actor) {
 		return nil, 0, projectForbidden()
 	}
 	projectID, err := api.accessibleWorkflowProject(r, actor)

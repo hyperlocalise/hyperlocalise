@@ -216,6 +216,11 @@ export async function runIrisProjectAction(
     return fail(403, "project_grant_forbidden", "Your access to this project does not allow this");
   }
 
+  // go-svc refuses this first; checked here too, as the grant above is.
+  if (action === "import_bilingual" && !hasCapability(role, "translations:import")) {
+    return fail(403, "forbidden", "Your role cannot import translations.");
+  }
+
   switch (action) {
     case "download_file":
       return download(organizationId, projectId, payload);

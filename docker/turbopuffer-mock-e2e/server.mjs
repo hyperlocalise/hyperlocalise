@@ -1,8 +1,8 @@
 // Stands in for the turbopuffer API (https://turbopuffer.com/docs) with the calls that
 // internal/guidelines/turbopuffer makes: write, delete by filter and query. Namespaces are in memory.
 //
-// - The Go SDK reaches it through TURBOPUFFER_BASE_URL=http://REGION.turbopuffer-mock:4040 and
-//   TURBOPUFFER_REGION=e2e, so the code under test is unchanged.
+// - TURBOPUFFER_REGION=e2e makes the Go SDK call https://e2e.turbopuffer.com. docker/mock-gateway-e2e
+//   answers there and passes each call on, so the code under test is unchanged.
 // - There are no vectors. ANN (`["Embed", text]`) returns every row that passes the filters, as a
 //   vector search does, ordered by how many of the query's words each holds. BM25 returns only the
 //   rows that share a word with the query, in the same order. RRF fuses the rankings.

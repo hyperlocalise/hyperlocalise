@@ -118,12 +118,12 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, Linear, Resend, Slack, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
 
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock go-svc public-api workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
@@ -133,6 +133,7 @@ Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `dock
 - Build with the stack stopped. Build `web` on its own: its `next build` needs most of Docker's memory. The other images can build together.
 - Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
 - Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
+- A service whose HTTPS address is fixed in the code is reached through the mock gateway ([`docker/mock-gateway-e2e/routes.mjs`](../../docker/mock-gateway-e2e/routes.mjs)). It refuses and logs a call to a host that has no mock.
 - All state is in memory. Run `down` and `up` instead of restarting one container.
 - Keep Floci's port 4566 on loopback. It mounts the Docker socket.
 - Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check, uses four build workers and pre-renders marketing pages in the default locale only (the others render on first request). Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.

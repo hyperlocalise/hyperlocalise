@@ -33,8 +33,8 @@ import type {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
-import { formatRelativeTimestamp } from "../../_components/glossary-list";
 import { usageStatusMessages } from "./glossary-concept-status-table";
 import { GlossaryPersonAvatar } from "./glossary-history-visuals";
 import { GlossaryLoadError } from "./glossary-load-error";
@@ -235,7 +235,7 @@ export function GlossaryProposalsTab({
             {proposals.map((proposal) => {
               const isSelected = selectedIds.has(proposal.termId);
               const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
-              const time = formatRelativeTimestamp(proposal.createdAt) ?? "";
+              const time = formatRelativeTimestamp(proposal.createdAt, intl);
               return (
                 <tr
                   key={proposal.termId}

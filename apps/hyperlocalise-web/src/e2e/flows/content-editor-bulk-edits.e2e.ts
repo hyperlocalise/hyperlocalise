@@ -14,13 +14,11 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorFindReplaceMessages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
 import {
   contentEditorOverflowMenuMessages,
   contentEditorSegmentActionsMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -28,13 +26,13 @@ import {
   chooseStringAction,
   editorRow,
   lockString,
+  mergeIdenticalStrings,
   openContentEditor,
   provisionEditorFixture,
   readTranslations,
   saveDraft,
   seedTaskForFile,
   type SeededString,
-  chooseDisplayOption,
 } from "../helpers/content-editor-fixture";
 import { uiText } from "../helpers/ui-text";
 
@@ -66,15 +64,7 @@ async function openEditorAs(role: OrganizationMembershipRole, strings: SeededStr
 
 /** Puts identical strings on one row and saves one translation for all of them. */
 async function saveMergedRow(page: Page, text: string) {
-  await chooseDisplayOption(page, viewToolbarMessages.groupingLabel, "grouped");
-  const row = editorRow(page, "Save changes");
-  // The copies show the count for a moment before they become one row.
-  await vi.waitFor(async () => {
-    expect(await row.count()).toBe(1);
-    expect(await row.getByText(uiText(groupMessages.occurrenceBadge, { count: 4 })).count()).toBe(
-      1,
-    );
-  }, SAVED);
+  const row = await mergeIdenticalStrings(page, 4);
   await saveDraft(page, row, text);
   return row;
 }

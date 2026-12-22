@@ -519,6 +519,48 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result.translatedKeyCount).toBe(0);
   });
 
+  it("keeps same-as-source reviews when asked, as a download does", async () => {
+    repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
+    offsetMock.mockResolvedValueOnce([
+      { id: "key_1", key: "workspace_knowledge", sourceText: "Enable workspace knowledge" },
+    ]);
+
+    whereMock.mockImplementationOnce(() => ({
+      limit: repoLimitMock,
+      orderBy: orderByMock,
+    }));
+    whereMock.mockImplementationOnce(() => ({
+      limit: repoLimitMock,
+      orderBy: orderByMock,
+    }));
+    whereMock.mockImplementationOnce(
+      () =>
+        Promise.resolve([
+          {
+            id: "translation_1",
+            translationKeyId: "key_1",
+            text: "Enable workspace knowledge",
+            status: "needs_review",
+          },
+        ]) as unknown as { limit: typeof repoLimitMock; orderBy: typeof orderByMock },
+    );
+
+    const result = await loadProjectTranslationsAsPrefilledEntries({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "locales/en.json",
+      targetLocale: "vi",
+      readyTranslationsOnly: true,
+      keepSameAsSource: true,
+    });
+
+    expect(result.prefilled).toEqual({
+      workspace_knowledge: "Enable workspace knowledge",
+    });
+    expect(result.retryKeys).toEqual([]);
+    expect(result.translatedKeyCount).toBe(1);
+  });
+
   it("exports source fallback entries when no target translations exist", async () => {
     repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
     offsetMock.mockResolvedValueOnce([

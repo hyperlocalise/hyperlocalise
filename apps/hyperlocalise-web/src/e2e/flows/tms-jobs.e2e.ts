@@ -22,6 +22,7 @@ import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
+import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
 import { nativeJobDueDateFieldMessages as dueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/provider-live-job-detail-view.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
@@ -221,9 +222,10 @@ describe("TMS jobs", () => {
 
       const detail = page.getByTestId("page-job-detail");
       await shows(detail.getByText(translate.description!));
-      await shows(detail.getByText(workspace.file.name));
       await shows(assigneesButton(page, [workspace.members.ana.fullName]));
       await shows(dueDateButton(page));
+      await detail.getByRole("tab", { name: uiText(taskViewMessages.filesTab) }).click();
+      await shows(detail.getByText(workspace.file.name));
 
       const link = page
         .locator("a")

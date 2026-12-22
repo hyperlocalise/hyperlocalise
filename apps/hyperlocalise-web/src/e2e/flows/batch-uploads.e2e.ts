@@ -463,7 +463,7 @@ describe("uploading several files, and files that cannot be read", () => {
   );
 
   it(
-    "does not let a translator upload",
+    "does not let a translator upload source files or import translations",
     async () => {
       const page = getE2ePage();
       const { projectId, organizationSlug } = project;
@@ -474,14 +474,16 @@ describe("uploading several files, and files that cannot be read", () => {
       const auth = await captureGoSvcAuth(page, new RegExp(`/projects/${projectId}/files$`), () =>
         openFilesPage(page, project, CART.name),
       );
-      // Translators can import translations, so the page's other button shows it has them.
-      await page
-        .getByRole("button", {
-          name: uiText(projectFilesPageContentMessages.importTranslations),
-          exact: true,
-        })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // The file's row is on the page by now, so a button the role had would be too.
       expect(await addFilesButton(page).count()).toBe(0);
+      expect(
+        await page
+          .getByRole("button", {
+            name: uiText(projectFilesPageContentMessages.importTranslations),
+            exact: true,
+          })
+          .count(),
+      ).toBe(0);
 
       const response = await callGoSvc(
         auth,

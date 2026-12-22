@@ -132,7 +132,17 @@ export async function openUploadedDocument(options: UploadedDocumentOptions) {
   const locale = options.locale ?? targetLocales[0]!;
   await options.beforeOpen?.(page);
   await openContentEditor(page, project, sourcePath, undefined, locale);
-  return { page, project, projectId: project.projectId, sourcePath, segments, upload, locale };
+  return {
+    page,
+    identity,
+    secret,
+    project,
+    projectId: project.projectId,
+    sourcePath,
+    segments,
+    upload,
+    locale,
+  };
 }
 
 /** A tab of the editor's panels, by the title of its view. */

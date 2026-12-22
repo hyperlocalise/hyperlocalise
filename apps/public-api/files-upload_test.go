@@ -113,6 +113,19 @@ func TestFileUploadRoute(t *testing.T) {
 		require.Equal(t, "version-1", queue.version)
 	})
 
+	t.Run("needs a role that may change projects", func(t *testing.T) {
+		for _, role := range []string{"translator", "reviewer"} {
+			store, queue := &fakeResourceStore{}, &fakeIngestQueue{}
+			scopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, role)
+			body, contentType := uploadForm(t, valid, "en.json", "{}")
+			w := post(handler(resourcePrincipal(scopes...), store, queue), body, contentType)
+			require.Equal(t, http.StatusForbidden, w.Code, role)
+			require.Contains(t, w.Body.String(), "projects:write", role)
+			require.False(t, store.uploaded, role)
+			require.Zero(t, queue.calls, role)
+		}
+	})
+
 	t.Run("trims and decodes the project and path", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		body, contentType := uploadForm(t, valid, "en.json", "{}")

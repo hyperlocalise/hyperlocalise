@@ -49,6 +49,7 @@ import {
   workspacePipesSourceControlSlugs,
   type WorkspaceIntegrationSummary,
 } from "@/lib/integrations/workspace-integrations";
+import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 
 type AgentIntegrationsSectionProps = {
@@ -85,6 +86,7 @@ function PipesIntegrationList({
   organizationSlug,
   slugs,
   disabled,
+  enabledSlugs = [],
   isLast,
   name,
   description,
@@ -92,6 +94,8 @@ function PipesIntegrationList({
   organizationSlug: string;
   slugs: readonly PipesProviderSlug[];
   disabled?: boolean;
+  /** The providers this person may connect even when `disabled` is set. */
+  enabledSlugs?: readonly PipesProviderSlug[];
   isLast?: boolean;
   name?: string;
   description?: string;
@@ -103,7 +107,7 @@ function PipesIntegrationList({
           key={slug}
           organizationSlug={organizationSlug}
           provider={slug}
-          disabled={disabled}
+          disabled={disabled && !enabledSlugs.includes(slug)}
           isLast={Boolean(isLast) && index === slugs.length - 1}
           name={name}
           description={description}
@@ -172,7 +176,8 @@ export function CollaborationIntegrationsSection({
   organizationSlug,
   userCanManage,
   userIsAdmin,
-}: AgentIntegrationsSectionProps & { userIsAdmin: boolean }) {
+  userCanConnectLinear,
+}: AgentIntegrationsSectionProps & { userIsAdmin: boolean; userCanConnectLinear: boolean }) {
   const comingSoonCollaborationAgents = useWorkspaceIntegrations(
     workspaceComingSoonCollaborationSlugs,
   );
@@ -185,6 +190,7 @@ export function CollaborationIntegrationsSection({
         organizationSlug={organizationSlug}
         slugs={workspacePipesCollaborationSlugs}
         disabled={!userIsAdmin}
+        enabledSlugs={userCanConnectLinear ? [LINEAR_PIPES_SLUG] : []}
       />
       {comingSoonCollaborationAgents.map((agent, index) => (
         <ComingSoonIntegrationRow

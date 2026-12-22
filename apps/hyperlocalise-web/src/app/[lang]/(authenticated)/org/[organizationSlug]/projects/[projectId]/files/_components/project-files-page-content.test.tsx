@@ -130,6 +130,12 @@ vi.mock("./project-files-tree-panel", () => ({
         <button type="button" onDoubleClick={() => onActivateFile?.("en-US.json")}>
           en-US.json
         </button>
+        <output aria-label="File actions">
+          {Object.entries(fileActions ?? {})
+            .filter(([, action]) => typeof action === "function")
+            .map(([name]) => name)
+            .join(" ")}
+        </output>
         <button type="button" onClick={() => fileActions?.onDownloadFile?.(pricingFile)}>
           Download pricing from context menu
         </button>
@@ -461,6 +467,51 @@ describe("ProjectFilesPageContent for a role that cannot upload source files", (
     expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeNull();
     expect(screen.getByRole("button", { name: "Import translations" })).toBeInTheDocument();
+  });
+
+  it("offers no change to a file that the server would refuse", () => {
+    const fileActionsFor = (canUploadSources: boolean) => {
+      const { unmount } = renderWithIntl(
+        <ProjectFilesPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          canUploadSources={canUploadSources}
+        />,
+      );
+      const names = screen.getByLabelText("File actions").textContent!.split(" ");
+      unmount();
+      return names;
+    };
+    const everyone = ["onViewStrings", "onTranslateFile", "onImportFile", "onDownloadFile"];
+
+    expect(fileActionsFor(false)).toEqual(everyone);
+    expect(fileActionsFor(true)).toEqual([
+      ...everyone,
+      "onSegmentationSettings",
+      "onMessageFormatSettings",
+      "onImportSettings",
+      "onUseTranslationAsSource",
+      "onMoveFile",
+      "onDeleteFile",
+    ]);
+  });
+});
+
+describe("ProjectFilesPageContent for a role that cannot import translations", () => {
+  it("offers no import from the toolbar or a file's menu", async () => {
+    const user = userEvent.setup();
+    searchParamsMock.mockReturnValue("");
+    renderWithIntl(
+      <ProjectFilesPageContent
+        organizationSlug="acme"
+        projectId="proj_1"
+        canImportTranslations={false}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Import translations" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Import pricing from context menu" }));
+    expect(screen.queryByRole("dialog", { name: "Import translations" })).not.toBeInTheDocument();
   });
 });
 

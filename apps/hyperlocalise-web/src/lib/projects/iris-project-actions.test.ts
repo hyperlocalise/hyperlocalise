@@ -106,14 +106,15 @@ async function seedNativeProject() {
   return { ...created, project: project! };
 }
 
-/** Makes the seeded person a translator in the owning team, limited to `locales`. */
+/** Gives the seeded person a role in the owning team, which is limited to `locales`. */
 async function limitOwningTeam(
   seeded: Awaited<ReturnType<typeof seedNativeProject>>,
   locales: string[],
+  role: "translator" | "developer" = "translator",
 ) {
   await db
     .update(schema.organizationMemberships)
-    .set({ role: "translator" })
+    .set({ role })
     .where(
       and(
         eq(schema.organizationMemberships.organizationId, seeded.organization.id),
@@ -481,7 +482,7 @@ describe("runIrisProjectAction import_bilingual", () => {
 
   it("imports only the languages the owning team is limited to", async () => {
     const { seeded, payload } = await seedImport();
-    await limitOwningTeam(seeded, ["fr-FR"]);
+    await limitOwningTeam(seeded, ["fr-FR"], "developer");
     mocks.importBilingualFile.mockResolvedValue(ok({ imported: 1 }));
 
     const refused = await runIrisProjectAction("import_bilingual", {
@@ -498,7 +499,7 @@ describe("runIrisProjectAction import_bilingual", () => {
       overwriteApproved: false,
     });
     expect(allowed.status).toBe(200);
-    // A translator may not approve, so the import runs for review.
+    // A developer may not approve, so the import runs for review.
     expect(mocks.importBilingualFile).toHaveBeenCalledWith(
       expect.objectContaining({
         locale: "fr-FR",
@@ -508,9 +509,22 @@ describe("runIrisProjectAction import_bilingual", () => {
     );
   });
 
+  it("refuses a translator, who may not import files", async () => {
+    const { seeded, payload } = await seedImport();
+    await limitOwningTeam(seeded, ["fr-FR"], "translator");
+
+    const refused = await runIrisProjectAction("import_bilingual", {
+      ...payload,
+      overwriteApproved: false,
+    });
+
+    expect(refused).toMatchObject({ status: 403, body: { error: "forbidden" } });
+    expect(mocks.importBilingualFile).not.toHaveBeenCalled();
+  });
+
   it("refuses to replace approved text for someone who may not approve", async () => {
     const { seeded, payload } = await seedImport();
-    await limitOwningTeam(seeded, ["fr-FR"]);
+    await limitOwningTeam(seeded, ["fr-FR"], "developer");
 
     const refused = await runIrisProjectAction("import_bilingual", {
       ...payload,

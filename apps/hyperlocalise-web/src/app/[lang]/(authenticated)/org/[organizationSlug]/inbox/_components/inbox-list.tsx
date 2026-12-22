@@ -35,6 +35,7 @@ import { TypographyMuted, TypographySmall } from "@/components/ui/typography";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import {
   getConversationListItemVisual,
@@ -513,6 +514,7 @@ export const InboxList = memo(function InboxList({
   selection: InboxSelection;
   unreadNotificationCount: number;
 }) {
+  const intl = useIntl();
   const [uncontrolledFilters, setUncontrolledFilters] = useState<InboxListFilters>(
     DEFAULT_INBOX_LIST_FILTERS,
   );
@@ -523,7 +525,11 @@ export const InboxList = memo(function InboxList({
     [conversations, notifications],
   );
   const items = useMemo(() => filterInboxIndexItems(allItems, filters), [allItems, filters]);
-  const sections = useMemo(() => sectionInboxRows(groupInboxIndexItems(items)), [items]);
+  const timeZone = displayTimeZone(intl);
+  const sections = useMemo(
+    () => sectionInboxRows(groupInboxIndexItems(items), timeZone),
+    [items, timeZone],
+  );
   useInboxListKeyboardNavigation({ sections, selection });
   const filtersActive = isInboxListFiltersActive(filters);
   const isComposingNew = selection?.kind === "new";

@@ -101,7 +101,7 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 	failureCode := "memory_interchange_retryable"
 	if isPermanentMemoryInterchangeFailure(runErr) {
 		status = "failed"
-		failureCode = "memory_interchange_failed"
+		failureCode = memoryinterchange.ImportFailureCode
 	}
 	_, err = pool.Exec(failureCtx, `update memory_import_attempts set status=$2, processing_started_at=null, failure_code=$3, failure_message=$4, completed_at=case when $2='failed' then now() else null end where id=$1 and status='running'`, message.AttemptID, status, failureCode, safeFailureMessage(runErr))
 	if err != nil {
@@ -187,7 +187,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
 			return err
 		}
-		return permanentMemoryInterchangeFailure("no_importable_units", errors.New("memory import contains no importable translation units"))
+		return permanentMemoryInterchangeFailure("no_importable_units", errors.New(memoryinterchange.ImportFailureNoImportableEntries))
 	}
 	hash := sha256.Sum256(data)
 	hashHex := hex.EncodeToString(hash[:])

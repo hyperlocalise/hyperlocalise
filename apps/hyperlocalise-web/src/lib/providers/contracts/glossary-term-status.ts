@@ -46,7 +46,7 @@ function normalizeNativeGlossaryStatus(status: string | null | undefined): strin
   return status?.trim().toLowerCase().replaceAll("_", " ") ?? "";
 }
 
-/** Status-only flags for native concept terms. Does not read the DB `forbidden` column. */
+/** Flags a native concept term's status gives. `isBannedGlossaryTerm` also reads `forbidden`. */
 export function glossaryTermFlagsFromStatus(status: string | null | undefined): {
   preferred: boolean;
   notRecommended: boolean;
@@ -60,6 +60,11 @@ export function glossaryTermFlagsFromStatus(status: string | null | undefined): 
       normalized === "deprecated" ||
       normalized === "forbidden",
   };
+}
+
+/** Whether translations may not use a term: its status says so, or it is marked forbidden. */
+export function isBannedGlossaryTerm(term: ProviderGlossaryTermStatusInput): boolean {
+  return term.forbidden === true || glossaryTermFlagsFromStatus(term.status).notRecommended;
 }
 
 export function normalizedGlossaryTermStatusFromStatus(status: string | null | undefined): {

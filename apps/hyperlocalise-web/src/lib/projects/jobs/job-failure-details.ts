@@ -61,11 +61,15 @@ export function hasJobFailureDetails(details: JobFailureDetails): boolean {
   return Boolean(details.reason || details.failedLocales.length > 0 || details.followUpJobId);
 }
 
+/**
+ * Whether to say why a job failed or which languages it left. Not for a job a person owns; a job
+ * the public API started runs on AI but has no assignee.
+ */
 export function shouldShowJobFailureDetails(
   job: { assigneeType?: string | null },
   details: JobFailureDetails,
 ): boolean {
-  return isAgentAssignedJob(job) && hasJobFailureDetails(details);
+  return job.assigneeType !== "user" && hasJobFailureDetails(details);
 }
 
 /**

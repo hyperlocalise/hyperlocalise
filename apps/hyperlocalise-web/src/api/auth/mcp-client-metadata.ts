@@ -15,13 +15,16 @@ import { z } from "zod";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
+/** Extension grant types are URNs, such as the 43-character JWT bearer grant. */
+const MAX_OAUTH_IDENTIFIER_LENGTH = 255;
+
 const mcpClientMetadataDocumentSchema = z.object({
   client_id: z.url().max(2048),
   client_name: z.string().trim().min(1).max(128).optional(),
   client_uri: z.url().max(2048).optional(),
   logo_uri: z.url().max(2048).optional(),
   redirect_uris: z.array(z.url().max(2048)).min(1).max(10),
-  grant_types: z.array(z.string().max(32)).optional(),
+  grant_types: z.array(z.string().max(MAX_OAUTH_IDENTIFIER_LENGTH)).optional(),
   response_types: z.array(z.string().max(32)).optional(),
   token_endpoint_auth_method: z.string().max(64).optional(),
 });
@@ -57,6 +60,51 @@ function isHttpsClientId(clientId: string): boolean {
   } catch {
     return false;
   }
+}
+
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function parseLoopbackRedirectUri(redirectUri: string): URL | null {
+  if (!URL.canParse(redirectUri)) {
+    return null;
+  }
+
+  const url = new URL(redirectUri);
+  const isLoopback = url.protocol === "http:" && LOOPBACK_HOSTNAMES.has(url.hostname);
+
+  return isLoopback && !url.username && !url.password && !url.hash ? url : null;
+}
+
+/**
+ * Redirect URIs must match a registered one exactly, except for the port of an
+ * `http` loopback address. Native clients such as Claude Code listen on a port
+ * the operating system picks at sign-in, so RFC 8252 section 7.3 requires any
+ * port to be accepted there.
+ */
+export function isRegisteredRedirectUri(
+  registeredRedirectUris: string[],
+  redirectUri: string,
+): boolean {
+  if (registeredRedirectUris.includes(redirectUri)) {
+    return true;
+  }
+
+  const requested = parseLoopbackRedirectUri(redirectUri);
+
+  if (!requested) {
+    return false;
+  }
+
+  return registeredRedirectUris.some((registeredRedirectUri) => {
+    const registered = parseLoopbackRedirectUri(registeredRedirectUri);
+
+    return (
+      registered !== null &&
+      registered.hostname === requested.hostname &&
+      registered.pathname === requested.pathname &&
+      registered.search === requested.search
+    );
+  });
 }
 
 const MAX_CLIENT_METADATA_BYTES = 5 * 1024;
@@ -129,7 +177,7 @@ export async function resolveMcpClientMetadata(
     return err({ code: "client_id_mismatch" });
   }
 
-  if (!parsed.data.redirect_uris.includes(input.redirectUri)) {
+  if (!isRegisteredRedirectUri(parsed.data.redirect_uris, input.redirectUri)) {
     return err({ code: "redirect_uri_mismatch" });
   }
 

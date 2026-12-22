@@ -10,10 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
+
 import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
 
 import { buildProjectIdByExternalKey, mapMemoryToListRow, type MemoryListRow } from "./memory-list";
 
+const intl = createIntl({ locale: "en", messages: {} });
 const fixedNow = "2026-06-07T12:00:00.000Z";
 
 const projectMap = buildProjectIdByExternalKey([
@@ -53,7 +56,7 @@ function createApiMemory(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
 
 export function createMemoryListRow(overrides: Partial<MemoryListRow> = {}): MemoryListRow {
   return {
-    ...mapMemoryToListRow(createApiMemory(), projectMap),
+    ...mapMemoryToListRow(createApiMemory(), projectMap, intl),
     ...overrides,
   };
 }
@@ -78,6 +81,7 @@ export const translationMemoriesFixture: MemoryListRow[] = [
       lastSyncedAt: "2026-05-20T12:00:00.000Z",
     }),
     projectMap,
+    intl,
   ),
   mapMemoryToListRow(
     createApiMemory({
@@ -96,6 +100,7 @@ export const translationMemoriesFixture: MemoryListRow[] = [
       lastSyncErrorMessage: "Provider API rate limit exceeded",
     }),
     projectMap,
+    intl,
   ),
 ];
 

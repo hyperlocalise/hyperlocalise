@@ -307,6 +307,21 @@ describe("public translations API", () => {
       );
       expect(await readTranslations(project.projectId)).toEqual(protectedTexts);
 
+      // A translator may not import files at all, in either format.
+      const { identity: translator } = await signInMember(page, identity, "translator");
+      const { secret: translatorSecret } = await createApiKey(page, translator);
+      const csv = [
+        "key,source_locale,target_locale,source_text,target_text,source_path",
+        `thanks,en-US,fr-FR,${SOURCE.thanks},Merci bien,${sourcePath}`,
+      ].join("\n");
+      for (const [path, form] of [
+        ["/translations/imports", importForm(sourcePath, "fr-FR", changed)],
+        ["/bilingual-file", bilingualForm("fr-FR", csv)],
+      ] as const) {
+        await expectRefused(translatorSecret, `${projectPath}${path}`, form, 403, "forbidden");
+      }
+      expect(await readTranslations(project.projectId)).toEqual(protectedTexts);
+
       // Asked to, an approver's import replaces it.
       const replaced = await runImport(
         secret,

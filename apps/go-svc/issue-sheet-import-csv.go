@@ -166,12 +166,22 @@ func issueImportCell(row []string, index int) string {
 	return row[index]
 }
 
+// issueImportCSVRow is a row that is not blank.
+type issueImportCSVRow struct {
+	// number is the row's place in the file as a spreadsheet shows it: the first row is 1 and blank
+	// rows count.
+	number int
+	cells  []string
+}
+
 // parseIssueImportCSV reads the file the way the import dialog does (parse-csv-rows.ts), so both
 // see the same rows: loose quotes are allowed, cells are trimmed and blank rows dropped.
-// encoding/csv refuses files the dialog accepts.
-func parseIssueImportCSV(content string) (headers []string, rows [][]string, err error) {
-	var all [][]string
+// encoding/csv refuses files the dialog accepts. A quote that is never closed is refused: it would
+// put every row after it in one cell.
+func parseIssueImportCSV(content string) (headers []string, rows []issueImportCSVRow, err error) {
+	var all []issueImportCSVRow
 	var row []string
+	number := 0
 	var cell strings.Builder
 	quoted := false
 	endCell := func() {
@@ -180,9 +190,10 @@ func parseIssueImportCSV(content string) (headers []string, rows [][]string, err
 	}
 	endRow := func() {
 		endCell()
+		number++
 		for _, value := range row {
 			if value != "" {
-				all = append(all, row)
+				all = append(all, issueImportCSVRow{number: number, cells: row})
 				break
 			}
 		}
@@ -211,11 +222,14 @@ func parseIssueImportCSV(content string) (headers []string, rows [][]string, err
 			cell.WriteByte(char)
 		}
 	}
+	if quoted {
+		return nil, nil, invalidIssueImportCSV("CSV file has a quote that is never closed")
+	}
 	endRow()
 	if len(all) == 0 {
 		return nil, nil, invalidIssueImportCSV("CSV file is empty")
 	}
-	headers, rows = all[0], all[1:]
+	headers, rows = all[0].cells, all[1:]
 	for i, header := range headers {
 		if header == "" {
 			headers[i] = fmt.Sprintf("Column %d", i+1)

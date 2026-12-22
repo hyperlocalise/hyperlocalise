@@ -52,7 +52,9 @@ import {
   resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
 import {
+  accessAllowsIssueEdit,
   accessAllowsLocale,
+  accessAllowsProjectManagement,
   mcpLocaleForbidden,
   mcpOutsideAssignedTask,
   mcpLocaleReadForbidden,
@@ -87,7 +89,7 @@ import { VendorAccessDeniedError } from "@/api/auth/vendor-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
-import { resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
+import { isRegisteredRedirectUri, resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -102,6 +104,7 @@ import {
 } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import {
   isJobCreateAllowed,
+  isProjectWriteAllowed,
   isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
@@ -233,7 +236,7 @@ async function findMcpClient(clientId: string, redirectUri: string) {
     .where(eq(schema.mcpOAuthClients.clientId, clientId))
     .limit(1);
 
-  if (registeredClient?.redirectUris.includes(redirectUri)) {
+  if (registeredClient && isRegisteredRedirectUri(registeredClient.redirectUris, redirectUri)) {
     return registeredClient;
   }
 
@@ -345,6 +348,7 @@ async function issueAuthorizationCodeRedirect(
   c: { redirect: (location: string, status: 302) => Response },
   query: z.infer<typeof authorizationQuerySchema>,
   auth: NonNullable<Awaited<ReturnType<typeof resolveApiAuthContextFromSession>>>,
+  issuer: string,
 ) {
   const code = createAuthorizationCode({
     clientId: query.client_id,
@@ -359,6 +363,8 @@ async function issueAuthorizationCodeRedirect(
 
   const redirectUrl = new URL(query.redirect_uri);
   redirectUrl.searchParams.set("code", code);
+  // RFC 9207. Without it, ChatGPT asks for a per-app redirect URI that its client document omits.
+  redirectUrl.searchParams.set("iss", issuer);
   if (query.state) {
     redirectUrl.searchParams.set("state", query.state);
   }
@@ -386,7 +392,8 @@ export function getMcpAuthorizationServerMetadata(origin: string, apiBasePath = 
     grant_types_supported: ["authorization_code", "refresh_token"],
     token_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
-    service_documentation: "https://hyperlocalise.com",
+    authorization_response_iss_parameter_supported: true,
+    service_documentation: "https://hyperlocalise.dev/platform/mcp",
     client_id_metadata_document_supported: true,
   };
 }
@@ -1074,6 +1081,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_projects",
     {
+      title: "List projects",
       annotations: MCP_READ_ONLY_TOOL,
       description: "List Hyperlocalise projects for the authenticated organization.",
       inputSchema: z.object({
@@ -1104,6 +1112,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_project",
     {
+      title: "Get project",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Get Hyperlocalise project details by ID.",
       inputSchema: z.object({
@@ -1133,6 +1142,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_files",
     {
+      title: "List source files",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List source files in an accessible Hyperlocalise project. Returns metadata only — use sourcePath values for upload, download, or run_workflow.",
@@ -1210,6 +1220,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_translations",
     {
+      title: "List translations",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List translation keys in an accessible Hyperlocalise project. Returns compact CAT queue rows (id, key, sourcePath, sourceText, targetLocale, targetText, status, maxLength, isHidden) with total and pagination. Filters match the Content Editor queue. Read-only roles may list. Results use the native key overlay; live TMS provider listing is out of scope.",
@@ -1273,6 +1284,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_project_status",
     {
+      title: "Get project status",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get locale coverage counts for an accessible Hyperlocalise project. Returns CAT queue totals per target locale without source or target text. Counts use the native key overlay (the same filters as the Content Editor). Live TMS provider statistics are out of scope.",
@@ -1319,6 +1331,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_issues",
     {
+      title: "List issues",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List issues visible to the authenticated organization with filtering, sorting, and pagination.",
@@ -1360,6 +1373,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_issue_comments",
     {
+      title: "List issue comments",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List comment threads for one accessible Hyperlocalise issue with cursor pagination. Root comments are ordered chronologically, with each root followed by its replies in chronological order.",
@@ -1433,6 +1447,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "create_issue_comment",
     {
+      title: "Comment on issue",
       annotations: MCP_CREATE_TOOL,
       description: "Create a Markdown comment or reply on an accessible Hyperlocalise issue.",
       inputSchema: mcpCreateIssueCommentInputSchema,
@@ -1505,6 +1520,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_issue",
     {
+      title: "Get issue",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Get the complete details of one accessible Hyperlocalise issue.",
       inputSchema: mcpGetIssueInputSchema,
@@ -1552,9 +1568,10 @@ async function createMcpServerForRequest(
   server.registerTool(
     "update_issue",
     {
+      title: "Update issue",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -1581,6 +1598,8 @@ async function createMcpServerForRequest(
         return mcpToolError("issue_not_found", "Issue not found");
       }
 
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+
       try {
         const result = await issueSheetService.updateIssue({
           organizationId: apiAuth.organization.localOrganizationId,
@@ -1590,6 +1609,7 @@ async function createMcpServerForRequest(
           body: updates,
           priority,
           returnOutcome: true,
+          allowsLocale: (locale) => accessAllowsIssueEdit(access, locale),
         });
 
         if (!result) {
@@ -1613,6 +1633,10 @@ async function createMcpServerForRequest(
         };
       } catch (error) {
         if (error instanceof Error) {
+          if (error.message === "issue_locale_forbidden") {
+            return mcpToolError("locale_forbidden", "You cannot change issues in this language");
+          }
+
           if (error.message === "assignee_not_assignable") {
             return mcpToolError(
               "assignee_not_assignable",
@@ -1650,6 +1674,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "create_issue",
     {
+      title: "Create issue",
       annotations: MCP_CREATE_TOOL,
       description: "Create one issue in an accessible Hyperlocalise project.",
       inputSchema: mcpCreateIssueInputSchema,
@@ -1672,6 +1697,11 @@ async function createMcpServerForRequest(
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsIssueEdit(access, body.targetLocale)) {
+        return mcpToolError("locale_forbidden", "You cannot create issues in this language");
       }
 
       let issue: Awaited<ReturnType<IssueSheetService["createIssue"]>> | null = null;
@@ -1819,6 +1849,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_glossaries",
     {
+      title: "List glossaries",
       annotations: MCP_READ_ONLY_TOOL,
       description: "List glossaries for the authenticated organization.",
       inputSchema: z.object({
@@ -1849,6 +1880,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "list_jobs",
     {
+      title: "List translation jobs",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List recent translation jobs visible to the caller. Use this to find a job id, then call get_job. Defaults to translation jobs. Optional sourcePath uses the latest-job-for-path lookup.",
@@ -1893,6 +1925,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_job",
     {
+      title: "Get translation job",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get status and results for one accessible Hyperlocalise job. Poll after run_workflow until the job reaches a terminal status.",
@@ -1921,6 +1954,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_glossary_entries",
     {
+      title: "Get glossary entries",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Get glossary entries for a glossary in the authenticated organization.",
       inputSchema: z.object({
@@ -1985,6 +2019,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "query_glossary",
     {
+      title: "Search glossary",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Search concept-linked glossary terms for a source string and locale pair. Prefer this over get_glossary_entries when you need a hit while translating. Forbidden terms are marked so agents can avoid them.",
@@ -2026,6 +2061,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "create_glossary_concept",
     {
+      title: "Add glossary term",
       annotations: MCP_CREATE_TOOL,
       description: "Create a source and target terminology concept in a native glossary.",
       inputSchema: mcpCreateGlossaryConceptInputSchema,
@@ -2157,7 +2193,14 @@ async function createMcpServerForRequest(
   server.registerTool(
     "run_workflow",
     {
-      annotations: MCP_CREATE_TOOL,
+      title: "Start translation job",
+      // A job replaces unapproved translations that already exist for its strings.
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       description:
         "Create and enqueue a string or file translation job in an accessible Hyperlocalise project.",
       inputSchema: mcpRunWorkflowInputSchema,
@@ -2180,6 +2223,14 @@ async function createMcpServerForRequest(
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      if (!accessAllowsProjectManagement(access)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include creating translation jobs",
+        );
       }
 
       const localeValidation = validateJobLocalesAgainstProject(project, {
@@ -2330,6 +2381,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_translation",
     {
+      title: "Get translation",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get complete CAT detail for one translation returned by list_translations, including the placeholders and ICU plural/select blocks the target must preserve.",
@@ -2395,6 +2447,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "update_translation",
     {
+      title: "Update translation",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -2499,9 +2552,10 @@ async function createMcpServerForRequest(
   server.registerTool(
     "upload_sources",
     {
+      title: "Upload source file",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: true,
       },
@@ -2520,7 +2574,7 @@ async function createMcpServerForRequest(
       commitSha,
       workflowRunId,
     }) => {
-      if (!isJobCreateAllowed(apiAuth.membership.role)) {
+      if (!isProjectWriteAllowed(apiAuth.membership.role)) {
         return mcpToolError("forbidden", "Insufficient permissions to upload source files");
       }
 
@@ -2675,6 +2729,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "download_translations",
     {
+      title: "Download translated file",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Download a reconstructed target translation file from an accessible Hyperlocalise project. JSON-compatible sources and HTML return UTF-8 text. dotLottie, Office, and PDF sources return base64-encoded bytes in `content` with `contentEncoding` set to `base64`. PDF responses may include `overflowKeys` when block text could not fit after wrapping.",
@@ -2779,13 +2834,16 @@ async function createMcpServerForRequest(
     },
   );
 
-  registerZernioMcpTools(server, apiAuth);
+  if (env.MCP_ZERNIO_TOOLS_ENABLED) {
+    registerZernioMcpTools(server, apiAuth);
+  }
   registerTranslatorMcpTools(server, apiAuth);
   registerProjectManagerMcpTools(server, apiAuth);
 
   server.registerTool(
     "query_translation_memory",
     {
+      title: "Search translation memory",
       annotations: MCP_READ_ONLY_TOOL,
       description: "Find exact and similar translation memory matches for a source segment.",
       inputSchema: mcpQueryTranslationMemoryInputSchema,
@@ -2849,6 +2907,7 @@ async function createMcpServerForRequest(
   server.registerTool(
     "get_knowledge_memory",
     {
+      title: "Search guidelines",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Search workspace and project guideline documents for passages relevant to a question. Returns nothing found if no document matches.",
@@ -2904,6 +2963,8 @@ async function createMcpServerForRequest(
   server.registerTool(
     "check_guidelines",
     {
+      title: "Check text against guidelines",
+      annotations: MCP_READ_ONLY_TOOL,
       description:
         "Check source or translated segments against workspace and project guidelines. Returns findings with UTF-16 offsets, messages, optional suggestions, and the guideline passages they cite. Flagged segments are explained automatically.",
       inputSchema: mcpCheckGuidelinesInputSchema,
@@ -3235,7 +3296,7 @@ export function createMcpRoutes(
       }
 
       clearMcpOAuthCookies(c);
-      return issueAuthorizationCodeRedirect(c, query, auth);
+      return issueAuthorizationCodeRedirect(c, query, auth, endpointOrigin(c));
     })
     .post(
       "/mcp/token",

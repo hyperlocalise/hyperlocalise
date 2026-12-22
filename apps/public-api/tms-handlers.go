@@ -616,6 +616,21 @@ func (s apiServer) authenticateWithStore(w http.ResponseWriter, r *http.Request,
 	return p, true
 }
 
+// authenticateSourceFileWriter admits a key that may write files and whose owner's role may change
+// projects: admins, localization managers and developers. Source files are the project's content,
+// so the app holds uploading, moving and deleting them to the same roles.
+func (s apiServer) authenticateSourceFileWriter(w http.ResponseWriter, r *http.Request) (principal, bool) {
+	p, ok := s.authenticateWithStore(w, r, "files:write")
+	if !ok {
+		return principal{}, false
+	}
+	if !contains(p.Permissions, "projects:write") {
+		writeError(w, http.StatusForbidden, "forbidden", "Missing required role permission: projects:write")
+		return principal{}, false
+	}
+	return p, true
+}
+
 // allowMethods accepts the listed methods, and HEAD wherever GET is allowed.
 func allowMethods(w http.ResponseWriter, r *http.Request, methods ...string) bool {
 	allowed := make([]string, 0, len(methods)+1)

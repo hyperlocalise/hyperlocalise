@@ -27,6 +27,7 @@ import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { readBilledUsage } from "../helpers/billing";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
@@ -255,6 +256,20 @@ function mockTranslations(strings: Record<string, string>, locale: string) {
   return Object.fromEntries(
     Object.entries(strings).map(([key, text]) => [key, `[${locale}] ${text}`]),
   );
+}
+
+/**
+ * One string whose translation is turned away `times` times because the AI service is busy, and one
+ * that is translated at once. The texts are new, because the mock counts by text.
+ */
+function busyStrings(times: number) {
+  const id = randomUUID().slice(0, 8);
+  return { busy: `Save MOCK_AI_BUSY_${times} busy-${id}`, fine: `Sign out fine-${id}` };
+}
+
+/** How the AI mock answered each request for a string, oldest first. */
+async function answersFor(sourceText: string) {
+  return (await aiRequestsWithText(sourceText)).map(({ status }) => status);
 }
 
 describe("file translation pipeline", () => {
@@ -487,6 +502,54 @@ describe("file translation pipeline", () => {
     );
 
     it(
+      "waits for a busy AI service and finishes on the first delivery",
+      async () => {
+        const strings = busyStrings(2);
+        const file = await addSourceFile(workspace, { strings });
+        const jobId = await startFileJob(file);
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        expect(job.outcome.followUpJobId).toBeUndefined();
+
+        expect(await answersFor(strings.busy)).toEqual([429, 429, 200]);
+        expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
+          mockTranslations(strings, "fr-FR"),
+        );
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "translates only what is missing when its message comes back after a busy time",
+      async () => {
+        // A delivery gives up on a string after 9 requests: 3 tries of the worker, and each is up to
+        // 3 requests of its client. The 10th is in the second delivery.
+        const strings = busyStrings(10);
+        const file = await addSourceFile(workspace, { strings });
+        const jobId = await startFileJob(file);
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        expect(job.outcome.followUpJobId).toBeUndefined();
+        expect(await waitForRun(jobId, "done")).toMatchObject({
+          chunksTotal: 1,
+          chunksSettled: 1,
+          chunksFailed: 0,
+        });
+
+        expect(await answersFor(strings.busy)).toEqual([...Array<number>(10).fill(429), 200]);
+        // Answered in the first delivery, so it is not paid for twice.
+        expect(await answersFor(strings.fine)).toEqual([200]);
+        expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
+          mockTranslations(strings, "fr-FR"),
+        );
+        expect(await readBilling(jobId)).toEqual(BILLED_ONCE);
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
       "fails with a reason when every language fails",
       async () => {
         const file = await addSourceFile(workspace, { strings: { broken: "MOCK_AI_FAIL" } });
@@ -624,6 +687,24 @@ describe("file translation pipeline", () => {
   });
 
   describe("in a workspace without the flag", () => {
+    it(
+      "waits for a busy AI service in the sandbox too",
+      async () => {
+        const strings = busyStrings(2);
+        const file = await addSourceFile(await signInToNewWorkspace(), { strings });
+        const job = await waitForFileJob(await startFileJob(file));
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).not.toMatch(PIPELINE_RUN);
+        expect(job.outcome.followUpJobId).toBeUndefined();
+
+        expect(await answersFor(strings.busy)).toEqual([429, 429, 200]);
+        expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
+          mockTranslations(strings, "fr-FR"),
+        );
+      },
+      TEST_TIMEOUT,
+    );
+
     it(
       "uses the sandbox, and compares a large file with the memory in the memory-match Lambda",
       async () => {

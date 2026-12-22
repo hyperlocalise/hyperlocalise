@@ -103,6 +103,13 @@ func (a pipesActor) canWrite() bool {
 	return authz.HasCapability(a.role, "integrations:write")
 }
 
+// canConnect reports whether the person may connect, check and disconnect their own account with
+// provider. Linear issues for QA findings are created as the person who files them, so everyone
+// who may file them needs a Linear account of their own.
+func (a pipesActor) canConnect(provider string) bool {
+	return a.canWrite() || (provider == linearPipesSlug && authz.HasCapability(a.role, "reviews:approve"))
+}
+
 type pipesError struct {
 	status        int
 	code, message string
@@ -236,7 +243,8 @@ func (api *pipesAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerDevTools(mux, verifier)
 }
 
-// handle asks for integrations:write on a write and integrations:read on a read.
+// handle asks for integrations:write on a write and integrations:read on a read. A route for one
+// provider also allows everyone who may connect it.
 func (api *pipesAPI) handle(fn func(*http.Request, pipesActor) (any, int, error)) http.Handler {
 	return api.handleCapability("", fn)
 }
@@ -273,6 +281,9 @@ func (api *pipesAPI) handleCapability(capability string, fn func(*http.Request, 
 			allowed = authz.HasCapability(actor.role, capability)
 		case write:
 			allowed = actor.canWrite()
+		}
+		if capability == "" && !allowed {
+			allowed = actor.canConnect(r.PathValue("provider"))
 		}
 		if !allowed {
 			writePipesError(w, r, "authorize", pipesFailure(http.StatusForbidden, "forbidden", "Insufficient permissions"))
@@ -364,10 +375,10 @@ func (api *pipesAPI) getAvailability(r *http.Request, actor pipesActor) (any, in
 }
 
 func (api *pipesAPI) getAuthorizeURL(r *http.Request, actor pipesActor) (any, int, error) {
-	if !actor.canWrite() {
+	provider := r.PathValue("provider")
+	if !actor.canConnect(provider) {
 		return nil, 0, pipesFailure(http.StatusForbidden, "forbidden", "Insufficient permissions")
 	}
-	provider := r.PathValue("provider")
 	if !isPipesProviderSlug(provider) {
 		return nil, 0, pipesFailure(http.StatusNotFound, "unknown_pipes_provider", "Unknown Pipes provider")
 	}

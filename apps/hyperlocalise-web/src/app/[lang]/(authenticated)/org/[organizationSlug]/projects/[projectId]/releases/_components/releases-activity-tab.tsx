@@ -46,6 +46,7 @@ import type { OtaDistributionEventKind, OtaDistributionField } from "@/lib/datab
 import type { OtaActivityEntry } from "@/lib/ota/release-history";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { calendarDay, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
 import {
@@ -60,8 +61,6 @@ import { personName, ReleasePerson } from "./release-person";
 import { releasesOverviewMessages as overviewMessages } from "./releases-overview.messages";
 import {
   ACTIVITY_DISTRIBUTION_SEARCH_PARAM,
-  calendarDay,
-  displayTimeZone,
   distributionLocationSearch,
   EMPTY_DATE_RANGE,
   groupByDay,

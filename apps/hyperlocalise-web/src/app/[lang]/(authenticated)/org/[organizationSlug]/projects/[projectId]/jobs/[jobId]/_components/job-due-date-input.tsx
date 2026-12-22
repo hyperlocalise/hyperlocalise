@@ -18,23 +18,15 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
 
 const FIRST_COMPLETE_YEAR = "1000";
 
-function toDateInputValue(dueAt: string | null | undefined) {
-  if (!dueAt) return "";
-  const date = new Date(dueAt);
-  if (Number.isNaN(date.getTime())) return "";
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-/** A picked day means "due by the end of that day" in the viewer's time zone. */
-function endOfDayIso(value: string) {
-  return new Date(`${value}T23:59:59`).toISOString();
+function toDateInputValue(dueAt: string | null | undefined, timeZone: string) {
+  if (!dueAt || Number.isNaN(Date.parse(dueAt))) return "";
+  return calendarDay(dueAt, timeZone);
 }
 
 /** A job's due date: text until clicked, then a date picker. */
@@ -51,7 +43,8 @@ export function JobDueDateInput({
   onClear?: () => void;
 }) {
   const intl = useIntl();
-  const value = toDateInputValue(dueAt);
+  const timeZone = displayTimeZone(intl);
+  const value = toDateInputValue(dueAt, timeZone);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const stopEditing = () => {
@@ -100,7 +93,7 @@ export function JobDueDateInput({
           // Typing a year passes through 0002 and 0020 on its way to 2026.
           if (next === value || (next && next < FIRST_COMPLETE_YEAR)) return;
           if (next) {
-            onSave(endOfDayIso(next));
+            onSave(endOfCalendarDay(next, timeZone));
           } else {
             onClear?.();
           }

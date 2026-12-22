@@ -151,6 +151,7 @@ import type {
 } from "../groups/content-editor-grouping-context";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
+import { strictestMaxLength } from "../groups/content-editor-group-copies";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { isCatDocumentFileViewSegmentId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
@@ -260,6 +261,7 @@ export function ProjectFileContentEditorWorkspace({
   taskAiSuggestionAllowed = false,
   taskCanFindReplace = false,
   canReviewQaFindings = false,
+  canImportTranslations = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -300,6 +302,8 @@ export function ProjectFileContentEditorWorkspace({
   taskCanFindReplace?: boolean;
   /** Whether the person's role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
+  /** Whether the person's role may import a bilingual file. */
+  canImportTranslations?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -1033,6 +1037,7 @@ export function ProjectFileContentEditorWorkspace({
         sourceText: string;
         sourcePath?: string | null;
         maxLength?: number | null;
+        otherCopiesMaxLength?: number | null;
         messageFormat?: MessageFormat | null;
         placeholderPatterns?: readonly string[] | null;
       },
@@ -1061,7 +1066,8 @@ export function ProjectFileContentEditorWorkspace({
           targetText: value,
           sourcePath: segment.sourcePath ?? sourcePath,
           targetLocale: locale,
-          maxLength: segment.maxLength ?? undefined,
+          // A save on a merged row writes every copy, so the strictest limit decides.
+          maxLength: strictestMaxLength(segment.maxLength, segment.otherCopiesMaxLength),
           messageFormat: segment.messageFormat ?? fileMessageFormat,
           placeholderPatterns: segment.placeholderPatterns ?? filePlaceholderPatterns,
           acceptedWords: spellcheckDictionary.acceptedWords,
@@ -1186,7 +1192,9 @@ export function ProjectFileContentEditorWorkspace({
       },
       glossaryTerms: ContentEditorGlossaryTerm[] = [],
     ): ContentEditorFormatCheck[] | null => {
-      if (!target.qaChecks) {
+      // The server checked the row's own string only. Where another copy has a limit, check the
+      // text here, against the strictest one.
+      if (!target.qaChecks || segment.otherCopiesMaxLength) {
         return null;
       }
 
@@ -2681,7 +2689,10 @@ export function ProjectFileContentEditorWorkspace({
                                 onDownloadFilteredView={handleDownloadFilteredView}
                                 isDownloadingFilteredView={isExporting}
                                 onImportBilingualFile={
-                                  isNativeProject && canEditTranslations && !taskScoped
+                                  isNativeProject &&
+                                  canEditTranslations &&
+                                  canImportTranslations &&
+                                  !taskScoped
                                     ? handleImportBilingualFile
                                     : undefined
                                 }

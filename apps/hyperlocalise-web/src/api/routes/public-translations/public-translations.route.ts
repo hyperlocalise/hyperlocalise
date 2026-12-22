@@ -28,7 +28,7 @@ import {
   forbiddenResponse,
   notFoundResponse,
 } from "@/api/response.schema";
-import { isWriteBackTranslationAllowed } from "@/api/auth/capability-guards";
+import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import {
@@ -346,7 +346,7 @@ export function createPublicTranslationRoutes(
         const params = c.req.valid("param");
         const access = c.var.auth.teamAccess;
         const organizationId = c.var.auth.organization.localOrganizationId;
-        if (!isWriteBackTranslationAllowed(access.membership.role)) {
+        if (!isTranslationImportAllowed(access.membership.role)) {
           return forbiddenResponse(c, "forbidden", "Your role cannot import translations.");
         }
         const project = await getAccessibleProjectForApiKey(access, params.projectId);

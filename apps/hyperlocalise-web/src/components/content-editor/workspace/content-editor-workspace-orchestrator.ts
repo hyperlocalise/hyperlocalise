@@ -87,6 +87,7 @@ import {
   type ContentEditorLayoutFamily,
 } from "./views/content-editor-workspace-layout-model";
 
+import { strictestMaxLength } from "../groups/content-editor-group-copies";
 import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
@@ -489,6 +490,13 @@ export class ContentEditorWorkspaceOrchestrator {
     // workspace builds its ordered list. Offscreen drafts stay unsubscribed.
     const view: ContentEditorSegment = {
       ...meta,
+      // The file's format and patterns apply to a string that has none of its own.
+      get messageFormat() {
+        return meta.messageFormat ?? workspace.fileContext.messageFormat;
+      },
+      get placeholderPatterns() {
+        return meta.placeholderPatterns ?? workspace.fileContext.placeholderPatterns;
+      },
       get sourceLocale() {
         return workspace.fileContext.sourceLocale;
       },
@@ -514,8 +522,10 @@ export class ContentEditorWorkspaceOrchestrator {
         return workspace.intelligenceState.bySegment[meta.id]?.productMeaning?.trim() || undefined;
       },
       get maxLength() {
-        const maxLength = workspace.intelligenceState.bySegment[meta.id]?.maxLength;
-        return maxLength != null && maxLength > 0 ? maxLength : undefined;
+        return strictestMaxLength(
+          workspace.intelligenceState.bySegment[meta.id]?.maxLength,
+          meta.otherCopiesMaxLength,
+        );
       },
     };
     this.queueViewCache.set(meta, view);

@@ -65,7 +65,9 @@ export type ProjectListRow = {
   descriptionValue: string;
   translationContext: string;
   translationContextValue: string;
+  /** An ISO date and time, or a sentence that says there is none. Format it to show it. */
   created: string;
+  /** Like `created`. */
   updated: string;
   source: "native" | "external_tms";
   externalProviderKind: "crowdin" | "smartling" | "phrase" | "lokalise" | null;
@@ -76,6 +78,7 @@ export type ProjectListRow = {
   isActive: boolean;
   logoUrl: string | null;
   lastActivityAt: string | null;
+  /** ISO, because the overview compares it with the clock and formats it for the person. */
   lastSyncedAt: string | null;
   lastSyncErrorAt: string | null;
   lastSyncErrorMessage: string | null;
@@ -87,44 +90,6 @@ export type ProjectListRow = {
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
 };
-
-/**
- * BOLT OPTIMIZATION: Reuse Intl.DateTimeFormat instance.
- * Creating Intl objects is expensive (~0.18ms per instance).
- * Reusing a single instance reduces overhead by >95%.
- */
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-function formatTimestamp(value: string | Date | null | undefined, fallback: string) {
-  if (!value) {
-    return fallback;
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return fallback;
-  }
-
-  return DATE_FORMATTER.format(date);
-}
-
-function formatTimestampOrNull(value: string | Date | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return DATE_FORMATTER.format(date);
-}
 
 function createProjectKey(project: ApiProject) {
   if (project.identifier) {
@@ -192,14 +157,12 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     translationContext:
       translationContextValue || resolveMessage(intl, projectListMessages.noTranslationContext),
     translationContextValue,
-    created: formatTimestamp(
-      project.createdAt,
+    created:
+      normalizeIsoTimestamp(project.createdAt) ??
       resolveMessage(intl, projectListMessages.createdUnavailable),
-    ),
-    updated: formatTimestamp(
-      project.updatedAt,
+    updated:
+      normalizeIsoTimestamp(project.updatedAt) ??
       resolveMessage(intl, projectListMessages.updatedUnavailable),
-    ),
     source: project.source ?? "native",
     externalProviderKind: project.externalProviderKind ?? null,
     externalProjectId: project.externalProjectId ?? null,
@@ -209,8 +172,8 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     isActive: project.isActive ?? true,
     logoUrl: project.logoUrl?.trim() || null,
     lastActivityAt,
-    lastSyncedAt: formatTimestampOrNull(project.lastSyncedAt),
-    lastSyncErrorAt: formatTimestampOrNull(project.lastSyncErrorAt),
+    lastSyncedAt: normalizeIsoTimestamp(project.lastSyncedAt),
+    lastSyncErrorAt: normalizeIsoTimestamp(project.lastSyncErrorAt),
     lastSyncErrorMessage: project.lastSyncErrorMessage ?? null,
     openJobCount: project.openJobCount ?? 0,
     defaultJobTemplateId: project.defaultJobTemplateId ?? null,

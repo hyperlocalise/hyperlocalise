@@ -256,7 +256,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const urgency = getDueUrgency(dueDate, now ?? Date.now());
   if (!urgency) return null;
 
-  const due = formatRelativeTime(dueDate, now);
+  const due = formatRelativeTime(dueDate, intl, now);
   const isClosed = isTerminalBoardStatus(job.status);
   const isOverdue = urgency === "overdue" && !isClosed;
   const isSoon = urgency === "soon" && !isClosed;

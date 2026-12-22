@@ -30,26 +30,29 @@ var (
 	}
 	jobContributorCapabilities = []string{"jobs:create", "jobs:write", "ai_actions:run"}
 	writeBackCapabilities      = []string{"write_back:translation"}
-	reviewCapabilities         = []string{"reviews:read", "reviews:approve", "write_back:approve", "agent_write:approve"}
-	memoryReviewCapabilities   = []string{"memories:review"}
-	developerCapabilities      = []string{"projects:create", "projects:write", "integrations:read", "experiments:write"}
-	managerCapabilities        = []string{
+	// Translators work string by string inside their tasks, so they do not import files.
+	importCapabilities       = []string{"translations:import"}
+	reviewCapabilities       = []string{"reviews:read", "reviews:approve", "write_back:approve", "agent_write:approve"}
+	memoryReviewCapabilities = []string{"memories:review"}
+	developerCapabilities    = []string{"projects:create", "projects:write", "integrations:read", "experiments:write"}
+	managerCapabilities      = []string{
 		"workspace:update", "members:invite", "teams:write", "projects:create", "projects:write",
 		"glossaries:write", "memories:write", "dictionaries:write", "provider_credentials:read",
 		"provider_credentials:write", "api_keys:read", "api_keys:write", "integrations:read",
 		"integrations:write", "experiments:write", "billing:read", "activity_logs:read",
 	}
-	adminCapabilities = []string{"billing:write"}
+	// Renaming, moving or archiving the workspace changes it for everyone, so managers may not.
+	adminCapabilities = []string{"billing:write", "workspace:manage"}
 )
 
 var capabilitiesByRole = map[string]map[string]struct{}{
-	RoleAdmin: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleAdmin: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		reviewCapabilities, memoryReviewCapabilities, managerCapabilities, adminCapabilities),
-	RoleLocalizationManager: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleLocalizationManager: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		reviewCapabilities, memoryReviewCapabilities, managerCapabilities),
-	RoleDeveloper: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleDeveloper: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		developerCapabilities),
-	RoleReviewer: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities,
+	RoleReviewer: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities, importCapabilities,
 		reviewCapabilities, memoryReviewCapabilities),
 	RoleTranslator: capabilitySet(memberReadCapabilities, jobContributorCapabilities, writeBackCapabilities),
 	RoleMember:     capabilitySet(memberReadCapabilities),

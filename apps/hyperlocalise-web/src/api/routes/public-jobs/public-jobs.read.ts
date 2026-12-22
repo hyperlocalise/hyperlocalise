@@ -17,6 +17,8 @@ import { buildAccessibleJobsWhere, canAccessProject } from "@/api/auth/team-acce
 import { db, schema } from "@/lib/database/client";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
+import type { KeyTranslationJobOutcome } from "@/lib/translation/key-translation-job-results";
 
 export type PublicJobOutputFile = {
   fileId: string;
@@ -76,6 +78,30 @@ export function publicJobOutputFiles(input: {
   }));
 }
 
+/**
+ * The languages a finished job did not translate in full, also when it succeeded, and the job that
+ * retries them. File jobs name the languages; key jobs save a count per language of the strings
+ * that failed, or whose source changed during the run. Go's nativejob.UnfinishedLocales is the
+ * same reading.
+ */
+export function publicJobUnfinishedLocales(outcomePayload: unknown): {
+  failedLocales: string[];
+  followUpJobId: string | null;
+} {
+  const { failedLocales, followUpJobId } = readJobFailureDetails({ outcomePayload });
+  const outcome = outcomePayload as Partial<KeyTranslationJobOutcome> | null | undefined;
+  if (outcome?.kind !== "key_translation_result") {
+    return { failedLocales, followUpJobId };
+  }
+  const unfinished = [outcome.failed, outcome.stale].flatMap((counts) =>
+    Object.entries(counts ?? {}).flatMap(([locale, count]) => (count > 0 ? [locale] : [])),
+  );
+  return {
+    failedLocales: [...new Set([...failedLocales, ...unfinished])].toSorted(),
+    followUpJobId,
+  };
+}
+
 export function toPublicJobEnvelope(job: AccessiblePublicJob) {
   return {
     id: job.id,
@@ -87,6 +113,7 @@ export function toPublicJobEnvelope(job: AccessiblePublicJob) {
     completedAt: job.completedAt,
     lastError: job.lastError,
     outputFiles: publicJobOutputFiles(job),
+    ...publicJobUnfinishedLocales(job.outcomePayload),
   };
 }
 

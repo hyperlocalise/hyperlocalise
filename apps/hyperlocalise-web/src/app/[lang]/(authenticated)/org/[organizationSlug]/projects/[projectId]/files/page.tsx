@@ -37,6 +37,7 @@ async function ProjectFilesPageLoader({
   const auth = await requireAppAuthContext({ organizationSlug });
   // The server still checks the locale's approve grant; this only hides choices the role lacks.
   const canApproveImports = hasCapability(auth.membership.role, "reviews:approve");
+  const canImportTranslations = hasCapability(auth.membership.role, "translations:import");
   // go-svc refuses a source upload from any other role.
   const canUploadSources = hasCapability(auth.membership.role, "projects:write");
 
@@ -44,6 +45,7 @@ async function ProjectFilesPageLoader({
     <ProjectFilesPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
+      canImportTranslations={canImportTranslations}
       canApproveImports={canApproveImports}
       canUploadSources={canUploadSources}
     />

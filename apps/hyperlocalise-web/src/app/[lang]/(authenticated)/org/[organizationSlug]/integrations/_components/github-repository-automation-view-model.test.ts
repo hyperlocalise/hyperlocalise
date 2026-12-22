@@ -102,15 +102,15 @@ describe("github-repository-automation-view-model", () => {
   });
 
   it("formats the next scheduled run with its UTC zone", () => {
-    const formatted = formatAutomationNextRunAt("2026-10-30T09:05:00.000Z");
+    const formatted = formatAutomationNextRunAt("2026-10-30T09:05:00.000Z", intl);
 
     expect(formatted).toContain("2026");
     expect(formatted).toContain("UTC");
   });
 
   it("leaves out a missing or unreadable next run", () => {
-    expect(formatAutomationNextRunAt(null)).toBeNull();
-    expect(formatAutomationNextRunAt("not a date")).toBeNull();
+    expect(formatAutomationNextRunAt(null, intl)).toBeNull();
+    expect(formatAutomationNextRunAt("not a date", intl)).toBeNull();
   });
 
   it("rejects invalid weekly day-of-week values", () => {

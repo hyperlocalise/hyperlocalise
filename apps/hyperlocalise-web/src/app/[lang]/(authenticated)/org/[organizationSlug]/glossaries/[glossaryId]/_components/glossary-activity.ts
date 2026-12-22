@@ -16,6 +16,7 @@ import { readableEnumLabel } from "@/components/glossary/glossary-term-property-
 import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { glossaryActivityMessages as messages } from "./glossary-activity.messages";
 
@@ -238,24 +239,21 @@ function describeTermUpdate(
   return intl.formatMessage(messages.termUpdated, { fields, term });
 }
 
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-}
-
 export function glossaryDayLabel(value: string, intl: IntlShape, now = new Date()) {
-  const date = new Date(value);
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (dayKey(date) === dayKey(now)) return intl.formatMessage(messages.today);
-  if (dayKey(date) === dayKey(yesterday)) return intl.formatMessage(messages.yesterday);
-  return intl.formatDate(date, { dateStyle: "full" });
+  const daysAgo = calendarDaysBetween(value, now, displayTimeZone(intl));
+  if (daysAgo === 0) return intl.formatMessage(messages.today);
+  if (daysAgo === 1) return intl.formatMessage(messages.yesterday);
+  return intl.formatDate(value, { dateStyle: "full" });
 }
 
-/** Splits events, newest first, into one group per day in the reader's time zone. */
-export function groupGlossaryEventsByDay<Event extends { occurredAt: string }>(events: Event[]) {
+/** Splits events, newest first, into one group per day in `timeZone`. */
+export function groupGlossaryEventsByDay<Event extends { occurredAt: string }>(
+  events: Event[],
+  timeZone: string,
+) {
   const days: { key: string; occurredAt: string; events: Event[] }[] = [];
   for (const event of events) {
-    const key = dayKey(new Date(event.occurredAt));
+    const key = calendarDay(event.occurredAt, timeZone);
     const last = days.at(-1);
     if (last?.key === key) last.events.push(event);
     else days.push({ key, occurredAt: event.occurredAt, events: [event] });
@@ -274,18 +272,19 @@ export type GlossaryHistoryRun = {
 };
 
 /**
- * Groups neighbouring changes one person made of one kind on one day, and hides most of a long
- * run, so a bulk edit does not push everything else off the page.
+ * Groups neighbouring changes one person made of one kind on one day in `timeZone`, and hides
+ * most of a long run, so a bulk edit does not push everything else off the page.
  */
 export function collapseGlossaryHistoryRuns(
   events: GlossaryHistoryEventRecord[],
+  timeZone: string,
 ): GlossaryHistoryRun[] {
   const runs: { key: string; events: GlossaryHistoryEventRecord[] }[] = [];
   for (const event of events) {
     const key = [
       event.actorUserId ?? event.actorDisplayName,
       event.category ?? event.eventType,
-      dayKey(new Date(event.occurredAt)),
+      calendarDay(event.occurredAt, timeZone),
     ].join("|");
     const last = runs.at(-1);
     if (last?.key === key) last.events.push(event);

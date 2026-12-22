@@ -33,10 +33,11 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
+  isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
-  SAMPLE_GUIDELINE_FILENAMES,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
 import { SampleWorkspaceRow } from "./sample-workspace-row";
@@ -149,15 +150,17 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
 
   const remove = useMutation({
     mutationFn: async () => {
+      // Before the projects: once they are gone the page offers no way to try again.
       try {
         const documents = await client.guidelines.listDocuments(organizationSlug);
-        for (const document of documents) {
-          if (SAMPLE_GUIDELINE_FILENAMES.has(document.filename)) {
-            await client.guidelines.deleteDocument(organizationSlug, document.id);
-          }
+        for (const document of documents.filter(isSampleGuideline)) {
+          await client.guidelines.deleteDocument(organizationSlug, document.id);
         }
-      } catch {
+      } catch (error) {
         // Guidelines may be off for this plan; the sample projects are still removed.
+        if (!(error instanceof GoSvcClientError && error.code === "feature_unavailable")) {
+          throw new Error(intl.formatMessage(messages.removeFailed), { cause: error });
+        }
       }
       const response = await api.$delete({ param });
       if (!response.ok) {

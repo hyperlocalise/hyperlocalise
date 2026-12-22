@@ -38,10 +38,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 
-import {
-  memoryImportFormatFromFilename,
-  suggestedMemoryNameFromFilename,
-} from "@/lib/memory/decode-import-file";
+import { memoryImportFormatFromFilename } from "@/lib/memory/decode-import-file";
 import {
   MEMORY_IMPORT_ACCEPT,
   MEMORY_IMPORT_MAX_MEGABYTES,
@@ -55,7 +52,10 @@ import {
   workspaceFilterTriggerClassName,
   WorkspacePageShell,
 } from "../../_components/workspace-resource-shared";
-import type { MemoryCreateForm } from "../store/translation-memories-page-store";
+import {
+  withMemoryImportFile,
+  type MemoryCreateForm,
+} from "../store/translation-memories-page-store";
 import type { MemoryListRow } from "./memory-list";
 import { providerLabel } from "./memory-list";
 import {
@@ -594,10 +594,7 @@ export function TranslationMemoriesPageView({
                 aria-label={intl.formatMessage(translationMemoriesPageViewMessages.importFileLabel)}
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
-                  const nextName =
-                    createForm.name.trim() ||
-                    (file ? suggestedMemoryNameFromFilename(file.name) : createForm.name);
-                  onCreateFormChange({ ...createForm, name: nextName, importFile: file });
+                  onCreateFormChange(withMemoryImportFile(createForm, file));
                   event.currentTarget.value = "";
                 }}
               />
@@ -619,7 +616,7 @@ export function TranslationMemoriesPageView({
                     size="sm"
                     variant="ghost"
                     disabled={isCreating}
-                    onClick={() => onCreateFormChange({ ...createForm, importFile: null })}
+                    onClick={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
                   >
                     <FormattedMessage {...translationMemoriesPageViewMessages.clearImportFile} />
                   </Button>

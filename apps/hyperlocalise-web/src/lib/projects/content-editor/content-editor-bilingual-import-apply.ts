@@ -21,7 +21,7 @@ import {
 
 import {
   groupCatBilingualImportEntries,
-  maxReportedTagMismatchKeys,
+  maxReportedImportKeys,
   type CatBilingualImportCounts,
 } from "./content-editor-bilingual-import";
 import {
@@ -59,6 +59,7 @@ export async function importCatBilingualRows(input: {
   let skipped = grouped.skipped;
   let tagMismatch = 0;
   const tagMismatchKeys: string[] = [];
+  const qaMustFixKeys: string[] = [];
   const protectedCounts = {
     hidden: 0,
     locked: 0,
@@ -86,13 +87,16 @@ export async function importCatBilingualRows(input: {
     protectedCounts.equalToSource += result.equalToSource ?? 0;
     protectedCounts.keptApproved += result.keptApproved ?? 0;
     protectedCounts.qaMustFix += result.qaMustFix ?? 0;
+    qaMustFixKeys.push(
+      ...(result.qaMustFixKeys ?? []).slice(0, maxReportedImportKeys - qaMustFixKeys.length),
+    );
     matched += result.matched;
     imported += result.imported;
     unchanged += result.unchanged;
     skipped += result.skipped;
     for (const key of result.tagMismatchKeys ?? []) {
       tagMismatch += 1;
-      if (tagMismatchKeys.length < maxReportedTagMismatchKeys) {
+      if (tagMismatchKeys.length < maxReportedImportKeys) {
         tagMismatchKeys.push(key);
       }
     }
@@ -117,6 +121,6 @@ export async function importCatBilingualRows(input: {
     files: grouped.entriesByPath.size,
     tagMismatch,
     tagMismatchKeys,
-    ...(input.protections ? protectedCounts : {}),
+    ...(input.protections ? { ...protectedCounts, qaMustFixKeys } : {}),
   };
 }

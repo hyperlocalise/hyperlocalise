@@ -38,6 +38,7 @@ import type { GlossaryHistoryFilters } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import {
   describeGlossaryEvent,
@@ -157,9 +158,14 @@ export function GlossaryActivityFeed({
     setCursorNotice(null);
   }, [filterKey]);
 
+  const timeZone = displayTimeZone(intl);
   const days = useMemo(
-    () => groupGlossaryEventsByDay(historyQuery.data?.pages.flatMap((page) => page.events) ?? []),
-    [historyQuery.data?.pages],
+    () =>
+      groupGlossaryEventsByDay(
+        historyQuery.data?.pages.flatMap((page) => page.events) ?? [],
+        timeZone,
+      ),
+    [historyQuery.data?.pages, timeZone],
   );
   const unavailable = isUnavailableGlossaryHistoryError(historyQuery.error);
 
