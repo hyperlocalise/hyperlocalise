@@ -17,10 +17,10 @@ import { createLogger } from "@/lib/log";
 
 import {
   MemoryScoreCache,
-  prepareMemoryScores,
-  recordAnalysis,
-  recordCompletions,
+  recordSavedWork,
   reportingStart,
+  scoreProjectTexts,
+  type SavedWork,
 } from "./capture";
 import { personSave, textOrigins } from "./completion-source";
 import type { CompletionSource, ReportStep } from "./report-units";
@@ -40,8 +40,6 @@ const logger = createLogger("reporting-editor-save-capture");
  * commit time, so a slow save can commit an event with an earlier timestamp than one already seen. */
 export const EDITOR_SAVE_CAPTURE_CUTOFF_MS = 2 * 60 * 1000;
 const EVENTS_PER_ORGANIZATION = 2_000;
-/** Saves recorded before a workspace's position moves, so a stopped run keeps its finished work. */
-const EVENTS_PER_BATCH = 200;
 /**
  * Approvals made in the web app or through MCP reach the activity log through a queue and carry
  * the time they were queued, so one delivered late can land behind a position already passed.
@@ -96,6 +94,7 @@ export async function captureEditorSaves(
     organizationIds?: string[];
     /** Once aborted, the run starts no new batch and keeps what it has finished. */
     signal?: AbortSignal;
+    /** Saves recorded before a workspace's position moves; all of the run's when left out. */
     eventsPerBatch?: number;
   } = {},
 ): Promise<EditorSaveCaptureResult> {
@@ -110,7 +109,7 @@ export async function captureEditorSaves(
     stopped: null,
   };
   const memoryCache = new MemoryScoreCache();
-  const eventsPerBatch = input.eventsPerBatch ?? EVENTS_PER_BATCH;
+  const eventsPerBatch = input.eventsPerBatch ?? EVENTS_PER_ORGANIZATION;
   workspaces: for (const workspace of await listWorkspaces(input.organizationIds)) {
     if (input.signal?.aborted) {
       result.stopped = "time_budget";
@@ -130,14 +129,11 @@ export async function captureEditorSaves(
       if (events.length > 0) result.organizationsProcessed += 1;
       for (let start = 0; start < events.length; start += eventsPerBatch) {
         const batch = events.slice(start, start + eventsPerBatch);
-        result.segmentsRecorded += await recordSaves(
-          organizationId,
-          batch,
-          memoryCache,
-          input.signal,
-        );
-        result.eventsProcessed += batch.length;
-        await advanceCursor(batch[batch.length - 1]);
+        const saved = await recordSaves(organizationId, batch, memoryCache, input.signal);
+        result.segmentsRecorded += saved.segments;
+        result.eventsProcessed += saved.events;
+        if (saved.events > 0) await advanceCursor(batch[saved.events - 1]);
+        if (saved.stoppedBy) throw saved.stoppedBy;
       }
       if (events.length < EVENTS_PER_ORGANIZATION) {
         // Nothing left before the cut-off: move up to it, so the next run reads only newer events.
@@ -145,8 +141,9 @@ export async function captureEditorSaves(
       }
       const late = await listLateApprovals(organizationId, cutoff);
       if (late.length > 0) {
-        await recordSaves(organizationId, late, memoryCache, input.signal);
-        result.lateApprovalsRecorded += late.length;
+        const saved = await recordSaves(organizationId, late, memoryCache, input.signal);
+        result.lateApprovalsRecorded += saved.events;
+        if (saved.stoppedBy) throw saved.stoppedBy;
       }
     } catch (error) {
       if (error instanceof TimeBudgetReached) {
@@ -159,7 +156,7 @@ export async function captureEditorSaves(
   return result;
 }
 
-/** Thrown between groups of saves once the run's time is up; the batch is retried next run. */
+/** Thrown once the run's time is up; saves not yet recorded are recorded next run. */
 class TimeBudgetReached extends Error {}
 
 /**
@@ -356,16 +353,32 @@ function savedSegments(events: SaveEvent[]): SavedSegment[] {
   return [...latest.values()];
 }
 
+type SavedKey = {
+  id: string;
+  projectId: string;
+  repositorySourceFileId: string | null;
+  sourceText: string;
+};
+
+/** Names the memory a string is scored against: its project's, in one language. */
+const memoryOf = (segment: { projectId: string; targetLocale: string }) =>
+  `${segment.projectId}:${segment.targetLocale}`;
+
+/**
+ * Records a workspace's saves, oldest first, and says how many events it got through. Scoring the
+ * texts against memory is the slow part, so each project and language's texts are scored in one
+ * pass over its memory. When the time runs out or a memory cannot be read, the saves up to the
+ * first one without a score are still recorded, so the next run starts further on.
+ */
 async function recordSaves(
   organizationId: string,
   events: SaveEvent[],
   memoryCache: MemoryScoreCache,
   signal: AbortSignal | undefined,
-): Promise<number> {
+): Promise<{ events: number; segments: number; stoppedBy?: unknown }> {
   const segments = savedSegments(events);
-  if (segments.length === 0) return 0;
-  const keyIds = [...new Set(segments.map((segment) => segment.translationKeyId))];
-  const keys = await db
+  if (segments.length === 0) return { events: events.length, segments: 0 };
+  const keys: SavedKey[] = await db
     .select({
       id: schema.projectTranslationKeys.id,
       projectId: schema.projectTranslationKeys.projectId,
@@ -376,10 +389,95 @@ async function recordSaves(
     .where(
       and(
         eq(schema.projectTranslationKeys.organizationId, organizationId),
-        inArray(schema.projectTranslationKeys.id, keyIds),
+        inArray(schema.projectTranslationKeys.id, [
+          ...new Set(segments.map((segment) => segment.translationKeyId)),
+        ]),
       ),
     );
   const keyById = new Map(keys.map((key) => [key.id, key]));
+  const projects = await db
+    .select({ id: schema.projects.id, sourceLocale: schema.projects.sourceLocale })
+    .from(schema.projects)
+    .where(inArray(schema.projects.id, [...new Set(segments.map((segment) => segment.projectId))]));
+  const sourceLocales = new Map(projects.map((row) => [row.id, row.sourceLocale ?? "en"]));
+  const textsByMemory = new Map<
+    string,
+    { projectId: string; targetLocale: string; texts: Set<string> }
+  >();
+  for (const segment of segments) {
+    const key = keyById.get(segment.translationKeyId);
+    if (!key || key.projectId !== segment.projectId) continue;
+    const { projectId, targetLocale } = segment;
+    const memory = textsByMemory.get(memoryOf(segment));
+    if (memory) memory.texts.add(key.sourceText);
+    else
+      textsByMemory.set(memoryOf(segment), {
+        projectId,
+        targetLocale,
+        texts: new Set([key.sourceText]),
+      });
+  }
+  const scores = new Map<string, ReadonlyMap<string, number>>();
+  let stoppedBy: unknown;
+  // In the order of each memory's first save, so what is scored in time covers the oldest saves.
+  for (const [memory, { projectId, targetLocale, texts }] of textsByMemory) {
+    try {
+      if (signal?.aborted) throw new TimeBudgetReached();
+      scores.set(
+        memory,
+        await scoreProjectTexts(
+          {
+            organizationId,
+            projectId,
+            sourceLocale: sourceLocales.get(projectId) ?? "en",
+            targetLocale,
+            sourceTexts: [...texts],
+          },
+          memoryCache,
+          signal,
+        ),
+      );
+    } catch (error) {
+      stoppedBy = error;
+      break;
+    }
+  }
+  if (!stoppedBy) {
+    const recorded = await recordScoredSaves(
+      organizationId,
+      segments,
+      keyById,
+      sourceLocales,
+      scores,
+    );
+    return { events: events.length, segments: recorded };
+  }
+  const unscored = events.findIndex((event) =>
+    savedSegments([event]).some(
+      (segment) => textsByMemory.has(memoryOf(segment)) && !scores.has(memoryOf(segment)),
+    ),
+  );
+  const scored = events.slice(0, Math.max(0, unscored));
+  const recorded = await recordScoredSaves(
+    organizationId,
+    savedSegments(scored),
+    keyById,
+    sourceLocales,
+    scores,
+  );
+  return { events: scored.length, segments: recorded, stoppedBy };
+}
+
+/** Records saves whose texts have their memory scores, in one transaction. */
+async function recordScoredSaves(
+  organizationId: string,
+  segments: SavedSegment[],
+  keyById: ReadonlyMap<string, SavedKey>,
+  sourceLocales: ReadonlyMap<string, string>,
+  scores: ReadonlyMap<string, ReadonlyMap<string, number>>,
+): Promise<number> {
+  if (segments.length === 0) return 0;
+  const keyIds = [...new Set(segments.map((segment) => segment.translationKeyId))];
   const translations = await db
     .select({
       id: schema.projectTranslations.id,
@@ -425,14 +523,6 @@ async function recordSaves(
   const originOf = new Map(
     personSaves.map(({ segment }, index) => [segmentKey(segment), origins[index]]),
   );
-  const projectIds = [...new Set(segments.map((segment) => segment.projectId))];
-  const projects = await db
-    .select({ id: schema.projects.id, sourceLocale: schema.projects.sourceLocale })
-    .from(schema.projects)
-    .where(inArray(schema.projects.id, projectIds));
-  const sourceLocaleByProject = new Map(projects.map((row) => [row.id, row.sourceLocale ?? "en"]));
-
-  let recorded = 0;
   // A save made while a task for people covers the string is that task's work, at the step
   // `personTaskForSave` says; otherwise it belongs to the task that produced the translation.
   // The tasks are read once per file, language and step, and each save is matched by its own time.
@@ -471,7 +561,7 @@ async function recordSaves(
       },
       tasksFor,
     );
-  // Group by job, language and step so one analysis call covers every occurrence saved together.
+  // By job, language, step and person: what one analysis and its completions are recorded for.
   type Save = { segment: SavedSegment; sourceJobId: string | undefined; step: ReportStep };
   const groups = new Map<string, Save[]>();
   for (const segment of segments) {
@@ -486,94 +576,46 @@ async function recordSaves(
     group.push({ segment, sourceJobId, step });
     groups.set(groupKey, group);
   }
-  // Groups of one project and language share a memory, so keeping them together lets the cache
-  // load it once.
-  const memoryOrder = (group: { segment: SavedSegment }[]) =>
-    `${group[0].segment.projectId}:${group[0].segment.targetLocale}`;
-  const ordered = [...groups.values()].sort((left, right) =>
-    memoryOrder(left).localeCompare(memoryOrder(right)),
-  );
-  // Score each project and language's texts in one pass, so a memory read in slices is read once
-  // per batch rather than once per group.
-  const textsByMemory = new Map<
-    string,
-    { projectId: string; targetLocale: string; texts: string[] }
-  >();
-  for (const group of ordered) {
-    const { projectId, targetLocale } = group[0].segment;
-    const entry = textsByMemory.get(memoryOrder(group)) ?? { projectId, targetLocale, texts: [] };
-    for (const { segment } of group)
-      entry.texts.push(keyById.get(segment.translationKeyId)!.sourceText);
-    textsByMemory.set(memoryOrder(group), entry);
-  }
-  for (const { projectId, targetLocale, texts } of textsByMemory.values()) {
-    if (signal?.aborted) throw new TimeBudgetReached();
-    await prepareMemoryScores(
-      {
-        organizationId,
-        projectId,
-        sourceLocale: sourceLocaleByProject.get(projectId) ?? "en",
-        targetLocale,
-        sourceTexts: texts,
-      },
-      memoryCache,
-      signal,
-    );
-  }
-  for (const group of ordered) {
-    if (signal?.aborted) throw new TimeBudgetReached();
+  const work = [...groups.values()].map((group): SavedWork => {
     const { segment, sourceJobId, step } = group[0];
-    const sourceEntries = Object.fromEntries(
-      group.map(({ segment }) => [
-        segment.translationKeyId,
-        keyById.get(segment.translationKeyId)!.sourceText,
-      ]),
-    );
     const saved = group.map(({ segment }) => {
       const origin = segment.automated
         ? { source: "ai" as CompletionSource, unchanged: undefined, postEditScore: null }
         : personSave(originOf.get(segmentKey(segment)));
       return [segment.translationKeyId, origin] as const;
     });
-    const shared = {
-      organizationId,
+    return {
+      projectId: segment.projectId,
       jobId: sourceJobId,
+      sourceLocale: sourceLocales.get(segment.projectId) ?? "en",
       targetLocale: segment.targetLocale,
-      sourceEntries,
       step,
+      sourceEntries: Object.fromEntries(
+        group.map(({ segment }) => [
+          segment.translationKeyId,
+          keyById.get(segment.translationKeyId)!.sourceText,
+        ]),
+      ),
       occurredAt: Object.fromEntries(
         group.map(({ segment }) => [segment.translationKeyId, segment.occurredAt]),
       ),
-    };
-    const sources = Object.fromEntries(saved.map(([key, origin]) => [key, origin.source]));
-    const unchanged = Object.fromEntries(
-      saved.flatMap(([key, origin]) =>
-        origin.unchanged === undefined ? [] : [[key, origin.unchanged] as const],
-      ),
-    );
-    const postEditScores = Object.fromEntries(
-      saved.flatMap(([key, origin]) =>
-        origin.postEditScore === null ? [] : [[key, origin.postEditScore] as const],
-      ),
-    );
-    await recordAnalysis(
-      {
-        ...shared,
-        projectId: segment.projectId,
-        sourceLocale: sourceLocaleByProject.get(segment.projectId) ?? "en",
-        billable: !segment.automated,
-      },
-      { memoryCache },
-    );
-    await recordCompletions({
-      ...shared,
+      billable: !segment.automated,
+      scores: scores.get(memoryOf(segment)) ?? new Map(),
       provenance: segment.automated ? "automated" : "human",
       actorUserId: segment.automated ? null : segment.actorUserId,
-      sources,
-      unchanged,
-      postEditScores,
-    });
-    recorded += group.length;
-  }
-  return recorded;
+      sources: Object.fromEntries(saved.map(([key, origin]) => [key, origin.source])),
+      unchanged: Object.fromEntries(
+        saved.flatMap(([key, origin]) =>
+          origin.unchanged === undefined ? [] : [[key, origin.unchanged] as const],
+        ),
+      ),
+      postEditScores: Object.fromEntries(
+        saved.flatMap(([key, origin]) =>
+          origin.postEditScore === null ? [] : [[key, origin.postEditScore] as const],
+        ),
+      ),
+    };
+  });
+  await recordSavedWork(organizationId, work);
+  return [...groups.values()].reduce((count, group) => count + group.length, 0);
 }
