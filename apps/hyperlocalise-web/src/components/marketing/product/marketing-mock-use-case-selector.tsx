@@ -54,7 +54,7 @@ export function MarketingMockUseCaseSelector({
               type="button"
               onClick={() => onSelect(useCase.id)}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-sm border px-4 py-3.5 text-left transition-all duration-200",
+                "flex cursor-pointer items-start gap-3 rounded-sm border px-4 py-3.5 text-left transition-colors duration-200",
                 useCase.id === activeId
                   ? "border-primary-border bg-primary-muted"
                   : "border-transparent hover:border-border/60 hover:bg-muted/30",
@@ -62,7 +62,7 @@ export function MarketingMockUseCaseSelector({
             >
               <div
                 className={cn(
-                  "mt-1 w-0.5 self-stretch rounded-full transition-all duration-200",
+                  "mt-1 w-0.5 self-stretch rounded-full transition-colors duration-200",
                   useCase.id === activeId ? "bg-primary-solid" : "bg-transparent",
                 )}
               />

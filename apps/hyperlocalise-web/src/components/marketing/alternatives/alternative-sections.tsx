@@ -965,7 +965,7 @@ export function AlternativeCard({
               />
             </span>
           </span>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-all duration-500 group-hover:rotate-45 group-hover:border-white/40 group-hover:bg-white/15 group-hover:text-white">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-[rotate,color,background-color,border-color] duration-500 motion-safe:group-hover:rotate-45 group-hover:border-white/40 group-hover:bg-white/15 group-hover:text-white">
             <ArrowUpRightIcon aria-hidden weight="bold" className="size-3.5" />
           </span>
         </span>

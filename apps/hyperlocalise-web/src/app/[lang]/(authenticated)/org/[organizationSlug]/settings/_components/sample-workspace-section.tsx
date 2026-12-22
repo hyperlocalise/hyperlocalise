@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, SpinnerGapIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ import {
   isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
+import { Spinner } from "@/components/ui/spinner";
 import { List, ListItem } from "@/components/ui/list";
 
 import { SampleWorkspaceRow } from "./sample-workspace-row";
@@ -82,7 +83,7 @@ async function readError(response: Response, fallback: string) {
 function StepIcon({ state }: { state: StepState }) {
   switch (state) {
     case "running":
-      return <SpinnerGapIcon className="size-4 animate-spin text-muted-foreground" />;
+      return <Spinner className="text-muted-foreground" aria-hidden />;
     case "done":
       return <CheckCircleIcon weight="fill" className="size-4 text-primary" />;
     case "pending":

@@ -817,10 +817,14 @@ html {
   overflow: hidden;
   transition:
     height var(--duration-move) var(--ease-out-quint),
+    margin-block var(--duration-move) var(--ease-out-quint),
     opacity var(--duration-enter) var(--ease-out-quint);
+  /* The panel's own margin closes with it. Padding can't: it is part of the measured height, so put
+     it on an element inside the panel. */
   &[data-starting-style],
   &[data-ending-style] {
     height: 0;
+    margin-block: 0;
     opacity: 0;
   }
   &[data-ending-style] {
