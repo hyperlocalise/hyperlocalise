@@ -26,11 +26,6 @@ export const issueSheetImportDialogMessages = defineMessages({
     id: "r7n1+etxph",
     description: "Description of the Issue Sheet CSV import dialog",
   },
-  chooseFile: {
-    defaultMessage: "Choose a CSV, XLS, or XLSX file",
-    id: "yBvXsTHP4U",
-    description: "Primary label on the Queries import upload drop zone",
-  },
   fileLimits: {
     defaultMessage: "CSV, XLS, or XLSX up to 2 MB and 2,000 rows",
     id: "niov1t8GR9",

@@ -113,7 +113,7 @@ type Story = StoryObj<typeof meta>;
 async function addFiles(files: File[]) {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (!input) throw new Error("file input missing");
-  await userEvent.upload(input, files);
+  await userEvent.upload(input, files, { pointerEventsCheck: 0 });
 }
 
 export const Empty: Story = {

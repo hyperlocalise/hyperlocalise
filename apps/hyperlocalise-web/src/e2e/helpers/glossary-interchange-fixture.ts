@@ -473,7 +473,7 @@ export async function openImportPage(page: Page) {
 }
 
 export function importFileInput(importPage: Locator) {
-  return importPage.getByLabel(uiText(detailMessages.selectGlossaryFile), { exact: true });
+  return importPage.locator('input[type="file"]');
 }
 
 export function previewImportButton(importPage: Locator) {

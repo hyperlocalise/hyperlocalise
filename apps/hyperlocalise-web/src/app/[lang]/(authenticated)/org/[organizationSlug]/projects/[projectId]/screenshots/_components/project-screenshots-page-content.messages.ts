@@ -572,11 +572,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "951LPb4eTD",
     description: "Accessible label for a screenshot thumbnail that opens it full screen",
   },
-  chooseFiles: {
-    defaultMessage: "Choose files",
-    id: "m2AIQj9Lkp",
-    description: "Button that opens the file picker in the screenshot upload dialog",
-  },
   uploadDialogDescription: {
     defaultMessage: "Files are added to the selected branch.",
     id: "rWqXkKjVXY",

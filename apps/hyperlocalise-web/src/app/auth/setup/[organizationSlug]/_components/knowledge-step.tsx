@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -41,12 +42,6 @@ import {
   useWorkspaceSetupStore,
 } from "../store/workspace-setup-store-context";
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
-
-function formatFileSize(bytes: number) {
-  return bytes >= 1_000_000
-    ? `${(bytes / 1_000_000).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1_000))} KB`;
-}
 
 /** One file to import: pick it, see it, take it back. Prop-driven so it stays reusable. */
 export function KnowledgeFileSlot({
@@ -91,7 +86,7 @@ export function KnowledgeFileSlot({
             {label}
           </Text>
           <Text size="small" tone="subtle" lineClamp={1}>
-            {file ? `${file.name} · ${formatFileSize(file.size)}` : hint}
+            {file ? `${file.name} · ${formatFileSize(intl, file.size)}` : hint}
           </Text>
         </div>
         {status === "importing" ? (
