@@ -1146,7 +1146,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
         )}
       >
-        {isFocused && canEdit && !isAssetSegment ? null : (
+        {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (
           <ContentEditorPresenceMarker
             segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
             targetLocale={segment.targetLocale}
@@ -1218,27 +1218,39 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : isFocused && canEdit ? (
               isVideoSegment ? (
                 <Rows spacing="1u">
-                  <ContentEditorEditorVideoTargetSection
-                    segment={segment}
-                    canEdit={canEditTarget}
-                    isBusy={isImageBusy}
-                    isLoading={isTargetLoading}
-                    onUpload={onUploadImage}
-                    onRegenerate={onRegenerateImage}
-                  />
+                  <ContentEditorPresenceField
+                    segmentIds={[segment.id]}
+                    targetLocale={segment.targetLocale}
+                    isOpen
+                  >
+                    <ContentEditorEditorVideoTargetSection
+                      segment={segment}
+                      canEdit={canEditTarget}
+                      isBusy={isImageBusy}
+                      isLoading={isTargetLoading}
+                      onUpload={onUploadImage}
+                      onRegenerate={onRegenerateImage}
+                    />
+                  </ContentEditorPresenceField>
                   {reviewActions}
                 </Rows>
               ) : isImageSegment ? (
                 <Rows spacing="1u">
-                  <ContentEditorEditorImageTargetSection
-                    segment={segment}
-                    canEdit={canEditTarget}
-                    isBusy={isImageBusy}
-                    isGenerating={isImageGenerating}
-                    isLoading={isTargetLoading}
-                    onUpload={onUploadImage}
-                    onRegenerate={onRegenerateImage}
-                  />
+                  <ContentEditorPresenceField
+                    segmentIds={[segment.id]}
+                    targetLocale={segment.targetLocale}
+                    isOpen
+                  >
+                    <ContentEditorEditorImageTargetSection
+                      segment={segment}
+                      canEdit={canEditTarget}
+                      isBusy={isImageBusy}
+                      isGenerating={isImageGenerating}
+                      isLoading={isTargetLoading}
+                      onUpload={onUploadImage}
+                      onRegenerate={onRegenerateImage}
+                    />
+                  </ContentEditorPresenceField>
                   {reviewActions}
                 </Rows>
               ) : isTargetLoading && !segment.targetText.trim() ? (

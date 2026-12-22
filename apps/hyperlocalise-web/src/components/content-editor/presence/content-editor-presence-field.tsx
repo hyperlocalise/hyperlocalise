@@ -27,6 +27,8 @@ type FieldProps = {
   /** The strings the input saves to: more than one when identical strings are merged. */
   segmentIds: readonly string[];
   targetLocale: string;
+  /** For an image or video, which has no text input: being open counts as being on it. */
+  isOpen?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -45,6 +47,7 @@ export function ContentEditorPresenceField(props: FieldProps) {
 const LiveField = observer(function LiveField({
   segmentIds,
   targetLocale,
+  isOpen = false,
   className,
   children,
   liveSync,
@@ -58,7 +61,7 @@ const LiveField = observer(function LiveField({
   const [isFocused, setIsFocused] = useState(false);
   const segmentKey = segmentIds.join("\0");
 
-  const hasFocus = () => Boolean(fieldRef.current?.contains(document.activeElement));
+  const hasFocus = () => isOpen || Boolean(fieldRef.current?.contains(document.activeElement));
   const report = (editing: boolean) => {
     isEditing.current = editing;
     if (fieldRef.current) {
@@ -86,7 +89,7 @@ const LiveField = observer(function LiveField({
       ref={fieldRef}
       className={className}
       onFocus={() => {
-        if (isFocused) return;
+        if (isFocused && !isOpen) return;
         setIsFocused(true);
         report(false);
       }}

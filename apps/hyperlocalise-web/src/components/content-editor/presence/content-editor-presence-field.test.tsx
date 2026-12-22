@@ -71,6 +71,25 @@ describe("ContentEditorPresenceField", () => {
     expect(screen.queryByText("Grace Hopper")).toBeNull();
   });
 
+  it("counts an open image as being on it, also while nothing in it has the focus", () => {
+    const { unmount } = renderWithContentEditorProviders(
+      <ContentEditorLiveSyncContext.Provider
+        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+      >
+        <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" isOpen>
+          <button type="button">Upload</button>
+        </ContentEditorPresenceField>
+      </ContentEditorLiveSyncContext.Provider>,
+    );
+    const focus = { segmentIds: ["a"], targetLocale: "fr", editing: false };
+    expect(focusString).toHaveBeenLastCalledWith(expect.anything(), focus);
+    fireEvent.focus(screen.getByRole("button"));
+    fireEvent.blur(screen.getByRole("button"));
+    expect(leaveString).not.toHaveBeenCalled();
+    unmount();
+    expect(leaveString).toHaveBeenCalledTimes(1);
+  });
+
   it("warns only while both are in the string and the other has typed", () => {
     renderWithContentEditorProviders(field("a"));
     const input = screen.getByRole("textbox");

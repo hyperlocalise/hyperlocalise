@@ -44,6 +44,7 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
@@ -260,60 +261,62 @@ const LocaleImageCard = observer(function LocaleImageCard({
 
   return (
     <>
-      <GalleryCard
-        locale={locale}
-        badge={
-          isApproved && !isGenerating ? (
-            <Badge variant="outline" className="shrink-0 gap-1 text-xs font-normal">
-              <CheckIcon className="size-3 text-primary" aria-hidden />
-              {intl.formatMessage(multilingualMessages.approved)}
-            </Badge>
-          ) : null
-        }
-        footer={
-          <div className="w-full">
-            <ContentEditorImageEditActions
-              store={editStore}
-              segmentId={segment.id}
-              locale={locale}
-              language={language}
-              hasImage={Boolean(targetSrc)}
-              busy={isGenerating || query.isPending}
-              canEdit={Boolean(onEdit)}
-              onGenerate={
-                onGenerate
-                  ? () => {
-                      if (isApproved) {
-                        setPendingApproved({ kind: "regenerate" });
-                        return;
+      <ContentEditorPresenceField segmentIds={[segment.id]} targetLocale={locale}>
+        <GalleryCard
+          locale={locale}
+          badge={
+            isApproved && !isGenerating ? (
+              <Badge variant="outline" className="shrink-0 gap-1 text-xs font-normal">
+                <CheckIcon className="size-3 text-primary" aria-hidden />
+                {intl.formatMessage(multilingualMessages.approved)}
+              </Badge>
+            ) : null
+          }
+          footer={
+            <div className="w-full">
+              <ContentEditorImageEditActions
+                store={editStore}
+                segmentId={segment.id}
+                locale={locale}
+                language={language}
+                hasImage={Boolean(targetSrc)}
+                busy={isGenerating || query.isPending}
+                canEdit={Boolean(onEdit)}
+                onGenerate={
+                  onGenerate
+                    ? () => {
+                        if (isApproved) {
+                          setPendingApproved({ kind: "regenerate" });
+                          return;
+                        }
+                        runGenerate();
                       }
-                      runGenerate();
-                    }
-                  : undefined
-              }
-              onEditCopy={onOpenTranslation}
-              onRemoveBackground={() => requestEdit({ kind: "removeBackground" })}
-              onApply={() => {
-                const taken = editStore.takeDrawing();
-                if (taken) requestEdit(taken.drawing);
-              }}
-            />
-          </div>
-        }
-      >
-        {body}
-        {generation?.status === "failed" ? (
-          <p role="alert" className="text-xs text-destructive">
-            {intl.formatMessage(
-              generation.aiCreditExhausted
-                ? aiCreditExhaustedMessages.exhausted
-                : lastAction === "edit"
-                  ? imageEditMessages.editError
-                  : messages.generationError,
-            )}
-          </p>
-        ) : null}
-      </GalleryCard>
+                    : undefined
+                }
+                onEditCopy={onOpenTranslation}
+                onRemoveBackground={() => requestEdit({ kind: "removeBackground" })}
+                onApply={() => {
+                  const taken = editStore.takeDrawing();
+                  if (taken) requestEdit(taken.drawing);
+                }}
+              />
+            </div>
+          }
+        >
+          {body}
+          {generation?.status === "failed" ? (
+            <p role="alert" className="text-xs text-destructive">
+              {intl.formatMessage(
+                generation.aiCreditExhausted
+                  ? aiCreditExhaustedMessages.exhausted
+                  : lastAction === "edit"
+                    ? imageEditMessages.editError
+                    : messages.generationError,
+              )}
+            </p>
+          ) : null}
+        </GalleryCard>
+      </ContentEditorPresenceField>
       <AlertDialog
         open={pendingApproved !== null}
         onOpenChange={(open) => {
