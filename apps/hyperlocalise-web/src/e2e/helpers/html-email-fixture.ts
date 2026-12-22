@@ -17,7 +17,7 @@ export const EMAIL_PREHEADER = "Three bags, one long weekend";
 /**
  * A marketing email as email builders write them: tables for layout, styles and conditional
  * comments in the head, inline styles, a button, and text on lines of its own inside its cell.
- * The shop is made up. The AI mock returns a text with MOCK_AI_SAME in it as it is.
+ * The shop is made up. The AI mock returns a text with MOCK_AI_KEEP in it as it is.
  */
 export const HTML_EMAIL = `<!DOCTYPE html>
 <html lang="en-US" xmlns="http://www.w3.org/1999/xhtml">
@@ -38,7 +38,7 @@ export const HTML_EMAIL = `<!DOCTYPE html>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
       <td align="center" style="padding:24px 0">
-        <a href="https://shop.example.com/?ref=<%link%>"><img src="https://img.example.com/logo.png" width="120" height="40" alt="MOCK_AI_SAME_Norrvale" style="display:block"></a>
+        <a href="https://shop.example.com/?ref=<%link%>"><img src="https://img.example.com/logo.png" width="120" height="40" alt="MOCK_AI_KEEP_Norrvale" style="display:block"></a>
       </td>
     </tr>
     <tr>
@@ -67,7 +67,7 @@ export const HTML_EMAIL = `<!DOCTYPE html>
             <td align="center">&nbsp;</td>
           </tr>
           <tr>
-            <td colspan="3">\${MOCK_AI_SAME_voucher}</td>
+            <td colspan="3">\${MOCK_AI_KEEP_voucher}</td>
           </tr>
         </table>
       </td>

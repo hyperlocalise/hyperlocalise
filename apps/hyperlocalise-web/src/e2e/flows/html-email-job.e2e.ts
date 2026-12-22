@@ -45,7 +45,7 @@ const EMAIL_FILE = "weekend-edit.html";
 const EMAIL_STRINGS = [
   EMAIL_SUBJECT,
   "The weekend edit",
-  "MOCK_AI_SAME_Norrvale",
+  "MOCK_AI_KEEP_Norrvale",
   "Pack less, see more",
   "Hello ${first_name}, your next trip starts here \u{1F392}",
   "Read our ‹0›‹1›packing guide‹2›‹3› before you leave.",
@@ -54,12 +54,12 @@ const EMAIL_STRINGS = [
   "24.50",
   "Free delivery on orders ≥ 60 EUR",
   "3",
-  "${MOCK_AI_SAME_voucher}",
+  "${MOCK_AI_KEEP_voucher}",
   "‹0›Shop the bags‹1›",
   "You get this email because you signed up in our shop.‹0›‹1›Unsubscribe‹2›",
 ];
 /** The strings that stay as they are: a name, numbers and a token that the shop fills in. */
-const UNCHANGED = ["MOCK_AI_SAME_Norrvale", "24.50", "3", "${MOCK_AI_SAME_voucher}"];
+const UNCHANGED = ["MOCK_AI_KEEP_Norrvale", "24.50", "3", "${MOCK_AI_KEEP_voucher}"];
 
 const translated = (source: string) =>
   UNCHANGED.includes(source) ? source : `${TRANSLATED}${source}`;
@@ -143,7 +143,7 @@ describe("translating an HTML email with a job", () => {
       for (const html of [
         `<meta name="email subject" content="${TRANSLATED}${EMAIL_SUBJECT}">`,
         `<title>${TRANSLATED}The weekend edit</title>`,
-        'alt="MOCK_AI_SAME_Norrvale"',
+        'alt="MOCK_AI_KEEP_Norrvale"',
         `>${TRANSLATED}Hello \${first_name}, your next trip starts here \u{1F392}</p>`,
         `<p>${TRANSLATED}Read our <a href="https://shop.example.com/guide?utm_source=mail&amp;id=\${guide_id}"`,
         "<b>packing guide</b></a> before you leave.</p>",
@@ -152,7 +152,7 @@ describe("translating an HTML email with a job", () => {
         `<td>${TRANSLATED}Free delivery on orders ≥ 60 EUR</td>`,
         '<td align="right">24.50</td>',
         '<td align="center">—</td>',
-        '<td colspan="3">${MOCK_AI_SAME_voucher}</td>',
+        '<td colspan="3">${MOCK_AI_KEEP_voucher}</td>',
         '<a href="<%link%>" target="_blank"',
       ]) {
         expect(output).toContain(html);
