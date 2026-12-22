@@ -1,0 +1,52 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { eq } from "drizzle-orm";
+
+import { schema, type DatabaseClient } from "@/lib/database/client";
+import { readWorkosFeatureFlag, waitForWorkosFeatureFlags } from "@/lib/flags/workos-adapter";
+import { WORKSPACE_USAGE_BILLING_FLAG } from "@/lib/flags/workos-flag-entities";
+import { serializeErrorForLog } from "@/lib/log";
+
+const FLAGS_READY_TIMEOUT_MS = 2_000;
+
+/**
+ * Whether the billing service charges the workspace's AI usage. Off, it is charged the old way.
+ *
+ * A flag that cannot be read counts as off, so the usage is not lost. Read it before the charge's
+ * transaction, because it can wait for WorkOS.
+ */
+export async function isUsageBillingEnabled(
+  database: DatabaseClient,
+  organizationId: string,
+): Promise<boolean> {
+  try {
+    if (!(await waitForWorkosFeatureFlags({ timeoutMs: FLAGS_READY_TIMEOUT_MS }))) return false;
+
+    const [organization] = await database
+      .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, organizationId))
+      .limit(1);
+    if (!organization) return false;
+
+    return await readWorkosFeatureFlag(WORKSPACE_USAGE_BILLING_FLAG, {
+      organization: { id: organization.workosOrganizationId },
+    });
+  } catch (error) {
+    console.error("[usage-meter] could not read the billing flag, so the old charge is used", {
+      organizationId,
+      err: serializeErrorForLog(error),
+    });
+    return false;
+  }
+}

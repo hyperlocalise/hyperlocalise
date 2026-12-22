@@ -12,7 +12,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
-	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 )
@@ -210,7 +209,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		},
 		FailedLocales: leftoverLocales,
 		FollowUpJobID: followUpJobID,
-		MeterMode:     meter.ParseMode(run.MeterMode),
+		Metered:       run.Plan.Metered,
 	}
 	if len(leftoverLocales) > 0 {
 		complete.Message, complete.Code = leftoverDetails(leftover, detection)
@@ -443,7 +442,7 @@ func (h *finishHandler) followUp(ctx context.Context, log *slog.Logger, run runS
 	if !followUp.Send {
 		return followUp.JobID, nil
 	}
-	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), MeterMode: run.MeterMode})
+	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), Metered: run.Plan.Metered})
 	if err == nil {
 		err = h.prepare.Send(ctx, run.OrganizationID, []string{body})
 	}

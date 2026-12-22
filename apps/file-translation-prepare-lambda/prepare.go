@@ -17,7 +17,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
-	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -150,6 +149,7 @@ type jobRef struct {
 	RunID          string
 	ProjectID      string
 	OrganizationID string
+	Metered        bool
 }
 
 // Prepare claims a job for the message's run and plans its chunks. Expected refusals fail the
@@ -180,13 +180,12 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if !claim.Claimed {
 		return skipped("not_claimed"), nil
 	}
-	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID}
+	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID, Metered: message.Metered}
 	input, inputErr := parseFileJobInput(claim.Job.Type, claim.Job.InputPayload)
 	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
 		JobID: job.JobID, OrganizationID: job.OrganizationID, RunID: job.RunID, Model: p.model, SourceLocale: input.SourceLocale,
-		MeterMode: meter.ParseMode(message.MeterMode),
 	}); err != nil {
 		if errors.Is(err, errRunStarted) {
 			return skipped("run_started"), nil
@@ -379,6 +378,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			PlaceholderPatterns:     patterns,
 			MemoryIDs:               memoryIDs,
 			FailedLocales:           failedLocales,
+			Metered:                 job.Metered,
 		},
 		StringCount:       len(entries),
 		PreparedLocales:   prepared,

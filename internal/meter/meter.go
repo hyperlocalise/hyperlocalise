@@ -15,12 +15,15 @@ import (
 	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 )
 
 // ErrInvalidRecord means the record breaks a rule of the meter API, so the billing service would
 // refuse it. Nothing was written, and the caller's transaction is still usable.
 var ErrInvalidRecord = errors.New("invalid usage record")
+
+// BillingFlag is the workspace feature flag for the new billing. While it is on, work is recorded
+// here and no longer charged the old way.
+const BillingFlag = "workspace-usage-billing"
 
 // tokenUnit is the unit of the line items that are measured in tokens.
 const tokenUnit = "token"
@@ -38,15 +41,7 @@ type Execer interface {
 //
 // The operation key must be the same on every attempt at the same work: a key that was already
 // recorded is left as it is, and Record succeeds.
-//
-// The mode is how the work is charged. In shadow the record says so, and the billing service then
-// never charges it.
-func Record(ctx context.Context, tx Execer, mode Mode, record *billingv1.RecordRequest) error {
-	if !mode.Records() {
-		return fmt.Errorf("%w: nothing is recorded in mode %q", ErrInvalidRecord, mode)
-	}
-	record = proto.CloneOf(record)
-	record.Shadow = mode == ModeShadow
+func Record(ctx context.Context, tx Execer, record *billingv1.RecordRequest) error {
 	if err := validate(record); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidRecord, err)
 	}

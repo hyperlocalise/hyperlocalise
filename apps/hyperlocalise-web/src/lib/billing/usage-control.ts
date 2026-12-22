@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { usageFeatureIds, type UsageFeatureId } from "@/lib/billing/autumn-ids";
 import {
@@ -25,7 +25,7 @@ import {
 } from "@/lib/billing/managed-ai-credit";
 import { recordAiUsage, type AiMeterUsage } from "@/lib/billing/ai-usage-meter";
 import type { InvalidUsageRecordError } from "@/lib/billing/meter";
-import { readUsageMeterMode, type UsageMeterMode } from "@/lib/billing/meter-mode";
+import { isUsageBillingEnabled } from "@/lib/billing/usage-billing-flag";
 import { normalizeUsdAmount } from "@/lib/billing/managed-ai-pricing";
 import type { DatabaseClient } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
@@ -49,8 +49,6 @@ export { usageFeatureIds, type UsageFeatureId };
 export type UsageEventReference = {
   id: string;
 };
-
-type UsageEvent = typeof schema.usageEvents.$inferSelect;
 
 type UsageEventDimensions = Record<string, string | number | boolean | null>;
 
@@ -130,7 +128,6 @@ export async function reserveUsageEvent(input: {
 }
 
 type InsertedUsageEvent = UsageEventReference & {
-  meterMode: UsageEvent["meterMode"];
   /** Null when the operation already had a row. */
   createdAt: Date | null;
 };
@@ -158,10 +155,10 @@ async function insertUsageEvent(
     .onConflictDoNothing({ target: schema.usageEvents.operationKey })
     .returning({ id: schema.usageEvents.id, createdAt: schema.usageEvents.createdAt });
 
-  if (event) return ok({ ...event, meterMode: null });
+  if (event) return ok(event);
 
   const [existing] = await database
-    .select({ id: schema.usageEvents.id, meterMode: schema.usageEvents.meterMode })
+    .select({ id: schema.usageEvents.id })
     .from(schema.usageEvents)
     .where(eq(schema.usageEvents.operationKey, input.operationKey))
     .limit(1);
@@ -309,7 +306,7 @@ type AiCreditUsage = {
 /**
  * Charge AI Credit (`ai_tokens`) for the model tokens of a billed job or run. BYOK is $0.
  *
- * The workspace's billing feature flags decide who charges: Autumn directly, from the model ID and token counts,
+ * The workspace's billing feature flag decides who charges: Autumn directly, from the model ID and token counts,
  * or the billing service, from the records written here. The first attempt at an operation
  * decides, and every retry follows it.
  */
@@ -339,7 +336,7 @@ export async function trackAiCreditUsageInAutumn(
     operationKey,
     modelId: input.modelId,
     credentialSource,
-    mode: await readUsageMeterMode(input.db ?? db, input.organizationId),
+    billingEnabled: await isUsageBillingEnabled(input.db ?? db, input.organizationId),
   });
 
   if (!reserveResult.ok) {
@@ -347,7 +344,7 @@ export async function trackAiCreditUsageInAutumn(
   }
 
   // The billing service charges it. Never touch the row here: that could charge it again.
-  if (reserveResult.value.meterMode === "live") {
+  if (reserveResult.value.metered) {
     if (!reserveResult.value.isNew) return ok({ status: "already_tracked" });
     announceAiTokensConsumed(input);
     return ok({ status: "tracking_succeeded" });
@@ -380,8 +377,7 @@ export async function trackAiCreditUsageInAutumn(
 
 /**
  * Records AI usage that was free before the meter, so there is no old charge to fall back to. While
- * the flags are off it does nothing, and in shadow it leaves `usage_events` alone, because Reports
- * shows those rows to customers.
+ * the flag is off it does nothing.
  */
 export async function recordMeterOnlyAiUsage(
   input: AiCreditUsage & { modelId: string; credentialSource: AiCreditCredentialSource },
@@ -390,26 +386,22 @@ export async function recordMeterOnlyAiUsage(
 
   const operationKey = aiCreditOperationKey(input.parentOperationKey);
   const event = aiCreditEvent({ ...input, operationKey });
-  const mode = await readUsageMeterMode(input.db ?? db, input.organizationId);
-  if (mode === "off") return ok(undefined);
+  if (!(await isUsageBillingEnabled(input.db ?? db, input.organizationId))) return ok(undefined);
 
   const result = await (input.db ?? db).transaction(
-    async (tx): Promise<Result<InsertedUsageEvent | null, UsageControlError>> => {
+    async (tx): Promise<Result<InsertedUsageEvent, UsageControlError>> => {
       const recorded = await recordAiUsage(tx, {
         ...input,
-        mode,
         operationKey,
         projectId: projectIdOf(input),
       });
       if (!recorded.ok) return recorded;
-      return mode === "live"
-        ? insertUsageEvent({ ...event, db: tx }, chargedByMeter(input.credentialSource))
-        : ok(null);
+      return insertUsageEvent({ ...event, db: tx }, chargedByMeter(input.credentialSource));
     },
   );
   if (!result.ok) return result;
 
-  if (result.value?.createdAt) {
+  if (result.value.createdAt) {
     await announceReservedUsageEvent(event, result.value.createdAt);
     announceAiTokensConsumed(input);
   }
@@ -460,7 +452,6 @@ function aiCreditEvent(
  */
 function chargedByMeter(credentialSource: AiCreditCredentialSource) {
   return {
-    meterMode: "live" as const,
     status: "tracking_succeeded" as const,
     amountUsd: credentialSource === "byok" ? normalizeUsdAmount(0) : null,
   };
@@ -478,53 +469,62 @@ function announceAiTokensConsumed(input: Pick<AiCreditUsage, "source" | "tokenUs
 }
 
 /**
- * Reserves the token row and, when `mode` says so, writes the meter's records with it. Both are
- * saved together, once per operation, so a retry finds the row and follows its `meterMode`.
+ * Reserves the token row and, with the new billing on, writes the meter's records with it. Both are
+ * saved together, once per operation, so a retry finds the records and never charges them again.
  */
 async function reserveAiCreditEvent(
   input: AiCreditUsage & {
     operationKey: string;
     modelId: string;
     credentialSource: AiCreditCredentialSource;
-    mode: UsageMeterMode;
+    billingEnabled: boolean;
   },
-): Promise<Result<{ meterMode: UsageEvent["meterMode"]; isNew: boolean }, ReserveUsageEventError>> {
+): Promise<Result<{ metered: boolean; isNew: boolean }, ReserveUsageEventError>> {
   const event = aiCreditEvent(input);
   const reserved = await (input.db ?? db).transaction(
-    async (tx): Promise<Result<InsertedUsageEvent, ReserveUsageEventError>> => {
+    async (
+      tx,
+    ): Promise<Result<InsertedUsageEvent & { metered: boolean }, ReserveUsageEventError>> => {
       const inserted = await insertUsageEvent({ ...event, db: tx });
-      if (!inserted.ok || !inserted.value.createdAt) return inserted;
+      if (!inserted.ok) return inserted;
+      if (!inserted.value.createdAt) {
+        return ok({ ...inserted.value, metered: await isMetered(tx, input.operationKey) });
+      }
+      if (!input.billingEnabled) return ok({ ...inserted.value, metered: false });
 
-      const { mode } = input;
-      if (mode === "off") return inserted;
-
-      const recorded = await recordAiUsage(tx, { ...input, mode, projectId: projectIdOf(input) });
+      const recorded = await recordAiUsage(tx, { ...input, projectId: projectIdOf(input) });
       if (!recorded.ok) {
         // The old charge still works, so the usage is not lost.
         console.error("[usage-control] the usage meter refused an AI charge", {
           organizationId: input.organizationId,
           operationKey: input.operationKey,
-          mode,
           error: recorded.error.message,
         });
-        return inserted;
+        return ok({ ...inserted.value, metered: false });
       }
 
       await tx
         .update(schema.usageEvents)
-        .set({
-          meterMode: mode,
-          ...(mode === "live" ? chargedByMeter(input.credentialSource) : {}),
-        })
+        .set(chargedByMeter(input.credentialSource))
         .where(eq(schema.usageEvents.id, inserted.value.id));
-      return ok({ ...inserted.value, meterMode: mode });
+      return ok({ ...inserted.value, metered: true });
     },
   );
   if (!reserved.ok) return reserved;
 
-  const { createdAt, meterMode } = reserved.value;
+  const { createdAt, metered } = reserved.value;
   if (createdAt) await announceReservedUsageEvent(event, createdAt);
-  return ok({ meterMode, isNew: createdAt !== null });
+  return ok({ metered, isNew: createdAt !== null });
+}
+
+/** Whether an earlier attempt recorded the operation, so that the billing service charges it. */
+async function isMetered(database: DatabaseClient, operationKey: string) {
+  const [record] = await database
+    .select({ id: schema.usageOutbox.id })
+    .from(schema.usageOutbox)
+    .where(inArray(schema.usageOutbox.operationKey, [operationKey, `${operationKey}:call:0`]))
+    .limit(1);
+  return record !== undefined;
 }
 
 async function trackAiTokensInAutumnByOperationKey(input: {

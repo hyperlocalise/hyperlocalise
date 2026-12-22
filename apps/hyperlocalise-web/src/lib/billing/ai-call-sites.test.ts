@@ -43,7 +43,7 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
   },
   "agents/automations/workspace/agent/channels/web-chat.ts": {
     lineItemId: "ai.chat.tokens",
-    billed: "agent run; tokens only once the usage meter is live",
+    billed: "agent run; tokens only with the new billing on",
   },
   "agents/automations/workspace/agent/repository-agent.ts": {
     lineItemId: "ai.agent.tokens",
@@ -99,7 +99,7 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
   },
   "lib/agents/email/intent.ts": {
     lineItemId: "ai.chat.tokens",
-    billed: "tokens only once the usage meter is live (email request reading)",
+    billed: "tokens only with the new billing on (email request reading)",
   },
   "lib/agents/github/github-repository-automation-agent.ts": {
     lineItemId: "ai.agent.tokens",
@@ -115,7 +115,7 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
   },
   "lib/agents/slack/image-attachments.ts": {
     lineItemId: "ai.chat.tokens",
-    billed: "tokens only once the usage meter is live (Slack image request reading)",
+    billed: "tokens only with the new billing on (Slack image request reading)",
   },
   "lib/agents/video-generation.ts": {
     lineItemId: "media.video",

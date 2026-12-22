@@ -85,7 +85,7 @@ message RecordRequest {
   // the line item is defined in. Required.
   string unit = 5;
 
-  // Set for token line items, and for media whose model also reports tokens.
+  // Set for token line items.
   TokenUsage tokens = 6;
   // The model that did the work, for example "openai/gpt-5". Required with
   // tokens.
@@ -119,10 +119,6 @@ message RecordRequest {
 
   // Set for image and video line items.
   MediaDetails media = 21;
-
-  // The usage was also charged another way, and is reported only to compare the
-  // two. The billing service prices it but must never charge the customer.
-  bool shadow = 22;
 }
 
 enum RecordStatus {

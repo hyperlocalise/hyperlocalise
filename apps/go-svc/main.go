@@ -317,10 +317,10 @@ func main() {
 	h.guidelines = guidelineSearch
 	h.guidelineCheck = &guidelineCheckAPI{knowledge: h.knowledgeMemories}
 	if workosClient != nil && servicePool != nil {
-		modes := newFlagBillingModes(tracedPool{inner: servicePool}, workosClient)
-		h.guidelineCheck.billingModes = modes
+		flag := newWorkosUsageBillingFlag(tracedPool{inner: servicePool}, workosClient)
+		h.guidelineCheck.usageBilling = flag
 		if h.irisGeneration != nil {
-			h.irisGeneration.billingModes = modes
+			h.irisGeneration.usageBilling = flag
 		}
 	}
 	if h.autumn != nil {

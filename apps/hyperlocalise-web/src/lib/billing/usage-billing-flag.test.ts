@@ -21,7 +21,7 @@ const flags = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/flags/workos-adapter", () => flags);
 
-import { readUsageMeterMode } from "./meter-mode";
+import { isUsageBillingEnabled } from "./usage-billing-flag";
 
 const authFixture = createAuthTestFixture();
 
@@ -31,29 +31,26 @@ afterEach(async () => {
   await authFixture.cleanup();
 });
 
-async function modeWith(...turnedOn: string[]) {
+async function enabledWith(...turnedOn: string[]) {
   const { identity, organization } = await authFixture.createLocalWorkosIdentity();
   flags.readWorkosFeatureFlag.mockImplementation(async (key, entities) => {
     expect(entities).toEqual({ organization: { id: identity.organization.workosOrganizationId } });
     return turnedOn.includes(key);
   });
-  return readUsageMeterMode(db, organization.id);
+  return isUsageBillingEnabled(db, organization.id);
 }
 
-describe("readUsageMeterMode", () => {
-  it("follows the workspace's flags, and live wins", async () => {
-    expect(await modeWith()).toBe("off");
-    expect(await modeWith("workspace-usage-billing-shadow")).toBe("shadow");
-    expect(await modeWith("workspace-usage-billing")).toBe("live");
-    expect(await modeWith("workspace-usage-billing", "workspace-usage-billing-shadow")).toBe(
-      "live",
-    );
+describe("isUsageBillingEnabled", () => {
+  it("follows the workspace's flag", async () => {
+    expect(await enabledWith()).toBe(false);
+    expect(await enabledWith("workspace-domains")).toBe(false);
+    expect(await enabledWith("workspace-usage-billing")).toBe(true);
   });
 
-  it("is off when the flags cannot be read, so the old charge is used", async () => {
+  it("is off when the flag cannot be read, so the old charge is used", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     flags.waitForWorkosFeatureFlags.mockRejectedValue(new Error("timed out"));
-    expect(await modeWith("workspace-usage-billing")).toBe("off");
+    expect(await enabledWith("workspace-usage-billing")).toBe(false);
     expect(logged).toHaveBeenCalledOnce();
   });
 });

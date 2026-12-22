@@ -20,22 +20,17 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 
-import type { UsageMeterMode } from "./meter-mode";
 import { recordMeterOnlyAiUsage, trackAiCreditUsageInAutumn } from "./usage-control";
 
-const flags = vi.hoisted(() => ({ mode: "off" as string }));
-vi.mock("./meter-mode", () => ({ readUsageMeterMode: async () => flags.mode }));
-
-const setMode = (mode: UsageMeterMode) => {
-  flags.mode = mode;
-};
+const flag = vi.hoisted(() => ({ on: false }));
+vi.mock("./usage-billing-flag", () => ({ isUsageBillingEnabled: async () => flag.on }));
 
 class Rollback extends Error {}
 
 const authFixture = createAuthTestFixture();
 
 afterEach(async () => {
-  setMode("off");
+  flag.on = false;
   vi.restoreAllMocks();
   await authFixture.cleanup();
 });
@@ -112,8 +107,8 @@ async function inWorkspace(
   });
 }
 
-describe("AI charges behind the billing feature flags", () => {
-  it("charges the old way and records nothing while the flags are off", async () => {
+describe("AI charges behind the billing feature flag", () => {
+  it("charges the old way and records nothing while the flag is off", async () => {
     await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
 
@@ -121,20 +116,28 @@ describe("AI charges behind the billing feature flags", () => {
       expect(await outbox()).toEqual([]);
       expect(await usageEvent()).toMatchObject({
         status: "tracking_succeeded",
-        meterMode: null,
         amountUsd: "0.012000000",
       });
     });
   });
 
-  it("records the usage in shadow and still charges the old way", async () => {
+  it("leaves the charge to the billing service with the flag on, and never repeats it", async () => {
     await inWorkspace(async (workspace) => {
       const { charge, trackTokens, outbox, usageEvent, organizationId } = workspace;
-      setMode("shadow");
+      flag.on = true;
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
+      expect(await usageEvent()).toMatchObject({
+        status: "tracking_succeeded",
+        amountUsd: null,
+        autumnTrackedAt: null,
+      });
 
-      expect(trackTokens).toHaveBeenCalledOnce();
-      expect(await usageEvent()).toMatchObject({ meterMode: "shadow", amountUsd: "0.012000000" });
+      expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
+      // The flag may be turned off between two attempts.
+      flag.on = false;
+      expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
+
+      expect(trackTokens).not.toHaveBeenCalled();
       expect(await outbox()).toMatchObject([
         {
           operationKey: `${workspace.parentOperationKey}:ai_tokens`,
@@ -144,7 +147,6 @@ describe("AI charges behind the billing feature flags", () => {
             lineItemId: "ai.translate.tokens",
             quantity: "100",
             unit: "token",
-            shadow: true,
             modelId: "openai/gpt-6-luna",
             credentialSource: "CREDENTIAL_SOURCE_GATEWAY",
             tokens: {
@@ -156,30 +158,7 @@ describe("AI charges behind the billing feature flags", () => {
           },
         },
       ]);
-    });
-  });
-
-  it("leaves the charge to the billing service once live, and never repeats it", async () => {
-    await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
-      setMode("live");
-      expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
-      expect(await usageEvent()).toMatchObject({
-        status: "tracking_succeeded",
-        meterMode: "live",
-        amountUsd: null,
-        autumnTrackedAt: null,
-      });
-
-      expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
-      // The flag may be turned off between two attempts.
-      setMode("off");
-      expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
-
-      expect(trackTokens).not.toHaveBeenCalled();
-      const rows = await outbox();
-      expect(rows).toHaveLength(1);
-      expect(rows[0]!.payload).not.toHaveProperty("shadow");
-      expect(await usageEvent()).toMatchObject({ status: "tracking_succeeded", meterMode: "live" });
+      expect(await usageEvent()).toMatchObject({ status: "tracking_succeeded" });
     });
   });
 
@@ -188,19 +167,19 @@ describe("AI charges behind the billing feature flags", () => {
       trackTokens.mockRejectedValueOnce(new Error("Autumn is down"));
       expect(await charge()).toMatchObject({ ok: false });
 
-      setMode("live");
+      flag.on = true;
       expect(await charge()).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
 
       expect(trackTokens).toHaveBeenCalledTimes(2);
       expect(await outbox()).toEqual([]);
-      expect(await usageEvent()).toMatchObject({ meterMode: null, amountUsd: "0.012000000" });
+      expect(await usageEvent()).toMatchObject({ amountUsd: "0.012000000" });
     });
   });
 
   it("charges the old way when the meter refuses the record", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
-      setMode("live");
+      flag.on = true;
       const result = await charge({
         meter: {
           lineItemId: "media.video",
@@ -213,27 +192,27 @@ describe("AI charges behind the billing feature flags", () => {
       expect(result).toEqual({ ok: true, value: { status: "tracking_succeeded" } });
       expect(trackTokens).toHaveBeenCalledOnce();
       expect(await outbox()).toEqual([]);
-      expect(await usageEvent()).toMatchObject({ meterMode: null, amountUsd: "0.012000000" });
+      expect(await usageEvent()).toMatchObject({ amountUsd: "0.012000000" });
       expect(logged).toHaveBeenCalledOnce();
     });
   });
 
   it("records work on the workspace's own key, at no charge", async () => {
     await inWorkspace(async ({ charge, trackTokens, outbox, usageEvent }) => {
-      setMode("live");
+      flag.on = true;
       await charge({ credentialSource: "byok" });
 
       expect(trackTokens).not.toHaveBeenCalled();
       expect(await outbox()).toMatchObject([
         { payload: { quantity: "100", credentialSource: "CREDENTIAL_SOURCE_BYOK" } },
       ]);
-      expect(await usageEvent()).toMatchObject({ meterMode: "live", amountUsd: "0.000000000" });
+      expect(await usageEvent()).toMatchObject({ amountUsd: "0.000000000" });
     });
   });
 
   it("records an image or a video by what was made", async () => {
     await inWorkspace(async ({ charge, outbox }) => {
-      setMode("shadow");
+      flag.on = true;
       await charge({
         meter: {
           lineItemId: "media.video",
@@ -260,7 +239,7 @@ describe("AI charges behind the billing feature flags", () => {
 
   it("adds the project and the chat that started the job", async () => {
     await inWorkspace(async ({ tx, organizationId, charge, outbox }) => {
-      setMode("shadow");
+      flag.on = true;
       const [interaction] = await tx
         .insert(schema.interactions)
         .values({ organizationId, source: "chat_ui", title: "Translate this" })
@@ -283,12 +262,14 @@ describe("AI charges behind the billing feature flags", () => {
 
   it("writes one record per part when several calls add up to a long prompt", async () => {
     await inWorkspace(async ({ charge, outbox, parentOperationKey }) => {
-      setMode("live");
+      flag.on = true;
       await charge({
         tokenUsage: { inputTokens: 170_001, outputTokens: 10, totalTokens: 170_011 },
       });
 
       const rows = await outbox();
+      flag.on = false;
+      expect(await charge()).toEqual({ ok: true, value: { status: "already_tracked" } });
       expect(rows.map((row) => row.operationKey)).toEqual([
         `${parentOperationKey}:ai_tokens:call:0`,
         `${parentOperationKey}:ai_tokens:call:1`,
@@ -299,7 +280,7 @@ describe("AI charges behind the billing feature flags", () => {
 });
 
 describe("AI usage that was free before the meter", () => {
-  it("stays free while the flags are off", async () => {
+  it("stays free while the flag is off", async () => {
     await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
       expect(await recordMeterOnly()).toMatchObject({ ok: true });
       expect(await outbox()).toEqual([]);
@@ -307,24 +288,14 @@ describe("AI usage that was free before the meter", () => {
     });
   });
 
-  it("is recorded in shadow without showing in the workspace's Reports", async () => {
+  it("is charged once with the flag on", async () => {
     await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
-      setMode("shadow");
-      expect(await recordMeterOnly()).toMatchObject({ ok: true });
-      expect(await outbox()).toHaveLength(1);
-      expect(await usageEvent()).toBeUndefined();
-    });
-  });
-
-  it("is charged once when live", async () => {
-    await inWorkspace(async ({ recordMeterOnly, outbox, usageEvent }) => {
-      setMode("live");
+      flag.on = true;
       await recordMeterOnly();
       expect(await recordMeterOnly()).toMatchObject({ ok: true });
       expect(await outbox()).toHaveLength(1);
       expect(await usageEvent()).toMatchObject({
         status: "tracking_succeeded",
-        meterMode: "live",
         amountUsd: null,
       });
     });

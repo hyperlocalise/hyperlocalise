@@ -34,6 +34,8 @@ type RunPlan struct {
 	MemoryIDs []string `json:"memoryIds,omitempty"`
 	// FailedLocales failed during prepare (none of their strings were planned).
 	FailedLocales []string `json:"failedLocales,omitempty"`
+	// Metered is the prepare message's, for the charge at finish.
+	Metered bool `json:"metered,omitempty"`
 	// Prepare's own model use (none today), added to the chunks' at finish.
 	InputTokens  int `json:"inputTokens,omitempty"`
 	OutputTokens int `json:"outputTokens,omitempty"`

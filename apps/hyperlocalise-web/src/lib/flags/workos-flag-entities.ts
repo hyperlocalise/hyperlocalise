@@ -48,8 +48,6 @@ export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translat
  * go-svc reads the same flag. See `docs/contributing/usage-metering.mdx`.
  */
 export const WORKSPACE_USAGE_BILLING_FLAG = "workspace-usage-billing";
-/** Records AI usage for the billing service to compare, and still charges it the old way. */
-export const WORKSPACE_USAGE_BILLING_SHADOW_FLAG = "workspace-usage-billing-shadow";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

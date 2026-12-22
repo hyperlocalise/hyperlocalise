@@ -15,7 +15,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
-	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 )
@@ -73,8 +72,8 @@ type irisGenerationAPI struct {
 	text     irisTextModel
 	meter    irisUsageMeter
 	credits  irisCreditConfig
-	// billingModes says how a workspace is charged; nil charges the old way.
-	billingModes billingModeReader
+	// usageBilling is the flag for the new billing; nil charges the old way.
+	usageBilling usageBillingFlag
 	// gatewayCosts reads what AI Gateway charged for a job and its published
 	// prices; nil without AI_GATEWAY_API_KEY.
 	gatewayCosts irisGatewayCosts
@@ -245,8 +244,8 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 		slog.WarnContext(trackCtx, "iris_generation_usage_track_failed", "organization_id", job.OrgID, "job_id", job.ID, "error", err)
 	}
 	scope := irisOrgScope{OrganizationID: job.OrgID, UserID: job.UserID, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle}
-	charger := usageCharger{meter: api.meter, pool: api.pool, mode: api.meterMode(ctx, job.OrgID)}
-	if charger.mode == meter.ModeLive && charger.chargeJobLive(ctx, scope, irisJobCharges(job, api.creditModels())) {
+	charger := usageCharger{meter: api.meter, pool: api.pool, metered: api.metered(ctx, job.OrgID)}
+	if charger.metered && charger.meterJob(ctx, scope, irisJobCharges(job, api.creditModels())) {
 		return
 	}
 	for _, charge := range api.jobCharges(ctx, job) {
@@ -254,19 +253,20 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 	}
 }
 
-// meterMode is how the workspace is charged. Read it once for a piece of work.
-func (api *irisGenerationAPI) meterMode(ctx context.Context, organizationID string) meter.Mode {
-	return billingModeOf(ctx, api.billingModes, organizationID)
+// metered reports whether the billing service charges the workspace. Read it once for a piece of
+// work.
+func (api *irisGenerationAPI) metered(ctx context.Context, organizationID string) bool {
+	return usageBillingEnabled(ctx, api.usageBilling, organizationID)
 }
 
-// chargeJobLive records a job with the usage meter, without waiting for its
+// meterJob records a job with the usage meter, without waiting for its
 // price as the old way does. It returns false, with nothing written, when the
 // meter does not take it.
-func (c usageCharger) chargeJobLive(ctx context.Context, scope irisOrgScope, charges []irisCharge) bool {
+func (c usageCharger) meterJob(ctx context.Context, scope irisOrgScope, charges []irisCharge) bool {
 	if len(charges) == 0 || len(charges[0].Records) == 0 {
 		return false
 	}
-	charges[0].LiveOnly = true
+	charges[0].MeterOnly = true
 	for i, charge := range charges {
 		// Once the first is recorded the rest follow one by one.
 		if !c.charge(ctx, scope, charge) && i == 0 {

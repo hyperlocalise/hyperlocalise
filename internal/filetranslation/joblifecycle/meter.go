@@ -15,77 +15,56 @@ import (
 // translateTokensLineItem is what a translation job's model tokens are recorded as.
 const translateTokensLineItem = "ai.translate.tokens"
 
-// meterAICredit records the tokens with the usage meter when the job runs in shadow or live, in one
-// transaction with their usage_events row. It returns the mode the row was charged in: an
-// attempt at work that has a row already follows that row.
+// meterAICredit records the tokens with the usage meter, in one transaction with their usage_events
+// row. It reports whether the meter has them: work that has a row already stays with whoever charges
+// that row.
 //
-// A problem with the meter never loses a charge. Nothing is then recorded, and the mode is off,
-// so the caller charges as before the meter. The error is for the one case where the usage may
-// have been recorded and it is not possible to tell: charging again could charge twice.
-func (s *Store) meterAICredit(ctx context.Context, reservation ReserveUsageInput, usage TokenUsage, jobMode meter.Mode) (meter.Mode, error) {
-	if !jobMode.Records() {
-		return meter.ModeOff, nil
-	}
-	mode := jobMode
+// A problem with the meter never loses a charge. Nothing is then recorded, and the caller charges
+// the old way. The error is for the one case where the usage may have been recorded and it is not
+// possible to tell: charging again could charge twice.
+func (s *Store) meterAICredit(ctx context.Context, reservation ReserveUsageInput, usage TokenUsage) (bool, error) {
+	metered := false
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
-		saved, found, err := savedMeterMode(ctx, tx, reservation.OperationKey)
-		if err != nil || found {
-			mode = saved
-			return err
-		}
 		_, inserted, err := s.reserveUsageEvent(ctx, tx, reservation)
 		if err != nil {
 			return err
 		}
 		if !inserted {
-			// Another attempt wrote the row since it was looked for.
-			mode, _, err = savedMeterMode(ctx, tx, reservation.OperationKey)
+			metered, err = isMetered(ctx, tx, reservation.OperationKey)
 			return err
 		}
 		for _, record := range usageRecords(reservation, usage) {
-			if err := meter.Record(ctx, tx, mode, record); err != nil {
+			if err := meter.Record(ctx, tx, record); err != nil {
 				return err
 			}
 		}
-		query := `update usage_events set meter_mode = $2 where operation_key = $1`
-		if mode == meter.ModeLive {
-			// The billing service charges it, so there is nothing left to track here.
-			query = `update usage_events set meter_mode = $2, status = 'tracking_succeeded', updated_at = now() where operation_key = $1`
-		}
-		_, err = tx.Exec(ctx, query, reservation.OperationKey, string(mode))
+		// The billing service charges it, so there is nothing left to track here.
+		_, err = tx.Exec(ctx, `update usage_events set status = 'tracking_succeeded', updated_at = now() where operation_key = $1`,
+			reservation.OperationKey)
+		metered = true
 		return err
 	})
 	if err == nil {
-		return mode, nil
+		return metered, nil
 	}
 	s.logger().WarnContext(ctx, "usage_meter_failed", "organization_id", reservation.OrganizationID,
 		"operation_key", reservation.OperationKey, "error", err)
-	if mode != meter.ModeLive {
-		return meter.ModeOff, nil
-	}
 	// The commit may have worked although it reported an error.
-	saved, _, readErr := savedMeterMode(ctx, s.Pool, reservation.OperationKey)
+	metered, readErr := isMetered(ctx, s.Pool, reservation.OperationKey)
 	if readErr != nil {
-		return "", fmt.Errorf("usage meter outcome unknown: %w", errors.Join(err, readErr))
+		return false, fmt.Errorf("usage meter outcome unknown: %w", errors.Join(err, readErr))
 	}
-	return saved, nil
+	return metered, nil
 }
 
-// savedMeterMode reads how the row of an earlier attempt is charged. It is off for a row without
-// a mode, and when there is no row.
-func savedMeterMode(ctx context.Context, db DB, operationKey string) (mode meter.Mode, found bool, err error) {
-	var saved *string
-	err = db.QueryRow(ctx, `select meter_mode from usage_events where operation_key = $1`, operationKey).Scan(&saved)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return meter.ModeOff, false, nil
-	}
+// isMetered reports whether the usage meter has the operation, and so the billing service charges
+// it. The records are saved in one transaction with the usage_events row.
+func isMetered(ctx context.Context, db DB, operationKey string) (metered bool, err error) {
+	err = db.QueryRow(ctx, `select exists (select 1 from usage_outbox where operation_key in ($1, $1 || ':call:0'))`, operationKey).Scan(&metered)
 	if err != nil {
-		return meter.ModeOff, false, fmt.Errorf("read usage event: %w", err)
+		return false, fmt.Errorf("read usage outbox: %w", err)
 	}
-	if saved == nil {
-		return meter.ModeOff, true, nil
-	}
-	return meter.Mode(*saved), true, nil
+	return metered, nil
 }
 
 // usageRecords are the meter records of a job's tokens. The job reports one total for all of its

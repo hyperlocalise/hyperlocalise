@@ -73,7 +73,7 @@ describe("recordUsage", () => {
   it("saves the whole record once, however often it is repeated", async () => {
     const record = usage();
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const result = await db.transaction((tx) => recordUsage(tx, "live", record));
+      const result = await db.transaction((tx) => recordUsage(tx, record));
       expect(result.ok).toBe(true);
     }
     const rows = await savedRows();
@@ -90,7 +90,7 @@ describe("recordUsage", () => {
 
   it("keeps the tokens of an image without counting them as its quantity", async () => {
     const record = usage({ lineItemId: "media.image", unit: "image", quantity: "2" });
-    const recorded = await db.transaction((tx) => recordUsage(tx, "live", record));
+    const recorded = await db.transaction((tx) => recordUsage(tx, record));
     expect(recorded.ok).toBe(true);
     expect(await savedRows()).toHaveLength(1);
   });
@@ -98,7 +98,7 @@ describe("recordUsage", () => {
   it("saves nothing when the caller's transaction rolls back", async () => {
     await expect(
       db.transaction(async (tx) => {
-        await recordUsage(tx, "live", usage());
+        await recordUsage(tx, usage());
         throw new Error("the work failed");
       }),
     ).rejects.toThrow("the work failed");
@@ -125,9 +125,9 @@ describe("recordUsage", () => {
   ])("refuses %s and keeps the transaction usable", async (_name, overrides) => {
     const valid = usage();
     await db.transaction(async (tx) => {
-      const refused = await recordUsage(tx, "live", usage(overrides));
+      const refused = await recordUsage(tx, usage(overrides));
       expect(refused).toMatchObject({ ok: false, error: { code: "invalid_usage_record" } });
-      await recordUsage(tx, "live", valid);
+      await recordUsage(tx, valid);
     });
     expect((await savedRows()).map((row) => row.operationKey)).toEqual([valid.operationKey]);
   });

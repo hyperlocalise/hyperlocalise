@@ -80,7 +80,7 @@ func (o *outbox) record() string {
 	tx, err := o.pool.Begin(o.t.Context())
 	require.NoError(o.t, err)
 	defer func() { _ = tx.Rollback(context.Background()) }()
-	require.NoError(o.t, meter.Record(o.t.Context(), tx, meter.ModeLive, request))
+	require.NoError(o.t, meter.Record(o.t.Context(), tx, request))
 	require.NoError(o.t, tx.Commit(o.t.Context()))
 	return request.GetOperationKey()
 }
@@ -174,11 +174,11 @@ func TestRecordBelongsToTheCallersTransaction(t *testing.T) {
 	request := o.request()
 	tx, err := o.pool.Begin(t.Context())
 	require.NoError(t, err)
-	require.NoError(t, meter.Record(t.Context(), tx, meter.ModeLive, request))
+	require.NoError(t, meter.Record(t.Context(), tx, request))
 	require.NoError(t, tx.Rollback(t.Context()))
 
 	for range 2 {
-		require.NoError(t, meter.Record(t.Context(), o.pool, meter.ModeLive, request), "a repeat must succeed")
+		require.NoError(t, meter.Record(t.Context(), o.pool, request), "a repeat must succeed")
 	}
 	var rows int
 	require.NoError(t, o.pool.QueryRow(t.Context(),

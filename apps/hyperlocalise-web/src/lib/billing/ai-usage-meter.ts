@@ -24,7 +24,6 @@ import type {
   AiCreditTokenPools,
   AiCreditTokenUsage,
 } from "./managed-ai-credit";
-import type { UsageMeterMode } from "./meter-mode";
 import { recordUsage, type InvalidUsageRecordError } from "./meter";
 
 /** Turns the usage of one AI charge into records for the meter. */
@@ -106,7 +105,6 @@ export function splitTokenUsage(usage: AiCreditTokenUsage): TokenPools[] {
 }
 
 export type AiUsageToRecord = {
-  mode: Exclude<UsageMeterMode, "off">;
   organizationId: string;
   operationKey: string;
   meter: AiMeterUsage;
@@ -141,7 +139,7 @@ export async function recordAiUsage(
   try {
     await database.transaction(async (tx) => {
       for (const record of records) {
-        const result = await recordUsage(tx, usage.mode, record);
+        const result = await recordUsage(tx, record);
         if (!result.ok) throw new RefusedRecord(result.error);
       }
     });

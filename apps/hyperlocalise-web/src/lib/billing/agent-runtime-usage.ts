@@ -465,8 +465,8 @@ async function recordAiCallTokenUsage(input: AiCallTokenUsageInput & { tokenUsag
 }
 
 /**
- * Records the tokens of an AI call that was free before the usage meter: it is charged only once
- * the meter is live. Never throws. Pass `operationKey` when the work itself can be repeated.
+ * Records the tokens of an AI call that was free before the usage meter: it is charged only with
+ * the new billing on. Never throws. Pass `operationKey` when the work itself can be repeated.
  */
 export async function trackMeterOnlyAiCall(
   input: AiCallTokenUsageInput & { operationKey?: string },

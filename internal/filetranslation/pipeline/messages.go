@@ -22,9 +22,9 @@ type PrepareMessage struct {
 	Version int    `json:"version"`
 	JobID   string `json:"jobId"`
 	RunID   string `json:"runId"`
-	// MeterMode is how the run is charged: shadow, live, or empty for the old way. The web app
-	// reads the workspace's feature flags once, when it starts the job.
-	MeterMode string `json:"meterMode,omitempty"`
+	// Metered leaves the job's AI charge to the billing service. The web app reads the workspace's
+	// feature flag once, when it starts the job.
+	Metered bool `json:"metered,omitempty"`
 }
 
 // ChunkMessage asks for one chunk to be translated. The field keeps its first name,

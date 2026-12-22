@@ -11,7 +11,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
-	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
@@ -69,7 +68,6 @@ type runStart struct {
 	RunID          string
 	Model          string
 	SourceLocale   string
-	MeterMode      meter.Mode
 }
 
 // startRun creates the job's run row in status preparing. A row of an older run of the job is
@@ -102,9 +100,9 @@ func (s *postgresStore) startRun(ctx context.Context, start runStart) error {
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-insert into file_translation_runs (job_id, organization_id, workflow_run_id, status, model, source_locale, source_extension, meter_mode)
-values ($1, $2::uuid, $3, 'preparing', $4, $5, '', nullif(nullif($6, ''), 'off'))`,
-			start.JobID, start.OrganizationID, start.RunID, start.Model, start.SourceLocale, string(start.MeterMode)); err != nil {
+insert into file_translation_runs (job_id, organization_id, workflow_run_id, status, model, source_locale, source_extension)
+values ($1, $2::uuid, $3, 'preparing', $4, $5, '')`,
+			start.JobID, start.OrganizationID, start.RunID, start.Model, start.SourceLocale); err != nil {
 			return fmt.Errorf("create run: %w", err)
 		}
 		return nil

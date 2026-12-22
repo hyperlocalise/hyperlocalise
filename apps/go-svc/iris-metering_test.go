@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -262,14 +263,13 @@ func meterTestTx(t *testing.T, scope *testenv.Scope) pgx.Tx {
 
 type meterTestRow struct {
 	Key, Status string
-	Mode        *string
 	HasAmount   bool
 }
 
 func meterTestRows(t *testing.T, db pgx.Tx, organizationID string) []meterTestRow {
 	t.Helper()
 	rows, err := db.Query(t.Context(), `
-        select operation_key, status::text, meter_mode, amount_usd is not null from usage_events
+        select operation_key, status::text, amount_usd is not null from usage_events
         where organization_id = $1 order by operation_key`, organizationID)
 	require.NoError(t, err)
 	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[meterTestRow])
@@ -301,25 +301,23 @@ func meterTestCharge(usages ...irisTokenUsage) irisCharge {
 	}
 }
 
-func TestIrisChargeFollowsTheBillingMode(t *testing.T) {
+func TestIrisChargeFollowsTheBillingFlag(t *testing.T) {
 	usage := irisTokenUsage{Model: irisChatGatewayID, InputTokens: 100, OutputTokens: 20, Details: irisTokenDetails{GenerationID: "gen_1"}}
 	const threadID = "7d0c9a52-3f5e-4a51-9f63-0a1a3b1c2d3e"
-	shadow, live := "shadow", "live"
 	for name, test := range map[string]struct {
-		mode    string
+		metered bool
 		row     meterTestRow
 		records int
 		autumn  int
 	}{
-		"off":    {mode: "off", row: meterTestRow{Status: "tracking_succeeded", HasAmount: true}, autumn: 1},
-		"shadow": {mode: "shadow", row: meterTestRow{Status: "tracking_succeeded", Mode: &shadow, HasAmount: true}, records: 1, autumn: 1},
-		"live":   {mode: "live", row: meterTestRow{Status: "tracking_succeeded", Mode: &live}, records: 1},
+		"off": {row: meterTestRow{Status: "tracking_succeeded", HasAmount: true}, autumn: 1},
+		"on":  {metered: true, row: meterTestRow{Status: "tracking_succeeded"}, records: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			scope := testenv.Seed(t, testenv.Options{Role: "member"})
 			tx := meterTestTx(t, scope)
 			meter := &stubIrisMeter{charged: 0.5}
-			api := &irisGenerationAPI{pool: tx, meter: meter, billingModes: fixedBillingMode(test.mode)}
+			api := &irisGenerationAPI{pool: tx, meter: meter, usageBilling: fixedUsageBilling(test.metered)}
 			charge := meterTestCharge(usage)
 			org := irisOrgScope{OrganizationID: scope.OrganizationID, UserID: scope.UserID, ThreadID: threadID}
 			api.charge(t.Context(), org, charge)
@@ -339,7 +337,6 @@ func TestIrisChargeFollowsTheBillingMode(t *testing.T) {
 					Quantity: "120", Tokens: &billingv1.TokenUsage{InputTokens: 100, OutputTokens: 20}, ModelId: irisChatGatewayID,
 					CredentialSource: billingv1.CredentialSource_CREDENTIAL_SOURCE_GATEWAY, ProviderGenerationId: "gen_1",
 					ActorUserId: scope.UserID, InteractionId: threadID, ResourceType: "iris_thread", ResourceId: threadID,
-					Shadow: test.mode == "shadow",
 				}
 				require.Truef(t, proto.Equal(want, record), "want %v\ngot  %v", want, record)
 			}
@@ -354,7 +351,7 @@ func TestIrisChargeTheMeterRefusesIsTakenTheOldWay(t *testing.T) {
 	usage := irisTokenUsage{Model: irisChatGatewayID, InputTokens: 100, OutputTokens: 20}
 	charge := meterTestCharge(usage, usage)
 	charge.Records[1].Quantity = "a lot"
-	(&irisGenerationAPI{pool: tx, meter: meter, billingModes: fixedBillingMode("live")}).charge(t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID}, charge)
+	(&irisGenerationAPI{pool: tx, meter: meter, usageBilling: fixedUsageBilling(true)}).charge(t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID}, charge)
 	require.Len(t, meter.tokenTracks, 1)
 	require.Equal(t, []meterTestRow{{Key: charge.OperationKey, Status: "tracking_succeeded", HasAmount: true}}, meterTestRows(t, tx, scope.OrganizationID))
 	require.Empty(t, meterTestOutbox(t, tx, scope.OrganizationID), "not even the record that was valid")
@@ -375,13 +372,13 @@ func (tx lostCommitTx) Commit(ctx context.Context) error {
 }
 
 func TestIrisChargeIsTakenOnceWhenTheCommitAnswerIsLost(t *testing.T) {
-	for mode, autumnCharges := range map[string]int{"off": 1, "shadow": 1, "live": 0} {
-		t.Run(mode, func(t *testing.T) {
+	for metered, autumnCharges := range map[bool]int{false: 1, true: 0} {
+		t.Run(fmt.Sprintf("metered %t", metered), func(t *testing.T) {
 			scope := testenv.Seed(t, testenv.Options{Role: "member"})
 			tx := meterTestTx(t, scope)
 			meter := &stubIrisMeter{charged: 0.5}
 			charge := meterTestCharge(irisTokenUsage{Model: irisChatGatewayID, InputTokens: 100, OutputTokens: 20})
-			(&irisGenerationAPI{pool: lostCommitPool{tx}, meter: meter, billingModes: fixedBillingMode(mode)}).charge(t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID}, charge)
+			(&irisGenerationAPI{pool: lostCommitPool{tx}, meter: meter, usageBilling: fixedUsageBilling(metered)}).charge(t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID}, charge)
 			require.Len(t, meter.tokenTracks, autumnCharges)
 			rows := meterTestRows(t, tx, scope.OrganizationID)
 			require.Len(t, rows, 1)
@@ -391,7 +388,6 @@ func TestIrisChargeIsTakenOnceWhenTheCommitAnswerIsLost(t *testing.T) {
 }
 
 func TestIrisJobIsMeteredOncePerModelCall(t *testing.T) {
-	shadow, live := "shadow", "live"
 	job := irisJobRecord{
 		ID: "job_meter", Model: "listen", ThreadID: "thread_1", GatewayGenerations: []string{"gen_1", "gen_2"},
 		TokenUsage: []irisTokenUsage{{Model: "a/first", InputTokens: 10, OutputTokens: 1}, {Model: "b/second", InputTokens: 20, OutputTokens: 2}},
@@ -399,46 +395,55 @@ func TestIrisJobIsMeteredOncePerModelCall(t *testing.T) {
 	job.MeterRecords = irisTokenRecords(meterAgentTokens, job.TokenUsage...)
 	key := "iris-generation:job_meter:ai_tokens"
 
-	t.Run("shadow keeps the one old charge", func(t *testing.T) {
+	t.Run("off takes one charge for what the Gateway charged", func(t *testing.T) {
 		scope := testenv.Seed(t, testenv.Options{Role: "member"})
 		tx := meterTestTx(t, scope)
 		meter := &stubIrisMeter{charged: 0.5}
 		costs := &stubIrisGatewayCosts{costs: map[string]float64{"gen_1": 0.1, "gen_2": 0.2}}
 		job := job
 		job.OrgID = scope.OrganizationID
-		(&irisGenerationAPI{pool: tx, meter: meter, gatewayCosts: costs, billingModes: fixedBillingMode(shadow)}).trackUsage(t.Context(), job)
+		(&irisGenerationAPI{pool: tx, meter: meter, gatewayCosts: costs}).trackUsage(t.Context(), job)
 		require.Len(t, meter.tokenTracks, 1)
 		require.Equal(t, defaultIrisUSDCreditModel, meter.tokenTracks[0].ModelID)
-		require.Equal(t, []meterTestRow{{Key: key, Status: "tracking_succeeded", Mode: &shadow, HasAmount: true}}, meterTestRows(t, tx, scope.OrganizationID))
+		require.Equal(t, []meterTestRow{{Key: key, Status: "tracking_succeeded", HasAmount: true}}, meterTestRows(t, tx, scope.OrganizationID))
+		require.Empty(t, meterTestOutbox(t, tx, scope.OrganizationID))
+	})
+
+	t.Run("one charge records each of its calls", func(t *testing.T) {
+		scope := testenv.Seed(t, testenv.Options{Role: "member"})
+		tx := meterTestTx(t, scope)
+		charge := irisCharge{OperationKey: key, Source: irisSourceChat, Track: autumn.TrackTokensRequest{ModelID: "a/first", InputTokens: 30, OutputTokens: 3}, Records: job.MeterRecords}
+		(&irisGenerationAPI{pool: tx, meter: &stubIrisMeter{}, usageBilling: fixedUsageBilling(true)}).charge(
+			t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID, ThreadID: "thread_1"}, charge)
 		records := meterTestOutbox(t, tx, scope.OrganizationID)
 		require.Len(t, records, 2)
 		for i, want := range []struct{ key, model string }{{key + ":call:0", "a/first"}, {key + ":call:1", "b/second"}} {
 			require.Equal(t, want.key, records[i].GetOperationKey())
 			require.Equal(t, want.model, records[i].GetModelId())
-			require.Equal(t, job.ID, records[i].GetJobId())
 			require.Empty(t, records[i].GetInteractionId(), "thread_1 is not a UUID")
 			require.Equal(t, "thread_1", records[i].GetResourceId())
 		}
 	})
 
-	t.Run("live does not wait for the Gateway cost", func(t *testing.T) {
+	t.Run("on does not wait for the Gateway cost", func(t *testing.T) {
 		scope := testenv.Seed(t, testenv.Options{Role: "member"})
 		tx := meterTestTx(t, scope)
 		meter := &stubIrisMeter{}
 		costs := &stubIrisGatewayCosts{}
 		job := job
 		job.OrgID = scope.OrganizationID
-		(&irisGenerationAPI{pool: tx, meter: meter, gatewayCosts: costs, billingModes: fixedBillingMode(live)}).trackUsage(t.Context(), job)
+		(&irisGenerationAPI{pool: tx, meter: meter, gatewayCosts: costs, usageBilling: fixedUsageBilling(true)}).trackUsage(t.Context(), job)
 		require.Empty(t, meter.tokenTracks)
 		require.Empty(t, costs.lookups)
-		require.Len(t, meter.tracks, 1, "agent runs are counted in every mode")
+		require.Len(t, meter.tracks, 1, "agent runs are counted either way")
 		require.Equal(t, []meterTestRow{
-			{Key: key + ":0", Status: "tracking_succeeded", Mode: &live}, {Key: key + ":1", Status: "tracking_succeeded", Mode: &live},
+			{Key: key + ":0", Status: "tracking_succeeded"}, {Key: key + ":1", Status: "tracking_succeeded"},
 		}, meterTestRows(t, tx, scope.OrganizationID))
 		records := meterTestOutbox(t, tx, scope.OrganizationID)
 		require.Len(t, records, 2)
 		require.Equal(t, key+":0", records[0].GetOperationKey())
 		require.Equal(t, "b/second", records[1].GetModelId())
+		require.Equal(t, job.ID, records[1].GetJobId())
 	})
 
 	t.Run("a job the meter refuses is left for the old way", func(t *testing.T) {
@@ -450,29 +455,27 @@ func TestIrisJobIsMeteredOncePerModelCall(t *testing.T) {
 		charges := irisJobCharges(job, (&irisGenerationAPI{}).creditModels())
 		charges[0].Records = irisTokenRecords(meterAgentTokens, job.TokenUsage[0])
 		charges[0].Records[0].Quantity = "a lot"
-		charger := usageCharger{meter: stub, pool: tx, mode: "live"}
-		require.False(t, charger.chargeJobLive(t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID}, charges))
+		charger := usageCharger{meter: stub, pool: tx, metered: true}
+		require.False(t, charger.meterJob(t.Context(), irisOrgScope{OrganizationID: scope.OrganizationID}, charges))
 		require.Empty(t, stub.tokenTracks)
 		require.Empty(t, meterTestRows(t, tx, scope.OrganizationID))
 	})
 }
 
 func TestGuidelineExplanationHasALedgerRowOnlyWithTheMeter(t *testing.T) {
-	shadow, live := "shadow", "live"
 	result := check.Result{Model: "openai/gpt-6-luna", InputTokens: 90, OutputTokens: 10, Details: check.TokenDetails{CachedTokens: 40, ReasoningTokens: 6, ResponseID: "gen_7"}}
-	for mode, test := range map[string]struct {
+	for metered, test := range map[bool]struct {
 		row    *meterTestRow
 		autumn int
 	}{
-		"off":  {autumn: 1},
-		shadow: {row: &meterTestRow{Status: "tracking_succeeded", Mode: &shadow, HasAmount: true}, autumn: 1},
-		live:   {row: &meterTestRow{Status: "tracking_succeeded", Mode: &live}},
+		false: {autumn: 1},
+		true:  {row: &meterTestRow{Status: "tracking_succeeded"}},
 	} {
-		t.Run(mode, func(t *testing.T) {
+		t.Run(fmt.Sprintf("metered %t", metered), func(t *testing.T) {
 			scope := testenv.Seed(t, testenv.Options{Role: "member", WithProject: true})
 			tx := meterTestTx(t, scope)
 			meter := &recordingGuidelineMeter{}
-			api := &guidelineCheckAPI{meter: meter, billingModes: fixedBillingMode(mode), knowledge: &knowledgeMemoryAPI{workspace: &workspaceAPI{pool: tx}}}
+			api := &guidelineCheckAPI{meter: meter, usageBilling: fixedUsageBilling(metered), knowledge: &knowledgeMemoryAPI{workspace: &workspaceAPI{pool: tx}}}
 			api.chargeExplain(t.Context(), scope.OrganizationID, scope.ProjectID, result)
 			require.Len(t, meter.tokens, test.autumn)
 			rows, records := meterTestRows(t, tx, scope.OrganizationID), meterTestOutbox(t, tx, scope.OrganizationID)
@@ -494,24 +497,22 @@ func TestGuidelineExplanationHasALedgerRowOnlyWithTheMeter(t *testing.T) {
 	}
 }
 
-func TestGuidelineCheckIsChargedPerTokenOnlyWhenLive(t *testing.T) {
-	live := "live"
+func TestGuidelineCheckIsChargedPerTokenOnlyWithTheNewBilling(t *testing.T) {
 	body := `{"segments":[{"id":"s1","target":"Peux-tu aider ?"},{"id":"s2","target":"Salut"}]}`
-	for mode, test := range map[string]struct {
+	for metered, test := range map[bool]struct {
 		feature string
 		tracks  int
 		rows    []meterTestRow
 		records int
 	}{
-		"off":    {feature: autumn.GuidelineChecks, tracks: 1},
-		"shadow": {feature: autumn.GuidelineChecks, tracks: 1, records: 1},
-		"live":   {feature: autumn.AITokens, rows: []meterTestRow{{Status: "tracking_succeeded", Mode: &live}}, records: 1},
+		false: {feature: autumn.GuidelineChecks, tracks: 1},
+		true:  {feature: autumn.AITokens, rows: []meterTestRow{{Status: "tracking_succeeded"}}, records: 1},
 	} {
-		t.Run(mode, func(t *testing.T) {
+		t.Run(fmt.Sprintf("metered %t", metered), func(t *testing.T) {
 			env := newGuidelineTestEnv(t, "admin")
 			seedReadyGuideline(t, env, env.scope.OrgPath("/guidelines/documents"), "Address readers formally with vous.")
-			// The balance the mode does not use is empty.
-			meter := &recordingGuidelineMeter{allowed: mode != "live", tokenAllow: mode == "live"}
+			// The balance that is not used is empty.
+			meter := &recordingGuidelineMeter{allowed: !metered, tokenAllow: metered}
 			classifier := &fixedGuidelineClassifier{fill: 0.05}
 			withGuidelineCheck(env, classifier, nil, meter)
 			tx := meterTestTx(t, env.scope)
@@ -520,7 +521,7 @@ func TestGuidelineCheckIsChargedPerTokenOnlyWhenLive(t *testing.T) {
 			workspace.pool = tx
 			knowledge.workspace = &workspace
 			env.handler.guidelineCheck.knowledge = &knowledge
-			env.handler.guidelineCheck.billingModes = fixedBillingMode(mode)
+			env.handler.guidelineCheck.usageBilling = fixedUsageBilling(metered)
 
 			path := env.scope.OrgPath("/guidelines/check")
 			rec := env.json(http.MethodPost, path, body)
@@ -548,19 +549,19 @@ func TestGuidelineCheckIsChargedPerTokenOnlyWhenLive(t *testing.T) {
 			meter.allowed, meter.tokenAllow = false, false
 			refused := env.json(http.MethodPost, path, body)
 			require.Equal(t, http.StatusPaymentRequired, refused.Code, refused.Body.String())
-			require.Equal(t, mode == "live", strings.Contains(refused.Body.String(), "ai_credit_exhausted"))
+			require.Equal(t, metered, strings.Contains(refused.Body.String(), "ai_credit_exhausted"))
 			require.Equal(t, 1, classifier.calls)
 		})
 	}
 }
 
 func TestEditorCatImageURLTranslationIsMeteredOnce(t *testing.T) {
-	for mode, want := range map[string]struct{ charges, records int }{"off": {2, 0}, "shadow": {2, 1}, "live": {0, 1}} {
-		t.Run(mode, func(t *testing.T) {
+	for metered, want := range map[bool]struct{ charges, records int }{false: {2, 0}, true: {0, 1}} {
+		t.Run(fmt.Sprintf("metered %t", metered), func(t *testing.T) {
 			api, scope := editorCatTestAPI(t, "translator")
 			tx := meterTestTx(t, scope)
 			meter := &stubIrisMeter{charged: 0.5}
-			api.ai = &irisGenerationAPI{pool: tx, meter: meter, billingModes: fixedBillingMode(mode), provider: &stubIrisProvider{outputs: []irisProviderOutput{{
+			api.ai = &irisGenerationAPI{pool: tx, meter: meter, usageBilling: fixedUsageBilling(metered), provider: &stubIrisProvider{outputs: []irisProviderOutput{{
 				Bytes: irisTestPNG(t, 1024, 1024), ServedModel: "google/gemini-nano-banana-3",
 			}}}}
 			actor := editorCatActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "translator"}

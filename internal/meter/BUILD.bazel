@@ -6,7 +6,6 @@ go_library(
         "client.go",
         "meter.go",
         "split.go",
-        "switch.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/meter",
     visibility = ["//:__subpackages__"],
@@ -17,7 +16,6 @@ go_library(
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgconn",
         "@org_golang_google_protobuf//encoding/protojson",
-        "@org_golang_google_protobuf//proto",
     ],
 )
 
@@ -27,7 +25,6 @@ go_test(
         "client_test.go",
         "meter_test.go",
         "split_test.go",
-        "switch_test.go",
     ],
     embed = [":meter"],
     deps = [

@@ -1381,9 +1381,9 @@ func editorCatImageOutputExt(contentType string) string {
 
 // chargeEditorCatImageURLTranslation is a second charge for a model call that
 // runEditorCatImageLocalise charged already, as project_image_variant. The usage meter counts the
-// call once, so this charge ends when the meter is live.
+// call once, so this charge ends with the new billing.
 func (api *editorCatAPI) chargeEditorCatImageURLTranslation(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, usage []irisTokenUsage) {
-	if !api.ai.meterMode(r.Context(), actor.organizationID).ChargesOldWay() {
+	if api.ai.metered(r.Context(), actor.organizationID) {
 		return
 	}
 	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_url_translation", usage, map[string]any{

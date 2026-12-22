@@ -16,7 +16,7 @@ import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 import { eq } from "drizzle-orm";
 
-import { readUsageMeterMode, type UsageMeterMode } from "@/lib/billing/meter-mode";
+import { isUsageBillingEnabled } from "@/lib/billing/usage-billing-flag";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { resolveWorkspaceFileTranslationPipelineFlag } from "@/lib/flags/workspace-flags";
@@ -32,7 +32,7 @@ export type FileTranslationPrepareMessage = {
   jobId: string;
   runId: string;
   /** How the job's tokens are charged, left out for the old way. The Lambdas cannot read flags. */
-  meterMode?: Exclude<UsageMeterMode, "off">;
+  metered?: true;
 };
 
 let client: SQSClient | null = null;
@@ -101,7 +101,7 @@ export async function startFileTranslationPipeline(jobId: string): Promise<strin
   const eligible = await runsOnPipeline(jobId);
   if (!eligible) return null;
   const runId = `ftp_${randomUUID()}`;
-  const meterMode = await readUsageMeterMode(db, eligible.organizationId);
+  const metered = await isUsageBillingEnabled(db, eligible.organizationId);
   await sqsClient().send(
     new SendMessageCommand({
       QueueUrl: prepareQueueUrl()!,
@@ -109,7 +109,7 @@ export async function startFileTranslationPipeline(jobId: string): Promise<strin
         version: 1,
         jobId,
         runId,
-        ...(meterMode === "off" ? {} : { meterMode }),
+        ...(metered ? { metered } : {}),
       } satisfies FileTranslationPrepareMessage),
       // Fair queues: one workspace's large jobs do not hold up the others.
       MessageGroupId: eligible.organizationId,

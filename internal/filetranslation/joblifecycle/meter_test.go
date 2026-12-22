@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -14,22 +13,21 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func TestTrackAICreditFollowsTheMeterMode(t *testing.T) {
+func TestTrackAICreditLeavesMeteredWorkToTheBillingService(t *testing.T) {
 	const gateway, byok = CredentialSourceGateway, CredentialSourceBYOK
 	for name, test := range map[string]struct {
-		mode, credential string
-		usage            TokenUsage
-		quantities       []string
-		meterMode        string
-		amount           string
-		autumnCalls      int
+		metered     bool
+		credential  string
+		usage       TokenUsage
+		quantities  []string
+		amount      string
+		autumnCalls int
 	}{
-		"off":                        {mode: "off", credential: gateway, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, amount: "0.250000000", autumnCalls: 1},
-		"shadow":                     {mode: "shadow", credential: gateway, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, quantities: []string{"140"}, meterMode: "shadow", amount: "0.250000000", autumnCalls: 1},
-		"live":                       {mode: "live", credential: gateway, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, quantities: []string{"140"}, meterMode: "live"},
-		"live with a customer's key": {mode: "live", credential: byok, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, quantities: []string{"140"}, meterMode: "live"},
-		"a job of many calls":        {mode: "live", credential: gateway, usage: TokenUsage{InputTokens: 180_000, OutputTokens: 20, TotalTokens: 180_020}, quantities: []string{"90010", "90010"}, meterMode: "live"},
-		"refused by the meter":       {mode: "live", credential: gateway, usage: TokenUsage{InputTokens: 150, OutputTokens: -10, TotalTokens: 140}, amount: "0.250000000", autumnCalls: 1},
+		"off":                      {credential: gateway, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, amount: "0.250000000", autumnCalls: 1},
+		"on":                       {metered: true, credential: gateway, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, quantities: []string{"140"}},
+		"on with a customer's key": {metered: true, credential: byok, usage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, quantities: []string{"140"}},
+		"a job of many calls":      {metered: true, credential: gateway, usage: TokenUsage{InputTokens: 180_000, OutputTokens: 20, TotalTokens: 180_020}, quantities: []string{"90010", "90010"}},
+		"refused by the meter":     {metered: true, credential: gateway, usage: TokenUsage{InputTokens: 150, OutputTokens: -10, TotalTokens: 140}, amount: "0.250000000", autumnCalls: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pool := integrationPool(t)
@@ -42,7 +40,7 @@ func TestTrackAICreditFollowsTheMeterMode(t *testing.T) {
 			input := AICreditInput{
 				OrganizationID: f.orgID, ParentOperationKey: "job:" + uuid.NewString() + ":translation_jobs", Source: translationJobCompleteSource,
 				ModelID: sandboxGatewayModelID, CredentialSource: test.credential, TokenUsage: test.usage, JobID: f.seedJob(t, nil),
-				MeterMode: meter.Mode(test.mode),
+				Metered: test.metered,
 			}
 			status, err := store.TrackAICredit(t.Context(), tx, input)
 			require.NoError(t, err)
@@ -50,17 +48,17 @@ func TestTrackAICreditFollowsTheMeterMode(t *testing.T) {
 			require.Len(t, fake.paths, test.autumnCalls)
 
 			key := input.ParentOperationKey + ":ai_tokens"
-			var rowStatus, meterMode, amount string
+			var rowStatus, amount string
 			var quantity int
 			require.NoError(t, tx.QueryRow(t.Context(), `
-                select status::text, coalesce(meter_mode, ''), coalesce(amount_usd::text, ''), quantity
-                from usage_events where operation_key = $1`, key).Scan(&rowStatus, &meterMode, &amount, &quantity))
-			require.Equal(t, []string{"tracking_succeeded", test.meterMode, test.amount}, []string{rowStatus, meterMode, amount})
+                select status::text, coalesce(amount_usd::text, ''), quantity
+                from usage_events where operation_key = $1`, key).Scan(&rowStatus, &amount, &quantity))
+			require.Equal(t, []string{"tracking_succeeded", test.amount}, []string{rowStatus, amount})
 			require.Equal(t, test.usage.TotalTokens, quantity)
 
-			// Another attempt follows the row, also when it comes with another mode.
-			input.MeterMode = meter.ModeOff
-			if test.meterMode == "live" {
+			// A second attempt charges nothing, also when the flag was turned off since.
+			input.Metered = false
+			if len(test.quantities) > 0 {
 				_, err = store.TrackAICredit(t.Context(), tx, input)
 				require.NoError(t, err)
 				require.Empty(t, fake.paths)
@@ -86,7 +84,6 @@ func TestTrackAICreditFollowsTheMeterMode(t *testing.T) {
 					wantCredential = billingv1.CredentialSource_CREDENTIAL_SOURCE_BYOK
 				}
 				require.Equal(t, wantKey, record.GetOperationKey())
-				require.Equal(t, test.mode == "shadow", record.GetShadow())
 				require.Equal(t, wantCredential, record.GetCredentialSource())
 				require.True(t, len(payloads) > 1 || proto.Equal(&billingv1.TokenUsage{InputTokens: 100, OutputTokens: 40}, record.GetTokens()))
 			}
@@ -115,12 +112,12 @@ func (o overlapTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Ro
 
 func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 	for name, test := range map[string]struct {
-		first, second        meter.Mode
+		first, second        bool
 		autumnCalls, records int
 	}{
-		"off, then live": {first: "off", second: "live", records: 1},
+		"off, then on": {second: true, records: 1},
 		// Two attempts at the old charge both reach Autumn, as they did before the meter.
-		"live, then off": {first: "live", second: "off", autumnCalls: 2},
+		"on, then off": {first: true, autumnCalls: 2},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pool := integrationPool(t)
@@ -136,11 +133,11 @@ func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 			}
 			overlap := func() {
 				second := input
-				second.MeterMode = test.second
+				second.Metered = test.second
 				_, err := (&Store{Pool: tx, Autumn: client}).TrackAICredit(t.Context(), tx, second)
 				require.NoError(t, err)
 			}
-			input.MeterMode = test.first
+			input.Metered = test.first
 			wrapped := overlapTx{Tx: tx, overlap: &overlap}
 			_, err = (&Store{Pool: wrapped, Autumn: client}).TrackAICredit(t.Context(), wrapped, input)
 			require.NoError(t, err)

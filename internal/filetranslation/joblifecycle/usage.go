@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
-	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -409,8 +408,8 @@ type AICreditInput struct {
 	JobID            string
 	InteractionID    string
 	Dimensions       map[string]any
-	// MeterMode is how the job is charged. Empty means the old way.
-	MeterMode meter.Mode
+	// Metered leaves the charge to the billing service.
+	Metered bool
 }
 
 // TrackAICredit ports trackAiCreditUsageInAutumn: the tokens get a row of their own, keyed by the
@@ -448,19 +447,20 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		JobID:            input.JobID,
 		InteractionID:    input.InteractionID,
 	}
-	if mode, err := s.meterAICredit(ctx, reservation, input.TokenUsage, input.MeterMode); err != nil {
-		return "", err
-	} else if !mode.ChargesOldWay() {
-		return TrackSucceeded, nil
+	if input.Metered {
+		if metered, err := s.meterAICredit(ctx, reservation, input.TokenUsage); err != nil {
+			return "", err
+		} else if metered {
+			return TrackSucceeded, nil
+		}
 	}
 	if _, err := s.ReserveUsageEvent(ctx, db, reservation); err != nil {
 		return "", err
 	}
-	// Another attempt may have written the row since the mode was read. Its mode counts: live,
-	// the billing service charges the work already.
-	if saved, _, err := savedMeterMode(ctx, db, operationKey); err != nil {
+	// An earlier or overlapping attempt may have recorded the work when the flag was on.
+	if metered, err := isMetered(ctx, db, operationKey); err != nil {
 		return "", err
-	} else if !saved.ChargesOldWay() {
+	} else if metered {
 		return TrackSucceeded, nil
 	}
 	if err := markUsageEventSucceeded(ctx, db, operationKey, input.TokenUsage.TotalTokens, dimensions); err != nil {
@@ -564,8 +564,8 @@ type BillableUsageInput struct {
 	// AICreditSource is the AI credit row's source. Empty means ai_token_usage.
 	AICreditSource string
 	Dimensions     map[string]any
-	// MeterMode is how the AI credit is charged. Empty means the old way.
-	MeterMode meter.Mode
+	// Metered leaves the AI credit charge to the billing service.
+	Metered bool
 }
 
 // CompleteAndTrackBillableUsage ports completeAndTrackBillableUsage: the reserved row is marked
@@ -611,7 +611,7 @@ func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input 
 			CredentialSource:   tokens.CredentialSource,
 			JobID:              input.JobID,
 			InteractionID:      input.InteractionID,
-			MeterMode:          input.MeterMode,
+			Metered:            input.Metered,
 		}); err != nil {
 			s.logger().ErrorContext(ctx, "ai_credit_tracking_failed", "organization_id", input.OrganizationID,
 				"operation_key", input.OperationKey, "error", err)

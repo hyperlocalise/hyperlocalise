@@ -72,25 +72,21 @@ type irisCharge struct {
 	// who the work was for and the operation keys. Without any, the charge is always taken
 	// the old way.
 	Records []*billingv1.RecordRequest
-	// LiveOnly marks a charge whose price was not looked up, because the meter is live. If the
-	// meter does not take it, nothing is written.
-	LiveOnly bool
-	// MeterRowOnly leaves the ledger row out while the meter is off, for work that had no row
-	// before the meter.
+	// MeterOnly marks a charge whose price was not looked up, because the meter takes it. If the
+	// meter does not, nothing is written.
+	MeterOnly bool
+	// MeterRowOnly leaves the ledger row out while the new billing is off, for work that had no
+	// row before the meter.
 	MeterRowOnly bool
-	// LiveRowOnly also leaves it out in shadow, for work that did not use AI credit before the
-	// meter: Reports shows customers these rows as AI credit.
-	LiveRowOnly bool
 }
 
-// usageCharger takes charges. It moves them to the usage meter when the new billing is on for the
-// workspace: in shadow the charge is recorded and still taken from Autumn, and live it is only
-// recorded.
+// usageCharger takes charges. When the new billing is on for the workspace, it records them with
+// the usage meter instead of taking them from Autumn.
 type usageCharger struct {
 	meter irisUsageCharges
 	pool  dictionaryPool
-	// mode is how the workspace is charged. Empty means the old way.
-	mode meter.Mode
+	// metered is whether the new billing is on for the workspace.
+	metered bool
 }
 
 type irisUsageCharges interface {
@@ -131,12 +127,12 @@ func (api *irisGenerationAPI) charge(ctx context.Context, scope irisOrgScope, ch
 	if api.meter == nil {
 		return
 	}
-	usageCharger{meter: api.meter, pool: api.pool, mode: api.meterMode(ctx, scope.OrganizationID)}.charge(ctx, scope, charge)
+	usageCharger{meter: api.meter, pool: api.pool, metered: api.metered(ctx, scope.OrganizationID)}.charge(ctx, scope, charge)
 }
 
-// charge records the charge in the ledger, takes it from Autumn unless the usage meter is live,
+// charge records the charge in the ledger, takes it from Autumn unless the usage meter has it,
 // and records what Autumn charged. It never fails the caller's request: a failure is left on
-// the row. It returns false only for a LiveOnly charge that the meter did not take.
+// the row. It returns false only for a MeterOnly charge that the meter did not take.
 func (c usageCharger) charge(ctx context.Context, scope irisOrgScope, charge irisCharge) bool {
 	if strings.TrimSpace(charge.Track.ModelID) == "" || charge.Track.InputTokens+charge.Track.OutputTokens < 1 {
 		return true
@@ -155,7 +151,7 @@ func (c usageCharger) charge(ctx context.Context, scope irisOrgScope, charge iri
 	switch outcome {
 	case chargeDone:
 		return true
-	case chargeNotLive:
+	case chargeNotMetered:
 		return false
 	}
 
@@ -189,29 +185,29 @@ const (
 	chargeOldWay chargeOutcome = iota
 	// chargeDone needs nothing more: the meter has it, or it was already taken.
 	chargeDone
-	// chargeNotLive wrote nothing, because the meter did not take a LiveOnly charge.
-	chargeNotLive
+	// chargeNotMetered wrote nothing, because the meter did not take a MeterOnly charge.
+	chargeNotMetered
 )
 
-// recordCharge writes the ledger row and, when the meter is on, the usage records. A problem
-// with the meter never loses a charge: it is then recorded and taken as before the meter.
+// recordCharge writes the ledger row and, with the new billing, the usage records. A problem with
+// the meter never loses a charge: it is then recorded and taken as before the meter.
 func (c usageCharger) recordCharge(ctx context.Context, scope irisOrgScope, charge irisCharge) (chargeOutcome, error) {
-	if c.pool != nil && len(charge.Records) > 0 && c.mode.Records() {
-		outcome, err := c.recordMetered(ctx, scope, charge)
+	if c.pool != nil && len(charge.Records) > 0 && c.metered {
+		err := c.recordMetered(ctx, scope, charge)
 		if err == nil {
-			return outcome, nil
+			return chargeDone, nil
 		}
 		slog.WarnContext(ctx, "iris_usage_meter_failed", "organization_id", scope.OrganizationID,
 			"operation_key", charge.OperationKey, "source", charge.Source, "error", err)
 		var unknown *unknownCommitError
-		if errors.As(err, &unknown) {
-			return c.outcomeAfterUnknownCommit(ctx, scope, charge)
+		if errors.As(err, &unknown) && c.mayBeRecorded(ctx, charge) {
+			return chargeDone, nil
 		}
 	}
-	if charge.LiveOnly {
-		return chargeNotLive, nil
+	if charge.MeterOnly {
+		return chargeNotMetered, nil
 	}
-	if c.pool == nil || charge.MeterRowOnly || charge.LiveRowOnly {
+	if c.pool == nil || charge.MeterRowOnly {
 		return chargeOldWay, nil
 	}
 	inserted, err := insertCharge(ctx, c.pool, scope, charge)
@@ -228,78 +224,46 @@ func (e *unknownCommitError) Error() string { return "commit usage: " + e.err.Er
 func (e *unknownCommitError) Unwrap() error { return e.err }
 
 // recordMetered writes the ledger row and the usage records in one transaction, so that a
-// charge is never in one place and missing from the other. After an error nothing was written.
-func (c usageCharger) recordMetered(ctx context.Context, scope irisOrgScope, charge irisCharge) (chargeOutcome, error) {
+// charge is never in one place and missing from the other. After an error nothing was written,
+// unless it is an unknownCommitError.
+func (c usageCharger) recordMetered(ctx context.Context, scope irisOrgScope, charge irisCharge) error {
 	tx, err := c.pool.Begin(ctx)
 	if err != nil {
-		return chargeOldWay, err
+		return err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	hasRow := !charge.LiveRowOnly || c.mode == meter.ModeLive
-	inserted := true
-	if hasRow {
-		if inserted, err = insertCharge(ctx, tx, scope, charge); err != nil {
-			return chargeOldWay, err
-		}
+	inserted, err := insertCharge(ctx, tx, scope, charge)
+	if err != nil {
+		return err
 	}
 	if !inserted {
 		// An earlier attempt has this work. Its records were written with its row.
-		return chargeDone, nil
+		return nil
 	}
 	for _, record := range c.records(scope, charge) {
-		if err := meter.Record(ctx, tx, c.mode, record); err != nil {
-			return chargeOldWay, err
+		if err := meter.Record(ctx, tx, record); err != nil {
+			return err
 		}
 	}
-	if hasRow {
-		if err := markCharged(ctx, tx, charge.OperationKey, c.mode); err != nil {
-			return chargeOldWay, err
-		}
+	// The billing service charges it, so there is nothing left to track here.
+	if _, err := tx.Exec(ctx, `update usage_events set status = 'tracking_succeeded', updated_at = now() where operation_key = $1`, charge.OperationKey); err != nil {
+		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return chargeOldWay, &unknownCommitError{err: err}
+		return &unknownCommitError{err: err}
 	}
-	if c.mode == meter.ModeLive {
-		return chargeDone, nil
-	}
-	return chargeOldWay, nil
+	return nil
 }
 
-// markCharged notes on the ledger row how the charge was taken. Live, the billing service
-// charges it, so there is nothing left to track here.
-func markCharged(ctx context.Context, tx pgx.Tx, operationKey string, mode meter.Mode) error {
-	query := `update usage_events set meter_mode = $2 where operation_key = $1`
-	if mode == meter.ModeLive {
-		query = `update usage_events set meter_mode = $2, status = 'tracking_succeeded', updated_at = now() where operation_key = $1`
-	}
-	_, err := tx.Exec(ctx, query, operationKey, string(mode))
-	return err
-}
-
-// outcomeAfterUnknownCommit looks for the row of a commit that failed. A charge that may be
-// with the meter is not also taken from Autumn: a missed charge can be put right, and nobody
-// may notice a double one.
-func (c usageCharger) outcomeAfterUnknownCommit(ctx context.Context, scope irisOrgScope, charge irisCharge) (chargeOutcome, error) {
+// mayBeRecorded looks for the row of a commit that failed. A charge that may be with the meter is
+// not also taken from Autumn: a missed charge can be put right, and nobody may notice a double one.
+func (c usageCharger) mayBeRecorded(ctx context.Context, charge irisCharge) bool {
 	var saved bool
 	err := c.pool.QueryRow(ctx, `select exists (select 1 from usage_events where operation_key = $1)`, charge.OperationKey).Scan(&saved)
-	switch {
-	case c.mode == meter.ModeLive && (err != nil || saved):
-		if err != nil {
-			slog.ErrorContext(ctx, "iris_usage_meter_outcome_unknown", "operation_key", charge.OperationKey, "source", charge.Source, "error", err)
-		}
-		return chargeDone, nil
-	case err != nil || saved:
-		return chargeOldWay, err
-	case charge.LiveOnly:
-		return chargeNotLive, nil
-	case charge.MeterRowOnly || charge.LiveRowOnly:
-		return chargeOldWay, nil
+	if err != nil {
+		slog.ErrorContext(ctx, "iris_usage_meter_outcome_unknown", "operation_key", charge.OperationKey, "source", charge.Source, "error", err)
 	}
-	inserted, err := insertCharge(ctx, c.pool, scope, charge)
-	if err == nil && !inserted {
-		return chargeDone, nil
-	}
-	return chargeOldWay, err
+	return err != nil || saved
 }
 
 // records completes the charge's usage records: who the work was for, and an operation key for

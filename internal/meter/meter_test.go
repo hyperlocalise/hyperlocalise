@@ -42,7 +42,7 @@ func (f *fakeTx) Exec(_ context.Context, _ string, args ...any) (pgconn.CommandT
 
 func TestRecordStoresTheWholeRecord(t *testing.T) {
 	tx := &fakeTx{}
-	require.NoError(t, Record(t.Context(), tx, ModeLive, tokenRecord()))
+	require.NoError(t, Record(t.Context(), tx, tokenRecord()))
 	require.Equal(t, "translation-job:1:fr", tx.args[0])
 	require.Equal(t, testOrganizationID, tx.args[1])
 	var stored billingv1.RecordRequest
@@ -50,22 +50,9 @@ func TestRecordStoresTheWholeRecord(t *testing.T) {
 	require.True(t, proto.Equal(tokenRecord(), &stored))
 }
 
-func TestRecordMarksShadowRecords(t *testing.T) {
-	tx, record := &fakeTx{}, tokenRecord()
-	require.NoError(t, Record(t.Context(), tx, ModeShadow, record))
-	var stored billingv1.RecordRequest
-	require.NoError(t, protojson.Unmarshal([]byte(tx.args[2].(string)), &stored))
-	require.True(t, stored.GetShadow())
-	require.False(t, record.GetShadow(), "the caller's record is left alone")
-
-	tx = &fakeTx{}
-	require.ErrorIs(t, Record(t.Context(), tx, ModeOff, record), ErrInvalidRecord)
-	require.Empty(t, tx.args)
-}
-
 func TestRecordReturnsDatabaseErrors(t *testing.T) {
 	failure := errors.New("connection lost")
-	err := Record(t.Context(), &fakeTx{err: failure}, ModeLive, tokenRecord())
+	err := Record(t.Context(), &fakeTx{err: failure}, tokenRecord())
 	require.ErrorIs(t, err, failure)
 	require.NotErrorIs(t, err, ErrInvalidRecord)
 }
@@ -96,7 +83,7 @@ func TestRecordRefusesInvalidRecords(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			record, tx := tokenRecord(), &fakeTx{}
 			breakRecord(record)
-			require.ErrorIs(t, Record(t.Context(), tx, ModeLive, record), ErrInvalidRecord)
+			require.ErrorIs(t, Record(t.Context(), tx, record), ErrInvalidRecord)
 			require.Nil(t, tx.args, "nothing may be written")
 		})
 	}
@@ -105,11 +92,11 @@ func TestRecordRefusesInvalidRecords(t *testing.T) {
 func TestRecordAcceptsMediaWithTokens(t *testing.T) {
 	record := tokenRecord()
 	record.LineItemId, record.Unit, record.Quantity = "media.image", "image", "2"
-	require.NoError(t, Record(t.Context(), &fakeTx{}, ModeLive, record))
+	require.NoError(t, Record(t.Context(), &fakeTx{}, record))
 }
 
 func TestRecordAcceptsFractionsWithoutTokens(t *testing.T) {
 	record := tokenRecord()
 	record.Tokens, record.ModelId, record.CredentialSource, record.Quantity = nil, "", 0, "0.75"
-	require.NoError(t, Record(t.Context(), &fakeTx{}, ModeLive, record))
+	require.NoError(t, Record(t.Context(), &fakeTx{}, record))
 }
