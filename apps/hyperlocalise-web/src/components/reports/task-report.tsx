@@ -179,7 +179,7 @@ export function TaskReport({
     },
   };
   return (
-    <ReportSectionState query={query} skeletonHeight={420}>
+    <ReportSectionState query={query} skeletonHeight={105}>
       {({ settings: loaded, report: data }) => (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

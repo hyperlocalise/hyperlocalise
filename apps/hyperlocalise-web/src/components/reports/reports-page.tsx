@@ -86,8 +86,8 @@ export function ReportsPage({
     return (
       <div className="flex w-full flex-col gap-6">
         <h1 className="sr-only">{intl.formatMessage(messages.title)}</h1>
-        <Skeleton shape="control" height={9} width="full" className="max-w-md" />
-        <Skeleton shape="round" height={7} width="full" className="max-w-2xl" />
+        <Skeleton shape="control" height={9} width="full" maxWidth={112} />
+        <Skeleton shape="round" height={7} width="full" maxWidth={168} />
         <Skeleton shape="control" height={21} width="full" />
         <Skeleton shape="control" height={80} width="full" />
       </div>

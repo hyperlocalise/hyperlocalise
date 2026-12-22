@@ -281,9 +281,9 @@ function InboxIssuePanelSkeleton() {
       </div>
       <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
         <Skeleton height={8} width="full" />
-        <Skeleton height={7} width={24} className="ml-auto" />
-        <Skeleton height={7} width={20} className="ml-auto" />
-        <Skeleton height={7} width={28} className="ml-auto" />
+        <Skeleton height={7} width={24} align="end" />
+        <Skeleton height={7} width={20} align="end" />
+        <Skeleton height={7} width={28} align="end" />
       </aside>
     </div>
   );

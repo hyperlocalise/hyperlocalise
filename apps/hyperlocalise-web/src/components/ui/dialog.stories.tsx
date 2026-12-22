@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FolderOpenIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, waitFor } from "storybook/test";
@@ -33,6 +34,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import { Input } from "./input";
+import { Box } from "./layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
@@ -138,5 +141,64 @@ export const ScrollingBody: Story = {
     await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
     const approve = await screen.findByRole("button", { name: "Approve" });
     await expect(approve.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  },
+};
+
+/** A form with its own scrolling body: the header and footer bring their own padding. */
+export const Sections: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent size="lg" scroll="body" height="tall" padding="0" spacing="0">
+        <DialogHeader inset="standard" divider>
+          <DialogTitle icon={<FolderOpenIcon aria-hidden />}>
+            Choose {"a_very_long_file_name_without_a_break_".repeat(4)}
+          </DialogTitle>
+          <DialogDescription tone="critical">Unsaved changes will be lost.</DialogDescription>
+        </DialogHeader>
+        <Box flexSize="fill" paddingX="3u" paddingY="2u">
+          No files match.
+        </Box>
+        <DialogFooter inset="standard" divider align="spaceBetween">
+          <Button variant="ghost">Reset</Button>
+          <Button>Open file</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog");
+    await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+    const footer = (await screen.findByRole("button", { name: "Open file" })).parentElement!;
+    await waitFor(() =>
+      expect(
+        Math.abs(footer.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom),
+      ).toBeLessThanOrEqual(1),
+    );
+  },
+};
+
+/** A quick-create form: the title is a quiet label and the actions stay in a row on phones. */
+export const Compact: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent size="xl" padding="0" spacing="0">
+        <DialogHeader inset="compact">
+          <DialogTitle variant="label">New issue</DialogTitle>
+          <DialogDescription visuallyHidden>Describe the issue.</DialogDescription>
+        </DialogHeader>
+        <Box paddingX="2.5u" paddingBottom="1.5u">
+          <Input aria-label="Issue title" />
+        </Box>
+        <DialogFooter inset="compact" divider layout="row">
+          <Button variant="outline">Cancel</Button>
+          <Button>Create issue</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    await expect(
+      await screen.findByRole("dialog", { name: "New issue", description: "Describe the issue." }),
+    ).toBeInTheDocument();
   },
 };

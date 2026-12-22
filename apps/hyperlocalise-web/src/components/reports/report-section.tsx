@@ -101,7 +101,7 @@ export function ReportLoadFailed({
 export function ReportSectionState<T>({
   query,
   isEmpty,
-  skeletonHeight = 160,
+  skeletonHeight = 40,
   showFailure = true,
   children,
 }: {
@@ -113,6 +113,7 @@ export function ReportSectionState<T>({
     refetch: () => unknown;
   };
   isEmpty?: (data: T) => boolean;
+  /** A step on the spacing scale, like the `height` of `Skeleton`. */
   skeletonHeight?: number;
   /**
    * Whether this wrapper says the query failed. Several wrappers of one query leave it to the
@@ -122,7 +123,7 @@ export function ReportSectionState<T>({
   children: (data: T) => React.ReactNode;
 }) {
   if (query.isPending && query.data === undefined)
-    return <Skeleton className="w-full" style={{ height: skeletonHeight }} />;
+    return <Skeleton width="full" height={skeletonHeight} />;
   if (query.data === undefined || (query.isError && isRefusedRead(query.error)))
     return showFailure ? <ReportLoadFailed error={query.error} retry={query.refetch} /> : null;
   return (

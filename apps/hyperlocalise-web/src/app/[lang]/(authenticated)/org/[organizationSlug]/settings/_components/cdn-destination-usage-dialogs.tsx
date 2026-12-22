@@ -217,7 +217,7 @@ export function RemoveCdnDestinationDialog({
     >
       <DialogContent scroll="content">
         <DialogHeader>
-          <DialogTitle className="break-words">
+          <DialogTitle>
             <FormattedMessage {...messages.removeTitle} values={{ name: destination.name }} />
           </DialogTitle>
           <DialogDescription>

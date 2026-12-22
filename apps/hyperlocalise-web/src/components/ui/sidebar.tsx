@@ -31,7 +31,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Kbd } from "@/components/ui/kbd";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
@@ -622,7 +622,7 @@ function SidebarMenuSkeleton({
   showIcon?: boolean;
 }) {
   // Random width between 50 to 90%.
-  const [width] = React.useState(() => {
+  const [width] = React.useState<SkeletonLength>(() => {
     return `${Math.floor(Math.random() * 40) + 50}%`;
   });
 
@@ -633,16 +633,8 @@ function SidebarMenuSkeleton({
       className={cn("flex h-8 items-center gap-2 rounded-md px-2", className)}
       {...props}
     >
-      {showIcon && <Skeleton className="size-4 rounded-md" data-sidebar="menu-skeleton-icon" />}
-      <Skeleton
-        className="h-4 max-w-(--skeleton-width) flex-1"
-        data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
-      />
+      {showIcon && <Skeleton shape="tile" size={4} data-sidebar="menu-skeleton-icon" />}
+      <Skeleton height={4} maxWidth={width} grow data-sidebar="menu-skeleton-text" />
     </div>
   );
 }

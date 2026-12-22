@@ -138,7 +138,7 @@ function ChangeDialog({
     >
       <DialogContent size="xl" scroll="content" data-testid={testId}>
         <DialogHeader>
-          <DialogTitle className="break-words">{title}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">{children}</div>

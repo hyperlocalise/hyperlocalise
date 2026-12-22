@@ -80,3 +80,25 @@ export const Overview: Story = {
     await waitFor(() => expect(text).toBeVisible());
   },
 };
+
+export const Wide: Story = {
+  render: () => (
+    <AlertDialog defaultOpen>
+      <AlertDialogContent size="xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Change the audience rules?</AlertDialogTitle>
+          <AlertDialogDescription>
+            People who no longer match leave the audience straight away.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction>Change rules</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  ),
+  play: async () => {
+    await expect(await screen.findByRole("alertdialog")).toHaveClass("sm:max-w-xl");
+  },
+};

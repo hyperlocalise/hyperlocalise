@@ -361,7 +361,11 @@ function OverviewMetricCard({
         isLoading && "bg-transparent ring-0",
       )}
     >
-      {isLoading ? <Skeleton className="absolute inset-0" aria-hidden /> : null}
+      {isLoading ? (
+        <div className="absolute inset-0" aria-hidden>
+          <Skeleton width="full" height="full" />
+        </div>
+      ) : null}
       <CardContent
         className={cn(
           revealOnLoad && "transition-opacity duration-enter ease-out-quint",

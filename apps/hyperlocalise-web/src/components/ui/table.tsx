@@ -248,6 +248,7 @@ const ROW_BACKGROUND_CLASS_NAMES = {
   none: "hover:bg-(--table-row-hover)",
   muted: "bg-muted/40",
   warning: "bg-warning-muted/40",
+  positive: "bg-success-muted",
 } as const;
 
 export type TableRowProps = TableElementProps<"tr"> & {
@@ -276,6 +277,7 @@ function TableRow({
         // that has no header.
         "[tbody>&]:border-t [tbody>&]:border-border/60 [table>tbody:first-child>&:first-child]:border-t-0",
         selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
+        props.onClick && "cursor-pointer",
         weight && WEIGHT_CLASS_NAMES[weight],
         VERTICAL_ALIGN_CLASS_NAMES[alignY],
       )}
@@ -636,14 +638,10 @@ function TableLoadingRows({
         const resolvedAlign = align ?? (numeric ? "end" : "start");
         return (
           <TableCell key={columnIndex} align={resolvedAlign} width={width} hideBelow={hideBelow}>
-            <Skeleton
-              className={cn(
-                // As tall as a line of text, so a loaded row is the same height.
-                "my-0.5 h-4 w-24 max-w-full",
-                resolvedAlign === "end" && "ms-auto",
-                resolvedAlign === "center" && "mx-auto",
-              )}
-            />
+            {/* As tall as a line of text, so a loaded row is the same height. */}
+            <div className="py-0.5">
+              <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
+            </div>
           </TableCell>
         );
       })}

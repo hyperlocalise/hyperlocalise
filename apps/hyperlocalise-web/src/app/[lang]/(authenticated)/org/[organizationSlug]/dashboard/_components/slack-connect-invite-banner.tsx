@@ -177,8 +177,8 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
         <div className="flex items-start gap-3">
           <Skeleton shape="control" size={10} fixed />
           <div className="flex flex-1 flex-col gap-2">
-            <Skeleton height={4} width={40} className="max-w-full" />
-            <Skeleton height={3} width={56} className="max-w-full" />
+            <Skeleton height={4} width={40} maxWidth="full" />
+            <Skeleton height={3} width={56} maxWidth="full" />
           </div>
         </div>
         <Skeleton height={9} width={32} />

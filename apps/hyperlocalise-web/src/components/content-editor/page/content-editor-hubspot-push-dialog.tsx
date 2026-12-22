@@ -145,7 +145,7 @@ export function ContentEditorHubspotPushDialog({
       }}
     >
       <DialogContent size="xl" scroll="body" spacing="2u">
-        <DialogHeader className="shrink-0 gap-1.5">
+        <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.selectItemsTitle} />
           </DialogTitle>
@@ -253,7 +253,7 @@ export function ContentEditorHubspotPushDialog({
             )}
           </div>
         </div>
-        <DialogFooter className="shrink-0">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelItemSelection} />
           </Button>

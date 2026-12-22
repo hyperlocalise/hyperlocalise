@@ -44,22 +44,13 @@ export type ModelSelectorContentProps = ComponentProps<typeof DialogContent> & {
   title?: ReactNode;
 };
 
-export const ModelSelectorContent = ({
-  className,
-  children,
-  title,
-  ...props
-}: ModelSelectorContentProps) => {
+export const ModelSelectorContent = ({ children, title, ...props }: ModelSelectorContentProps) => {
   const intl = useIntl();
   const resolvedTitle = title ?? intl.formatMessage(modelSelectorMessages.title);
 
   return (
-    <DialogContent
-      aria-describedby={undefined}
-      className={cn("outline! border-none! p-0 outline-border! outline-solid!", className)}
-      {...props}
-    >
-      <DialogTitle className="sr-only">{resolvedTitle}</DialogTitle>
+    <DialogContent aria-describedby={undefined} padding="0" {...props}>
+      <DialogTitle visuallyHidden>{resolvedTitle}</DialogTitle>
       <Command className="**:data-[slot=command-input-wrapper]:h-auto">{children}</Command>
     </DialogContent>
   );

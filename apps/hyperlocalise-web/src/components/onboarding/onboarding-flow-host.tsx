@@ -32,7 +32,6 @@ import {
   PopoverHeader,
   PopoverTitle,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   resolveOnboardingTarget,
@@ -165,7 +164,7 @@ function OnboardingCard(props: StepFrameProps) {
       <DialogContent
         showCloseButton={false}
         data-onboarding-step={step.id}
-        className={cn(size === "wide" && "sm:max-w-3xl")}
+        size={size === "wide" ? "3xl" : "md"}
       >
         <DialogHeader>
           <DialogTitle>
@@ -178,7 +177,7 @@ function OnboardingCard(props: StepFrameProps) {
           ) : null}
         </DialogHeader>
         {Content ? <Content controls={controls} /> : null}
-        <DialogFooter className="items-center sm:items-center">
+        <DialogFooter>
           <OnboardingStepActions {...props} />
         </DialogFooter>
       </DialogContent>
