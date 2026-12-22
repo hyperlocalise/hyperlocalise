@@ -1,0 +1,40 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAEF34NCTTCRR17TEWWW7YKT",
+  "strategy": "manual-commit",
+  "branch": "codex/chat-dock-layout",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/components/app-shell/chat-dock/chat-dock-empty-state.stories.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 8,
+    "cache_creation_tokens": 5244,
+    "cache_read_tokens": 804238,
+    "output_tokens": 2565,
+    "api_call_count": 4
+  },
+  "redaction": {
+    "replacements": 116,
+    "layers": {
+      "betterleaks": 12,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 16,
+      "credentialed_uri": 2,
+      "entropy": 90,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
