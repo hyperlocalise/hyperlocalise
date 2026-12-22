@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,7 +27,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/primitives/cn";
 
 import type { DictionaryImportRunner } from "./dictionary-add-many-dialog";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
@@ -99,7 +99,6 @@ function ImportForm({
 }) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
-  const groupId = useId();
   const [file, setFile] = useState<ChosenFile | null>(null);
   const [useFileLocales, setUseFileLocales] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -216,23 +215,21 @@ function ImportForm({
       </p>
 
       {file?.parsed.hasLocaleColumn ? (
-        <fieldset className="grid gap-2" aria-labelledby={groupId}>
-          <legend id={groupId} className="mb-1 text-sm font-semibold">
-            <FormattedMessage {...messages.importInto} />
-          </legend>
-          <ImportChoice
-            name={groupId}
-            checked={!useFileLocales}
-            onSelect={() => setUseFileLocales(false)}
-            title={intl.formatMessage(messages.localeOnly, { locale })}
-            detail={intl.formatMessage(messages.localeOnlyHelp, { locale })}
-          />
-          <ImportChoice
-            name={groupId}
-            checked={useFileLocales}
-            onSelect={() => setUseFileLocales(true)}
-            title={intl.formatMessage(messages.allLocales)}
-            detail={localeCounts
+        <RadioGroup
+          label={<FormattedMessage {...messages.importInto} />}
+          variant="card"
+          value={useFileLocales ? "all" : "one"}
+          onValueChange={(value) => setUseFileLocales(value === "all")}
+        >
+          <RadioGroupItem
+            value="one"
+            description={intl.formatMessage(messages.localeOnlyHelp, { locale })}
+          >
+            {intl.formatMessage(messages.localeOnly, { locale })}
+          </RadioGroupItem>
+          <RadioGroupItem
+            value="all"
+            description={localeCounts
               .map((entry) =>
                 intl.formatMessage(
                   existingLocales.includes(entry.locale)
@@ -242,8 +239,10 @@ function ImportForm({
                 ),
               )
               .join(" · ")}
-          />
-        </fieldset>
+          >
+            {intl.formatMessage(messages.allLocales)}
+          </RadioGroupItem>
+        </RadioGroup>
       ) : null}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -257,40 +256,5 @@ function ImportForm({
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-function ImportChoice({
-  name,
-  checked,
-  onSelect,
-  title,
-  detail,
-}: {
-  name: string;
-  checked: boolean;
-  onSelect: () => void;
-  title: string;
-  detail: string;
-}) {
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3",
-        checked ? "border-primary bg-primary-muted" : "border-border",
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onSelect}
-        className="mt-1 size-4 accent-primary"
-      />
-      <span className="grid gap-0.5">
-        <span className="text-sm font-semibold">{title}</span>
-        <span className="text-xs text-muted-foreground">{detail}</span>
-      </span>
-    </label>
   );
 }
