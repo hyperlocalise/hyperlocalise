@@ -29,7 +29,6 @@ import {
   SidebarSimpleIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import {
   createPopoverController,
   Popover,
@@ -39,6 +38,12 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
@@ -56,7 +61,7 @@ import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
-import { MENU_CONTENT_CLASS_NAME, MENU_ITEM_CLASS_NAME } from "./project-overview-languages";
+import { MENU_CONTENT_CLASS_NAME } from "./project-overview-languages";
 import { projectOverviewHeaderMessages as messages } from "./project-overview-header.messages";
 
 export type ProjectOverviewHeaderMode = "edit" | "view-only" | "setup" | "tms" | "tms-disconnected";
@@ -397,41 +402,39 @@ export function ProjectOverviewHeader({
           </Text>
         </Row>
         {project ? (
-          <Menu presentation="auto">
-            <MenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
+          <DropdownMenu presentation="auto">
+            <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
               <FormattedMessage {...messages.actions} />
               <CaretDownIcon data-icon="inline-end" />
-            </MenuTrigger>
-            <MenuContent
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
               align="end"
               sideOffset={6}
               aria-label={intl.formatMessage(messages.projectActions)}
-              className={MENU_CONTENT_CLASS_NAME}
             >
               <Text weight="bold" className="px-3 pt-2 pb-1">
                 <FormattedMessage {...messages.projectActions} />
               </Text>
               {canCreateJob ? (
-                <MenuItem className={MENU_ITEM_CLASS_NAME} onSelect={onCreateJob}>
+                <DropdownMenuItem onSelect={onCreateJob}>
                   <PlusCircleIcon />
                   <FormattedMessage {...messages.createJob} />
-                </MenuItem>
+                </DropdownMenuItem>
               ) : null}
               {showOpenEditor && !isTms ? (
-                <MenuItem className={MENU_ITEM_CLASS_NAME} render={<Link href={editorHref} />}>
+                <DropdownMenuItem render={<Link href={editorHref} />}>
                   <NotePencilIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
-                </MenuItem>
+                </DropdownMenuItem>
               ) : null}
-              <MenuItem className={MENU_ITEM_CLASS_NAME} render={<Link href={filesHref} />}>
+              <DropdownMenuItem render={<Link href={filesHref} />}>
                 <FileTextIcon />
                 <FormattedMessage {...messages.viewFiles} />
-              </MenuItem>
+              </DropdownMenuItem>
               {showBranch ? (
-                <MenuItem
-                  className={MENU_ITEM_CLASS_NAME}
+                <DropdownMenuItem
                   onSelect={() => {
                     // Let the sheet close before the branch list opens in its place.
                     window.setTimeout(() => void branchController.open(), 0);
@@ -439,14 +442,14 @@ export function ProjectOverviewHeader({
                 >
                   <GitBranchIcon />
                   <FormattedMessage {...messages.switchBranchItem} />
-                </MenuItem>
+                </DropdownMenuItem>
               ) : null}
-              <MenuItem className={MENU_ITEM_CLASS_NAME} render={<Link href={settingsHref} />}>
+              <DropdownMenuItem render={<Link href={settingsHref} />}>
                 <GearSixIcon />
                 <FormattedMessage {...messages.projectSettings} />
-              </MenuItem>
-            </MenuContent>
-          </Menu>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
 

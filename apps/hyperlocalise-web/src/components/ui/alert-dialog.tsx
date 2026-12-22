@@ -18,9 +18,17 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog({ onOpenChange, ...props }: AlertDialogPrimitive.Root.Props) {
+  const handleOpenChange = useEscapeAfterNestedPopup(onOpenChange);
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  );
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {

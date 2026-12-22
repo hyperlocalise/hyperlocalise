@@ -189,7 +189,7 @@ describe("IssueSheetCreateIssueDialog", () => {
 
     await openMoreProperties(user);
     await openSubmenuItem(user, "Set locale");
-    expect(await screen.findByLabelText("Locale")).toHaveTextContent("French (France)");
+    expect(await screen.findByRole("menuitemradio", { name: /French \(France\)/ })).toBeChecked();
     await openSubmenuItem(user, "Set source path");
     expect(await screen.findByLabelText("Source path")).toHaveValue("marketing/home.json");
   });
@@ -527,12 +527,12 @@ describe("IssueSheetCreateIssueDialog", () => {
     await user.type(screen.getByLabelText("Title"), "Sprint board issue");
     await openMoreProperties(user);
     await openSubmenuItem(user, "Set Sprint");
-    // Nested Base UI menus inherit pointer-events:none until fully open; fireEvent
-    // exercises the radio onValueChange path without the pointer-events gate.
-    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Sprint 25" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Sprint 25" }));
     await openSubmenuItem(user, "Set Component");
     const componentInput = await screen.findByLabelText("Component");
     fireEvent.change(componentInput, { target: { value: "  checkout  " } });
+    // Out of the submenu, then the menu. The dialog stays open.
+    await user.keyboard("{Escape}{Escape}");
     await user.click(screen.getByRole("button", { name: "Create query" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
@@ -601,6 +601,6 @@ describe("IssueSheetCreateIssueDialog", () => {
 
     await openMoreProperties(user);
     await openSubmenuItem(user, "Set locale");
-    expect(await screen.findByLabelText("Locale")).toBeEnabled();
+    expect(await screen.findByRole("menuitemradio", { name: /Japanese/ })).toBeInTheDocument();
   });
 });

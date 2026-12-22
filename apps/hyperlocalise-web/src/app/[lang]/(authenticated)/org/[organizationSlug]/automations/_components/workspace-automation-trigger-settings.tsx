@@ -41,6 +41,7 @@ import {
   DropdownMenuHint,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPanel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -277,11 +278,7 @@ function BranchPatternSelector({
           )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <div
-          className="flex gap-2 p-2"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-        >
+        <DropdownMenuPanel className="flex gap-2">
           <Input
             aria-label={intl.formatMessage(workspaceAutomationFormMessages.branchPatternAriaLabel)}
             value={branchInput}
@@ -309,7 +306,7 @@ function BranchPatternSelector({
           >
             <FormattedMessage {...workspaceAutomationFormMessages.addBranch} />
           </Button>
-        </div>
+        </DropdownMenuPanel>
         {inputError ? <p className="px-2 pb-2 text-xs text-destructive">{inputError}</p> : null}
       </DropdownMenuContent>
     </DropdownMenu>

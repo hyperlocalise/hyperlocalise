@@ -30,3 +30,15 @@ export function usePopoutPortalContainer(): HTMLElement | undefined {
   const insideModal = useContext(ModalPortalContext);
   return insideModal ? undefined : document?.body;
 }
+
+/**
+ * Where ui-sdk popups should render. They show in place by default, so they would inherit the
+ * parent's styles, such as the opacity of a hover-only toolbar. A modal still needs them in
+ * place: it makes everything outside itself inert.
+ */
+export function useTopLayerContainer(): HTMLElement | undefined {
+  const popoutDocument = useContext(PopoutDocumentContext);
+  const insideModal = useContext(ModalPortalContext);
+  if (insideModal || typeof document === "undefined") return undefined;
+  return (popoutDocument ?? document).body;
+}

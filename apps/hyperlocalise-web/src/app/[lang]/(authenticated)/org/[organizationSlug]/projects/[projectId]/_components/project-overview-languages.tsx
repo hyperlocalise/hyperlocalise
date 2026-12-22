@@ -17,25 +17,24 @@ import {
   CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
-  CheckIcon,
   FunnelSimpleIcon,
   InfoIcon,
   LightningIcon,
   MagnifyingGlassIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -68,15 +67,13 @@ import {
 import { projectOverviewLanguagesMessages as messages } from "./project-overview-languages.messages";
 import { APPROVED_TONE_CLASS, AWAITING_TONE_CLASS } from "./project-overview-word-progress";
 
+// Popovers that look like a menu. HL-1799 moves this look into the shared popover.
 export const MENU_CONTENT_CLASS_NAME = cn(
   "z-popover max-h-(--available-height) min-w-52 overflow-y-auto rounded-2xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
   "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0",
   // A sheet on small touch screens.
-  "data-[presentation=sheet]:inset-x-0 data-[presentation=sheet]:bottom-0 data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
+  "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
 );
-
-export const MENU_ITEM_CLASS_NAME =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl px-3 py-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-[presentation=sheet]:py-3 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 export type LanguageRowAction =
   | { kind: "inspect-job"; job: ApiJob }
@@ -521,8 +518,8 @@ function StatusFilterMenu({
 }) {
   const intl = useIntl();
   return (
-    <Menu presentation="auto">
-      <MenuTrigger
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger
         render={
           <Button
             type="button"
@@ -534,35 +531,34 @@ function StatusFilterMenu({
       >
         <FunnelSimpleIcon />
         {filter === "all" ? <FormattedMessage {...messages.filter} /> : filterLabel(filter, intl)}
-      </MenuTrigger>
-      <MenuContent align="end" sideOffset={6} className={MENU_CONTENT_CLASS_NAME}>
-        <MenuGroup>
-          <MenuGroupLabel className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground data-[presentation=sheet]:text-base data-[presentation=sheet]:text-foreground">
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6}>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
             <FormattedMessage {...messages.filterHeading} />
-          </MenuGroupLabel>
-          <MenuRadioGroup
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
             value={filter}
             onValueChange={(value) => onChange(value as LanguageStatusFilter)}
           >
             {LANGUAGE_STATUS_FILTERS.map((option) => (
-              <MenuRadioItem
+              <DropdownMenuRadioItem
                 key={option}
                 value={option}
                 closeOnSelect
                 label={filterLabel(option, intl)}
-                className={cn(MENU_ITEM_CLASS_NAME, "group/radio")}
+                indicator="start"
               >
-                <CheckIcon className="invisible text-primary group-data-checked/radio:visible" />
                 <span className="flex-1">{filterLabel(option, intl)}</span>
                 <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
                   {intl.formatNumber(counts[option])}
                 </Text>
-              </MenuRadioItem>
+              </DropdownMenuRadioItem>
             ))}
-          </MenuRadioGroup>
-        </MenuGroup>
-      </MenuContent>
-    </Menu>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -583,27 +579,24 @@ function SortMenu({
   const intl = useIntl();
   const label = (value: LanguageSort) => intl.formatMessage(SORT_MESSAGES[value]);
   return (
-    <Menu presentation="auto">
-      <MenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
         {label(sort)}
         <CaretDownIcon data-icon="inline-end" />
-      </MenuTrigger>
-      <MenuContent align="end" sideOffset={6} className={cn(MENU_CONTENT_CLASS_NAME, "min-w-36")}>
-        <MenuRadioGroup value={sort} onValueChange={(value) => onChange(value as LanguageSort)}>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className="min-w-36">
+        <DropdownMenuRadioGroup
+          value={sort}
+          onValueChange={(value) => onChange(value as LanguageSort)}
+        >
           {LANGUAGE_SORTS.map((option) => (
-            <MenuRadioItem
-              key={option}
-              value={option}
-              closeOnSelect
-              className={cn(MENU_ITEM_CLASS_NAME, "group/radio")}
-            >
-              <CheckIcon className="invisible text-primary group-data-checked/radio:visible" />
+            <DropdownMenuRadioItem key={option} value={option} closeOnSelect indicator="start">
               {label(option)}
-            </MenuRadioItem>
+            </DropdownMenuRadioItem>
           ))}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
