@@ -330,9 +330,14 @@ export async function getStoredFileStep(fileId: string, organizationId: string) 
   return file;
 }
 
+/**
+ * The project path of a stored file. Branches share stored files, so `branchName` picks whose
+ * path it is; `main` is preferred without one.
+ */
 export async function getRepositorySourcePathForStoredFileStep(
   fileId: string,
   organizationId: string,
+  branchName?: string | null,
 ) {
   "use step";
   const { getRepositorySourceFileVersionForStoredFile } =
@@ -340,6 +345,7 @@ export async function getRepositorySourcePathForStoredFileStep(
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId,
     organizationId,
+    branchName,
   });
 
   return version?.sourcePath ?? null;
@@ -349,11 +355,16 @@ export async function getRepositorySourcePathForStoredFileStep(
 export async function getPlaceholderPatternsForStoredFileStep(
   fileId: string,
   organizationId: string,
+  branchName?: string | null,
 ): Promise<string[]> {
   "use step";
   const { getRepositorySourceFilePlaceholderPatternsForStoredFile } =
     await import("@/lib/file-storage/records");
-  return getRepositorySourceFilePlaceholderPatternsForStoredFile({ fileId, organizationId });
+  return getRepositorySourceFilePlaceholderPatternsForStoredFile({
+    fileId,
+    organizationId,
+    branchName,
+  });
 }
 
 /** `.xlsx` bytes for a legacy `.xls` source, or `null` when the workbook cannot be read. */
@@ -783,6 +794,8 @@ export async function localizeImageVariantForJobStep(input: {
   targetLocale: string;
   sourceLocale?: string | null;
   sourceStoredFileId: string;
+  /** The job's version branch; its variant is never stored over another branch's. */
+  branchName?: string | null;
   sourceJobId: string;
   createdByUserId?: string | null;
   /** Project context assembled for the job: glossary, guidelines, project context. */
@@ -806,6 +819,7 @@ export async function localizeImageVariantForJobStep(input: {
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId: input.sourceStoredFileId,
     organizationId: input.organizationId,
+    branchName: input.branchName,
   });
 
   const filename = localizedImageOutputFilename(
@@ -936,6 +950,8 @@ export async function localizeVideoVariantForJobStep(input: {
   targetLocale: string;
   sourceLocale?: string | null;
   sourceStoredFileId: string;
+  /** The job's version branch; its variant is never stored over another branch's. */
+  branchName?: string | null;
   sourceJobId: string;
   createdByUserId?: string | null;
 }) {
@@ -949,6 +965,7 @@ export async function localizeVideoVariantForJobStep(input: {
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId: input.sourceStoredFileId,
     organizationId: input.organizationId,
+    branchName: input.branchName,
   });
 
   const filename = localizedVideoOutputFilename(

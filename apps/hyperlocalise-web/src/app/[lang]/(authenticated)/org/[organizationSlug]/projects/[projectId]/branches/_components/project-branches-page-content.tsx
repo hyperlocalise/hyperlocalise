@@ -23,6 +23,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
+import { projectProviderBranchesQueryKey } from "../../files/_components/project-files-branch-filter";
 import { projectBranchesPageContentMessages as messages } from "./project-branches-page-content.messages";
 import { ProjectBranchesPageContentView } from "./project-branches-page-content-view";
 
@@ -58,9 +59,15 @@ export function ProjectBranchesPageContent({
   });
 
   const invalidate = () =>
-    queryClient.invalidateQueries({
-      queryKey: projectBranchesQueryKey(organizationSlug, projectId),
-    });
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: projectBranchesQueryKey(organizationSlug, projectId),
+      }),
+      // The branch pickers of the Files page and the overview.
+      queryClient.invalidateQueries({
+        queryKey: projectProviderBranchesQueryKey(organizationSlug, projectId),
+      }),
+    ]);
 
   const createBranch = useMutation({
     mutationFn: () =>

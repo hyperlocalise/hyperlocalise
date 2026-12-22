@@ -821,9 +821,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return Boolean(key?.isHidden);
   }
 
+  /**
+   * The keys among `keys` hidden in a file: the file bound on `jobId` (the version branch the job
+   * translates) when it has one in this project, else the file at `sourcePath` on `main`.
+   */
   async listHiddenKeysForSourcePath(input: {
     projectId: string;
     sourcePath: string;
+    jobId?: string;
     keys: string[];
   }): Promise<string[]> {
     const keys = [...new Set(input.keys.filter((key) => key.trim().length > 0))];
@@ -831,17 +836,38 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return [];
     }
 
-    const [sourceFile] = await this.database
-      .select({ id: schema.repositorySourceFiles.id })
-      .from(schema.repositorySourceFiles)
-      .where(
-        and(
-          eq(schema.repositorySourceFiles.projectId, input.projectId),
-          eq(schema.repositorySourceFiles.sourcePath, input.sourcePath),
-          eq(schema.repositorySourceFiles.branchName, "main"),
-        ),
-      )
-      .limit(1);
+    const [jobFile] = input.jobId
+      ? await this.database
+          .select({ id: schema.repositorySourceFileVersions.repositorySourceFileId })
+          .from(schema.translationJobDetails)
+          .innerJoin(
+            schema.repositorySourceFileVersions,
+            eq(
+              schema.repositorySourceFileVersions.id,
+              schema.translationJobDetails.sourceFileVersionId,
+            ),
+          )
+          .where(
+            and(
+              eq(schema.translationJobDetails.jobId, input.jobId),
+              eq(schema.repositorySourceFileVersions.projectId, input.projectId),
+            ),
+          )
+          .limit(1)
+      : [];
+    const [sourceFile] = jobFile
+      ? [jobFile]
+      : await this.database
+          .select({ id: schema.repositorySourceFiles.id })
+          .from(schema.repositorySourceFiles)
+          .where(
+            and(
+              eq(schema.repositorySourceFiles.projectId, input.projectId),
+              eq(schema.repositorySourceFiles.sourcePath, input.sourcePath),
+              eq(schema.repositorySourceFiles.branchName, "main"),
+            ),
+          )
+          .limit(1);
 
     if (!sourceFile) {
       return [];

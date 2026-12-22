@@ -349,6 +349,7 @@ describe("persistFileTranslationMemoryEntries", () => {
     expect(listHiddenKeysMock).toHaveBeenCalledWith({
       projectId: "project_1",
       sourcePath: "locales/en.json",
+      jobId: "job_1",
       keys: ["greeting", "hidden.copy"],
     });
 

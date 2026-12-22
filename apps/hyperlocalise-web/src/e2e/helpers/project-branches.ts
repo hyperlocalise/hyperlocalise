@@ -11,10 +11,12 @@
  * Version 2.0 or later.
  */
 /** Version branches as a person manages them on a project's Branches page. */
+import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
 import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
@@ -131,4 +133,38 @@ export async function deleteBranch(page: Page, branchesPage: Locator, branchName
     uiText(projectBranchesPageContentMessages.deleteSuccess, { name: branchName }),
   ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await row.waitFor({ state: "detached", timeout: PAGE_TIMEOUT_MS });
+}
+
+/** A string and its translation; both null when it has none. */
+export type BranchString = { sourceText: string; text: string | null; status: string | null };
+export type BranchStrings = Record<string, BranchString>;
+
+/** The strings on one branch of a project with their translations, by key. French by default. */
+export async function readBranchStrings(
+  projectId: string,
+  branchName: string,
+  targetLocale = "fr-FR",
+): Promise<BranchStrings> {
+  const rows = await db
+    .select({
+      key: schema.projectTranslationKeys.key,
+      sourceText: schema.projectTranslationKeys.sourceText,
+      text: schema.projectTranslations.text,
+      status: schema.projectTranslations.status,
+    })
+    .from(schema.projectTranslationKeys)
+    .leftJoin(
+      schema.projectTranslations,
+      and(
+        eq(schema.projectTranslations.translationKeyId, schema.projectTranslationKeys.id),
+        eq(schema.projectTranslations.targetLocale, targetLocale),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.projectTranslationKeys.projectId, projectId),
+        eq(schema.projectTranslationKeys.branchName, branchName),
+      ),
+    );
+  return Object.fromEntries(rows.map(({ key, ...string }) => [key, string]));
 }

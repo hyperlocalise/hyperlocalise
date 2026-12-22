@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowsLeftRightIcon,
+  GitBranchIcon,
   TranslateIcon,
   UploadSimpleIcon,
   WarningIcon,
@@ -31,6 +32,14 @@ import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-con
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -77,7 +86,7 @@ import { ImportTranslationsDialog } from "./import-translations-dialog";
 import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
 import type { StartedTranslationImport } from "./translation-import-results";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
-import { ProjectFilesBranchFilter } from "./project-files-branch-filter";
+import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
 import {
   ProjectFilesTreePanel,
   projectFilesQueryKey,
@@ -345,6 +354,12 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const selectedBranch = isProviderProject
     ? selectedBranchParam
     : selectedBranchParam || DEFAULT_PROJECT_BRANCH_NAME;
+  const isBranchMissing = useIsProjectBranchMissing({
+    organizationSlug,
+    projectId,
+    branch: selectedBranch,
+    enabled: !isProviderProject,
+  });
 
   const setSelectedSourcePath = useCallback(
     (sourcePath: string | null) => {
@@ -858,6 +873,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         selectedSourcePath={selectedSourcePath}
         highlightLocale={highlightLocale}
         selectedBranch={selectedBranch}
+        isBranchMissing={isBranchMissing}
         projectTargetLocales={projectTargetLocales}
         projectSourceLocale={projectSourceLocale}
         isProviderProject={isProviderProject}
@@ -948,14 +964,15 @@ export function ProjectFilesPageContentView({
   filesError,
   selectedSourcePath,
   highlightLocale: _highlightLocale,
-  selectedBranch: _selectedBranch = null,
+  selectedBranch = null,
+  isBranchMissing = false,
   projectTargetLocales: _projectTargetLocales,
   projectSourceLocale = "en",
   isProviderProject: isProviderProjectProp,
   selectedFiles,
   isUploading,
   onSelectSourcePath,
-  onSelectBranch: _onSelectBranch,
+  onSelectBranch,
   onAddSelectedFiles,
   onRemoveSelectedFile,
   offerKeepApprovedTranslations = false,
@@ -989,6 +1006,8 @@ export function ProjectFilesPageContentView({
   selectedSourcePath: string | null;
   highlightLocale: string | null;
   selectedBranch?: string | null;
+  /** The selected branch does not exist: nothing is listed and nothing can be uploaded. */
+  isBranchMissing?: boolean;
   projectTargetLocales?: readonly string[] | null;
   projectSourceLocale?: string;
   isProviderProject?: boolean;
@@ -1039,6 +1058,43 @@ export function ProjectFilesPageContentView({
   const isProviderProject = isProviderProjectProp ?? projectCapabilities.isProviderProject;
   const canUploadFiles = projectCapabilities.canUploadFiles;
   const hasWrongSourceLocale = selectedFiles.some((file) => wrongSourceLocales?.has(fileKey(file)));
+
+  if (isBranchMissing) {
+    return (
+      <ProjectPageShell className="gap-4">
+        <ProjectSectionHeader section={intl.formatMessage(messages.sectionTitle)} />
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <GitBranchIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              <FormattedMessage {...messages.branchNotFoundTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              <FormattedMessage
+                {...messages.branchNotFoundDescription}
+                values={{ branch: selectedBranch }}
+              />
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onSelectBranch?.(DEFAULT_PROJECT_BRANCH_NAME)}
+            >
+              <FormattedMessage
+                {...messages.viewDefaultBranch}
+                values={{ branch: DEFAULT_PROJECT_BRANCH_NAME }}
+              />
+            </Button>
+          </EmptyContent>
+        </Empty>
+      </ProjectPageShell>
+    );
+  }
 
   return (
     <ProjectPageShell className="gap-4">

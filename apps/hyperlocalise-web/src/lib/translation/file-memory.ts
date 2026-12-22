@@ -462,6 +462,7 @@ export class FileTranslationMemoryStore {
       await listHiddenProjectTranslationKeysForSourcePath({
         projectId: input.projectId,
         sourcePath: input.sourcePath,
+        jobId: input.jobId,
         keys: units.map((unit) => unit.key),
       }),
     );

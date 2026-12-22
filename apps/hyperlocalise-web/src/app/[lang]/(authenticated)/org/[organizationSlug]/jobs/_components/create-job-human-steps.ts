@@ -108,6 +108,8 @@ export function buildApplyBody(input: {
   sourceFileIds: string[];
   sourceLocale: string;
   targetLocales: string[];
+  /** The version branch the files are on; the default branch when empty. */
+  branch?: string | null;
   steps: Record<string, { assignment: JobTemplateResolvedAssignment }>;
   dueAt?: string;
   after?: string;
@@ -117,6 +119,7 @@ export function buildApplyBody(input: {
     sourceFileIds: input.sourceFileIds,
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
+    ...(input.branch ? { branch: input.branch } : {}),
     ...(input.after ? { after: input.after } : {}),
     ...(input.dueAt ? { dueAt: input.dueAt } : {}),
     ...(Object.keys(input.steps).length > 0 ? { steps: input.steps } : {}),

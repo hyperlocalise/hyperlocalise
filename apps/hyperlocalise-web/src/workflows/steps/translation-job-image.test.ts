@@ -94,6 +94,21 @@ describe("localizeImageVariantForJobStep", () => {
     });
   });
 
+  it("binds the image to the file on the job's branch", async () => {
+    localizeAndStoreImageVariantMock.mockResolvedValue({
+      ok: true,
+      value: { storedFileId: "file_fr" },
+    });
+
+    await localizeImageVariantForJobStep({ ...baseInput, branchName: "release" });
+
+    expect(getRepositorySourceFileVersionMock).toHaveBeenCalledWith({
+      fileId: "file_source",
+      organizationId: "org_1",
+      branchName: "release",
+    });
+  });
+
   it("passes project context to the image prompt and runs glossary QA on the output", async () => {
     localizeAndStoreImageVariantMock.mockResolvedValue({
       ok: true,

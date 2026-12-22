@@ -292,6 +292,29 @@ func TestPersistMemoryEntries(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `select target_text from memory_entries where memory_id = $1 and source_text = 'Approved source'`, s.memoryID).Scan(&target))
 	require.Equal(t, "Approuvé", target, "approved units are never overwritten")
 
+	// A job on a branch goes by the branch's hidden keys, not main's.
+	var branchFileID, versionID string
+	require.NoError(t, pool.QueryRow(ctx, `insert into repository_source_files (organization_id, project_id, source_path, branch_name) values ($1, $2, $3, 'release') returning id::text`, s.orgID, s.projectID, sourcePath).Scan(&branchFileID))
+	mustExec(t, pool, `
+		insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, is_hidden)
+		values ($1, $2, $3, 'a', 'Hello', 'Hello', true)`, s.orgID, s.projectID, branchFileID)
+	hidden, err := hiddenKeys(ctx, pool, s.projectID, s.jobID, sourcePath, []string{"a", "hidden.b"})
+	require.NoError(t, err)
+	require.Contains(t, hidden, "hidden.b")
+	require.NotContains(t, hidden, "a")
+	storedFileID := "file_" + s.projectID
+	mustExec(t, pool, `insert into stored_files (id, organization_id, project_id, role, source_kind, storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256)
+		values ($1, $2, $3, 'source', 'repository_file', 'primary', $1, $1, 'messages.json', 'application/json', 2, 'deadbeef')`, storedFileID, s.orgID, s.projectID)
+	require.NoError(t, pool.QueryRow(ctx, `
+		insert into repository_source_file_versions (organization_id, project_id, repository_source_file_id, stored_file_id, source_path)
+		values ($1, $2, $3, $4, $5) returning id::text`, s.orgID, s.projectID, branchFileID, storedFileID, sourcePath).Scan(&versionID))
+	mustExec(t, pool, `insert into translation_job_details (job_id, type, source_file_version_id) values ($1, 'file', $2::uuid)`, s.jobID, versionID)
+	hidden, err = hiddenKeys(ctx, pool, s.projectID, s.jobID, sourcePath, []string{"a", "hidden.b"})
+	require.NoError(t, err)
+	require.Contains(t, hidden, "a")
+	require.NotContains(t, hidden, "hidden.b")
+	mustExec(t, pool, `delete from translation_job_details where job_id = $1`, s.jobID)
+
 	// A project with no memory gets its own.
 	mustExec(t, pool, `delete from project_memories where project_id = $1`, s.projectID)
 	written, err = PersistMemoryEntries(ctx, pool, in)

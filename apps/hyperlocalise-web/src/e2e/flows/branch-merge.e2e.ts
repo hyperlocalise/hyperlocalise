@@ -10,12 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -35,6 +33,9 @@ import {
   mergeButton,
   openBranchesPage,
   openMergeDialog,
+  readBranchStrings,
+  type BranchString,
+  type BranchStrings,
 } from "../helpers/project-branches";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
@@ -48,9 +49,6 @@ const TARGET_LOCALE = "fr-FR";
 const SOURCE_FILE_NAME = "checkout.json";
 const BRANCH = "release-checkout";
 
-type StringState = { sourceText: string; text: string | null; status: string | null };
-type Strings = Record<string, StringState>;
-
 /** What `main` holds when the branch is made. */
 const BASE = {
   title: { sourceText: "Your basket", text: "Votre panier", status: "approved" },
@@ -58,7 +56,7 @@ const BASE = {
   open: { sourceText: "Open the cart", text: "Ouvrir le panier", status: "needs_review" },
   help: { sourceText: "Need a hand?", text: "Besoin d'aide ?", status: "needs_review" },
   total: { sourceText: "Grand total", text: "Total général", status: "approved" },
-} as const satisfies Strings;
+} as const satisfies BranchStrings;
 
 /**
  * After the branch point, both sides translate `pay` and reword `total`, each in its own way. A
@@ -69,7 +67,7 @@ const MAIN_CHANGED = {
   pay: { ...BASE.pay, text: "Payer maintenant", status: "draft" },
   help: { ...BASE.help, text: "Une question ?", status: "draft" },
   total: { ...BASE.total, sourceText: "Order total", status: "needs_review" },
-} as const satisfies Strings;
+} as const satisfies BranchStrings;
 
 /** Only the branch changes `open` and adds `promo`, which nobody has translated. */
 const BRANCH_CHANGED = {
@@ -78,7 +76,7 @@ const BRANCH_CHANGED = {
   open: { ...BASE.open, text: "Voir mon panier", status: "draft" },
   total: { ...BASE.total, sourceText: "Amount due", status: "needs_review" },
   promo: { sourceText: "Add a code", text: null, status: null },
-} as const satisfies Strings;
+} as const satisfies BranchStrings;
 
 /** What a merge leaves on `main` whatever the choice: each side's own changes. */
 const MERGED_WITHOUT_CONFLICTS = {
@@ -86,10 +84,10 @@ const MERGED_WITHOUT_CONFLICTS = {
   open: BRANCH_CHANGED.open,
   help: MAIN_CHANGED.help,
   promo: BRANCH_CHANGED.promo,
-} as const satisfies Strings;
+} as const satisfies BranchStrings;
 
 /** The source file with the source text of these strings. */
-const sourceFile = (strings: Strings) => ({
+const sourceFile = (strings: BranchStrings) => ({
   name: SOURCE_FILE_NAME,
   mimeType: "application/json",
   content: `${JSON.stringify(
@@ -99,44 +97,18 @@ const sourceFile = (strings: Strings) => ({
   )}\n`,
 });
 
-/** The strings on one branch of a project with their French translations, by key. */
-async function readStrings(projectId: string, branchName: string): Promise<Strings> {
-  const rows = await db
-    .select({
-      key: schema.projectTranslationKeys.key,
-      sourceText: schema.projectTranslationKeys.sourceText,
-      text: schema.projectTranslations.text,
-      status: schema.projectTranslations.status,
-    })
-    .from(schema.projectTranslationKeys)
-    .leftJoin(
-      schema.projectTranslations,
-      and(
-        eq(schema.projectTranslations.translationKeyId, schema.projectTranslationKeys.id),
-        eq(schema.projectTranslations.targetLocale, TARGET_LOCALE),
-      ),
-    )
-    .where(
-      and(
-        eq(schema.projectTranslationKeys.projectId, projectId),
-        eq(schema.projectTranslationKeys.branchName, branchName),
-      ),
-    );
-  return Object.fromEntries(rows.map(({ key, ...string }) => [key, string]));
-}
-
 /** Uploads the source file to a branch and waits until its import has changed the strings. */
 async function uploadSource(
   page: Page,
   project: NativeProjectFixture,
   branchName: string,
-  strings: Strings,
+  strings: BranchStrings,
 ) {
   await uploadFileInBrowser(page, project, sourceFile(strings), branchName);
-  const sourceTexts = (from: Strings) =>
+  const sourceTexts = (from: BranchStrings) =>
     Object.fromEntries(Object.entries(from).map(([key, { sourceText }]) => [key, sourceText]));
   await vi.waitFor(async () => {
-    expect(sourceTexts(await readStrings(project.projectId, branchName))).toEqual(
+    expect(sourceTexts(await readBranchStrings(project.projectId, branchName))).toEqual(
       sourceTexts(strings),
     );
   }, BACKGROUND_WORK);
@@ -147,14 +119,14 @@ async function translateInEditor(
   page: Page,
   project: NativeProjectFixture,
   branchName: string,
-  strings: readonly StringState[],
+  strings: readonly BranchString[],
 ) {
   await openContentEditor(page, project, SOURCE_FILE_NAME, branchName);
   for (const { sourceText, text, status } of strings) {
     await saveDraft(page, editorRow(page, sourceText), text!);
     // Opening the next row or page before the save is done could lose it.
     await vi.waitFor(async () => {
-      const saved = Object.values(await readStrings(project.projectId, branchName));
+      const saved = Object.values(await readBranchStrings(project.projectId, branchName));
       expect(saved).toContainEqual({ sourceText, text, status });
     }, SAVED);
   }
@@ -186,16 +158,16 @@ describe("merging a version branch with conflicts", () => {
       await uploadSource(page, project, "main", BASE);
       await seedTranslations(project, TARGET_LOCALE, BASE);
       await createBranch(page, project, BRANCH);
-      expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
+      expect(await readBranchStrings(projectId, BRANCH)).toEqual(BASE);
 
       await uploadSource(page, project, BRANCH, BRANCH_CHANGED);
       await translateInEditor(page, project, BRANCH, [BRANCH_CHANGED.pay, BRANCH_CHANGED.open]);
       // Nothing done on the branch reaches main before the merge, and the other way round.
-      expect(await readStrings(projectId, "main")).toEqual(BASE);
+      expect(await readBranchStrings(projectId, "main")).toEqual(BASE);
       await uploadSource(page, project, "main", MAIN_CHANGED);
       await translateInEditor(page, project, "main", [MAIN_CHANGED.pay, MAIN_CHANGED.help]);
-      expect(await readStrings(projectId, "main")).toEqual(MAIN_CHANGED);
-      expect(await readStrings(projectId, BRANCH)).toEqual(BRANCH_CHANGED);
+      expect(await readBranchStrings(projectId, "main")).toEqual(MAIN_CHANGED);
+      expect(await readBranchStrings(projectId, BRANCH)).toEqual(BRANCH_CHANGED);
 
       const branchesPage = await openBranchesPage(page, project);
       // `promo`, then `open`, then `pay` and `total`. `help` is main's own change, so it is in no
@@ -205,18 +177,18 @@ describe("merging a version branch with conflicts", () => {
         changed: 1,
         conflicted: 2,
       });
-      expect(await readStrings(projectId, "main")).toEqual(MAIN_CHANGED);
+      expect(await readBranchStrings(projectId, "main")).toEqual(MAIN_CHANGED);
       await confirmMerge(page, dialog, BRANCH, choice);
 
-      const merged: Strings = { ...MERGED_WITHOUT_CONFLICTS, ...conflicts };
-      expect(await readStrings(projectId, "main")).toEqual(merged);
+      const merged: BranchStrings = { ...MERGED_WITHOUT_CONFLICTS, ...conflicts };
+      expect(await readBranchStrings(projectId, "main")).toEqual(merged);
 
       // The branch stays in the list as merged. Its strings are gone and it cannot merge again.
       await branchRow(branchesPage, BRANCH)
         .getByText(uiText(projectBranchesPageContentMessages.mergedBadge), { exact: true })
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       expect(await mergeButton(branchesPage, BRANCH).count()).toBe(0);
-      expect(await readStrings(projectId, BRANCH)).toEqual({});
+      expect(await readBranchStrings(projectId, BRANCH)).toEqual({});
 
       await openContentEditor(page, project, SOURCE_FILE_NAME);
       for (const { sourceText, text } of Object.values(merged)) {
@@ -241,8 +213,8 @@ describe("merging a version branch with conflicts", () => {
       // translation a conflict of its own.
       const base = {
         total: { sourceText: "Grand total", text: "Total général", status: "needs_review" },
-      } as const satisfies Strings;
-      const onMain: Strings = { total: { ...base.total, sourceText: "Order total" } };
+      } as const satisfies BranchStrings;
+      const onMain: BranchStrings = { total: { ...base.total, sourceText: "Order total" } };
       const reworded = { ...base.total, sourceText: "Amount due" };
       const onBranch = { ...reworded, text: "Montant dû", status: "draft" };
 
@@ -252,8 +224,8 @@ describe("merging a version branch with conflicts", () => {
       await uploadSource(page, project, BRANCH, { total: reworded });
       await translateInEditor(page, project, BRANCH, [onBranch]);
       await uploadSource(page, project, "main", onMain);
-      expect(await readStrings(projectId, "main")).toEqual(onMain);
-      expect(await readStrings(projectId, BRANCH)).toEqual({ total: onBranch });
+      expect(await readBranchStrings(projectId, "main")).toEqual(onMain);
+      expect(await readBranchStrings(projectId, BRANCH)).toEqual({ total: onBranch });
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, {
@@ -264,7 +236,7 @@ describe("merging a version branch with conflicts", () => {
       await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
 
       // "Montant dû" translates the branch's "Amount due", which main did not take.
-      expect(await readStrings(projectId, "main")).toEqual(onMain);
+      expect(await readBranchStrings(projectId, "main")).toEqual(onMain);
     },
     TEST_TIMEOUT_MS,
   );

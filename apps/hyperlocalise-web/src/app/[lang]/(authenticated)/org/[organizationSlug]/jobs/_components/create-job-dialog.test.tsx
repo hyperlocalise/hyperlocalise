@@ -223,11 +223,13 @@ function renderDialog({
   onOpenChange = vi.fn(),
   onCreated = vi.fn(),
   defaultJobTemplateId,
+  branch,
 }: {
   projectId?: string;
   onOpenChange?: (open: boolean) => void;
   onCreated?: () => void;
   defaultJobTemplateId?: string;
+  branch?: string;
 } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -244,6 +246,7 @@ function renderDialog({
           sourceLocale="en-US"
           targetLocales={["fr-FR", "de-DE"]}
           defaultJobTemplateId={defaultJobTemplateId}
+          branch={branch}
           onCreated={onCreated}
         />
       </IntlProvider>
@@ -828,6 +831,53 @@ describe("CreateJobDialog", () => {
       idempotencyKey: expect.stringMatching(/^create-job:/),
     });
     expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created");
+  });
+
+  it("makes every job for the branch it was opened on", async () => {
+    const user = userEvent.setup();
+    const onCreated = vi.fn();
+    renderDialog({ onCreated, defaultJobTemplateId: "tmpl_tep", branch: "release" });
+
+    await user.type(screen.getByLabelText("Title"), "Homepage");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await waitFor(() => expect(screen.getByLabelText("Job template")).toHaveTextContent("TEP"));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(apiMocks.nativeFilesGet).toHaveBeenCalledWith("acme", "project_website", {
+      limit: 500,
+      branch: "release",
+    });
+    expect(apiMocks.nativeFileProgress).toHaveBeenCalledWith("acme", "project_website", "fr-FR", {
+      branch: "release",
+    });
+    expect(apiMocks.nativeJobsPost.mock.calls[0]?.[0].json.fileInput).toMatchObject({
+      branch: "release",
+    });
+    // The dry-run preview and the apply itself.
+    const applied = apiMocks.jobTemplateApplyPost.mock.calls.map((call) => call[2]?.branch);
+    expect(new Set(applied)).toEqual(new Set(["release"]));
+  });
+
+  it("picks the strings of a key job on the branch it was opened on", async () => {
+    const user = userEvent.setup();
+    renderDialog({ branch: "release" });
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByLabelText("Strings"));
+    await user.click(
+      within(await screen.findByRole("listbox")).getByRole("option", {
+        name: /Untranslated only/,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1));
+    expect(apiMocks.nativeJobsPost.mock.calls[0]?.[0].json.keysInput).toMatchObject({
+      sourceFileIds: ["file_pricing_json"],
+      branch: "release",
+    });
   });
 
   it("preselects the project's default template and chains it after the new job", async () => {

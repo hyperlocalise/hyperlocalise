@@ -791,6 +791,7 @@ export function ProjectOverviewPageContent({
         projectId={projectId}
         sourceLocale={sourceLocale}
         targetLocales={targetLocales}
+        branch={isNative ? linkBranch : null}
         defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));

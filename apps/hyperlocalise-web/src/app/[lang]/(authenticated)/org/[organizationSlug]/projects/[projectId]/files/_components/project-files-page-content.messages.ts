@@ -189,6 +189,23 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "fBUXcsxgXO",
     description: "Empty-state description for native projects with no uploaded files",
   },
+  branchNotFoundTitle: {
+    defaultMessage: "Branch not found",
+    id: "UhfJUXvBj9",
+    description: "Title on the project files page when the branch in the link does not exist",
+  },
+  branchNotFoundDescription: {
+    defaultMessage:
+      "This project has no branch named “{branch}”. It may have been merged, renamed, or deleted.",
+    id: "o/iHN1210F",
+    description: "Description on the project files page when the branch in the link does not exist",
+  },
+  viewDefaultBranch: {
+    defaultMessage: "View {branch}",
+    id: "/OVelg95+D",
+    description:
+      "Button that opens the project files of the default branch when the requested branch does not exist",
+  },
   filesFailedToLoad: {
     defaultMessage: "Files failed to load.",
     id: "fsj2SHFeSt",
