@@ -84,6 +84,7 @@ use_repo(
     go_deps,
     "cc_mvdan_gofumpt",
     "co_honnef_go_tools",
+    "com_connectrpc_connect",
     "com_github_antihax_optional",
     "com_github_aws_aws_lambda_go",
     "com_github_aws_aws_sdk_go_v2",

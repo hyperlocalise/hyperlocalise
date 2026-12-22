@@ -245,16 +245,16 @@ func upsertMemoryCandidate(ctx context.Context, tx pgx.Tx, actor principal, memo
 	// same unit instead of colliding on the unique (memory_id, external_key) index. Source-text
 	// matching uses the unit's x-context (context_key), so a homograph in another context is a
 	// separate row and a re-import finds the same unit instead of hitting the unique index.
-	var existingID string
+	var existingID, existingTargetLocale string
 	var matchedByExternalKey bool
-	err := tx.QueryRow(ctx, `SELECT id, coalesce($5::text IS NOT NULL AND external_key = $5, false) FROM memory_entries
+	err := tx.QueryRow(ctx, `SELECT id, target_locale, coalesce($5::text IS NOT NULL AND external_key = $5, false) FROM memory_entries
 		WHERE memory_id = $1 AND (
 			($5::text IS NOT NULL AND external_key = $5)
 			OR (source_locale = $2 AND target_locale = $3 AND normalized_source_text = $4 AND context_key = $6)
 		)
 		ORDER BY (external_key IS NOT DISTINCT FROM $5) DESC
 		LIMIT 1
-		FOR UPDATE`, memoryID, candidate.SourceLocale, candidate.TargetLocale, normalized, candidate.ExternalKey, contextKey).Scan(&existingID, &matchedByExternalKey)
+		FOR UPDATE`, memoryID, candidate.SourceLocale, candidate.TargetLocale, normalized, candidate.ExternalKey, contextKey).Scan(&existingID, &existingTargetLocale, &matchedByExternalKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// review_status is always explicit: the column default (approved) must not apply to
 		// imported text.
@@ -273,6 +273,12 @@ func upsertMemoryCandidate(ctx context.Context, tx pgx.Tx, actor principal, memo
 	}
 	if err != nil {
 		return "", fmt.Errorf("find memory entry: %w", err)
+	}
+	if matchedByExternalKey && existingTargetLocale != candidate.TargetLocale {
+		// The file uses one key for several languages. Import the unit without the key rather than
+		// replacing another language's entry.
+		candidate.ExternalKey = nil
+		return upsertMemoryCandidate(ctx, tx, actor, memoryID, batchID, candidate, options)
 	}
 	if !matchedByExternalKey && !options.Overwrite() {
 		// Add mode keeps an existing entry with the same source.

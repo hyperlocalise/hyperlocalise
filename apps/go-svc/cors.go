@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -20,6 +21,15 @@ var defaultBrowserOrigins = []string{
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := strings.TrimSpace(r.Header.Get("Origin"))
+		if strings.HasPrefix(r.URL.Path, figmaPluginRoutePrefix) && isFigmaPluginOrigin(origin) {
+			setFigmaPluginCORS(w.Header(), r, origin)
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			next.ServeHTTP(w, r)
+			return
+		}
 		if allowedBrowserOrigin(origin, r.Host) {
 			header := w.Header()
 			header.Set("Access-Control-Allow-Origin", origin)
@@ -38,6 +48,31 @@ func corsMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// figmaPluginOrigins are where the plugin window runs. A published plugin is an iframe with an
+// opaque origin, which the browser sends as "null".
+var figmaPluginOrigins = []string{"null", "https://www.figma.com", "https://figma.com"}
+
+func isFigmaPluginOrigin(origin string) bool {
+	return slices.Contains(figmaPluginOrigins, origin)
+}
+
+// setFigmaPluginCORS opens the Figma plugin routes, and only those, to the plugin window. The
+// plugin sends its credentials in headers. Cookies are never allowed, and the routes read none.
+func setFigmaPluginCORS(header http.Header, r *http.Request, origin string) {
+	allowOrigin := origin
+	if origin == "null" {
+		allowOrigin = "*"
+	}
+	header.Set("Access-Control-Allow-Origin", allowOrigin)
+	header.Add("Vary", "Origin")
+	header.Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	header.Set("Access-Control-Allow-Headers", "Content-Type, "+figmaAccessTokenHeader+", "+figmaConnectionTokenHeader)
+	header.Set("Access-Control-Max-Age", corsMaxAgeSeconds)
+	if strings.EqualFold(r.Header.Get("Access-Control-Request-Private-Network"), "true") {
+		header.Set("Access-Control-Allow-Private-Network", "true")
+	}
 }
 
 func denyBrowserMutation(r *http.Request) bool {

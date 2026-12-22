@@ -16,6 +16,7 @@ Add Phrase Strings-style version branches to native projects:
 - Files and keys carry `branch_name` (default `main`).
 - Create clones files, latest versions, keys, and translations. Versions share stored blobs.
 - Sync copies the parent into the branch. Merge copies added and changed keys; `use_branch` also takes source-text conflicts. Deletes stay out of v1.
+- `project_branch_synced_keys` lists the parent keys a branch received, by its clone or a sync, with the context, character limit and tags both sides last agreed on. A sync leaves out a listed key the branch no longer has, because it was removed there. Creation times cannot tell: an import's keys carry the time its transaction started, which can be before a sync that ran while it was not committed. These are separate tables that only go-svc reads, and it falls back to creation times without them or their rows, so the migration and the deploys can go in any order.
 - Protected branches reject uploads. `main` is not protected by default.
 - Jobs, comments, and activity stay on the branch and are not copied on merge.
 - The Files picker lists native branches and has no "All branches" option. Empty native `branch` query params resolve to `main`.

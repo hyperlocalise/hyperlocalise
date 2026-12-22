@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -8,6 +9,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
 
@@ -728,6 +732,12 @@ func TestProjectBranchMergeKeepsLockedSegmentsAndSendsApprovedToReview(t *testin
 		update project_translation_keys set source_text = 'Hello there', normalized_source_text = 'hello there'
 		where project_id = $1 and branch_name = 'feature'`, scope.ProjectID)
 	require.NoError(t, err)
+	// As every source writer does. es stays approved for the old text.
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translations t set source_outdated = true
+		from project_translation_keys k
+		where k.id = t.translation_key_id and k.project_id = $1 and k.branch_name = 'feature'`, scope.ProjectID)
+	require.NoError(t, err)
 	_, err = scope.Pool.Exec(ctx, `
 		update project_translations t set text = t.text || ' (new)', status = 'draft'
 		from project_translation_keys k
@@ -859,4 +869,398 @@ func TestProjectBranchMergeAndSyncKeepStringOrderAndTags(t *testing.T) {
 			require.True(t, newFileHidden)
 		})
 	}
+}
+
+// A sync brings the parent's work into the branch, and neither the sync nor the merge after it
+// undoes work on either side.
+func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
+	testenv.Require(t)
+
+	type fixture struct {
+		scope   *testenv.Scope
+		mainKey string
+		branch  string
+		post    func(action string)
+		exec    func(sql string, args ...any)
+	}
+	setup := func(t *testing.T) fixture {
+		scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+		api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+		branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+		f := fixture{scope: scope}
+		f.exec = func(sql string, args ...any) {
+			t.Helper()
+			_, err := scope.Pool.Exec(t.Context(), sql, args...)
+			require.NoError(t, err)
+		}
+		f.post = func(action string) {
+			t.Helper()
+			rec := projectMutationRequest(api, scope, http.MethodPost, branches+"/feature/"+action, map[string]any{
+				"strategy": "use_base",
+			})
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		}
+		f.exec(`update projects set approved_translations_on_source_change = 'needs_review' where id = $1`, scope.ProjectID)
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+			insert into project_translation_keys (
+				organization_id, project_id, key, branch_name, source_text, normalized_source_text
+			) values ($1, $2, 'total', 'main', 'Total', 'total') returning id::text`,
+			scope.OrganizationID, scope.ProjectID).Scan(&f.mainKey))
+		f.exec(`
+			insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, reviewed_at)
+			values ($1, $2, $3, 'fr', 'Total fr', 'approved', now())`,
+			scope.OrganizationID, scope.ProjectID, f.mainKey)
+		created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{
+			"name": "feature", "baseBranchName": "main",
+		})
+		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+			select id::text from project_translation_keys where project_id = $1 and branch_name = 'feature'`,
+			scope.ProjectID).Scan(&f.branch))
+		return f
+	}
+	reword := func(f fixture) {
+		f.exec(`
+			update project_translation_keys set source_text = 'Order total', normalized_source_text = 'order total', updated_at = now()
+			where id = $1`, f.mainKey)
+	}
+	french := func(t *testing.T, f fixture, keyID string) (text, status string, outdated bool) {
+		t.Helper()
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select text, status::text, source_outdated from project_translations
+			where translation_key_id = $1 and target_locale = 'fr'`, keyID).Scan(&text, &status, &outdated))
+		return text, status, outdated
+	}
+
+	t.Run("a string the branch hid stays hidden when the parent rewords it", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`update project_translation_keys set is_hidden = true, hidden_by_sync_at = now() where id = $1`, f.branch)
+		reword(f)
+		f.post("sync")
+		var hidden bool
+		var source string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select is_hidden, source_text from project_translation_keys where id = $1`, f.branch).Scan(&hidden, &source))
+		require.True(t, hidden)
+		require.Equal(t, "Order total", source)
+	})
+
+	t.Run("the last string removed after a sync does not come back", func(t *testing.T) {
+		f := setup(t)
+		f.post("sync")
+		f.exec(`delete from project_translation_keys where id = $1`, f.branch)
+		f.post("sync")
+		var count int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select count(*) from project_translation_keys where project_id = $1 and branch_name = 'feature'`,
+			f.scope.ProjectID).Scan(&count))
+		require.Zero(t, count)
+	})
+
+	t.Run("a translation the parent approved again stays approved on both sides", func(t *testing.T) {
+		f := setup(t)
+		reword(f)
+		// The parent's reviewer kept the text: only the outdated flag and the review moved.
+		f.exec(`update project_translations set reviewed_at = now(), updated_at = now() where translation_key_id = $1`, f.mainKey)
+		f.post("sync")
+		text, status, outdated := french(t, f, f.branch)
+		require.Equal(t, "Total fr", text)
+		require.Equal(t, "approved", status)
+		require.False(t, outdated)
+		f.post("merge")
+		_, status, _ = french(t, f, f.mainKey)
+		require.Equal(t, "approved", status)
+	})
+
+	t.Run("a locked translation the sync skipped does not merge over the parent's newer one", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`
+			insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)
+			values ($1, $2, 'fr', $3)`, f.scope.OrganizationID, f.scope.ProjectID, f.branch)
+		f.exec(`update project_translations set text = 'Montant total', updated_at = now() where translation_key_id = $1`, f.mainKey)
+		f.post("sync")
+		text, _, _ := french(t, f, f.branch)
+		require.Equal(t, "Total fr", text)
+		f.post("merge")
+		text, _, _ = french(t, f, f.mainKey)
+		require.Equal(t, "Montant total", text)
+	})
+
+	branchKeys := func(t *testing.T, f fixture) []string {
+		t.Helper()
+		rows, err := f.scope.Pool.Query(t.Context(), `
+			select key from project_translation_keys
+			where project_id = $1 and branch_name = 'feature' order by key`, f.scope.ProjectID)
+		require.NoError(t, err)
+		keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return keys
+	}
+
+	t.Run("a string of an import that commits after a sync comes with the next one", func(t *testing.T) {
+		f := setup(t)
+		f.post("sync")
+		// The import's strings carry the time its transaction started, before the next sync.
+		tx, err := f.scope.Pool.Begin(t.Context())
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		_, err = tx.Exec(t.Context(), `
+			insert into project_translation_keys (
+				organization_id, project_id, key, branch_name, source_text, normalized_source_text
+			) values ($1, $2, 'promo', 'main', 'Add a code', 'add a code')`, f.scope.OrganizationID, f.scope.ProjectID)
+		require.NoError(t, err)
+		f.post("sync")
+		require.Equal(t, []string{"total"}, branchKeys(t, f))
+		require.NoError(t, tx.Commit(t.Context()))
+		f.post("sync")
+		require.Equal(t, []string{"promo", "total"}, branchKeys(t, f))
+		// Received now, so removing it on the branch lasts.
+		f.exec(`delete from project_translation_keys where project_id = $1 and branch_name = 'feature' and key = 'promo'`,
+			f.scope.ProjectID)
+		f.post("sync")
+		require.Equal(t, []string{"total"}, branchKeys(t, f))
+	})
+
+	t.Run("the last string removed before the first sync does not come back", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`delete from project_translation_keys where id = $1`, f.branch)
+		f.post("sync")
+		require.Empty(t, branchKeys(t, f))
+	})
+
+	t.Run("a branch from before received strings were recorded keeps its removals", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`delete from project_branch_synced_keys k using project_branches b
+			where b.id = k.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`delete from project_branch_sync_records r using project_branches b
+			where b.id = r.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`update project_branches set last_synced_at = now()
+			where project_id = $1 and name = 'feature'`, f.scope.ProjectID)
+		f.exec(`delete from project_translation_keys where id = $1`, f.branch)
+		f.post("sync")
+		require.Empty(t, branchKeys(t, f))
+		// That sync recorded them, so the removal still holds.
+		f.post("sync")
+		require.Empty(t, branchKeys(t, f))
+	})
+
+	t.Run("a reworded string keeps the settings each side changed", func(t *testing.T) {
+		f := setup(t)
+		type settings struct {
+			context *string
+			limit   *int
+			tags    []string
+		}
+		read := func(keyID string) (got settings) {
+			t.Helper()
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+				select context, max_length, tags from project_translation_keys where id = $1`, keyID,
+			).Scan(&got.context, &got.limit, &got.tags))
+			return got
+		}
+		header, limit := "Shown in the header", 20
+		f.exec(`update project_translation_keys set tags = '{ios}', max_length = 20 where id = $1`, f.branch)
+		f.exec(`update project_translation_keys set context = $2 where id = $1`, f.mainKey, header)
+		reword(f)
+		f.post("sync")
+		both := settings{context: &header, limit: &limit, tags: []string{"ios"}}
+		require.Equal(t, both, read(f.branch))
+
+		// The parent changes a setting after the sync, and the branch rewords the string.
+		f.exec(`update project_translation_keys set context = 'Shown in the footer' where id = $1`, f.mainKey)
+		f.exec(`update project_translation_keys set source_text = 'Sum', normalized_source_text = 'sum', updated_at = now()
+			where id = $1`, f.branch)
+		f.post("merge")
+		footer := "Shown in the footer"
+		require.Equal(t, settings{context: &footer, limit: &limit, tags: []string{"ios"}}, read(f.mainKey))
+	})
+
+	t.Run("a branch without a record keeps its settings when the parent rewords the string", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`delete from project_branch_synced_keys k using project_branches b
+			where b.id = k.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`delete from project_branch_sync_records r using project_branches b
+			where b.id = r.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`update project_translation_keys set tags = '{ios}', max_length = 12 where id = $1`, f.branch)
+		reword(f)
+		f.post("sync")
+		// The sync recorded what the parent has, so the merge carries over the branch's settings.
+		f.exec(`update project_translation_keys set source_text = 'Sum', normalized_source_text = 'sum', updated_at = now()
+			where id = $1`, f.branch)
+		f.post("merge")
+		var source string
+		var limit *int
+		var tags []string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select source_text, max_length, tags from project_translation_keys where id = $1`, f.mainKey,
+		).Scan(&source, &limit, &tags))
+		require.Equal(t, "Sum", source)
+		require.NotNil(t, limit)
+		require.Equal(t, 12, *limit)
+		require.Equal(t, []string{"ios"}, tags)
+	})
+
+	t.Run("a record that a go-svc without it synced past is not used", func(t *testing.T) {
+		f := setup(t)
+		// That go-svc brought the string in without recording it, and the branch removed it.
+		f.exec(`
+			insert into project_translation_keys (
+				organization_id, project_id, key, branch_name, source_text, normalized_source_text
+			) values ($1, $2, 'promo', 'main', 'Add a code', 'add a code')`, f.scope.OrganizationID, f.scope.ProjectID)
+		f.exec(`update project_branches set last_synced_at = now()
+			where project_id = $1 and name = 'feature'`, f.scope.ProjectID)
+		f.post("sync")
+		require.Equal(t, []string{"total"}, branchKeys(t, f))
+	})
+
+	t.Run("an edit on the parent while the sync reads it comes whole with the next one", func(t *testing.T) {
+		f := setup(t)
+		reword(f)
+		read := func() (source, text string) {
+			t.Helper()
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+				select source_text from project_translation_keys where id = $1`, f.branch).Scan(&source))
+			text, _, _ = french(t, f, f.branch)
+			return source, text
+		}
+		edited := false
+		pool := afterQueryPool{Pool: f.scope.Pool, after: func(sql string) {
+			if edited || !strings.Contains(sql, "from project_translation_keys k") {
+				return
+			}
+			edited = true
+			f.exec(`
+				update project_translation_keys set source_text = 'Grand total', normalized_source_text = 'grand total',
+					updated_at = now() where id = $1`, f.mainKey)
+			f.exec(`update project_translations set text = 'Total final', updated_at = now() where translation_key_id = $1`, f.mainKey)
+		}}
+		_, err := nativeproject.SyncBranch(t.Context(), pool, f.scope.ProjectID, "feature", "use_base")
+		require.NoError(t, err)
+		require.True(t, edited)
+		source, text := read()
+		require.Equal(t, "Order total", source)
+		require.Equal(t, "Total fr", text)
+
+		f.post("sync")
+		source, text = read()
+		require.Equal(t, "Grand total", source)
+		require.Equal(t, "Total final", text)
+	})
+
+	t.Run("an edit on the parent while a branch is created comes whole with the next sync", func(t *testing.T) {
+		f := setup(t)
+		read := func() (source, text string) {
+			t.Helper()
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+				select k.source_text, t.text from project_translation_keys k
+				join project_translations t on t.translation_key_id = k.id and t.target_locale = 'fr'
+				where k.project_id = $1 and k.branch_name = 'second'`, f.scope.ProjectID).Scan(&source, &text))
+			return source, text
+		}
+		edited := false
+		pool := afterQueryPool{Pool: f.scope.Pool, after: func(sql string) {
+			if edited || !strings.Contains(sql, "insert into project_translation_keys") {
+				return
+			}
+			edited = true
+			reword(f)
+			f.exec(`update project_translations set text = 'Total final', updated_at = now() where translation_key_id = $1`, f.mainKey)
+		}}
+		_, err := nativeproject.CreateBranch(t.Context(), pool, nativeproject.CreateBranchInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: f.scope.ProjectID, Name: "second",
+		})
+		require.NoError(t, err)
+		require.True(t, edited)
+		source, text := read()
+		require.Equal(t, "Total", source)
+		require.Equal(t, "Total fr", text)
+
+		_, err = nativeproject.SyncBranch(t.Context(), f.scope.Pool, f.scope.ProjectID, "second", "use_base")
+		require.NoError(t, err)
+		source, text = read()
+		require.Equal(t, "Order total", source)
+		require.Equal(t, "Total final", text)
+	})
+}
+
+// afterQueryPool calls after once a query outside a transaction has started, or a statement in one
+// has run, so that it no longer sees what after writes.
+type afterQueryPool struct {
+	nativeproject.Pool
+	after func(sql string)
+}
+
+type afterExecTx struct {
+	pgx.Tx
+	after func(sql string)
+}
+
+func (p afterQueryPool) Begin(ctx context.Context) (pgx.Tx, error) {
+	tx, err := p.Pool.Begin(ctx)
+	return afterExecTx{Tx: tx, after: p.after}, err
+}
+
+func (t afterExecTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	tag, err := t.Tx.Exec(ctx, sql, args...)
+	if err == nil {
+		t.after(sql)
+	}
+	return tag, err
+}
+
+func (p afterQueryPool) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	rows, err := p.Pool.Query(ctx, sql, args...)
+	if err == nil {
+		p.after(sql)
+	}
+	return rows, err
+}
+
+// go-svc can go live before the migration that adds the synced keys tables.
+func TestProjectBranchesWorkWithoutTheSyncedKeysTables(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	ctx := t.Context()
+	// Dropped in a transaction that is rolled back, which the branch code runs in too.
+	tx, err := scope.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	_, err = tx.Exec(ctx, `drop table project_branch_synced_keys, project_branch_sync_records`)
+	require.NoError(t, err)
+	// Time stands still in a transaction, so each string is given its own.
+	addKey := func(branch, key, age string) {
+		t.Helper()
+		_, err := tx.Exec(ctx, `
+			insert into project_translation_keys (
+				organization_id, project_id, key, branch_name, source_text, normalized_source_text, created_at
+			) values ($1, $2, $3, $4, $3, $3, now() + $5::text::interval)`,
+			scope.OrganizationID, scope.ProjectID, key, branch, age)
+		require.NoError(t, err)
+	}
+	keys := func(branch string) []string {
+		t.Helper()
+		rows, err := tx.Query(ctx, `
+			select key from project_translation_keys
+			where project_id = $1 and branch_name = $2 order by key`, scope.ProjectID, branch)
+		require.NoError(t, err)
+		got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return got
+	}
+
+	addKey("main", "total", "-1 minute")
+	_, err = nativeproject.CreateBranch(ctx, tx, nativeproject.CreateBranchInput{
+		OrganizationID: scope.OrganizationID, ProjectID: scope.ProjectID, Name: "feature",
+	})
+	require.NoError(t, err)
+	addKey("main", "promo", "1 minute")
+	_, err = nativeproject.SyncBranch(ctx, tx, scope.ProjectID, "feature", "use_base")
+	require.NoError(t, err)
+	require.Equal(t, []string{"promo", "total"}, keys("feature"))
+	addKey("feature", "banner", "2 minutes")
+	_, _, err = nativeproject.MergeBranch(ctx, tx, nativeproject.MergeBranchInput{
+		ProjectID: scope.ProjectID, SourceName: "feature", Strategy: "use_base",
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{"banner", "promo", "total"}, keys("main"))
 }

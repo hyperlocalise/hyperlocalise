@@ -34,4 +34,8 @@ type TMXUnitMetadata struct {
 	Context string
 	// ReviewStatus is written as an x-review-status prop when set.
 	ReviewStatus string
+	// StringKey is written as an x-string-key prop when set.
+	StringKey string
+	// Project is written as an x-project prop when set.
+	Project string
 }

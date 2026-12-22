@@ -36,7 +36,19 @@ Uploads, translation jobs, QA scans, and comments stay on the branch you are vie
 
 ## Sync from the parent
 
-When the parent branch changes, open **Branches**, choose the child branch, and select **Sync**. Sync copies the parent's current files and strings into the branch. Use it before you merge long-running work so you see the latest parent state.
+When the parent branch changes, open **Branches**, choose the child branch, and select **Sync**. Use it before you merge long-running work so you see the latest parent state.
+
+Sync brings in what the parent changed since the branch was created or last synced:
+
+- New strings come in with their translations.
+- Source text and translations that only the parent changed are updated on the branch.
+- Text, translations, and approvals that the branch changed stay, even when the parent changed them too.
+- When a string's source text comes in, its context, character limit, and tags come with it. Any of them that you changed on the branch stay.
+- Strings you removed on the branch stay removed. Strings the parent removed stay on the branch.
+- Locked translations stay as they are.
+- Changes that an upload to the parent is still saving come in with the next sync.
+
+When the parent changed the source text of a string, the branch's approved translation can go back to review, as it does after an upload. Sync does not replace the branch's uploaded source files.
 
 ## Merge into the parent
 

@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -152,5 +152,95 @@ describe("ReleasesOverviewPageContent", () => {
     await user.click(screen.getByRole("tab", { name: "Experiments" }));
     expect(await screen.findByText("No experiments yet")).toBeTruthy();
     expect(screen.queryByText("Create in Hyperlab")).toBeNull();
+  });
+
+  describe("experiments", () => {
+    const READY: ReleasesAccess = {
+      kind: "ready",
+      canManageDistributions: true,
+      canManageExperiments: true,
+      hyperlab: "enabled",
+    };
+
+    function experiment(name: string, projectIds: string[]) {
+      return {
+        id: name,
+        name,
+        kind: "ab",
+        status: "draft",
+        startAt: "2026-12-01T00:00:00Z",
+        endAt: "2027-03-01T00:00:00Z",
+        timezone: "UTC",
+        rolloutPercentage: 10000,
+        updatedAt: "2026-12-01T00:00:00Z",
+        projectIds,
+        variants: [],
+      };
+    }
+
+    function openExperiments(experiments: unknown[]) {
+      searchParamsMock.value = new URLSearchParams("tab=experiments");
+      experimentsGetMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ experiments }),
+      });
+      renderPage(READY);
+    }
+
+    const row = (name: string) => screen.getByRole("link", { name }).closest("tr")!;
+
+    async function chooseScope(name: string) {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("combobox", { name: "Show experiments of" }));
+      await user.click(await screen.findByRole("option", { name }));
+    }
+
+    it("lists this project's experiments first, and the rest under the workspace", async () => {
+      openExperiments([
+        experiment("Flag only", []),
+        experiment("One project", ["proj_1"]),
+        experiment("Two projects", ["proj_1", "proj_2"]),
+        experiment("Other project", ["proj_2"]),
+      ]);
+
+      expect(await screen.findByRole("link", { name: "One project" })).toBeTruthy();
+      expect(within(row("One project")).queryByText(/distributions from/)).toBeNull();
+      expect(
+        within(row("Two projects")).getByText("Uses distributions from 2 projects"),
+      ).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "Flag only" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Other project" })).toBeNull();
+
+      await chooseScope("All workspace experiments");
+      for (const [name, usesProject] of [
+        ["Flag only", false],
+        ["One project", true],
+        ["Two projects", true],
+        ["Other project", false],
+      ] as const) {
+        expect(within(row(name)).queryByText("Uses this project") !== null).toBe(usesProject);
+      }
+    });
+
+    it("tells no experiments in this project from none in the workspace", async () => {
+      const user = userEvent.setup();
+      openExperiments([experiment("Flag only", [])]);
+
+      expect(await screen.findByText("No experiments use this project yet")).toBeTruthy();
+      expect(screen.queryByText("No experiments yet")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Show all workspace experiments" }));
+      expect(screen.getByRole("link", { name: "Flag only" })).toBeTruthy();
+    });
+
+    it("keeps the project scope when a search without matches is cleared", async () => {
+      const user = userEvent.setup();
+      openExperiments([experiment("One project", ["proj_1"]), experiment("Flag only", [])]);
+
+      await user.type(await screen.findByRole("searchbox"), "flag");
+      await user.click(screen.getByRole("button", { name: "Clear filters" }));
+      expect(screen.getByRole("link", { name: "One project" })).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "Flag only" })).toBeNull();
+    });
   });
 });
