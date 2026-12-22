@@ -578,18 +578,14 @@ func SerializeCSV(rows []Candidate) ([]byte, error) {
 }
 
 // SerializeTMX writes TMX with the fields exports had before the metadata option: no string key or
-// project, and a numbered tuid for entries without an external key.
+// project.
 func SerializeTMX(rows []Candidate) []byte {
-	numbered := make([]Candidate, len(rows))
+	plain := make([]Candidate, len(rows))
 	for index, row := range rows {
-		if row.ExternalKey == nil || *row.ExternalKey == "" {
-			key := strconv.Itoa(index + 1)
-			row.ExternalKey = &key
-		}
 		row.SegmentKey, row.Project = "", ""
-		numbered[index] = row
+		plain[index] = row
 	}
-	return serializeTMXWithMetadata(numbered)
+	return serializeTMXWithMetadata(plain)
 }
 
 // serializeTMXWithMetadata writes the rows as they are. A row without an external key gets no
