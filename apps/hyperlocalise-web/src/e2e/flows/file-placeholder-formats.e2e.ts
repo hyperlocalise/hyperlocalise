@@ -119,6 +119,14 @@ async function chooseFormat(
     .click();
 }
 
+/** The checkbox itself: its label also names the hidden input behind it. */
+function useProjectCheckbox(dialog: Locator) {
+  return dialog.getByRole("checkbox", {
+    name: uiText(formatMessages.useProjectPatterns),
+    exact: true,
+  });
+}
+
 /**
  * A placeholder in the row's source text. The editor puts each one in an element of its own, so
  * no element holds exactly this text unless the editor knows it is a placeholder.
@@ -288,9 +296,7 @@ describe("custom placeholder patterns", () => {
       await expectChecked(own, "%%ref%%");
 
       const dialog = await openFileSetting(page, project, own, "placeholderFormat");
-      const useProject = dialog.getByLabel(uiText(formatMessages.useProjectPatterns), {
-        exact: true,
-      });
+      const useProject = useProjectCheckbox(dialog);
       expect(await useProject.isChecked()).toBe(true);
       await useProject.uncheck();
       await dialog
@@ -304,7 +310,7 @@ describe("custom placeholder patterns", () => {
       await expectChecked(follower, "%%ref%%");
 
       const back = await openFileSetting(page, project, own, "placeholderFormat");
-      await back.getByLabel(uiText(formatMessages.useProjectPatterns), { exact: true }).check();
+      await useProjectCheckbox(back).check();
       await saveFileSetting(back, "placeholderFormat");
       expect((await readFileSettings(projectId, own)).placeholderPatterns).toBeNull();
       await expectChecked(own, "%%ref%%");
@@ -368,7 +374,7 @@ describe("custom placeholder patterns", () => {
       expect(await readProjectPatterns(projectId)).toEqual(most);
 
       const dialog = await openFileSetting(page, project, path, "placeholderFormat");
-      await dialog.getByLabel(uiText(formatMessages.useProjectPatterns), { exact: true }).uncheck();
+      await useProjectCheckbox(dialog).uncheck();
       await dialog
         .getByLabel(uiText(formatMessages.patternsLabel), { exact: true })
         .fill("%%[a-z+%%");

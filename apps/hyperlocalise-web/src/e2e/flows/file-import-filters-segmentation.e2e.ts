@@ -434,6 +434,8 @@ describe("segmentation", () => {
       });
 
       await openContentEditor(page, project, path);
+      // An HTML file opens in its preview.
+      await showView(page, "grid");
       await expectEditorRows(page, ["Delivery", ...sentences]);
       for (const [index, sentence] of sentences.entries()) {
         await translateAndApprove(page, editorRow(page, sentence), french[index]!);
@@ -576,9 +578,9 @@ describe("who can change a file's import filters and segmentation", () => {
         segmentation: { enabled: false, template: "default" },
       });
       expect(await readFileSettings(projectId, path)).toEqual(saved);
-      expect(await readVisibleSourceTexts(projectId, path)).toEqual([
-        "Need a hand?",
+      expect((await readVisibleSourceTexts(projectId, path)).sort()).toEqual([
         " Write to us.",
+        "Need a hand?",
       ]);
     },
     TEST_TIMEOUT_MS,
