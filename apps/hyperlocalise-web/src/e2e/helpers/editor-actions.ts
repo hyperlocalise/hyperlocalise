@@ -361,23 +361,44 @@ export async function saveOpenRow(page: Page, row: Locator) {
   await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
 }
 
-/** The row's QA badge for blocking findings, whatever number it counts. */
-export function blockingQaBadge(row: Locator) {
+/** The row's QA badge with this label, whatever number of findings it counts. */
+function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: 9 }, (_, index) =>
-    escapeRegExp(
-      uiText(contentEditorSideBySidePanelMessages.formatCheckFail, { count: index + 1 }),
-    ),
+    escapeRegExp(uiText(message, { count: index + 1 })),
   );
   return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
 }
 
-/** Waits for the row to show a blocking finding for the text typed in it. */
-export async function waitForBlockingFinding(row: Locator) {
+/** The row's QA badge for blocking findings, whatever number it counts. */
+export function blockingQaBadge(row: Locator) {
+  return qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail);
+}
+
+/**
+ * Waits for the check of text just typed to start, if it is not over already. A row keeps the
+ * result for its earlier text until then.
+ */
+async function waitForCheckToStart(row: Locator) {
   await row
     .getByRole("status", { name: uiText(contentEditorSideBySidePanelMessages.formatCheckLoading) })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => undefined);
+}
+
+/** Waits for the row to show a blocking finding for the text typed in it. */
+export async function waitForBlockingFinding(row: Locator) {
+  await waitForCheckToStart(row);
   await blockingQaBadge(row).waitFor({ timeout: UI_TIMEOUT_MS });
+}
+
+/** Waits for the row to report no blocking finding for the text just typed. */
+export async function expectNoBlockingFinding(row: Locator) {
+  await waitForCheckToStart(row);
+  await row
+    .getByRole("button", { name: uiText(contentEditorSideBySidePanelMessages.qaStatusClear) })
+    .or(qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn))
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+  expect(await blockingQaBadge(row).count()).toBe(0);
 }
 
 /** The Save with QA errors? dialog. */

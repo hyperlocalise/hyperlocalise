@@ -47,14 +47,25 @@ export function fileRow(page: Page, sourcePath: string): Locator {
   return page.locator(`[data-item-path="${sourcePath}"]`);
 }
 
-/** Chooses an action from a file's menu, which the tree shows on the row under the pointer. */
+/** Chooses an action from a file's menu. */
 export async function chooseFileAction(page: Page, sourcePath: string, label: MessageDescriptor) {
+  await openFileMenu(page, sourcePath);
+  await fileMenuItem(page, label).click();
+}
+
+/** Opens a file's menu, which the tree shows on the row under the pointer. */
+export async function openFileMenu(page: Page, sourcePath: string) {
   await fileRow(page, sourcePath).hover();
   // The file tree library names this button.
   await page.getByRole("button", { name: "Options", exact: true }).click();
+  await page.getByRole("menu").first().waitFor({ state: "visible" });
+}
+
+/** An item of the file menu that is open. */
+export function fileMenuItem(page: Page, label: MessageDescriptor): Locator {
   // Some menu items include a trailing shortcut hint (e.g. "Open Editor Double-click").
   const escaped = uiText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  await page.getByRole("menuitem", { name: new RegExp(`^${escaped}(?:\\s|$)`) }).click();
+  return page.getByRole("menuitem", { name: new RegExp(`^${escaped}(?:\\s|$)`) });
 }
 
 /**
@@ -65,7 +76,7 @@ export async function chooseFileAction(page: Page, sourcePath: string, label: Me
 export async function uploadFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
-  file: { name: string; mimeType: string; content: string },
+  file: { name: string; mimeType: string; content: string | Buffer },
   branch?: string,
 ) {
   const query = branch ? `?${new URLSearchParams({ branch })}` : "";
@@ -86,7 +97,7 @@ export async function uploadFileInBrowser(
   await picker.setFiles({
     name: file.name,
     mimeType: file.mimeType,
-    buffer: Buffer.from(file.content),
+    buffer: typeof file.content === "string" ? Buffer.from(file.content) : file.content,
   });
   await page
     .getByRole("button", { name: uiText(projectFilesPageContentMessages.upload), exact: true })
