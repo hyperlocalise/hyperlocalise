@@ -91,6 +91,22 @@ export const projectBranchesPageContentMessages = defineMessages({
     id: "7x2pJbn0qz",
     description: "Button that deletes a version branch",
   },
+  deleteTitle: {
+    defaultMessage: "Delete {name}?",
+    id: "k43cgN68YP",
+    description: "Title of the dialog that confirms deleting a version branch",
+  },
+  deleteDescription: {
+    defaultMessage:
+      "This deletes the branch with its files, strings, translations and screenshots. Other branches stay as they are. You can't undo this.",
+    id: "pvs+Cv+z9s",
+    description: "Body of the dialog that confirms deleting a version branch",
+  },
+  confirmDelete: {
+    defaultMessage: "Delete branch",
+    id: "xzS0EVa25Y",
+    description: "Button that confirms deleting a version branch",
+  },
   mergeTitle: {
     defaultMessage: "Merge {name}",
     id: "URfWRxMM/2",

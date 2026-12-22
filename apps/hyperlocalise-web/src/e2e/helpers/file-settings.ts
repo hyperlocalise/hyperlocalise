@@ -48,15 +48,19 @@ const FILE_SETTINGS = {
 
 export type FileSetting = keyof typeof FILE_SETTINGS;
 
-/** Opens the Files page and one of a file's settings, and waits until its dialog has loaded. */
+/**
+ * Opens the Files page and one of a file's settings, and waits until its dialog has loaded. The
+ * file is the one on `main`, or on the version branch named here.
+ */
 export async function openFileSetting(
   page: Page,
   project: NativeProjectFixture,
   sourcePath: string,
   setting: FileSetting,
+  branch?: string,
 ) {
   const { menuItem, messages } = FILE_SETTINGS[setting];
-  await openFilesPage(page, project, sourcePath);
+  await openFilesPage(page, project, sourcePath, branch);
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.fileSettings);
   await fileMenuItem(page, menuItem).click();
   const dialog = page.getByRole("dialog", { name: uiText(messages.title) });
@@ -89,8 +93,8 @@ export async function saveFileSetting(dialog: Locator, setting: FileSetting) {
   await dialog.waitFor({ state: "hidden", timeout: DIALOG_TIMEOUT_MS });
 }
 
-/** What is saved for a file: its settings, and which version of it the strings were read from. */
-export async function readFileSettings(projectId: string, sourcePath: string) {
+/** The settings saved for a file on `main`, or on the version branch named here. */
+export async function readFileSettings(projectId: string, sourcePath: string, branch = "main") {
   const [file] = await db
     .select({
       importSettings: schema.repositorySourceFiles.importSettings,
@@ -103,6 +107,7 @@ export async function readFileSettings(projectId: string, sourcePath: string) {
       and(
         eq(schema.repositorySourceFiles.projectId, projectId),
         eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+        eq(schema.repositorySourceFiles.branchName, branch),
       ),
     );
   if (!file) {

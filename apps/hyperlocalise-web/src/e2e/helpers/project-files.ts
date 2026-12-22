@@ -31,10 +31,21 @@ import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 
-/** Opens a project's Files page and waits until it lists this file. */
-export async function openFilesPage(page: Page, project: NativeProjectFixture, sourcePath: string) {
+/**
+ * Opens a project's Files page on `main`, or on the version branch named here, and waits until it
+ * lists this file.
+ */
+export async function openFilesPage(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+  branch?: string,
+) {
+  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
   await page.goto(
-    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/files`)),
+    e2eUrl(
+      organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),
+    ),
     { waitUntil: "domcontentloaded", timeout: FILES_PAGE_TIMEOUT_MS },
   );
   await fileRow(page, sourcePath).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
