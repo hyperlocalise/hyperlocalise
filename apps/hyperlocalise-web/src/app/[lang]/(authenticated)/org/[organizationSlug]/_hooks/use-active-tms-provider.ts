@@ -52,7 +52,7 @@ export async function fetchActiveTmsProviderConnection(
 
 export function useActiveTmsProvider(
   organizationSlug: string,
-  options?: { initialData?: ActiveTmsProviderConnection | null },
+  options?: { initialData?: ActiveTmsProviderConnection | null; enabled?: boolean },
 ) {
   // Provider connections are closed to a vendor, so nothing is asked for.
   const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
@@ -61,6 +61,6 @@ export function useActiveTmsProvider(
     queryFn: () => fetchActiveTmsProviderConnection(organizationSlug),
     initialData: options?.initialData,
     staleTime: TMS_PROVIDER_CONNECTION_STALE_TIME_MS,
-    enabled: !isVendor,
+    enabled: !isVendor && (options?.enabled ?? true),
   });
 }

@@ -17,9 +17,15 @@ import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  COMMAND_MENU_SHORTCUT,
+  CommandMenuTrigger,
+} from "@/components/ui/command-menu/command-menu";
+import { CommandMenuProvider } from "@/components/ui/command-menu/command-menu-context";
 import { cn } from "@/lib/primitives/cn";
 import { annotateNavigationByWorkspaceFlags } from "@/lib/flags/workspace-flag-navigation";
 import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
+import { AppShellCommandMenu } from "./app-shell-command-menu";
 import { AppShellRail } from "./app-shell-rail";
 import { AppShellScopedPanel } from "./app-shell-scoped-panel";
 import { TmsUserConnectButton } from "./tms-user-connect-button";
@@ -110,6 +116,8 @@ export function AppShellClient({
   );
   const projectRoute = parseProjectRoute(pathname);
   const isContentEditorWorkspaceRoute = Boolean(parseContentEditorRoute(pathname));
+  // The editor uses the same keys to find context, so there the menu opens from its button.
+  const commandMenuShortcut = isContentEditorWorkspaceRoute ? null : COMMAND_MENU_SHORTCUT;
   const knowledgeEnabled = workspaceFeatureFlags.knowledge;
   const isOrgSettingsRoute = isOrganizationSettingsPath(pathname);
   const tmsUserConnectQuery = useTmsUserConnectCta(organizationSlug, {
@@ -137,106 +145,116 @@ export function AppShellClient({
         defaultNavigationGroups={resolvedNavigationGroups}
         workspaceFeatureFlags={workspaceFeatureFlags}
       >
-        <TmsUserOAuthErrorToast />
-        <SidebarProvider
-          defaultOpen={false}
-          style={
-            {
-              "--app-shell-header-height": "2.75rem",
-              "--app-shell-plan-footer-height": "calc(2.25rem + env(safe-area-inset-bottom))",
-              "--app-shell-footer-height":
-                "calc(var(--app-shell-plan-footer-height) + var(--app-shell-dock-height, 0px))",
-              // The raised panel sits 6px below the header and above the footer, with a 1px border.
-              "--app-shell-content-height":
-                "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height) - 0.75rem - 2px)",
-              "--sidebar-width": "15rem",
-              "--sidebar-width-icon": "4rem",
-            } as CSSProperties
-          }
-          className="h-svh max-h-svh flex-col overflow-hidden bg-sidebar text-foreground"
-        >
-          <SidebarStoreBridge />
-          <header className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4">
-            <div className="flex h-full w-16 shrink-0 items-center justify-center">
-              <OrganizationSwitcher
+        <CommandMenuProvider storageKey={organizationSlug}>
+          <TmsUserOAuthErrorToast />
+          <SidebarProvider
+            defaultOpen={false}
+            style={
+              {
+                "--app-shell-header-height": "2.75rem",
+                "--app-shell-plan-footer-height": "calc(2.25rem + env(safe-area-inset-bottom))",
+                "--app-shell-footer-height":
+                  "calc(var(--app-shell-plan-footer-height) + var(--app-shell-dock-height, 0px))",
+                // The raised panel sits 6px below the header and above the footer, with a 1px border.
+                "--app-shell-content-height":
+                  "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height) - 0.75rem - 2px)",
+                "--sidebar-width": "15rem",
+                "--sidebar-width-icon": "4rem",
+              } as CSSProperties
+            }
+            className="h-svh max-h-svh flex-col overflow-hidden bg-sidebar text-foreground"
+          >
+            <SidebarStoreBridge />
+            <header className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4">
+              <div className="flex h-full w-16 shrink-0 items-center justify-center">
+                <OrganizationSwitcher
+                  activeOrganization={activeOrganization}
+                  organizations={organizations}
+                  showMembersLink={showMembersLink}
+                  canInviteMembers={canInviteMembers}
+                  variant="header"
+                />
+              </div>
+              <div className="flex h-full min-w-0 flex-1 items-center gap-3 px-3">
+                <SidebarTrigger className="size-8" />
+                <Separator
+                  orientation="vertical"
+                  className="data-vertical:h-4 data-vertical:self-auto"
+                />
+                <AppShellBreadcrumb organizationSlug={organizationSlug} />
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <AppShellHeaderActions />
+                <CommandMenuTrigger shortcut={commandMenuShortcut} />
+                {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
+                  <TmsUserConnectButton
+                    organizationSlug={organizationSlug}
+                    providerKind={resolvedTmsUserConnectCta.providerKind}
+                    providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
+                    connectMethod={resolvedTmsUserConnectCta.connectMethod}
+                  />
+                ) : null}
+                <NavUser
+                  organizationSlug={activeOrganization.slug ?? ""}
+                  showApiKeysLink={showApiKeysLink}
+                  showBillingLink={showBillingLink}
+                  showMembersLink={showMembersLink}
+                  user={{
+                    name: user.name,
+                    email: user.email,
+                    avatar: user.avatarUrl ?? "",
+                  }}
+                />
+              </div>
+            </header>
+
+            <div className="flex min-h-0 flex-1 pb-(--app-shell-footer-height)">
+              <AppShellRail
                 activeOrganization={activeOrganization}
                 organizations={organizations}
+                organizationSlug={organizationSlug}
                 showMembersLink={showMembersLink}
                 canInviteMembers={canInviteMembers}
-                variant="header"
               />
-            </div>
-            <div className="flex h-full min-w-0 flex-1 items-center gap-3 px-3">
-              <SidebarTrigger className="size-8" />
-              <Separator
-                orientation="vertical"
-                className="data-vertical:h-4 data-vertical:self-auto"
-              />
-              <AppShellBreadcrumb organizationSlug={organizationSlug} />
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <AppShellHeaderActions />
-              {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
-                <TmsUserConnectButton
-                  organizationSlug={organizationSlug}
-                  providerKind={resolvedTmsUserConnectCta.providerKind}
-                  providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
-                  connectMethod={resolvedTmsUserConnectCta.connectMethod}
-                />
-              ) : null}
-              <NavUser
-                organizationSlug={activeOrganization.slug ?? ""}
-                showApiKeysLink={showApiKeysLink}
-                showBillingLink={showBillingLink}
-                showMembersLink={showMembersLink}
-                user={{
-                  name: user.name,
-                  email: user.email,
-                  avatar: user.avatarUrl ?? "",
-                }}
-              />
-            </div>
-          </header>
 
-          <div className="flex min-h-0 flex-1 pb-(--app-shell-footer-height)">
-            <AppShellRail
-              activeOrganization={activeOrganization}
-              organizations={organizations}
+              <SidebarInset className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3">
+                <AppShellScopedPanel organizationSlug={organizationSlug} />
+                <div
+                  className={cn(
+                    "flex min-h-0 min-w-0 flex-1 flex-col",
+                    isOrgSettingsRoute
+                      ? "overflow-hidden"
+                      : "overflow-y-auto px-4 py-4 sm:px-6 lg:px-8",
+                  )}
+                >
+                  {children}
+                </div>
+              </SidebarInset>
+            </div>
+
+            <UpdateAnnouncer organizationSlug={organizationSlug} userId={user.id} />
+
+            <AppShellFooter
               organizationSlug={organizationSlug}
-              showMembersLink={showMembersLink}
-              canInviteMembers={canInviteMembers}
+              projectId={projectRoute?.projectId ?? null}
+              showPlan={showBillingLink && autumnConfigured}
+              showGlossaryGuidance={isContentEditorWorkspaceRoute}
+              showIssueGuidance={isContentEditorWorkspaceRoute}
+              showGuideline={knowledgeEnabled && isContentEditorWorkspaceRoute}
+              showStyleGuide={!knowledgeEnabled && isContentEditorWorkspaceRoute}
+              canWriteProjects={canWriteProjects}
+              canManageGuidelines={canManageGuidelines}
+              currentUser={organizationSlug ? currentUser : undefined}
             />
-
-            <SidebarInset className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3">
-              <AppShellScopedPanel organizationSlug={organizationSlug} />
-              <div
-                className={cn(
-                  "flex min-h-0 min-w-0 flex-1 flex-col",
-                  isOrgSettingsRoute
-                    ? "overflow-hidden"
-                    : "overflow-y-auto px-4 py-4 sm:px-6 lg:px-8",
-                )}
-              >
-                {children}
-              </div>
-            </SidebarInset>
-          </div>
-
-          <UpdateAnnouncer organizationSlug={organizationSlug} userId={user.id} />
-
-          <AppShellFooter
-            organizationSlug={organizationSlug}
-            projectId={projectRoute?.projectId ?? null}
-            showPlan={showBillingLink && autumnConfigured}
-            showGlossaryGuidance={isContentEditorWorkspaceRoute}
-            showIssueGuidance={isContentEditorWorkspaceRoute}
-            showGuideline={knowledgeEnabled && isContentEditorWorkspaceRoute}
-            showStyleGuide={!knowledgeEnabled && isContentEditorWorkspaceRoute}
-            canWriteProjects={canWriteProjects}
-            canManageGuidelines={canManageGuidelines}
-            currentUser={organizationSlug ? currentUser : undefined}
-          />
-        </SidebarProvider>
+            <AppShellCommandMenu
+              organizationSlug={organizationSlug}
+              navigationGroups={resolvedNavigationGroups}
+              workspaceFeatureFlags={workspaceFeatureFlags}
+              canManageGuidelines={canManageGuidelines}
+              shortcut={commandMenuShortcut}
+            />
+          </SidebarProvider>
+        </CommandMenuProvider>
       </AppShellStoreProvider>
     </AppShellSessionProvider>
   );

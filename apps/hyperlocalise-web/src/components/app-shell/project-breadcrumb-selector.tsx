@@ -12,19 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
 import { BreadcrumbCrumbSelector } from "./breadcrumb-crumb-selector";
 import { breadcrumbCrumbSelectorMessages as messages } from "./breadcrumb-crumb-selector.messages";
 import { buildProjectPath } from "./navigation-config";
-
-const organizationProjectsQueryKey = (organizationSlug: string) =>
-  ["translation-projects", organizationSlug, "breadcrumb"] as const;
+import { useOrganizationProjectOptions } from "./use-organization-project-options";
 
 type ProjectBreadcrumbSelectorProps = {
   organizationSlug: string;
@@ -43,23 +38,7 @@ export function ProjectBreadcrumbSelector({
 }: ProjectBreadcrumbSelectorProps) {
   const intl = useIntl();
   const router = useOrgRouter();
-  const { client: goSvcClient } = useGoSvcClient();
-  const projectsQuery = useQuery({
-    queryKey: organizationProjectsQueryKey(organizationSlug),
-    queryFn: async () => {
-      try {
-        const body = await goSvcClient.project.list(organizationSlug);
-        return body.projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-        }));
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.projectsLoadError)), {
-          cause: error,
-        });
-      }
-    },
-  });
+  const projectsQuery = useOrganizationProjectOptions(organizationSlug);
 
   const options = projectsQuery.data ?? [];
   const resolvedOptions =
