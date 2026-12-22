@@ -126,16 +126,16 @@ type dictionaryWordRecord struct {
 }
 
 // dictionaryWordSelect reads words with their author; scanDictionaryWord scans its columns.
-const dictionaryWordSelect = `w.id,w.locale,w.word,w.created_at,w.source,w.match_case,w.created_by_user_id,u.first_name,u.last_name`
+const dictionaryWordSelect = `w.id,w.locale,w.word,w.created_at,w.source,w.match_case,w.created_by_user_id,u.first_name,u.last_name,u.email`
 
 func scanDictionaryWord(row pgx.Row) (dictionaryWordRecord, error) {
 	var word dictionaryWordRecord
 	var created time.Time
-	var userID, firstName, lastName *string
-	err := row.Scan(&word.ID, &word.Locale, &word.Word, &created, &word.Source, &word.MatchCase, &userID, &firstName, &lastName)
+	var userID, firstName, lastName, email *string
+	err := row.Scan(&word.ID, &word.Locale, &word.Word, &created, &word.Source, &word.MatchCase, &userID, &firstName, &lastName, &email)
 	word.CreatedAt = created.UTC().Format("2006-01-02T15:04:05.000Z")
 	if userID != nil {
-		word.CreatedBy = &dictionaryWordAuthor{UserID: *userID, Name: activityLogPersonName(firstName, lastName)}
+		word.CreatedBy = &dictionaryWordAuthor{UserID: *userID, Name: activityLogPersonName(firstName, lastName, email)}
 	}
 	return word, err
 }

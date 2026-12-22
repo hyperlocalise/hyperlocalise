@@ -90,7 +90,7 @@ func BenchmarkActivityLogActorDisplayName(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		for _, tc := range cases {
-			_ = activityLogActorDisplayName(tc.kind, tc.firstName, tc.last)
+			_ = activityLogActorDisplayName(tc.kind, tc.firstName, tc.last, nil)
 		}
 	}
 }

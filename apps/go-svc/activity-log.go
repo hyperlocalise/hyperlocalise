@@ -508,29 +508,26 @@ func decodeActivityLogCursor(raw, fingerprint string) (activityLogCursor, error)
 	return activityLogCursor{createdAt: createdAt, id: payload.ID}, nil
 }
 
-func activityLogActorDisplayName(kind string, firstName, lastName *string) string {
-	return activityLogActorDisplayNameWithCredential(kind, firstName, lastName, nil)
+func activityLogActorDisplayName(kind string, firstName, lastName, email *string) string {
+	return activityLogActorDisplayNameWithCredential(kind, firstName, lastName, email, nil)
 }
 
-func activityLogActorDisplayNameWithCredential(kind string, firstName, lastName *string, credential *activityLogCredentialView) string {
+func activityLogActorDisplayNameWithCredential(kind string, firstName, lastName, email *string, credential *activityLogCredentialView) string {
 	switch kind {
 	case "system":
 		return "System"
 	case "agent":
 		return "Agent"
 	case "api_key":
-		person := activityLogPersonName(firstName, lastName)
-		if firstName != nil || lastName != nil {
-			if person != "Deleted user" {
-				return person
-			}
+		if person := activityLogPersonName(firstName, lastName, email); person != activityLogDeletedUserName {
+			return person
 		}
 		if credential != nil && credential.name != "" {
 			return credential.name
 		}
 		return "API credential"
 	default:
-		return activityLogPersonName(firstName, lastName)
+		return activityLogPersonName(firstName, lastName, email)
 	}
 }
 
@@ -542,12 +539,12 @@ type activityLogCredentialView struct {
 
 func activityLogActorViewFromRow(
 	kind string,
-	userID, credentialID, firstName, lastName *string,
+	userID, credentialID, firstName, lastName, email *string,
 	credential *activityLogCredentialView,
 ) activityLogActorView {
 	view := activityLogActorView{
 		CredentialID: credentialID,
-		DisplayName:  activityLogActorDisplayNameWithCredential(kind, firstName, lastName, credential),
+		DisplayName:  activityLogActorDisplayNameWithCredential(kind, firstName, lastName, email, credential),
 		Kind:         kind,
 		UserID:       userID,
 	}
@@ -605,7 +602,12 @@ func loadActivityLogCredentialViews(ctx context.Context, pool dictionaryPool, or
 	return views, rows.Err()
 }
 
-func activityLogPersonName(firstName, lastName *string) string {
+// activityLogDeletedUserName stands for a person whose user row is gone.
+const activityLogDeletedUserName = "Deleted user"
+
+// activityLogPersonName is a person's name, or their email address when they have none. Every user
+// row has an email, so pass the row's: without one the person counts as deleted.
+func activityLogPersonName(firstName, lastName, email *string) string {
 	// BOLT OPTIMIZATION: Direct string checking and concatenation avoids slice allocation (make([]string, 0, 2))
 	// and strings.Join overhead on activity log display name formatting.
 	var f, l string
@@ -624,7 +626,12 @@ func activityLogPersonName(firstName, lastName *string) string {
 	if l != "" {
 		return l
 	}
-	return "Deleted user"
+	if email != nil {
+		if e := strings.TrimSpace(*email); e != "" {
+			return e
+		}
+	}
+	return activityLogDeletedUserName
 }
 
 func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActor, query activityLogQuery) (any, int, error) {
@@ -698,7 +705,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 
 	rows, err := api.pool.Query(ctx, `
         select e.actor_credential_id, e.actor_kind, e.actor_user_id, e.created_at, e.event_type, e.id,
-               e.payload, e.target_id, e.target_kind, u.first_name, u.last_name
+               e.payload, e.target_id, e.target_kind, u.first_name, u.last_name, u.email
         from organization_activity_events e
         left join users u on u.id = e.actor_user_id
         where `+strings.Join(conditions, " and ")+`
@@ -721,6 +728,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 		targetKind        string
 		userFirstName     *string
 		userLastName      *string
+		userEmail         *string
 	}
 	events := make([]eventRow, 0)
 	for rows.Next() {
@@ -738,6 +746,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 			&row.targetKind,
 			&row.userFirstName,
 			&row.userLastName,
+			&row.userEmail,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -796,7 +805,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 			}
 		}
 		activityLogs = append(activityLogs, activityLogListItem{
-			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, credential),
+			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, row.userEmail, credential),
 			CreatedAt: formatActivityLogTime(row.createdAt),
 			EventType: row.eventType,
 			ID:        row.id,
@@ -821,7 +830,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 
 func (api *activityLogAPI) listActors(ctx context.Context, organizationID string) ([]activityLogActorView, error) {
 	userRows, err := api.pool.Query(ctx, `
-        select distinct e.actor_user_id, u.first_name, u.last_name
+        select distinct e.actor_user_id, u.first_name, u.last_name, u.email
         from organization_activity_events e
         inner join users u on u.id = e.actor_user_id
         where e.organization_id = $1 and e.actor_user_id is not null`, organizationID)
@@ -833,14 +842,14 @@ func (api *activityLogAPI) listActors(ctx context.Context, organizationID string
 	actors := make([]activityLogActorView, 0)
 	for userRows.Next() {
 		var userID string
-		var firstName, lastName *string
-		if err := userRows.Scan(&userID, &firstName, &lastName); err != nil {
+		var firstName, lastName, email *string
+		if err := userRows.Scan(&userID, &firstName, &lastName, &email); err != nil {
 			return nil, err
 		}
 		id := userID
 		actors = append(actors, activityLogActorView{
 			CredentialID: nil,
-			DisplayName:  activityLogPersonName(firstName, lastName),
+			DisplayName:  activityLogPersonName(firstName, lastName, email),
 			Kind:         "user",
 			UserID:       &id,
 		})

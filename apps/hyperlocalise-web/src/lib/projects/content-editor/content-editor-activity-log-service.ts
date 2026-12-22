@@ -81,21 +81,24 @@ function decodeCursor(raw: string): ActivityLogCursor | null {
   return { createdAt, id };
 }
 
-function personName(firstName: string | null, lastName: string | null): string {
+type Person = { firstName: string | null; lastName: string | null; email: string | null };
+
+/** The person's name, or their email address when they have none. A deleted account has neither. */
+function personName({ firstName, lastName, email }: Person): string | null {
   const name = [firstName?.trim(), lastName?.trim()].filter(Boolean).join(" ");
-  return name || "Deleted user";
+  return name || email?.trim() || null;
 }
 
-function actorDisplayName(kind: string, firstName: string | null, lastName: string | null) {
+function actorDisplayName(kind: string, person: Person) {
   switch (kind) {
     case "system":
       return "System";
     case "agent":
       return "Agent";
     case "api_key":
-      return firstName || lastName ? personName(firstName, lastName) : "API credential";
+      return personName(person) ?? "API credential";
     default:
-      return personName(firstName, lastName);
+      return personName(person) ?? "Deleted user";
   }
 }
 
@@ -187,6 +190,7 @@ export async function listContentEditorActivityLogs(
       targetKind: events.targetKind,
       firstName: users.firstName,
       lastName: users.lastName,
+      email: users.email,
     })
     .from(events)
     .leftJoin(users, eq(users.id, events.actorUserId))
@@ -201,7 +205,7 @@ export async function listContentEditorActivityLogs(
     activityLogs: page.map((row) => ({
       actor: {
         credentialId: row.actorCredentialId,
-        displayName: actorDisplayName(row.actorKind, row.firstName, row.lastName),
+        displayName: actorDisplayName(row.actorKind, row),
         kind: row.actorKind,
         userId: row.actorUserId,
       },
