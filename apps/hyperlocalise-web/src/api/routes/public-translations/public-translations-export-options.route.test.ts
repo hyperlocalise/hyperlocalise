@@ -522,3 +522,66 @@ describe("public translation imports", () => {
     expect(enqueuedImports).toHaveLength(0);
   });
 });
+
+describe("a key limited to some of the project's languages", () => {
+  it("downloads, builds and imports only those languages", async () => {
+    const { apiKey, project, user } = await setup(["fr", "de"], "reviewer");
+    await ensureDefaultWorkspaceTeamMembership({
+      organizationId: project.organizationId,
+      userId: user.id,
+    });
+    await seedSource(project, "lang/en.json");
+    renderTranslationFileMock.mockImplementation(async () => rendered(SOURCE));
+    const base = `/api/v1/projects/${encodeURIComponent(project.id)}/translations`;
+    const send = (path: string, init: RequestInit = {}) =>
+      createApp().request(`${base}${path}`, {
+        ...init,
+        headers: { ...(init.headers as Record<string, string>), "x-api-key": apiKey },
+      });
+    const build = (body: object) =>
+      send("/builds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const importInto = (locale: string) => {
+      const form = new FormData();
+      form.set("sourcePath", "lang/en.json");
+      form.set("locale", locale);
+      form.set("file", new File(['{"title":"X"}'], "x.json", { type: "application/json" }));
+      return send("/imports", { method: "POST", body: form });
+    };
+
+    // Started while the team still had every language.
+    const both = await build({});
+    expect(both.status).toBe(202);
+    const { build: bothBuild } = (await both.json()) as { build: { id: string } };
+    await runProjectTranslationBuild(enqueuedBuilds[0]!);
+    await db
+      .update(schema.projects)
+      .set({ owningTeamLocales: ["fr"] })
+      .where(eq(schema.projects.id, project.id));
+    enqueuedBuilds.length = 0;
+
+    for (const refused of [
+      await download(apiKey, project.id, { sourcePath: "lang/en.json", locale: "de" }),
+      await build({ locales: ["de"] }),
+      await build({ locales: ["fr", "de"] }),
+      await build({}),
+      await send(`/builds/${bothBuild.id}`),
+      await send(`/builds/${bothBuild.id}/download`),
+      await importInto("de"),
+    ]) {
+      expect(refused.status).toBe(403);
+      await expect(refused.json()).resolves.toMatchObject({ error: "locale_forbidden" });
+    }
+    expect(enqueuedBuilds).toHaveLength(0);
+    expect(enqueuedImports).toHaveLength(0);
+
+    expect(
+      (await download(apiKey, project.id, { sourcePath: "lang/en.json", locale: "fr" })).status,
+    ).toBe(200);
+    expect((await build({ locales: ["fr"] })).status).toBe(202);
+    expect((await importInto("fr")).status).toBe(202);
+  });
+});
