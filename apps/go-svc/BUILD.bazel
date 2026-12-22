@@ -86,6 +86,8 @@ go_library(
         "editor-cat-visual-context-match.go",
         "editor-cat-visual-context-video.go",
         "editor-export.go",
+        "figma-plugin-auth.go",
+        "figma-plugin-previews.go",
         "figma-visual-context.go",
         "gitlab-egress.go",
         "glossary.go",
@@ -532,6 +534,8 @@ go_integration_test(
         "editor-export-parse_test.go",
         "editor-export_test.go",
         "editor_cat_zero_test.go",
+        "figma-plugin-auth_test.go",
+        "figma-plugin-previews_test.go",
         "figma-visual-context_test.go",
         "gitlab-egress_test.go",
         "glossary-cache_test.go",
@@ -787,6 +791,7 @@ go_integration_test(
     ],
     data = glob(["testdata/**"]) + [
         "//internal/i18n/translationfileparser:testdata_ooxml_docx_basic",  # keep
+        "//internal/previewbundle:testdata_figma_product_card",  # keep
     ] + glob(
         # keep
         # vendor-access_test.go scans this package's source for vendor access checks.

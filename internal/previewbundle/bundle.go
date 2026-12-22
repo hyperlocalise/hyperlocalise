@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -29,6 +30,40 @@ type Result struct {
 
 	// archive is Files zipped, as Archive returns it.
 	archive []byte
+}
+
+// ReadManifest reads and checks only the manifest of an archive, for a caller that has to
+// register a bundle before it runs Validate. It does not vouch for the rest of the archive.
+// A manifest it cannot read is a *ValidationError.
+func ReadManifest(raw []byte, limits Limits) (Manifest, error) {
+	problems := &problemList{}
+	if int64(len(raw)) > limits.MaxArchiveBytes {
+		problems.addf(CodeArchiveTooLarge, "", "the archive is %d bytes; the limit is %d", len(raw), limits.MaxArchiveBytes)
+		return Manifest{}, invalid(problems)
+	}
+	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
+		problems.addf(CodeArchiveInvalid, "", "the upload is not a readable zip archive")
+		return Manifest{}, invalid(problems)
+	}
+	for _, entry := range reader.File {
+		if entry.Name != ManifestPath {
+			continue
+		}
+		data, err := readEntry(entry, maxManifestBytes)
+		if err != nil {
+			problems.addf(CodeManifestInvalid, ManifestPath, "manifest.json cannot be read: %s", err.Error())
+			return Manifest{}, invalid(problems)
+		}
+		manifest, manifestProblems := parseManifest(data)
+		problems.add(manifestProblems...)
+		if !problems.empty() {
+			return Manifest{}, invalid(problems)
+		}
+		return manifest, nil
+	}
+	checkRoot(nil, problems)
+	return Manifest{}, invalid(problems)
 }
 
 // Validate checks a `.hlpreview.zip` archive and returns its sanitized content. Any
