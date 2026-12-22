@@ -1100,11 +1100,15 @@ func (x *Applied) GetVersion() int64 {
 type Rejected struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Reason RejectReason           `protobuf:"varint,1,opt,name=reason,proto3,enum=harmonia.v1.RejectReason" json:"reason,omitempty"`
-	// English detail for logs. Not shown to users.
+	// English detail. The editor shows it only for REJECT_REASON_INVALID_ARGUMENT,
+	// where it says which check failed.
 	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
 	// For REJECT_REASON_CONFLICT: the row as it is now, so the client can offer
 	// "keep mine" or "take theirs".
-	Current       *Record `protobuf:"bytes,3,opt,name=current,proto3" json:"current,omitempty"`
+	Current *Record `protobuf:"bytes,3,opt,name=current,proto3" json:"current,omitempty"`
+	// Who wrote `current`, for the same choice. Empty when that was not a person
+	// or they have set no name.
+	ChangedByName string `protobuf:"bytes,4,opt,name=changed_by_name,json=changedByName,proto3" json:"changed_by_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1158,6 +1162,13 @@ func (x *Rejected) GetCurrent() *Record {
 		return x.Current
 	}
 	return nil
+}
+
+func (x *Rejected) GetChangedByName() string {
+	if x != nil {
+		return x.ChangedByName
+	}
+	return ""
 }
 
 var File_harmonia_v1_mutation_proto protoreflect.FileDescriptor
@@ -1241,11 +1252,12 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\brejected\x18\v \x01(\v2\x15.harmonia.v1.RejectedH\x00R\brejectedB\t\n" +
 	"\aoutcome\"#\n" +
 	"\aApplied\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\x03R\aversion\"\x86\x01\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\"\xae\x01\n" +
 	"\bRejected\x121\n" +
 	"\x06reason\x18\x01 \x01(\x0e2\x19.harmonia.v1.RejectReasonR\x06reason\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12-\n" +
-	"\acurrent\x18\x03 \x01(\v2\x13.harmonia.v1.RecordR\acurrent*\xef\x01\n" +
+	"\acurrent\x18\x03 \x01(\v2\x13.harmonia.v1.RecordR\acurrent\x12&\n" +
+	"\x0fchanged_by_name\x18\x04 \x01(\tR\rchangedByName*\xef\x01\n" +
 	"\fRejectReason\x12\x1d\n" +
 	"\x19REJECT_REASON_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REJECT_REASON_CONFLICT\x10\x01\x12#\n" +

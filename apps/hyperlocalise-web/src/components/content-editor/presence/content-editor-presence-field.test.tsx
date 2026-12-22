@@ -15,6 +15,7 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
+import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
 import { ContentEditorLiveSyncContext } from "../project-file/live-sync/content-editor-live-sync-context";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
 import { ContentEditorPresenceField } from "./content-editor-presence-field";
@@ -22,11 +23,12 @@ import { ContentEditorPresenceStore } from "./content-editor-presence-store";
 
 const focusString = vi.fn();
 const leaveString = vi.fn();
+const edits = new ContentEditorEditsStore(() => Promise.resolve());
 let presence: ContentEditorPresenceStore;
 
 const field = (segmentId: string) => (
   <ContentEditorLiveSyncContext.Provider
-    value={{ presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+    value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
   >
     <ContentEditorPresenceField segmentIds={[segmentId]} targetLocale="fr">
       <textarea aria-label="Translation" />

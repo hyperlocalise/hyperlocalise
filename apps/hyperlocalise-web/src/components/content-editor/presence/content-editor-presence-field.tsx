@@ -16,6 +16,7 @@ import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
+import { ContentEditorConflictNotice } from "../conflicts/content-editor-conflict-notice";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorPresenceMarker } from "./content-editor-presence-marker";
 import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
@@ -23,7 +24,8 @@ import { usePresenceNames } from "./use-presence-names";
 
 /**
  * Goes around every translation input. It tells the others when this person is in it, marks who
- * else is, and warns when both are editing. It never stops anyone from typing.
+ * else is, and warns when both are editing or when someone else changed the string first. It never
+ * stops anyone from typing.
  */
 export const ContentEditorPresenceField = observer(function ContentEditorPresenceField({
   segmentIds,
@@ -95,6 +97,7 @@ export const ContentEditorPresenceField = observer(function ContentEditorPresenc
         {children}
         <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} />
       </div>
+      <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}
       {isFocused ? (
         <p

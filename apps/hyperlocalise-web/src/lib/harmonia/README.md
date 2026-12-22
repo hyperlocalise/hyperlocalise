@@ -77,6 +77,21 @@ calls `dismiss`. In the editor:
   server's answer, since they show what came of it, until the connection is reported down.
 - Refused text goes back into its input as unsaved text, and the header lists it with the reason.
 
+### When someone else was first
+
+`ContentEditorConflictsStore` holds what others did to the strings the person works on, and every
+translation input shows it through `ContentEditorPresenceField`:
+
+| What happened                                    | What the person sees                                                                                                  |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Their save was refused as out of date            | Both texts, who wrote the other one (`Rejected.changed_by_name`), "Keep mine" and "Take theirs"                       |
+| A change landed on a string with unsaved text    | The text stays, with a notice that opens the new text                                                                 |
+| A change landed on a string without unsaved text | The new text, tinted for a moment                                                                                     |
+| The string was deleted                           | A notice, and a button that copies the unsaved text. The header lists that text too, since the string leaves the list |
+
+"Keep mine" saves over the version shown in the notice, so a third change in between is refused again
+instead of being overwritten.
+
 Deploy go-svc before the web app when `mutation.proto` gains a field: an older server ignores it, and
 would save an approval as a draft.
 

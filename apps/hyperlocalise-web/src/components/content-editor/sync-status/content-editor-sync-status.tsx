@@ -41,7 +41,21 @@ export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus
   const copyText = useCopyText();
   const { edits } = useContentEditorWorkspace();
   const unsynced = edits?.unsyncedCount ?? 0;
-  const refused = edits?.refused ?? [];
+  // Text that no input may hold any more: refused by the server, or typed in a deleted string.
+  const kept = [
+    ...(edits?.refused ?? []).map((edit) => ({
+      id: edit.mutation.mutationId,
+      text: ownText(edit) ?? "",
+      reason: rejectionMessage(intl, edit.rejection),
+      dismiss: () => edits?.dismiss([edit.mutation.mutationId]),
+    })),
+    ...(edits?.conflicts.deletedWithText ?? []).map(({ notice, text }) => ({
+      id: `${notice.segmentId}:${notice.targetLocale}`,
+      text,
+      reason: intl.formatMessage(messages.deleted),
+      dismiss: () => edits?.conflicts.dismissDeleted(notice),
+    })),
+  ];
   const isOffline = edits?.isOffline ?? false;
 
   const isWaiting = unsynced > 0;
@@ -60,16 +74,12 @@ export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus
     label = isWaiting
       ? intl.formatMessage(messages.offlineUnsynced, { count: unsynced })
       : intl.formatMessage(messages.offline);
-  } else if (refused.length > 0) {
-    label = intl.formatMessage(messages.notSaved, { count: refused.length });
+  } else if (kept.length > 0) {
+    label = intl.formatMessage(messages.notSaved, { count: kept.length });
   } else if (isWaiting && isSlow) {
     label = intl.formatMessage(messages.unsynced, { count: unsynced });
   }
-  const Icon = isOffline
-    ? CloudSlashIcon
-    : refused.length > 0
-      ? WarningCircleIcon
-      : CloudArrowUpIcon;
+  const Icon = isOffline ? CloudSlashIcon : kept.length > 0 ? WarningCircleIcon : CloudArrowUpIcon;
 
   return (
     <div data-testid="content-editor-sync-status">
@@ -87,7 +97,7 @@ export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus
                 size="sm"
                 className={cn(
                   "shrink-0",
-                  isOffline || refused.length > 0 ? "text-warning" : "text-muted-foreground",
+                  isOffline || kept.length > 0 ? "text-warning" : "text-muted-foreground",
                 )}
               />
             }
@@ -101,42 +111,31 @@ export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus
                 {intl.formatMessage(isOffline ? messages.offlineDetail : messages.unsyncedDetail)}
               </p>
             ) : null}
-            {refused.length > 0 ? (
+            {kept.length > 0 ? (
               <div className="flex flex-col gap-2">
                 <PopoverTitle>{intl.formatMessage(messages.notSavedTitle)}</PopoverTitle>
                 <ul className="flex max-h-72 flex-col gap-3 overflow-y-auto">
-                  {refused.map((edit) => {
-                    const { mutationId } = edit.mutation;
-                    const text = ownText(edit) ?? "";
-                    return (
-                      <li key={mutationId} className="flex flex-col gap-1">
-                        <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
-                          {text}
-                        </p>
-                        <p className="text-xs text-pretty text-muted-foreground">
-                          {rejectionMessage(intl, edit.rejection)}
-                        </p>
-                        <div className="flex gap-1">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            onClick={() => void copyText(text)}
-                          >
-                            {intl.formatMessage(messages.copy)}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => edits?.dismiss([mutationId])}
-                          >
-                            {intl.formatMessage(messages.dismiss)}
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
+                  {kept.map(({ id, text, reason, dismiss }) => (
+                    <li key={id} className="flex flex-col gap-1">
+                      <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
+                        {text}
+                      </p>
+                      <p className="text-xs text-pretty text-muted-foreground">{reason}</p>
+                      <div className="flex gap-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => void copyText(text)}
+                        >
+                          {intl.formatMessage(messages.copy)}
+                        </Button>
+                        <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
+                          {intl.formatMessage(messages.dismiss)}
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               </div>
             ) : null}

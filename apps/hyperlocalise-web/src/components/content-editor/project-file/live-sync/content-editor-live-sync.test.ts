@@ -635,4 +635,130 @@ describe("ContentEditorLiveSync", () => {
       await expect(sync.addComment(cell, { text: "Yes", parentId: "i" })).resolves.toBe(false);
     });
   });
+
+  describe("a string someone else changes", () => {
+    /** The person's unsaved text in string "a", as the workspace keeps it. */
+    let draft: string | undefined;
+    let draftsChanged = () => {};
+    const type = (value: string | undefined) => {
+      draft = value;
+      draftsChanged();
+    };
+    const notice = () => sync.edits.conflicts.noticeOn(["a"], "fr");
+    const theirs = { rows: [translation("a", "Coucou", 5)] };
+
+    beforeEach(() => {
+      draft = undefined;
+      configure();
+      sync.attachDrafts({
+        isDirty: (id) => id === "a" && draft !== undefined,
+        subscribe: (listener) => {
+          draftsChanged = listener;
+          return () => {};
+        },
+        restore: ({ text: refused }) => {
+          if (draft !== undefined) return false;
+          draft = refused;
+          return true;
+        },
+        unsavedText: ({ segmentId }) => (segmentId === "a" ? draft : undefined),
+        discard: () => type(undefined),
+      });
+      queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+      server = { rows: [translation("a", "Bonjour", 1)] };
+      publish();
+    });
+
+    async function refuse(approve = false) {
+      await sync.save(save("Salut", { approve }));
+      const rejection = create(RejectedSchema, {
+        reason: RejectReason.CONFLICT,
+        changedByName: "Grace Hopper",
+      });
+      answer({ rejection }, theirs);
+    }
+
+    it("marks it for a moment when the person has no unsaved text", () => {
+      server = theirs;
+      publish();
+      expect(text("a")).toMatchObject({ text: "Coucou" });
+      expect(sync.edits.conflicts.isHighlighted(["a"], "fr")).toBe(true);
+      expect(notice()).toBeUndefined();
+    });
+
+    it("does not mark the person's own save", async () => {
+      await sync.save(save("Salut"));
+      answer({ version: BigInt(2) }, { rows: [translation("a", "Salut", 2)] });
+      expect(sync.edits.conflicts.isHighlighted(["a"], "fr")).toBe(false);
+    });
+
+    it("offers the new text without touching the unsaved one", async () => {
+      type("Mon texte");
+      server = theirs;
+      publish();
+      expect(notice()).toMatchObject({ kind: "changed", theirs: "Coucou" });
+      expect(text("a")).toMatchObject({ text: "Bonjour", version: 1 });
+      // Kept: the next save goes over the version they have now seen.
+      await expect(sync.keepMine(notice()!)).resolves.toBe(true);
+      expect(draft).toBe("Mon texte");
+      expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
+      expect(sent).toEqual([]);
+      expect(notice()).toBeUndefined();
+    });
+
+    it("drops the notice with the unsaved text", () => {
+      type("Mon texte");
+      server = theirs;
+      publish();
+      sync.takeTheirs(notice()!);
+      expect(draft).toBeUndefined();
+      expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
+      expect(notice()).toBeUndefined();
+    });
+
+    it("shows who was first when a save is refused, and saves again over their version", async () => {
+      await refuse(true);
+      expect(draft).toBe("Salut");
+      expect(notice()).toMatchObject({
+        kind: "conflict",
+        theirs: "Coucou",
+        changedBy: "Grace Hopper",
+      });
+      await expect(sync.keepMine(notice()!)).resolves.toBe(true);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].mutation.baseVersion).toBe(BigInt(5));
+      expect(sent[0].mutation.intent.value).toMatchObject({ text: "Salut", approve: true });
+      expect(draft).toBeUndefined();
+      expect(text("a")).toMatchObject({ text: "Salut" });
+      expect(notice()).toBeUndefined();
+    });
+
+    it("takes their text and forgets the refused one", async () => {
+      await refuse();
+      sync.takeTheirs(notice()!);
+      expect(draft).toBeUndefined();
+      expect(text("a")).toMatchObject({ text: "Coucou", version: 5 });
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      expect(sent).toEqual([]);
+    });
+
+    it("follows the other text while the person decides", async () => {
+      await refuse();
+      server = { rows: [translation("a", "Bonsoir", 6)] };
+      publish();
+      expect(notice()).toMatchObject({ kind: "conflict", theirs: "Bonsoir", changedBy: "" });
+      expect(text("a")).toMatchObject({ version: 6 });
+    });
+
+    it("says that a string was deleted, and keeps its unsaved text", () => {
+      type("Mon texte");
+      server = { keys: [] };
+      publish();
+      expect(notice()).toMatchObject({ kind: "deleted" });
+      expect(sync.edits.conflicts.deletedWithText).toMatchObject([{ text: "Mon texte" }]);
+      server = { rows: [translation("a", "Bonjour", 1)] };
+      publish();
+      expect(notice()).toBeUndefined();
+    });
+  });
 });

@@ -74,6 +74,7 @@ func (m harmoniaMutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harm
 			_, err = m.target(ctx, tx, identity, current.KeyId, current.Locale, true, false)
 			if errors.Is(err, harmoniagateway.ErrPermissionDenied) || errors.Is(err, harmoniagateway.ErrNotFound) {
 				result.GetRejected().Current = nil
+				result.GetRejected().ChangedByName = ""
 				return nil
 			}
 			return err
@@ -113,9 +114,31 @@ func (m harmoniaMutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harm
 	return err
 }
 
-type staleTranslation struct{ current *pb.Record }
+type staleTranslation struct {
+	current *pb.Record
+	// changedBy names the person who wrote current, or is empty.
+	changedBy string
+}
 
 func (*staleTranslation) Error() string { return "Translation changed" }
+
+// translationAuthorName names the person behind a translation's newest revision. It is empty when
+// an agent, a job or an import wrote it, or the person has set no name.
+func translationAuthorName(ctx context.Context, tx pgx.Tx, keyID, locale string) (string, error) {
+	var first, last *string
+	err := tx.QueryRow(ctx, `
+        select u.first_name, u.last_name
+        from project_translations t
+        join project_translation_revisions r on r.translation_id = t.id
+        left join users u on u.id = r.actor_user_id
+        where t.translation_key_id = $1 and t.target_locale = $2
+        order by r.created_at desc, r.id desc
+        limit 1`, keyID, locale).Scan(&first, &last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return harmoniaPersonName(first, last), err
+}
 
 func rejectEditorError(result *pb.MutationResult, err error) error {
 	var cat *editorCatError
@@ -124,6 +147,7 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 	case errors.As(err, &conflict):
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_CONFLICT, err.Error())
 		result.GetRejected().Current = conflict.current
+		result.GetRejected().ChangedByName = conflict.changedBy
 	case errors.Is(err, harmoniagateway.ErrPermissionDenied):
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, "Insufficient permissions")
 	case errors.Is(err, harmoniagateway.ErrNotFound):
@@ -244,6 +268,9 @@ func (m harmoniaMutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniag
 					conflict.current = record
 					return nil
 				})
+			if err == nil {
+				conflict.changedBy, err = translationAuthorName(ctx, tx, key, locale)
+			}
 			if err == nil {
 				return 0, conflict
 			}

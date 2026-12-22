@@ -921,6 +921,12 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.targets.releaseDraft(segmentId);
   }
 
+  /** Drops a row's unsaved text and shows the server's. */
+  discardDraft(segmentId: string) {
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
+    this.targets.releaseDraft(segmentId, { evenIfDirty: true });
+  }
+
   /** Puts text the server refused back as unsaved text, unless there is newer unsaved text. */
   restoreRefusedText(segmentId: string, text: string) {
     if (!this.queue.segmentMeta.has(segmentId) || this.segments.drafts.get(segmentId)?.isDirty) {

@@ -18,7 +18,7 @@ import type {
   ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { CommentType, type Comment } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
-import type { Rejected } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import { RejectReason, type Rejected } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import {
@@ -43,6 +43,7 @@ import {
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
   segmentTargetQueryIdentity,
 } from "../content-editor-segment-target-key";
+import type { ContentEditorCell, ContentEditorCellNotice } from "./content-editor-conflicts-store";
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import {
   commentsFromRecords,
@@ -114,6 +115,10 @@ export type ContentEditorLiveDrafts = {
     /** The server's text, which the row shows without it. */
     savedText: string;
   }) => boolean;
+  /** The unsaved text of a string, or undefined when it has none. */
+  unsavedText?: (cell: ContentEditorCell) => string | undefined;
+  /** Drops unsaved text, so that the row shows `savedText`, the translation in the cache. */
+  discard?: (cell: ContentEditorCell & { savedText: string }) => void;
 };
 
 /** One string in one language. */
@@ -241,7 +246,7 @@ export class ContentEditorLiveSync {
           return;
         }
         // The read may also be ahead of the feed, so only a newer version replaces it.
-        if (cell.kind === "target") this.syncTargets(file, ids, () => false);
+        if (cell.kind === "target") this.syncTargets(file, ids, { isAhead: () => false });
         else if (this.isOpenLocale(file)) this.syncComments(file, ids);
       });
     });
@@ -348,10 +353,16 @@ export class ContentEditorLiveSync {
 
   attachDrafts(drafts: ContentEditorLiveDrafts) {
     this.drafts = drafts;
-    const unsubscribe = drafts.subscribe(() => this.releaseHeld());
+    this.edits.conflicts.setDrafts(drafts);
+    const unsubscribe = drafts.subscribe(() => {
+      this.releaseHeld();
+      this.clearSettledNotices();
+    });
     return () => {
       unsubscribe();
-      if (this.drafts === drafts) this.drafts = null;
+      if (this.drafts !== drafts) return;
+      this.drafts = null;
+      this.edits.conflicts.setDrafts(null);
     };
   }
 
@@ -599,17 +610,7 @@ export class ContentEditorLiveSync {
       let isRestored = false;
       if (edit.mutation.intent.case === "saveTranslation" && !pendingSave(view, segmentId)) {
         const record = view.rows.get(segmentId);
-        for (const { query } of this.queriesFor(
-          SEGMENT_TARGET_QUERY_KEY_PREFIX,
-          file,
-          new Set([segmentId]),
-        )) {
-          if (query.state.data === undefined) continue;
-          this.queryClient.setQueryData<Target | null>(
-            query.queryKey,
-            record ? targetFromRecord(record) : null,
-          );
-        }
+        this.showServerTarget(file, segmentId);
         this.held.get(file.targetLocale)?.delete(segmentId);
         const text = ownText(edit);
         isRestored =
@@ -623,6 +624,23 @@ export class ContentEditorLiveSync {
             savedText: record?.text ?? "",
           }) ??
             false);
+        const cell = { sourcePath: file.sourcePath, targetLocale: file.targetLocale, segmentId };
+        if (text !== undefined && this.drafts?.isDirty(segmentId, file.targetLocale)) {
+          // An awaited edit was dismissed already: its text never left the input.
+          const mutationId = isAwaited ? undefined : edit.mutation.mutationId;
+          if (rejection.reason === RejectReason.CONFLICT) {
+            this.edits.conflicts.show({
+              ...cell,
+              kind: "conflict",
+              theirs: record?.text ?? "",
+              changedBy: rejection.changedByName,
+              mutationId,
+              approve: edit.mutation.intent.value.approve,
+            });
+          } else if (rejection.reason === RejectReason.NOT_FOUND) {
+            this.edits.conflicts.show({ ...cell, kind: "deleted", mutationId });
+          }
+        }
       }
       const { sourcePath, targetLocale } = file;
       this.report({
@@ -634,6 +652,125 @@ export class ContentEditorLiveSync {
         isRestored,
         isAwaited,
       });
+    }
+  }
+
+  /**
+   * REST refused a save as out of date, and the translation has been read again. Shows it next to
+   * the person's text.
+   */
+  showConflict(cell: Cell, approve: boolean) {
+    const { sourcePath, targetLocale, externalStringId: segmentId } = cell;
+    const file = this.file(sourcePath, targetLocale);
+    if (!file || !this.drafts?.isDirty(segmentId, targetLocale)) return;
+    const theirs = this.cachedTarget(file, segmentId)?.text ?? "";
+    this.edits.conflicts.show({
+      kind: "conflict",
+      sourcePath,
+      targetLocale,
+      segmentId,
+      theirs,
+      changedBy: "",
+      approve,
+    });
+  }
+
+  /**
+   * Keeps the person's text over someone else's, which they have seen. After a refused save this
+   * saves it again; text that was never saved only stays, to be saved over the newer version.
+   * Resolves false when the text could not be saved and is still unsaved.
+   */
+  async keepMine(notice: ContentEditorCellNotice): Promise<boolean> {
+    const { segmentId, sourcePath, targetLocale } = notice;
+    const file = this.file(sourcePath, targetLocale);
+    if (!file) return false;
+    if (notice.kind !== "conflict") {
+      this.held.get(targetLocale)?.delete(segmentId);
+      this.showServerTarget(file, segmentId);
+      this.edits.conflicts.clear(segmentId, targetLocale);
+      return true;
+    }
+    const text = this.drafts?.unsavedText?.(notice);
+    if (text === undefined) return false;
+    const theirs = this.cachedTarget(file, segmentId);
+    const saved = await this.save({
+      sourcePath,
+      targetLocale,
+      externalStringId: segmentId,
+      text,
+      approve: notice.approve,
+      baseVersion: theirs?.version ?? 0,
+      baseText: theirs?.text,
+    });
+    if (!saved) return false;
+    // Typing went on while the browser stored the save.
+    if (this.drafts?.unsavedText?.(notice) === text) {
+      this.drafts.discard?.({ sourcePath, targetLocale, segmentId, savedText: text });
+    }
+    this.edits.conflicts.clear(segmentId, targetLocale);
+    return true;
+  }
+
+  /** Drops the person's text for the translation someone else saved. */
+  takeTheirs(notice: ContentEditorCellNotice) {
+    const { segmentId, sourcePath, targetLocale } = notice;
+    const file = this.file(sourcePath, targetLocale);
+    if (!file) return;
+    if (notice.kind === "changed") {
+      this.held.get(targetLocale)?.delete(segmentId);
+      this.showServerTarget(file, segmentId);
+    }
+    const savedText = this.cachedTarget(file, segmentId)?.text ?? "";
+    this.drafts?.discard?.({ sourcePath, targetLocale, segmentId, savedText });
+    if ("mutationId" in notice && notice.mutationId) this.edits.dismiss([notice.mutationId]);
+    this.edits.conflicts.clear(segmentId, targetLocale);
+  }
+
+  private cachedTarget(file: LiveFile, segmentId: string) {
+    const [entry] = this.queriesFor(SEGMENT_TARGET_QUERY_KEY_PREFIX, file, new Set([segmentId]));
+    return entry?.query.state.data as Target | null | undefined;
+  }
+
+  /** Puts the feed's translation in the cache, whatever text the person has typed over it. */
+  private showServerTarget(file: LiveFile, segmentId: string) {
+    const record = file.view?.rows.get(segmentId);
+    for (const { query } of this.queriesFor(
+      SEGMENT_TARGET_QUERY_KEY_PREFIX,
+      file,
+      new Set([segmentId]),
+    )) {
+      if (query.state.data === undefined) continue;
+      this.queryClient.setQueryData<Target | null>(
+        query.queryKey,
+        record ? targetFromRecord(record) : null,
+      );
+    }
+  }
+
+  /** The person saved or dropped their text, which leaves nothing to choose. */
+  private clearSettledNotices() {
+    const { conflicts } = this.edits;
+    for (const { kind, segmentId, targetLocale } of conflicts.all) {
+      if (kind !== "deleted" && !this.drafts?.isDirty(segmentId, targetLocale)) {
+        conflicts.clear(segmentId, targetLocale);
+      }
+    }
+  }
+
+  /** Says which strings on screen, or with unsaved text, were deleted. */
+  private noteDeletedStrings(file: LiveFile, previous: ScopeView, view: ScopeView) {
+    const { sourcePath, targetLocale } = file;
+    for (const segmentId of previous.keys.keys()) {
+      if (view.keys.has(segmentId)) continue;
+      const isShown = this.isOpenLocale(file) && this.rowsById.has(segmentId);
+      if (isShown || this.drafts?.isDirty(segmentId, targetLocale)) {
+        this.edits.conflicts.show({ kind: "deleted", sourcePath, targetLocale, segmentId });
+      }
+    }
+    for (const { kind, segmentId, targetLocale: locale } of this.edits.conflicts.all) {
+      if (kind === "deleted" && locale === targetLocale && view.keys.has(segmentId)) {
+        this.edits.conflicts.clear(segmentId, locale);
+      }
     }
   }
 
@@ -720,6 +857,7 @@ export class ContentEditorLiveSync {
     this.sendFocus();
     this.held.clear();
     this.refusals = [];
+    this.edits.conflicts.reset();
     clearTimeout(this.openTimer);
     this.openTimer = undefined;
     clearTimeout(this.listTimer);
@@ -748,7 +886,7 @@ export class ContentEditorLiveSync {
       if (this.isOpenLocale(file) && view.status === "live" && previous) {
         this.noteListChanges(previous, view);
       }
-      this.syncTargets(file, translations);
+      this.syncTargets(file, translations, { highlight: view.status === "live" });
       if (view.status === "live") {
         this.syncComments(file, changedCommentKeys(previous?.comments, view.comments));
         if (this.isOpenLocale(file)) {
@@ -769,6 +907,7 @@ export class ContentEditorLiveSync {
       this.syncTargets(file, new Set(saves));
       this.syncPendingComments(file);
     }
+    if (view.status === "live" && previous) this.noteDeletedStrings(file, previous, view);
     this.settleRefusals(file);
     this.settleOpen();
   }
@@ -804,9 +943,15 @@ export class ContentEditorLiveSync {
   private syncTargets(
     file: LiveFile,
     ids: ReadonlySet<string> | "all",
-    /** Whether the replica is known to be ahead of this cached value, so a removal counts. */
-    isAhead: (segmentId: string, cached: Target | null) => boolean = () =>
-      file.view?.status === "live",
+    {
+      isAhead = () => file.view?.status === "live",
+      highlight = false,
+    }: {
+      /** Whether the replica is known to be ahead of this cached value, so a removal counts. */
+      isAhead?: (segmentId: string, cached: Target | null) => boolean;
+      /** Marks the rows whose text this replaces. */
+      highlight?: boolean;
+    } = {},
   ) {
     const { view } = file;
     if (!view) return;
@@ -841,6 +986,19 @@ export class ContentEditorLiveSync {
       const isSameText =
         record && cached?.text === record.text && cached.version === Number(record.version);
       if (!isSameText && this.drafts?.isDirty(segmentId, file.targetLocale)) {
+        const { conflicts } = this.edits;
+        const { sourcePath, targetLocale } = file;
+        const theirs = record?.text ?? "";
+        const notice = conflicts.noticeOn([segmentId], targetLocale);
+        if (notice?.kind === "conflict") {
+          // Still being decided: what they see is what "keep mine" saves over.
+          conflicts.show({ ...notice, theirs, changedBy: "" });
+          this.showServerTarget(file, segmentId);
+          continue;
+        }
+        if (theirs !== (cached?.text ?? "")) {
+          conflicts.show({ kind: "changed", sourcePath, targetLocale, segmentId, theirs });
+        }
         const held = this.held.get(file.targetLocale) ?? new Map<string, Target | null>();
         this.held.set(file.targetLocale, held);
         held.set(segmentId, cached);
@@ -852,6 +1010,9 @@ export class ContentEditorLiveSync {
           query.queryKey,
           record ? targetFromRecord(record) : null,
         );
+        if (highlight && (record?.text ?? "") !== (cached?.text ?? "")) {
+          this.edits.conflicts.highlight(segmentId, file.targetLocale);
+        }
       }
     }
   }
@@ -864,11 +1025,10 @@ export class ContentEditorLiveSync {
       for (const file of this.files.values()) {
         if (file.targetLocale !== targetLocale) continue;
         // A save since then wrote its own answer, which the feed may not have reached.
-        this.syncTargets(
-          file,
-          new Set(ready.keys()),
-          (segmentId, cached) => file.view?.status === "live" && ready.get(segmentId) === cached,
-        );
+        this.syncTargets(file, new Set(ready.keys()), {
+          isAhead: (segmentId, cached) =>
+            file.view?.status === "live" && ready.get(segmentId) === cached,
+        });
       }
     }
   }

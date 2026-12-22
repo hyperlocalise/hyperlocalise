@@ -127,14 +127,18 @@ func TestHarmoniaConcurrentRetry(t *testing.T) {
 
 func TestHarmoniaReplayAfterAccessRevoked(t *testing.T) {
 	f := newTaskFixture(t, "admin")
+	_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name='Ada', last_name='Lovelace' where id=$1`, f.scope.UserID)
+	require.NoError(t, err)
 	stale := syncSave(f.keyID, "Another draft", 2, 0)
 	batch := f.pushMutations(t, "admin", syncSave(f.keyID, "Bonjour", 1, 0), stale)
 	require.NotNil(t, batch.Results[1].GetRejected().GetCurrent())
-	_, err := f.scope.Pool.Exec(t.Context(), `delete from organization_memberships where user_id=$1 and organization_id=$2`, f.scope.UserID, f.scope.OrganizationID)
+	require.Equal(t, "Ada Lovelace", batch.Results[1].GetRejected().GetChangedByName())
+	_, err = f.scope.Pool.Exec(t.Context(), `delete from organization_memberships where user_id=$1 and organization_id=$2`, f.scope.UserID, f.scope.OrganizationID)
 	require.NoError(t, err)
 	replay := f.pushMutations(t, "admin", stale, syncSave(f.keyID, "Denied", 3, 1))
 	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, replay.Results[0].GetRejected().GetReason())
 	require.Nil(t, replay.Results[0].GetRejected().GetCurrent())
+	require.Empty(t, replay.Results[0].GetRejected().GetChangedByName())
 	require.Equal(t, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, replay.Results[1].GetRejected().GetReason())
 }
 

@@ -15,12 +15,21 @@ import { makeAutoObservable, observableRef } from "mobx";
 import type { EditsState } from "@/lib/harmonia/harmonia-client";
 import type { RejectedEdit } from "@/lib/harmonia/replica";
 
+import { ContentEditorConflictsStore } from "./content-editor-conflicts-store";
+
 /** The person's edits on their way to the server, in every file. Live sync writes it. */
 export class ContentEditorEditsStore {
   private state: EditsState = { pending: [], rejected: [], connection: "connecting" };
 
+  /** What others did to the strings the person is working on. */
+  readonly conflicts = new ContentEditorConflictsStore();
+
   constructor(private readonly forget: (mutationIds: readonly string[]) => Promise<void>) {
-    makeAutoObservable<this, "state" | "forget">(this, { state: observableRef, forget: false });
+    makeAutoObservable<this, "state" | "forget">(this, {
+      state: observableRef,
+      forget: false,
+      conflicts: false,
+    });
   }
 
   update(state: EditsState) {

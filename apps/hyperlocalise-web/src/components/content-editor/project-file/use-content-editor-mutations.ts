@@ -614,6 +614,9 @@ export function useContentEditorMutations(input: {
                   // Keep the refusal below.
                 }
               }
+              if (route !== "rest") {
+                liveSync?.showConflict(cell, mutationInput.approve ?? false);
+              }
               const message = intl.formatMessage(
                 useContentEditorMutationsMessages.translationChangedSinceLoaded,
               );

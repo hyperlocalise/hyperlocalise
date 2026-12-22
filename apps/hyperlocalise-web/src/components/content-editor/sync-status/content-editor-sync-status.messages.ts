@@ -53,6 +53,11 @@ export const contentEditorSyncStatusMessages = defineMessages({
     id: "MXXjXzEScw",
     description: "Heading over the edits the server refused, each with its text and the reason",
   },
+  deleted: {
+    defaultMessage: "This string was deleted while you were editing it.",
+    id: "q1XOSH6SVW",
+    description: "Reason in the header's list of unsaved text, for a string that no longer exists",
+  },
   copy: {
     defaultMessage: "Copy text",
     id: "KrBNpJeVjN",

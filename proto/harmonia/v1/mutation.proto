@@ -149,9 +149,13 @@ enum RejectReason {
 // client shows it to the user.
 message Rejected {
   RejectReason reason = 1;
-  // English detail for logs. Not shown to users.
+  // English detail. The editor shows it only for REJECT_REASON_INVALID_ARGUMENT,
+  // where it says which check failed.
   string message = 2;
   // For REJECT_REASON_CONFLICT: the row as it is now, so the client can offer
   // "keep mine" or "take theirs".
   Record current = 3;
+  // Who wrote `current`, for the same choice. Empty when that was not a person
+  // or they have set no name.
+  string changed_by_name = 4;
 }

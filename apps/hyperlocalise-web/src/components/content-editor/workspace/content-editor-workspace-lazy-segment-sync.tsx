@@ -22,6 +22,7 @@ import { multilingualCellId } from "@/components/content-editor/multilingual/con
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import type { ContentEditorCell } from "@/components/content-editor/project-file/live-sync/content-editor-conflicts-store";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {
@@ -193,6 +194,13 @@ export function ContentEditorWorkspaceLazySegmentSync({
   const liveSync = useContentEditorLiveSync();
   useLayoutEffect(() => {
     const { segments, multilingualDrafts } = store;
+    // The key of the All languages view's cells.
+    const multilingualKey = (cell: ContentEditorCell) =>
+      JSON.stringify([projectId, cell.sourcePath, cell.segmentId, cell.targetLocale]);
+    const dirtyMultilingualCell = (cell: ContentEditorCell) => {
+      const draft = multilingualDrafts.cells.get(multilingualKey(cell));
+      return draft?.dirty ? draft : undefined;
+    };
     return liveSync?.attachDrafts({
       isDirty: (segmentId, locale) =>
         multilingualDrafts.dirtyCellIds.has(multilingualCellId(segmentId, locale)) ||
@@ -209,15 +217,21 @@ export function ContentEditorWorkspaceLazySegmentSync({
             ].join("\0"),
           () => listener(),
         ),
-      restore: ({ sourcePath: path, segmentId, targetLocale: locale, text, savedText }) =>
-        locale !== targetLocale || store.visibleViews.has("multilingual")
-          ? multilingualDrafts.restore(
-              // The key of the All languages view's cells.
-              JSON.stringify([projectId, path, segmentId, locale]),
-              savedText,
-              text,
-            )
-          : store.restoreRefusedText(segmentId, text),
+      restore: ({ text, savedText, ...cell }) =>
+        cell.targetLocale !== targetLocale || store.visibleViews.has("multilingual")
+          ? multilingualDrafts.restore(multilingualKey(cell), savedText, text)
+          : store.restoreRefusedText(cell.segmentId, text),
+      unsavedText: (cell) => {
+        const multilingual = dirtyMultilingualCell(cell);
+        if (multilingual) return multilingual.text;
+        const draft =
+          cell.targetLocale === targetLocale ? segments.drafts.get(cell.segmentId) : undefined;
+        return draft?.isDirty ? draft.targetText : undefined;
+      },
+      discard: ({ savedText, ...cell }) => {
+        dirtyMultilingualCell(cell)?.accept(savedText);
+        if (cell.targetLocale === targetLocale) store.discardDraft(cell.segmentId);
+      },
     });
   }, [liveSync, projectId, store, targetLocale]);
   useLayoutEffect(() => {

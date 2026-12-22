@@ -22,7 +22,8 @@ import { usePresenceNames } from "./use-presence-names";
 
 /**
  * A border in the colour of the person who is on a string, with their name. It covers its nearest
- * positioned ancestor and takes no room, so nothing moves as people come and go.
+ * positioned ancestor and takes no room, so nothing moves as people come and go. Text that someone
+ * else has just replaced is tinted for a moment in the same way.
  */
 export const ContentEditorPresenceMarker = observer(function ContentEditorPresenceMarker({
   segmentIds,
@@ -40,39 +41,53 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
   "use no memo";
   const intl = useIntl();
   const { nameOf, namesOf } = usePresenceNames();
-  const people = useContentEditorLiveSync()?.presence.peopleOn(segmentIds, targetLocale) ?? [];
+  const liveSync = useContentEditorLiveSync();
+  const people = liveSync?.presence.peopleOn(segmentIds, targetLocale) ?? [];
+  const highlight = liveSync?.edits.conflicts.isHighlighted(segmentIds, targetLocale) ? (
+    <div
+      aria-hidden
+      data-slot="change-highlight"
+      className={cn(
+        "pointer-events-none absolute inset-0 z-10 animate-out rounded-lg bg-primary/20 delay-700 duration-1000 fill-mode-forwards fade-out-0",
+        className,
+      )}
+    />
+  ) : null;
   const [first] = people;
-  if (!first) return null;
+  if (!first) return highlight;
   const tint = contentEditorPersonTint(first.userId);
   const names = namesOf(people);
   return (
-    <div
-      data-slot="presence-marker"
-      className={cn(
-        "pointer-events-none absolute z-20 rounded-lg border-2",
-        tag === "above" ? "-inset-0.5" : "inset-0",
-        tint.border,
-        className,
-      )}
-    >
-      <span
-        aria-hidden
+    <>
+      {highlight}
+      <div
+        data-slot="presence-marker"
         className={cn(
-          "absolute flex h-4 max-w-[min(10rem,80%)] items-center gap-1 px-1.5 text-[0.625rem] leading-none font-medium",
-          tag === "above" ? "end-2 -top-2.5 rounded-sm" : "end-0 top-0 rounded-es-sm",
-          tint.fill,
+          "pointer-events-none absolute z-20 rounded-lg border-2",
+          tag === "above" ? "-inset-0.5" : "inset-0",
+          tint.border,
+          className,
         )}
       >
-        <span dir="auto" className="truncate">
-          {nameOf(first)}
+        <span
+          aria-hidden
+          className={cn(
+            "absolute flex h-4 max-w-[min(10rem,80%)] items-center gap-1 px-1.5 text-[0.625rem] leading-none font-medium",
+            tag === "above" ? "end-2 -top-2.5 rounded-sm" : "end-0 top-0 rounded-es-sm",
+            tint.fill,
+          )}
+        >
+          <span dir="auto" className="truncate">
+            {nameOf(first)}
+          </span>
+          {people.length > 1 ? (
+            <span>{intl.formatMessage(messages.more, { count: people.length - 1 })}</span>
+          ) : null}
         </span>
-        {people.length > 1 ? (
-          <span>{intl.formatMessage(messages.more, { count: people.length - 1 })}</span>
-        ) : null}
-      </span>
-      <span className="sr-only">
-        {intl.formatMessage(messages.onString, { names, count: people.length })}
-      </span>
-    </div>
+        <span className="sr-only">
+          {intl.formatMessage(messages.onString, { names, count: people.length })}
+        </span>
+      </div>
+    </>
   );
 });
