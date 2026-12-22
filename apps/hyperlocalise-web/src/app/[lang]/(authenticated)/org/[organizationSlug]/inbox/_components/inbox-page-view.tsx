@@ -29,6 +29,7 @@ import {
   type InboxSelection,
 } from "./inbox-list";
 import type { InboxListFilters } from "./inbox-list-filters";
+import { InboxNotificationUnavailablePanel } from "./inbox-notification-unavailable-panel";
 import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
 import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
@@ -85,6 +86,7 @@ export function InboxPageView({
   selectedConversation,
   selectedNotification,
   selectedNotificationIsLoading,
+  onRetrySelectedNotification,
   selection,
   streamedAssistant,
   turnControls,
@@ -133,6 +135,8 @@ export function InboxPageView({
   selectedConversation: Conversation | undefined;
   selectedNotification: InboxIssueNotification | undefined;
   selectedNotificationIsLoading: boolean;
+  /** Set when loading the notification in the URL failed: retries the load. */
+  onRetrySelectedNotification?: () => void;
   turnControls?: ChatTurnControls;
   selection: InboxSelection;
   streamedAssistant: StreamedAssistantMessage | null;
@@ -232,7 +236,9 @@ export function InboxPageView({
                 >
                   <InboxIssuePanelSkeleton />
                 </section>
-              ) : null
+              ) : (
+                <InboxNotificationUnavailablePanel onRetry={onRetrySelectedNotification} />
+              )
             ) : (
               <ConversationPanel
                 conversation={selectedConversation}
