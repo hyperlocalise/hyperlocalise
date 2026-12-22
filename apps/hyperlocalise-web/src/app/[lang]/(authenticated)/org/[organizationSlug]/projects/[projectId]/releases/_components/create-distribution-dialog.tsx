@@ -240,7 +240,7 @@ export function CreateDistributionDialog({
               {step === "content" ? (
                 <>
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <Field className="gap-1.5" data-invalid={missing.includes("name")}>
+                    <Field className="gap-1.5" invalid={missing.includes("name")}>
                       <FieldLabel htmlFor="new-distribution-name">
                         <FormattedMessage {...tabMessages.nameLabel} />
                       </FieldLabel>

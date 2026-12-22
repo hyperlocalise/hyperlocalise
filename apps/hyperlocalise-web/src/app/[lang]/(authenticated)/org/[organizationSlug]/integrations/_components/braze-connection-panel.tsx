@@ -27,7 +27,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldControl, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -332,16 +332,19 @@ function BrazeRestEndpointSelect({
     >
       <PopoverTrigger
         render={
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            aria-expanded={open}
-            aria-haspopup="listbox"
-            aria-label={intl.formatMessage(brazeConnectionPanelMessages.clusterLabel)}
-            width="full"
-            align="between"
-            className="h-auto min-h-9 gap-1.5 border-input bg-input/30 py-2 font-normal"
+          <FieldControl
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                aria-expanded={open}
+                aria-haspopup="listbox"
+                width="full"
+                align="between"
+                className="h-auto min-h-9 gap-1.5 border-input bg-input/30 py-2 font-normal"
+              />
+            }
           />
         }
       >

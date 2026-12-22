@@ -286,43 +286,47 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       ) : null}
       <div className={cn("grid gap-3", showTitle && "mt-3")}>
         <p className="text-sm text-muted-foreground">{sharedWithTeamNote}</p>
-        <Field className="min-w-0 gap-1.5">
-          <FieldLabel htmlFor={primaryTermId}>
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
+        <div className="grid min-w-0 gap-1.5">
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor={primaryTermId}>
+              <FormattedMessage
+                {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
+              />
+            </FieldLabel>
+            <Input
+              id={primaryTermId}
+              value={primaryTerm}
+              onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
+              disabled={isBusy}
             />
-          </FieldLabel>
-          <Input
-            id={primaryTermId}
-            value={primaryTerm}
-            onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
-            disabled={isBusy}
-          />
+          </Field>
           <GlossaryTermMetadataFields
             value={sourceMetadata}
             onChange={(draft) => store.setGlossarySourceMetadata(draft)}
             disabled={isBusy}
           />
-        </Field>
+        </div>
         {translatable ? (
-          <Field className="min-w-0 gap-1.5">
-            <FieldLabel htmlFor={targetTermId}>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
+          <div className="grid min-w-0 gap-1.5">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={targetTermId}>
+                <FormattedMessage
+                  {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
+                />
+              </FieldLabel>
+              <Input
+                id={targetTermId}
+                value={targetDraft}
+                onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
+                disabled={isBusy}
               />
-            </FieldLabel>
-            <Input
-              id={targetTermId}
-              value={targetDraft}
-              onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
-              disabled={isBusy}
-            />
+            </Field>
             <GlossaryTermMetadataFields
               value={targetMetadata}
               onChange={(draft) => store.setGlossaryTargetMetadata(draft)}
               disabled={isBusy}
             />
-          </Field>
+          </div>
         ) : null}
         <Field className="gap-1.5">
           <FieldLabel htmlFor={definitionId}>

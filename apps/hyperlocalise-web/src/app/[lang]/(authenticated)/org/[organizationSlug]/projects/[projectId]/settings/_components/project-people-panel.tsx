@@ -33,7 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -641,10 +641,10 @@ function OwningTeamLanguagesDialog({
               />
             </DialogDescription>
           </DialogHeader>
-          <Field>
-            <FieldLabel>
+          <FieldSet className="gap-3">
+            <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.languagesLabel} />
-            </FieldLabel>
+            </FieldLegend>
             <ScrollArea overscroll="contain" className="max-h-48">
               <div className="grid grid-cols-2 gap-2">
                 {localeChoices.map((locale) => (
@@ -671,7 +671,7 @@ function OwningTeamLanguagesDialog({
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
               {intl.formatMessage(messages.languagesHint)}
             </FieldDescription>
-          </Field>
+          </FieldSet>
           <DialogFooter>
             <Button
               type="button"
@@ -866,10 +866,10 @@ function ProjectGrantDialog({
             </FieldDescription>
           </Field>
 
-          <Field>
-            <FieldLabel>
+          <FieldSet className="gap-3">
+            <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.languagesLabel} />
-            </FieldLabel>
+            </FieldLegend>
             <ScrollArea overscroll="contain" className="max-h-48">
               <div className="grid grid-cols-2 gap-2">
                 {localeChoices.map((locale) => (
@@ -890,7 +890,7 @@ function ProjectGrantDialog({
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
               {intl.formatMessage(messages.languagesHint)}
             </FieldDescription>
-          </Field>
+          </FieldSet>
 
           <DialogFooter>
             <Button

@@ -843,9 +843,6 @@ export function ProjectContentSyncPanel({
                       width="full"
                       className="md:w-[360px]"
                       aria-invalid={gitlabConnectionRemoved || undefined}
-                      aria-describedby={
-                        gitlabConnectionRemoved ? "project-sync-gitlab-connection-error" : undefined
-                      }
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -858,7 +855,7 @@ export function ProjectContentSyncPanel({
                     </SelectContent>
                   </Select>
                   {gitlabConnectionRemoved ? (
-                    <FieldError id="project-sync-gitlab-connection-error">
+                    <FieldError>
                       <FormattedMessage
                         {...(gitlabConnections.length === 0
                           ? messages.errorGitLabConnectionRemovedNone
@@ -891,11 +888,6 @@ export function ProjectContentSyncPanel({
                     width="full"
                     className="md:w-[360px]"
                     aria-invalid={repositoryNotEnabled || undefined}
-                    aria-describedby={
-                      repositoryNotEnabled || connectionsQuery.isError
-                        ? "project-sync-repository-error"
-                        : undefined
-                    }
                   >
                     <SelectValue placeholder={intl.formatMessage(messages.repositoryPlaceholder)} />
                   </SelectTrigger>
@@ -908,7 +900,7 @@ export function ProjectContentSyncPanel({
                   </SelectContent>
                 </Select>
                 {repositoryNotEnabled ? (
-                  <FieldError id="project-sync-repository-error">
+                  <FieldError>
                     <FormattedMessage
                       {...(isGitLab
                         ? messages.errorGitLabProjectNotFound
@@ -939,7 +931,7 @@ export function ProjectContentSyncPanel({
                   </FieldDescription>
                 ) : null}
                 {connectionsQuery.isError && !repositoryNotEnabled ? (
-                  <FieldError id="project-sync-repository-error">
+                  <FieldError>
                     <FormattedMessage {...messages.loadConnectionsError} />
                   </FieldError>
                 ) : null}
@@ -955,13 +947,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={providerFolderUnsafe || undefined}
-                  aria-describedby={
-                    providerFolderUnsafe ? "project-sync-provider-folder-error" : undefined
-                  }
                   onChange={(event) => update({ providerFolder: event.target.value })}
                 />
                 {providerFolderUnsafe ? (
-                  <FieldError id="project-sync-provider-folder-error">
+                  <FieldError>
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   </FieldError>
                 ) : null}
@@ -981,10 +970,9 @@ export function ProjectContentSyncPanel({
                   }
                   disabled={fieldsDisabled}
                   font="mono"
-                  aria-describedby="project-sync-branch-help"
                   onChange={(event) => update({ branch: event.target.value })}
                 />
-                <FieldDescription id="project-sync-branch-help">
+                <FieldDescription>
                   <FormattedMessage {...messages.branchHelp} />
                 </FieldDescription>
               </Field>
@@ -999,13 +987,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={pathTemplateInvalid || undefined}
-                  aria-describedby={
-                    pathTemplateInvalid ? "project-sync-path-template-error" : undefined
-                  }
                   onChange={(event) => update({ pathTemplate: event.target.value })}
                 />
                 {pathTemplateInvalid ? (
-                  <FieldError id="project-sync-path-template-error">
+                  <FieldError>
                     <FormattedMessage
                       {...messages.errorPathTemplateInvalid}
                       values={MESSAGE_VALUES}
@@ -1026,13 +1011,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={projectFolderUnsafe || undefined}
-                  aria-describedby={
-                    projectFolderUnsafe ? "project-sync-project-folder-error" : undefined
-                  }
                   onChange={(event) => update({ projectFolder: event.target.value })}
                 />
                 {projectFolderUnsafe ? (
-                  <FieldError id="project-sync-project-folder-error">
+                  <FieldError>
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   </FieldError>
                 ) : null}

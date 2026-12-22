@@ -26,7 +26,7 @@ import { capabilities } from "@/lib/providers/shared/model-preferences";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Dialog,
   DialogContent,
@@ -201,8 +201,6 @@ export function ProviderDialog({
                 size="lg"
                 value={key}
                 disabled={saving}
-                aria-invalid={mutation.isError}
-                aria-describedby={id + "-hint"}
                 onChange={(e) => {
                   setKey(e.target.value);
                   if (mutation.isError) mutation.reset();
@@ -211,19 +209,15 @@ export function ProviderDialog({
                 showLabel={t(m.showKey)}
                 hideLabel={t(m.hideKey)}
               />
-              <p
-                id={id + "-hint"}
-                role={mutation.isError ? "alert" : undefined}
-                className={
-                  mutation.isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"
-                }
-              >
-                {mutation.isError
-                  ? t(m.keyError)
-                  : t(m.validationHint, {
-                      model: formatModelName(defaultModelByProvider[provider]),
-                    })}
-              </p>
+              {mutation.isError ? (
+                <FieldError>{t(m.keyError)}</FieldError>
+              ) : (
+                <FieldDescription>
+                  {t(m.validationHint, {
+                    model: formatModelName(defaultModelByProvider[provider]),
+                  })}
+                </FieldDescription>
+              )}
             </Field>
             <DialogFooter>
               <Button type="button" variant="outline" disabled={saving} onClick={close}>

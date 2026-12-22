@@ -22,7 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -415,10 +415,10 @@ export function StoryblokConnectionPanel({
         ) : null}
 
         {discoveredSelectedSpace && folders.length > 0 ? (
-          <Field>
-            <FieldLabel>
+          <FieldSet className="gap-3">
+            <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.foldersLabel} />
-            </FieldLabel>
+            </FieldLegend>
             <FieldDescription>
               <FormattedMessage {...messages.foldersDescription} />
             </FieldDescription>
@@ -450,7 +450,7 @@ export function StoryblokConnectionPanel({
                 })}
               </div>
             </ScrollArea>
-          </Field>
+          </FieldSet>
         ) : null}
 
         <Row spacing="1u" wrap="wrap" constrainChildren={false}>

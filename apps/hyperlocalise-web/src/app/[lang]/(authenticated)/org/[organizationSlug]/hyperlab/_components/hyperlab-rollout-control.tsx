@@ -53,18 +53,19 @@ export function HyperlabRolloutControl({
           onChange={(event) => onChange(Number(event.target.value))}
           className="h-2 w-full flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-primary disabled:cursor-not-allowed"
         />
-        <Input
-          type="number"
-          min={0}
-          max={100}
-          step={1}
-          value={percent}
-          disabled={disabled}
-          onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
-          className="w-20"
-          inputMode="decimal"
-          aria-labelledby={`${id}-label ${id}-unit`}
-        />
+        <Field className="w-20 shrink-0">
+          <Input
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            value={percent}
+            disabled={disabled}
+            onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
+            inputMode="decimal"
+            aria-labelledby={`${id}-label ${id}-unit`}
+          />
+        </Field>
         <span id={`${id}-unit`} className="text-sm text-muted-foreground">
           %
         </span>

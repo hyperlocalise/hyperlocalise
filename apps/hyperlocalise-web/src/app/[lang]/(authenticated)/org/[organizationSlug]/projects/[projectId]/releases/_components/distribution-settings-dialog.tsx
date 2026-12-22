@@ -30,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -353,10 +353,10 @@ export function DistributionSettingsDialog({
               ) : null}
             </Field>
 
-            <Field className="gap-1.5">
-              <FieldLabel>
+            <FieldSet className="gap-1.5">
+              <FieldLegend variant="label" className="mb-1.5">
                 <FormattedMessage {...tabMessages.filesLabel} />
-              </FieldLabel>
+              </FieldLegend>
               <Box display="grid" spacing="1u">
                 {branchFiles.length === 0 && missingFileIds.length === 0 ? (
                   <TypographyP size="small" tone="subtle">
@@ -400,12 +400,12 @@ export function DistributionSettingsDialog({
                   />
                 </FieldDescription>
               ) : null}
-            </Field>
+            </FieldSet>
 
-            <Field className="gap-1.5">
-              <FieldLabel>
+            <FieldSet className="gap-1.5">
+              <FieldLegend variant="label" className="mb-1.5">
                 <FormattedMessage {...tabMessages.localesLabel} />
-              </FieldLabel>
+              </FieldLegend>
               <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {localeOptions.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
@@ -428,7 +428,7 @@ export function DistributionSettingsDialog({
                   />
                 </FieldDescription>
               ) : null}
-            </Field>
+            </FieldSet>
 
             <Field className="gap-1.5">
               <FieldLabel>

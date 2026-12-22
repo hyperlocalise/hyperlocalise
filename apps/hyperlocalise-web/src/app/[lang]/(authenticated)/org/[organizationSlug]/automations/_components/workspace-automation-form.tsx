@@ -104,6 +104,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
+import { FieldError } from "@/components/ui/field";
 import { AHREFS_PIPES_SLUG } from "@/lib/ahrefs/constants";
 import { BRAZE_PIPES_SLUG } from "@/lib/braze/constants";
 import { CUSTOMER_IO_PIPES_SLUG } from "@/lib/customer-io/constants";
@@ -392,18 +393,6 @@ function defaultCrowdinProjectId(
     return form.crowdinProjectId;
   }
   return crowdinProjects[0]?.id ?? "";
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <p data-slot="field-error" className="text-xs text-destructive">
-      {message}
-    </p>
-  );
 }
 
 function EditorSection({
@@ -789,7 +778,7 @@ function GithubRepositorySelect({
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </Box>
   );
 }
@@ -863,7 +852,7 @@ function GitlabProjectSelect({
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </Box>
   );
 }
@@ -933,7 +922,7 @@ function BitbucketRepositorySelect({
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </Box>
   );
 }
@@ -2096,7 +2085,7 @@ function ContentfulTargetLocalesPicker({
           );
         })}
       </Row>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </>
   );
 }
@@ -2355,7 +2344,7 @@ function SkillsSettings({
           </DropdownMenuContent>
         </DropdownMenu>
       </EditorPanel>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </EditorSection>
   );
 }
@@ -3035,7 +3024,7 @@ function ToolsSettings({
                   )}
                   onChange={(event) => onChange({ ...form, emailFrom: event.target.value })}
                 />
-                <FieldError message={errors.emailFrom} />
+                <FieldError className="text-xs">{errors.emailFrom}</FieldError>
               </Box>
               <Box display="grid" spacing="0.75u">
                 <Label htmlFor="email-recipients" className="text-xs text-muted-foreground">
@@ -3057,7 +3046,7 @@ function ToolsSettings({
                     })
                   }
                 />
-                <FieldError message={errors.emailRecipients} />
+                <FieldError className="text-xs">{errors.emailRecipients}</FieldError>
               </Box>
             </Box>
           </EditorRow>
@@ -3160,7 +3149,7 @@ function ToolsSettings({
                     ))}
                   </SelectContent>
                 </Select>
-                <FieldError message={errors.contentfulConnectionId} />
+                <FieldError className="text-xs">{errors.contentfulConnectionId}</FieldError>
               </Box>
               {showContentfulEntryId ? (
                 <Box display="grid" spacing="0.75u">
@@ -3180,7 +3169,7 @@ function ToolsSettings({
                       onChange({ ...form, contentfulEntryId: event.target.value })
                     }
                   />
-                  <FieldError message={errors.contentfulEntryId} />
+                  <FieldError className="text-xs">{errors.contentfulEntryId}</FieldError>
                 </Box>
               ) : null}
               <Box display="grid" spacing="0.75u">
@@ -3280,7 +3269,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.intercom} />
+            <FieldError className="text-xs">{errors.intercom}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3314,7 +3303,7 @@ function ToolsSettings({
               setForm={onChange}
               fieldErrors={errors}
             />
-            <FieldError message={errors.googleDrive} />
+            <FieldError className="text-xs">{errors.googleDrive}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3351,7 +3340,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.sanity} />
+            <FieldError className="text-xs">{errors.sanity}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3389,7 +3378,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.webflow} />
+            <FieldError className="text-xs">{errors.webflow}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3426,7 +3415,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.storyblok} />
+            <FieldError className="text-xs">{errors.storyblok}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3462,7 +3451,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.braze} />
+            <FieldError className="text-xs">{errors.braze}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3498,7 +3487,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.braze} />
+            <FieldError className="text-xs">{errors.braze}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3531,7 +3520,7 @@ function ToolsSettings({
               customerIoConnected={customerIoConnected}
               onChange={onChange}
             />
-            <FieldError message={errors.customerIo} />
+            <FieldError className="text-xs">{errors.customerIo}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3567,7 +3556,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError message={errors.iterable} />
+            <FieldError className="text-xs">{errors.iterable}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3594,7 +3583,7 @@ function ToolsSettings({
               />
             }
           >
-            <FieldError message={errors.loops} />
+            <FieldError className="text-xs">{errors.loops}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3628,7 +3617,7 @@ function ToolsSettings({
               disabled={disabled}
               onChange={onChange}
             />
-            <FieldError message={errors.hubspot} />
+            <FieldError className="text-xs">{errors.hubspot}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3741,7 +3730,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError message={errors.crowdinProjectId} />
+              <FieldError className="text-xs">{errors.crowdinProjectId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -3949,7 +3938,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError message={errors.mcpConnectionId} />
+              <FieldError className="text-xs">{errors.mcpConnectionId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -4016,7 +4005,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError message={errors.semrushConnectionId} />
+              <FieldError className="text-xs">{errors.semrushConnectionId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -4083,7 +4072,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError message={errors.zernioConnectionId} />
+              <FieldError className="text-xs">{errors.zernioConnectionId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -4111,7 +4100,7 @@ function ToolsSettings({
               />
             }
           >
-            <FieldError message={errors.ahrefs} />
+            <FieldError className="text-xs">{errors.ahrefs}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -4836,7 +4825,7 @@ export function WorkspaceAutomationEditor({
               className="h-auto rounded-none border-0 bg-transparent px-0 py-0 text-2xl font-medium shadow-none ring-0 focus-visible:ring-0 md:text-2xl"
               onChange={(event) => onChange({ ...form, name: event.target.value })}
             />
-            <FieldError message={errors.name} />
+            <FieldError className="text-xs">{errors.name}</FieldError>
           </div>
           {actions ? (
             <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
@@ -4899,13 +4888,13 @@ export function WorkspaceAutomationEditor({
             })}
           </span>
         </div>
-        <FieldError message={errors.projectId} />
+        <FieldError className="text-xs">{errors.projectId}</FieldError>
         {!canActivate ? (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...workspaceAutomationFormMessages.activateRequiresTool} />
           </Text>
         ) : null}
-        <FieldError message={errors.form} />
+        <FieldError className="text-xs">{errors.form}</FieldError>
       </Rows>
 
       <AutomationAssistantSummary organizationSlug={organizationSlug} />
@@ -4974,7 +4963,7 @@ export function WorkspaceAutomationEditor({
               )}
               onChange={(event) => onChange({ ...form, instructions: event.target.value })}
             />
-            <FieldError message={errors.instructions} />
+            <FieldError className="text-xs">{errors.instructions}</FieldError>
           </EditorSection>
 
           <SkillsSettings

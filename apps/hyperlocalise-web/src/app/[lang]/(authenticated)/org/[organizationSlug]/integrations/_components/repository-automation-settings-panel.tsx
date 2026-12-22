@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { FieldError } from "@/components/ui/field";
 import { createApiClient } from "@/lib/api-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -82,18 +83,6 @@ type RepositoryAutomationSettingsPanelProps = {
   showFullPageLink?: boolean;
   onSaved?: () => void;
 };
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <Text size="xsmall" tone="critical">
-      {message}
-    </Text>
-  );
-}
 
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
@@ -153,7 +142,7 @@ function ProjectSelectField({
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </Rows>
   );
 }
@@ -482,7 +471,9 @@ export function RepositoryAutomationSettingsPanel({
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.openFullPageEditor} />
             </Link>
           ) : null}
-          {fieldErrors.form ? <FieldError message={fieldErrors.form} /> : null}
+          {fieldErrors.form ? (
+            <FieldError className="text-xs">{fieldErrors.form}</FieldError>
+          ) : null}
         </Rows>
 
         <Box
@@ -670,7 +661,7 @@ export function RepositoryAutomationSettingsPanel({
               </Button>
             ))}
           </Row>
-          <FieldError message={fieldErrors.trigger} />
+          <FieldError className="text-xs">{fieldErrors.trigger}</FieldError>
 
           {form.triggerMode === "push" ? (
             <Rows spacing="1.5u">
@@ -720,7 +711,9 @@ export function RepositoryAutomationSettingsPanel({
                   />
                 </Button>
               </Row>
-              <FieldError message={branchInputError ?? fieldErrors.pushBranches} />
+              <FieldError className="text-xs">
+                {branchInputError ?? fieldErrors.pushBranches}
+              </FieldError>
               {form.pushBranches.length > 0 ? (
                 <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                   {form.pushBranches.map((branch) => (
@@ -843,7 +836,7 @@ export function RepositoryAutomationSettingsPanel({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError message={fieldErrors.scheduledDayOfWeek} />
+                  <FieldError className="text-xs">{fieldErrors.scheduledDayOfWeek}</FieldError>
                 </div>
               ) : null}
 
@@ -860,7 +853,7 @@ export function RepositoryAutomationSettingsPanel({
                   disabled={formDisabled}
                   className="w-full"
                 />
-                <FieldError message={fieldErrors.scheduledTimezone} />
+                <FieldError className="text-xs">{fieldErrors.scheduledTimezone}</FieldError>
               </div>
             </div>
           ) : null}

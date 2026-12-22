@@ -263,10 +263,7 @@ export function termText(page: Page, locale: string) {
 /** A labelled concept field on the concept page, such as the subject. */
 export function conceptField(page: Page, label: string) {
   const concept = page.getByTestId("page-glossary-concept");
-  return concept
-    .getByRole("group")
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .getByRole("textbox");
+  return concept.getByRole("textbox", { name: label, exact: true });
 }
 
 /** The concept's "translatable" checkbox. */

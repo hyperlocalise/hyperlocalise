@@ -562,10 +562,9 @@ function DisplayNameDialog({
               dir="auto"
               value={name}
               maxLength={OTA_MAX_DISPLAY_NAME_LENGTH}
-              aria-describedby="locale-display-name-hint"
               onChange={(event) => setName(event.target.value)}
             />
-            <FieldDescription id="locale-display-name-hint">
+            <FieldDescription>
               <FormattedMessage {...messages.nameHint} />
             </FieldDescription>
             {save.isError ? (
