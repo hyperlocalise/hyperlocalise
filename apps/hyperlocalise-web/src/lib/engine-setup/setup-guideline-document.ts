@@ -59,17 +59,14 @@ export async function findSetupGuidelineDocument(input: {
 }
 
 /**
- * Whether a translation has room for the new document beside every document that is already
- * always applied. It omits the ones that do not fit, so the new one must not push another out.
+ * Whether a translation has room for these always-applied documents together. It omits the ones
+ * that do not fit, so turning the setting on for one more must not push another out.
  */
-function fitsAlwaysApplied(content: string, documents: GuidelineDocument[]) {
-  let total = content.length + ENGINE_SETUP_DOCUMENT_TITLE.length + SECTION_OVERHEAD;
-  for (const document of documents) {
-    if (!document.mandatory) continue;
-    // A file that is still being processed has no characters yet; its byte size stands in.
-    total += (document.characterCount || document.byteSize) + document.title.length;
-    total += SECTION_OVERHEAD;
-  }
+export function fitAlwaysApplied(documents: { title: string; length: number }[]) {
+  const total = documents.reduce(
+    (sum, document) => sum + document.length + document.title.length + SECTION_OVERHEAD,
+    0,
+  );
   return total <= UPLOADED_GUIDELINES_CONTEXT_MAX_LENGTH;
 }
 
@@ -132,7 +129,16 @@ export async function upsertSetupGuidelineDocument(input: {
     title: ENGINE_SETUP_DOCUMENT_TITLE,
     isGlobal: true,
     // Brand voice seldom resembles a single string, so search would leave it out.
-    mandatory: fitsAlwaysApplied(merged.value, documents),
+    mandatory: fitAlwaysApplied([
+      { title: ENGINE_SETUP_DOCUMENT_TITLE, length: merged.value.length },
+      ...documents
+        .filter((document) => document.mandatory)
+        // A file that is still being processed has no characters yet; its byte size stands in.
+        .map(({ title, characterCount, byteSize }) => ({
+          title,
+          length: characterCount || byteSize,
+        })),
+    ]),
   });
   return ok({ documentId: created.id, revisionId: created.revisionId });
 }
