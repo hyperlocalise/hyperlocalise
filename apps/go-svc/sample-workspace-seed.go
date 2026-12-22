@@ -39,8 +39,8 @@ type listedSampleProject struct {
 	metadata []byte
 }
 
-func (api *sampleWorkspaceAPI) listSampleProjects(ctx context.Context, organizationID string) ([]listedSampleProject, error) {
-	rows, err := api.pool.Query(ctx, `
+func listSampleProjects(ctx context.Context, db dictionaryDB, organizationID string) ([]listedSampleProject, error) {
+	rows, err := db.Query(ctx, `
 		select id, name, coalesce(provider_metadata, '{}'::jsonb)
 		from projects
 		where organization_id=$1 and (provider_metadata -> $2) is not null`,
@@ -61,7 +61,7 @@ func (api *sampleWorkspaceAPI) listSampleProjects(ctx context.Context, organizat
 }
 
 func (api *sampleWorkspaceAPI) status(ctx context.Context, organizationID string) (sampleWorkspaceStatus, error) {
-	projects, err := api.listSampleProjects(ctx, organizationID)
+	projects, err := listSampleProjects(ctx, api.pool, organizationID)
 	if err != nil {
 		return sampleWorkspaceStatus{}, err
 	}
@@ -73,14 +73,6 @@ func (api *sampleWorkspaceAPI) status(ctx context.Context, organizationID string
 }
 
 func (api *sampleWorkspaceAPI) seedSampleWorkspace(ctx context.Context, actor organizationActor) (sampleWorkspaceSeedResult, error) {
-	existing, err := api.listSampleProjects(ctx, actor.organizationID)
-	if err != nil {
-		return sampleWorkspaceSeedResult{}, err
-	}
-	if len(existing) > 0 {
-		return sampleWorkspaceSeedResult{}, sampleWorkspaceExists()
-	}
-
 	created, err := api.insertSampleResources(ctx, actor)
 	if err != nil {
 		return sampleWorkspaceSeedResult{}, err
@@ -129,6 +121,19 @@ func (api *sampleWorkspaceAPI) insertSampleResources(ctx context.Context, actor 
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
+	// Two loads at once give one set. The web app takes the same lock
+	// (src/lib/sample-workspace/sample-workspace-service.ts).
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "sample_workspace:"+actor.organizationID); err != nil {
+		return nil, err
+	}
+	existing, err := listSampleProjects(ctx, tx, actor.organizationID)
+	if err != nil {
+		return nil, err
+	}
+	if len(existing) > 0 {
+		return nil, sampleWorkspaceExists()
+	}
 
 	coverage := sampleLocaleCoverageJSON()
 
@@ -564,7 +569,7 @@ func uniqueIDs(lists ...[]string) []string {
 
 func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, actor organizationActor) (int, error) {
 	organizationID := actor.organizationID
-	projects, err := api.listSampleProjects(ctx, organizationID)
+	projects, err := listSampleProjects(ctx, api.pool, organizationID)
 	if err != nil {
 		return 0, err
 	}
@@ -620,6 +625,13 @@ func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, actor 
 	}
 
 	if err := deleteByIDs(ctx, tx, `delete from projects where organization_id=$1 and id = any($2)`, organizationID, projectIDs); err != nil {
+		return 0, err
+	}
+	// Real projects can use the sample glossary and memory too, and these links have no foreign key.
+	if err := deleteByIDs(ctx, tx, `delete from project_glossaries where organization_id=$1 and glossary_id = any($2)`, organizationID, glossaryIDs); err != nil {
+		return 0, err
+	}
+	if err := deleteByIDs(ctx, tx, `delete from project_memories where organization_id=$1 and memory_id = any($2)`, organizationID, memoryIDs); err != nil {
 		return 0, err
 	}
 	if err := deleteByIDs(ctx, tx, `delete from glossaries where organization_id=$1 and id = any($2)`, organizationID, glossaryIDs); err != nil {

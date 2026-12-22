@@ -566,7 +566,9 @@ func (api *glossaryAPI) deleteGlossary(ctx context.Context, actor glossaryActor,
 	if err := requireNativeGlossary(g); err != nil {
 		return nil, 0, err
 	}
-	_, err := api.pool.Exec(ctx, `delete from glossaries where id=$1 and organization_id=$2 and source='native'`, g.ID, actor.organizationID)
+	// The projects' links have no foreign key. One left behind blocks saving the project as a template.
+	_, err := api.pool.Exec(ctx, `with deleted as (delete from glossaries where id=$1 and organization_id=$2 and source='native' returning id)
+delete from project_glossaries where glossary_id in (select id from deleted)`, g.ID, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}

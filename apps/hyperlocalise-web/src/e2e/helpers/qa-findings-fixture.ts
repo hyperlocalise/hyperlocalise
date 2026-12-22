@@ -26,7 +26,11 @@ import { initialTranslationQaScanProgress } from "@/lib/qa/qa-scan-progress";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, openPage } from "../fixtures/browser";
-import { provisionEditorFixture, type SeededString } from "./content-editor-fixture";
+import {
+  provisionEditorFixture,
+  seedSourceFile,
+  type SeededString,
+} from "./content-editor-fixture";
 import { attachGlossary } from "./glossary-access-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { seedGlossary } from "./library-fixture";
@@ -241,8 +245,25 @@ export async function moveScansBackOneDay(projectId: string) {
 
 /** Adds a finished scan with one open spelling finding, without running it. */
 export async function seedScannedFinding(project: NativeProjectFixture, key: string) {
+  const { runId, findingIds } = await seedScannedFindings(project, [key]);
+  return { runId, findingId: findingIds[0]! };
+}
+
+/**
+ * Adds a file with these strings, and a finished scan with an open spelling finding on each, without
+ * running it. The page only lets people select a finding whose string still has the text it was
+ * found in.
+ */
+export async function seedScannedFindings(project: NativeProjectFixture, keys: readonly string[]) {
   const { organizationId, projectId } = project;
   const now = new Date();
+  const count = keys.length;
+  const texts = { sourceText: "Workspace", targetText: "Espacce" };
+  const { keyIds } = await seedSourceFile(
+    project,
+    `locales/en/scanned-${randomUUID()}.json`,
+    keys.map((key) => ({ key, sourceText: texts.sourceText, text: texts.targetText })),
+  );
   const [run] = await db
     .insert(schema.translationQaRuns)
     .values({
@@ -250,35 +271,37 @@ export async function seedScannedFinding(project: NativeProjectFixture, key: str
       projectId,
       trigger: "manual",
       status: "succeeded",
-      segmentCount: 1,
-      findingCount: 1,
-      warningCount: 1,
+      segmentCount: count,
+      findingCount: count,
+      warningCount: count,
       summary: {
-        byCheckType: { spelling: 1 },
-        bySeverity: { warning: 1 },
-        byLocale: { "fr-FR": 1 },
+        byCheckType: { spelling: count },
+        bySeverity: { warning: count },
+        byLocale: { "fr-FR": count },
       },
       startedAt: now,
       completedAt: now,
     })
     .returning({ id: schema.translationQaRuns.id });
-  const [finding] = await db
+  const findings = await db
     .insert(schema.translationQaFindings)
-    .values({
-      runId: run!.id,
-      organizationId,
-      projectId,
-      key,
-      targetLocale: "fr-FR",
-      checkType: "spelling",
-      severity: "warning",
-      category: "spelling",
-      message: '"espacce" may be misspelled.',
-      sourceText: "Workspace",
-      targetText: "Espacce",
-    })
+    .values(
+      keys.map((key) => ({
+        runId: run!.id,
+        organizationId,
+        projectId,
+        translationKeyId: keyIds[key]!,
+        key,
+        targetLocale: "fr-FR",
+        checkType: "spelling",
+        severity: "warning" as const,
+        category: "spelling",
+        message: '"espacce" may be misspelled.',
+        ...texts,
+      })),
+    )
     .returning({ id: schema.translationQaFindings.id });
-  return { runId: run!.id, findingId: finding!.id };
+  return { runId: run!.id, findingIds: findings.map(({ id }) => id) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -323,6 +346,16 @@ export function findingRow(page: Page, key: string) {
 function toggleButton(page: Page, key: string) {
   return page.getByRole("button", {
     name: uiText(qaFindingsTableMessages.toggleRow, { key }),
+    exact: true,
+  });
+}
+
+/** The checkbox that selects a string's findings. It shows once the mouse is over the row. */
+export async function findingCheckbox(page: Page, key: string) {
+  const row = findingRow(page, key);
+  await row.hover({ timeout: UI_TIMEOUT_MS });
+  return row.getByRole("checkbox", {
+    name: uiText(qaFindingsTableMessages.selectRow, { key }),
     exact: true,
   });
 }

@@ -255,6 +255,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   total,
   shownCount,
   canPromote,
+  canSendToLinear = false,
   promoteScope,
   projectId,
   lastCompletedByProject,
@@ -268,6 +269,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   total: number;
   shownCount: number;
   canPromote: boolean;
+  /** Filing findings in Linear needs a role that approves translations. */
+  canSendToLinear?: boolean;
   promoteScope: "workspace" | "project";
   projectId?: string;
   lastCompletedByProject?: Record<string, string | null>;
@@ -704,12 +707,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 {intl.formatMessage(m.createSelected, { count: promotable.length })}
               </Button>
             ) : null}
-            <QaSendToLinearMenu
-              organizationSlug={organizationSlug}
-              findingIds={selected.map((f) => f.id)}
-              disabled={promote.isPending || bulkIgnore.isPending}
-              onSent={() => store.clearSelection()}
-            />
+            {canSendToLinear ? (
+              <QaSendToLinearMenu
+                organizationSlug={organizationSlug}
+                findingIds={selected.map((f) => f.id)}
+                disabled={promote.isPending || bulkIgnore.isPending}
+                onSent={(findingIds) => store.setManySelected(findingIds, false)}
+              />
+            ) : null}
             <QaIgnoreMenu
               label={intl.formatMessage(m.ignoreSelected, { count: selected.length })}
               variant="outline"

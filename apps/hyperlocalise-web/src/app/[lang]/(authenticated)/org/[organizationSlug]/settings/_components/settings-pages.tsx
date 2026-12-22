@@ -23,6 +23,7 @@ import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
 
 type GeneralSettingsPageProps = {
+  canManageSampleData: boolean;
   canUpdateWorkspace: boolean;
   organizationName: string;
   organizationSlug: string;
@@ -36,6 +37,7 @@ type AccountPageProps = {
 };
 
 export async function GeneralSettingsPageContent({
+  canManageSampleData,
   canUpdateWorkspace,
   organizationName,
   organizationSlug,
@@ -51,7 +53,9 @@ export async function GeneralSettingsPageContent({
           />
         }
         sampleData={
-          canUpdateWorkspace ? <SampleWorkspaceSection organizationSlug={organizationSlug} /> : null
+          canManageSampleData ? (
+            <SampleWorkspaceSection organizationSlug={organizationSlug} />
+          ) : null
         }
       />
     </SettingsPageBody>

@@ -46,14 +46,14 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
       role="tablist"
       aria-label={intl.formatMessage(chatDockMessages.tabListAriaLabel)}
     >
-      <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+      <div className="flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain">
         {tabs.map((tab) => {
           const selected = tab.id === activeTabId;
           return (
             <div
               key={tab.id}
               className={cn(
-                "group flex max-w-40 shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs",
+                "group relative flex max-w-40 shrink-0 items-center gap-1 rounded-md border pe-1 text-xs transition-colors duration-150",
                 selected
                   ? "border-border bg-muted text-foreground"
                   : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -63,22 +63,24 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-sm ps-4 py-1 text-start active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring select-none"
                 onClick={() => onSelectTab(tab.id)}
               >
                 {tab.isStreaming ? (
                   <span
-                    className="size-1.5 shrink-0 animate-pulse rounded-full bg-success-solid"
+                    className="absolute start-1.5 size-1.5 motion-safe:animate-pulse rounded-full bg-success-solid"
                     aria-label={intl.formatMessage(chatDockMessages.streaming)}
                   />
                 ) : null}
-                <span className="truncate">{tab.title}</span>
+                <span title={tab.title} className="truncate">
+                  {tab.title}
+                </span>
               </button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                className="size-5 opacity-70 group-hover:opacity-100"
+                className="size-5 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
                 aria-label={intl.formatMessage(chatDockMessages.closeTab)}
                 onClick={(event) => {
                   event.stopPropagation();

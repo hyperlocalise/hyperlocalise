@@ -45,6 +45,11 @@ export const qaSendToLinearMenuMessages = defineMessages({
     id: "EFdSAgjqjW",
     description: "Shown when the Linear teams list fails to load",
   },
+  tooMany: {
+    defaultMessage: "Select {max} findings or fewer to send them to Linear.",
+    id: "w7zFwSBHTs",
+    description: "Shown instead of the Linear teams when too many QA findings are selected",
+  },
   sent: {
     defaultMessage:
       "Created {count, plural, one {# Linear issue} other {# Linear issues}} in {team}",
@@ -52,8 +57,9 @@ export const qaSendToLinearMenuMessages = defineMessages({
     description: "Toast after QA findings were filed as Linear issues",
   },
   partlySent: {
-    defaultMessage: "Created {count} of {total} Linear issues in {team}. The rest were not sent.",
-    id: "1kXBD4X9vj",
+    defaultMessage:
+      "Created {count} of {total} Linear issues in {team}. The findings still selected have no issue.",
+    id: "Nz5/t7wEAT",
     description: "Toast when only some QA findings were filed as Linear issues",
   },
   sendError: {

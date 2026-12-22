@@ -18,7 +18,7 @@ web_dir="$repo_root/apps/hyperlocalise-web"
 compose=(docker compose -f "$repo_root/docker-compose.e2e.yml")
 # The mocks and the Go images are small, so they are built together. web is built after them, on its
 # own, because its next build needs most of the memory Docker has.
-parallel_images=(workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers)
+parallel_images=(workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers)
 
 build=1
 keep=0

@@ -41,7 +41,8 @@ var (
 		"provider_credentials:write", "api_keys:read", "api_keys:write", "integrations:read",
 		"integrations:write", "experiments:write", "billing:read", "activity_logs:read",
 	}
-	adminCapabilities = []string{"billing:write"}
+	// Renaming, moving or archiving the workspace changes it for everyone, so managers may not.
+	adminCapabilities = []string{"billing:write", "workspace:manage"}
 )
 
 var capabilitiesByRole = map[string]map[string]struct{}{

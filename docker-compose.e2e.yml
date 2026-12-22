@@ -1,12 +1,13 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Resend and turbopuffer mocks, a gateway for
-# services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend and turbopuffer mocks, a gateway
+# for services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker
+# Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -94,6 +95,8 @@ x-app: &app
     crowdin-mock:
       condition: service_healthy
     hubspot-mock:
+      condition: service_healthy
+    linear-mock:
       condition: service_healthy
     resend-mock:
       condition: service_healthy
@@ -266,6 +269,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
+  # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
+  # Linear fail, and read the issues it received on the published control port.
+  linear-mock:
+    build:
+      context: .
+      dockerfile: docker/linear-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4110:4110"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4110/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory. Tests
   # read them on the published port.
   resend-mock:
@@ -317,6 +336,7 @@ services:
           - api.crowdin-mock.test
           - api.hubapi.com
           - e2e.turbopuffer.com
+          - api.linear.app
           - storage.customer-bucket.test
           - api.contentful.com
           - upload.contentful.com

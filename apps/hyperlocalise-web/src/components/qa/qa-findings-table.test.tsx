@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -21,9 +21,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "./qa-findings-table";
 
-const { explain, annotate } = vi.hoisted(() => ({
+const { explain, annotate, devTools } = vi.hoisted(() => ({
   explain: vi.fn(),
   annotate: vi.fn(),
+  devTools: { listLinearTeams: vi.fn(), createLinearQaFindingIssues: vi.fn() },
 }));
 
 vi.mock("next/link", () => ({
@@ -42,6 +43,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
     client: {
+      devTools,
       qaReport: {
         findings: {
           explain,
@@ -116,7 +118,7 @@ function finding(overrides: Partial<QaFindingRow> = {}): QaFindingRow {
   };
 }
 
-function renderTable(findings: QaFindingRow[], canPromote = false) {
+function renderTable(findings: QaFindingRow[], canPromote = false, canSendToLinear = false) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -127,6 +129,7 @@ function renderTable(findings: QaFindingRow[], canPromote = false) {
           total={findings.length}
           shownCount={findings.length}
           canPromote={canPromote}
+          canSendToLinear={canSendToLinear}
           promoteScope="project"
           projectId="project-1"
         />
@@ -340,5 +343,43 @@ describe("QaFindingsTable whitespace findings", () => {
     await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
     expect(screen.getByText(/Turn on Score scans in QA settings/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark an error" })).not.toBeInTheDocument();
+  });
+});
+
+describe("QaFindingsTable Send to Linear", () => {
+  const findings = [
+    finding({ id: "f1", key: "a", checkType: "spelling" }),
+    finding({ id: "f2", key: "b", checkType: "spelling" }),
+  ];
+
+  it("offers it only to a role that may file issues", async () => {
+    const user = userEvent.setup();
+    renderTable(findings, true);
+
+    await user.click(screen.getByRole("checkbox", { name: "Select all open (2)" }));
+    expect(screen.getByRole("button", { name: /Ignore/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send to Linear" })).not.toBeInTheDocument();
+  });
+
+  it("keeps only the findings without an issue selected", async () => {
+    devTools.listLinearTeams.mockResolvedValue({
+      teams: [{ id: "t1", key: "ENG", name: "Engineering" }],
+    });
+    devTools.createLinearQaFindingIssues.mockResolvedValue({
+      issues: [{ findingId: "f1", identifier: "ENG-1", url: "https://linear.app/i/ENG-1" }],
+      failedCount: 1,
+      skippedCount: 0,
+    });
+    const user = userEvent.setup();
+    renderTable(findings, true, true);
+
+    await user.click(screen.getByRole("checkbox", { name: "Select all open (2)" }));
+    await user.click(screen.getByRole("button", { name: "Send to Linear" }));
+    await user.click(await screen.findByText("Engineering"));
+
+    const row = (key: string) =>
+      screen.getByRole("checkbox", { name: `Select findings for ${key}`, hidden: true });
+    await waitFor(() => expect(row("a")).not.toBeChecked());
+    expect(row("b")).toBeChecked();
   });
 });

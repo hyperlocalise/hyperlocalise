@@ -42,11 +42,15 @@ const SOURCE_LABEL_MAX_LENGTH = 36;
 
 function truncateLabel(value: string, maxLength: number) {
   const trimmed = value.trim();
-  if (trimmed.length <= maxLength) {
-    return trimmed;
+  const segments = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const prefix: string[] = [];
+  for (const { segment } of segments.segment(trimmed)) {
+    if (prefix.length === maxLength) {
+      return prefix.slice(0, -1).join("") + "…";
+    }
+    prefix.push(segment);
   }
-
-  return `${trimmed.slice(0, Math.max(0, maxLength - 1))}…`;
+  return trimmed;
 }
 
 export function buildChatDockSuggestions(
@@ -103,17 +107,8 @@ export function ChatDockEmptyState({
   const suggestions = buildChatDockSuggestions(pageContext, intl.formatMessage);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        gap="3u"
-        paddingX="3u"
-        paddingY="4u"
-        height="full"
-      >
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 py-8 text-center wrap-anywhere">
         <Box
           display="flex"
           alignItems="center"
@@ -148,15 +143,16 @@ export function ChatDockEmptyState({
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 rounded-full bg-background text-xs font-medium"
+              title={suggestion.prompt}
+              className="h-auto min-h-8 max-w-full gap-1.5 rounded-full bg-background py-1 text-xs font-medium whitespace-normal"
               onClick={() => onSelectSuggestion(suggestion.prompt)}
             >
               {createElement(suggestion.icon, { className: "size-3.5" })}
-              {suggestion.label}
+              <span className="min-w-0 wrap-anywhere">{suggestion.label}</span>
             </Button>
           ))}
         </Box>
-      </Box>
+      </div>
     </div>
   );
 }
