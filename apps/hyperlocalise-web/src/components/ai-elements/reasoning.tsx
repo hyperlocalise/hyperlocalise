@@ -162,7 +162,7 @@ const defaultGetThinkingMessage = (
   duration?: number,
 ): ReactNode => {
   if (isStreaming || duration === 0) {
-    return <Shimmer duration={1}>{intl.formatMessage(reasoningMessages.thinking)}</Shimmer>;
+    return <Shimmer>{intl.formatMessage(reasoningMessages.thinking)}</Shimmer>;
   }
   if (duration === undefined) {
     return <TypographyP>{intl.formatMessage(reasoningMessages.thoughtFewSeconds)}</TypographyP>;

@@ -15,6 +15,8 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
+
 /**
  * Brings the first field with an error into view when a save turns one up, switching to the
  * settings tab first because the fields live there. Error messages mark themselves with
@@ -47,10 +49,9 @@ export function useScrollToFirstFieldError(
       return;
     }
     pendingRef.current = false;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     containerRef.current
       ?.querySelector("[data-slot=field-error]")
-      ?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+      ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
   }, [errors, activeTab]);
 
   return containerRef;

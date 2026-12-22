@@ -197,14 +197,14 @@ export const ToolHeader = ({
 
 export type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
 
-export const ToolContent = ({ className, ...props }: ToolContentProps) => (
+export const ToolContent = ({ className, children, ...props }: ToolContentProps) => (
   <CollapsibleContent
-    className={cn(
-      "collapsible-panel-motion space-y-3 py-2 ps-0 text-popover-foreground outline-none",
-      className,
-    )}
+    className={cn("collapsible-panel-motion text-popover-foreground outline-none", className)}
     {...props}
-  />
+  >
+    {/* Padding on the panel itself would make it jump as it opens and closes. */}
+    <div className="space-y-3 py-2">{children}</div>
+  </CollapsibleContent>
 );
 
 export type ToolInputProps = ComponentProps<"div"> & {

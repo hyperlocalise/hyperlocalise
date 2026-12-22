@@ -12,16 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  CircleNotchIcon,
-  ArrowClockwiseIcon,
-  UploadSimpleIcon,
-  VideoIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, UploadSimpleIcon, VideoIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
@@ -115,7 +111,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               onClick={onRegenerate}
             >
               {isBusy ? (
-                <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+                <Spinner className="size-3" aria-hidden />
               ) : (
                 <ArrowClockwiseIcon className="size-3" aria-hidden />
               )}
@@ -162,7 +158,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
 
         {isLoading ? (
           <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-            <CircleNotchIcon className="size-5 animate-spin" aria-hidden />
+            <Spinner className="size-5" />
           </div>
         ) : (
           <ContentEditorVideoPreview
@@ -181,7 +177,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
               onClick={onRegenerate}
             >
               {isBusy ? (
-                <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+                <Spinner className="size-3" aria-hidden />
               ) : (
                 <ArrowClockwiseIcon className="size-3" aria-hidden />
               )}

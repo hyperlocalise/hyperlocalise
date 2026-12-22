@@ -12,16 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ImageIcon,
-  CircleNotchIcon,
-  ArrowClockwiseIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
+import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
@@ -119,7 +115,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               onClick={onRegenerate}
             >
               {isBusy ? (
-                <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+                <Spinner className="size-3" aria-hidden />
               ) : (
                 <ArrowClockwiseIcon className="size-3" aria-hidden />
               )}
@@ -186,7 +182,7 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         ) : isLoading ? (
           <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-            <CircleNotchIcon className="size-5 animate-spin" aria-hidden />
+            <Spinner className="size-5" />
           </div>
         ) : (
           <ContentEditorImagePreview
@@ -206,7 +202,7 @@ export const ContentEditorEditorImageTargetSection = observer(
               onClick={onRegenerate}
             >
               {isBusy ? (
-                <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
+                <Spinner className="size-3" aria-hidden />
               ) : (
                 <ArrowClockwiseIcon className="size-3" aria-hidden />
               )}

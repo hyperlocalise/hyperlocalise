@@ -49,3 +49,26 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.
   Example: the delete dialog in [`tm-entry-explorer.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx).
   <!-- 2026-12-22: same request -->
+
+## Motion
+
+Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md#motion).
+
+- **All motion follows the Emil skills in [`.agents/skills`](.agents/skills): use `animate` to build it and `review-animations` to check it.**
+  Why: one source of judgement keeps motion consistent across components and feature code.
+  <!-- 2026-12-23: "Use the emil skills for any animation and ui guidance", then "write all" -->
+- **Actions started from the keyboard never animate: shortcuts, arrow keys and menus opened with a key show their result at once.** Pointer actions on the same component may animate.
+  Why: keyboard actions repeat all day, and a transition makes each one feel slower.
+  Example: `data-[modality=keyboard]:transition-none` in [`dropdown-menu.tsx`](apps/hyperlocalise-web/src/components/ui/dropdown-menu.tsx).
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
+  Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.
+  Why: a frozen spinner looks stuck, and a fade still shows that something changed.
+  Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Expandable sections always glide open and closed with `collapsible-panel-motion`, except when opened from the keyboard. Put padding on an element inside the panel, never on the panel.**
+  Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
+  Example: `ToolContent` in [`tool.tsx`](apps/hyperlocalise-web/src/components/ai-elements/tool.tsx).
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->

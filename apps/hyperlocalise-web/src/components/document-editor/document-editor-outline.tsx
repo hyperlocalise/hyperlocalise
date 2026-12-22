@@ -17,6 +17,7 @@ import { useEditorState } from "@tiptap/react";
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
 
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -133,7 +134,10 @@ export function DocumentEditorOutline({
   if (outline.length < MIN_OUTLINE_HEADINGS) return null;
 
   const scrollTo = (pos: number) => {
-    headingElement(editor, pos)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    headingElement(editor, pos)?.scrollIntoView({
+      behavior: preferredScrollBehavior(),
+      block: "start",
+    });
     setActivePos(pos);
   };
 

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { getUsageFeatureLabel } from "@/lib/billing/usage-feature-labels";
 
 /** DOM id for the billing page plan usage section. */
@@ -36,7 +37,10 @@ export function isPlanUsageBillingPath(pathname: string, organizationSlug: strin
   return pathname === billingPath || pathname.endsWith(billingPath);
 }
 
-export function scrollToBillingSection(sectionId: string, behavior: ScrollBehavior = "smooth") {
+export function scrollToBillingSection(
+  sectionId: string,
+  behavior: ScrollBehavior = preferredScrollBehavior(),
+) {
   const attemptScroll = (retriesLeft: number) => {
     const element = document.getElementById(sectionId);
     if (element) {
@@ -52,7 +56,7 @@ export function scrollToBillingSection(sectionId: string, behavior: ScrollBehavi
   attemptScroll(90);
 }
 
-export function scrollToPlanUsageSection(behavior: ScrollBehavior = "smooth") {
+export function scrollToPlanUsageSection(behavior: ScrollBehavior = preferredScrollBehavior()) {
   scrollToBillingSection(planUsageSectionId, behavior);
 }
 
