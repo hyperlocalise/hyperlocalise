@@ -300,6 +300,7 @@ services:
           - api.crowdin-mock.test
           - api.hubapi.com
           - e2e.turbopuffer.com
+          - storage.customer-bucket.test
           - api.contentful.com
           - upload.contentful.com
           - gitlab.com

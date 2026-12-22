@@ -188,6 +188,7 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | `api.crowdin.com`, `api.crowdin-mock.test` | Crowdin mock |
 | `api.hubapi.com` | HubSpot mock |
 | `e2e.turbopuffer.com` | turbopuffer mock |
+| `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
 | `api.contentful.com`, `upload.contentful.com`, `gitlab.com` | No mock yet. The call gets 400. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
@@ -230,13 +231,15 @@ Here the pipeline differs from production in two ways:
 
 ### Releases
 
-Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
+Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
 
-These cases do not work here or in the app yet, so no test covers them:
+To connect a bucket through the app, which accepts only public HTTPS addresses, use the endpoint `https://storage.customer-bucket.test` and the public base URL `https://storage.customer-bucket.test/<bucket>`. The [mock gateway](#mock-gateway) passes both on to Floci. Your machine reads the same files at `http://localhost:4566/<bucket>`. Floci accepts only access keys that exist: `createAccessKeys` in `helpers/own-bucket-fixture.ts` makes them for an IAM user, and a wrong or deleted key is refused as in AWS. It does not evaluate policies, so every key can use every bucket.
+
+These cases have no test:
 
 - **Clearing the CDN cache.** There is no CDN in front of the bucket. Every publish to the Hyperlocalise CDN says that the files are uploaded and the cache is not cleared.
-- **A successful move to a customer's bucket.** The server first reads the new address, and only accepts public HTTPS ones. Here that move is always refused, which the test uses to check that apps stay on the old address. A move from a customer's bucket to the Hyperlocalise CDN works.
-- **Connecting storage in the UI.** It has the same rule about public HTTPS addresses, so tests save destinations in the database.
+- **A successful move to a customer's bucket.** The server first reads the new address, and only accepts public HTTPS ones. A move to a destination from `seedDestination` is always refused, which a test uses to check that apps stay on the old address. A move from a customer's bucket to the Hyperlocalise CDN works.
+- **Keys with too few permissions.** Floci does not evaluate policies.
 - **A right-to-left app language.** The app has none. The layout test sets `dir="rtl"` on the page itself, and checks Arabic translations in the normal layout.
 - **What a screen reader says.** Tests check roles, names and focus, not speech.
 - **An SDK that reads a release.** Tests read the public files over HTTP. No SDK runs in the stack.
@@ -376,6 +379,7 @@ Start from these helpers:
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
+| `helpers/own-bucket-fixture.ts` | Make, replace or delete a customer's access keys, connect their bucket on the Storage & delivery page, and read the saved destination and the files in the bucket. |
 | `helpers/hyperlab-fixture.ts` | Create or turn off a Hyperlab key on the settings page, and ask the evaluation API for one flag or every flag of a visitor, as a website does. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/file-job-fixture.ts` | Run an AI job on an uploaded file, wait for it, download the file it made, and attach a translation memory for it to reuse. |
