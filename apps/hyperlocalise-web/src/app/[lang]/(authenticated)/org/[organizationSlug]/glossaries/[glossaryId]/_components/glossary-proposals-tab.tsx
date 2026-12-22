@@ -222,8 +222,7 @@ export function GlossaryProposalsTab({
               <TableHead width="icon">
                 <Checkbox
                   className="flex"
-                  checked={allSelected}
-                  indeterminate={selected.length > 0 && !allSelected}
+                  checked={allSelected || (selected.length > 0 && "indeterminate")}
                   onCheckedChange={() =>
                     setSelectedIds(
                       allSelected ? new Set() : new Set(proposals.map(({ termId }) => termId)),
