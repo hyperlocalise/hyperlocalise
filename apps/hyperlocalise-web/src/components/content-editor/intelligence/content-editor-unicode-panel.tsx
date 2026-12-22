@@ -20,7 +20,7 @@ import { insertTextIntoActiveContentEditorTarget } from "@/components/content-ed
 import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -173,51 +173,47 @@ export function ContentEditorUnicodePanel({
 
   if (variant === "tab") {
     return (
-      <TooltipProvider>
-        <div className="space-y-3">
-          <h3 className="sr-only">
-            <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
-          </h3>
-          {table}
-        </div>
-      </TooltipProvider>
+      <div className="space-y-3">
+        <h3 className="sr-only">
+          <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
+        </h3>
+        {table}
+      </div>
     );
   }
 
   return (
-    <TooltipProvider>
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <section className="overflow-hidden rounded-xl border border-border bg-background">
-          <CollapsibleTrigger
-            className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-left outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
-            aria-label={intl.formatMessage(
-              open
-                ? contentEditorUnicodePanelMessages.collapseAria
-                : contentEditorUnicodePanelMessages.expandAria,
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <section className="overflow-hidden rounded-xl border border-border bg-background">
+        <CollapsibleTrigger
+          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-left outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+          aria-label={intl.formatMessage(
+            open
+              ? contentEditorUnicodePanelMessages.collapseAria
+              : contentEditorUnicodePanelMessages.expandAria,
+          )}
+        >
+          <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <h3 className="flex-1 whitespace-nowrap text-sm font-medium text-foreground">
+            <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
+          </h3>
+          {open ? null : (
+            // In a narrow panel the category hint shortens first, so the title stays whole.
+            <span className="min-w-0 truncate text-xs text-muted-foreground">
+              <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
+            </span>
+          )}
+          <CaretDownIcon
+            className={cn(
+              "size-3.5 shrink-0 text-muted-foreground transition-transform",
+              open && "rotate-180",
             )}
-          >
-            <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <h3 className="flex-1 whitespace-nowrap text-sm font-medium text-foreground">
-              <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
-            </h3>
-            {open ? null : (
-              // In a narrow panel the category hint shortens first, so the title stays whole.
-              <span className="min-w-0 truncate text-xs text-muted-foreground">
-                <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
-              </span>
-            )}
-            <CaretDownIcon
-              className={cn(
-                "size-3.5 shrink-0 text-muted-foreground transition-transform",
-                open && "rotate-180",
-              )}
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="border-t border-border px-3.5 py-(--editor-panel-py)">{table}</div>
-          </CollapsibleContent>
-        </section>
-      </Collapsible>
-    </TooltipProvider>
+          />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="border-t border-border px-3.5 py-(--editor-panel-py)">{table}</div>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
   );
 }

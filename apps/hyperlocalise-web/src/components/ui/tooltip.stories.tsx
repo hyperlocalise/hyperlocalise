@@ -11,10 +11,18 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
+import { Kbd } from "./kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 const meta = {
   title: "UI/Tooltip",
@@ -26,16 +34,145 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   render: () => (
-    <TooltipProvider>
-      <Tooltip open>
-        <TooltipTrigger render={<Button variant="outline" />}>Hover for details</TooltipTrigger>
-        <TooltipContent side="bottom">
-          Syncs source strings from the connected provider.
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip open>
+      <TooltipTrigger render={<Button variant="outline" />}>Hover for details</TooltipTrigger>
+      <TooltipContent side="bottom">
+        Syncs source strings from the connected provider.
+      </TooltipContent>
+    </Tooltip>
+  ),
+  play: async () => {
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+  },
+};
+
+export const Sides: Story = {
+  render: () => (
+    <div className="flex justify-center gap-32 p-24">
+      {(["top", "right", "bottom", "left"] as const).map((side) => (
+        <Tooltip key={side} open>
+          <TooltipTrigger render={<Button variant="outline" />}>{side}</TooltipTrigger>
+          <TooltipContent side={side}>
+            Save <Kbd>⌘S</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  ),
+};
+
+/** The first tooltip waits. Its neighbour opens at once and skips the animation. */
+export const Toolbar: Story = {
+  render: () => (
+    <div className="flex gap-1 p-12">
+      {["Bold", "Italic", "Underline"].map((label) => (
+        <Tooltip key={label}>
+          <TooltipTrigger render={<Button variant="ghost" />}>{label}</TooltipTrigger>
+          <TooltipContent>{`Make it ${label.toLowerCase()}`}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Hover for details")).toBeInTheDocument();
+    const bold = canvas.getByRole("button", { name: "Bold" });
+    const italic = canvas.getByRole("button", { name: "Italic" });
+
+    await userEvent.hover(bold);
+    await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await expect(await screen.findByText("Make it bold")).not.toHaveAttribute("data-instant");
+    await expect(bold).toHaveAccessibleDescription("Make it bold");
+
+    await userEvent.hover(italic);
+    await expect(screen.getByText("Make it italic")).toHaveAttribute("data-instant");
+    await waitFor(() => expect(screen.queryByText("Make it bold")).not.toBeInTheDocument());
+
+    await userEvent.unhover(italic);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+  },
+};
+
+export const Keyboard: Story = {
+  render: () => (
+    <Tooltip>
+      <TooltipTrigger render={<Button variant="outline" />}>Share</TooltipTrigger>
+      <TooltipContent>Anyone with the link can view</TooltipContent>
+    </Tooltip>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.tab();
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    await expect(canvas.getByRole("button", { name: "Share" })).toHaveFocus();
+  },
+};
+
+/** Text styles around the trigger stay out of the tooltip. */
+export const InTruncatedText: Story = {
+  render: () => (
+    <p className="w-40 truncate p-12 font-mono text-lg uppercase">
+      <Tooltip open>
+        <TooltipTrigger render={<span />}>checkout.summary.total</TooltipTrigger>
+        <TooltipContent side="bottom">
+          The key of this string. It names the string in your files, so it stays the same when the
+          source text changes.
+        </TooltipContent>
+      </Tooltip>
+    </p>
+  ),
+  play: async () => {
+    const style = getComputedStyle(await screen.findByRole("tooltip"));
+    await expect(style.whiteSpace).toBe("normal");
+    await expect(style.textTransform).toBe("none");
+  },
+};
+
+/** One button opens a menu and has a tooltip. */
+export const OnMenuTrigger: Story = {
+  render: () => (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={<DropdownMenuTrigger render={<Button variant="outline">More</Button>} />}
+        />
+        <TooltipContent>More actions</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent>
+        <DropdownMenuItem>Rename</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "More" });
+    await userEvent.hover(trigger);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+    await userEvent.click(trigger);
+    await expect(await screen.findByRole("menuitem", { name: "Rename" })).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+  },
+};
+
+/** A press on the tooltip counts as a press inside the dialog. */
+export const InDialog: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>Open</DialogTrigger>
+      <DialogContent>
+        <DialogTitle>Invite people</DialogTitle>
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="outline" />}>Role</TooltipTrigger>
+          <TooltipContent>Reviewers can approve translations</TooltipContent>
+        </Tooltip>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+    await userEvent.hover(await screen.findByRole("button", { name: "Role" }));
+    const tooltip = await screen.findByText("Reviewers can approve translations");
+    await userEvent.click(tooltip);
+    await expect(screen.getByRole("dialog", { name: "Invite people" })).toHaveAttribute(
+      "data-open",
+    );
   },
 };

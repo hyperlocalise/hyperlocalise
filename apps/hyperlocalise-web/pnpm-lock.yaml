@@ -819,6 +819,12 @@ importers:
       playwright:
         specifier: ^1.64.1
         version: 1.66.1
+      postcss:
+        specifier: 8.5.35
+        version: 8.5.35
+      postcss-selector-parser:
+        specifier: 7.2.1
+        version: 7.2.1
       schema-dts:
         specifier: 2.1.0
         version: 2.1.0

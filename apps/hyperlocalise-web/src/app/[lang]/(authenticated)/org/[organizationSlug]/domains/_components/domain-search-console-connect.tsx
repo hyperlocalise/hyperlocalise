@@ -14,11 +14,11 @@
  */
 import { useEffect, useRef } from "react";
 import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
-import { Pipes, WorkOsWidgets } from "@workos-inc/widgets";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -29,9 +29,6 @@ import { integrationRowMessages } from "../../integrations/_components/integrati
 import { pipesConnectionPanelMessages } from "../../integrations/_components/pipes-connection-panel.messages";
 import { usePipesStatus } from "../../integrations/_components/pipes-connection-panel";
 import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
-
-import "@radix-ui/themes/styles.css";
-import "@workos-inc/widgets/styles.css";
 
 export function DomainSearchConsoleConnect({
   organizationSlug,
@@ -102,9 +99,7 @@ export function DomainSearchConsoleConnect({
                 />
               </TypographyP>
             ) : null}
-            <WorkOsWidgets queryClient={queryClient}>
-              <Pipes authToken={resolvePipesAuthToken} filter={{ slugs: [GSC_PIPES_SLUG] }} />
-            </WorkOsWidgets>
+            <PipesWidget provider={GSC_PIPES_SLUG} authToken={resolvePipesAuthToken} />
           </div>
         )
       ) : (
