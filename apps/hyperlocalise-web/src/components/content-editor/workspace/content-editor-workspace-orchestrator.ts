@@ -85,6 +85,7 @@ import {
   type ContentEditorLayoutFamily,
 } from "./views/content-editor-workspace-layout-model";
 
+import { strictestMaxLength } from "../groups/content-editor-group-copies";
 import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
@@ -490,8 +491,10 @@ export class ContentEditorWorkspaceOrchestrator {
         return workspace.intelligenceState.bySegment[meta.id]?.productMeaning?.trim() || undefined;
       },
       get maxLength() {
-        const maxLength = workspace.intelligenceState.bySegment[meta.id]?.maxLength;
-        return maxLength != null && maxLength > 0 ? maxLength : undefined;
+        return strictestMaxLength(
+          workspace.intelligenceState.bySegment[meta.id]?.maxLength,
+          meta.otherCopiesMaxLength,
+        );
       },
     };
     this.queueViewCache.set(meta, view);

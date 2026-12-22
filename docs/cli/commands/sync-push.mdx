@@ -28,7 +28,7 @@ Use `--dry-run` to preview the report without uploading files or pushing entries
 - `--force-conflicts`: TMS adapters only. Rejected on the Hyperlocalise API path. Default: `false`
 - `--fail-on-conflict`: TMS adapters only. Exit non-zero when the report contains conflicts. Default: `false` (conflicts stay in the report; push of non-conflicting entries still proceeds). Ignored on the Hyperlocalise API path.
 - `--branch`: Hyperlocalise API path only. Version branch to upload to. Default: `main`
-- `--translations`: Hyperlocalise API path only. After uploading sources, also upload the existing local translation file of each target locale. Default: `false`
+- `--translations`: Hyperlocalise API path only. After uploading sources, also upload the existing local translation file of each target locale. Not for keys owned by a translator, whose uploads fail with `forbidden`. Default: `false`
 - `--import-status`: with `--translations`. Status of the uploaded translations: `needs_review` (default), `approve_changed`, or `approved`
 - `--allow-equal-to-source`: with `--translations`. Import translations that are identical to the source text. Default: `false`
 - `--overwrite-approved`: with `--translations`. Replace translations that are already approved. The key's owner must be able to approve translations in that language, or the push fails with `overwrite_approved_forbidden`. Default: `false`

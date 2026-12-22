@@ -37,6 +37,8 @@ func TestCapabilitiesByRole(t *testing.T) {
 		require.Equal(t, jobWriters[role], HasCapability(role, "jobs:write"), role)
 		require.Equal(t, jobWriters[role], HasCapability(role, "ai_actions:run"), role)
 		require.Equal(t, approvers[role], HasCapability(role, "write_back:approve"), role)
+		require.Equal(t, jobWriters[role], HasCapability(role, "write_back:translation"), role)
+		require.Equal(t, jobWriters[role] && role != RoleTranslator, HasCapability(role, "translations:import"), role)
 	}
 	require.False(t, IsKnownRole("unknown"))
 	require.False(t, IsKnownRole(""))

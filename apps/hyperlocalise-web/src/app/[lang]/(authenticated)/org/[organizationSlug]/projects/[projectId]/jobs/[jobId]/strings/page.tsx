@@ -14,7 +14,7 @@ import { redirect } from "next/navigation";
 
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { canAccessProject } from "@/api/auth/team-access";
-import { isAiActionAllowed } from "@/api/auth/capability-guards";
+import { isAiActionAllowed, isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { isInVendorTeam, vendorHomePath } from "@/api/auth/vendor-access";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
@@ -174,6 +174,7 @@ async function ProjectJobStringsPageLoader({
       initialQueueAdvanced={parseCatWorkspaceQueueAdvancedParam(queueAdvanced)}
       contentEditorAllFilesEnabled={contentEditorAllFilesEnabled}
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
+      canImportTranslations={isTranslationImportAllowed(auth.membership.role)}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );

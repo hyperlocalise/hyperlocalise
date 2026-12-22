@@ -80,6 +80,11 @@ export const rolePermissionsPageViewMessages = defineMessages({
     id: "oEmsIJPKd5",
     description: "Permission row for pushing draft translations",
   },
+  rowImportTranslations: {
+    defaultMessage: "Import translation files",
+    id: "+2nDH2CQHy",
+    description: "Permission row for importing translated files",
+  },
   rowApproveReviews: {
     defaultMessage: "Approve reviews",
     id: "n7kQpjbGxA",

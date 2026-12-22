@@ -102,6 +102,7 @@ import {
 } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import {
   isJobCreateAllowed,
+  isProjectWriteAllowed,
   isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
@@ -2520,7 +2521,7 @@ async function createMcpServerForRequest(
       commitSha,
       workflowRunId,
     }) => {
-      if (!isJobCreateAllowed(apiAuth.membership.role)) {
+      if (!isProjectWriteAllowed(apiAuth.membership.role)) {
         return mcpToolError("forbidden", "Insufficient permissions to upload source files");
       }
 

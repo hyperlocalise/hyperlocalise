@@ -32,6 +32,7 @@ export type RolePermissionRowId =
   | "work-jobs"
   | "run-ai"
   | "push-drafts"
+  | "import-translations"
   | "approve-reviews"
   | "approve-write-back"
   | "create-projects"
@@ -60,6 +61,7 @@ export const ROLE_PERMISSION_ROWS: readonly RolePermissionRow[] = [
   { id: "work-jobs", group: "work", capability: "jobs:write" },
   { id: "run-ai", group: "work", capability: "ai_actions:run" },
   { id: "push-drafts", group: "work", capability: "write_back:translation" },
+  { id: "import-translations", group: "work", capability: "translations:import" },
   { id: "approve-reviews", group: "work", capability: "reviews:approve" },
   { id: "approve-write-back", group: "work", capability: "write_back:approve" },
   { id: "create-projects", group: "work", capability: "projects:create" },

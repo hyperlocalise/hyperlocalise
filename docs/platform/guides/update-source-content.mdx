@@ -35,7 +35,7 @@ The option covers that upload only. If you later change the file's **Import filt
 Renaming or moving a file keeps its strings, translations, history and comments; later uploads go to the new path. Uploading the file at a new path instead starts a new file with no translations, and deleting the old one deletes its translations.
 
 - On the **Files** page, open the file's menu and select **Rename or move**.
-- Through the API, send `PATCH /v1/projects/{projectId}/source-files/{fileId}` with `{"sourcePath": "i18n/en.json"}`. It needs `files:write`.
+- Through the API, send `PATCH /v1/projects/{projectId}/source-files/{fileId}` with `{"sourcePath": "i18n/en.json"}`. It needs `files:write` and a key owned by an admin, localization manager or developer.
 
 The new path must keep the file's format and can't be taken by another file on the same branch. A repository sync that still has the file at its old path brings it back there as a new file, so move it in the repository too.
 

@@ -17,6 +17,7 @@ import type { BrowserContext, Locator, Page, Request } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
+import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import {
   contentEditorBulkBarMessages,
   contentEditorSegmentActionsMessages,
@@ -30,6 +31,7 @@ import {
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -61,6 +63,10 @@ export type SeededString = {
   text?: string;
   status?: "draft" | "needs_review" | "approved" | "rejected";
   locked?: boolean;
+  /** The note for translators that the string carries. */
+  context?: string;
+  /** The most characters a translation may have. */
+  maxLength?: number;
 };
 
 export type SeededFile = {
@@ -123,6 +129,8 @@ export async function seedSourceFile(
         key: string.key,
         sourceText: string.sourceText,
         normalizedSourceText: string.sourceText.toLowerCase(),
+        context: string.context,
+        maxLength: string.maxLength,
         position: index + 1,
       })
       .returning({ id: schema.projectTranslationKeys.id });
@@ -675,6 +683,27 @@ export async function chooseDisplayOption(page: Page, label: MessageDescriptor, 
   await openDisplayMenu(page);
   await page.getByRole("combobox", { name: uiText(label) }).selectOption(value);
   await page.keyboard.press("Escape");
+}
+
+/** The rows that show `×count`: one merged row, or in the individual view each of its copies. */
+function repeatedRows(page: Page, count: number) {
+  return page.locator("[data-segment-row]").filter({
+    has: page.getByText(uiText(groupMessages.occurrenceBadge, { count }), { exact: true }),
+  });
+}
+
+/** Waits until these copies are on one row, and returns the row. */
+export async function waitForMergedRow(page: Page, count: number) {
+  const row = repeatedRows(page, count);
+  // The copies show the count for a moment before they become one row.
+  await vi.waitFor(async () => expect(await row.count()).toBe(1), SAVED);
+  return row;
+}
+
+/** Switches the editor to one row per source text and returns the row with this many copies. */
+export async function mergeIdenticalStrings(page: Page, count: number) {
+  await chooseDisplayOption(page, viewToolbarMessages.groupingLabel, "grouped");
+  return waitForMergedRow(page, count);
 }
 
 /** Opens another file of the project from the editor's Files panel, showing the panel first. */

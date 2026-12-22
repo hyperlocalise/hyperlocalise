@@ -316,11 +316,14 @@ function defaultRenderFilesError(props: Parameters<ProjectFilesErrorRenderer>[0]
 export function ProjectFilesPageContent({
   organizationSlug,
   projectId,
+  canImportTranslations = true,
   canApproveImports = true,
   canUploadSources = true,
 }: {
   organizationSlug: string;
   projectId: string;
+  /** Whether the person's role may import translated files. */
+  canImportTranslations?: boolean;
   /** Whether the person's role may approve translations on import. */
   canApproveImports?: boolean;
   /** Whether the person's role may upload source files. */
@@ -329,6 +332,7 @@ export function ProjectFilesPageContent({
   return (
     <ProjectFilesPageStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
       <ProjectFilesPageContentInner
+        canImportTranslations={canImportTranslations}
         canApproveImports={canApproveImports}
         canUploadSources={canUploadSources}
       />
@@ -337,9 +341,11 @@ export function ProjectFilesPageContent({
 }
 
 const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner({
+  canImportTranslations,
   canApproveImports,
   canUploadSources,
 }: {
+  canImportTranslations: boolean;
   canApproveImports: boolean;
   canUploadSources: boolean;
 }) {
@@ -780,7 +786,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       branch: selectedBranch,
       onViewStrings: (file) => openFileInCat(file.sourcePath),
       onTranslateFile: (file) => openFileDialog(file, "translate"),
-      onImportFile: (file) => openFileDialog(file, "import"),
+      onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
       onSegmentationSettings: (file) => openFileDialog(file, "segmentation"),
       onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
@@ -790,6 +796,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       onDeleteFile: setFileToDelete,
     }),
     [
+      canImportTranslations,
       highlightLocale,
       nativeSourcePaths,
       openFileDialog,
@@ -928,7 +935,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             return next;
           })
         }
-        onImportTranslations={isProviderProject ? undefined : () => setImportDialog({})}
+        onImportTranslations={
+          isProviderProject || !canImportTranslations ? undefined : () => setImportDialog({})
+        }
         onUploadSelectedFiles={() =>
           uploadFiles.mutate({
             files: selectedFiles,
