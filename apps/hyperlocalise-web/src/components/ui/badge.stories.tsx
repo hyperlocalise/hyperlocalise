@@ -133,3 +133,24 @@ export const ThemeComparison: Story = {
     </div>
   ),
 };
+
+export const SizeAndFont: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3 p-6">
+      <Badge variant="outline">Default</Badge>
+      <Badge variant="outline" size="sm">
+        Small
+      </Badge>
+      <Badge intent="info" appearance="muted" size="sm">
+        Beta
+      </Badge>
+      <Badge variant="secondary" font="mono">
+        fr-CA
+      </Badge>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Default")).toHaveStyle({ fontSize: "12px" });
+    await expect(canvas.getByText("Small")).toHaveStyle({ fontSize: "11px" });
+  },
+};

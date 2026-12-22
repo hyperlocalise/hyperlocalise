@@ -92,6 +92,7 @@ const borderClassNames = {
 const borderRadiusClassNames = {
   none: "rounded-none",
   standard: "rounded-md",
+  medium: "rounded-lg",
   large: "rounded-2xl",
   full: "rounded-full",
 } as const;

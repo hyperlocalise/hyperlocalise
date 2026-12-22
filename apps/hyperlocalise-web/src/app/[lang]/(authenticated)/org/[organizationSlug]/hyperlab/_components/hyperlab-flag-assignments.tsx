@@ -451,7 +451,7 @@ function AssignmentDialog({
               </FieldLabel>
               <Textarea
                 id="hyperlab-assignment-value"
-                className="font-mono text-xs"
+                font="mono"
                 rows={5}
                 spellCheck={false}
                 value={text}

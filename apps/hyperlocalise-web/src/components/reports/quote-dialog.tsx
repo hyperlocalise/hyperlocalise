@@ -118,7 +118,7 @@ export function QuoteDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || pending ? null : onClose())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.title)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.description)}</DialogDescription>

@@ -141,11 +141,11 @@ export function VisualWorkflowChrome({
           className="max-w-xs px-2 font-medium"
         />
         {playgroundMode ? (
-          <Badge variant="outline" className="rounded-full">
+          <Badge variant="outline">
             <FormattedMessage {...messages.playgroundBadge} />
           </Badge>
         ) : previewMode ? (
-          <Badge variant="outline" className="rounded-full">
+          <Badge variant="outline">
             <FormattedMessage {...messages.previewBadge} />
           </Badge>
         ) : null}

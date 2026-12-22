@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
 import { Skeleton } from "./skeleton";
 
 const meta = {
@@ -40,5 +42,26 @@ export const Overview: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Loading translation summary")).toBeInTheDocument();
+  },
+};
+
+export const SizesAndShapes: Story = {
+  render: () => (
+    <Rows spacing="2u" role="status" aria-label="Loading members">
+      <Row spacing="1.5u" alignY="center">
+        <Skeleton data-testid="avatar" shape="round" size={10} fixed />
+        <Rows spacing="0.75u">
+          <Skeleton data-testid="line" shape="round" width={32} height={3} />
+          <Skeleton shape="round" width={20} height={2.5} />
+        </Rows>
+      </Row>
+      <Skeleton shape="control" width="full" height={9} />
+      <Skeleton shape="tile" width="1/2" height={5} />
+      <Skeleton width="80%" height={24} />
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("avatar")).toHaveStyle({ width: "40px", height: "40px" });
+    await expect(canvas.getByTestId("line")).toHaveStyle({ width: "128px", height: "12px" });
   },
 };

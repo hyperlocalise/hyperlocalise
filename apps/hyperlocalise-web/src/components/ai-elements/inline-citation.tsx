@@ -264,7 +264,7 @@ export const InlineCitationSource = ({
       </TypographyH4>
     )}
     {url && (
-      <TypographyP className="break-all" lineClamp={1} tone="subtle" size="xsmall">
+      <TypographyP breakBehavior="all" lineClamp={1} tone="subtle" size="xsmall">
         {url}
       </TypographyP>
     )}

@@ -244,3 +244,38 @@ export const FractionalSpacing: Story = {
     </Rows>
   ),
 };
+
+export const SmallStepsAndRadius: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      {(["0.25u", "0.5u", "0.75u", "1u", "1.25u"] as const).map((spacing) => (
+        <Row key={spacing} spacing={spacing} data-testid={spacing}>
+          <Cell>{spacing}</Cell>
+          <Cell>{spacing}</Cell>
+        </Row>
+      ))}
+      <Box padding="1.25u" background="surface" border="standard" borderRadius="medium">
+        Medium radius
+      </Box>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("0.25u")).toHaveStyle({ columnGap: "2px" });
+    await expect(canvas.getByTestId("0.75u")).toHaveStyle({ columnGap: "6px" });
+    await expect(canvas.getByText("Medium radius")).toHaveStyle({ borderRadius: "8px" });
+  },
+};
+
+export const RowCollapses: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignX="spaceBetween" alignY="center" collapseBelow="medium">
+      <Cell>Side by side from the medium breakpoint</Cell>
+      <Cell>Stacked below it</Cell>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    const row = canvas.getByText("Stacked below it").closest('[data-slot="row"]') as HTMLElement;
+    const wide = window.matchMedia("(min-width: 768px)").matches;
+    await expect(row).toHaveStyle({ flexDirection: wide ? "row" : "column" });
+  },
+};

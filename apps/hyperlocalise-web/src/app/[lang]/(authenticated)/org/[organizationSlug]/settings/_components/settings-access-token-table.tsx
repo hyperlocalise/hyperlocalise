@@ -138,7 +138,8 @@ export function SettingsAccessTokenTable({
                 <FormattedMessage {...messages.columnLastUsed} />
               </MobileColumnLabel>
               <TypographyP
-                className="leading-tight whitespace-nowrap tabular-nums"
+                numeric="tabular"
+                className="leading-tight whitespace-nowrap"
                 size="small"
                 tone="subtle"
               >
@@ -156,7 +157,7 @@ export function SettingsAccessTokenTable({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:text-destructive"
+                tone="critical"
                 onClick={() => onRevoke(token)}
                 disabled={revokePending}
               >

@@ -42,7 +42,7 @@ export function CopyableValue({ label, value }: { label: MessageDescriptor; valu
           type="button"
           size="icon-sm"
           variant="ghost"
-          className="ms-auto shrink-0"
+          className="ms-auto"
           aria-label={intl.formatMessage(messages.copyValue, { label: labelText })}
           onClick={() => void copyToClipboard(intl, value)}
         >

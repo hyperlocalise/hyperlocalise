@@ -106,7 +106,7 @@ function RecentProjectsStrip({
             }
             variant="outline"
             size="sm"
-            className="max-w-full gap-2 rounded-lg bg-background"
+            className="max-w-full gap-2 bg-background"
           >
             <ProjectAvatar
               compact
@@ -358,7 +358,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         type="button"
         onClick={() => pageStore.openCreateProjectDialog()}
         variant="outline"
-        className="w-full rounded-lg sm:w-fit"
+        width="full-on-mobile"
         disabled={isSavingProject}
       >
         <PlusIcon />
@@ -368,7 +368,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       <Button
         type="button"
         onClick={() => pageStore.openCreateProjectDialog()}
-        className="w-full rounded-lg sm:w-fit"
+        width="full-on-mobile"
         disabled={isSavingProject}
       >
         <PlusIcon />
@@ -487,7 +487,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             key={metric.label.id}
             className="rounded-lg border border-border bg-background px-4 py-3"
           >
-            <dt className="text-[10px] leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            <dt className="text-2xs leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
               <FormattedMessage {...metric.label} />
             </dt>
             <dd
@@ -514,7 +514,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
               placeholder={intl.formatMessage(projectsPageContentMessages.searchPlaceholder)}
               value={pageStore.searchQuery}
               onChange={(e) => pageStore.setSearchQuery(e.target.value)}
-              className="h-9 w-full rounded-lg ps-9"
+              className="rounded-lg ps-9"
             />
           </div>
           {hasTmsConnection ? (
@@ -560,7 +560,8 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
                 <Button
                   variant="link"
                   onClick={() => pageStore.setSearchQuery("")}
-                  className="text-subtle-foreground underline hover:text-foreground"
+                  underline="always"
+                  className="text-subtle-foreground hover:text-foreground"
                 >
                   {chunks}
                 </Button>

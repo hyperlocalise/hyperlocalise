@@ -166,7 +166,8 @@ function ActivityRow({
             tagName="span"
             size="xsmall"
             tone="subtle"
-            className="shrink-0 whitespace-nowrap tabular-nums"
+            numeric="tabular"
+            className="shrink-0 whitespace-nowrap"
             title={trailingTitle}
           >
             {trailing}
@@ -208,9 +209,9 @@ function ActivityList({
   if (isLoading) {
     return (
       <Rows spacing="1u">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+        <Skeleton height={10} width="full" />
+        <Skeleton height={10} width="full" />
+        <Skeleton height={10} width="full" />
       </Rows>
     );
   }

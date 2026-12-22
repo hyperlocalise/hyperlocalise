@@ -28,43 +28,43 @@ export function ContentEditorEditorPanelSkeleton() {
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-4 w-16 rounded-full bg-skeleton" />
-          <Skeleton className="h-5 w-20 rounded-md bg-skeleton" />
+          <Skeleton shape="round" height={4} width={16} />
+          <Skeleton shape="tile" height={5} width={20} />
         </div>
         <div className="flex items-center gap-1">
-          <Skeleton className="size-8 rounded-md bg-skeleton" />
-          <Skeleton className="size-8 rounded-md bg-skeleton" />
-          <Skeleton className="size-8 rounded-md bg-skeleton" />
+          <Skeleton shape="tile" size={8} />
+          <Skeleton shape="tile" size={8} />
+          <Skeleton shape="tile" size={8} />
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
           <section className="space-y-3">
-            <Skeleton className="h-3 w-24 rounded-full bg-skeleton" />
-            <Skeleton className="h-20 w-full rounded-xl bg-skeleton" />
+            <Skeleton shape="round" height={3} width={24} />
+            <Skeleton height={20} width="full" />
           </section>
 
           <section className="space-y-3">
-            <Skeleton className="h-3 w-28 rounded-full bg-skeleton" />
-            <Skeleton className="h-32 w-full rounded-xl bg-skeleton" />
+            <Skeleton shape="round" height={3} width={28} />
+            <Skeleton height={32} width="full" />
           </section>
 
           <div className="flex flex-wrap gap-2">
-            <Skeleton className="h-9 w-24 rounded-md bg-skeleton" />
-            <Skeleton className="h-9 w-28 rounded-md bg-skeleton" />
-            <Skeleton className="h-9 w-20 rounded-md bg-skeleton" />
+            <Skeleton shape="tile" height={9} width={24} />
+            <Skeleton shape="tile" height={9} width={28} />
+            <Skeleton shape="tile" height={9} width={20} />
           </div>
 
           <section className="space-y-3">
-            <Skeleton className="h-3 w-32 rounded-full bg-skeleton" />
+            <Skeleton shape="round" height={3} width={32} />
             <div className="space-y-0 divide-y divide-border rounded-xl border border-border bg-muted">
               {[0, 1, 2].map((item) => (
                 <div key={item} className="flex items-start gap-3 px-3 py-3">
-                  <Skeleton className="size-4 shrink-0 rounded-full bg-skeleton" />
+                  <Skeleton shape="round" size={4} fixed />
                   <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-4 w-36 rounded-full bg-skeleton" />
-                    <Skeleton className="h-3 w-10/12 rounded-full bg-skeleton" />
+                    <Skeleton shape="round" height={4} width={36} />
+                    <Skeleton shape="round" height={3} width="10/12" />
                   </div>
                 </div>
               ))}
@@ -73,14 +73,14 @@ export function ContentEditorEditorPanelSkeleton() {
 
           <section className="space-y-3 border-t border-border pt-5">
             <div className="flex items-center justify-between gap-2">
-              <Skeleton className="h-3 w-20 rounded-full bg-skeleton" />
-              <Skeleton className="h-3 w-6 rounded-full bg-skeleton" />
+              <Skeleton shape="round" height={3} width={20} />
+              <Skeleton shape="round" height={3} width={6} />
             </div>
             <ul className="space-y-3">
               {[0, 1].map((item) => (
                 <li key={item} className="space-y-2 rounded-lg border border-border p-3">
-                  <Skeleton className="h-3 w-24 rounded-full bg-skeleton" />
-                  <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
+                  <Skeleton shape="round" height={3} width={24} />
+                  <Skeleton shape="round" height={4} width="full" />
                 </li>
               ))}
             </ul>
@@ -101,14 +101,14 @@ export function ContentEditorIntelligencePanelSkeleton() {
       aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingIntelligence)}
     >
       <div className="shrink-0 border-b border-border px-4 py-3">
-        <Skeleton className="h-4 w-32 rounded-full bg-skeleton" />
-        <Skeleton className="mt-2 h-3 w-full max-w-xs rounded-full bg-skeleton" />
+        <Skeleton shape="round" height={4} width={32} />
+        <Skeleton shape="round" height={3} width="full" className="mt-2 max-w-xs" />
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {[0, 1, 2].map((item) => (
           <div key={item} className="space-y-2">
-            <Skeleton className="h-3 w-28 rounded-full bg-skeleton" />
-            <Skeleton className="h-16 w-full rounded-xl bg-skeleton" />
+            <Skeleton shape="round" height={3} width={28} />
+            <Skeleton height={16} width="full" />
           </div>
         ))}
       </div>
@@ -122,16 +122,16 @@ export function ContentEditorCompactWorkspaceSkeleton() {
       <div className="shrink-0 border-b border-border px-4 py-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
-            <Skeleton className="h-4 w-14 rounded-full bg-skeleton" />
-            <Skeleton className="h-5 w-32 rounded-full bg-skeleton" />
+            <Skeleton shape="round" height={4} width={14} />
+            <Skeleton shape="round" height={5} width={32} />
           </div>
         </div>
       </div>
 
       <div className="mx-4 mt-3 grid h-10 grid-cols-3 gap-1 rounded-lg bg-muted p-1">
-        <Skeleton className="h-full rounded-md bg-skeleton" />
-        <Skeleton className="h-full rounded-md bg-muted" />
-        <Skeleton className="h-full rounded-md bg-muted" />
+        <Skeleton shape="tile" height="full" />
+        <Skeleton shape="tile" height="full" />
+        <Skeleton shape="tile" height="full" />
       </div>
 
       <div className="mt-3 min-h-0 flex-1 overflow-hidden">

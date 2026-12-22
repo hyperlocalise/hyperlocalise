@@ -106,7 +106,9 @@ export function AutomationShortcutAffordance({ onOpen }: { onOpen: () => void })
         render={
           <Button
             variant="link"
-            className="hidden text-xs font-normal text-muted-foreground hover:text-foreground sm:inline-flex"
+            tone="muted"
+            size="xs"
+            className="hidden font-normal sm:inline-flex"
             onClick={onOpen}
           >
             {intl.formatMessage(messages.holdToReveal, { key })}

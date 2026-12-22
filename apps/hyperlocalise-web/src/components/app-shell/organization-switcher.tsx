@@ -83,9 +83,8 @@ export function OrganizationSwitcher({
             <TooltipTrigger
               render={
                 <DropdownMenuTrigger
-                  data-slot="organization-switcher-trigger"
                   className={cn(
-                    "flex items-center rounded-lg text-start text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent focus-visible:ring-2 data-popup-open:bg-sidebar-accent",
+                    "flex items-center rounded-lg text-start text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent focus-visible:ring-2 data-open:bg-sidebar-accent",
                     isHeader
                       ? "size-9 justify-center"
                       : "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
@@ -229,7 +228,7 @@ function OrganizationAvatar({ name, size = "md" }: { name: string; size?: "sm" |
       className={cn(
         "flex shrink-0 items-center justify-center rounded-md bg-sidebar-primary font-semibold text-sidebar-primary-foreground",
         size === "md" && "size-7 text-sm",
-        size === "sm" && "size-5 text-[0.6875rem]",
+        size === "sm" && "size-5 text-2xs",
         size === "mark" && "size-6 rounded-lg text-xs",
       )}
     >

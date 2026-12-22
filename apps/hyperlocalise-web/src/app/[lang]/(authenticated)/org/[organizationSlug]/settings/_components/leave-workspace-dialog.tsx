@@ -130,10 +130,7 @@ export function LeaveWorkspaceDialog({
         }
       }}
     >
-      <DialogContent
-        showCloseButton={!isLeaving}
-        className="max-h-[min(85dvh,42rem)] overflow-y-auto border-border bg-background text-foreground sm:max-w-md"
-      >
+      <DialogContent showCloseButton={!isLeaving} scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} values={{ name: organizationName }} />

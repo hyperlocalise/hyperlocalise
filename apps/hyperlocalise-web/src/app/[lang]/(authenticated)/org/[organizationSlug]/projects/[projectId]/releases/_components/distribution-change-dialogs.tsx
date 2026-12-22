@@ -136,7 +136,7 @@ function ChangeDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-testid={testId}>
+      <DialogContent size="xl" scroll="content" data-testid={testId}>
         <DialogHeader>
           <DialogTitle className="break-words">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -211,7 +211,7 @@ export function AffectedExperiments({
   if (query.isPending) {
     return (
       <div aria-busy="true">
-        <Skeleton className="h-10 w-full" />
+        <Skeleton height={10} width="full" />
       </div>
     );
   }

@@ -125,7 +125,7 @@ export function ContentEditorKeyContextEditor({
           placeholder={intl.formatMessage(messages.contextPlaceholder)}
           aria-invalid={error || isTooLong ? true : undefined}
           aria-describedby={hintId}
-          className="max-h-60 min-h-20 text-sm"
+          className="max-h-60 min-h-20"
           readOnly={isPending}
           onChange={(event) => {
             setDraft(event.target.value);
@@ -144,7 +144,7 @@ export function ContentEditorKeyContextEditor({
             }
           }}
         />
-        <div className="flex items-center justify-between gap-2 text-[11px] text-subtle-foreground">
+        <div className="flex items-center justify-between gap-2 text-2xs text-subtle-foreground">
           <span id={hintId}>
             <FormattedMessage {...messages.contextHint} />
           </span>
@@ -188,9 +188,9 @@ export function ContentEditorKeyContextEditor({
           <>
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="xs"
-              className="text-muted-foreground"
+
               disabled={isBusy}
               onClick={startEditing}
             >
@@ -199,9 +199,9 @@ export function ContentEditorKeyContextEditor({
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="xs"
-              className="text-muted-foreground"
+
               disabled={isBusy}
               onClick={() => void save(null)}
             >
@@ -213,7 +213,8 @@ export function ContentEditorKeyContextEditor({
           <Button
             variant="outline"
             size="xs"
-            className="rounded-md border-dashed bg-transparent px-2 text-muted-foreground hover:border-foreground/30 hover:bg-transparent"
+            tone="muted"
+            className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
             disabled={isBusy}
             onClick={startEditing}
           >

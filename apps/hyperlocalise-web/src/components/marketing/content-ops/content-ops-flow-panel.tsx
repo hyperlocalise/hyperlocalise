@@ -170,7 +170,7 @@ export function ContentOpsFlowPanel({
             <p className="text-sm font-semibold tracking-[-0.02em] text-foreground">
               <FormattedMessage {...meta.title} />
             </p>
-            <Badge variant="outline" className="rounded-full">
+            <Badge variant="outline">
               <FormattedMessage {...editorMessages.previewBadge} />
             </Badge>
           </div>

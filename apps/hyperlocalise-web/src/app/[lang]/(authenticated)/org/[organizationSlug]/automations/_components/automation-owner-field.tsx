@@ -126,22 +126,18 @@ export function AutomationOwnerField({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             disabled={disabled || saveOwner.isPending}
             aria-label={intl.formatMessage(messages.ownerLabel)}
-            className="h-auto gap-1 px-0 py-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground disabled:opacity-50"
+            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
           />
         }
       >
         <UserIcon className="size-4" />
-        {membersQuery.isLoading ? (
-          <Skeleton className="h-3.5 w-20 rounded-full bg-muted" />
-        ) : (
-          triggerLabel
-        )}
+        {membersQuery.isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
         <CaretDownIcon className="size-3.5" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0" sideOffset={4}>
+      <PopoverContent align="start" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>

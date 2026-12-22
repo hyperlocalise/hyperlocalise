@@ -64,7 +64,7 @@ export function ContentEditorCommentAvatar({
     <Avatar size="sm" aria-hidden className={cn("mt-0.5", className)}>
       <AvatarFallback
         className={cn(
-          "text-[10px] font-semibold",
+          "text-2xs font-semibold",
           identity ? contentEditorCommentAuthorTint(identity) : null,
         )}
       >

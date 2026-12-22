@@ -74,14 +74,14 @@ export async function AccountSettingsPageContent({
     <SettingsPageBody width="form" data-testid="page-settings-account">
       <Rows spacing="4u">
         <header className="flex flex-col gap-2">
-          <h1 className="text-[28px] leading-9 font-semibold text-foreground">
+          <h1 className="text-2xl font-semibold text-foreground">
             {intl.formatMessage({
               defaultMessage: "Account",
               id: "LRlVY40lAz",
               description: "Account settings page heading",
             })}
           </h1>
-          <p className="text-[15px] leading-[22px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {intl.formatMessage({
               defaultMessage: "Manage your profile and account notifications.",
               id: "j71kJkkovr",

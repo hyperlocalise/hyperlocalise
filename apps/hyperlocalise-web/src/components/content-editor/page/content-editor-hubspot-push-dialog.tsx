@@ -144,7 +144,7 @@ export function ContentEditorHubspotPushDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[80vh] flex-col gap-4 overflow-hidden sm:max-w-xl">
+      <DialogContent size="xl" scroll="body" spacing="2u">
         <DialogHeader className="shrink-0 gap-1.5">
           <DialogTitle>
             <FormattedMessage {...messages.selectItemsTitle} />
@@ -196,7 +196,8 @@ export function ContentEditorHubspotPushDialog({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto px-0 text-xs underline"
+                underline="always"
+                size="xs"
                 disabled={items.length === 0 || pending}
                 onClick={() => setSelectedSourcePaths(items.map((item) => item.sourcePath))}
               >
@@ -205,7 +206,8 @@ export function ContentEditorHubspotPushDialog({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto px-0 text-xs underline"
+                underline="always"
+                size="xs"
                 disabled={selectedSourcePaths.length === 0 || pending}
                 onClick={() => setSelectedSourcePaths([])}
               >

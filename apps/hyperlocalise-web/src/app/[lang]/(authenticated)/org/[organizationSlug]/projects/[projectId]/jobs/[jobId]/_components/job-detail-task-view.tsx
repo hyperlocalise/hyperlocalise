@@ -134,9 +134,10 @@ export function JobDetailTaskView({
     ) : canAddDescription ? (
       <Button
         type="button"
-        variant="ghost"
+        variant="quiet"
         size="sm"
-        className="-ms-2 w-fit text-muted-foreground"
+        width="content"
+        className="-ms-2"
         onClick={() => setAddingDescription(true)}
       >
         <PlusIcon data-icon="inline-start" />
@@ -192,8 +193,8 @@ export function JobDetailTaskView({
         <TabsContent value="files" className="space-y-4">
           {isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
+              <Skeleton height={10} width="full" />
+              <Skeleton height={10} width="full" />
             </div>
           ) : (
             filesSection

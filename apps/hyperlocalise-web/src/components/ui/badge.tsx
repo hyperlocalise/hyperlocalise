@@ -35,9 +35,18 @@ const legacyBadgeVariants = cva(
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
       },
+      size: {
+        default: "",
+        sm: "px-1.5 text-2xs",
+      },
+      font: {
+        sans: "",
+        mono: "font-mono",
+      },
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   },
 );
@@ -64,6 +73,8 @@ function Badge({
   variant = "default",
   intent,
   appearance,
+  size,
+  font,
   render,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
@@ -71,7 +82,7 @@ function Badge({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ variant, intent, appearance }), className),
+        className: cn(badgeVariants({ variant, intent, appearance, size, font }), className),
       },
       props,
     ),

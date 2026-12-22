@@ -500,7 +500,7 @@ export function CanvaConnectionPanel({
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...canvaConnectionPanelMessages.tokenDialogTitle} />

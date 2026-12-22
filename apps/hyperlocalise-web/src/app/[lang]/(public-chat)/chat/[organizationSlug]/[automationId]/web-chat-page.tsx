@@ -295,7 +295,8 @@ export function WebChatPage({
                       type="button"
                       size="icon-sm"
                       variant="secondary"
-                      className="absolute -top-2 -right-2 size-6 rounded-full"
+                      shape="pill"
+                      className="absolute -top-2 -right-2 size-6"
                       aria-label={intl.formatMessage(webChatPageMessages.removeImage, {
                         filename: preview.file.name,
                       })}
@@ -330,7 +331,7 @@ export function WebChatPage({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-10 shrink-0"
+                className="size-10"
                 aria-label={intl.formatMessage(webChatPageMessages.attachImage)}
                 disabled={sendMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
@@ -353,7 +354,7 @@ export function WebChatPage({
               <Button
                 type="submit"
                 size="icon"
-                className="size-10 shrink-0"
+                className="size-10"
                 disabled={sendMutation.isPending || (!draft.trim() && pendingFiles.length === 0)}
                 aria-label={intl.formatMessage(
                   sendMutation.isPending ? webChatPageMessages.sending : webChatPageMessages.send,

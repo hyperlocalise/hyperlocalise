@@ -50,3 +50,23 @@ export const Overview: Story = {
     await waitFor(() => expect(text).toBeVisible());
   },
 };
+
+export const WidthAndSpacing: Story = {
+  render: () => (
+    <Popover defaultOpen>
+      <PopoverTrigger render={<Button variant="outline" />}>Choose a branch</PopoverTrigger>
+      <PopoverContent width="lg" padding="1u" spacing="0.5u" aria-label="Branches">
+        <Button variant="ghost" align="start">
+          main
+        </Button>
+        <Button variant="ghost" align="start">
+          release/2026-12
+        </Button>
+      </PopoverContent>
+    </Popover>
+  ),
+  play: async () => {
+    const popup = await screen.findByRole("dialog", { name: "Branches" });
+    await expect(popup).toHaveStyle({ width: "320px", padding: "8px", rowGap: "4px" });
+  },
+};

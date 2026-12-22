@@ -228,11 +228,11 @@ export function ProjectTargetLocalesPicker({
             <Button
               key={locale}
               type="button"
-              size="sm"
+              size="compact"
               variant={isSelected ? "default" : "outline"}
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
-              className="h-7 px-2.5 text-xs"
+
               title={formatLocaleOptionLabel(intl, locale)}
               aria-label={formatLocaleOptionLabel(intl, locale)}
               aria-pressed={isSelected}
@@ -247,11 +247,11 @@ export function ProjectTargetLocalesPicker({
             <Button
               key={locale}
               type="button"
-              size="sm"
+              size="compact"
               variant="default"
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
-              className="h-7 px-2.5 text-xs"
+
               title={formatLocaleOptionLabel(intl, locale)}
               aria-label={formatLocaleOptionLabel(intl, locale)}
               aria-pressed
@@ -290,7 +290,7 @@ export function ProjectTargetLocalesPicker({
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0"
+
             disabled={disabled}
             onClick={applyCustomLocale}
           >
@@ -302,7 +302,7 @@ export function ProjectTargetLocalesPicker({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 w-7 shrink-0 px-0"
+          className="h-7 w-7 px-0"
           disabled={disabled}
           aria-label={intl.formatMessage(projectLocalePickerMessages.addOtherTargetLocale)}
           onClick={() => setShowCustomInput(true)}

@@ -389,7 +389,7 @@ function CompassPad({
       <div className="relative size-full rounded-sm border border-dashed border-primary-border">
         <div
           className={cn(
-            "absolute rounded-[2px]",
+            "absolute rounded-xs",
             active ? "bg-primary-solid" : "bg-primary-solid/35",
             marker === "center" && "inset-1",
             marker === "top" && "inset-x-0 top-0 h-1/2",

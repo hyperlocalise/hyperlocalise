@@ -133,7 +133,7 @@ export function GlossaryProposalsTab({
     return (
       <div className="grid gap-2" aria-busy="true">
         {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-14 w-full" />
+          <Skeleton key={index} height={14} width="full" />
         ))}
       </div>
     );
@@ -264,7 +264,7 @@ export function GlossaryProposalsTab({
                   <td className="max-w-80 px-3 py-3">
                     <p className="wrap-anywhere">{glossaryProposalEffect(proposal, intl)}</p>
                     {proposal.reason ? (
-                      <p className="mt-0.5 text-[13px] text-pretty text-muted-foreground wrap-anywhere">
+                      <p className="mt-0.5 text-sm text-pretty text-muted-foreground wrap-anywhere">
                         {proposal.reason}
                       </p>
                     ) : null}

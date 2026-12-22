@@ -103,15 +103,15 @@ function GithubAutoReviewSettingsForm({
   if (isLoading) {
     return (
       <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-4 w-2/5 rounded-full bg-muted" />
-        <Skeleton className="h-16 w-full rounded-xl bg-muted" />
+        <Skeleton shape="round" height={4} width="2/5" />
+        <Skeleton height={16} width="full" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <TypographyP className="text-destructive" size="small" weight="medium">
+      <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...messages.loadError} />
       </TypographyP>
     );
@@ -219,7 +219,7 @@ function GithubAutoReviewState({
   isLoading: boolean;
 }) {
   if (isLoading) {
-    return <Skeleton className="h-4 w-24 rounded-full bg-muted" />;
+    return <Skeleton shape="round" height={4} width={24} />;
   }
   if (!settings) {
     return null;

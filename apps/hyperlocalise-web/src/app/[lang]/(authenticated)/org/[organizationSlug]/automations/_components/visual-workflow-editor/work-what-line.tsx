@@ -191,7 +191,13 @@ function PartPopover({
       >
         {label}
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-[70vh] w-80 gap-3 overflow-y-auto p-3">
+      <PopoverContent
+        align="start"
+        width="lg"
+        padding="1.5u"
+        spacing="1.5u"
+        className="max-h-[70vh] overflow-y-auto"
+      >
         <PopoverTitle className="text-xs font-medium text-muted-foreground">
           <FormattedMessage {...title} />
         </PopoverTitle>
@@ -222,7 +228,7 @@ function ValueField({
       <Input
         id={id}
         value={value}
-        className="font-mono text-sm"
+        font="mono"
         spellCheck={false}
         maxLength={2000}
         placeholder={placeholder}
@@ -259,7 +265,7 @@ function PatternList({
               <div className="flex items-center gap-2">
                 <Input
                   value={pattern}
-                  className="font-mono text-sm"
+                  font="mono"
                   spellCheck={false}
                   aria-label={intl.formatMessage(messages.patternLabel, { number: index + 1 })}
                   aria-invalid={error ? true : undefined}
@@ -508,7 +514,7 @@ function LocaleChecklist({
                 />
                 <Label htmlFor={id} className="min-w-0 font-normal">
                   <span className="truncate">{localeName(intl, code)}</span>
-                  <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
+                  <span className="font-mono text-2xs text-muted-foreground">{code}</span>
                 </Label>
               </li>
             );
@@ -522,7 +528,7 @@ function LocaleChecklist({
       <div className="flex items-center gap-2">
         <Input
           value={draft}
-          className="font-mono text-sm"
+          font="mono"
           spellCheck={false}
           aria-label={intl.formatMessage(messages.languagesAddCode)}
           aria-invalid={rejected ? true : undefined}
@@ -914,7 +920,7 @@ function StringsChoices({
             id="vw-what-strings-keys"
             value={keysText}
             rows={3}
-            className="font-mono text-sm"
+            font="mono"
             spellCheck={false}
             placeholder="checkout.title"
             onChange={(event) => {

@@ -330,8 +330,8 @@ export function ProjectOverviewPageContentView({
             {header}
             {isProjectLoading ? (
               <Rows spacing="3u" aria-busy>
-                <Skeleton className="h-40 w-full" />
-                <Skeleton className="h-64 w-full" />
+                <Skeleton height={40} width="full" />
+                <Skeleton height={64} width="full" />
               </Rows>
             ) : null}
           </Rows>

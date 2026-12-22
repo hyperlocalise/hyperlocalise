@@ -119,41 +119,41 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
 function ConceptDetailSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <Skeleton className="h-4 w-32 rounded-full" />
+      <Skeleton shape="round" height={4} width={32} />
       <section className="grid gap-5 rounded-lg border border-border p-4">
         <div className="grid gap-2">
-          <Skeleton className="h-8 w-64 max-w-full" />
-          <Skeleton className="h-4 w-40" />
+          <Skeleton height={8} width={64} className="max-w-full" />
+          <Skeleton height={4} width={40} />
         </div>
         <div className="grid min-h-[36rem] gap-5 lg:grid-cols-[minmax(13rem,0.6fr)_minmax(0,1.8fr)]">
           <div className="grid content-start gap-4 border-b border-border pb-5 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-24 w-full" />
+            <Skeleton height={4} width={24} />
+            <Skeleton height={9} width="full" />
+            <Skeleton height={4} width={20} />
+            <Skeleton height={9} width="full" />
+            <Skeleton height={4} width={24} />
+            <Skeleton height={28} width="full" />
+            <Skeleton height={4} width={28} />
+            <Skeleton height={24} width="full" />
           </div>
           <div className="grid content-start gap-4">
             <div className="flex items-center justify-between gap-3">
-              <Skeleton className="h-9 w-full max-w-sm" />
-              <Skeleton className="h-9 w-28" />
+              <Skeleton height={9} width="full" className="max-w-sm" />
+              <Skeleton height={9} width={28} />
             </div>
             {Array.from({ length: 2 }).map((_, index) => (
               <div key={index} className="overflow-hidden rounded-lg border border-border">
                 <div className="flex items-center justify-between border-b border-border px-3 py-3">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-7 w-20" />
+                  <Skeleton height={4} width={32} />
+                  <Skeleton height={7} width={20} />
                 </div>
                 <div className="grid gap-3 p-3">
                   {Array.from({ length: 2 }).map((__, rowIndex) => (
                     <div key={rowIndex} className="grid grid-cols-5 gap-3">
-                      <Skeleton className="h-7 w-full" />
-                      <Skeleton className="h-7 w-full" />
-                      <Skeleton className="h-7 w-full" />
-                      <Skeleton className="h-7 w-full" />
+                      <Skeleton height={7} width="full" />
+                      <Skeleton height={7} width="full" />
+                      <Skeleton height={7} width="full" />
+                      <Skeleton height={7} width="full" />
                       <TermStatusSkeleton />
                     </div>
                   ))}
@@ -163,10 +163,10 @@ function ConceptDetailSkeleton() {
           </div>
         </div>
         <div className="flex justify-between border-t border-border pt-4">
-          <Skeleton className="h-9 w-28" />
+          <Skeleton height={9} width={28} />
           <div className="flex gap-2">
-            <Skeleton className="h-9 w-20" />
-            <Skeleton className="h-9 w-20" />
+            <Skeleton height={9} width={20} />
+            <Skeleton height={9} width={20} />
           </div>
         </div>
       </section>
@@ -462,7 +462,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
               <FormattedMessage {...messages.editTermPageTitle} />
             </TypographyP>
           ) : null}
-          <TypographyH1 size="small" className="break-words">
+          <TypographyH1 size="small" breakBehavior="word">
             {isCreatingConcept ? (
               <FormattedMessage {...messages.addTermPageTitle} />
             ) : (
@@ -584,7 +584,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full sm:w-auto"
+                  width="full-on-mobile"
                   disabled={!canContribute || availableTermLocales.length === 0}
                   onClick={() => store.setLocalePickerOpen(true)}
                 >
@@ -605,7 +605,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   >
                     Previous terms
                   </Button>
-                  <TypographyP size="xsmall" tone="subtle" className="tabular-nums">
+                  <TypographyP size="xsmall" tone="subtle" numeric="tabular">
                     {termsQuery.data.pagination.returned} of {termsQuery.data.total}
                   </TypographyP>
                   <Button
@@ -623,7 +623,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 open={store.localePickerOpen}
                 onOpenChange={(open) => store.setLocalePickerOpen(open)}
               >
-                <DialogContent className="sm:max-w-md">
+                <DialogContent>
                   <DialogHeader>
                     <DialogTitle>
                       <FormattedMessage {...messages.chooseTermLanguage} />
@@ -638,7 +638,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                         key={locale}
                         type="button"
                         variant="outline"
-                        className="justify-between"
+                        align="between"
                         onClick={() => {
                           if (isCreatingConcept) {
                             store.addCreatingTerm(locale, `new-${crypto.randomUUID()}`);
@@ -733,7 +733,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                               autoFocus={
                                                 store.creatingTermDrafts.at(-1)?.id === term.id
                                               }
-                                              className="w-full min-w-32 min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
+                                              className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
                                               placeholder={intl.formatMessage(messages.termLabel)}
                                               value={term.term}
                                               required={isSourceTerm}
@@ -1028,7 +1028,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         <div className="flex items-center gap-2">
                                           {canContribute ? (
                                             <Textarea
-                                              className="w-full min-w-32 min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
+                                              className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
                                               value={draft.term}
                                               onChange={(event) =>
                                                 store.updateTermDraft(term.id, {
@@ -1256,7 +1256,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             </Field>
                                             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                                               <TypographyP
-                                                className="tabular-nums"
+                                                numeric="tabular"
                                                 size="xsmall"
                                                 tone="subtle"
                                               >
@@ -1289,7 +1289,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <div className="flex items-center gap-2">
                                         <Textarea
                                           autoFocus
-                                          className="w-full min-w-32 min-h-8 resize-y px-2 py-1.5 text-sm leading-5"
+                                          className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
                                           placeholder={intl.formatMessage(messages.termLabel)}
                                           value={store.newTermDraft.term}
                                           onChange={(event) =>

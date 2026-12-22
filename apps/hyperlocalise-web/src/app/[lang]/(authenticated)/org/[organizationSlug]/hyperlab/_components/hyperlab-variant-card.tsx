@@ -434,7 +434,7 @@ const AssignmentRow = observer(function AssignmentRow({
         </FieldLabel>
         <Input
           id={id}
-          className="font-mono"
+          font="mono"
           value={valueText}
           onChange={(event) =>
             store.setFlagValueDraft(

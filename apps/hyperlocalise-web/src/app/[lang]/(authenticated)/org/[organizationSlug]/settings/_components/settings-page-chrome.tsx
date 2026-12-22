@@ -31,12 +31,8 @@ export function SettingsPageHeader({
 
   return (
     <header className="flex w-full flex-col items-start gap-2">
-      <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-foreground">
-        {title}
-      </h1>
-      {description ? (
-        <p className="text-[15px] leading-snug text-muted-foreground">{description}</p>
-      ) : null}
+      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
+      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
     </header>
   );
 }

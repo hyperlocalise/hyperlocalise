@@ -299,7 +299,7 @@ function DefaultRenderFilesError({
 
   return (
     <>
-      <TypographyP className="text-destructive" size="small" weight="medium">
+      <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...messages.filesFailedToLoad} />
       </TypographyP>
       <TypographyP className="mt-1" size="small" tone="subtle">
@@ -1152,7 +1152,7 @@ export function ProjectFilesPageContentView({
                   variant="outline"
                   onClick={onImportTranslations}
                   disabled={isUploading}
-                  className="w-full sm:w-fit"
+                  width="full-on-mobile"
                 >
                   <TranslateIcon />
                   <FormattedMessage {...messages.importTranslations} />
@@ -1163,7 +1163,7 @@ export function ProjectFilesPageContentView({
                   type="button"
                   onClick={() => inputRef.current?.click()}
                   disabled={isUploading}
-                  className="w-full sm:w-fit"
+                  width="full-on-mobile"
                 >
                   <UploadSimpleIcon />
                   <FormattedMessage {...messages.addFiles} />
@@ -1207,7 +1207,7 @@ export function ProjectFilesPageContentView({
               type="button"
               disabled={isUploading || isCheckingSelectedFiles || hasWrongSourceLocale}
               onClick={onUploadSelectedFiles}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
             >
               {isUploading ? <Spinner /> : <UploadSimpleIcon />}
               {isUploading ? (
@@ -1266,12 +1266,7 @@ export function ProjectFilesPageContentView({
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <TypographyP
-                          className="font-mono"
-                          lineClamp={1}
-                          size="small"
-                          tone="content"
-                        >
+                        <TypographyP font="mono" lineClamp={1} size="small" tone="content">
                           {sourcePathForFile(file)}
                         </TypographyP>
                         {bilingual ? (

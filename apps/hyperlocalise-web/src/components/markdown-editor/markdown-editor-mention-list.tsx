@@ -53,9 +53,9 @@ function MentionListSkeleton() {
     <div className="grid gap-1 p-0.5" aria-busy="true" aria-live="polite">
       {Array.from({ length: MENTION_SKELETON_ROW_COUNT }, (_, index) => (
         <div key={index} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-          <Skeleton className="size-6 shrink-0 rounded-full" />
-          <Skeleton className="h-4 flex-1 rounded-md" />
-          {index > 2 ? <Skeleton className="h-4 w-14 shrink-0 rounded-md" /> : null}
+          <Skeleton shape="round" size={6} fixed />
+          <Skeleton shape="tile" height={4} className="flex-1" />
+          {index > 2 ? <Skeleton shape="tile" height={4} width={14} fixed /> : null}
         </div>
       ))}
     </div>
@@ -136,9 +136,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
             <>
               <Avatar size="sm" className="size-6">
                 {item.avatarUrl ? <AvatarImage src={item.avatarUrl} alt="" /> : null}
-                <AvatarFallback className="text-[10px]">
-                  {initials(item.displayName)}
-                </AvatarFallback>
+                <AvatarFallback className="text-2xs">{initials(item.displayName)}</AvatarFallback>
               </Avatar>
               <span className="min-w-0 flex-1 truncate">
                 <span className="block truncate font-medium leading-5">{item.displayName}</span>
@@ -147,7 +145,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
                 ) : null}
               </span>
               {item.isAgent ? (
-                <Badge variant="secondary" className="shrink-0 text-[10px]">
+                <Badge variant="secondary" size="sm">
                   Agent
                 </Badge>
               ) : null}
@@ -183,7 +181,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
           <>
             {users.length > 0 ? (
               <div className="mb-1">
-                <p className="px-2 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
                   {usersSectionLabel}
                 </p>
                 {users.map((item) => {
@@ -195,7 +193,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
             ) : null}
             {issues.length > 0 ? (
               <div>
-                <p className="px-2 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
                   {issuesSectionLabel}
                 </p>
                 {issues.map((item) => {

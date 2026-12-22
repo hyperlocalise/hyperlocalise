@@ -47,14 +47,14 @@ export function ContentEditorQueueSkeletonList({
             key={`content-editor-queue-skeleton-${index}`}
             className="flex min-h-(--editor-item-min-h) items-start gap-3 rounded-lg px-2 py-(--editor-item-py)"
           >
-            <Skeleton className="mt-0.5 size-4 shrink-0 rounded bg-skeleton" />
-            <Skeleton className="mt-0.5 h-4 w-5 shrink-0 rounded bg-skeleton" />
+            <Skeleton shape="tile" size={4} fixed className="mt-0.5" />
+            <Skeleton shape="tile" height={4} width={5} fixed className="mt-0.5" />
             <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
-              <Skeleton className="h-4 w-4/5 rounded-full bg-skeleton" />
-              <Skeleton className="h-3 w-2/5 rounded-full bg-skeleton" />
+              <Skeleton shape="round" height={4} width="full" />
+              <Skeleton shape="round" height={4} width="4/5" />
+              <Skeleton shape="round" height={3} width="2/5" />
             </div>
-            <Skeleton className="mt-1 size-2 shrink-0 rounded-full bg-skeleton" />
+            <Skeleton shape="round" size={2} fixed className="mt-1" />
           </li>
         ))}
       </ul>

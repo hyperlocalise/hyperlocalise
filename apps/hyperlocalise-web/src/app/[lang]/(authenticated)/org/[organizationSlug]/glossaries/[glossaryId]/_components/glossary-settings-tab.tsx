@@ -122,7 +122,8 @@ export function GlossarySettingsTab({
                   type="button"
                   variant="quiet"
                   size="icon-xs"
-                  className="size-5 rounded-full"
+                  shape="pill"
+                  className="size-5"
                   disabled={disabled}
                   aria-label={intl.formatMessage(messages.removeLanguage, {
                     language: languageName(locale),
@@ -158,7 +159,7 @@ export function GlossarySettingsTab({
           ) : null}
         </div>
         {missingRequiredLocaleCount > 0 ? (
-          <p className="flex items-center gap-2 text-[13px] text-warning">
+          <p className="flex items-center gap-2 text-sm text-warning">
             <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
             <FormattedMessage
               {...messages.missing}
@@ -197,7 +198,7 @@ export function GlossarySettingsTab({
           </p>
         )}
         {canManage ? (
-          <Button type="button" variant="link" className="w-fit px-0" onClick={onManageProjects}>
+          <Button type="button" variant="link" width="content" onClick={onManageProjects}>
             <FormattedMessage {...projectMessages.manage} />
           </Button>
         ) : null}
@@ -253,7 +254,7 @@ function SettingSwitch({
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
           <FormattedMessage {...label} />
         </label>
-        <p id={`${id}-help`} className="text-[13px] text-pretty text-muted-foreground">
+        <p id={`${id}-help`} className="text-sm text-pretty text-muted-foreground">
           <FormattedMessage {...help} />
         </p>
       </div>
@@ -284,12 +285,12 @@ function AddLanguageMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         disabled={disabled}
-        render={<Button type="button" variant="outline" size="xs" className="rounded-full" />}
+        render={<Button type="button" variant="outline" size="xs" shape="pill" />}
       >
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.addLanguage} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
+      <PopoverContent align="start" padding="0">
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchLanguages)} />
           <CommandList label={intl.formatMessage(messages.addLanguage)}>

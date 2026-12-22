@@ -190,12 +190,12 @@ export function ContentEditorQueueVirtualList({
                                 />
                               ) : null}
                               {segment.isHidden ? (
-                                <ContentEditorHiddenStringBadge className="h-5 px-1.5 text-[0.625rem]" />
+                                <ContentEditorHiddenStringBadge className="h-5 px-1.5 text-2xs" />
                               ) : null}
                               {segment.isLocked ? (
-                                <ContentEditorLockedStringBadge className="h-5 px-1.5 text-[0.625rem]" />
+                                <ContentEditorLockedStringBadge className="h-5 px-1.5 text-2xs" />
                               ) : segment.outsideTask ? (
-                                <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-[0.625rem]" />
+                                <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
                               ) : null}
                             </span>
                           ) : null

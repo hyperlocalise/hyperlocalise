@@ -806,7 +806,7 @@ export function AutomationDetailPageContent({
             }
           }}
         >
-          <DialogContent className="flex max-h-[80vh] flex-col sm:max-w-xl">
+          <DialogContent size="xl" scroll="body">
             <DialogHeader>
               <DialogTitle>
                 <FormattedMessage {...automationDetailPageContentMessages.selectSourceFilesTitle} />
@@ -872,7 +872,7 @@ export function AutomationDetailPageContent({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="w-full"
+                        width="full"
                         disabled={sourceFilesQuery.isFetchingNextPage}
                         onClick={() => {
                           void sourceFilesQuery.fetchNextPage();

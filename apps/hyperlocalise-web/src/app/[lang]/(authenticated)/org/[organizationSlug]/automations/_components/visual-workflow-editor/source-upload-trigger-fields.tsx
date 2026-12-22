@@ -220,7 +220,7 @@ export function SourceUploadTriggerFields({
                     <Input
                       value={pattern}
                       autoFocus={!pattern && index === patterns.length - 1}
-                      className="font-mono text-sm"
+                      font="mono"
                       spellCheck={false}
                       aria-label={intl.formatMessage(messages.patternLabel, { number: index + 1 })}
                       aria-invalid={error ? true : undefined}
@@ -342,7 +342,7 @@ export function SourceUploadTriggerFields({
           <Input
             id="vw-source-test-path"
             value={testPath}
-            className="font-mono text-sm"
+            font="mono"
             spellCheck={false}
             placeholder="locales/en/app.json"
             onChange={(event) => setTestPath(event.target.value)}

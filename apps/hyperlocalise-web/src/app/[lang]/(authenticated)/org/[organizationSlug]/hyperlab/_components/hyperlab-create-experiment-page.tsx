@@ -620,7 +620,7 @@ const FlagDraftRow = observer(function FlagDraftRow({
         </FieldLabel>
         <Input
           id={`${flag.id}-value`}
-          className="font-mono"
+          font="mono"
           value={flag.valueText}
           onChange={(event) => patch({ valueText: event.target.value })}
           placeholder={intl.formatMessage(messages.flagValuePlaceholder)}

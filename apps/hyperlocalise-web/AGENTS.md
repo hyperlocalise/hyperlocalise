@@ -415,7 +415,7 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 
 ## Learned Workspace Facts
 
-- Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
+- `DropdownMenu` is built on ui-sdk. `DropdownMenuItem` takes `onClick` or `onSelect`; a Promise returned from `onSelect` keeps the menu open until it settles. Use `closeOnSelect`, not Base UI's `closeOnClick`, and put fields in a `DropdownMenuPanel`.
 - Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.

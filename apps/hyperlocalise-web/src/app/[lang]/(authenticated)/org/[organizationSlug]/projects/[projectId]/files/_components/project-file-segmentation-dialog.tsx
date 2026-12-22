@@ -206,7 +206,7 @@ export function ProjectFileSegmentationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent size="3xl" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

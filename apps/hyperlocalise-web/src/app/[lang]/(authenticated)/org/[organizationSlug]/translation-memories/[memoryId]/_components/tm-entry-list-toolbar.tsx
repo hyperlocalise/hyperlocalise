@@ -269,7 +269,8 @@ export function TmEntryListToolbar({
               }}
               placeholder={intl.formatMessage(messages.searchPlaceholder)}
               aria-label={searchLabel}
-              className="h-7 w-56 rounded-full text-sm md:w-72"
+              size="compact"
+              className="w-56 rounded-full md:w-72"
             />
           ) : (
             <ToolbarTool label={searchLabel}>
@@ -312,7 +313,12 @@ export function TmEntryListToolbar({
                 ) : null}
               </PopoverTrigger>
             </ToolbarTool>
-            <PopoverContent align="end" className="w-[22rem] gap-3 p-3 sm:w-[28rem]">
+            <PopoverContent
+              align="end"
+              padding="1.5u"
+              spacing="1.5u"
+              className="w-[22rem] sm:w-[28rem]"
+            >
               <PopoverHeader className="px-1">
                 <PopoverTitle className="text-sm font-medium">
                   <FormattedMessage {...messages.filterPopoverTitle} />
@@ -346,7 +352,8 @@ export function TmEntryListToolbar({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="w-full justify-between"
+                        width="full"
+                        align="between"
                       />
                     }
                   >
@@ -417,7 +424,6 @@ export function TmEntryListToolbar({
                         }
                         placeholder={intl.formatMessage(messages.creatorPlaceholder)}
                         aria-label={intl.formatMessage(messages.creatorLabel)}
-                        className="h-9"
                       />
                     </WorkspaceFilterField>
                     <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
@@ -430,7 +436,6 @@ export function TmEntryListToolbar({
                           })
                         }
                         aria-label={intl.formatMessage(messages.modifiedFromLabel)}
-                        className="h-9"
                       />
                     </WorkspaceFilterField>
                     <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
@@ -443,7 +448,6 @@ export function TmEntryListToolbar({
                           })
                         }
                         aria-label={intl.formatMessage(messages.modifiedToLabel)}
-                        className="h-9"
                       />
                     </WorkspaceFilterField>
                     <WorkspaceFilterField
@@ -460,7 +464,6 @@ export function TmEntryListToolbar({
                         }
                         placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
                         aria-label={intl.formatMessage(messages.importBatchLabel)}
-                        className="h-9"
                       />
                     </WorkspaceFilterField>
                   </CollapsibleContent>
@@ -485,7 +488,7 @@ export function TmEntryListToolbar({
                 <SlidersHorizontalIcon />
               </PopoverTrigger>
             </ToolbarTool>
-            <PopoverContent align="end" className="w-84 gap-3">
+            <PopoverContent align="end" spacing="1.5u" className="w-84">
               <div className="flex items-center gap-2 text-sm">
                 <span className="flex-1 text-muted-foreground">
                   <FormattedMessage {...messages.sortByLabel} />
@@ -575,7 +578,8 @@ export function TmEntryListToolbar({
             variant="link"
             size="xs"
             onClick={onClearFilters}
-            className="ms-auto text-muted-foreground hover:text-foreground"
+            tone="muted"
+            className="ms-auto"
           >
             <FormattedMessage {...messages.clearFilters} />
           </Button>

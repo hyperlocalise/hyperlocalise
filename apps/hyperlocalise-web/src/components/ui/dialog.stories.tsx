@@ -25,6 +25,7 @@ import {
 import { Button } from "./button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -106,5 +107,36 @@ export const NestedOverlays: Story = {
         </Dialog>
       </div>
     );
+  },
+};
+
+export const ScrollingBody: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent size="lg" scroll="body">
+        <DialogHeader>
+          <DialogTitle>Review strings</DialogTitle>
+          <DialogDescription>The header and footer stay in place.</DialogDescription>
+        </DialogHeader>
+        <DialogBody aria-label="Strings" role="region" tabIndex={0}>
+          {Array.from({ length: 60 }, (_, index) => (
+            <p key={index} className="border-b py-2">
+              checkout.step_{index + 1}
+            </p>
+          ))}
+        </DialogBody>
+        <DialogFooter>
+          <Button>Approve</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const body = await screen.findByRole("region", { name: "Strings" });
+    await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    const dialog = await screen.findByRole("dialog");
+    await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    await expect(approve.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };

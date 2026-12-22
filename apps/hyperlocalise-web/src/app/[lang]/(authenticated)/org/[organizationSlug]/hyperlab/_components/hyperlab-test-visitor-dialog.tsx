@@ -84,7 +84,7 @@ export function HyperlabTestVisitorDialog({
         <UserFocusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.testVisitor} />
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.testTitle} />
@@ -222,7 +222,7 @@ function VisitorForm({
           type="button"
           variant="outline"
           size="sm"
-          className="w-fit"
+          width="content"
           onClick={() =>
             setEdited([
               ...details,

@@ -65,7 +65,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
         <BookOpenTextIcon data-icon="inline-start" />
         <FormattedMessage {...messages.trigger} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="grid w-80 gap-3 p-4">
+      <PopoverContent align="start" width="lg" spacing="1.5u" className="grid">
         <p className="text-sm font-semibold">
           <FormattedMessage {...messages.title} values={{ word, locale: dictionary.locale }} />
         </p>

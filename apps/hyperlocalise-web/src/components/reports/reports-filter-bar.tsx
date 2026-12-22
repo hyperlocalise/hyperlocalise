@@ -320,12 +320,12 @@ export function ReportsFilterBar({
                 <FunnelSimpleIcon aria-hidden />
                 {intl.formatMessage(messages.filters)}
                 {chips.length ? (
-                  <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary-solid text-[10px] font-semibold text-primary-foreground tabular-nums">
+                  <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary-solid text-2xs font-semibold text-primary-foreground tabular-nums">
                     {chips.length}
                   </span>
                 ) : null}
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 gap-3">
+              <PopoverContent align="end" spacing="1.5u">
                 {more}
               </PopoverContent>
             </Popover>
@@ -364,7 +364,8 @@ export function ReportsFilterBar({
                 variant="quiet"
                 size="icon-xs"
                 aria-label={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
-                className="size-5 rounded-full hover:bg-background"
+                shape="pill"
+                className="size-5 hover:bg-background"
                 onClick={() => onChange(chip.clear)}
               >
                 <XIcon aria-hidden className="size-3" />

@@ -337,7 +337,7 @@ func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, projec
 	if len(ids) == 0 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if err := api.RejectProtectedKeys(r.Context(), project.ID, ids); err != nil {
+	if err := rejectProtectedEditorCatKeys(r.Context(), api.Pool, project.ID, ids); err != nil {
 		return nil, 0, err
 	}
 	// A person's choice, so a repository sync no longer owns the hidden state.

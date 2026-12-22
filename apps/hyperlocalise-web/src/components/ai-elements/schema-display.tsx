@@ -60,7 +60,7 @@ const methodStyles: Record<HttpMethod, string> = {
   DELETE: "bg-destructive-muted text-destructive",
   GET: "bg-success-muted text-success",
   PATCH: "bg-warning-muted text-warning",
-  POST: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  POST: "bg-info-muted text-info",
   PUT: "bg-warning-muted text-warning",
 };
 
@@ -117,7 +117,7 @@ export const SchemaDisplayPath = ({ className, children, ...props }: SchemaDispl
       {parts.map((part, index) => {
         if (part.startsWith("{") && part.endsWith("}")) {
           return (
-            <span key={index} className="text-blue-600 dark:text-blue-400">
+            <span key={index} className="text-info">
               {part}
             </span>
           );
@@ -175,16 +175,10 @@ export const SchemaDisplayParameter = ({
   <div className={cn("px-4 py-3 ps-10", className)} {...props}>
     <div className="flex items-center gap-2">
       <span className="font-mono text-sm">{name}</span>
-      <Badge className="text-xs" variant="outline">
-        {type}
-      </Badge>
-      {location && (
-        <Badge className="text-xs" variant="secondary">
-          {location}
-        </Badge>
-      )}
+      <Badge variant="outline">{type}</Badge>
+      {location && <Badge variant="secondary">{location}</Badge>}
       {required && (
-        <Badge className="bg-destructive-muted text-destructive text-xs" variant="secondary">
+        <Badge className="bg-destructive-muted text-destructive" variant="secondary">
           <FormattedMessage {...schemaDisplayMessages.required} />
         </Badge>
       )}
@@ -213,7 +207,7 @@ export const SchemaDisplayParameters = ({
         <span className="font-medium text-sm">
           <FormattedMessage {...schemaDisplayMessages.parameters} />
         </span>
-        <Badge className="ms-auto text-xs" variant="secondary">
+        <Badge className="ms-auto" variant="secondary">
           {parameters?.length}
         </Badge>
       </CollapsibleTrigger>
@@ -258,11 +252,9 @@ export const SchemaDisplayProperty = ({
         >
           <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
           <span className="font-mono text-sm">{name}</span>
-          <Badge className="text-xs" variant="outline">
-            {type}
-          </Badge>
+          <Badge variant="outline">{type}</Badge>
           {required && (
-            <Badge className="bg-destructive-muted text-destructive text-xs" variant="secondary">
+            <Badge className="bg-destructive-muted text-destructive" variant="secondary">
               <FormattedMessage {...schemaDisplayMessages.required} />
             </Badge>
           )}
@@ -295,11 +287,9 @@ export const SchemaDisplayProperty = ({
         {/* Spacer for alignment */}
         <span className="size-4" />
         <span className="font-mono text-sm">{name}</span>
-        <Badge className="text-xs" variant="outline">
-          {type}
-        </Badge>
+        <Badge variant="outline">{type}</Badge>
         {required && (
-          <Badge className="bg-destructive-muted text-destructive text-xs" variant="secondary">
+          <Badge className="bg-destructive-muted text-destructive" variant="secondary">
             <FormattedMessage {...schemaDisplayMessages.required} />
           </Badge>
         )}

@@ -71,7 +71,7 @@ export function AutomationShortcutsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" data-automation-shortcuts-dialog="">
+      <DialogContent data-automation-shortcuts-dialog="">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.dialogTitle} />

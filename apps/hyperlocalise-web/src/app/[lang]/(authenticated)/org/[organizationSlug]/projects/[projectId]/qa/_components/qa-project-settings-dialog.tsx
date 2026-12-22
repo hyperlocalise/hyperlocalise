@@ -329,7 +329,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
       open={store.settingsOpen}
       onOpenChange={(open) => (open ? store.openSettings() : store.closeSettings())}
     >
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="2xl">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(d.title)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(d.description)}</DialogDescription>
@@ -371,8 +371,8 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                     <Button
                       type="button"
                       size="xs"
-                      variant="ghost"
-                      className="ms-auto text-muted-foreground"
+                      variant="quiet"
+                      className="ms-auto"
                       disabled={isSaving}
                       onClick={() => store.resetChecksToDefaults()}
                     >
@@ -658,7 +658,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
       >
         {intl.formatMessage(d.languages, { count: overrideCount })}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-96">
+      <PopoverContent align="start" width="xl">
         <PopoverTitle className="text-sm">
           {intl.formatMessage(d.languagesTitle, { check: label })}
         </PopoverTitle>
@@ -680,7 +680,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                   <span className="flex min-w-0 flex-col text-xs">
                     <span className="truncate">{name}</span>
                     {name !== locale ? (
-                      <span className="text-[11px] text-muted-foreground">{locale}</span>
+                      <span className="text-2xs text-muted-foreground">{locale}</span>
                     ) : null}
                   </span>
                   <Select
@@ -860,7 +860,9 @@ const QaScoreTab = observer(function QaScoreTab({
                     aria-label={intl.formatMessage(d.severityPointsLabel, {
                       severity: penaltyLabel(severity, intl),
                     })}
-                    className="h-7 w-20 bg-background text-center text-sm font-semibold text-foreground tabular-nums"
+                    numeric="tabular"
+                    size="compact"
+                    className="w-20 bg-background text-center font-semibold text-foreground"
                     min={0}
                     max={QA_SEVERITY_POINTS_MAX}
                     step={1}
@@ -878,7 +880,7 @@ const QaScoreTab = observer(function QaScoreTab({
                     }}
                   />
                   {severity === "critical" ? (
-                    <span className="text-[11px] opacity-90">
+                    <span className="text-2xs opacity-90">
                       {intl.formatMessage(d.criticalFails)}
                     </span>
                   ) : null}
@@ -951,7 +953,9 @@ const QaDimensionWeights = observer(function QaDimensionWeights({
                 type="number"
                 inputMode="decimal"
                 aria-label={intl.formatMessage(d.dimensionWeightLabel, { dimension: label })}
-                className="h-7 w-20 text-right text-sm tabular-nums"
+                numeric="tabular"
+                size="compact"
+                className="w-20 text-right"
                 min={0}
                 max={QA_DIMENSION_WEIGHT_MAX}
                 step={0.5}

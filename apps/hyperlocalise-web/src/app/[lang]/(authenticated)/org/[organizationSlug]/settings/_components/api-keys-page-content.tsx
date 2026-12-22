@@ -329,7 +329,7 @@ export function ApiKeySettingsPageContent({
             {view !== "hyperlab" ? (
               <Button
                 type="button"
-                className="shrink-0"
+
                 variant={view === "all" ? "outline" : "default"}
                 onClick={() => {
                   setPermissions([...available]);
@@ -350,7 +350,7 @@ export function ApiKeySettingsPageContent({
             {view !== "tokens" && canCreateHyperlabKey ? (
               <Button
                 type="button"
-                className="shrink-0"
+
                 onClick={() => setIsCreateHyperlabOpen(true)}
               >
                 <PlusIcon data-icon="inline-start" />
@@ -458,7 +458,7 @@ export function ApiKeySettingsPageContent({
           else setIsCreateOpen(true);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               {createdKey ? (
@@ -479,7 +479,7 @@ export function ApiKeySettingsPageContent({
           {createdKey ? (
             <div className="grid gap-4">
               <div className="relative">
-                <Input readOnly value={createdKey} className="pr-24 font-mono text-sm" />
+                <Input readOnly value={createdKey} font="mono" className="pr-24" />
                 <Button
                   type="button"
                   size="sm"
@@ -524,7 +524,7 @@ export function ApiKeySettingsPageContent({
 
           <DialogFooter>
             {createdKey ? (
-              <Button type="button" onClick={handleCloseCreateDialog} className="w-full sm:w-fit">
+              <Button type="button" onClick={handleCloseCreateDialog} width="full-on-mobile">
                 <CheckIcon data-icon="inline-start" />
                 <FormattedMessage {...apiKeysPageContentMessages.done} />
               </Button>
@@ -534,7 +534,7 @@ export function ApiKeySettingsPageContent({
                   type="button"
                   variant="outline"
                   onClick={handleCloseCreateDialog}
-                  className="w-full sm:w-fit"
+                  width="full-on-mobile"
                 >
                   <FormattedMessage {...apiKeysPageContentMessages.cancel} />
                 </Button>
@@ -542,7 +542,7 @@ export function ApiKeySettingsPageContent({
                   type="button"
                   onClick={handleCreateSubmit}
                   disabled={!newKeyName.trim() || permissions.length === 0 || createKey.isPending}
-                  className="w-full sm:w-fit"
+                  width="full-on-mobile"
                 >
                   <PlusIcon data-icon="inline-start" />
                   {createKey.isPending ? (
@@ -558,7 +558,7 @@ export function ApiKeySettingsPageContent({
       </Dialog>
 
       <Dialog open={editingKey !== null} onOpenChange={(open) => !open && setEditingKey(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...apiKeysPageContentMessages.editTitle} />
@@ -596,7 +596,7 @@ export function ApiKeySettingsPageContent({
         open={revokingKeyId !== null}
         onOpenChange={(open) => !open && setRevokingKeyId(null)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...apiKeysPageContentMessages.revokeDialogTitle} />
@@ -610,7 +610,7 @@ export function ApiKeySettingsPageContent({
               type="button"
               variant="outline"
               onClick={() => setRevokingKeyId(null)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
             >
               <FormattedMessage {...apiKeysPageContentMessages.cancel} />
             </Button>
@@ -621,7 +621,7 @@ export function ApiKeySettingsPageContent({
                 if (revokingKeyId) revokeKey.mutate(revokingKeyId);
               }}
               disabled={revokeKey.isPending}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
             >
               <ProhibitIcon data-icon="inline-start" />
               {revokeKey.isPending ? (

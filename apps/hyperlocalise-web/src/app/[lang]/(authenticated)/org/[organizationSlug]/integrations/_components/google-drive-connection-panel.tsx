@@ -224,7 +224,7 @@ export function GoogleDriveConnectionPanel({
       isLast={isLast}
     >
       {statusQuery.isLoading ? (
-        <Skeleton className="h-16 rounded-lg" />
+        <Skeleton shape="control" height={16} />
       ) : (
         <Rows spacing="2u">
           {needsReauthorization ? (

@@ -317,7 +317,8 @@ export function ContentEditorHtmlEditorPane({
               value={body}
               disabled={!editable}
               spellCheck={false}
-              className="min-h-[32rem] font-mono text-sm"
+              font="mono"
+              className="min-h-[32rem]"
               aria-label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                 locale: targetLocale,
               })}

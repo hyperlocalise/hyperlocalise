@@ -148,7 +148,7 @@ function ViewToolbarTooltipBody({
     <>
       <span>{label}</span>
       {shortcut ? (
-        <kbd data-slot="kbd" className="font-sans text-[11px] opacity-70">
+        <kbd data-slot="kbd" className="font-sans text-2xs opacity-70">
           {shortcut}
         </kbd>
       ) : null}
@@ -585,7 +585,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                 {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
                 <span className="min-w-0 flex-1 truncate">{opt.label}</span>
                 {opt.badge ? (
-                  <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-primary">
+                  <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
                     {opt.badge}
                   </span>
                 ) : null}
@@ -633,7 +633,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
             <span
               className={cn(
                 "max-w-44 truncate text-xs",
-                activeLabel ? "font-medium" : "font-mono text-[11px] tabular-nums",
+                activeLabel ? "font-medium" : "font-mono text-2xs tabular-nums",
               )}
             >
               {activeLabel ?? intl.formatNumber(activeCount)}
@@ -685,7 +685,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
             {quickFilters && quickFilters.length > 0 ? (
               <>
                 <div className="flex flex-col gap-1.5">
-                  <div className="px-1 text-[11px] font-medium text-muted-foreground">
+                  <div className="px-1 text-2xs font-medium text-muted-foreground">
                     {intl.formatMessage(viewToolbarMessages.quickFilters)}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -755,7 +755,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       {count > 0 ? (
-                        <span className="rounded-full bg-primary-muted px-1.5 font-mono text-[10px] font-medium tabular-nums text-primary">
+                        <span className="rounded-full bg-primary-muted px-1.5 font-mono text-2xs font-medium tabular-nums text-primary">
                           {intl.formatNumber(count)}
                         </span>
                       ) : null}
@@ -888,7 +888,7 @@ export function ViewToolbarDisplayMenu<
       >
         {layouts && layouts.length > 0 && onLayoutChange ? (
           <div className="flex flex-col gap-1.5">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-2xs font-medium text-muted-foreground">
               {intl.formatMessage(viewToolbarMessages.layoutLabel)}
             </div>
             <div
@@ -1025,7 +1025,7 @@ export function ViewToolbarDisplayMenu<
 
         {properties && properties.length > 0 && onToggleProperty ? (
           <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-2xs font-medium text-muted-foreground">
               {propertiesLabel ?? intl.formatMessage(viewToolbarMessages.displayPropertiesLabel)}
             </div>
             <div className="flex flex-wrap gap-1.5">

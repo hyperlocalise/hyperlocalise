@@ -85,10 +85,10 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
               }
             }}
           >
-            <DropdownMenuRadioItem value="comfortable" closeOnClick>
+            <DropdownMenuRadioItem value="comfortable" closeOnSelect>
               <FormattedMessage {...messages.comfortable} />
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="compact" closeOnClick>
+            <DropdownMenuRadioItem value="compact" closeOnSelect>
               <FormattedMessage {...messages.compact} />
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>

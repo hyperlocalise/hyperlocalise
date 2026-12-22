@@ -795,7 +795,7 @@ function stepBandShadow(step: Element) {
 
 // The colour of a step's band, as the browser writes it in a computed style.
 function stepBandColour(step: Element, token: "--destructive" | "--ring" | "fresh") {
-  const source = token === "fresh" ? "var(--color-purple-800)" : `var(${token})`;
+  const source = token === "fresh" ? "var(--category-2)" : `var(${token})`;
   const probe = document.createElement("span");
   probe.style.color = `color-mix(in srgb, ${source} 50%, transparent)`;
   step.appendChild(probe);

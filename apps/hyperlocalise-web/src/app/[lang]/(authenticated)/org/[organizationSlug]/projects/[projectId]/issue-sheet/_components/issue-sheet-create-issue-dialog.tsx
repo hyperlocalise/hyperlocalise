@@ -56,6 +56,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -70,6 +71,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
@@ -82,11 +84,12 @@ import {
   type IssueStatusValue,
 } from "../../../../_components/issue-detail/issue-detail-utils";
 import {
-  IssueLocalePicker,
+  buildIssueLocaleOptions,
   resolveIssueCreateLocaleOptions,
   sanitizeIssueCreateTargetLocale,
   shouldSanitizeIssueCreateTargetLocale,
 } from "../../../../_components/issue-detail/issue-locale-picker";
+import { issueLocalePickerMessages } from "../../../../_components/issue-detail/issue-locale-picker.messages";
 import { IssuePriorityIcon } from "../../../../_components/issue-detail/issue-priority-icon";
 import { IssueStatusIcon } from "../../../../_components/issue-detail/issue-status-icon";
 import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
@@ -149,10 +152,6 @@ function columnSelectOptions(config: { options?: unknown }) {
   });
 }
 
-function stopMenuKeyboardPropagation(event: KeyboardEvent<HTMLDivElement>) {
-  event.stopPropagation();
-}
-
 function MenuTextField({
   htmlFor,
   label,
@@ -163,12 +162,12 @@ function MenuTextField({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-1.5 px-1 py-1" onKeyDown={stopMenuKeyboardPropagation}>
+    <DropdownMenuPanel className="grid gap-1.5 p-1">
       <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
         {label}
       </Label>
       {children}
-    </div>
+    </DropdownMenuPanel>
   );
 }
 
@@ -707,7 +706,7 @@ export function IssueSheetCreateIssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+      <DialogContent size="xl" scroll="body" padding="0" spacing="0">
         <form
           onSubmit={submit}
           onKeyDown={handleFormKeyDown}
@@ -937,27 +936,29 @@ export function IssueSheetCreateIssueDialog({
                     </DropdownMenuSub>
 
                     <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
+                      <DropdownMenuSubTrigger
+                        disabled={
+                          createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
+                        }
+                      >
                         <TranslateIcon className="size-4" />
                         <FormattedMessage {...messages.setLocale} />
                       </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-72 p-2">
-                        <MenuTextField
-                          htmlFor="create-issue-locale"
-                          label={<FormattedMessage {...messages.localeLabel} />}
+                      <DropdownMenuSubContent className="min-w-52">
+                        <DropdownMenuRadioGroup
+                          aria-label={intl.formatMessage(messages.localeLabel)}
+                          value={targetLocale}
+                          onValueChange={setTargetLocale}
                         >
-                          <IssueLocalePicker
-                            id="create-issue-locale"
-                            value={targetLocale || null}
-                            locales={localeOptions}
-                            allowClear
-                            disabled={
-                              createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
-                            }
-                            size="sm"
-                            onValueChange={(locale) => setTargetLocale(locale ?? "")}
-                          />
-                        </MenuTextField>
+                          <DropdownMenuRadioItem value="">
+                            <FormattedMessage {...issueLocalePickerMessages.clearLocale} />
+                          </DropdownMenuRadioItem>
+                          {buildIssueLocaleOptions(localeOptions, targetLocale).map((locale) => (
+                            <DropdownMenuRadioItem key={locale} value={locale}>
+                              {formatLocaleOptionLabel(intl, locale)}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
 

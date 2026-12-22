@@ -127,12 +127,12 @@ export function DictionaryWordsPanel({
     return (
       <div className="overflow-hidden rounded-xl border border-border">
         <div className="border-b border-border bg-muted px-3.5 py-2.5">
-          <Skeleton className="h-4 w-28" />
+          <Skeleton height={4} width={28} />
         </div>
         <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 12 }, (_, index) => (
             <div key={index} className="flex min-h-11 items-center bg-background px-3">
-              <Skeleton className="h-3.5 w-24" />
+              <Skeleton height={3.5} width={24} />
             </div>
           ))}
         </div>
@@ -175,7 +175,7 @@ export function DictionaryWordsPanel({
         aria-label={intl.formatMessage(messages.removeWord, { word: word.word })}
         disabled={removing}
         onClick={() => onRemove(word)}
-        className="size-7 shrink-0"
+        className="size-7"
       >
         <XIcon className="size-3" weight="bold" />
       </Button>
@@ -383,7 +383,7 @@ export function DictionaryWordsPanel({
                       <span
                         aria-hidden
                         className={cn(
-                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
                           imported ? "bg-secondary text-foreground" : identityTintClass(by),
                         )}
                       >

@@ -40,7 +40,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const textSizes = ["xxlarge", "xlarge", "large", "medium", "small", "xsmall"] as const;
+const textSizes = ["xxlarge", "xlarge", "large", "medium", "small", "xsmall", "xxsmall"] as const;
 const titleSizes = ["xlarge", "large", "medium", "small", "xsmall", "xxsmall"] as const;
 
 export const Overview: Story = {
@@ -203,6 +203,43 @@ export const Wrappers: Story = {
       <TypographyMuted>Muted metadata and timestamps</TypographyMuted>
     </div>
   ),
+};
+
+export const FontNumbersAndBreaks: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="1u">
+        <Text font="mono" size="small">
+          checkout.pay_button
+        </Text>
+        <Text numeric="tabular" size="small">
+          1,111,111 words
+        </Text>
+        <Text numeric="tabular" size="small">
+          8,888,888 words
+        </Text>
+        <Text size="xxsmall" weight="medium">
+          Micro text
+        </Text>
+        <div className="w-40">
+          <Text breakBehavior="all" font="mono" size="xsmall">
+            3f786850e387550fdab836ed7e6dc881de23001b
+          </Text>
+          <Text breakBehavior="word" size="small">
+            minh.nguyen.localization.manager@example-company.com
+          </Text>
+        </div>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Micro text")).toHaveStyle({
+      fontSize: "11px",
+      lineHeight: "16px",
+    });
+    const hash = canvas.getByText(/^3f786850/);
+    await expect(hash.scrollWidth).toBeLessThanOrEqual(hash.clientWidth);
+  },
 };
 
 const rightToLeftSamples = [

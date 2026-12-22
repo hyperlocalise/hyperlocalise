@@ -341,7 +341,7 @@ export function ReplyComposerView({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="shrink-0 rounded-full"
+                  shape="pill"
                   disabled={turnControls.isStopping}
                   onClick={turnControls.onStop}
                 >

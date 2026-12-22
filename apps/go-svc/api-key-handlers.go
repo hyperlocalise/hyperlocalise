@@ -429,24 +429,20 @@ func (api *apiKeyAPI) updateAPIKeyHandler(r *http.Request, actor organizationAct
 }
 
 func (api *apiKeyAPI) updateAPIKeyPermissions(ctx context.Context, actor organizationActor, id string, permissions []string) error {
-	tx, err := api.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	var ownerID, prefix string
-	err = tx.QueryRow(ctx, `
-        select created_by_user_id::text, key_prefix from organization_api_keys
+	visibleOwner := ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.Role))
+	var ownerID string
+	err := api.pool.QueryRow(ctx, `
+        select created_by_user_id::text from organization_api_keys
         where id=$1 and organization_id=$2 and revoked_at is null and created_by_user_id is not null
-          and ($3::uuid is null or created_by_user_id=$3::uuid)
-        for update`, id, actor.OrganizationID, ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.Role))).Scan(&ownerID, &prefix)
+          and ($3::uuid is null or created_by_user_id=$3::uuid)`, id, actor.OrganizationID, visibleOwner).Scan(&ownerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apiKeyNotFound()
 	}
 	if err != nil {
 		return err
 	}
+	// Looking up the owner's role can call WorkOS, so it happens before the transaction holds
+	// a connection and the row. The update below still requires the same owner.
 	ownerRole := actor.Role
 	if ownerID != actor.UserID {
 		owner, err := resolveOrganizationActorByID(ctx, api.pool, api.membership, ownerID, actor.OrganizationID)
@@ -454,6 +450,24 @@ func (api *apiKeyAPI) updateAPIKeyPermissions(ctx context.Context, actor organiz
 			return err
 		}
 		ownerRole = owner.Role
+	}
+
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var prefix string
+	err = tx.QueryRow(ctx, `
+        select key_prefix from organization_api_keys
+        where id=$1 and organization_id=$2 and revoked_at is null and created_by_user_id=$3::uuid
+        for update`, id, actor.OrganizationID, ownerID).Scan(&prefix)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apiKeyNotFound()
+	}
+	if err != nil {
+		return err
 	}
 	refused := authz.RefusedAPIKeyScopes(actor.Role, permissions)
 	refused = append(refused, authz.RefusedAPIKeyScopes(ownerRole, permissions)...)

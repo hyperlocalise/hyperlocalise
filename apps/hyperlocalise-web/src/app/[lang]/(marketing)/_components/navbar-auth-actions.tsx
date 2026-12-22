@@ -48,8 +48,8 @@ export function NavbarDesktopAuthActions({
   if (auth.loading) {
     return (
       <div className="flex items-center gap-2" aria-hidden="true">
-        <Skeleton className="h-9 w-20 rounded-md" />
-        <Skeleton className="h-9 w-28 rounded-md" />
+        <Skeleton shape="tile" height={9} width={20} />
+        <Skeleton shape="tile" height={9} width={28} />
       </div>
     );
   }
@@ -88,7 +88,7 @@ export function NavbarMobileAuthCta({
   locale: AppLocale;
 }) {
   if (auth.loading) {
-    return <Skeleton className="h-9 w-24 rounded-md" aria-hidden="true" />;
+    return <Skeleton shape="tile" height={9} width={24} aria-hidden="true" />;
   }
 
   if (auth.isAuthenticated) {
@@ -119,8 +119,8 @@ export function NavbarMobileAuthFooter({
   if (auth.loading) {
     return (
       <div className="flex w-full flex-col gap-2" aria-hidden="true">
-        <Skeleton className="h-11 w-full rounded-md" />
-        <Skeleton className="h-11 w-full rounded-md" />
+        <Skeleton shape="tile" height={11} width="full" />
+        <Skeleton shape="tile" height={11} width="full" />
       </div>
     );
   }
@@ -131,7 +131,7 @@ export function NavbarMobileAuthFooter({
         render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
         className="w-full"
       >
-        <Button size="lg" className="w-full" nativeButton={false} render={<span />}>
+        <Button size="lg" width="full" nativeButton={false} render={<span />}>
           <FormattedMessage {...navbarMessages.dashboard} />
         </Button>
       </SheetClose>
@@ -145,12 +145,12 @@ export function NavbarMobileAuthFooter({
         className="w-full"
         onClick={() => trackMarketingCtaClick("sign_in", "navbar")}
       >
-        <Button variant="ghost" size="lg" className="w-full" nativeButton={false} render={<span />}>
+        <Button variant="ghost" size="lg" width="full" nativeButton={false} render={<span />}>
           <FormattedMessage {...navbarMessages.signIn} />
         </Button>
       </SheetClose>
       <SheetClose render={downloadIrisLink} className="w-full" onClick={handleDownloadIrisClick}>
-        <Button size="lg" className="w-full gap-2" nativeButton={false} render={<span />}>
+        <Button size="lg" width="full" className="gap-2" nativeButton={false} render={<span />}>
           <DownloadIrisLabel />
         </Button>
       </SheetClose>

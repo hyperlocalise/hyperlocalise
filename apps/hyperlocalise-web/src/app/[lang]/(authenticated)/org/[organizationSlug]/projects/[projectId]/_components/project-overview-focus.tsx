@@ -357,7 +357,7 @@ function FileChips({ files }: { files: readonly { name: string; count?: number }
       {files.map((file) => (
         <li
           key={file.name}
-          className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[13px] text-foreground"
+          className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm text-foreground"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="truncate">{file.name}</span>
@@ -516,7 +516,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 )}
               </Text>
               {percent !== null ? (
-                <Text tagName="span" size="small" tone="subtle" className="tabular-nums">
+                <Text tagName="span" size="small" tone="subtle" numeric="tabular">
                   <FormattedMessage {...messages.percent} values={{ percent }} />
                 </Text>
               ) : null}

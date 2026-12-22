@@ -233,7 +233,7 @@ export function TaskOpensAfterField({
       {selected === AFTER_CUSTOM ? (
         <Input
           value={value}
-          className="font-mono text-sm"
+          font="mono"
           spellCheck={false}
           aria-label={intl.formatMessage(messages.afterCustom)}
           placeholder="{{ nodes.create_task.jobId }}"

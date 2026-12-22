@@ -36,14 +36,11 @@ export function SettingsItem({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {htmlFor ? (
-          <label
-            htmlFor={htmlFor}
-            className="text-[15px] leading-[22px] font-medium text-foreground"
-          >
+          <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
             {label}
           </label>
         ) : (
-          <span className="text-[15px] leading-[22px] font-medium text-foreground">{label}</span>
+          <span className="text-sm font-medium text-foreground">{label}</span>
         )}
         {description ? (
           <p className="text-sm leading-5 text-muted-foreground">{description}</p>

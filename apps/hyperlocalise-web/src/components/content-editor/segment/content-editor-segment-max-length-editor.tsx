@@ -206,7 +206,8 @@ export function ContentEditorSegmentMaxLengthEditor({
             contentEditorIntelligencePanelMessages.maxLengthInputPlaceholder,
           )}
           aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthTitle)}
-          className="h-9 w-24 border-border bg-background text-foreground tabular-nums"
+          numeric="tabular"
+          className="w-24 border-border bg-background text-foreground"
           disabled={isSaving}
           onChange={(event) => {
             setDraft(event.currentTarget.value);
@@ -253,7 +254,7 @@ export function ContentEditorSegmentMaxLengthEditor({
           <Button
             type="button"
             size="sm"
-            className="h-8"
+
             disabled={isSaving}
             onClick={() => void commitDraft()}
           >
@@ -266,7 +267,7 @@ export function ContentEditorSegmentMaxLengthEditor({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8"
+
             disabled={isSaving}
             data-max-length-clear=""
             onClick={() => void handleClear()}

@@ -130,7 +130,7 @@ function GroupForm({
         <Input
           id={`${idPrefix}-locales`}
           value={draft.locales}
-          className="font-mono text-sm"
+          font="mono"
           spellCheck={false}
           aria-invalid={shown ? true : undefined}
           aria-describedby={shown ? errorId : undefined}
@@ -174,7 +174,7 @@ export function LanguageGroupsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         {open ? (
           <GroupsBody
             organizationSlug={organizationSlug}

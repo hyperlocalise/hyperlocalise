@@ -311,7 +311,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
             <Spinner className="size-4 text-muted-foreground" />
           ) : null}
           {assistant.messages.length === 0 && assistant.status === "idle" ? (
-            <TypographyMuted className="text-sm">
+            <TypographyMuted size="small">
               <FormattedMessage
                 {...(assistant.mode === "visual_workflow"
                   ? messages.emptyWorkflow

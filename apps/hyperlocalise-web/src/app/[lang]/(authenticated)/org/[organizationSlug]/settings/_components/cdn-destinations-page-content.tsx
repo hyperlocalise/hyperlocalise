@@ -131,8 +131,8 @@ export function CdnDestinationsPageContent({
             <span className="sr-only" role="status">
               <FormattedMessage {...messages.loading} />
             </span>
-            <Skeleton className="h-9 w-64" />
-            <Skeleton className="h-40 w-full" />
+            <Skeleton height={9} width={64} />
+            <Skeleton height={40} width="full" />
           </div>
         ) : listQuery.isError ? (
           <Alert announce="urgent" intent="destructive">
@@ -178,7 +178,7 @@ export function CdnDestinationsPageContent({
                 />
               </div>
               {canManage ? (
-                <Button type="button" className="shrink-0" onClick={() => setIsCreateOpen(true)}>
+                <Button type="button" onClick={() => setIsCreateOpen(true)}>
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.addButton} />
                 </Button>
@@ -254,7 +254,7 @@ function DestinationRow({
         >
           {destination.name}
         </Link>
-        <TypographyP size="xsmall" tone="subtle" className="break-words">
+        <TypographyP size="xsmall" tone="subtle" breakBehavior="word">
           <FormattedMessage {...providerMessage(destination)} /> · {destination.bucket} ·{" "}
           {destination.region}
         </TypographyP>
@@ -320,7 +320,7 @@ function DestinationDetail({
     <div className="grid gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="grid min-w-0 flex-1 basis-72 gap-2">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] break-words">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] break-words">
             {destination.name}
           </h1>
           <div className="flex flex-wrap items-center gap-2">

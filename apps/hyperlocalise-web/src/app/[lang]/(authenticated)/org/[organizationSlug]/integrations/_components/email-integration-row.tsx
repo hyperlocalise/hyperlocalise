@@ -174,7 +174,7 @@ export function EmailIntegrationRow({
         <InputGroup className="h-10 bg-background focus-within:border-primary/40 focus-within:ring-primary/20">
           {isLoading ? (
             <div className="flex h-full w-full items-center px-3">
-              <Skeleton className="h-4 w-full" />
+              <Skeleton height={4} width="full" />
             </div>
           ) : (
             <InputGroupInput

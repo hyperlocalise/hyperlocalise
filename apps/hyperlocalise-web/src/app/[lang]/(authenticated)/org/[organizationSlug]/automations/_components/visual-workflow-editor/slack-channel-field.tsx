@@ -112,7 +112,7 @@ export function SlackChannelField({
             type="button"
             variant="link"
             size="xs"
-            className="justify-self-start px-0"
+            className="justify-self-start"
             onClick={() => setMode("list")}
           >
             <FormattedMessage {...messages.pickInstead} />
@@ -169,7 +169,7 @@ export function SlackChannelField({
           </span>
           <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 gap-0 p-0" sideOffset={4}>
+        <PopoverContent align="start" width="lg" padding="0" spacing="0" sideOffset={4}>
           <Command shouldFilter={false} label={intl.formatMessage(messages.searchChannels)}>
             <CommandInput
               value={search}
@@ -212,7 +212,7 @@ export function SlackChannelField({
         type="button"
         variant="link"
         size="xs"
-        className="justify-self-start px-0"
+        className="justify-self-start"
         onClick={() => setMode("typed")}
       >
         <FormattedMessage {...messages.typeInstead} />

@@ -233,7 +233,7 @@ export function GuidelineDocumentAssignments({
   });
 
   if (loading || assignmentsQuery.isPending) {
-    return <Skeleton className="h-32 w-full" />;
+    return <Skeleton height={32} width="full" />;
   }
   if (assignmentsQuery.isError) {
     return (

@@ -18,7 +18,6 @@ import {
 } from "../project-file/content-editor-near-end-pagination";
 import { useIntl } from "react-intl";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { createMenuController, type MenuController } from "@ui-sdk/react/menu";
 import { observer } from "mobx-react-lite";
 import {
   type ComponentProps,
@@ -36,6 +35,10 @@ import type { ContentEditorSegmentCheckHandler } from "@/components/content-edit
 import type { ContentEditorRowSelectGesture } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { cn } from "@/lib/primitives/cn";
+import {
+  createDropdownMenuController,
+  type DropdownMenuController,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import {
@@ -455,7 +458,7 @@ export function ContentEditorSideBySideVirtualList({
     onToggleLocked,
   });
   const rowMenuSelection = useContentEditorRowMenuSelection();
-  const [rowMenu] = useState(() => createMenuController<string>());
+  const [rowMenu] = useState(() => createDropdownMenuController<string>());
   const latestRowMenuInputs = useRef({ items, focusedSegmentId, segmentShareUrl, canEdit });
   useLayoutEffect(() => {
     latestRowMenuInputs.current = { items, focusedSegmentId, segmentShareUrl, canEdit };
@@ -730,7 +733,7 @@ function RowMenuAreaOrFragment({
   onOpen,
   children,
 }: {
-  controller: MenuController<string> | null;
+  controller: DropdownMenuController<string> | null;
   segmentId: string;
   onOpen: (segmentId: string) => void;
   children: ReactNode;
@@ -757,8 +760,8 @@ function SideBySideMoreRowsPlaceholder({ height }: { height: number }) {
       className="flex w-full gap-4 border-t border-border/60 px-4 py-3"
       style={{ height }}
     >
-      <Skeleton className="h-full flex-1 rounded-lg" />
-      <Skeleton className="h-full flex-1 rounded-lg" />
+      <Skeleton shape="control" height="full" className="flex-1" />
+      <Skeleton shape="control" height="full" className="flex-1" />
     </div>
   );
 }

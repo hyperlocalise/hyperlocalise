@@ -48,7 +48,7 @@ export function InboxIssuePanel({
   if (issueQuery.isError || (!issueQuery.isLoading && !issueQuery.data)) {
     return (
       <section className="flex h-full min-h-0 flex-1 items-center justify-center p-6">
-        <TypographyP className="text-center" tone="subtle">
+        <TypographyP alignment="center" tone="subtle">
           <FormattedMessage {...messages.issuePanelNotFound} />
         </TypographyP>
       </section>

@@ -78,7 +78,8 @@ export function JobDueDateInput({
     <div className="flex items-center gap-1">
       <Input
         type="date"
-        className="h-8 w-40"
+        size="sm"
+        className="w-40"
         aria-label={intl.formatMessage(messages.dueDateAriaLabel)}
         value={draft ?? value}
         disabled={disabled}

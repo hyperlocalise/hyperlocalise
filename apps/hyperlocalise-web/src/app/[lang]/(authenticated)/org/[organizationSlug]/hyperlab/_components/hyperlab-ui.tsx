@@ -39,7 +39,7 @@ export function HyperlabLoadError({ error, onRetry }: { error: unknown; onRetry?
       <AlertDescription className="flex flex-col gap-2">
         {message ? <span>{message}</span> : null}
         {onRetry ? (
-          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onRetry}>
+          <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
             <FormattedMessage {...messages.retry} />
           </Button>
         ) : null}
@@ -52,7 +52,7 @@ export function HyperlabLoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-2">
       {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-12 w-full rounded-lg" />
+        <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
     </div>
   );

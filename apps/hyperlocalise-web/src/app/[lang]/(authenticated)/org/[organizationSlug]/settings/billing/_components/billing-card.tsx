@@ -39,7 +39,7 @@ export function BillingCardHeader({ title, action }: { title: ReactNode; action?
 /** One label and value row under a card title, divided by a top border. */
 export function BillingCardRow({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="flex h-8.5 items-center justify-between gap-3 border-t border-border text-[0.8125rem] leading-5">
+    <div className="flex h-8.5 items-center justify-between gap-3 border-t border-border text-sm">
       <span className="min-w-0 truncate text-muted-foreground">{label}</span>
       <span className="shrink-0 font-semibold text-foreground tabular-nums">{value}</span>
     </div>

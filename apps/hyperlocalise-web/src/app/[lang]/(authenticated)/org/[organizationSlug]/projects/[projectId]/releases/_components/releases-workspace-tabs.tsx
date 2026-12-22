@@ -203,7 +203,7 @@ function WorkspaceResourceList<T extends { id: string }>({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Input
           type="search"
-          className="w-full sm:w-64"
+          className="sm:w-64"
           value={query}
           aria-label={intl.formatMessage(searchLabel)}
           placeholder={intl.formatMessage(searchLabel)}

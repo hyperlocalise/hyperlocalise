@@ -27,6 +27,12 @@ export const promptInputMessages = defineMessages({
     defaultMessage: "Take screenshot",
     description: "Menu item label for capturing a screenshot attachment",
   },
+  screenshotFailed: {
+    id: "/YNPd3zKRL",
+
+    defaultMessage: "Couldn't take a screenshot. Try again.",
+    description: "Error toast when capturing a screenshot attachment fails",
+  },
   noFilesMatchTypes: {
     id: "QDxYX6HLaI",
 

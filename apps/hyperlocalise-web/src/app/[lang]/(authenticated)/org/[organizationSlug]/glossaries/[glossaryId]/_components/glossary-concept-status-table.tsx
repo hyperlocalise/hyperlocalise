@@ -144,13 +144,7 @@ export function GlossaryTermStatusChips({
         </StatusChip>
       ))}
       {showClear ? (
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={onClear}
-        >
+        <Button type="button" variant="link" size="xs" tone="muted" onClick={onClear}>
           <FormattedMessage {...messages.clearFilters} />
         </Button>
       ) : null}
@@ -237,7 +231,7 @@ export function GlossaryLanguagesMenu({
             <DropdownMenuCheckboxItem
               key={language.locale}
               checked={visibleLocales.includes(language.locale)}
-              closeOnClick={false}
+              closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
               <span className="flex-1">{language.name}</span>
@@ -270,7 +264,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
             <div key={term.id} className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  "text-[13px] leading-5 line-through",
+                  "text-sm line-through",
                   status === "forbidden" ? "text-destructive" : "text-muted-foreground",
                 )}
               >
@@ -278,7 +272,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
               </span>
               <span
                 className={cn(
-                  "shrink-0 rounded-full px-1.5 text-[11px] leading-4 font-semibold",
+                  "shrink-0 rounded-full px-1.5 text-2xs leading-4 font-semibold",
                   flagged,
                 )}
               >
@@ -295,7 +289,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
             <span
               className={cn(
                 "min-w-0 break-words",
-                lead ? "text-sm text-foreground" : "text-[13px] text-muted-foreground",
+                lead ? "text-sm text-foreground" : "text-sm text-muted-foreground",
                 lead && emphasize && "font-semibold",
               )}
               title={status ? undefined : intl.formatMessage(messages.reviewDraft)}
@@ -503,7 +497,7 @@ export function GlossaryConceptTableFooter({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
       <span className="tabular-nums">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </span>
@@ -556,7 +550,7 @@ export function GlossaryConceptBulkBar({
         <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
         <button
           type="button"
-          className="rounded px-1 text-[13px] text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="rounded px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
@@ -567,7 +561,7 @@ export function GlossaryConceptBulkBar({
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] font-medium hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.changeStatus} />
             <CaretRightIcon className="size-3" />
@@ -605,7 +599,7 @@ export function GlossaryConceptBulkBar({
             type="button"
             disabled={busy}
             onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-[13px] font-semibold text-destructive-border hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.deleteSelected} />
           </button>

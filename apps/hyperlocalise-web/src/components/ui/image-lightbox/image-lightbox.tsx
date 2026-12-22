@@ -455,7 +455,7 @@ function ImageLightboxViewport({
                 key={`${marker.left}-${marker.top}-${index}`}
                 className={cn(
                   "pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/20",
-                  "shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]",
+                  "inset-ring inset-ring-white/35",
                 )}
                 style={{
                   left: `${marker.left}%`,
