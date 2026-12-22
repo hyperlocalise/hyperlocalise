@@ -14,11 +14,13 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { workspaceAutomationFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
+import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
+import { SAVED } from "./content-editor-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK } from "./public-api";
 import { uiText } from "./ui-text";
@@ -117,6 +119,27 @@ export function formButton(page: Page, name: string): Locator {
   return page.getByRole("button", { name, exact: true });
 }
 
+/** Clicks the automation's switch on its page, which must be open, and Save. */
+export async function switchAndSaveAutomation(page: Page, active: boolean) {
+  const before = active ? formMessages.statusPaused : formMessages.statusActive;
+  await page.getByRole("switch", { name: uiText(before), exact: true }).click();
+  await formButton(page, uiText(detailMessages.saveChanges)).click();
+}
+
+/** Turns an automation on or off with its switch, saves, and waits until that is stored. */
+export async function setAutomationActive(
+  page: Page,
+  organizationSlug: string,
+  automationId: string,
+  active: boolean,
+) {
+  await openAutomation(page, organizationSlug, automationId);
+  await switchAndSaveAutomation(page, active);
+  await vi.waitFor(async () => {
+    expect((await readAutomation(automationId)).status).toBe(active ? "active" : "paused");
+  }, SAVED);
+}
+
 /**
  * Opens a menu of the automation form and picks an item: the last one named. The ones before it are
  * the submenus it is in.
@@ -137,9 +160,7 @@ export async function openRunHistoryRow(
   page: Page,
   labels: { status: string; trigger: string },
 ): Promise<Locator> {
-  await page
-    .getByRole("tab", { name: uiText(workspaceAutomationFormMessages.runHistoryTab), exact: true })
-    .click();
+  await page.getByRole("tab", { name: uiText(formMessages.runHistoryTab), exact: true }).click();
   const row = page
     .getByRole("button")
     .filter({ hasText: labels.status })

@@ -9,6 +9,7 @@ export const ROUTES = {
   "api.crowdin.com": "http://crowdin-mock:4051",
   // What tests save as a connection's base URL, so they never name the real service.
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
+  "api.hubapi.com": "http://hubspot-mock:4061",
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.contentful.com": null,
