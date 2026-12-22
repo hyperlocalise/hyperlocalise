@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -135,7 +136,7 @@ function StoreProbe() {
 }
 
 // The page keeps one workspace store while the selected file changes.
-function page(sourcePath: string) {
+function page(sourcePath: string, canImportTranslations?: boolean) {
   return (
     <ContentEditorWorkspaceProvider
       initialState={createContentEditorLoadingWorkspaceState({
@@ -152,6 +153,7 @@ function page(sourcePath: string) {
         sourcePath={sourcePath}
         targetLocale="de"
         layout="fullscreen"
+        canImportTranslations={canImportTranslations}
       />
     </ContentEditorWorkspaceProvider>
   );
@@ -203,5 +205,20 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     view.rerender(page("a.json"));
     await expectFileShown("a.json");
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it.each([true, false])("offers bilingual import only to a role that may: %s", async (allowed) => {
+    const user = userEvent.setup();
+    renderWithContentEditorProviders(page("a.json", allowed));
+    await expectFileShown("a.json");
+
+    // The panel layout measures nothing here, so it hides the queue from the role queries.
+    await user.click(await screen.findByLabelText("More actions"));
+    expect(
+      await screen.findByRole("menuitem", { name: "Download filtered view…" }),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole("menuitem", { name: "Import bilingual file…" })).toHaveLength(
+      allowed ? 1 : 0,
+    );
   });
 });
