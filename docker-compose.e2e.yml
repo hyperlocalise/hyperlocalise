@@ -135,9 +135,10 @@ services:
       retries: 30
 
   workos-emulator:
-    # Official image: https://workos.com/docs/cli/emulate. 0.19.1 is the first that serves feature
-    # flags in the format @workos-inc/node 12 reads.
-    image: ghcr.io/workos/emulate:0.19.1
+    # Official image: https://workos.com/docs/cli/emulate. Keep the version in sync with
+    # apps/hyperlocalise-web/scripts/start-workos-emulator.sh. From 0.19.1 it serves feature flags in
+    # the format @workos-inc/node 12 reads.
+    image: ghcr.io/workos/emulate:0.23.0
     init: true
     # The same options as apps/hyperlocalise-web/scripts/start-workos-emulator.sh, plus --issuer.
     command:

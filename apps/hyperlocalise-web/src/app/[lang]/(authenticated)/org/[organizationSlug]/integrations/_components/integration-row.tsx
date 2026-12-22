@@ -80,7 +80,7 @@ export function IntegrationRowFrame({
 }) {
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
-      <Rows spacing="1u">
+      <Rows spacing="1u" data-testid="integration-row">
         <Item variant={highlighted ? "muted" : "outline"}>
           <ItemMedia variant="image">
             <Box

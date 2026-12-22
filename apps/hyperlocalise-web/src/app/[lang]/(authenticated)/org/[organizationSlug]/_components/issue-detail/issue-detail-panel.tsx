@@ -66,11 +66,12 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   IssueColumnIcon,
   resolveIssueSheetColumnIcon,
 } from "@/components/issue-column-icon/issue-column-icon";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 import { cn } from "@/lib/primitives/cn";
 
@@ -465,6 +466,7 @@ const IssueDetailPanelView = observer(
       );
     }
 
+    const canEdit = issue.canEdit !== false;
     const contentEditorHref = buildIssueCatHref(organizationSlug, projectId, issue);
     const showExternalLink = Boolean(
       issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl),
@@ -542,7 +544,7 @@ const IssueDetailPanelView = observer(
               >
                 {issue.identifier}
               </button>
-              {canDelete ? (
+              {canDelete && canEdit ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
@@ -569,18 +571,24 @@ const IssueDetailPanelView = observer(
                 </DropdownMenu>
               ) : null}
             </div>
-            <Textarea
-              value={titleDraft}
-              onChange={(event) => draftStore.setTitleDraft(event.currentTarget.value)}
-              onBlur={saveTitle}
-              disabled={isSaving}
-              aria-label={intl.formatMessage(messages.fieldTitle)}
-              rows={1}
-              className={cn(
-                issueContentFieldClassName,
-                "min-h-10 shrink-0 overflow-hidden text-lg font-semibold md:min-h-10 md:text-xl",
-              )}
-            />
+            {canEdit ? (
+              <Textarea
+                value={titleDraft}
+                onChange={(event) => draftStore.setTitleDraft(event.currentTarget.value)}
+                onBlur={saveTitle}
+                disabled={isSaving}
+                aria-label={intl.formatMessage(messages.fieldTitle)}
+                rows={1}
+                className={cn(
+                  issueContentFieldClassName,
+                  "min-h-10 shrink-0 overflow-hidden text-lg font-semibold md:min-h-10 md:text-xl",
+                )}
+              />
+            ) : (
+              <TypographyH2 className="px-2 text-lg font-semibold md:text-xl">
+                {issue.title}
+              </TypographyH2>
+            )}
 
             <IssueMarkdownField
               key={`${issue.id}-description`}
@@ -588,6 +596,7 @@ const IssueDetailPanelView = observer(
               onChange={(value) => draftStore.setDescriptionDraft(value)}
               onCommit={saveDescription}
               disabled={isSaving}
+              readOnly={!canEdit}
               placeholder={intl.formatMessage(messages.fieldDescription)}
               emptyMessage={intl.formatMessage(markdownFieldMessages.emptyDescription)}
               ariaLabel={intl.formatMessage(messages.fieldDescription)}
@@ -605,6 +614,7 @@ const IssueDetailPanelView = observer(
                   onChange={(value) => draftStore.setOwnerNoteDraft(value)}
                   onCommit={saveOwnerNote}
                   disabled={isSaving}
+                  readOnly={!canEdit}
                   placeholder={intl.formatMessage(messages.fieldOwnerNotePlaceholder)}
                   emptyMessage={intl.formatMessage(markdownFieldMessages.emptyOwnerNote)}
                   ariaLabel={intl.formatMessage(messages.fieldOwnerNote)}
@@ -631,6 +641,7 @@ const IssueDetailPanelView = observer(
                       draft={customColumnDrafts[column.key] ?? ""}
                       emptyValue={emptyValue}
                       disabled={isSaving}
+                      readOnly={!canEdit}
                       variant="main"
                       members={assignableMembersQuery.data?.members ?? []}
                       membersLoading={assignableMembersQuery.isLoading}
@@ -655,7 +666,7 @@ const IssueDetailPanelView = observer(
                     <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
                     <FormattedMessage {...messages.linkedContext} />
                   </TypographyP>
-                  {issue.translationKeyId ? (
+                  {issue.translationKeyId && canEdit ? (
                     <Button
                       type="button"
                       size="sm"
@@ -712,6 +723,7 @@ const IssueDetailPanelView = observer(
               isLoading={relationshipsQuery.isLoading}
               isError={relationshipsQuery.isError}
               disabled={isSaving}
+              canEdit={canEdit}
             />
 
             <IssueWatchControl
@@ -821,72 +833,96 @@ const IssueDetailPanelView = observer(
                     icon={UserIcon}
                     label={<FormattedMessage {...messages.fieldAssignee} />}
                   >
-                    <IssueAssigneePicker
-                      value={issue.assigneeUserId}
-                      currentLabel={issue.assignee}
-                      members={assignableMembersQuery.data?.members ?? []}
-                      isLoading={assignableMembersQuery.isLoading}
-                      disabled={isSaving}
-                      size="ghost"
-                      triggerClassName={issuePropertyControlClassName}
-                      onChange={(assigneeUserId) => {
-                        updateIssue.mutate({ assigneeUserId });
-                      }}
-                    />
+                    {canEdit ? (
+                      <IssueAssigneePicker
+                        value={issue.assigneeUserId}
+                        currentLabel={issue.assignee}
+                        members={assignableMembersQuery.data?.members ?? []}
+                        isLoading={assignableMembersQuery.isLoading}
+                        disabled={isSaving}
+                        size="ghost"
+                        triggerClassName={issuePropertyControlClassName}
+                        onChange={(assigneeUserId) => {
+                          updateIssue.mutate({ assigneeUserId });
+                        }}
+                      />
+                    ) : (
+                      <ReadOnlyValue
+                        value={issue.assignee}
+                        empty={intl.formatMessage(messages.assigneeUnassigned)}
+                        className="truncate px-2"
+                      />
+                    )}
                   </PropertyRow>
 
                   <PropertyRow
                     icon={CheckCircleIcon}
                     label={<FormattedMessage {...messages.fieldStatus} />}
                   >
-                    <Select
-                      value={issue.status}
-                      items={statusItems}
-                      onValueChange={(value) => {
-                        if (value) {
-                          updateIssue.mutate({ status: value });
-                        }
-                      }}
-                      disabled={isSaving}
-                    >
-                      <SelectTrigger
-                        aria-label={intl.formatMessage(messages.fieldStatus)}
-                        className={issuePropertyControlClassName}
+                    {canEdit ? (
+                      <Select
+                        value={issue.status}
+                        items={statusItems}
+                        onValueChange={(value) => {
+                          if (value) {
+                            updateIssue.mutate({ status: value });
+                          }
+                        }}
+                        disabled={isSaving}
                       >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <IssueStatusIcon status={issue.status} className="size-3.5" />
-                          <span className="truncate">{issueStatusLabel(intl, issue.status)}</span>
-                        </span>
-                      </SelectTrigger>
-                      <SelectContent className="min-w-44 p-1.5">
-                        {statusItems.map((status) => (
-                          <SelectItem
-                            key={status.value}
-                            value={status.value}
-                            label={status.label}
-                            className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
-                          >
-                            <span className="flex items-center gap-2">
-                              <IssueStatusIcon status={status.value} className="size-3.5" />
-                              {status.label}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <SelectTrigger
+                          aria-label={intl.formatMessage(messages.fieldStatus)}
+                          className={issuePropertyControlClassName}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <IssueStatusIcon status={issue.status} className="size-3.5" />
+                            <span className="truncate">{issueStatusLabel(intl, issue.status)}</span>
+                          </span>
+                        </SelectTrigger>
+                        <SelectContent className="min-w-44 p-1.5">
+                          {statusItems.map((status) => (
+                            <SelectItem
+                              key={status.value}
+                              value={status.value}
+                              label={status.label}
+                              className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
+                            >
+                              <span className="flex items-center gap-2">
+                                <IssueStatusIcon status={status.value} className="size-3.5" />
+                                {status.label}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <ReadOnlyValue
+                        value={issueStatusLabel(intl, issue.status)}
+                        empty={emptyValue}
+                        className="truncate px-2"
+                      />
+                    )}
                   </PropertyRow>
 
                   <PropertyRow icon={TagIcon} label={<FormattedMessage {...messages.fieldType} />}>
-                    <IssueTypePicker
-                      value={issue.issueType as IssueTypeValue}
-                      onValueChange={(value) => {
-                        updateIssue.mutate({ issueType: value });
-                      }}
-                      disabled={isSaving}
-                      appearance="plain"
-                      aria-label={intl.formatMessage(messages.fieldType)}
-                      triggerClassName={issuePropertyControlClassName}
-                    />
+                    {canEdit ? (
+                      <IssueTypePicker
+                        value={issue.issueType as IssueTypeValue}
+                        onValueChange={(value) => {
+                          updateIssue.mutate({ issueType: value });
+                        }}
+                        disabled={isSaving}
+                        appearance="plain"
+                        aria-label={intl.formatMessage(messages.fieldType)}
+                        triggerClassName={issuePropertyControlClassName}
+                      />
+                    ) : (
+                      <ReadOnlyValue
+                        value={issueTypeLabel(intl, issue.issueType)}
+                        empty={emptyValue}
+                        className="truncate px-2"
+                      />
+                    )}
                   </PropertyRow>
 
                   {showPriorityField ? (
@@ -894,43 +930,51 @@ const IssueDetailPanelView = observer(
                       icon={FlagIcon}
                       label={<FormattedMessage {...messages.fieldPriority} />}
                     >
-                      <Select
-                        value={priority || null}
-                        items={priorityItems}
-                        onValueChange={(value) => {
-                          if (value) {
-                            setValue.mutate({ columnKey: "priority", value });
-                          }
-                        }}
-                        disabled={isSaving}
-                      >
-                        <SelectTrigger
-                          aria-label={intl.formatMessage(messages.fieldPriority)}
-                          className={issuePropertyControlClassName}
+                      {canEdit ? (
+                        <Select
+                          value={priority || null}
+                          items={priorityItems}
+                          onValueChange={(value) => {
+                            if (value) {
+                              setValue.mutate({ columnKey: "priority", value });
+                            }
+                          }}
+                          disabled={isSaving}
                         >
-                          {priority ? (
-                            <span className="flex min-w-0 items-center gap-2">
-                              <IssuePriorityIcon priority={priority} size="sm" />
-                              <span className="truncate">
-                                {priorityItems.find((item) => item.value === priority)?.label ??
-                                  priority}
+                          <SelectTrigger
+                            aria-label={intl.formatMessage(messages.fieldPriority)}
+                            className={issuePropertyControlClassName}
+                          >
+                            {priority ? (
+                              <span className="flex min-w-0 items-center gap-2">
+                                <IssuePriorityIcon priority={priority} size="sm" />
+                                <span className="truncate">
+                                  {priorityItems.find((item) => item.value === priority)?.label ??
+                                    priority}
+                                </span>
                               </span>
-                            </span>
-                          ) : (
-                            <SelectValue placeholder={emptyValue} />
-                          )}
-                        </SelectTrigger>
-                        <SelectContent>
-                          {priorityItems.map((item) => (
-                            <SelectItem key={item.value} value={item.value} label={item.label}>
-                              <span className="flex items-center gap-2">
-                                <IssuePriorityIcon priority={item.value} size="sm" />
-                                {item.label}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                            ) : (
+                              <SelectValue placeholder={emptyValue} />
+                            )}
+                          </SelectTrigger>
+                          <SelectContent>
+                            {priorityItems.map((item) => (
+                              <SelectItem key={item.value} value={item.value} label={item.label}>
+                                <span className="flex items-center gap-2">
+                                  <IssuePriorityIcon priority={item.value} size="sm" />
+                                  {item.label}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <ReadOnlyValue
+                          value={priority}
+                          empty={emptyValue}
+                          className="truncate px-2"
+                        />
+                      )}
                     </PropertyRow>
                   ) : null}
 
@@ -952,42 +996,62 @@ const IssueDetailPanelView = observer(
                     icon={TranslateIcon}
                     label={<FormattedMessage {...messages.fieldLocale} />}
                   >
-                    <IssueLocalePicker
-                      value={issue.targetLocale}
-                      locales={projectQuery.data?.targetLocales ?? []}
-                      allowClear
-                      disabled={isSaving}
-                      size="sm"
-                      triggerClassName={issuePropertyControlClassName}
-                      aria-label={intl.formatMessage(messages.fieldLocale)}
-                      onValueChange={(targetLocale) => {
-                        updateIssue.mutate({ targetLocale });
-                      }}
-                    />
+                    {canEdit ? (
+                      <IssueLocalePicker
+                        value={issue.targetLocale}
+                        locales={projectQuery.data?.targetLocales ?? []}
+                        allowClear
+                        disabled={isSaving}
+                        size="sm"
+                        triggerClassName={issuePropertyControlClassName}
+                        aria-label={intl.formatMessage(messages.fieldLocale)}
+                        onValueChange={(targetLocale) => {
+                          updateIssue.mutate({ targetLocale });
+                        }}
+                      />
+                    ) : (
+                      <ReadOnlyValue
+                        value={
+                          issue.targetLocale
+                            ? formatLocaleOptionLabel(intl, issue.targetLocale)
+                            : null
+                        }
+                        empty={emptyValue}
+                        className="truncate px-2"
+                      />
+                    )}
                   </PropertyRow>
 
                   <PropertyRow
                     icon={FileIcon}
                     label={<FormattedMessage {...messages.fieldSourcePath} />}
                   >
-                    <IssueSourcePathPicker
-                      organizationSlug={organizationSlug}
-                      projectId={projectId}
-                      value={issue.sourcePath}
-                      emptyValue={emptyValue}
-                      disabled={isSaving}
-                      triggerClassName={issuePropertyControlClassName}
-                      onChange={(sourcePath) => {
-                        if (sourcePath === issue.sourcePath) {
-                          return;
-                        }
-                        updateIssue.mutate({
-                          sourcePath,
-                          segmentId: null,
-                          translationKeyId: null,
-                        });
-                      }}
-                    />
+                    {canEdit ? (
+                      <IssueSourcePathPicker
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        value={issue.sourcePath}
+                        emptyValue={emptyValue}
+                        disabled={isSaving}
+                        triggerClassName={issuePropertyControlClassName}
+                        onChange={(sourcePath) => {
+                          if (sourcePath === issue.sourcePath) {
+                            return;
+                          }
+                          updateIssue.mutate({
+                            sourcePath,
+                            segmentId: null,
+                            translationKeyId: null,
+                          });
+                        }}
+                      />
+                    ) : (
+                      <ReadOnlyValue
+                        value={issue.sourcePath}
+                        empty={emptyValue}
+                        className="truncate px-2"
+                      />
+                    )}
                   </PropertyRow>
 
                   {showCustomColumns
@@ -1003,6 +1067,7 @@ const IssueDetailPanelView = observer(
                             draft={customColumnDrafts[column.key] ?? ""}
                             emptyValue={emptyValue}
                             disabled={isSaving}
+                            readOnly={!canEdit}
                             variant="sidebar"
                             members={assignableMembersQuery.data?.members ?? []}
                             membersLoading={assignableMembersQuery.isLoading}
@@ -1066,115 +1131,119 @@ const IssueDetailPanelView = observer(
                     </Button>
                   ) : null}
 
-                  <IssueAssigneePicker
-                    value={issue.assigneeUserId}
-                    currentLabel={issue.assignee}
-                    members={assignableMembersQuery.data?.members ?? []}
-                    isLoading={assignableMembersQuery.isLoading}
-                    disabled={isSaving}
-                    size="sm"
-                    align="end"
-                    onChange={(assigneeUserId) => {
-                      updateIssue.mutate({ assigneeUserId });
-                    }}
-                  />
+                  {canEdit ? (
+                    <>
+                      <IssueAssigneePicker
+                        value={issue.assigneeUserId}
+                        currentLabel={issue.assignee}
+                        members={assignableMembersQuery.data?.members ?? []}
+                        isLoading={assignableMembersQuery.isLoading}
+                        disabled={isSaving}
+                        size="sm"
+                        align="end"
+                        onChange={(assigneeUserId) => {
+                          updateIssue.mutate({ assigneeUserId });
+                        }}
+                      />
 
-                  <Select
-                    value={issue.status}
-                    items={statusItems}
-                    onValueChange={(value) => {
-                      if (value) {
-                        updateIssue.mutate({ status: value });
-                      }
-                    }}
-                    disabled={isSaving}
-                  >
-                    <SelectTrigger
-                      className={iconRailSelectTriggerClassName}
-                      showIcon={false}
-                      aria-label={intl.formatMessage(messages.fieldStatus)}
-                      title={issueStatusLabel(intl, issue.status)}
-                    >
-                      <IssueStatusIcon status={issue.status} className="size-3.5" />
-                    </SelectTrigger>
-                    <SelectContent className="min-w-44 p-1.5" align="end">
-                      {statusItems.map((status) => (
-                        <SelectItem
-                          key={status.value}
-                          value={status.value}
-                          label={status.label}
-                          className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
-                        >
-                          <span className="flex items-center gap-2">
-                            <IssueStatusIcon status={status.value} className="size-3.5" />
-                            {status.label}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={issue.issueType}
-                    items={typeItems}
-                    onValueChange={(value) => {
-                      if (value && issueTypeValues.includes(value as IssueTypeValue)) {
-                        updateIssue.mutate({ issueType: value });
-                      }
-                    }}
-                    disabled={isSaving}
-                  >
-                    <SelectTrigger
-                      className={iconRailSelectTriggerClassName}
-                      showIcon={false}
-                      aria-label={intl.formatMessage(messages.fieldType)}
-                      title={issueTypeLabel(intl, issue.issueType)}
-                    >
-                      <TagIcon className="size-3.5" />
-                    </SelectTrigger>
-                    <SelectContent align="end">
-                      {typeItems.map((type) => (
-                        <SelectItem key={type.value} value={type.value} label={type.label}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  {showPriorityField ? (
-                    <Select
-                      value={priority || null}
-                      items={priorityItems}
-                      onValueChange={(value) => {
-                        if (value) {
-                          setValue.mutate({ columnKey: "priority", value });
-                        }
-                      }}
-                      disabled={isSaving}
-                    >
-                      <SelectTrigger
-                        className={iconRailSelectTriggerClassName}
-                        showIcon={false}
-                        aria-label={intl.formatMessage(messages.fieldPriority)}
-                        title={priority || emptyValue}
+                      <Select
+                        value={issue.status}
+                        items={statusItems}
+                        onValueChange={(value) => {
+                          if (value) {
+                            updateIssue.mutate({ status: value });
+                          }
+                        }}
+                        disabled={isSaving}
                       >
-                        {priority ? (
-                          <IssuePriorityIcon priority={priority} size="sm" />
-                        ) : (
-                          <FlagIcon className="size-3.5" />
-                        )}
-                      </SelectTrigger>
-                      <SelectContent align="end">
-                        {priorityItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value} label={item.label}>
-                            <span className="flex items-center gap-2">
-                              <IssuePriorityIcon priority={item.value} size="sm" />
-                              {item.label}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <SelectTrigger
+                          className={iconRailSelectTriggerClassName}
+                          showIcon={false}
+                          aria-label={intl.formatMessage(messages.fieldStatus)}
+                          title={issueStatusLabel(intl, issue.status)}
+                        >
+                          <IssueStatusIcon status={issue.status} className="size-3.5" />
+                        </SelectTrigger>
+                        <SelectContent className="min-w-44 p-1.5" align="end">
+                          {statusItems.map((status) => (
+                            <SelectItem
+                              key={status.value}
+                              value={status.value}
+                              label={status.label}
+                              className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
+                            >
+                              <span className="flex items-center gap-2">
+                                <IssueStatusIcon status={status.value} className="size-3.5" />
+                                {status.label}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Select
+                        value={issue.issueType}
+                        items={typeItems}
+                        onValueChange={(value) => {
+                          if (value && issueTypeValues.includes(value as IssueTypeValue)) {
+                            updateIssue.mutate({ issueType: value });
+                          }
+                        }}
+                        disabled={isSaving}
+                      >
+                        <SelectTrigger
+                          className={iconRailSelectTriggerClassName}
+                          showIcon={false}
+                          aria-label={intl.formatMessage(messages.fieldType)}
+                          title={issueTypeLabel(intl, issue.issueType)}
+                        >
+                          <TagIcon className="size-3.5" />
+                        </SelectTrigger>
+                        <SelectContent align="end">
+                          {typeItems.map((type) => (
+                            <SelectItem key={type.value} value={type.value} label={type.label}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      {showPriorityField ? (
+                        <Select
+                          value={priority || null}
+                          items={priorityItems}
+                          onValueChange={(value) => {
+                            if (value) {
+                              setValue.mutate({ columnKey: "priority", value });
+                            }
+                          }}
+                          disabled={isSaving}
+                        >
+                          <SelectTrigger
+                            className={iconRailSelectTriggerClassName}
+                            showIcon={false}
+                            aria-label={intl.formatMessage(messages.fieldPriority)}
+                            title={priority || emptyValue}
+                          >
+                            {priority ? (
+                              <IssuePriorityIcon priority={priority} size="sm" />
+                            ) : (
+                              <FlagIcon className="size-3.5" />
+                            )}
+                          </SelectTrigger>
+                          <SelectContent align="end">
+                            {priorityItems.map((item) => (
+                              <SelectItem key={item.value} value={item.value} label={item.label}>
+                                <span className="flex items-center gap-2">
+                                  <IssuePriorityIcon priority={item.value} size="sm" />
+                                  {item.label}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : null}
+                    </>
                   ) : null}
                 </div>
               ) : null}
@@ -1182,7 +1251,7 @@ const IssueDetailPanelView = observer(
           </Collapsible>
         </div>
         <AlertDialog
-          open={canDelete && isDeleteOpen}
+          open={canDelete && canEdit && isDeleteOpen}
           onOpenChange={(open) => {
             if (deleteIssue.isPending) {
               return;

@@ -244,6 +244,7 @@ export function AutomationsNewPageContent({
         // With the assistant offered the page is two panes that fill the app's content area.
         className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
         data-undo-root="automation"
+        data-testid="page-automation-new"
       >
         <WorkspaceAutomationEditor
           mode="create"

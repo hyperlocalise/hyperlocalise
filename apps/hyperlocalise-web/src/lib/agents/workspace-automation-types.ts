@@ -851,6 +851,15 @@ export type WorkspaceAutomationWebSearchProvider = z.infer<
 export type WorkspaceAutomationWebSearchToolConfig = z.infer<typeof webSearchToolConfigSchema>;
 export type WorkspaceAutomationToolConfig = z.infer<typeof toolConfigObjectSchema>;
 
+export type WorkspaceAutomationVersionConflictError = {
+  code: "version_conflict";
+  message: "Automation changed. Reload before saving.";
+};
+
+export type UpdateWorkspaceAutomationError =
+  | WorkspaceAutomationConfigValidationError
+  | WorkspaceAutomationVersionConflictError;
+
 export type WorkspaceAutomationConfigValidationError =
   | {
       code: "github_repository_target_required";

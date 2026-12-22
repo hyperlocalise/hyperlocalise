@@ -1053,6 +1053,76 @@ describe("AutomationDetailPageContent undo", () => {
     );
   });
 
+  it("brings in the other version when a save is refused, with the edits one undo away", async () => {
+    const user = userEvent.setup();
+    apiMocks.getAutomation
+      .mockResolvedValueOnce(record())
+      .mockResolvedValue(record({ name: "Saved by a teammate", configVersion: 2 }));
+    apiMocks.patchAutomation.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: "version_conflict" }),
+    });
+
+    renderPage(scheduledAutomation);
+
+    await user.click(await screen.findByRole("button", { name: "Dirty form" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() =>
+      expect(toastMocks.error).toHaveBeenCalledWith(
+        "Your changes were not saved",
+        expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
+      ),
+    );
+    expect(apiMocks.patchAutomation.mock.calls[0]?.[0]).toMatchObject({
+      json: { name: "Renamed automation", expectedConfigVersion: 1 },
+    });
+    expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
+      "Saved by a teammate",
+    );
+
+    // The notice's Undo brings the edits back, now made on the other person's version.
+    const [, notice] = toastMocks.error.mock.lastCall as [string, { action: { onClick(): void } }];
+    act(() => notice.action.onClick());
+    expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
+      "Renamed automation",
+    );
+    apiMocks.patchAutomation.mockImplementation(() => pendingResponse());
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(apiMocks.patchAutomation).toHaveBeenCalledTimes(2);
+    expect(apiMocks.patchAutomation.mock.calls[1]?.[0]).toMatchObject({
+      json: { name: "Renamed automation", expectedConfigVersion: 2 },
+    });
+  });
+
+  it("saves again on its own version before the refetch of the first save is back", async () => {
+    const user = userEvent.setup();
+    apiMocks.getAutomation
+      .mockResolvedValueOnce(record())
+      .mockImplementation(() => pendingResponse());
+    apiMocks.patchAutomation.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        automation: { ...scheduledAutomation, name: "Renamed automation", configVersion: 2 },
+      }),
+    });
+
+    renderPage(scheduledAutomation);
+
+    await user.click(await screen.findByRole("button", { name: "Dirty form" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "!");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() => expect(apiMocks.patchAutomation).toHaveBeenCalledTimes(2));
+    expect(apiMocks.patchAutomation.mock.calls[1]?.[0]).toMatchObject({
+      json: { expectedConfigVersion: 2 },
+    });
+  });
+
   it("follows a change saved elsewhere without a step when nothing is unsaved", async () => {
     apiMocks.getAutomation
       .mockResolvedValueOnce(record())

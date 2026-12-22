@@ -133,7 +133,7 @@ func (api *notificationsAPI) mentionSuggestionUsers(ctx context.Context, actor n
 func (api *notificationsAPI) mentionSuggestionIssues(ctx context.Context, actor notificationsActor, query mentionSuggestionsQuery) ([]map[string]any, error) {
 	orgWide := actor.canReadAllTeams()
 	args := []any{actor.organizationID, orgWide, actor.userID}
-	where := []string{"i.organization_id = $1", formatQaProjectTeamAccessSQL(2, 3, 1)}
+	where := []string{"i.organization_id = $1", formatProjectReadAccessSQL(2, 3, 1)}
 	if query.projectID != "" {
 		args = append(args, query.projectID)
 		where = append(where, fmt.Sprintf("i.project_id = $%d", len(args)))

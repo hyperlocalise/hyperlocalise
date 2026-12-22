@@ -142,7 +142,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 
 | Service | Stand-in | Limits |
 | --- | --- | --- |
-| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. |
+| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. Connecting a provider through Pipes works only in part: see [Pipes connections](#pipes-connections). |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
@@ -166,6 +166,7 @@ The AI mock works out each reply from the request:
 | A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
 | A string in a file that contains `MOCK_AI_DROP_TAGS` | The translation without its inline tags, every time |
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
+| A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |
 | Anything else | An error. The text is in `docker logs hyperlocalise-e2e-ai-mock-1`. |
 
 A new workspace is on the Growth plan, with every feature open. To try the Free plan, take the workspace's id from the `organizations` table and change its plan:
@@ -195,6 +196,19 @@ Limits:
 - A host that is not in `routes.mjs` still leads to the real service.
 - The gateway speaks HTTP/1.1 only, without WebSockets.
 - AI providers do not use it. See the AI mock above.
+
+### Pipes connections
+
+The emulator connects a provider without contacting it. Its sign-in window shows an **Allow** button in place of the provider's own page, then returns to the app. `pipes-connection.e2e.ts` connects and disconnects HubSpot this way.
+
+| Case | Here |
+| --- | --- |
+| Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. |
+| Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. |
+| Connecting with an API key | Refused, as the emulator has no such call. |
+| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. |
+
+The emulator's version is set in two places: the image in `docker-compose.e2e.yml`, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together.
 
 ### File translation pipeline
 
@@ -375,6 +389,8 @@ Start from these helpers:
 | `helpers/project-template-fixture.ts` | Read what a project template gives new projects and what a project has, in one shape to compare, and count a project's files, strings and jobs. |
 | `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/activity-log-fixture.ts` | Open the activity log, find an entry by its sentence, read or wait for the stored events of one type, and add entries with chosen times. |
+| `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
+| `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |

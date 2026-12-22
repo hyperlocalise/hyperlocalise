@@ -209,6 +209,25 @@ func TestNotificationsHiddenWhenProjectInaccessible(t *testing.T) {
 	require.Equal(t, 0, countResp.UnreadCount)
 }
 
+func TestNotificationsShownForSharedProject(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "translator")
+	mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "owners", "Owners", ""))
+	issueID, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "x", "", "", nil)
+	notifID := mustNotification(t, scope, scope.ProjectID, issueID, scope.UserID, "assigned", "d1", nil, nil)
+	path := scope.OrgPath("/notifications/" + notifID)
+
+	rec := notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, path, ""))
+	require.Equal(t, http.StatusNotFound, rec.Code, "the project is not shared with them yet")
+
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, 'viewer', '{}')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+	require.NoError(t, err)
+
+	rec = notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, path, ""))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestNotificationsReadAllSnapshotSemantics(t *testing.T) {
 	api, scope := notificationsTestAPI(t, "admin")
 	issueID, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "x", "", "", nil)

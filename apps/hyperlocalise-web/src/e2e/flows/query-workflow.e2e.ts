@@ -24,15 +24,25 @@ import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organiza
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueDuplicateBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-duplicate-banner.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
+import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
+import { issueRelationshipSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-section.messages";
 import { issueWatchControlMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-watch-control.messages";
 import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
 import { issueListFiltersBarMessages as filters } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
+import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
+import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
 import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
-import { openSecondBrowser } from "../helpers/access-fixture";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  openPage,
+  useE2eBrowser,
+} from "../fixtures/browser";
+import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -70,6 +80,7 @@ import {
   unlinkQuery,
   type Query,
 } from "../helpers/query-fixture";
+import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -125,6 +136,24 @@ async function expectNoAccess(page: Page, path: string) {
   await page
     .getByText(uiText(issueDetailPageContentMessages.notFound), { exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** Checks that the open query shows its content and nothing that changes it. */
+async function expectReadOnlyQuery(page: Page, query: Query) {
+  await page
+    .getByRole("heading", { name: query.title, exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const content = page.getByTestId("page-issue-detail");
+  expect(await content.getByRole("combobox").count()).toBe(0);
+  expect(await assigneeButton(page).count()).toBe(0);
+  for (const message of [
+    issueDetailPanelMessages.queryActions,
+    issueRelationshipPickerMessages.addButton,
+    issueRelationshipSectionMessages.remove,
+  ]) {
+    const button = content.getByRole("button", { name: uiText(message), exact: true });
+    expect(await button.count(), uiText(message)).toBe(0);
+  }
 }
 
 describe("query workflow", () => {
@@ -189,13 +218,17 @@ describe("query workflow", () => {
         previousIssueType: uiText(shared.issueTypeGeneralQuestion),
         nextIssueType: uiText(shared.issueTypeSourceMistake),
       });
-      // The priority is missing from the activity until HL-1699 is fixed, so it is not checked.
+      await expectActivity(page, issueCommentMessages.prioritySet, {
+        actor: admin.displayName,
+        nextPriority: "P1",
+      });
       expect(await readActivityTypes(query.id)).toEqual(
         expect.arrayContaining([
           "issue_created",
           "status_changed",
           "assignee_changed",
           "issue_type_changed",
+          "priority_changed",
         ]),
       );
 
@@ -291,9 +324,12 @@ describe("query workflow", () => {
       await openQuery(page, project, effect);
       await expectLink(page, kinds.blockedBy, cause);
 
-      // Removed from the blocked query, and from the duplicate. What the blocked query's activity
-      // says about it is wrong until HL-1700 is fixed, so it is not checked.
+      // Removed from the blocked query, and from the duplicate. Each one's activity names the other.
       await unlinkQuery(page, kinds.blockedBy);
+      await expectActivity(page, issueCommentMessages.relationshipRemovedBlockedBy, {
+        actor: admin.displayName,
+        relatedIssue: cause.title,
+      });
       expect(await readLinks(queries)).toEqual([`${copy.title} duplicate_of ${cause.title}`]);
       await openQuery(page, project, copy);
       await unlinkQuery(page, kinds.duplicateOf);
@@ -561,7 +597,6 @@ describe("query workflow", () => {
   it(
     "stays hidden from someone outside the project, who cannot be given it",
     async () => {
-      // Someone with the project shared to them is not covered until HL-1697 is fixed.
       const { page, admin, project, add } = await signInWithProject();
       const insider = await add("translator", "Ines");
       const outsider = await add("translator", "Otto");
@@ -644,6 +679,80 @@ describe("query workflow", () => {
   );
 
   it(
+    "opens for someone the project is shared with, who changes only what the share allows",
+    async () => {
+      const { page, admin, project, add } = await signInWithProject();
+      const translator = await add("translator", "Gita");
+      const viewer = await add("translator", "Vera");
+      const sharedProject = await provisionNativeProjectFixture(
+        admin.identity,
+        "Shared queries E2E",
+      );
+      const { organizationSlug } = project;
+      await setProjectTeam(
+        sharedProject.projectId,
+        await createTeam(project.organizationId, "Shared queries team"),
+      );
+      const authorization = `Bearer ${await emulatorAccessToken(admin.identity)}`;
+      for (const [person, role] of [
+        [translator, "translator"],
+        [viewer, "viewer"],
+      ] as const) {
+        await shareProjectWithPerson(authorization, organizationSlug, {
+          projectId: sharedProject.projectId,
+          workosUserId: person.identity.workosUserId,
+          locales: [],
+          role,
+        });
+      }
+      const query = await addQuery(sharedProject, { title: "Pricing term is unclear" });
+      const other = await addQuery(sharedProject, { title: "Pricing table is cut off" });
+      const all = [query, other];
+
+      await openQuery(page, sharedProject, query);
+      await assignQuery(page, translator);
+      await expectQueryNotices(query, [["assigned", translator]]);
+
+      // The notice, the list, the search for links and both of the query's pages show it to them.
+      await switchTo(page, translator);
+      const unread = await requestAs(translator, "GET", "/notifications/unread-count");
+      expect(unread).toMatchObject({ status: 200, body: { unreadCount: 1 } });
+      await openQueriesPage(page, organizationPath(organizationSlug, "/issues"));
+      await expectListed(page, all, all);
+      await openPage(
+        page,
+        organizationPath(organizationSlug, `/issues/${query.id}`),
+        "page-issue-detail",
+      );
+      await openQuery(page, sharedProject, query);
+      expect((await linkQuery(page, kinds.blocks, other)).ok()).toBe(true);
+      await expectLink(page, kinds.blocks, other);
+      await setQueryField(
+        page,
+        issueDetailPanelMessages.fieldStatus,
+        uiText(shared.statusResolved),
+      );
+      const after = await readQuery(query.id);
+      expect(after).toMatchObject({ status: "resolved", resolved: true });
+
+      // Shared for reading only, their workspace role does not let them change it.
+      await switchTo(page, viewer);
+      await openQuery(page, sharedProject, query);
+      await expectLink(page, kinds.blocks, other);
+      await expectReadOnlyQuery(page, query);
+      const refused = await requestAs(
+        viewer,
+        "PATCH",
+        issueSheetPath(sharedProject, `/${query.id}`),
+        { status: "open" },
+      );
+      expect(refused).toMatchObject({ status: 403, body: { error: "forbidden" } });
+      expect(await readQuery(query.id)).toEqual(after);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "cannot be changed by a member, who can only read it",
     async () => {
       const { page, admin, project, add } = await signInWithProject();
@@ -660,19 +769,26 @@ describe("query workflow", () => {
         .relationships as { id: string }[];
       const before = await readQuery(query.id);
 
-      // The fields on the page and the button that adds a query still look usable until HL-1698 is
-      // fixed, so only what is already hidden from members is checked.
       await switchTo(page, member);
       await openQueriesPage(page, organizationPath(project.organizationSlug, "/issues"));
       await expectListed(page, [query, other], [query, other]);
-      expect(await page.getByTestId("page-issues").getByRole("checkbox").count()).toBe(0);
+      const list = page.getByTestId("page-issues");
+      expect(await list.getByRole("checkbox").count()).toBe(0);
+      for (const message of [issuesActionsMessages.issue, issueSheetImportMenuMessages.import]) {
+        expect(await list.getByRole("button", { name: uiText(message), exact: true }).count()).toBe(
+          0,
+        );
+      }
+      const listAssignees = list.getByRole("button", {
+        name: uiText(issueAssigneePickerMessages.triggerAria),
+      });
+      expect(await listAssignees.count()).toBe(2);
+      for (const assignee of await listAssignees.all()) {
+        expect(await assignee.isDisabled()).toBe(true);
+      }
       await openQuery(page, project, query);
       await expectLink(page, kinds.blocks, other);
-      expect(
-        await page
-          .getByRole("button", { name: uiText(issueDetailPanelMessages.queryActions), exact: true })
-          .count(),
-      ).toBe(0);
+      await expectReadOnlyQuery(page, query);
 
       const target = { issueId: query.id, projectId: project.projectId };
       const attempts: [Parameters<typeof requestAs>[1], string, unknown?][] = [

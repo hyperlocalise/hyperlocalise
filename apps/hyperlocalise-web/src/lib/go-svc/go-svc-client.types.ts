@@ -945,6 +945,8 @@ export type GoSvcIssueSheetIssue = {
   resolvedAt: string | null;
   values: Record<string, unknown>;
   isWatching: boolean;
+  /** False when the person may read the query but not change it. */
+  canEdit?: boolean;
   priority?: string | null;
 };
 

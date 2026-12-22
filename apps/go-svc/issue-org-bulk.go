@@ -229,21 +229,33 @@ func (api *issueSheetAPI) attemptBulkIssueAction(ctx context.Context, r *http.Re
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var previousStatus, previousIssueType, issueTitle string
-	var previousAssignee *string
+	var previousAssignee, targetLocale *string
+	var viaTeam bool
 	err = tx.QueryRow(ctx, `
-        select i.status, i.issue_type, i.title, i.assignee_user_id
+        select i.status, i.issue_type, i.title, i.assignee_user_id, i.target_locale, `+formatQaProjectTeamAccessSQL(4, 5, 1)+`
         from issue_sheet_issues i
         join projects p on p.id = i.project_id
         where i.organization_id = $1 and i.project_id = $2 and i.id = $3
-        and `+formatQaProjectTeamAccessSQL(4, 5, 1)+`
+        and `+formatProjectReadAccessSQL(4, 5, 1)+`
         for update`,
 		actor.organizationID, target.ProjectID, target.IssueID, orgWide, actor.userID,
-	).Scan(&previousStatus, &previousIssueType, &issueTitle, &previousAssignee)
+	).Scan(&previousStatus, &previousIssueType, &issueTitle, &previousAssignee, &targetLocale, &viaTeam)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "failed", nil, "issue_not_found", "Issue not found", nil
 	}
 	if err != nil {
 		return "", nil, "", "", err
+	}
+
+	project := issueSheetProject{ID: target.ProjectID}
+	if !viaTeam {
+		project.grantScope, err = loadProjectGrantScope(ctx, tx, actor.organizationID, actor.userID, target.ProjectID, actor.role)
+		if err != nil {
+			return "", nil, "", "", err
+		}
+		if !project.allowsQueryEdit(targetLocale) {
+			return "failed", nil, "forbidden", "Forbidden", nil
+		}
 	}
 
 	var nextAssignee *string
@@ -381,7 +393,7 @@ func (api *issueSheetAPI) attemptBulkIssueAction(ctx context.Context, r *http.Re
 		})
 	}
 
-	issueMap, err := api.loadIssue(ctx, actor, issueSheetProject{ID: target.ProjectID}, target.IssueID)
+	issueMap, err := api.loadIssue(ctx, actor, project, target.IssueID)
 	if err != nil {
 		logRequestFailure(r, "issue_org_bulk_action_failed", "load_issue_after_commit", err)
 		issueMap = nil
@@ -482,18 +494,7 @@ func setPriorityTx(ctx context.Context, tx pgx.Tx, organizationID, projectID, is
 		return false, err
 	}
 
-	payload, err := json.Marshal(map[string]any{
-		"previousPriority": nullableAny(previous),
-		"nextPriority":     priority,
-	})
-	if err != nil {
-		return false, err
-	}
-	if _, err := tx.Exec(ctx, `
-        insert into issue_sheet_activities (
-            organization_id, project_id, issue_id, actor_user_id, type, payload, created_at
-        ) values ($1, $2, $3, $4, 'priority_changed', $5::jsonb, clock_timestamp())`,
-		organizationID, projectID, issueID, actorUserID, string(payload)); err != nil {
+	if err := insertPriorityChanged(ctx, tx, organizationID, projectID, issueID, actorUserID, previous, priority); err != nil {
 		return false, err
 	}
 	return true, nil
