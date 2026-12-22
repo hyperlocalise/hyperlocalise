@@ -92,7 +92,8 @@ export async function downloadJobOutput(secret: string, outcome: JobOutcome, loc
   expect(output, `an output file for ${locale}`).toBeDefined();
   const response = await publicApiRequest(secret, `/v1/files/${output!.fileId}/download`);
   expect(response.status).toBe(200);
-  return { filename: output!.filename, text: await response.text() };
+  const content = Buffer.from(await response.arrayBuffer());
+  return { filename: output!.filename, content, text: new TextDecoder().decode(content) };
 }
 
 /** Attaches a translation memory with these approved entries, translation by source text. */
