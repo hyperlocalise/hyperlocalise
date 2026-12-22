@@ -364,7 +364,7 @@ func finishedLater(a, b sentBackTaskCandidate) bool {
 // sentBackTaskCandidatesSQL lists the tasks owned by the user ($3) in the project ($2) and
 // organization ($1) that name the language ($4) and hold the string ($5), whatever their status:
 // a task on chosen strings holds the strings it lists, a task on a file every string of its file,
-// as for translatorTaskKeysSQL. pickSentBackTask decides which, if any, to reopen.
+// as for taskaudience.OwnedTaskKeysSQL. pickSentBackTask decides which, if any, to reopen.
 func sentBackTaskCandidatesSQL() string {
 	return fmt.Sprintf(`with owned_task as (
             select j.id from jobs j

@@ -23,6 +23,7 @@ import { projectPeoplePanelMessages } from "@/app/[lang]/(authenticated)/org/[or
 import { memberProjectAccessSheetMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/member-project-access-sheet.messages";
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -607,21 +608,44 @@ describe("a project's access list", () => {
         `${projectPath}/locales`,
       );
       expect(locales.map(({ locale }) => locale)).toEqual(["fr-FR"]);
+      const translationPath = (locale: string) =>
+        `${projectPath}/strings/${file.keyIds[STRING_KEY]}/translations/${locale}`;
       const putTranslation = (locale: string, text: string) =>
-        publicApiRequest(
-          secret,
-          `${projectPath}/strings/${file.keyIds[STRING_KEY]}/translations/${locale}`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text, status: "draft" }),
-          },
-        );
+        publicApiRequest(secret, translationPath(locale), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, status: "draft" }),
+        });
+      const expectOutsideTask = async (response: Response) => {
+        expect(response.status).toBe(403);
+        expect(await response.json()).toMatchObject({ error: "outside_assigned_task" });
+      };
+
+      // A translator writes only through their tasks, so French needs an open one.
+      const before = await readTranslations(project.projectId, "fr-FR");
+      await expectOutsideTask(await putTranslation("fr-FR", "Bienvenue"));
+      expect(await readTranslations(project.projectId, "fr-FR")).toEqual(before);
+      const taskId = await seedTaskForFile(project, (await localIds(teamTranslator)).userId, file, [
+        "fr-FR",
+      ]);
       expect((await putTranslation("fr-FR", "Bienvenue")).status).toBe(200);
+      const saved = await readTranslations(project.projectId, "fr-FR");
+      expect(saved[STRING_KEY]).toEqual({ text: "Bienvenue", status: "draft" });
       const german = await putTranslation("de-DE", "Willkommen");
       expect(german.status).toBe(403);
       expect(await german.json()).toMatchObject({ error: "locale_forbidden" });
       expect(await readTranslations(project.projectId, "de-DE")).toEqual({});
+
+      // Once the task is done, the key can no longer change or delete the translation.
+      await updateJobs(db, {
+        set: { status: "succeeded" },
+        where: eq(schema.jobs.id, taskId),
+      });
+      await expectOutsideTask(await putTranslation("fr-FR", "Bonjour"));
+      await expectOutsideTask(
+        await publicApiRequest(secret, translationPath("fr-FR"), { method: "DELETE" }),
+      );
+      expect(await readTranslations(project.projectId, "fr-FR")).toEqual(saved);
     },
     TEST_TIMEOUT_MS,
   );

@@ -77,6 +77,7 @@ func TestPersonShareOpensTheProjectInItsLanguagesOnly(t *testing.T) {
 	require.ErrorIs(t, err, errLocaleForbidden)
 	require.ErrorIs(t, f.store.deleteTranslation(ctx, translator, f.project, item.ID, "de"), errLocaleForbidden)
 
+	f.giveTask(t, f.keyJob(t, `["fr"]`, item.ID), translator.UserID)
 	saved, err := f.store.putTranslation(ctx, translator, f.project, item.ID, "fr", translationWrite{Text: "Bienvenue", Status: "needs_review"})
 	require.NoError(t, err)
 	require.Equal(t, "fr", saved.Locale)
@@ -172,6 +173,7 @@ func TestLimitedOwningTeamWorksOnlyInItsLanguages(t *testing.T) {
 	require.Equal(t, "Willkommen", stored.Text)
 
 	// French is theirs, and the project's other routes stay open to the owning team.
+	f.giveTask(t, f.keyJob(t, `["fr"]`, item.ID), translator.UserID)
 	saved, err := f.store.putTranslation(ctx, translator, f.project, item.ID, "fr", translationWrite{Text: "Bienvenue", Status: "draft"})
 	require.NoError(t, err)
 	require.Equal(t, "fr", saved.Locale)

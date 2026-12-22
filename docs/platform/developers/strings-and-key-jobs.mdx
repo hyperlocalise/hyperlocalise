@@ -20,6 +20,8 @@ x-api-key: <secret>
 
 External TMS projects return `409` with `project_not_native` for string and translation writes.
 
+When the key's owner is a translator, saving or deleting a string's translation needs [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team) that covers the string in that language. Other strings return `403` with `outside_assigned_task`.
+
 ## Permissions
 
 | Task | Effective permission |

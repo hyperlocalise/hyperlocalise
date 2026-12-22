@@ -30,7 +30,7 @@ type OpenTaskInput = {
  * (`organization-operation-budget.ts`). A translate task never waits for an earlier job.
  *
  * The Go service keeps the same rule in `FileTaskStepSQL`
- * (apps/go-svc/internal/taskaudience/taskaudience.go). Keep them in step.
+ * (internal/taskaudience/taskaudience.go). Keep them in step.
  */
 export function openPersonTaskWhere(input: OpenTaskInput): SQL {
   const open = eq(schema.jobs.status, "waiting_for_review");

@@ -25,36 +25,6 @@ func outsideAssignedTaskFailure() error {
 		"This string is not part of an open task of yours in this language")
 }
 
-// translatorTaskKeysSQL selects, by id, which of the keys in $5 (a uuid array) an open task
-// owned by the user ($3) covers in the language ($4), in the organization ($1) and project ($2).
-// It reads the person's open tasks once, however many keys it is asked about: an editor queue
-// asks about a whole page.
-func translatorTaskKeysSQL() string {
-	return fmt.Sprintf(`with open_task as (
-            select j.id from jobs j
-            where j.organization_id = $1 and j.project_id = $2 and j.owner_user_id = $3::uuid
-                and %[1]s
-                and (j.assignee_type is null or j.assignee_type <> 'agent')
-                and not exists (select 1 from external_job_details x where x.job_id = j.id)
-                and exists (
-                    select 1 from jsonb_array_elements_text(coalesce(j.input_payload->'targetLocales', '[]'::jsonb)) tl(locale)
-                    where lower(replace(btrim(tl.locale), '_', '-')) = lower(replace(btrim($4::text), '_', '-')))
-        )
-        select jk.translation_key_id::text
-        from translation_job_keys jk
-        join open_task on open_task.id = jk.job_id
-        where jk.translation_key_id = any($5::uuid[])
-        union
-        select wk.id::text
-        from open_task
-        join jobs j on j.id = open_task.id
-        %[2]s
-        join project_translation_keys wk on wk.repository_source_file_id = sf.id
-        where wk.id = any($5::uuid[])
-            and coalesce(j.input_payload->>'sourceFileId', '') <> ''`,
-		taskaudience.FileTaskStepSQL(false), taskFileJoinSQL)
-}
-
 // translatorTaskKeyIDs returns which of the keys an open task the actor owns covers in the
 // language, by canonical id. Every key is allowed for an actor whose writes are not held to
 // tasks.
@@ -74,7 +44,7 @@ func translatorTaskKeyIDs(ctx context.Context, db dictionaryDB, actor editorCatA
 	if len(ids) == 0 {
 		return allowed, nil
 	}
-	rows, err := db.Query(ctx, translatorTaskKeysSQL(),
+	rows, err := db.Query(ctx, taskaudience.OwnedTaskKeysSQL(),
 		actor.organizationID, projectID, actor.userID, locale, ids)
 	if err != nil {
 		return nil, fmt.Errorf("read translator task strings: %w", err)

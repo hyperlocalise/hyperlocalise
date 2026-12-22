@@ -784,6 +784,9 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 		if err != nil {
 			return err
 		}
+		if err := requireOwnTask(ctx, tx, actor, scope, stringID, locale); err != nil {
+			return err
+		}
 		if err := rejectProtectedStrings(ctx, tx, scope, []string{stringID}); err != nil {
 			return err
 		}

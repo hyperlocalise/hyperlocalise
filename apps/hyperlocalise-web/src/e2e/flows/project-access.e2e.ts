@@ -150,6 +150,8 @@ describe("project access", () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, status: "draft" }),
         });
+      // A translator changes only strings an open task of theirs covers.
+      await seedTaskForFile(project, userId, file, ["fr-FR"]);
       expect((await putApiTranslation("fr-FR", "Bienvenue")).status).toBe(200);
       const germanByApi = await putApiTranslation("de-DE", "Willkommen");
       expect(germanByApi.status).toBe(403);
@@ -162,8 +164,7 @@ describe("project access", () => {
         200,
       );
 
-      // French saves. A translator changes only strings an open task of theirs covers.
-      await seedTaskForFile(project, userId, file, ["fr-FR"]);
+      // French saves.
       const french = await saveTranslation(editor, file, "fr-FR", "Bienvenue à la maison");
       expect(french.status, JSON.stringify(french.body)).toBeLessThan(300);
       await vi.waitFor(async () => {
