@@ -10,13 +10,19 @@ import {
   type FigmaDesignKey,
   type TextFitIssue,
 } from "../design-context";
-import { describePreviewIssues, type PreviewFidelity } from "../frame-preview";
+import {
+  describePreviewIssues,
+  PREVIEW_BUNDLE_MAX_BYTES,
+  type PreviewFidelity,
+} from "../frame-preview";
 import { buildPreviewBundle, downloadFile } from "../frame-preview-bundle";
 import {
   fetchFigmaKeyTranslations,
   matchFigmaKeys,
   searchFigmaKeys,
   syncFigmaFrameVisualContext,
+  uploadFigmaPreview,
+  type FigmaPreviewUploadResult,
   type FigmaResourceAuth,
   type FigmaSessionProject,
 } from "../hyperlocalise-client";
@@ -28,6 +34,10 @@ type ToastTone = "positive" | "warn" | "critical";
 
 export type DesignContextProps = {
   appUrl: string;
+  /** The go-svc origin HTML previews are sent to. */
+  apiUrl: string;
+  /** Null until the workspace has loaded; links to the app are then left out. */
+  organizationSlug: string | null;
   auth: FigmaResourceAuth;
   project: FigmaSessionProject;
   pageId: string;
@@ -37,19 +47,56 @@ export type DesignContextProps = {
   /** Runs work under the app's shared busy state, token refresh and error toasts. */
   run: (work: () => Promise<void>) => Promise<void>;
   showToast: (message: string, tone?: ToastTone) => void;
-  /** Saves an exported preview bundle. Tests replace it. */
+  openExternal: (url: string) => void;
+  /** Saves a preview bundle that cannot be sent. Tests replace it. */
   download?: (fileName: string, bytes: Uint8Array) => void;
 };
 
-/** What one exported frame could and could not convert. */
-export type PreviewExportReport = {
+/** What one frame could and could not convert, and what became of its preview. */
+export type PreviewReport = {
+  frameNodeId: string;
   frameName: string;
   fileName: string;
   fidelity: PreviewFidelity;
   /** Unconverted fonts and effects, or null when there are none. */
   issues: string | null;
   linkedLayers: number;
+  outcome: FigmaPreviewUploadResult;
 };
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** The toast for a run: what was sent, saved or refused, and whether to read the list. */
+function previewSendSummary(
+  reports: PreviewReport[],
+  projectName: string,
+  unframed: number,
+): { message: string; tone: ToastTone } {
+  const count = (status: FigmaPreviewUploadResult["status"]) =>
+    reports.filter((report) => report.outcome.status === status).length;
+  const sent = count("sent");
+  const saved = count("unsupported");
+  const refused = count("refused");
+  const needsLook = reports.some(
+    ({ outcome, fidelity }) =>
+      outcome.status !== "sent" ||
+      outcome.unresolved.length > 0 ||
+      outcome.warnings.length > 0 ||
+      fidelity !== "high",
+  );
+  const parts = [
+    ...(sent > 0 ? [`Sent ${plural(sent, "preview", "previews")} to ${projectName}.`] : []),
+    ...(saved > 0 ? [`Saved ${plural(saved, "file", "files")} instead of sending.`] : []),
+    ...(refused > 0 ? [`${plural(refused, "preview was", "previews were")} refused.`] : []),
+    ...(needsLook ? ["See the list below."] : []),
+    ...(unframed > 0 ? [`${unframed} linked layers outside frames were skipped.`] : []),
+  ];
+  const tone =
+    refused > 0 && sent === 0 ? "critical" : needsLook || unframed > 0 ? "warn" : "positive";
+  return { message: parts.join(" "), tone };
+}
 
 /**
  * State and actions for Design context: link text layers to existing keys, sync frames to the
@@ -69,7 +116,7 @@ export class DesignContextController {
   readonly linking = signal<DesignTextNode | null>(null);
   readonly query = signal("");
   readonly results = signal<FigmaDesignKey[]>([]);
-  readonly previewReports = signal<PreviewExportReport[]>([]);
+  readonly previewReports = signal<PreviewReport[]>([]);
 
   readonly showFileLink = computed(
     () =>
@@ -82,6 +129,15 @@ export class DesignContextController {
   readonly overLimitCount = computed(
     () => this.issues.value.filter((issue) => issue.overLimit).length,
   );
+
+  /** The project's Screenshots page, where people connect strings by hand. */
+  screenshotsUrl() {
+    const { appUrl, organizationSlug, project } = this.props;
+    if (!organizationSlug) {
+      return null;
+    }
+    return `${appUrl}/org/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(project.id)}/screenshots`;
+  }
 
   constructor(props: DesignContextProps) {
     this.props = props;
@@ -184,7 +240,7 @@ export class DesignContextController {
   }
 
   /** Top-level frames with linked layers, refused while a translation preview is on the canvas. */
-  private async linkedFrames(verb: string) {
+  private async linkedFrames(verb: "syncing" | "sending previews") {
     const { frames, unframed, previewing } = await requestFromSandbox(
       { type: "design-frames", pageId: this.props.pageId },
       "design-frames-read",
@@ -196,7 +252,7 @@ export class DesignContextController {
     if (frames.length === 0) {
       throw new Error(
         unframed > 0
-          ? `Linked layers must sit inside a frame to ${verb === "syncing" ? "sync" : "export"}.`
+          ? `Linked layers must sit inside a frame to ${verb === "syncing" ? "sync" : "send"}.`
           : "No linked layers on this page. Use Link to strings first.",
       );
     }
@@ -245,22 +301,23 @@ export class DesignContextController {
   }
 
   /**
-   * Saves each frame with linked layers as a portable HTML preview (`.hlpreview.zip`) in
-   * the project's source language, for the Screenshots library's upload.
+   * Sends each frame with linked layers as an HTML preview (`.hlpreview.zip`) in the
+   * project's source language. A frame sent before is updated. A preview that cannot be
+   * sent, because of its size or the project, is saved instead.
    */
-  exportPreviews() {
+  sendPreviews() {
     return this.withProgress(async () => {
-      const { project, showToast } = this.props;
+      const { apiUrl, auth, project, showToast } = this.props;
       const download = this.props.download ?? downloadFile;
       this.setStep("Finding frames with linked layers…", 5);
       const fileKey = await this.resolveFileKey();
-      const { frames, unframed } = await this.linkedFrames("exporting");
-      const reports: PreviewExportReport[] = [];
+      const { frames, unframed } = await this.linkedFrames("sending previews");
+      this.previewReports.value = [];
+      let isNative = true;
       for (const [index, frame] of frames.entries()) {
-        this.setStep(
-          `Converting “${frame.name}” (${index + 1}/${frames.length})…`,
-          10 + Math.round((index / frames.length) * 85),
-        );
+        const position = `“${frame.name}” (${index + 1}/${frames.length})…`;
+        const progress = (step: number) => 10 + Math.round(((index + step) / frames.length) * 85);
+        this.setStep(`Converting ${position}`, progress(0));
         const exported = await requestFromSandbox(
           { type: "design-export-preview", frameNodeId: frame.nodeId },
           "design-preview-exported",
@@ -273,26 +330,43 @@ export class DesignContextController {
           locale: project.sourceLocale,
           capturedAt: new Date().toISOString(),
         });
-        download(bundle.fileName, bundle.bytes);
-        reports.push({
-          frameName: frame.name,
-          fileName: bundle.fileName,
-          fidelity: bundle.preview.fidelity,
-          issues:
-            bundle.preview.issues.length > 0 ? describePreviewIssues(bundle.preview.issues) : null,
-          linkedLayers: bundle.preview.manifest.nodes.length,
-        });
+        let outcome: FigmaPreviewUploadResult;
+        if (!isNative) {
+          outcome = { status: "unsupported", reason: "not_native" };
+        } else if (bundle.bytes.byteLength > PREVIEW_BUNDLE_MAX_BYTES) {
+          outcome = { status: "unsupported", reason: "too_large" };
+        } else {
+          this.setStep(`Sending ${position}`, progress(0.5));
+          outcome = await uploadFigmaPreview({
+            apiUrl,
+            auth,
+            projectId: project.id,
+            bytes: bundle.bytes,
+          });
+        }
+        if (outcome.status === "unsupported") {
+          isNative = outcome.reason !== "not_native";
+          download(bundle.fileName, bundle.bytes);
+        }
+        // Listed as they finish, so an error later on does not hide what was sent.
+        this.previewReports.value = [
+          ...this.previewReports.value,
+          {
+            frameNodeId: frame.nodeId,
+            frameName: frame.name,
+            fileName: bundle.fileName,
+            fidelity: bundle.preview.fidelity,
+            issues:
+              bundle.preview.issues.length > 0
+                ? describePreviewIssues(bundle.preview.issues)
+                : null,
+            linkedLayers: bundle.preview.manifest.nodes.length,
+            outcome,
+          },
+        ];
       }
-      this.previewReports.value = reports;
-      const approximate = reports.filter((report) => report.fidelity !== "high").length;
-      const frameWord = reports.length === 1 ? "preview" : "previews";
-      const skipped = unframed > 0 ? ` ${unframed} linked layers outside frames were skipped.` : "";
-      showToast(
-        `Saved ${reports.length} ${frameWord}. In ${project.name}, open Screenshots and choose Upload preview.${
-          approximate > 0 ? ` ${approximate} differ from the design; see the list below.` : ""
-        }${skipped}`,
-        approximate > 0 || unframed > 0 ? "warn" : "positive",
-      );
+      const summary = previewSendSummary(this.previewReports.value, project.name, unframed);
+      showToast(summary.message, summary.tone);
     });
   }
 

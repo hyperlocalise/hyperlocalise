@@ -32,6 +32,9 @@ func requestLogPath(path string) string {
 	if len(parts) >= 4 && parts[1] == "v1" && parts[2] == "projects" {
 		return "/v1/projects/{projectId}/{resource}"
 	}
+	if len(parts) >= 5 && parts[1] == "v1" && parts[2] == "figma" && parts[3] == "projects" {
+		return "/v1/figma/projects/{projectId}/{resource}"
+	}
 	if len(parts) < 5 || parts[1] != "v1" || parts[2] != "orgs" {
 		return path
 	}

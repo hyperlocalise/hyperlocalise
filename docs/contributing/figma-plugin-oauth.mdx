@@ -14,6 +14,9 @@ Implementation lives in `apps/hyperlocalise-web` (`/api/oauth/figma/*`) and the 
 3. Hyperlocalise signs the user in with WorkOS if needed, then shows consent at `/en/connect/figma/oauth` to pick a workspace **Figma connection**.
 4. The plugin exchanges the authorization code at `{ORIGIN}/api/oauth/figma/token` and stores `hl_figma_at_*` tokens.
 5. The plugin calls `/api/integrations/figma/*` with header `X-Hyperlocalise-Access-Token`.
+6. HTML previews go to go-svc instead (`POST /v1/figma/projects/{projectId}/visual-context/previews`) with the same header, because a preview can pass the web app's body limit. go-svc checks the token through `POST /api/internal/figma/access-token` on the web app, which holds the key the stored token digests use. Set `HYPERLOCALISE_WEB_INTERNAL_URL` (or `HYPERLOCALISE_PUBLIC_APP_URL`) and the same `WORKOS_COOKIE_PASSWORD` on go-svc.
+
+On go-svc an access token acts for the person who signed in, and a connection token acts for the person who created the connection's API key. That person needs edit access to the project.
 
 Create the Figma connection under workspace **Integrations** before consent can list any option.
 
@@ -57,5 +60,7 @@ curl -s "https://www.hyperlocalise.com/api/oauth/figma/.well-known/oauth-authori
 Local `.env` can omit `FIGMA_OAUTH_CLIENT_ID`; integration health reports `figmaOauthConfigured: false` until it is set.
 
 ### `apps/figma-plugin`
+
+The web app and go-svc origins are built in from [`vite/app-url.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/figma-plugin/vite/app-url.ts). A development build uses `http://localhost:3000` and `http://localhost:8080`.
 
 Point the plugin at your Hyperlocalise API origin in plugin settings (connection token flow for localhost; OAuth when configured).

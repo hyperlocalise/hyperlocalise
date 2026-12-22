@@ -380,20 +380,73 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 			return nil, 0, err
 		}
 	}
-	keyIDs, unresolved, err := api.resolveVisualContextOccurrenceKeys(r, actor, project, branch, body.Occurrences)
-	if err != nil {
-		return nil, 0, err
-	}
 	objects := api.objects.ObjectStorage()
-	location := objects.DefaultLocationID()
-	signer, err := objects.Presigner(location)
-	if err != nil {
+	if _, err := objects.Presigner(objects.DefaultLocationID()); err != nil {
 		return nil, 0, editorCatFailure(503, "object_storage_signing_unavailable", "Visual context object storage signing is unavailable")
 	}
-
-	tx, err := api.pool.Begin(r.Context())
+	stored, err := api.recordVisualContextRevision(r, actor, project, branch, objectName, body)
 	if err != nil {
 		return nil, 0, err
+	}
+
+	response := map[string]any{
+		"capture":    stored.capture,
+		"revision":   stored.revision,
+		"unresolved": stored.unresolved,
+	}
+	if stored.revision.Status == "upload_pending" {
+		signer, err := objects.Presigner(stored.location)
+		if err != nil {
+			return nil, 0, editorCatFailure(503, "object_storage_signing_unavailable", "Visual context object storage signing is unavailable")
+		}
+		signed, signErr := signer.PresignUpload(r.Context(), objectstore.Upload{
+			Key:           stored.objectKey,
+			ContentType:   stored.revision.ContentType,
+			ContentLength: body.Asset.ByteSize,
+			IfAbsent:      true,
+		}, visualContextUploadTTL)
+		if signErr != nil {
+			return nil, 0, signErr
+		}
+		response["upload"] = map[string]any{
+			"url":       signed.URL,
+			"method":    signed.Method,
+			"headers":   signed.Headers,
+			"expiresAt": signed.ExpiresAt,
+		}
+	}
+	if stored.created {
+		return response, http.StatusCreated, nil
+	}
+	return response, http.StatusOK, nil
+}
+
+// visualContextRecordedRevision is a capture revision in the database, new or found by its
+// content, with where its bytes are stored.
+type visualContextRecordedRevision struct {
+	capture             editorCatVisualContextCapture
+	revision            editorCatVisualContextRevision
+	unresolved          []editorCatVisualContextUnresolvedKey
+	location, objectKey string
+	created             bool
+}
+
+// recordVisualContextRevision binds the occurrences and stores the capture and revision rows
+// of a normalized body. The same content for the same capture finds the existing revision.
+// A new revision waits for its bytes (`upload_pending`).
+func (api *editorCatAPI) recordVisualContextRevision(
+	r *http.Request, actor editorCatActor, project editorCatProject, branch visualContextBranch,
+	objectName string, body editorCatVisualContextRevisionBody,
+) (visualContextRecordedRevision, error) {
+	var none visualContextRecordedRevision
+	keyIDs, unresolved, err := api.resolveVisualContextOccurrenceKeys(r, actor, project, branch, body.Occurrences)
+	if err != nil {
+		return none, err
+	}
+	location := api.objects.ObjectStorage().DefaultLocationID()
+	tx, err := api.pool.Begin(r.Context())
+	if err != nil {
+		return none, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
 	// The upsert locks the capture row until commit, so concurrent revisions of one
@@ -415,7 +468,7 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 		body.Locale, body.Viewport.Width, body.Viewport.Height, *body.Variant, body.Title, actor.userID,
 	).Scan(&capture.ID, &capture.Source, &capture.Title)
 	if err != nil {
-		return nil, 0, err
+		return none, err
 	}
 
 	revision, storedLocation, objectKey, err := loadVisualContextRevisionByContent(r, tx, capture.ID, body.Asset.ContentSHA256)
@@ -429,59 +482,31 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 		chosenFor := make([]*string, len(body.Occurrences))
 		if body.Asset.MediaType == visualContextMediaHTML {
 			if unresolved, err = carryOverVisualContextBindings(r, tx, capture.ID, body.Occurrences, keyIDs, chosenFor, unresolved); err != nil {
-				return nil, 0, err
+				return none, err
 			}
 		}
 		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs, chosenFor)
 		if err != nil {
-			return nil, 0, err
+			return none, err
 		}
 	case err != nil:
-		return nil, 0, err
+		return none, err
 	case body.Asset.MediaType == visualContextMediaHTML:
 		// The revision already exists: its stored occurrences hold the bindings carried
 		// over when it was created and those people made since, so a node bound there is
 		// not unresolved whatever the key lookup says now.
 		if unresolved, err = dropStoredVisualContextBindings(r, tx, revision.ID, body.Occurrences, unresolved); err != nil {
-			return nil, 0, err
+			return none, err
 		}
 	}
 	if err = tx.Commit(r.Context()); err != nil {
-		return nil, 0, err
+		return none, err
 	}
 
-	response := map[string]any{
-		"capture":    capture,
-		"revision":   revision,
-		"unresolved": unresolved,
-	}
-	if revision.Status == "upload_pending" {
-		uploadSigner := signer
-		if storedLocation != location {
-			if uploadSigner, err = objects.Presigner(storedLocation); err != nil {
-				return nil, 0, editorCatFailure(503, "object_storage_signing_unavailable", "Visual context object storage signing is unavailable")
-			}
-		}
-		signed, signErr := uploadSigner.PresignUpload(r.Context(), objectstore.Upload{
-			Key:           objectKey,
-			ContentType:   revision.ContentType,
-			ContentLength: body.Asset.ByteSize,
-			IfAbsent:      true,
-		}, visualContextUploadTTL)
-		if signErr != nil {
-			return nil, 0, signErr
-		}
-		response["upload"] = map[string]any{
-			"url":       signed.URL,
-			"method":    signed.Method,
-			"headers":   signed.Headers,
-			"expiresAt": signed.ExpiresAt,
-		}
-	}
-	if created {
-		return response, http.StatusCreated, nil
-	}
-	return response, http.StatusOK, nil
+	return visualContextRecordedRevision{
+		capture: capture, revision: revision, unresolved: unresolved,
+		location: storedLocation, objectKey: objectKey, created: created,
+	}, nil
 }
 
 // loadVisualContextRevisionByContent finds the capture's revision with this content. The

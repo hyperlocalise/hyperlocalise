@@ -727,6 +727,19 @@ Body: `{organizationId, projectId, fileKey, nodeId, name, figmaUrl, contentType,
 
 go-svc writes the image to object storage and replaces any screenshot for the same `(projectId, fileKey, nodeId)`, with its bindings. It sets each bound key's `design_url` to `figmaUrl` when the key has none or already points to Figma. The CAT `visual-context` lookup returns `figmaUrl` on synced screenshots.
 
+### Figma plugin routes (`/v1/figma/...`)
+
+The Figma plugin calls these from its window with the credentials it uses on the web app: `X-Hyperlocalise-Access-Token` (OAuth) or `X-Hyperlocalise-Connection-Token`. Sessions, Bearer tokens and API keys do not work here, and the plugin's credentials work nowhere else.
+
+- The error codes match the web app: `figma_connection_token_required`, `figma_access_token_invalid`, `figma_connection_not_found`, `figma_api_key_not_found` (401), `figma_connection_disabled`, `figma_api_key_missing_permissions` (403).
+- An access token acts for the person who signed in. A connection token acts for the creator of the connection's API key. `403 organization_access_denied` when they left the workspace.
+- go-svc asks the web app to check an access token (`POST /api/internal/figma/access-token`), because the stored digests are keyed by `PROVIDER_CREDENTIALS_MASTER_KEY`. `503 figma_auth_unavailable` when the web app does not answer.
+- CORS allows the plugin's origins (`null` and figma.com) on this prefix only, without credentials.
+
+`POST /v1/figma/projects/{projectId}/visual-context/previews?branch=` stores one frame's `.hlpreview.zip`. The body is the archive (`application/zip`, at most 25 MB) with `source.type` `figma`. It registers, stores and finalizes a capture revision in one call. It updates the one capture on the branch with the same screen, locale, viewport and variant, whatever its source instance; otherwise it makes one with source instance `figma`. The same bytes again return the existing revision.
+
+It returns `{"preview": {captureId, revisionId, unresolved, warnings}}`, `201` for a new revision and `200` for an existing one. Refusals: `403 project_edit_forbidden`, `409 protected_branch`, `413 visual_context_upload_too_large`, `422 visual_context_bundle_invalid` with `details.problems`, and `501 provider_cat_deferred` for a project of another TMS.
+
 ### TMS access tokens
 
 Connected TMS CAT still stays on Hono (`provider_cat_deferred`). go-svc can call a TMS API directly by minting a short-lived credential from the web app, which remains the vault:
