@@ -2,6 +2,9 @@ load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_go//go:def.bzl", "go_library", "go_test")
 load("@rules_go//proto:def.bzl", "go_proto_library")
 
+# go-svc tests that what it records is a line item.
+exports_files(["line-items.json"])
+
 proto_library(
     name = "billingv1_proto",
     srcs = ["meter.proto"],

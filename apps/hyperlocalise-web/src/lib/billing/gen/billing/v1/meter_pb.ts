@@ -149,7 +149,7 @@ export type RecordRequest = Message<"billing.v1.RecordRequest"> & {
   unit: string;
 
   /**
-   * Set for token line items.
+   * Set for token line items, and for media whose model also reports tokens.
    *
    * @generated from field: billing.v1.TokenUsage tokens = 6;
    */

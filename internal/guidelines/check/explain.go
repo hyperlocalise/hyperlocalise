@@ -66,6 +66,7 @@ func (c *Checker) ExplainBeforeModel(ctx context.Context, scope guidelines.Scope
 		return Result{}, fmt.Errorf("guideline explain model: %w", err)
 	}
 	result.InputTokens, result.OutputTokens = completion.InputTokens, completion.OutputTokens
+	result.Details = completion.Details
 	result.Findings, result.Passages, err = groundFindings(req.Request, passages, completion.Text)
 	if err != nil {
 		return Result{}, err

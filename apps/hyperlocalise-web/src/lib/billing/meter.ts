@@ -168,7 +168,8 @@ function findTokenProblem(record: RecordRequest): string | null {
   ];
   if (pools.some((count) => count < BigInt(0))) return "token counts must not be negative";
   const total = pools.reduce((sum, count) => sum + count, BigInt(0));
-  return record.quantity === total.toString()
+  // A media line item is measured in images or seconds, and its tokens only help to price it.
+  return record.unit !== "token" || record.quantity === total.toString()
     ? null
     : `quantity must be the sum of the token pools, ${total}`;
 }

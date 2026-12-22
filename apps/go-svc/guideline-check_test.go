@@ -80,11 +80,11 @@ func (m *recordingGuidelineMeter) Track(_ context.Context, req autumn.TrackReque
 	return nil
 }
 
-func (m *recordingGuidelineMeter) TrackTokens(_ context.Context, req autumn.TrackTokensRequest) error {
+func (m *recordingGuidelineMeter) TrackTokensCharged(_ context.Context, req autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.tokens = append(m.tokens, req)
-	return nil
+	return autumn.TrackTokensResponse{}, nil
 }
 
 func withGuidelineCheck(env *guidelineTestEnv, classifier check.Classifier, explainer check.Model, meter guidelineCheckMeter) {

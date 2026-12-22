@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 )
 
 const (
@@ -73,6 +74,9 @@ type irisJobRecord struct {
 	// GatewayGenerations are the AI Gateway generations behind the job; the
 	// job is billed what Gateway reports they cost.
 	GatewayGenerations []string `json:"-"`
+	// MeterRecords are the job's model calls for the usage meter. They are
+	// used right after the job is saved, and not stored with it.
+	MeterRecords []*billingv1.RecordRequest `json:"-"`
 	// ParentOutputKey is the parent job's image a continued edit starts
 	// from, and EditHistory the instructions that made it, oldest first.
 	ParentOutputKey string   `json:"-"`

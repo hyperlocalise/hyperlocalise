@@ -205,6 +205,13 @@ type ReserveUsageInput struct {
 // ReserveUsageEvent ports reserveUsageEvent: it reserves the operation's row, or finds the one
 // already reserved, and returns its id. The first AI token row starts Reports for the workspace.
 func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsageInput) (string, error) {
+	id, _, err := s.reserveUsageEvent(ctx, db, input)
+	return id, err
+}
+
+// reserveUsageEvent also says whether this call wrote the row. It waits for another attempt that
+// is writing the same row.
+func (s *Store) reserveUsageEvent(ctx context.Context, db DB, input ReserveUsageInput) (id string, inserted bool, err error) {
 	quantity := input.Quantity
 	if quantity == 0 {
 		quantity = 1
@@ -215,9 +222,8 @@ func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsage
 	}
 	encoded, err := encodeJSON(dimensions)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
-	var id string
 	var createdAt time.Time
 	err = db.QueryRow(ctx, `
         insert into usage_events (organization_id, feature_id, operation_key, source, quantity, dimensions, model_id,
@@ -231,19 +237,19 @@ func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsage
 		if input.FeatureID == FeatureAITokens {
 			s.startReportingAtAIUse(ctx, db, input.OrganizationID, createdAt)
 		}
-		return id, nil
+		return id, true, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("reserve usage event: %w", err)
+		return "", false, fmt.Errorf("reserve usage event: %w", err)
 	}
 	err = db.QueryRow(ctx, `select id::text from usage_events where operation_key = $1`, input.OperationKey).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("%w: %s", ErrUsageReservationFailed, input.OperationKey)
+		return "", false, fmt.Errorf("%w: %s", ErrUsageReservationFailed, input.OperationKey)
 	}
 	if err != nil {
-		return "", fmt.Errorf("read usage event: %w", err)
+		return "", false, fmt.Errorf("read usage event: %w", err)
 	}
-	return id, nil
+	return id, false, nil
 }
 
 // startReportingAtAIUse ports startReportingAtAiUse: Reports starts at a workspace's first AI
@@ -427,7 +433,7 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 	dimensions["input_tokens"] = input.TokenUsage.InputTokens
 	dimensions["output_tokens"] = input.TokenUsage.OutputTokens
 	dimensions["parent_operation_key"] = input.ParentOperationKey
-	if _, err := s.ReserveUsageEvent(ctx, db, ReserveUsageInput{
+	reservation := ReserveUsageInput{
 		OrganizationID:   input.OrganizationID,
 		FeatureID:        FeatureAITokens,
 		OperationKey:     operationKey,
@@ -438,8 +444,21 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		CredentialSource: credentialSource,
 		JobID:            input.JobID,
 		InteractionID:    input.InteractionID,
-	}); err != nil {
+	}
+	if mode, err := s.meterAICredit(ctx, reservation, input.TokenUsage); err != nil {
 		return "", err
+	} else if !mode.ChargesOldWay() {
+		return TrackSucceeded, nil
+	}
+	if _, err := s.ReserveUsageEvent(ctx, db, reservation); err != nil {
+		return "", err
+	}
+	// Another attempt may have written the row since the mode was read. Its mode counts: live,
+	// the billing service charges the work already.
+	if saved, _, err := savedMeterMode(ctx, db, operationKey); err != nil {
+		return "", err
+	} else if !saved.ChargesOldWay() {
+		return TrackSucceeded, nil
 	}
 	if err := markUsageEventSucceeded(ctx, db, operationKey, input.TokenUsage.TotalTokens, dimensions); err != nil {
 		return "", err

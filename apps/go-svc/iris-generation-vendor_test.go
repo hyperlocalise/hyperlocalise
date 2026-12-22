@@ -74,6 +74,7 @@ func TestIrisCompositeProviderUsesElevenLabs(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []byte("native-mp3"), outputs[0].Bytes)
+	require.Equal(t, "elevenlabs:eleven_v4", outputs[0].MeterModel)
 	require.Equal(t, "eleven_v4", payload["model_id"])
 }
 
@@ -211,6 +212,7 @@ func TestIrisCompositeProviderFalUsesReferenceEndpoint(t *testing.T) {
 		Inputs: []irisProviderInput{{Role: "image", Bytes: []byte("frame"), ContentType: "image/png"}},
 	})
 	require.NoError(t, err)
+	require.Equal(t, "fal:"+model.FalRefID, outputs[0].MeterModel, "the endpoint that ran, not the default one")
 	require.Equal(t, []byte("mp4"), outputs[0].Bytes)
 	require.Equal(t, "/fal-ai/kling-video/v3/pro/image-to-video", endpoint)
 	require.Equal(t, "data:image/png;base64,"+base64.StdEncoding.EncodeToString([]byte("frame")), submitted["image_url"])

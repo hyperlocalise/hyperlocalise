@@ -23,6 +23,7 @@ import (
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -531,9 +532,7 @@ func (api *editorCatAPI) regenerateImageUrlTranslation(
 	if err != nil {
 		return nil, 0, err
 	}
-	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_url_translation", usage, map[string]any{
-		"channel": "project", "project_id": project.ID, "target_locale": targetLocale,
-	})
+	api.chargeEditorCatImageURLTranslation(r, actor, project, targetLocale, usage)
 	translationID, status, err := api.upsertImageUrlTranslation(r, actor, project, translationKeyID, targetLocale, assetURL, storedID, metadata)
 	if err != nil {
 		return nil, 0, err
@@ -826,12 +825,13 @@ func (api *editorCatAPI) runEditorCatImageLocalise(
 	}
 	prompt := api.buildEditorCatImageLocalisePrompt(r.Context(), actor, project, targetLocale, instructions)
 	fields := irisGenerateRequest{"targetLocale": targetLocale}
-	outputs, err := api.ai.provider.Generate(r.Context(), irisProviderRequest{
+	request := irisProviderRequest{
 		Model:  model,
 		Prompt: prompt,
 		Inputs: []irisProviderInput{{Role: "image", Bytes: sourceBytes, ContentType: sourceType}},
 		Fields: fields,
-	})
+	}
+	outputs, err := api.ai.provider.Generate(r.Context(), request)
 	if err != nil {
 		return editorCatImageOutput{}, nil, editorCatFailure(400, "localization_failed", "Image regeneration failed")
 	}
@@ -846,7 +846,7 @@ func (api *editorCatAPI) runEditorCatImageLocalise(
 	usage := out.Usage
 	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_variant", usage, map[string]any{
 		"channel": "project", "project_id": project.ID, "target_locale": targetLocale, "source_path": sourcePath,
-	})
+	}, meterForProject(project.ID, "", "", irisGenerationRecords(request, outputs)))
 	return editorCatImageOutput{bytes: out.Bytes, contentType: contentType}, usage, nil
 }
 
@@ -872,11 +872,12 @@ func (api *editorCatAPI) runEditorCatImageEdit(
 	for _, ref := range references {
 		inputs = append(inputs, irisProviderInput{Role: "image", Bytes: ref, ContentType: "image/png"})
 	}
-	outputs, err := api.ai.provider.Generate(r.Context(), irisProviderRequest{
+	generation := irisProviderRequest{
 		Model:  model,
 		Prompt: editorCatImageEditPrompt(request),
 		Inputs: inputs,
-	})
+	}
+	outputs, err := api.ai.provider.Generate(r.Context(), generation)
 	if err != nil {
 		return editorCatImageOutput{}, nil, editorCatFailure(400, "localization_failed", "Image edit failed")
 	}
@@ -892,7 +893,7 @@ func (api *editorCatAPI) runEditorCatImageEdit(
 	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_variant", usage, map[string]any{
 		"channel": "project", "project_id": project.ID, "target_locale": targetLocale,
 		"source_path": sourcePath, "image_edit_kind": request.Kind,
-	})
+	}, meterForProject(project.ID, "", "", irisGenerationRecords(generation, outputs)))
 	return editorCatImageOutput{bytes: out.Bytes, contentType: contentType}, usage, nil
 }
 
@@ -1378,6 +1379,18 @@ func editorCatImageOutputExt(contentType string) string {
 	}
 }
 
+// chargeEditorCatImageURLTranslation is a second charge for a model call that
+// runEditorCatImageLocalise charged already, as project_image_variant. The usage meter counts the
+// call once, so this charge ends when the meter is live.
+func (api *editorCatAPI) chargeEditorCatImageURLTranslation(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, usage []irisTokenUsage) {
+	if !api.ai.meterMode(r.Context(), actor.organizationID).ChargesOldWay() {
+		return
+	}
+	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_url_translation", usage, map[string]any{
+		"channel": "project", "project_id": project.ID, "target_locale": targetLocale,
+	}, nil)
+}
+
 func (api *editorCatAPI) chargeEditorCatImageVariant(
 	r *http.Request,
 	actor editorCatActor,
@@ -1385,6 +1398,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 	targetLocale, source string,
 	usage []irisTokenUsage,
 	dimensions map[string]any,
+	records []*billingv1.RecordRequest,
 ) {
 	if api.ai == nil || api.ai.meter == nil {
 		return
@@ -1392,6 +1406,9 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 	scope := irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}
 	if len(usage) > 0 {
 		for i, entry := range usage {
+			if i > 0 {
+				records = nil
+			}
 			api.ai.charge(r.Context(), scope, irisCharge{
 				OperationKey: irisOperationKey("editor-cat-image") + fmt.Sprintf(":%d", i),
 				Source:       source,
@@ -1402,6 +1419,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 					Properties:   map[string]any{"feature": source, "user_id": actor.userID, "project_id": project.ID, "target_locale": targetLocale},
 				},
 				Dimensions: dimensions,
+				Records:    records,
 			})
 		}
 		return
@@ -1421,5 +1439,6 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 		Track:        tokens,
 		Units:        true,
 		Dimensions:   dimensions,
+		Records:      records,
 	})
 }

@@ -41,6 +41,8 @@ const recorded = await recordUsage(tx, {
 - Make the operation key where the work happens, and save it with the work. Every attempt at the same work must use the same key. A key that is already recorded is ignored, so a new random key on a retry charges twice.
 - Send one record for each model call. The price can depend on the length of a single prompt. When only a total of many calls is known, split it with `meter.SplitTokens` in Go or `splitTokenUsage` in TypeScript.
 - Count each token in one pool only. `quantity` is the sum of the pools.
+- Images and videos can also carry the `tokens` that the model reported. `quantity` is then still the number of images or seconds.
+- Name the model that ran. An AI Gateway model keeps its Gateway ID. A direct call to a vendor is `fal:<endpoint>` or `elevenlabs:<model>`.
 - Record work done with the customer's own key with the `BYOK` credential source. It is never charged.
 - Do not record failed work.
 
@@ -101,6 +103,10 @@ Go reads the switch with `meter.ModeFor`, and TypeScript with `readUsageMeterMod
 - The outbox key is the operation key of the `usage_events` row. A charge with several records adds `:call:0`, `:call:1` and so on.
 
 In the web app, all of this is in `trackAiCreditUsageInAutumn`. A new AI call only has to name its line item. Use `trackMeterOnlyAiCall` for a call that was never charged the old way.
+
+In go-svc, it is in `usageCharger`. Add `Records` to the charge, made with `irisTokenRecords` for tokens or `irisGenerationRecords` for a generation. A charge without records is always taken the old way. A new Iris model needs a line item in `irisMeterLineItem`.
+
+The file translation Lambdas do it in `joblifecycle.TrackAICredit`.
 
 ## Delivery
 

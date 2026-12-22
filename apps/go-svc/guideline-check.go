@@ -27,6 +27,8 @@ const (
 	// The reasoning model must support strict json_schema structured output.
 	defaultGuidelineCheckModel = "openai/gpt-6-luna"
 	guidelineExplainMinCredit  = 0.01
+	// guidelineExplainSource names an explanation's charge in the usage ledger.
+	guidelineExplainSource = "guideline_explain"
 )
 
 func setGuidelineCheckWriteDeadline(w http.ResponseWriter) {
@@ -39,7 +41,7 @@ func setGuidelineCheckWriteDeadline(w http.ResponseWriter) {
 type guidelineCheckMeter interface {
 	Check(context.Context, autumn.CheckRequest) (autumn.CheckResponse, error)
 	Track(context.Context, autumn.TrackRequest) error
-	TrackTokens(context.Context, autumn.TrackTokensRequest) error
+	TrackTokensCharged(context.Context, autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error)
 }
 
 type guidelineChecker interface {
@@ -382,20 +384,42 @@ func (api *guidelineCheckAPI) runExplainModel(ctx context.Context, organizationI
 		return check.Result{}, err
 	}
 	if result.ModelInvoked && api.meter != nil && (result.InputTokens > 0 || result.OutputTokens > 0) {
-		trackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		if err := api.meter.TrackTokens(trackCtx, autumn.TrackTokensRequest{
-			CustomerID:   organizationID,
-			FeatureID:    autumn.AITokens,
-			ModelID:      result.Model,
-			InputTokens:  result.InputTokens,
-			OutputTokens: result.OutputTokens,
-			Properties:   map[string]any{"feature": "guideline_explain"},
-		}); err != nil {
-			slog.WarnContext(ctx, "guideline_explain_usage_track_failed", "organization_id", organizationID, "error", err)
-		}
+		api.chargeExplain(ctx, organizationID, scope.ProjectID, result)
 	}
 	return result, nil
+}
+
+// chargeExplain charges an explanation's tokens. It has a usage row only once the usage meter is
+// on, because it never had one before.
+func (api *guidelineCheckAPI) chargeExplain(ctx context.Context, organizationID, projectID string, result check.Result) {
+	charger := usageCharger{meter: api.meter}
+	if api.knowledge != nil && api.knowledge.workspace != nil {
+		charger.pool = api.knowledge.workspace.pool
+	}
+	usage := irisTokenUsage{
+		Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens,
+		Details: irisTokenDetails{CacheReadTokens: result.Details.CachedTokens, ReasoningTokens: result.Details.ReasoningTokens},
+	}
+	if strings.HasPrefix(result.Details.ResponseID, irisGenerationIDPrefix) {
+		usage.Details.GenerationID = result.Details.ResponseID
+	}
+	dimensions := map[string]any{}
+	if projectID != "" {
+		dimensions["project_id"] = projectID
+	}
+	charger.charge(ctx, irisOrgScope{OrganizationID: organizationID}, irisCharge{
+		OperationKey: irisOperationKey(guidelineExplainSource),
+		Source:       guidelineExplainSource,
+		Track: autumn.TrackTokensRequest{
+			ModelID:      usage.Model,
+			InputTokens:  usage.InputTokens,
+			OutputTokens: usage.OutputTokens,
+			Properties:   map[string]any{"feature": guidelineExplainSource},
+		},
+		Dimensions:   dimensions,
+		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterAgentTokens, usage)),
+		MeterRowOnly: true,
+	})
 }
 
 func (api *guidelineCheckAPI) checkFailure(ctx context.Context, organizationID, projectID string, segments int, err error) (int, any, error) {

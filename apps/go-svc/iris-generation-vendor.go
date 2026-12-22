@@ -64,11 +64,13 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 	switch req.Model.Provider {
 	case irisProviderElevenLabs:
 		if p.elevenlabs != nil {
-			return generateElevenLabs(ctx, p.elevenlabs, fetchLipsyncVideo, req)
+			outputs, err := generateElevenLabs(ctx, p.elevenlabs, fetchLipsyncVideo, req)
+			return withIrisMeterModel(outputs, "elevenlabs:"+req.Model.NativeID), err
 		}
 	case irisProviderFal:
 		if p.fal != nil {
-			return generateFal(ctx, p.fal, p.fetcher(), req)
+			outputs, err := generateFal(ctx, p.fal, p.fetcher(), req)
+			return withIrisMeterModel(outputs, "fal:"+falEndpoint(req)), err
 		}
 	}
 	// AI Gateway keeps the full catalog. OPENAI_API_KEY only covers openai/*
@@ -83,6 +85,14 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 		return nil, fmt.Errorf("model %q requires AI_GATEWAY_API_KEY (OPENAI_API_KEY only supports OpenAI models)", req.Model.ID)
 	}
 	return nil, fmt.Errorf("generation provider is not configured (set AI_GATEWAY_API_KEY, OPENAI_API_KEY, ELEVENLABS_API_KEY, or FAL_KEY)")
+}
+
+// withIrisMeterModel names the vendor model that ran, unless the call already did.
+func withIrisMeterModel(outputs []irisProviderOutput, model string) []irisProviderOutput {
+	if len(outputs) > 0 && outputs[0].MeterModel == "" {
+		outputs[0].MeterModel = model
+	}
+	return outputs
 }
 
 func irisModelUsesOpenAI(model irisModelInfo) bool {
@@ -522,6 +532,7 @@ func generateVoiceDesign(ctx context.Context, client *elevenlabs.Client, req iri
 		Filename:    "voices.json",
 		ContentType: "application/json",
 	})
+	outputs[0].Characters = utf8.RuneCountInString(text)
 	return outputs, nil
 }
 

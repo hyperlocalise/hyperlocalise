@@ -89,6 +89,12 @@ func TestRecordRefusesInvalidRecords(t *testing.T) {
 	}
 }
 
+func TestRecordAcceptsMediaWithTokens(t *testing.T) {
+	record := tokenRecord()
+	record.LineItemId, record.Unit, record.Quantity = "media.image", "image", "2"
+	require.NoError(t, Record(t.Context(), &fakeTx{}, record))
+}
+
 func TestRecordAcceptsFractionsWithoutTokens(t *testing.T) {
 	record := tokenRecord()
 	record.Tokens, record.ModelId, record.CredentialSource, record.Quantity = nil, "", 0, "0.75"
