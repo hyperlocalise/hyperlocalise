@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -145,6 +146,9 @@ func reviewAnswers(work chunkWork, translated map[string]string, sources map[str
 			decision.Text, decision.FromSource = *outcome.Text, true
 		case outcome.Status == promptctx.SegmentAccepted || outcome.Status == promptctx.SegmentReview:
 			decision.Text = translated[outcome.Key]
+		case outcome.Status == promptctx.SegmentFailed:
+			// The answer arrived but still dropped a custom placeholder after it was sent back.
+			decision.FailureCode = joblifecycle.CauseValidationFailed
 		}
 		out.decisions = append(out.decisions, decision)
 	}

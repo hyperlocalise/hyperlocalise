@@ -329,6 +329,32 @@ func TestHandleRejectsAnswersThatKeepBreakingPlaceholders(t *testing.T) {
 	}
 }
 
+func TestHandleSaysWhyWhenBothAnswersDropACustomPlaceholder(t *testing.T) {
+	work := testWork()
+	work.Prompt.PlaceholderPatterns = []string{`\[\[\w+\]\]`}
+	store := &fakeStore{
+		work:   work,
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello [[name]]"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true, ChunksSettled: 1, ChunksTotal: 2},
+	}
+	var calls atomic.Int32
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		calls.Add(1)
+		return "Bonjour", nil
+	}, &logs)
+
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	outcome := store.outcomes[0]
+	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || got.FailureCode != "validation_failed" || !outcome.Final {
+		t.Fatalf("expected the string to fail with its reason, got %+v", outcome)
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("expected the string to be sent back once, got %d calls", calls.Load())
+	}
+}
+
 func TestHandleFailsAtOnceWhenAskingAgainCannotHelp(t *testing.T) {
 	store := &fakeStore{
 		work:   testWork(),
