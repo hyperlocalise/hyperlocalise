@@ -21,6 +21,7 @@ import { db, schema } from "@/lib/database/client";
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
+import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam } from "../helpers/library-fixture";
 import {
@@ -63,6 +64,36 @@ async function runDailyScan(projectId: string) {
   const { length: before } = await readRuns(projectId);
   await runCron("translation-qa-scan");
   return waitForNextRun(projectId, before);
+}
+
+/**
+ * Leaves the project with a failed scan as its latest, and returns that scan's id. The scan stopped
+ * long ago and was restarted as often as the scheduled job allows, so the job gives up on it. That
+ * is how a scan that cannot finish ends.
+ */
+async function failStuckScan(project: NativeProjectFixture) {
+  const stoppedAt = new Date(Date.now() - HOUR_MS);
+  const [stuck] = await db
+    .insert(schema.translationQaRuns)
+    .values({
+      organizationId: project.organizationId,
+      projectId: project.projectId,
+      trigger: "manual",
+      status: "running",
+      createdByUserId: project.userId,
+      resumeCount: RESUMES_ALLOWED,
+      summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
+      startedAt: stoppedAt,
+      updatedAt: stoppedAt,
+    })
+    .returning({ id: schema.translationQaRuns.id });
+  await runCron("translation-qa-scan");
+  expect((await readRuns(project.projectId))[0]).toMatchObject({
+    id: stuck!.id,
+    status: "failed",
+    errorCode: "qa_scan_stale",
+  });
+  return stuck!.id;
 }
 
 describe("scheduled QA scans", () => {
@@ -130,35 +161,13 @@ describe("scheduled QA scans", () => {
       const { page, project } = await provisionQaProject();
       const completed = await runScan(page, project);
 
-      // A scan that stopped long ago and was restarted as often as the job allows. The job gives
-      // up on it, which is how a scan that cannot finish ends.
-      const stoppedAt = new Date(Date.now() - HOUR_MS);
-      const [stuck] = await db
-        .insert(schema.translationQaRuns)
-        .values({
-          organizationId: project.organizationId,
-          projectId: project.projectId,
-          trigger: "manual",
-          status: "running",
-          createdByUserId: project.userId,
-          resumeCount: RESUMES_ALLOWED,
-          summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
-          startedAt: stoppedAt,
-          updatedAt: stoppedAt,
-        })
-        .returning({ id: schema.translationQaRuns.id });
-      await runCron("translation-qa-scan");
-      expect((await readRuns(project.projectId))[0]).toMatchObject({
-        id: stuck!.id,
-        status: "failed",
-        errorCode: "qa_scan_stale",
-      });
+      const failedRunId = await failStuckScan(project);
       await vi.waitFor(async () => {
         expect(await readQaNotices(project.projectId)).toContainEqual(
           expect.objectContaining({
             type: "qa_scan_failed",
             recipientUserId: project.userId,
-            qaRunId: stuck!.id,
+            qaRunId: failedRunId,
           }),
         );
       }, NOTIFIED);
@@ -191,6 +200,33 @@ describe("scheduled QA scans", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectListedFindings(page, Object.values(PROBLEM_KEYS));
       expect(await page.getByText(uiText(qaMessages.clean), { exact: true }).count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "do not show the workspace as clean when its only scan failed",
+    async () => {
+      const { page, project } = await provisionQaProject();
+      await failStuckScan(project);
+
+      await openPage(page, organizationPath(project.organizationSlug, "/qa"), "page-qa");
+      await page
+        .getByRole("alert")
+        .filter({ hasText: uiText(qaWorkspaceMessages.failedProjects, { count: 1 }) })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const clean = page.getByText(uiText(qaMessages.clean), { exact: true });
+      const noCompletedScan = page.getByText(uiText(qaWorkspaceMessages.noCompletedScan), {
+        exact: true,
+      });
+      await noCompletedScan.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await clean.count()).toBe(0);
+
+      // Once a scan completes, its findings take the message's place.
+      await runScan(page, project);
+      await openPage(page, organizationPath(project.organizationSlug, "/qa"), "page-qa");
+      await expectListedFindings(page, Object.values(PROBLEM_KEYS));
+      expect(await noCompletedScan.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

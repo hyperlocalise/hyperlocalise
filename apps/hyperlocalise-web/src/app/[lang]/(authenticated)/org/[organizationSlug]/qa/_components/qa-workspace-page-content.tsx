@@ -165,6 +165,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     },
     onError: () => toast.error(intl.formatMessage(messages.findingsExportFailed)),
   });
+  // Without one, an empty findings list means nothing was checked, not that nothing is wrong.
   const hasCompletedScan = reports.some((row) => Boolean(row.lastSuccessfulAt));
   const locales = [
     ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
@@ -263,7 +264,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           ) : null}
           {findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
             <p className="text-sm text-muted-foreground">
-              {intl.formatMessage(filtered ? m.noMatches : m.clean)}
+              {intl.formatMessage(
+                !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
+              )}
             </p>
           ) : null}
           {findings.length ? (

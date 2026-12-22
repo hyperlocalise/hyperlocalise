@@ -423,6 +423,14 @@ export const qaWorkspaceEmptyMswHandlers = createQaMswHandlers({
   workspaceFindings: [],
 });
 
+/** Every project's only scan failed, is still running, or never started. */
+export const qaWorkspaceNoCompletedScanMswHandlers = createQaMswHandlers({
+  workspaceReports: qaWorkspaceReports
+    .filter((row) => row.report?.status !== "succeeded")
+    .map((row) => ({ ...row, lastSuccessfulAt: null })),
+  workspaceFindings: [],
+});
+
 export const qaWorkspaceLoadingMswHandlers = createQaMswHandlers({ wait: "infinite" });
 
 export const qaWorkspaceErrorMswHandlers = createQaMswHandlers({ listError: "error" });

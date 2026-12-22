@@ -168,6 +168,11 @@ export const qaWorkspaceMessages = defineMessages({
     id: "hd2FQfv1tG",
     description: "Workspace QA link to a project that has never been scanned",
   },
+  noCompletedScan: {
+    defaultMessage: "No scan has completed yet, so there are no findings to show.",
+    id: "aUdLeUGdSE",
+    description: "Workspace QA findings tab when no project has ever completed a scan",
+  },
   exportFindings: {
     defaultMessage: "Export findings",
     id: "16dvFNr9/D",

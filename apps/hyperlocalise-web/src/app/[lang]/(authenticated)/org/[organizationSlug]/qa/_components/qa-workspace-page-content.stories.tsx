@@ -22,6 +22,7 @@ import {
   qaWorkspaceLoadingMswHandlers,
   qaWorkspaceManyFindingsMswHandlers,
   qaWorkspaceMswHandlers,
+  qaWorkspaceNoCompletedScanMswHandlers,
   qaWorkspaceWhitespaceMswHandlers,
 } from "@/components/qa/qa-msw-handlers";
 
@@ -156,11 +157,29 @@ export const Empty: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("No issues found by the completed checks."),
+      await canvas.findByText("No scan has completed yet, so there are no findings to show."),
     ).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Projects" }));
     await expect(canvas.getByText("No native projects yet.")).toBeInTheDocument();
+  },
+};
+
+/** A failed first scan must not read as a clean workspace. */
+export const NoCompletedScan: Story = {
+  parameters: {
+    msw: {
+      handlers: qaWorkspaceNoCompletedScanMswHandlers,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("1 project needs attention")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText("No scan has completed yet, so there are no findings to show."),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByText("No issues found by the completed checks."),
+    ).not.toBeInTheDocument();
   },
 };
 
