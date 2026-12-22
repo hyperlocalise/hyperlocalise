@@ -18,7 +18,12 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import {
+  ModalPanelContext,
+  ModalPortalContext,
+  useModalPanel,
+  usePopoutPortalContainer,
+} from "@/components/ui/popout-document";
 import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
 function AlertDialog({ onOpenChange, ...props }: AlertDialogPrimitive.Root.Props) {
@@ -78,17 +83,21 @@ const alertDialogSizeClassNames = {
 function AlertDialogContent({
   portalContainer,
   size = "default",
+  children,
+  ref,
   ...props
 }: WithoutStyling<AlertDialogPrimitive.Popup.Props> & {
   portalContainer?: AlertDialogPrimitive.Portal.Props["container"];
   /** `xl` is for a confirmation that lists or compares what will change. */
   size?: "default" | "sm" | "xl";
 }) {
+  const [panel, panelRef] = useModalPanel(ref);
   return (
     <AlertDialogPortal container={portalContainer}>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
         {...withoutLayoutOverrides(props)}
+        ref={panelRef}
         data-slot="alert-dialog-content"
         // The parts lay out for a wide or a narrow panel, and `xl` is only a wider one.
         data-size={size === "sm" ? "sm" : "default"}
@@ -96,7 +105,9 @@ function AlertDialogContent({
           "group/alert-dialog-content fixed top-1/2 start-1/2 z-dialog grid w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out-quint data-ending-style:duration-exit motion-reduce:transition-opacity outline-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
           alertDialogSizeClassNames[size],
         )}
-      />
+      >
+        <ModalPanelContext value={panel}>{children}</ModalPanelContext>
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   );
 }

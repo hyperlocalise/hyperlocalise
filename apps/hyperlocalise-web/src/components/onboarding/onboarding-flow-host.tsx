@@ -226,6 +226,10 @@ function OnboardingCoachMark(props: StepFrameProps & { step: OnboardingCoachMark
     () => (element && step.position === "inside" ? insideAnchor(element) : element),
     [element, step.position],
   );
+  // Opens once it has mounted: a popover that starts open doesn't take focus, so a screen reader
+  // wouldn't announce it.
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(anchor !== null), [anchor]);
   if (!found) {
     return null;
   }
@@ -235,8 +239,7 @@ function OnboardingCoachMark(props: StepFrameProps & { step: OnboardingCoachMark
   }
   return (
     <Popover
-      open
-      modal={false}
+      open={open}
       onOpenChange={(open, details) => {
         // Escape skips; clicks elsewhere leave the tour open, so people can try things.
         if (!open && details.reason === "escape-key") onSkip();
