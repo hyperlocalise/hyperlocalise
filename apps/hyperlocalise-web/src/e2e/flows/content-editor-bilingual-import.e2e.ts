@@ -12,19 +12,14 @@
  */
 import { randomUUID } from "node:crypto";
 
-import type { Locator, Page } from "playwright";
-import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
+import { editTargets, exportXliff, importXliff, toast } from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -36,13 +31,10 @@ import {
   seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
-import { readPlaywrightDownload } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
-const DOWNLOAD_TIMEOUT_MS = 60_000;
-const XLIFF_TYPE = "application/xliff+xml";
 
 // ASCII texts, so they read the same in the XML as in the database.
 const STRINGS: SeededString[] = [
@@ -51,62 +43,6 @@ const STRINGS: SeededString[] = [
   { key: "later", sourceText: "See you later", text: "A plus tard", status: "draft" },
   { key: "thanks", sourceText: "Thank you", text: "Merci", status: "approved" },
 ];
-
-function toast(page: Page, text: RegExp) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
-}
-
-async function openOverflowAction(page: Page, label: MessageDescriptor) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorOverflowMenuMessages.triggerAria) })
-    .first()
-    .click();
-  await page.getByRole("menuitem", { name: uiText(label) }).click();
-}
-
-/** Downloads the editor's rows, as the queue shows them now, as XLIFF. */
-async function exportXliff(page: Page) {
-  await openOverflowAction(page, contentEditorOverflowMenuMessages.downloadFilteredView);
-  const dialog = page.getByRole("dialog", {
-    name: uiText(contentEditorExportDialogMessages.title),
-  });
-  await dialog.waitFor({ state: "visible" });
-  // The format buttons show the format's name, which has no message.
-  await dialog.getByRole("radio", { name: "XLIFF", exact: true }).click();
-  const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
-  await dialog
-    .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })
-    .click();
-  const file = (await readPlaywrightDownload(await download)).toString("utf8");
-  await dialog.waitFor({ state: "hidden" });
-  return file;
-}
-
-/** Replaces the text of `<target>` elements; each `from` must be the text of exactly one. */
-function editTargets(xliff: string, edits: Record<string, string>) {
-  let edited = xliff;
-  for (const [from, to] of Object.entries(edits)) {
-    const pattern = new RegExp(`(<target\\b[^>]*>)${from}(</target>)`, "g");
-    expect(edited.match(pattern), `targets holding "${from}"`).toHaveLength(1);
-    edited = edited.replace(pattern, `$1${to}$2`);
-  }
-  return edited;
-}
-
-/** Opens the bilingual import dialog, adds this file and starts the import. */
-async function importFile(page: Page, content: string, name = "edited.xliff") {
-  await openOverflowAction(page, contentEditorOverflowMenuMessages.importBilingualFile);
-  const dialog: Locator = page.getByRole("dialog", {
-    name: uiText(contentEditorImportDialogMessages.title),
-  });
-  await dialog.waitFor({ state: "visible" });
-  await dialog
-    .locator('input[type="file"]')
-    .setInputFiles({ name, mimeType: XLIFF_TYPE, buffer: Buffer.from(content, "utf8") });
-  await dialog
-    .getByRole("button", { name: uiText(contentEditorImportDialogMessages.import), exact: true })
-    .click();
-}
 
 /** Signs in as a manager and opens a new French and German file of `STRINGS`. */
 async function openEditor() {
@@ -149,7 +85,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       const xliff = await exportXliff(page);
       // The filter is on: the approved string is not in the file.
       expect(xliff).not.toContain(">Merci</target>");
-      await importFile(page, editTargets(xliff, { Bonjour: "Salut", "Au revoir": "A bientot" }));
+      await importXliff(page, editTargets(xliff, { Bonjour: "Salut", "Au revoir": "A bientot" }));
 
       await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }))
         .first()
@@ -183,7 +119,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       await openContentEditor(page, project, other.sourcePath);
       const before = await readTranslations(project.projectId);
 
-      await importFile(page, xliff);
+      await importXliff(page, xliff);
 
       await toast(page, uiPattern(contentEditorImportDialogMessages.noneImported))
         .first()
@@ -206,7 +142,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       const french = await readTranslations(project.projectId);
       const german = await readTranslations(project.projectId, "de-DE");
 
-      await importFile(page, xliff);
+      await importXliff(page, xliff);
 
       // Either answer is a refusal: none imported, or the file is turned away.
       await toast(
@@ -230,7 +166,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       const xliff = editTargets(await exportXliff(page), { Bonjour: "Salut" });
       const before = await readTranslations(project.projectId);
 
-      await importFile(page, xliff.slice(0, Math.floor(xliff.length / 2)));
+      await importXliff(page, xliff.slice(0, Math.floor(xliff.length / 2)));
 
       // The toast shows go-svc's reason when it gives one, else "Could not import…".
       await page

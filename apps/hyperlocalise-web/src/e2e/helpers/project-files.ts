@@ -14,9 +14,10 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
+import { expect, vi } from "vite-plus/test";
 
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
@@ -31,6 +32,8 @@ import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
+/** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
+const FILE_JOB_WORK = { timeout: 180_000, interval: 1_000 };
 
 /** A file to upload, with its content. */
 export type UploadFile = { name: string; mimeType: string; content: string | Buffer };
@@ -234,6 +237,38 @@ export async function translateFileInBrowser(
     .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
     .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
+}
+
+/** The status of a project's AI jobs, oldest first. */
+async function readTranslationJobs(projectId: string) {
+  return db
+    .select({ id: schema.jobs.id, status: schema.jobs.status })
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.projectId, projectId), eq(schema.jobs.kind, "translation")))
+    .orderBy(asc(schema.jobs.createdAt));
+}
+
+/**
+ * Has the agent translate a file, as `translateFileInBrowser` does, and waits until the work is
+ * done. Returns the jobs it took: a job that fails starts a follow-up before it ends.
+ */
+export async function translateFileAndWait(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+) {
+  const earlier = new Set((await readTranslationJobs(project.projectId)).map(({ id }) => id));
+  await translateFileInBrowser(page, project, sourcePath);
+  return vi.waitFor(async () => {
+    const jobs = (await readTranslationJobs(project.projectId)).filter(
+      ({ id }) => !earlier.has(id),
+    );
+    expect(jobs).not.toEqual([]);
+    for (const { status } of jobs) {
+      expect(["queued", "running"]).not.toContain(status);
+    }
+    return jobs;
+  }, FILE_JOB_WORK);
 }
 
 /**
