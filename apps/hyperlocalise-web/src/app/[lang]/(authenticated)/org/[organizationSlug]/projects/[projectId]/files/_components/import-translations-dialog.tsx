@@ -38,6 +38,7 @@ import {
   inspectTranslationFile,
   isTranslationFileCompatible,
   matchProjectLocale,
+  matchProjectLocaleInFilename,
   matchSourcePathForTranslationFile,
   type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
@@ -84,7 +85,7 @@ type ImportFileRow = {
   /** The locale (or locales) the file names, as written. */
   fileLocale: string | null;
   fileLocaleCount: number;
-  /** The picked locale is the one the file names. */
+  /** The picked locale is the one the file, or its name, carries. */
   localeFromFile: boolean;
   format: BilingualFileFormat | null;
   translatedUnits: number | null;
@@ -244,13 +245,16 @@ export function ImportTranslationsDialog({
       }
     }
     const fileLocales = targets.flatMap((target) => (target.locale ? [target.locale] : []));
+    // JSON and most other formats name no locale inside, so their file name is all there is.
+    const filenameLocale =
+      fileLocales.length === 0 ? matchProjectLocaleInFilename(file.name, targetLocales) : null;
     const base = {
       fileKey,
       file,
       sourcePath:
         initialSourcePath ??
         matchSourcePathForTranslationFile(file.name, sourcePaths, {
-          locale: matched[0]?.fileLocale ?? fileLocales[0] ?? null,
+          locale: matched[0]?.fileLocale ?? fileLocales[0] ?? filenameLocale,
           sourceLocale,
         }),
       format: summary?.format ?? null,
@@ -274,10 +278,12 @@ export function ImportTranslationsDialog({
       {
         ...base,
         key: fileKey,
-        locale: !fileLocale && targetLocales.length === 1 ? (targetLocales[0] ?? null) : null,
+        locale:
+          filenameLocale ??
+          (!fileLocale && targetLocales.length === 1 ? (targetLocales[0] ?? null) : null),
         fileLocale,
         fileLocaleCount: fileLocales.length,
-        localeFromFile: false,
+        localeFromFile: filenameLocale !== null,
         translatedUnits: targets[0]?.translatedUnits ?? null,
       },
     ];

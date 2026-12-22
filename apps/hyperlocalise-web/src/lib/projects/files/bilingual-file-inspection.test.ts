@@ -17,8 +17,11 @@ import {
   inspectBilingualXliff,
   inspectXcstrings,
   isTranslationFileCompatible,
+  isDifferentLanguage,
   matchProjectLocale,
+  matchProjectLocaleInFilename,
   matchSourcePathForTranslationFile,
+  readFileSourceLocale,
   xliffUnitKeyAliases,
 } from "./bilingual-file-inspection";
 
@@ -253,6 +256,33 @@ describe("inspectBilingualFile", () => {
   });
 });
 
+describe("readFileSourceLocale", () => {
+  const PADDING = " ".repeat(21 * 1024 * 1024);
+
+  it("reads files too large for the translation preview", async () => {
+    const xliff = new File([XLIFF_12, PADDING], "messages.xlf");
+    const catalog = new File([XCSTRINGS, PADDING], "Localizable.xcstrings");
+    await expect(inspectBilingualFile(xliff)).resolves.toBeNull();
+    await expect(readFileSourceLocale(xliff)).resolves.toBe(
+      inspectBilingualXliff(XLIFF_12)?.sourceLocale,
+    );
+    await expect(readFileSourceLocale(catalog)).resolves.toBe("en");
+  });
+
+  it("reads past a long comment before the first tag", async () => {
+    const comment = `<!-- ${"x".repeat(100 * 1024)} -->`;
+    const file = new File(
+      [comment, '<xliff version="2.0" srcLang="de-DE"></xliff>'],
+      "messages.xliff",
+    );
+    await expect(readFileSourceLocale(file)).resolves.toBe("de-DE");
+  });
+
+  it("gives null for other formats", async () => {
+    await expect(readFileSourceLocale(new File([XLIFF_12], "messages.json"))).resolves.toBeNull();
+  });
+});
+
 describe("matchProjectLocale", () => {
   it("matches ignoring case and separators", () => {
     expect(matchProjectLocale("fr_fr", ["de-DE", "fr-FR"])).toBe("fr-FR");
@@ -270,6 +300,49 @@ describe("matchProjectLocale", () => {
   it("does not guess a region the project lacks", () => {
     expect(matchProjectLocale("fr-CA", ["fr-FR"])).toBeNull();
     expect(matchProjectLocale(null, ["fr-FR"])).toBeNull();
+  });
+});
+
+describe("isDifferentLanguage", () => {
+  it("compares languages, not regions", () => {
+    expect(isDifferentLanguage("de-DE", "en-US")).toBe(true);
+    expect(isDifferentLanguage("en", "en-US")).toBe(false);
+    expect(isDifferentLanguage("en_GB", "en-US")).toBe(false);
+  });
+
+  it("does not object to an unknown locale", () => {
+    expect(isDifferentLanguage(null, "en-US")).toBe(false);
+    expect(isDifferentLanguage("de-DE", null)).toBe(false);
+  });
+});
+
+describe("matchProjectLocaleInFilename", () => {
+  const targets = ["fr-FR", "de-DE", "it-IT"];
+
+  it.each([
+    ["fr-FR.json", "fr-FR"],
+    ["fr_fr.json", "fr-FR"],
+    ["app.de-DE.json", "de-DE"],
+    ["app_de_DE.json", "de-DE"],
+    ["de-DE.app.json", "de-DE"],
+    ["fr.json", "fr-FR"],
+    ["app.fr.json", "fr-FR"],
+    ["fr.app.json", "fr-FR"],
+  ])("reads the locale of %s", (filename, locale) => {
+    expect(matchProjectLocaleInFilename(filename, targets)).toBe(locale);
+  });
+
+  it.each(["messages.json", "sign-it.json", "es-ES.json", "fr-CA.json"])(
+    "does not guess for %s",
+    (filename) => {
+      expect(matchProjectLocaleInFilename(filename, targets)).toBeNull();
+    },
+  );
+
+  it("prefers the most specific locale", () => {
+    expect(matchProjectLocaleInFilename("app.zh-Hant-TW.json", ["zh-TW", "zh-Hant-TW"])).toBe(
+      "zh-Hant-TW",
+    );
   });
 });
 

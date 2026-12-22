@@ -67,6 +67,13 @@ export const projectFilesPageContentMessages = defineMessages({
     description:
       "Follows the bilingual import help when some locales in the file are not project target locales. {locales} lists them",
   },
+  bilingualWrongSource: {
+    defaultMessage:
+      "This file's source language is {fileLocale}, but this project translates from {projectLocale}. Remove it, or upload it to a project with that source language.",
+    id: "eqOmICg2+a",
+    description:
+      "Shown on a picked bilingual file whose source language is not the project's, which blocks the upload. {fileLocale} and {projectLocale} are locale codes",
+  },
   catalogBadge: {
     defaultMessage: "String Catalog · {source} → {count, plural, one {# locale} other {# locales}}",
     id: "GUl9962HVy",

@@ -18,6 +18,14 @@ Platform supports content such as JSON, YAML, XLIFF, PO, images, and Office docu
 
 The [CLI format guides](/cli/reference/formats/overview) describe CLI parsing and configuration. They are not a guarantee that every CLI format has the same Platform editor experience.
 
+### Files that already hold translations
+
+An XLIFF file with filled targets shows **Bilingual** under **Ready to upload**, and an Apple String Catalog with other languages shows **String Catalog**. Keep **Also import…** ticked to save those translations along with the source strings, or clear it to upload only the source.
+
+- Languages the project does not have are skipped, and the page names them.
+- If you can approve translations, choose which imported rows are approved and whether to replace approved translations. Otherwise they go to review.
+- An XLIFF file or String Catalog whose source language is not the project's cannot be uploaded, because its text would be saved as source text in the wrong language. Regions of one language, such as `en` and `en-US`, are accepted.
+
 ## Version branches (native projects)
 
 Use the branch picker above the file list to view one [version branch](/platform/projects/branches) at a time. `main` is the default. Uploads, sends to another project, and most workspace defaults use `main` unless you pick another branch for day-to-day work on a release line.

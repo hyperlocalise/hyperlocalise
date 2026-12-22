@@ -35,6 +35,8 @@ export type BilingualFileSummary = {
 const XLIFF_EXTENSIONS = new Set(["xlf", "xliff", "xlif"]);
 /** Larger files are not read in the browser; they upload without the bilingual option. */
 const MAX_INSPECTED_FILE_BYTES = 20 * 1024 * 1024;
+/** Enough of an XLIFF file to hold its `<xliff>` and first `<file>` tags. */
+const XLIFF_HEADER_BYTES = 64 * 1024;
 
 function extensionOf(filename: string) {
   const dot = filename.lastIndexOf(".");
@@ -75,6 +77,13 @@ const XLIFF_UNIT_PARTS = new RegExp(
   "gi",
 );
 
+function readXliffSourceLocale(text: string) {
+  return (
+    readAttribute(xmlStartTag("xliff").exec(text)?.[0], "srcLang") ??
+    readAttribute(xmlStartTag("file").exec(text)?.[0], "source-language")
+  );
+}
+
 /**
  * Reads the locales and how many units are translated from XLIFF 1.2 or 2.x text. Returns null
  * when the text is not XLIFF. Reads tags only, so it stays cheap on large files.
@@ -85,7 +94,7 @@ export function inspectBilingualXliff(text: string): BilingualFileSummary | null
 
   // XLIFF 1.2 names locales on each <file>; 2.x names them on the root.
   const fileTag = xmlStartTag("file").exec(text)?.[0];
-  const sourceLocale = readAttribute(root, "srcLang") ?? readAttribute(fileTag, "source-language");
+  const sourceLocale = readXliffSourceLocale(text);
   const targetLocale = readAttribute(root, "trgLang") ?? readAttribute(fileTag, "target-language");
 
   let totalUnits = 0;
@@ -218,6 +227,24 @@ export async function inspectTranslationFile(file: File): Promise<BilingualFileS
 }
 
 /**
+ * Reads the source locale an XLIFF file or String Catalog names, translated or not. Unlike the
+ * inspections above it has no size limit, because it decides whether the file may be uploaded.
+ * Null for other formats and for files that name none.
+ */
+export async function readFileSourceLocale(file: File): Promise<string | null> {
+  if (isXliffFilename(file.name)) {
+    return (
+      readXliffSourceLocale(await file.slice(0, XLIFF_HEADER_BYTES).text()) ??
+      (file.size > XLIFF_HEADER_BYTES ? readXliffSourceLocale(await file.text()) : null)
+    );
+  }
+  if (isXcstringsFilename(file.name)) {
+    return inspectXcstrings(await file.text())?.sourceLocale ?? null;
+  }
+  return null;
+}
+
+/**
  * Reads a picked file and reports it when it already carries translations: an XLIFF file with
  * filled targets, or a String Catalog with another locale. Anything else gives null.
  */
@@ -260,6 +287,49 @@ export function matchProjectLocale(
     (target) => normalizeLocale(target).split("-")[0] === wanted,
   );
   return sameLanguage.length === 1 ? (sameLanguage[0] ?? null) : null;
+}
+
+/**
+ * Says whether two locales name different languages. Regions of one language are the same
+ * language, and an unknown locale differs from nothing.
+ */
+export function isDifferentLanguage(
+  left: string | null | undefined,
+  right: string | null | undefined,
+): boolean {
+  if (!left?.trim() || !right?.trim()) return false;
+  return normalizeLocale(left).split("-")[0] !== normalizeLocale(right).split("-")[0];
+}
+
+/**
+ * Finds the project target locale a file name carries, as in `fr-FR.json`, `app.fr-FR.json`,
+ * `app_fr_FR.json` or `fr.app.json`. A bare language counts only as a whole part between dots,
+ * because `sign-it.json` is not Italian.
+ */
+export function matchProjectLocaleInFilename(
+  filename: string,
+  targetLocales: readonly string[],
+): string | null {
+  const stem = normalizeLocale(stemOf(basenameOf(filename)));
+  const regional = targetLocales
+    .filter((target) => {
+      const locale = normalizeLocale(target);
+      if (!locale.includes("-")) return false;
+      return (
+        stem === locale ||
+        [".", "-"].some(
+          (separator) =>
+            stem.endsWith(`${separator}${locale}`) || stem.startsWith(`${locale}${separator}`),
+        )
+      );
+    })
+    .toSorted((left, right) => right.length - left.length);
+  if (regional[0]) return regional[0];
+
+  const parts = stem.split(".");
+  return (
+    matchProjectLocale(parts.at(-1), targetLocales) ?? matchProjectLocale(parts[0], targetLocales)
+  );
 }
 
 function basenameOf(path: string) {

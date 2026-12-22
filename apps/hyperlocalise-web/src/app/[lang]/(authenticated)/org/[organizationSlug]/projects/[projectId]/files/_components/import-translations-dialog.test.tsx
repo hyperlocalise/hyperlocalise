@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -318,9 +318,30 @@ describe("ImportTranslationsDialog", () => {
     expect(postedForms()[0]?.get("sourcePath")).toBe("locales/en.json");
   });
 
+  it("reads the target locale and source file from the names of JSON files", async () => {
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["locales/checkout.json", "locales/account.json"],
+        initialSourcePath: null,
+        targetLocales: ["de-DE", "fr-FR"],
+      }),
+    );
+    await chooseFiles([
+      new File(['{"pay":"Payer"}'], "checkout.fr-FR.json"),
+      new File(['{"name":"Name"}'], "account.de-DE.json"),
+    ]);
+    await userEvent.click(await screen.findByRole("button", { name: "Import 2 files" }));
+
+    await waitFor(() => expect(postedForms()).toHaveLength(2));
+    expect(postedForms().map((form) => [form.get("sourcePath"), form.get("locale")])).toEqual([
+      ["locales/checkout.json", "fr-FR"],
+      ["locales/account.json", "de-DE"],
+    ]);
+  });
+
   it("asks for a locale before importing when the file names none", async () => {
     render(dialogTree(createQueryClient(), { targetLocales: ["de", "fr"] }));
-    await chooseFiles([jsonFile()]);
+    await chooseFiles([new File(['{"greeting":"Salut"}'], "messages.json")]);
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(

@@ -33,7 +33,7 @@ For each row, the dialog shows how many strings or units already carry a transla
 1. Open **Projects**, select the native project, and open **Files**.
 2. Open a source file's context menu and select **Import translations**, or use the action in the file detail panel. You can also start from **Import translations** on the files toolbar when you have several files to load at once.
 3. Drop one or more translated files, or choose them with the file picker.
-4. For each file, confirm **Source file** and **Target locale**. The dialog suggests a source path when the file name matches a project file.
+4. For each file, confirm **Source file** and **Target locale**. The dialog suggests a source path when the file name matches a project file, and a target locale when the file or its name carries one, as in `fr-FR.json` or `checkout.fr-FR.json`. Change either one if the suggestion is wrong.
 5. Under **Approve**, choose which rows are approved. Only reviewers, managers and admins see this choice.
    - **Changed rows** approves rows whose text differs from the current translation. Rows the file did not change keep their status and whether they were machine or human translated.
    - **All rows** approves every imported row, including unchanged machine translations.
