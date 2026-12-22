@@ -110,6 +110,7 @@ export async function evaluateWorkspaceFeatureFlags(
   const organizationId = auth.activeOrganization.localOrganizationId;
 
   const [
+    aiFeatures,
     automations,
     knowledge,
     visualMock,
@@ -119,6 +120,10 @@ export async function evaluateWorkspaceFeatureFlags(
     visualWorkflows,
     queriesBoard,
   ] = await Promise.all([
+    isAutumnBooleanFeatureEnabled({
+      organizationId,
+      featureId: autumnFeatureIds.aiFeatures,
+    }),
     isAutumnBooleanFeatureEnabled({
       organizationId,
       featureId: autumnFeatureIds.automations,
@@ -142,6 +147,7 @@ export async function evaluateWorkspaceFeatureFlags(
   ]);
 
   return {
+    aiFeatures,
     automations,
     knowledge,
     visualMock,

@@ -214,6 +214,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
   it("marks Queries, Guideline, and Automations as preview when workspace flags are disabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
+      aiFeatures: false,
       automations: false,
       knowledge: false,
       visualMock: false,
@@ -246,6 +247,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
   it("clears preview badges when workspace flags are enabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
+      aiFeatures: true,
       automations: true,
       knowledge: true,
       visualMock: true,
@@ -268,6 +270,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
   it("removes Queries and Guideline when workspace flags are disabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const filtered = filterNavigationByWorkspaceFlags(groups, {
+      aiFeatures: false,
       automations: false,
       knowledge: false,
       visualMock: false,
@@ -294,6 +297,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
   it("keeps Queries, Reports, Guideline, and Automations when workspace flags are enabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const filtered = filterNavigationByWorkspaceFlags(groups, {
+      aiFeatures: true,
       automations: true,
       knowledge: true,
       visualMock: true,
@@ -319,6 +323,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
 describe("groupPreviewNavigationGroups", () => {
   it("moves preview items into a Try section and leaves enabled items in place", () => {
     const groups = annotateNavigationByWorkspaceFlags(buildGlobalNavigationGroups("acme", intl), {
+      aiFeatures: false,
       automations: false,
       knowledge: false,
       visualMock: false,
@@ -350,6 +355,7 @@ describe("groupPreviewNavigationGroups", () => {
 
   it("omits the Try section when no items are in preview", () => {
     const groups = annotateNavigationByWorkspaceFlags(buildGlobalNavigationGroups("acme", intl), {
+      aiFeatures: true,
       automations: true,
       knowledge: true,
       visualMock: true,

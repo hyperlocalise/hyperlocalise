@@ -19,6 +19,7 @@ const AUTUMN_API_VERSION = "2.2.0";
 
 export type AutumnBooleanFeatureId = Extract<
   AutumnFeatureId,
+  | typeof autumnFeatureIds.aiFeatures
   | typeof autumnFeatureIds.automations
   | typeof autumnFeatureIds.automationWorkflow
   | typeof autumnFeatureIds.queriesBoard
