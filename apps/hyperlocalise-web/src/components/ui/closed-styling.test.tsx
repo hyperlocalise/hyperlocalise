@@ -1,0 +1,121 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
+
+import { AlertDialog, AlertDialogContent, AlertDialogTitle } from "./alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./dialog";
+import { Skeleton } from "./skeleton";
+
+/**
+ * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
+ * `className` or `style` comes back to the types.
+ */
+describe("components without className", () => {
+  it("ignores styling passed to a skeleton", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Skeleton data-testid="class" className="w-24" />
+        {/* @ts-expect-error style is not a prop */}
+        <Skeleton data-testid="style" style={{ color: "red" }} />
+      </>,
+    );
+    expect(screen.getByTestId("class")).not.toHaveClass("w-24");
+    expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the dialog parts", () => {
+    render(
+      <Dialog open>
+        {/* @ts-expect-error className is not a prop */}
+        <DialogContent className="max-w-none" showCloseButton={false}>
+          {/* @ts-expect-error className is not a prop */}
+          <DialogHeader data-testid="header" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <DialogTitle className="text-9xl">Rename</DialogTitle>
+            {/* @ts-expect-error className is not a prop */}
+            <DialogDescription className="text-9xl">Pick a name.</DialogDescription>
+          </DialogHeader>
+          {/* @ts-expect-error className is not a prop */}
+          <DialogFooter data-testid="footer" className="p-9" />
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("max-w-none");
+    expect(screen.getByTestId("header")).not.toHaveClass("p-9");
+    expect(screen.getByText("Rename")).not.toHaveClass("text-9xl");
+    expect(screen.getByText("Pick a name.")).not.toHaveClass("text-9xl");
+    expect(screen.getByTestId("footer")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to the alert dialog parts", () => {
+    render(
+      <AlertDialog open>
+        {/* @ts-expect-error className is not a prop */}
+        <AlertDialogContent className="max-w-none">
+          {/* @ts-expect-error className is not a prop */}
+          <AlertDialogTitle className="text-9xl">Delete?</AlertDialogTitle>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+    expect(screen.getByRole("alertdialog")).not.toHaveClass("max-w-none");
+    expect(screen.getByText("Delete?")).not.toHaveClass("text-9xl");
+  });
+});
+
+describe("Skeleton", () => {
+  it("sizes from its props", () => {
+    render(
+      <Skeleton data-testid="line" width={64} maxWidth="1/2" aspectRatio="16/9" align="end" grow />,
+    );
+    const line = screen.getByTestId("line");
+    expect(line).toHaveStyle({ maxWidth: "calc(100% * 1/2)", aspectRatio: "16/9" });
+    expect(line).toHaveClass("ms-auto", "flex-1");
+  });
+});
+
+describe("Dialog", () => {
+  it("keeps hidden text available to screen readers", () => {
+    render(
+      <Dialog open>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle visuallyHidden>Choose a model</DialogTitle>
+          <DialogDescription visuallyHidden>Search by name.</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Choose a model", description: "Search by name." }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not name the dialog after its icon", () => {
+    render(
+      <Dialog open>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle icon={<svg aria-hidden="true" />}>Import finished</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog", { name: "Import finished" })).toBeInTheDocument();
+  });
+});

@@ -449,7 +449,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
           </div>
         </Tabs>
         {isError ? <QaNotice message={intl.formatMessage(m.policyError)} /> : null}
-        <DialogFooter className="items-center sm:justify-between">
+        <DialogFooter align="spaceBetween">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {changes > 0 ? (
               <>

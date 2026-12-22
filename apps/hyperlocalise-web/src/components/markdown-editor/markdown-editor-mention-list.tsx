@@ -54,7 +54,7 @@ function MentionListSkeleton() {
       {Array.from({ length: MENTION_SKELETON_ROW_COUNT }, (_, index) => (
         <div key={index} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
           <Skeleton shape="round" size={6} fixed />
-          <Skeleton shape="tile" height={4} className="flex-1" />
+          <Skeleton shape="tile" height={4} grow />
           {index > 2 ? <Skeleton shape="tile" height={4} width={14} fixed /> : null}
         </div>
       ))}

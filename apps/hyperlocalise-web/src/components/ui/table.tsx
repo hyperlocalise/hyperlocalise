@@ -636,14 +636,10 @@ function TableLoadingRows({
         const resolvedAlign = align ?? (numeric ? "end" : "start");
         return (
           <TableCell key={columnIndex} align={resolvedAlign} width={width} hideBelow={hideBelow}>
-            <Skeleton
-              className={cn(
-                // As tall as a line of text, so a loaded row is the same height.
-                "my-0.5 h-4 w-24 max-w-full",
-                resolvedAlign === "end" && "ms-auto",
-                resolvedAlign === "center" && "mx-auto",
-              )}
-            />
+            {/* As tall as a line of text, so a loaded row is the same height. */}
+            <div className="py-0.5">
+              <Skeleton height={4} width={24} maxWidth="full" align={resolvedAlign} />
+            </div>
           </TableCell>
         );
       })}

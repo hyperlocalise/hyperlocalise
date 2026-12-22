@@ -198,7 +198,7 @@ export function JobTemplateDialog({
     >
       <DialogContent size="2xl" scroll="body" padding="0" spacing="0">
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <DialogHeader className="shrink-0 gap-2 border-b border-border px-6 pt-6 pe-12 pb-4">
+          <DialogHeader inset="standard" divider>
             <DialogTitle>
               <FormattedMessage
                 {...(mode === "create"
@@ -368,7 +368,7 @@ export function JobTemplateDialog({
             </Box>
           </div>
 
-          <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
+          <DialogFooter inset="standard" divider>
             <Button
               type="button"
               variant="outline"

@@ -37,8 +37,8 @@ import { useGlossary } from "./use-glossary";
 function ProviderGlossaryDetailSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <Skeleton height={12} width={96} className="max-w-full" />
-      <Skeleton height={4} width="full" className="max-w-2xl" />
+      <Skeleton height={12} width={96} maxWidth="full" />
+      <Skeleton height={4} width="full" maxWidth={168} />
       <Skeleton shape="control" height={48} width="full" />
     </main>
   );

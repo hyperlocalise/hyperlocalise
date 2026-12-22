@@ -165,9 +165,9 @@ export function ProjectDialog({
     >
       <DialogContent size="lg" scroll="body" padding="0" spacing="0">
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <DialogHeader className="shrink-0 gap-2 border-b border-border px-6 pt-6 pe-12 pb-4">
-            <DialogTitle className="text-foreground">{title}</DialogTitle>
-            <DialogDescription className="text-muted-foreground">{description}</DialogDescription>
+          <DialogHeader inset="standard" divider>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 py-4">
             {showTemplatePicker ? (
@@ -311,7 +311,7 @@ export function ProjectDialog({
               </CollapsibleContent>
             </Collapsible>
           </div>
-          <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
+          <DialogFooter inset="standard" divider>
             <Button type="button" variant="outline" disabled={isSaving} onClick={requestClose}>
               <FormattedMessage {...projectDialogMessages.cancel} />
             </Button>

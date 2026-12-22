@@ -205,7 +205,11 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     }, [active]);
 
     if (pending || queries.some((query) => query.isPending)) {
-      return <Skeleton height={4} width="3/4" className="row-start-2 mx-4 self-center" />;
+      return (
+        <div className="row-start-2 self-center px-4">
+          <Skeleton height={4} width="3/4" />
+        </div>
+      );
     }
     // A form whose read failed would show as missing and keep the cell from opening.
     const failed = queries.filter((query) => query.isError && query.data === undefined);

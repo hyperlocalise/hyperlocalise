@@ -712,11 +712,11 @@ export function IssueSheetCreateIssueDialog({
           onKeyDown={handleFormKeyDown}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <DialogHeader className="px-5 pt-4 pb-2">
-            <DialogTitle className="text-sm font-medium text-muted-foreground">
+          <DialogHeader inset="compact">
+            <DialogTitle variant="label">
               <FormattedMessage {...messages.title} />
             </DialogTitle>
-            <DialogDescription className="sr-only">
+            <DialogDescription visuallyHidden>
               <FormattedMessage {...messages.description} />
             </DialogDescription>
           </DialogHeader>
@@ -1161,7 +1161,7 @@ export function IssueSheetCreateIssueDialog({
             </div>
           </div>
 
-          <DialogFooter className="flex-row items-center justify-between gap-3 border-t border-border px-5 py-3 sm:justify-between">
+          <DialogFooter inset="compact" divider layout="row" align="spaceBetween">
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
               <input
                 type="checkbox"

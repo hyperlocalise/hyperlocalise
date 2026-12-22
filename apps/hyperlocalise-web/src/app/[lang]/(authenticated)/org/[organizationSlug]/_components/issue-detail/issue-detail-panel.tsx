@@ -39,6 +39,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -198,11 +199,13 @@ function IssueDetailSkeleton() {
       </div>
       <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
         <Skeleton height={8} width="full" />
-        <Skeleton height={7} width={24} className="ml-auto" />
-        <Skeleton height={7} width={20} className="ml-auto" />
-        <Skeleton height={7} width={28} className="ml-auto" />
-        <Skeleton height={7} width={16} className="ml-auto" />
-        <Skeleton height={7} width={24} className="mt-2 ml-auto" />
+        <Skeleton height={7} width={24} align="end" />
+        <Skeleton height={7} width={20} align="end" />
+        <Skeleton height={7} width={28} align="end" />
+        <Skeleton height={7} width={16} align="end" />
+        <Box paddingTop="1u">
+          <Skeleton height={7} width={24} align="end" />
+        </Box>
       </aside>
     </div>
   );

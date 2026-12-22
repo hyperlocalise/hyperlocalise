@@ -191,7 +191,7 @@ function TargetTextPlaceholder({
         {sourceText || " "}
       </div>
       <div className="absolute inset-1 animate-skeleton-reveal">
-        <Skeleton shape="tile" className="size-full" />
+        <Skeleton shape="tile" width="full" height="full" />
       </div>
     </div>
   );
@@ -1355,7 +1355,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               >
                 {isVideoSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
+                    <Skeleton shape="control" width="full" height={40} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorVideoPreview
                       src={
@@ -1383,7 +1383,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )
                 ) : isImageSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
+                    <Skeleton shape="control" width="full" height={40} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorImagePreview
                       src={
