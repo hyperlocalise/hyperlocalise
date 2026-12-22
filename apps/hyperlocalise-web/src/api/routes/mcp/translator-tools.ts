@@ -42,6 +42,7 @@ import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
 import {
   mcpLocaleForbidden as localeForbidden,
+  mcpOutsideAssignedTask,
   projectAllowsLocale,
 } from "@/api/routes/mcp/mcp-locale-access";
 import type { ProjectAccessLevel } from "@/lib/projects/access/project-grant-scope";
@@ -158,6 +159,7 @@ function translationNotFound() {
 export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthContext) {
   const organizationId = apiAuth.organization.localOrganizationId;
   const actorUserId = apiAuth.user.localUserId;
+  const actorRole = apiAuth.membership.role;
 
   server.registerTool(
     "list_translation_comments",
@@ -328,6 +330,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         targetLocale,
         status,
         actorUserId,
+        actorRole,
       });
       if (!result.ok) {
         switch (result.error) {
@@ -335,6 +338,8 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             return translationNotFound();
           case "translation_locked":
             return mcpToolError("translation_locked", "This translation is locked");
+          case "outside_assigned_task":
+            return mcpOutsideAssignedTask();
           case "invalid_translation":
             return mcpToolError(
               "invalid_translation",
@@ -436,6 +441,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
           targetText: update.targetText,
           approve: update.approve,
           actorUserId,
+          actorRole,
         });
 
         if (!result.ok) {

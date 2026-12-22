@@ -20,6 +20,7 @@ import {
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentTranslationUpdatedActivity,
 } from "@/lib/activity-log/file-segment-events";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { isCatSegmentLocked } from "@/lib/projects/content-editor/content-editor-segment-lock-service";
 import {
@@ -28,6 +29,7 @@ import {
   updateNativeProjectTranslationStatus,
 } from "@/lib/projects/content-editor/native-content-editor-service";
 import { getRepositorySourceFileMessageFormat } from "@/lib/projects/files/source-file-message-format";
+import { taskRuleAllowsStringWrite } from "@/lib/projects/jobs/translator-task-strings";
 
 export type McpUpdateTranslationDetail = {
   id: string;
@@ -47,7 +49,7 @@ export type McpTranslationStatus = "needs_review" | "approved" | "rejected";
 type McpTranslationMutationError =
   | {
       ok: false;
-      error: "translation_not_found" | "translation_locked";
+      error: "translation_not_found" | "translation_locked" | "outside_assigned_task";
     }
   | {
       ok: false;
@@ -126,6 +128,7 @@ export async function updateMcpTranslation(input: {
   targetText: string;
   approve?: boolean;
   actorUserId: string;
+  actorRole: OrganizationMembershipRole;
 }): Promise<McpUpdateTranslationResult> {
   const detail = await getNativeProjectContentEditorSegmentDetail({
     organizationId: input.organizationId,
@@ -138,6 +141,22 @@ export async function updateMcpTranslation(input: {
     return {
       ok: false,
       error: "translation_not_found",
+    };
+  }
+
+  const inOwnTask = await taskRuleAllowsStringWrite({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    userId: input.actorUserId,
+    role: input.actorRole,
+    translationKeyId: input.translationKeyId,
+    targetLocale: input.targetLocale,
+  });
+
+  if (!inOwnTask) {
+    return {
+      ok: false,
+      error: "outside_assigned_task",
     };
   }
 
@@ -232,6 +251,7 @@ export async function setMcpTranslationStatus(input: {
   targetLocale: string;
   status: McpTranslationStatus;
   actorUserId: string;
+  actorRole: OrganizationMembershipRole;
 }): Promise<McpSetTranslationStatusResult> {
   const detail = await getNativeProjectContentEditorSegmentDetail({
     organizationId: input.organizationId,
@@ -244,6 +264,22 @@ export async function setMcpTranslationStatus(input: {
     return {
       ok: false,
       error: "translation_not_found",
+    };
+  }
+
+  const inOwnTask = await taskRuleAllowsStringWrite({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    userId: input.actorUserId,
+    role: input.actorRole,
+    translationKeyId: input.translationKeyId,
+    targetLocale: input.targetLocale,
+  });
+
+  if (!inOwnTask) {
+    return {
+      ok: false,
+      error: "outside_assigned_task",
     };
   }
 

@@ -25,6 +25,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
@@ -40,6 +41,7 @@ import {
   provisionEditorFixture,
   readTranslations,
   seedSourceFile,
+  seedStringsTask,
   seedTaskForFile,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -542,9 +544,84 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The editor refuses this with `outside_assigned_task`. The MCP tools check a translator's
-  // languages but not their open tasks, so today the write is saved.
-  it.todo("refuses a translator's write to a string outside their open task");
+  it(
+    "refuses a translator's write to a string outside their open task",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const { project, file } = await provisionEditorFixture(
+        admin,
+        [
+          { key: "inside", sourceText: "Basket", text: "Corbeille" },
+          { key: "outside", sourceText: "Delivery", text: "Livraison" },
+        ],
+        { targetLocales: [FRENCH, GERMAN] },
+      );
+      const { organizationId, projectId } = project;
+      // On the project's team, so only their task limits what they may write.
+      const translator = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Ana",
+        lastName: "French",
+      });
+      const inside = { translationKeyId: file.keyIds.inside!, targetLocale: FRENCH };
+      const outside = { translationKeyId: file.keyIds.outside!, targetLocale: FRENCH };
+      const taskId = await seedStringsTask(project, {
+        ownerUserId: translator.userId,
+        keyIds: [inside.translationKeyId],
+        targetLocales: [FRENCH],
+      });
+      const agent = await signInAgent(page, translator.identity);
+
+      const refusals: Array<[tool: string, args: Record<string, unknown>]> = [
+        ["update_translation", { ...outside, targetText: "Expédition" }],
+        ["set_translation_status", { ...outside, status: "needs_review" }],
+        // The task is in French only.
+        ["update_translation", { ...inside, targetLocale: GERMAN, targetText: "Warenkorb" }],
+      ];
+      for (const [tool, args] of refusals) {
+        expect(
+          await callMcpTool(agent, tool, { projectId, ...args }),
+          `${tool} ${JSON.stringify(args)}`,
+        ).toMatchObject({ isError: true, body: { error: "outside_assigned_task" } });
+      }
+      // In a bulk save, only the row outside the task is refused.
+      expect(
+        await mcpToolJson(agent, "update_translations", {
+          projectId,
+          updates: [
+            { ...outside, targetText: "Expédition" },
+            { ...inside, targetText: "Panier" },
+          ],
+        }),
+      ).toMatchObject({
+        saved: 1,
+        failed: 1,
+        results: [{ ok: false, error: "outside_assigned_task" }, { ok: true }],
+      });
+      const saved = {
+        inside: { text: "Panier", status: "draft" },
+        outside: { text: "Livraison", status: "needs_review" },
+      };
+      expect(await readTranslations(projectId)).toEqual(saved);
+      expect(await readTranslations(projectId, GERMAN)).toEqual({});
+
+      // Once the task is done, its strings are outside too.
+      await updateJobs(db, {
+        set: { status: "succeeded" },
+        where: eq(schema.jobs.id, taskId),
+      });
+      expect(
+        await callMcpTool(agent, "update_translation", {
+          projectId,
+          ...inside,
+          targetText: "Corbeille",
+        }),
+      ).toMatchObject({ isError: true, body: { error: "outside_assigned_task" } });
+      expect(await readTranslations(projectId)).toEqual(saved);
+    },
+    TEST_TIMEOUT_MS,
+  );
 
   it(
     "gives the costs report only to someone with billing access",

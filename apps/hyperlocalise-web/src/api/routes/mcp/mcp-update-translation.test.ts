@@ -19,6 +19,7 @@ const {
   getSegmentDetailMock,
   isLockedMock,
   saveTranslationMock,
+  taskRuleAllowsMock,
   updateStatusMock,
 } = vi.hoisted(() => ({
   enqueueApprovedActivityMock: vi.fn(),
@@ -27,6 +28,7 @@ const {
   getSegmentDetailMock: vi.fn(),
   isLockedMock: vi.fn(),
   saveTranslationMock: vi.fn(),
+  taskRuleAllowsMock: vi.fn(async () => true),
   updateStatusMock: vi.fn(),
 }));
 
@@ -49,6 +51,10 @@ vi.mock("@/lib/projects/files/source-file-message-format", () => ({
   getRepositorySourceFileMessageFormat: getMessageFormatMock,
 }));
 
+vi.mock("@/lib/projects/jobs/translator-task-strings", () => ({
+  taskRuleAllowsStringWrite: taskRuleAllowsMock,
+}));
+
 import { setMcpTranslationStatus, updateMcpTranslation } from "./mcp-update-translation";
 
 const INPUT = {
@@ -57,6 +63,7 @@ const INPUT = {
   translationKeyId: "key_1",
   targetLocale: "fr-FR",
   actorUserId: "user_1",
+  actorRole: "admin" as const,
 };
 
 function stubSegment(sourceText: string, targetText?: string) {
