@@ -1,5 +1,9 @@
 // Package memoryimport saves the units of a translation memory file sent inside a request. It
 // writes many units per statement, with the result of saving them one at a time in file order.
+//
+// A unit with an external key (TMX tuid) replaces the entry that has the key, whatever that entry's
+// source is, so a corrected source updates the entry. Other units match the entry with their source
+// and context.
 package memoryimport
 
 import (
@@ -23,9 +27,6 @@ const (
 type Import struct {
 	MemoryID, BatchID, UserID string
 	Options                   memoryinterchange.ImportOptions
-	// MatchExternalKeys lets a unit replace the entry with its external key (TMX tuid), whatever
-	// that entry's source is. Without it only an entry with the same source and context matches.
-	MatchExternalKeys bool
 	// Created, when set, receives the IDs of each batch's new entries in file order, before later
 	// units can change them.
 	Created func(ctx context.Context, ids []string) error
@@ -143,11 +144,9 @@ func (im Import) match(ctx context.Context, tx pgx.Tx, window []unit) error {
 	if err != nil {
 		return err
 	}
-	byExternalKey := map[int]*entry{}
-	if im.MatchExternalKeys {
-		if byExternalKey, err = loadEntries(ctx, tx, matchExternalKeysSQL, im.MemoryID, externalKeys); err != nil {
-			return err
-		}
+	byExternalKey, err := loadEntries(ctx, tx, matchExternalKeysSQL, im.MemoryID, externalKeys)
+	if err != nil {
+		return err
 	}
 	for i := range window {
 		u := &window[i]
@@ -256,7 +255,7 @@ func (im Import) write(ctx context.Context, tx pgx.Tx, units []unit, counts *Cou
 		for _, u := range updates {
 			c.ids = append(c.ids, u.entry.id)
 		}
-		if _, err := tx.Exec(ctx, updateEntriesSQL, im.args(c, im.MatchExternalKeys)...); err != nil {
+		if _, err := tx.Exec(ctx, updateEntriesSQL, im.args(c)...); err != nil {
 			return err
 		}
 		counts.Updated += len(updates)
@@ -300,11 +299,11 @@ func (im Import) columns(units []unit) columns {
 	return c
 }
 
-func (im Import) args(c columns, extra ...any) []any {
-	return append([]any{
+func (im Import) args(c columns) []any {
+	return []any{
 		im.MemoryID, im.UserID, im.BatchID, c.ids, c.sourceLocales, c.targetLocales, c.sourceTexts, c.normalizedTexts,
 		c.targetTexts, c.scores, c.externalKeys, c.statuses, c.metadata,
-	}, extra...)
+	}
 }
 
 const unitRows = `unnest($4::uuid[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::int[], $11::text[], $12::text[], $13::text[])
@@ -321,11 +320,10 @@ const createEntriesSQL = `insert into memory_entries (
 		case when u.review_status='approved' then $2::uuid end, case when u.review_status='approved' then now() end, u.metadata::jsonb
 	from ` + unitRows
 
-// updateEntriesSQL resets the review status, because the new text has not been reviewed. An import
-// that matches external keys ($14) stores the unit's source text too.
+// updateEntriesSQL resets the review status, because the new text has not been reviewed.
 const updateEntriesSQL = `update memory_entries e set
-		source_locale=u.source_locale, target_locale=u.target_locale, normalized_source_text=u.normalized_source_text,
-		source_text=case when $14 then u.source_text else e.source_text end,
+		source_locale=u.source_locale, target_locale=u.target_locale, source_text=u.source_text,
+		normalized_source_text=u.normalized_source_text,
 		target_text=u.target_text, match_score=u.match_score, provenance='import',
 		modified_by_user_id=$2::uuid, import_batch_id=$3::uuid,
 		external_key=coalesce(u.external_key, e.external_key),

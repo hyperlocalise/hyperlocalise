@@ -54,7 +54,7 @@ func runImport(t *testing.T, scope *testenv.Scope, im Import, stored, units []me
 
 	im.MemoryID, im.UserID = scope.MustMemory(t, "", "Product TM"), scope.UserID
 	setup := im
-	setup.BatchID, setup.MatchExternalKeys, setup.Options.ReviewStatus = uuid.NewString(), false, memoryinterchange.REVIEW_STATUS_APPROVED
+	setup.BatchID, setup.Options.ReviewStatus = uuid.NewString(), memoryinterchange.REVIEW_STATUS_APPROVED
 	setup.Options.ConflictMode = memoryinterchange.IMPORT_CONFLICT_MODE_ADD
 	_, err = setup.apply(ctx, tx, stored, 1)
 	require.NoError(t, err)
@@ -96,19 +96,12 @@ func TestApplyMatchesSavingOneAtATime(t *testing.T) {
 	for seed := range uint64(24) {
 		random := rand.New(rand.NewPCG(seed, 1))
 		im := Import{
-			MatchExternalKeys: seed%2 == 0,
-			Options:           memoryinterchange.ImportOptions{ConflictMode: []string{memoryinterchange.IMPORT_CONFLICT_MODE_ADD, memoryinterchange.IMPORT_CONFLICT_MODE_OVERWRITE}[seed/2%2]},
+			Options: memoryinterchange.ImportOptions{ConflictMode: []string{memoryinterchange.IMPORT_CONFLICT_MODE_ADD, memoryinterchange.IMPORT_CONFLICT_MODE_OVERWRITE}[seed%2]},
 		}
 		stored, units := randomUnits(random, 40), randomUnits(random, 60)
 		for i := range stored {
 			if stored[i].ExternalKey != nil {
 				*stored[i].ExternalKey = fmt.Sprintf("key-%d", i)
-			}
-		}
-		if !im.MatchExternalKeys && seed%3 > 0 {
-			// Most files without matching keys: a key two units share fails the whole import.
-			for i := range units {
-				units[i].ExternalKey = nil
 			}
 		}
 		require.Equal(t, runImport(t, scope, im, stored, units, 1), runImport(t, scope, im, stored, units, maxBatchSize), "seed %d", seed)
@@ -129,7 +122,7 @@ func TestApplyStatementsGrowWithBatchesNotUnits(t *testing.T) {
 	tx, err := pool.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(context.Background()) }()
-	im := Import{MemoryID: scope.MustMemory(t, "", "Product TM"), UserID: scope.UserID, BatchID: uuid.NewString(), MatchExternalKeys: true}
+	im := Import{MemoryID: scope.MustMemory(t, "", "Product TM"), UserID: scope.UserID, BatchID: uuid.NewString()}
 	for _, want := range []Counts{{Created: len(units)}, {Updated: len(units)}} {
 		count := statements.During(func() {
 			counts, err := im.Apply(t.Context(), tx, units)
@@ -177,7 +170,7 @@ func TestConcurrentImportsDoNotDeadlock(t *testing.T) {
 	}
 	run := func(memoryID string, units []memoryinterchange.Candidate) error {
 		return pgx.BeginFunc(t.Context(), scope.Pool, func(tx pgx.Tx) error {
-			_, err := Import{MemoryID: memoryID, UserID: scope.UserID, BatchID: uuid.NewString(), MatchExternalKeys: true}.Apply(t.Context(), tx, units)
+			_, err := Import{MemoryID: memoryID, UserID: scope.UserID, BatchID: uuid.NewString()}.Apply(t.Context(), tx, units)
 			return err
 		})
 	}
