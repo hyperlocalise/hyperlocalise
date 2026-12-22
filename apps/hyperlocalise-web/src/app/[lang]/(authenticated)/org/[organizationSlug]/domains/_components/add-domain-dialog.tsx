@@ -375,7 +375,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ) : null}
           {step === "details" ? (
             <>
-              <Field data-invalid={Boolean(error)}>
+              <Field invalid={Boolean(error)}>
                 <FieldLabel htmlFor={domainId}>
                   {intl.formatMessage(messages.domainLabel)}
                 </FieldLabel>
@@ -761,7 +761,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   </Button>
                 </div>
                 {projectMode === "existing" ? (
-                  <Field data-invalid={Boolean(error)}>
+                  <Field invalid={Boolean(error)}>
                     <FieldLabel htmlFor={`${domainId}-project`}>
                       {intl.formatMessage(messages.existingProject)}
                     </FieldLabel>

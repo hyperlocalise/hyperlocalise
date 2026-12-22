@@ -109,26 +109,30 @@ export function WorkflowCredentialField({
           })}
         </summary>
         <div className="flex flex-col gap-2 py-2">
-          <Input
-            aria-label={intl.formatMessage({
-              defaultMessage: "Credential name",
-              id: "0yR+TXg23A",
-              description: "Workflow credential name input",
-            })}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Input
-            type="password"
-            autoComplete="new-password"
-            aria-label={intl.formatMessage({
-              defaultMessage: "Secret value",
-              id: "cFooypWUsT",
-              description: "Workflow credential secret input",
-            })}
-            value={secret}
-            onChange={(event) => setSecret(event.target.value)}
-          />
+          <Field>
+            <Input
+              aria-label={intl.formatMessage({
+                defaultMessage: "Credential name",
+                id: "0yR+TXg23A",
+                description: "Workflow credential name input",
+              })}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Field>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              aria-label={intl.formatMessage({
+                defaultMessage: "Secret value",
+                id: "cFooypWUsT",
+                description: "Workflow credential secret input",
+              })}
+              value={secret}
+              onChange={(event) => setSecret(event.target.value)}
+            />
+          </Field>
           <Button
             type="button"
             variant="outline"

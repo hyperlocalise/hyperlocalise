@@ -300,7 +300,7 @@ export function WorkflowJsonField({
   const [error, setError] = useState(false);
   const intl = useIntl();
   return (
-    <Field data-invalid={error}>
+    <Field invalid={error}>
       <FieldLabel>{label}</FieldLabel>
       <Textarea
         key={JSON.stringify(value)}

@@ -514,13 +514,12 @@ function MappingDialog({
               spellCheck={false}
               dir="ltr"
               aria-invalid={aliasError !== null}
-              aria-describedby={aliasError ? "mapping-alias-error" : "mapping-alias-hint"}
               onChange={(event) => setAlias(event.target.value)}
             />
             {aliasError ? (
-              <FieldError id="mapping-alias-error">{aliasError}</FieldError>
+              <FieldError>{aliasError}</FieldError>
             ) : (
-              <FieldDescription id="mapping-alias-hint">
+              <FieldDescription>
                 <FormattedMessage {...messages.aliasHint} />
               </FieldDescription>
             )}
@@ -541,7 +540,6 @@ function MappingDialog({
                 width="full"
                 aria-labelledby="mapping-target-label"
                 aria-invalid={targetError !== null}
-                aria-describedby={targetError ? "mapping-target-error" : undefined}
               >
                 <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
                   {target ? localeName(target) : null}
@@ -555,7 +553,7 @@ function MappingDialog({
                 ))}
               </SelectContent>
             </Select>
-            {targetError ? <FieldError id="mapping-target-error">{targetError}</FieldError> : null}
+            {targetError ? <FieldError>{targetError}</FieldError> : null}
           </Field>
           {exportCode ? (
             <TypographyP size="small" tone="subtle">

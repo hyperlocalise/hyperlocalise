@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { FieldError } from "@/components/ui/field";
 import {
   AUTOMATION_WEEKDAY_OPTIONS,
   addBranchPattern,
@@ -118,18 +119,6 @@ type TriggerOption = {
   /** Rows shown under the trigger line, connected to it. */
   Details?: ComponentType<TriggerFieldsProps>;
 };
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <p data-slot="field-error" className="text-xs text-destructive">
-      {message}
-    </p>
-  );
-}
 
 function Prose({ children }: { children: ReactNode }) {
   return <span className="text-sm text-foreground">{children}</span>;
@@ -368,9 +357,9 @@ function GithubTriggerFields({ context, disabled, errors, form, onChange }: Trig
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={errors.pushBranches} />
-      <FieldError message={errors.githubRepository} />
-      <FieldError message={errors.githubEvents} />
+      <FieldError className="text-xs">{errors.pushBranches}</FieldError>
+      <FieldError className="text-xs">{errors.githubRepository}</FieldError>
+      <FieldError className="text-xs">{errors.githubEvents}</FieldError>
     </>
   );
 }
@@ -471,7 +460,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
           />
         </>
       ) : null}
-      <FieldError message={errors.scheduledTimezone} />
+      <FieldError className="text-xs">{errors.scheduledTimezone}</FieldError>
     </>
   );
 }
@@ -987,7 +976,7 @@ export function TriggerSettings({
         </div>
         {selected.Details ? <selected.Details {...fieldsProps} /> : null}
       </div>
-      <FieldError message={errors.trigger} />
+      <FieldError className="text-xs">{errors.trigger}</FieldError>
     </section>
   );
 }

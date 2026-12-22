@@ -250,10 +250,10 @@ function emptyHistory(page: Page) {
 
 /** The Definition field of the concept page. */
 function definitionField(page: Page) {
-  return page
-    .getByRole("group")
-    .filter({ has: page.getByText(uiText(detailMessages.definitionLabel), { exact: true }) })
-    .getByRole("textbox");
+  return page.getByRole("textbox", {
+    name: uiText(detailMessages.definitionLabel),
+    exact: true,
+  });
 }
 
 /** Opens a concept and waits for its definition to load. */

@@ -710,7 +710,7 @@ export function ProjectSettingsPageContent({
                     />
                   }
                 />
-                <Field className="gap-1.5" data-invalid={Boolean(errors.translationContext)}>
+                <Field className="gap-1.5" invalid={Boolean(errors.translationContext)}>
                   <MarkdownEditor
                     id="translation-context"
                     value={values.translationContext}

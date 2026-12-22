@@ -198,7 +198,7 @@ function TestValueField({
   }
 
   return (
-    <Field data-invalid={invalid}>
+    <Field invalid={invalid}>
       {label}
       {control}
       {jsonError ? (

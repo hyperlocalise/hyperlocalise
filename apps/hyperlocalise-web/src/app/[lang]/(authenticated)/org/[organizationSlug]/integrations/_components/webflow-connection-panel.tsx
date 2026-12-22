@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -333,10 +333,10 @@ export function WebflowConnectionPanel({
         ) : null}
 
         {collections.length > 0 ? (
-          <Field>
-            <FieldLabel>
+          <FieldSet className="gap-3">
+            <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
-            </FieldLabel>
+            </FieldLegend>
             <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-md border p-3">
               {collections.map((collection) => {
                 const checked = collectionIds.includes(collection.id);
@@ -361,7 +361,7 @@ export function WebflowConnectionPanel({
                 );
               })}
             </div>
-          </Field>
+          </FieldSet>
         ) : null}
 
         <div className="flex flex-wrap gap-2">

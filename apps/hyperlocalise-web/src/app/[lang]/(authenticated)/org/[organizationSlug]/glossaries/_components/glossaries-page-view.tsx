@@ -25,7 +25,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -465,13 +465,16 @@ export function GlossariesPageView({
               <Popover open={projectPickerOpen} onOpenChange={setProjectPickerOpen}>
                 <PopoverTrigger
                   render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isCreating}
-                      align="between"
-                      className="font-normal"
-                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
+                    <FieldControl
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isCreating}
+                          align="between"
+                          className="font-normal"
+                        />
+                      }
                     />
                   }
                 >

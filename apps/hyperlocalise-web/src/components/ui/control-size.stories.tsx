@@ -110,7 +110,7 @@ export const MixedRows: Story = {
         ))}
       </div>
       <FieldGroup className="max-w-xs">
-        <Field data-invalid>
+        <Field invalid>
           <FieldLabel htmlFor="inline-name">Inline name</FieldLabel>
           <Input
             id="inline-name"
@@ -119,7 +119,7 @@ export const MixedRows: Story = {
             defaultValue="Name already in use"
           />
         </Field>
-        <Field data-disabled>
+        <Field disabled>
           <FieldLabel htmlFor="locked-name">Locked name</FieldLabel>
           <Input id="locked-name" disabled defaultValue="Translation workflow" />
         </Field>

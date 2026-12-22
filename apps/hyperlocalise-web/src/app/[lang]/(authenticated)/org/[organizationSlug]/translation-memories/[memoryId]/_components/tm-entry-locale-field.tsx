@@ -67,7 +67,7 @@ export function TmEntryLocaleField({
         aria-label={label}
       />
       {showCustomInput ? (
-        <div className="grid gap-2">
+        <Field className="gap-2">
           <div className="flex gap-2">
             <Input
               id={customId}
@@ -101,7 +101,7 @@ export function TmEntryLocaleField({
             </Button>
           </div>
           <FieldError errors={customError ? [{ message: customError }] : undefined} />
-        </div>
+        </Field>
       ) : (
         <Button
           type="button"

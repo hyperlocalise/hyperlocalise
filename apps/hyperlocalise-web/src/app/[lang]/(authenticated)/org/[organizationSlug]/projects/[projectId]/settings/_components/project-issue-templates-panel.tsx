@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -226,10 +226,10 @@ export function ProjectIssueTemplatesPanel({
         </Select>
       </Field>
 
-      <Field className="gap-2">
-        <FieldLabel>
+      <FieldSet className="gap-2">
+        <FieldLegend variant="label" className="mb-2">
           <FormattedMessage {...messages.assigneeByTemplateLabel} />
-        </FieldLabel>
+        </FieldLegend>
         <Box display="grid" spacing="1u">
           {issueSheetTemplates.map((template) => {
             const serverBinding = serverBindingByTemplate.get(template.key);
@@ -286,7 +286,7 @@ export function ProjectIssueTemplatesPanel({
             );
           })}
         </Box>
-      </Field>
+      </FieldSet>
 
       <Box display="flex" alignX="end" border="top" paddingTop="2u">
         <Button

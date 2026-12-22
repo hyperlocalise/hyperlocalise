@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { FieldError } from "@/components/ui/field";
 import { createApiClient } from "@/lib/api-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -78,14 +79,6 @@ type RepositoryAutomationSettingsPanelProps = {
   showFullPageLink?: boolean;
   onSaved?: () => void;
 };
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return <p className="text-xs text-destructive">{message}</p>;
-}
 
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
@@ -141,7 +134,7 @@ function ProjectSelectField({
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={error} />
+      <FieldError className="text-xs">{error}</FieldError>
     </div>
   );
 }
@@ -468,7 +461,9 @@ export function RepositoryAutomationSettingsPanel({
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.openFullPageEditor} />
             </Link>
           ) : null}
-          {fieldErrors.form ? <FieldError message={fieldErrors.form} /> : null}
+          {fieldErrors.form ? (
+            <FieldError className="text-xs">{fieldErrors.form}</FieldError>
+          ) : null}
         </div>
 
         <section className="flex flex-col gap-4 rounded-lg border border-border p-4">
@@ -634,7 +629,7 @@ export function RepositoryAutomationSettingsPanel({
               </Button>
             ))}
           </div>
-          <FieldError message={fieldErrors.trigger} />
+          <FieldError className="text-xs">{fieldErrors.trigger}</FieldError>
 
           {form.triggerMode === "push" ? (
             <div className="flex flex-col gap-3">
@@ -684,7 +679,9 @@ export function RepositoryAutomationSettingsPanel({
                   />
                 </Button>
               </div>
-              <FieldError message={branchInputError ?? fieldErrors.pushBranches} />
+              <FieldError className="text-xs">
+                {branchInputError ?? fieldErrors.pushBranches}
+              </FieldError>
               {form.pushBranches.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {form.pushBranches.map((branch) => (
@@ -807,7 +804,7 @@ export function RepositoryAutomationSettingsPanel({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError message={fieldErrors.scheduledDayOfWeek} />
+                  <FieldError className="text-xs">{fieldErrors.scheduledDayOfWeek}</FieldError>
                 </div>
               ) : null}
 
@@ -824,7 +821,7 @@ export function RepositoryAutomationSettingsPanel({
                   disabled={formDisabled}
                   className="w-full"
                 />
-                <FieldError message={fieldErrors.scheduledTimezone} />
+                <FieldError className="text-xs">{fieldErrors.scheduledTimezone}</FieldError>
               </div>
             </div>
           ) : null}
