@@ -12,21 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
-import {
-  createPopoverController,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@ui-sdk/react/popover";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/primitives/cn";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import { MENU_CONTENT_CLASS_NAME } from "../../_components/project-overview-languages";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { EMPTY_DATE_RANGE, type DateRange } from "./releases-overview-model";
 
@@ -55,10 +47,9 @@ export function DateRangeFilter({
   onChange: (range: DateRange) => void;
 }) {
   const intl = useIntl();
-  const [controller] = useState(() => createPopoverController());
   const label = formatDateRange(intl, value);
   return (
-    <Popover controller={controller} presentation="auto">
+    <Popover presentation="auto">
       <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted">
         <CalendarBlankIcon aria-hidden className="size-3.5" />
         {label ?? <FormattedMessage {...messages.dateRange} />}
@@ -67,7 +58,9 @@ export function DateRangeFilter({
         align="end"
         sideOffset={6}
         aria-label={intl.formatMessage(messages.dateRange)}
-        className={cn(MENU_CONTENT_CLASS_NAME, "grid w-60 gap-3 p-3")}
+        width="sm"
+        padding="1.5u"
+        spacing="1.5u"
       >
         <label className="grid gap-1 text-xs text-muted-foreground">
           <FormattedMessage {...messages.dateFrom} />

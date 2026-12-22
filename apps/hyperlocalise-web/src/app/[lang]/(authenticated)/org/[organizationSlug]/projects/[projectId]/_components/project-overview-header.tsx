@@ -29,12 +29,6 @@ import {
   SidebarSimpleIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  createPopoverController,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@ui-sdk/react/popover";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -48,12 +42,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import {
+  createPopoverController,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  type PopoverController,
+} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyH1 } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
 
 import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
@@ -61,7 +61,6 @@ import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
-import { MENU_CONTENT_CLASS_NAME } from "./project-overview-languages";
 import { projectOverviewHeaderMessages as messages } from "./project-overview-header.messages";
 
 export type ProjectOverviewHeaderMode = "edit" | "view-only" | "setup" | "tms" | "tms-disconnected";
@@ -88,8 +87,6 @@ export function resolveCurrentBranch(
   return selectedBranch ?? branches[0]?.name ?? null;
 }
 
-type BranchController = ReturnType<typeof createPopoverController<unknown, string>>;
-
 function BranchSwitcher({
   organizationSlug,
   projectId,
@@ -98,7 +95,7 @@ function BranchSwitcher({
   onSelect,
   branchController,
 }: {
-  branchController: BranchController;
+  branchController: PopoverController;
   organizationSlug: string;
   projectId: string;
   branches: readonly { name: string; title: string | null }[];
@@ -134,11 +131,7 @@ function BranchSwitcher({
         <span className="max-w-40 truncate">{currentBranch}</span>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={6}
-        className={cn(MENU_CONTENT_CLASS_NAME, "w-72 p-2")}
-      >
+      <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
         <Input
           autoFocus
           value={query}
