@@ -20,32 +20,32 @@ type ListElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
   "className" | "style"
 >;
 
-const frameClassNames = {
+const FRAME_CLASS_NAMES = {
   none: undefined,
   outline: "rounded-xl border border-border",
   card: "rounded-xl border border-border bg-card",
 } as const;
 
-const sizeClassNames = {
+const SIZE_CLASS_NAMES = {
   inherit: undefined,
   small: "text-sm",
   xsmall: "text-xs",
 } as const;
 
-const toneClassNames = {
+const TONE_CLASS_NAMES = {
   inherit: undefined,
   content: "text-foreground",
   subtle: "text-muted-foreground",
 } as const;
 
-const maxHeightClassNames = {
+const MAX_HEIGHT_CLASS_NAMES = {
   none: undefined,
   small: "max-h-40 overflow-y-auto",
   medium: "max-h-64 overflow-y-auto",
   large: "max-h-96 overflow-y-auto",
 } as const;
 
-const markerClassNames = {
+const MARKER_CLASS_NAMES = {
   none: "list-none",
   disc: "list-disc ps-5",
   decimal: "list-decimal ps-5",
@@ -53,24 +53,24 @@ const markerClassNames = {
 
 // Items read their padding from the list. Every list sets both variables, so a list nested in
 // an item starts from its own padding.
-const itemPaddingClassNames = {
+const ITEM_PADDING_CLASS_NAMES = {
   none: "[--list-item-px:0px] [--list-item-py:0px]",
   compact: "[--list-item-py:--spacing(2)]",
   default: "[--list-item-py:--spacing(3)]",
 } as const;
 
 type ListSharedProps = {
-  size?: keyof typeof sizeClassNames;
-  tone?: keyof typeof toneClassNames;
+  size?: keyof typeof SIZE_CLASS_NAMES;
+  tone?: keyof typeof TONE_CLASS_NAMES;
   /** The list scrolls inside this height. */
-  maxHeight?: keyof typeof maxHeightClassNames;
+  maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
 };
 
 type PlainListProps = {
   variant?: "plain";
   /** Space between items. */
   spacing?: LayoutSpace;
-  marker?: keyof typeof markerClassNames;
+  marker?: keyof typeof MARKER_CLASS_NAMES;
   density?: never;
   frame?: never;
 };
@@ -80,7 +80,7 @@ type DividedListProps = {
   variant: "divided";
   density?: "compact" | "default";
   /** Border and background around the list. A framed list also pads its items at the sides. */
-  frame?: keyof typeof frameClassNames;
+  frame?: keyof typeof FRAME_CLASS_NAMES;
   spacing?: never;
   marker?: never;
 };
@@ -117,14 +117,14 @@ function List({
       divided
         ? cn(
             "list-none divide-y divide-border",
-            itemPaddingClassNames[density],
+            ITEM_PADDING_CLASS_NAMES[density],
             frame === "none" ? "[--list-item-px:0px]" : "[--list-item-px:--spacing(4)]",
-            frameClassNames[frame],
+            FRAME_CLASS_NAMES[frame],
           )
-        : cn(itemPaddingClassNames.none, gapClassNames[spacing], markerClassNames[marker]),
-      sizeClassNames[size],
-      toneClassNames[tone],
-      maxHeightClassNames[maxHeight],
+        : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
+      SIZE_CLASS_NAMES[size],
+      TONE_CLASS_NAMES[tone],
+      MAX_HEIGHT_CLASS_NAMES[maxHeight],
     ),
   });
 }

@@ -33,13 +33,13 @@ type TableElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
 
 export type TableDensity = "compact" | "default" | "comfortable";
 export type TableAlign = "start" | "center" | "end";
-export type TableColumnWidth = keyof typeof columnWidthClassNames;
-export type TableTone = keyof typeof toneClassNames;
-export type TableBreakpoint = keyof typeof hideBelowClassNames;
+export type TableColumnWidth = keyof typeof COLUMN_WIDTH_CLASS_NAMES;
+export type TableTone = keyof typeof TONE_CLASS_NAMES;
+export type TableBreakpoint = keyof typeof HIDE_BELOW_CLASS_NAMES;
 export type TableSortDirection = "ascending" | "descending" | "none";
 
 // Cells read these variables, so a table sets its density once and memoized rows never re-render.
-const densityClassNames = {
+const DENSITY_CLASS_NAMES = {
   compact:
     "[--table-cell-px:--spacing(3)] [--table-cell-py:--spacing(1.5)] [--table-head-py:--spacing(1.5)] [--table-row-height:--spacing(9)]",
   default:
@@ -48,7 +48,7 @@ const densityClassNames = {
     "[--table-cell-px:--spacing(4)] [--table-cell-py:--spacing(3)] [--table-head-py:--spacing(2.5)] [--table-row-height:auto]",
 } as const satisfies Record<TableDensity, string>;
 
-const minWidthClassNames = {
+const MIN_WIDTH_CLASS_NAMES = {
   none: undefined,
   small: "min-w-96",
   medium: "min-w-[32rem]",
@@ -56,20 +56,20 @@ const minWidthClassNames = {
   xlarge: "min-w-[48rem]",
 } as const;
 
-const maxHeightClassNames = {
+const MAX_HEIGHT_CLASS_NAMES = {
   none: undefined,
   small: "max-h-[min(16rem,40vh)]",
   medium: "max-h-[min(24rem,50vh)]",
   large: "max-h-[min(36rem,70vh)]",
 } as const;
 
-const frameClassNames = {
+const FRAME_CLASS_NAMES = {
   none: undefined,
   outline: "rounded-xl border border-border",
   card: "rounded-xl border border-border bg-card",
 } as const;
 
-const columnWidthClassNames = {
+const COLUMN_WIDTH_CLASS_NAMES = {
   fill: undefined,
   icon: "w-12",
   narrow: "w-28",
@@ -81,37 +81,37 @@ const columnWidthClassNames = {
   half: "w-1/2",
 } as const;
 
-const maxWidthClassNames = {
+const MAX_WIDTH_CLASS_NAMES = {
   small: "max-w-48",
   medium: "max-w-64",
   large: "max-w-80",
 } as const;
 
-const alignClassNames = {
+const ALIGN_CLASS_NAMES = {
   start: "text-start",
   center: "text-center",
   end: "text-end",
 } as const satisfies Record<TableAlign, string>;
 
-const verticalAlignClassNames = {
+const VERTICAL_ALIGN_CLASS_NAMES = {
   top: "align-top",
   middle: "align-middle",
   bottom: "align-bottom",
 } as const;
 
-const toneClassNames = {
+const TONE_CLASS_NAMES = {
   content: "text-foreground",
   subtle: "text-muted-foreground",
   subtlest: "text-subtle-foreground",
   critical: "text-destructive",
 } as const;
 
-const weightClassNames = {
+const WEIGHT_CLASS_NAMES = {
   regular: "font-normal",
   medium: "font-medium",
 } as const;
 
-const overflowClassNames = {
+const OVERFLOW_CLASS_NAMES = {
   wrap: "break-words",
   anywhere: "wrap-anywhere",
   nowrap: "whitespace-nowrap",
@@ -119,7 +119,7 @@ const overflowClassNames = {
   truncate: "truncate",
 } as const;
 
-const hideBelowClassNames = {
+const HIDE_BELOW_CLASS_NAMES = {
   small: "hidden sm:table-cell",
   medium: "hidden md:table-cell",
   large: "hidden lg:table-cell",
@@ -159,13 +159,13 @@ export type TableProps = TableElementProps<"table"> & {
   /** `fixed` keeps column widths steady whatever the cells hold. */
   layout?: "auto" | "fixed";
   /** The table scrolls sideways below this width instead of squeezing its columns. */
-  minWidth?: keyof typeof minWidthClassNames;
+  minWidth?: keyof typeof MIN_WIDTH_CLASS_NAMES;
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
-  maxHeight?: keyof typeof maxHeightClassNames;
+  maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
   /** Keeps the header in view while the rows scroll inside `maxHeight`. */
   stickyHeader?: boolean;
   /** Border and background around the table. */
-  frame?: keyof typeof frameClassNames;
+  frame?: keyof typeof FRAME_CLASS_NAMES;
   /** Tints the row under the pointer. */
   rowHover?: boolean;
   /** Set while rows load. */
@@ -199,8 +199,8 @@ function Table({
       aria-labelledby={overflows ? labelledBy : undefined}
       className={cn(
         "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        frameClassNames[frame],
-        maxHeightClassNames[maxHeight],
+        FRAME_CLASS_NAMES[frame],
+        MAX_HEIGHT_CLASS_NAMES[maxHeight],
       )}
     >
       <table
@@ -210,11 +210,11 @@ function Table({
         data-density={density}
         className={cn(
           "w-full text-sm",
-          densityClassNames[density],
+          DENSITY_CLASS_NAMES[density],
           layout === "fixed"
             ? "table-fixed [--table-head-white-space:normal]"
             : "[--table-head-white-space:nowrap]",
-          minWidthClassNames[minWidth],
+          MIN_WIDTH_CLASS_NAMES[minWidth],
           rowHover
             ? "[--table-row-hover:color-mix(in_oklab,var(--muted)_40%,transparent)]"
             : "[--table-row-hover:transparent]",
@@ -244,7 +244,7 @@ function TableBody(props: TableElementProps<"tbody">) {
   return <tbody {...props} data-slot="table-body" />;
 }
 
-const rowBackgroundClassNames = {
+const ROW_BACKGROUND_CLASS_NAMES = {
   none: "hover:bg-(--table-row-hover)",
   muted: "bg-muted/40",
   warning: "bg-warning-muted/40",
@@ -253,10 +253,10 @@ const rowBackgroundClassNames = {
 export type TableRowProps = TableElementProps<"tr"> & {
   /** The row's current or checked state. */
   selected?: boolean;
-  background?: keyof typeof rowBackgroundClassNames;
+  background?: keyof typeof ROW_BACKGROUND_CLASS_NAMES;
   /** `medium` suits total and subtotal rows. */
-  weight?: keyof typeof weightClassNames;
-  alignY?: keyof typeof verticalAlignClassNames;
+  weight?: keyof typeof WEIGHT_CLASS_NAMES;
+  alignY?: keyof typeof VERTICAL_ALIGN_CLASS_NAMES;
 };
 
 function TableRow({
@@ -275,9 +275,9 @@ function TableRow({
         // Lines sit above body rows, so there is none under the last row or above a first row
         // that has no header.
         "[tbody>&]:border-t [tbody>&]:border-border/60 [table>tbody:first-child>&:first-child]:border-t-0",
-        selected ? "bg-primary-muted/40" : rowBackgroundClassNames[background],
-        weight && weightClassNames[weight],
-        verticalAlignClassNames[alignY],
+        selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
+        weight && WEIGHT_CLASS_NAMES[weight],
+        VERTICAL_ALIGN_CLASS_NAMES[alignY],
       )}
     />
   );
@@ -295,9 +295,9 @@ type TableColumnProps = {
 
 function columnClassName({ align, numeric, width = "fill", hideBelow }: TableColumnProps) {
   return cn(
-    alignClassNames[align ?? (numeric ? "end" : "start")],
-    columnWidthClassNames[width],
-    hideBelow && hideBelowClassNames[hideBelow],
+    ALIGN_CLASS_NAMES[align ?? (numeric ? "end" : "start")],
+    COLUMN_WIDTH_CLASS_NAMES[width],
+    hideBelow && HIDE_BELOW_CLASS_NAMES[hideBelow],
   );
 }
 
@@ -389,10 +389,10 @@ function TableSortButton({
 
 type TableCellStyleProps = TableColumnProps & {
   tone?: TableTone;
-  weight?: keyof typeof weightClassNames;
+  weight?: keyof typeof WEIGHT_CLASS_NAMES;
   /** How the cell treats content wider than its column. `truncate` needs a width or `maxWidth`. */
-  overflow?: keyof typeof overflowClassNames;
-  maxWidth?: keyof typeof maxWidthClassNames;
+  overflow?: keyof typeof OVERFLOW_CLASS_NAMES;
+  maxWidth?: keyof typeof MAX_WIDTH_CLASS_NAMES;
   /** Highlights one cell, such as a value that a change adds or removes. */
   background?: "none" | "positive" | "critical";
   /** Shows the row as a child of the row above it. */
@@ -401,7 +401,7 @@ type TableCellStyleProps = TableColumnProps & {
   mono?: boolean;
 };
 
-const cellBackgroundClassNames = {
+const CELL_BACKGROUND_CLASS_NAMES = {
   none: undefined,
   positive: "bg-success-muted",
   critical: "bg-destructive-muted",
@@ -422,11 +422,11 @@ function cellClassName({
     "h-(--table-row-height) px-(--table-cell-px) py-(--table-cell-py)",
     columnClassName({ numeric, ...column }),
     numeric && "whitespace-nowrap tabular-nums",
-    tone && toneClassNames[tone],
-    weight && weightClassNames[weight],
-    overflow && overflowClassNames[overflow],
-    maxWidth && maxWidthClassNames[maxWidth],
-    cellBackgroundClassNames[background],
+    tone && TONE_CLASS_NAMES[tone],
+    weight && WEIGHT_CLASS_NAMES[weight],
+    overflow && OVERFLOW_CLASS_NAMES[overflow],
+    maxWidth && MAX_WIDTH_CLASS_NAMES[maxWidth],
+    CELL_BACKGROUND_CLASS_NAMES[background],
     indent && "ps-8",
     mono && "font-mono text-xs leading-5",
   );

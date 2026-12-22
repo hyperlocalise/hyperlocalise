@@ -23,7 +23,7 @@ type ElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
  * Each item is a subgrid or a flex row inside the list's grid. The list sets how its items are
  * laid out through these selectors, so an item needs no props or context of its own.
  */
-const layoutClassNames = {
+const LAYOUT_CLASS_NAMES = {
   // Labels in one column, values in the next, all lined up.
   inline:
     "grid gap-x-6 gap-y-2 [&>div]:col-span-full [&>div]:grid [&>div]:grid-cols-subgrid [&>div]:items-baseline",
@@ -34,20 +34,20 @@ const layoutClassNames = {
     "flex flex-col [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-4 [&>div>dd]:text-end",
 } as const;
 
-const labelWidthClassNames = {
+const LABEL_WIDTH_CLASS_NAMES = {
   content: "sm:grid-cols-[max-content_minmax(0,1fr)]",
   narrow: "sm:grid-cols-[8rem_minmax(0,1fr)]",
   wide: "sm:grid-cols-[10rem_minmax(0,1fr)]",
 } as const;
 
-const columnsClassNames = {
+const COLUMNS_CLASS_NAMES = {
   1: "grid-cols-1",
   2: "grid-cols-1 sm:grid-cols-2",
   3: "grid-cols-1 sm:grid-cols-3",
   4: "grid-cols-2 sm:grid-cols-4",
 } as const;
 
-const frameClassNames = {
+const FRAME_CLASS_NAMES = {
   none: undefined,
   outline: "rounded-xl border border-border px-4 py-3",
   muted: "rounded-xl bg-muted/50 px-4 py-3",
@@ -56,14 +56,14 @@ const frameClassNames = {
 type InlineProps = {
   /** `inline` puts the label beside its value, and above it on narrow screens. */
   layout?: "inline";
-  labelWidth?: keyof typeof labelWidthClassNames;
+  labelWidth?: keyof typeof LABEL_WIDTH_CLASS_NAMES;
   columns?: never;
   divided?: never;
 };
 
 type StackedProps = {
   layout: "stacked";
-  columns?: keyof typeof columnsClassNames;
+  columns?: keyof typeof COLUMNS_CLASS_NAMES;
   labelWidth?: never;
   divided?: never;
 };
@@ -78,7 +78,7 @@ type SpreadProps = {
 
 export type DescriptionListProps = ElementProps<"dl"> &
   (InlineProps | StackedProps | SpreadProps) & {
-    frame?: keyof typeof frameClassNames;
+    frame?: keyof typeof FRAME_CLASS_NAMES;
     /** `content` suits labels that people read first, such as an action beside its shortcut. */
     labelTone?: "subtle" | "content";
   };
@@ -100,11 +100,11 @@ function DescriptionList({
       data-layout={layout}
       className={cn(
         "min-w-0 text-sm",
-        layoutClassNames[layout],
-        layout === "inline" && labelWidthClassNames[labelWidth],
-        layout === "stacked" && columnsClassNames[columns],
+        LAYOUT_CLASS_NAMES[layout],
+        layout === "inline" && LABEL_WIDTH_CLASS_NAMES[labelWidth],
+        layout === "stacked" && COLUMNS_CLASS_NAMES[columns],
         layout === "spread" && (divided ? "divide-y divide-border [&>div]:py-2.5" : "gap-2"),
-        frameClassNames[frame],
+        FRAME_CLASS_NAMES[frame],
         labelTone === "subtle" ? "[&>div>dt]:text-muted-foreground" : "[&>div>dt]:text-foreground",
       )}
     />
