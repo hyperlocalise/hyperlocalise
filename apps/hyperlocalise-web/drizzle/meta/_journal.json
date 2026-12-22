@@ -2052,6 +2052,13 @@
       "when": 1797934875206,
       "tag": "0292_slippery_ultimates",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1797946367129,
+      "tag": "0293_file_translation_failure_code",
+      "breakpoints": true
     }
   ]
 }

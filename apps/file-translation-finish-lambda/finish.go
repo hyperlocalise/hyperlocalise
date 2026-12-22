@@ -30,8 +30,11 @@ const (
 // finishResult is what a finish did, for its log line. Settled is true once the job's outcome is
 // written: an error after that must not fail the job.
 type finishResult struct {
-	Outcome            string
-	Code               string
+	Outcome string
+	Code    string
+	// Cause is why most of the job's failed strings failed, and FailureCounts is all of them.
+	Cause              string
+	FailureCounts      joblifecycle.FailureCounts
 	Settled            bool
 	LocaleCount        int
 	OutputCount        int
@@ -50,6 +53,8 @@ func (r finishResult) fields() []any {
 	return []any{
 		"job_outcome", r.Outcome,
 		"code", r.Code,
+		"cause", r.Cause,
+		"failure_counts", r.FailureCounts,
 		"locale_count", r.LocaleCount,
 		"output_count", r.OutputCount,
 		"failed_locale_count", r.FailedLocaleCount,
@@ -76,15 +81,23 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	detection := detectionFor(plan.FileFormat, plan.SourceFilename)
 
 	// A locale fails when prepare could not plan it or any of its strings has no usable answer.
-	failures, err := h.store.LocaleFailures(ctx, run.JobID)
+	progress, err := h.store.LocaleProgress(ctx, run.JobID)
 	if err != nil {
 		return result, inPhase("load", err)
 	}
 	failedLocales := []string{}
+	failures := map[string]joblifecycle.LocaleFailure{}
 	for _, locale := range targets {
-		if slices.Contains(plan.FailedLocales, locale) || failures[locale] > 0 {
-			failedLocales = append(failedLocales, locale)
+		counts := progress[locale].Failures
+		switch {
+		case slices.Contains(plan.FailedLocales, locale):
+			failures[locale] = joblifecycle.LocaleFailure{Cause: joblifecycle.CausePrepareFailed}
+		case counts.Total() > 0:
+			failures[locale] = joblifecycle.LocaleFailure{Cause: counts.Main(), Counts: counts}
+		default:
+			continue
 		}
+		failedLocales = append(failedLocales, locale)
 	}
 	var leftover *joblifecycle.WorkflowError
 	if len(failedLocales) > 0 {
@@ -140,6 +153,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 			log.WarnContext(ctx, "file_translation.finish.locale_render_failed", "locale", locale,
 				"extension", detection.SandboxInputExtension)
 			failedLocales = append(failedLocales, locale)
+			failures[locale] = joblifecycle.LocaleFailure{Cause: joblifecycle.CodeOutputAssemblyFailed}
 			if leftover == nil {
 				leftover = joblifecycle.NewWorkflowError(joblifecycle.CodeOutputAssemblyFailed, outputAssemblyFailedMessage)
 			}
@@ -167,7 +181,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 
 	leftoverLocales := joblifecycle.UniqueLocales(failedLocales)
 	result.FailedLocaleCount = len(leftoverLocales)
-	if err := h.recordOutcomeEvents(ctx, run, outputs, leftoverLocales); err != nil {
+	if err := h.recordOutcomeEvents(ctx, run, outputs, leftoverLocales, failures, progress); err != nil {
 		return result, inPhase("record_events", err)
 	}
 	followUpJobID, err := h.followUp(ctx, log, run, leftoverLocales, final)
@@ -175,6 +189,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		return result, inPhase("follow_up", err)
 	}
 	result.FollowUp = followUpJobID != ""
+	result.Cause, result.FailureCounts = mainCause(leftoverLocales, failures)
 
 	if len(outputs) == 0 {
 		if leftover == nil {
@@ -184,7 +199,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 			}
 			leftover = joblifecycle.NewWorkflowError(joblifecycle.CodeLocaleTranslationFailed, message)
 		}
-		return h.failJob(ctx, run, result, joblifecycle.CodeFileTranslationFailed, failureReason(leftover, detection),
+		return h.failJob(ctx, run, result, joblifecycle.CodeFileTranslationFailed, causeReason(result.Cause, failureReason(leftover, detection)),
 			joblifecycle.RemainingLocales(targets, nil), followUpJobID)
 	}
 
@@ -212,9 +227,11 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	}
 	if len(leftoverLocales) > 0 {
 		complete.Message, complete.Code = leftoverDetails(leftover, detection)
+		complete.Message = causeReason(result.Cause, complete.Message)
+		complete.Cause, complete.FailureCounts = result.Cause, result.FailureCounts
 		result.Code = complete.Code
 		log.WarnContext(ctx, "file_translation.finish.leftover_locales", "failed_locales", leftoverLocales,
-			"follow_up", followUpJobID != "", "completed_locale_count", len(outputs), "error_kind", complete.Code)
+			"follow_up", followUpJobID != "", "completed_locale_count", len(outputs), "error_kind", complete.Code, "cause", result.Cause)
 	}
 	if err := h.jobs.Complete(ctx, complete); err != nil {
 		if errors.Is(err, joblifecycle.ErrNotOwned) {
@@ -240,6 +257,8 @@ func (h *finishHandler) failJob(ctx context.Context, run runState, result finish
 		WorkflowRunID: run.RunID,
 		Code:          code,
 		Message:       message,
+		Cause:         result.Cause,
+		FailureCounts: result.FailureCounts,
 		FailedLocales: failedLocales,
 		FollowUpJobID: followUpJobID,
 	}); err != nil {
@@ -383,10 +402,29 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 	return matched, nil
 }
 
+// mainCause is why most strings of the failed locales failed, with every count. Without a failed
+// string it is why the first locale failed.
+func mainCause(failedLocales []string, failures map[string]joblifecycle.LocaleFailure) (string, joblifecycle.FailureCounts) {
+	counts := joblifecycle.FailureCounts{}
+	for _, locale := range failedLocales {
+		counts.Add(failures[locale].Counts)
+	}
+	if cause := counts.Main(); cause != "" {
+		return cause, counts
+	}
+	if len(failedLocales) > 0 {
+		return failures[failedLocales[0]].Cause, nil
+	}
+	return "", nil
+}
+
 // recordOutcomeEvents records locale_completed and locale_failed, leaving out any an earlier
-// delivery of this run already recorded.
-func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, outputs []joblifecycle.OutputFile, failedLocales []string) error {
-	events := joblifecycle.LocaleOutcomeEvents(outputs, failedLocales)
+// delivery of this run already recorded. A failed locale's last count comes first: progress is
+// only recorded every so many strings, so the job page can be behind.
+func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, outputs []joblifecycle.OutputFile, failedLocales []string,
+	failures map[string]joblifecycle.LocaleFailure, progress map[string]localeProgress,
+) error {
+	events := joblifecycle.LocaleOutcomeEvents(outputs, failedLocales, failures)
 	if len(events) == 0 {
 		return nil
 	}
@@ -400,9 +438,16 @@ func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, o
 	}
 	fresh := make([]joblifecycle.Event, 0, len(events))
 	for _, event := range events {
-		if !seen[outcomeEvent{Type: event.Type, Locale: event.Locale}] {
-			fresh = append(fresh, event)
+		if seen[outcomeEvent{Type: event.Type, Locale: event.Locale}] {
+			continue
 		}
+		if last := progress[event.Locale]; event.Type == joblifecycle.EventLocaleFailed && last.Settled > last.Reported {
+			fresh = append(fresh, joblifecycle.Event{Type: joblifecycle.EventLocaleProgress, Locale: event.Locale, Payload: map[string]int{
+				"translatedCount": last.Settled,
+				"totalCount":      last.Total,
+			}})
+		}
+		fresh = append(fresh, event)
 	}
 	// Progress events are best-effort, as recordJobEvents: a failure is logged there.
 	_ = h.jobs.RecordEvents(ctx, joblifecycle.RecordEventsInput{JobID: run.JobID, WorkflowRunID: run.RunID, Events: fresh})

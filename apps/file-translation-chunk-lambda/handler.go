@@ -120,6 +120,8 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		"model_ms", modelDuration.Milliseconds(),
 	)
 
+	noteModelFailure(ctx, answers)
+
 	// The chunk settles once every string has a final answer, or on the last delivery.
 	settles := final || answers.Unanswered == 0
 	settleCtx, cancelSettle := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
@@ -130,6 +132,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		Locale:        work.Locale,
 		RunID:         message.RunID,
 		Decisions:     answers.Decisions,
+		Unanswered:    answers.UnansweredCodes,
 		RetryFeedback: answers.Feedback,
 		Final:         settles,
 		InputTokens:   answers.InputTokens,
@@ -159,6 +162,35 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		return chunkFailed("translate", "no_answers", nil)
 	}
 	return lambdalog.Completed("file_translation.chunk.completed")
+}
+
+// noteModelFailure adds why strings failed to the chunk's log line: codes and counts, with the
+// status and the provider's request ID of one failed call. The provider's message may quote
+// customer content, so it is left out.
+func noteModelFailure(ctx context.Context, answers chunkResult) {
+	codes := map[string]int{}
+	for _, decision := range answers.Decisions {
+		if decision.FailureCode != "" {
+			codes[decision.FailureCode]++
+		}
+	}
+	for _, code := range answers.UnansweredCodes {
+		codes[code]++
+	}
+	if len(codes) == 0 {
+		return
+	}
+	servicelog.NoteContext(ctx, "failure_codes", codes)
+	if answers.Failure.Code == "" {
+		return
+	}
+	servicelog.NoteContext(ctx, "model_failure_code", string(answers.Failure.Code))
+	if answers.Failure.HTTPStatus != 0 {
+		servicelog.NoteContext(ctx, "model_http_status", answers.Failure.HTTPStatus)
+	}
+	if answers.Failure.RequestID != "" {
+		servicelog.NoteContext(ctx, "model_request_id", answers.Failure.RequestID)
+	}
 }
 
 func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizationID string) {

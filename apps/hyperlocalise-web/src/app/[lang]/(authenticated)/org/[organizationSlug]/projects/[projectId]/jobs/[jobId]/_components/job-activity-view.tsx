@@ -189,6 +189,10 @@ function isRunActive(stage: JobActivityRunStage) {
   return stage === "preparing" || stage === "translating";
 }
 
+function runFailureMessage(run: JobActivityRun) {
+  return jobFailureCodeMessage(run.failureCause) ?? jobFailureCodeMessage(run.failureCode);
+}
+
 function RunSummary({ run }: { run: JobActivityRun }) {
   const intl = useIntl();
   const total = run.locales.length;
@@ -204,7 +208,7 @@ function RunSummary({ run }: { run: JobActivityRun }) {
       locale.translatedCount < locale.totalCount
     ) {
       // An earlier failed attempt has no failure notice of its own, so keep its reason.
-      const reason = run.stage === "failed" ? jobFailureCodeMessage(run.failureCode) : null;
+      const reason = run.stage === "failed" ? runFailureMessage(run) : null;
       return (
         <>
           {reason && (
@@ -239,7 +243,7 @@ function RunSummary({ run }: { run: JobActivityRun }) {
     case "succeeded":
       return <FormattedMessage {...messages.summarySucceeded} values={{ done, total }} />;
     case "failed": {
-      const reason = jobFailureCodeMessage(run.failureCode);
+      const reason = runFailureMessage(run);
       if (reason) return <FormattedMessage {...reason} />;
       return done > 0 ? (
         <FormattedMessage {...messages.summaryFailed} values={{ done, total }} />
