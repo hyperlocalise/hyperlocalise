@@ -48,7 +48,8 @@ function ThemeToggleIcon({ theme }: { theme: ThemeOption }) {
   return <SunIcon className="size-4" />;
 }
 
-function useThemeToggleState() {
+/** The chosen theme and a way to change it, for any control that offers themes. */
+export function useThemeChoice() {
   const { resolvedTheme, setTheme, theme } = useTheme();
   const preferences = useOptionalUserPreferences();
   const [mounted, setMounted] = React.useState(false);
@@ -95,7 +96,7 @@ function useThemeToggleState() {
   return { activeTheme, mounted, changeTheme, triggerTheme };
 }
 
-const THEME_SEGMENTS = [
+export const THEME_OPTIONS = [
   { value: "light", icon: SunIcon, label: themeToggleMessages.light },
   { value: "dark", icon: MoonIcon, label: themeToggleMessages.dark },
   { value: "system", icon: DesktopIcon, label: themeToggleMessages.system },
@@ -104,7 +105,7 @@ const THEME_SEGMENTS = [
 /** Icon-only segmented control. Must be rendered inside a `DropdownMenuContent`. */
 function ThemeMenuSegmentedControl() {
   const intl = useIntl();
-  const { activeTheme, changeTheme } = useThemeToggleState();
+  const { activeTheme, changeTheme } = useThemeChoice();
 
   return (
     <MenuPrimitive.RadioGroup
@@ -113,7 +114,7 @@ function ThemeMenuSegmentedControl() {
       onValueChange={(value) => changeTheme(value as ThemeOption)}
       className="mx-1 my-1 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
     >
-      {THEME_SEGMENTS.map(({ value, icon: Icon, label }) => (
+      {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
         <MenuPrimitive.RadioItem
           key={value}
           value={value}
@@ -134,7 +135,7 @@ type ThemeToggleProps = {
 
 export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
   const intl = useIntl();
-  const { activeTheme, changeTheme, triggerTheme } = useThemeToggleState();
+  const { activeTheme, changeTheme, triggerTheme } = useThemeChoice();
 
   if (variant === "segmented") {
     return <ThemeMenuSegmentedControl />;
