@@ -813,7 +813,7 @@ export function IntegrationsPageContent({
   }
 
   return (
-    <WorkspacePageShell className="min-w-0">
+    <WorkspacePageShell className="min-w-0" data-testid="page-workspace-integrations">
       <PageHeader title={intl.formatMessage(integrationsPageContentMessages.pageTitle)} />
 
       {integrationError ? (
