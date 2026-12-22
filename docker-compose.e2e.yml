@@ -293,6 +293,7 @@ services:
           - api.crowdin.com
           - api.crowdin-mock.test
           - e2e.turbopuffer.com
+          - storage.customer-bucket.test
           - api.contentful.com
           - upload.contentful.com
           - gitlab.com
