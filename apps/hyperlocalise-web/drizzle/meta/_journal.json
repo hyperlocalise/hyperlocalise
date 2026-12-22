@@ -2059,6 +2059,13 @@
       "when": 1797946430914,
       "tag": "0293_orange_zodiak",
       "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1797946651628,
+      "tag": "0294_silent_starhawk",
+      "breakpoints": true
     }
   ]
 }

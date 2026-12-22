@@ -3422,6 +3422,7 @@ export function createMcpRoutes(
             organizationId: payload.organizationId,
             scope: payload.scope,
             resource,
+            clientId: payload.clientId,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             workosAccessTokenEncrypted: null,
@@ -3446,6 +3447,7 @@ export function createMcpRoutes(
             id: schema.mcpSessions.id,
             scope: schema.mcpSessions.scope,
             resource: schema.mcpSessions.resource,
+            clientId: schema.mcpSessions.clientId,
             userId: schema.users.id,
             workosUserId: schema.users.workosUserId,
             email: schema.users.email,
@@ -3474,6 +3476,12 @@ export function createMcpRoutes(
           return c.json({ error: "invalid_grant" }, 400);
         }
 
+        // RFC 6749 section 6: a refresh token works only for the client it was issued to. Leaving
+        // client_id out must not get around that.
+        if (session.clientId !== null && session.clientId !== parsed.data.client_id) {
+          return c.json({ error: "invalid_grant" }, 400);
+        }
+
         const authResult = await resolveAuthoritativeMcpSessionAuth(session);
         if (authResult.status !== "authorized") {
           return c.json({ error: "invalid_grant" }, 400);
@@ -3487,6 +3495,7 @@ export function createMcpRoutes(
           .update(schema.mcpSessions)
           .set({
             resource,
+            clientId: session.clientId ?? parsed.data.client_id,
             accessTokenHash: hashMcpToken(accessToken),
             refreshTokenHash: hashMcpToken(refreshToken),
             expiresAt: accessTokenExpiresAt,

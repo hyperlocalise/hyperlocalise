@@ -1205,7 +1205,11 @@ describe("mcpRoutes", () => {
         app.request(`${origin}/mcp`, {
           headers: { authorization: `Bearer ${tokens.access_token}` },
         });
-      const refresh = { grant_type: "refresh_token", refresh_token: tokens.refresh_token };
+      const refresh = {
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id: "test-client",
+      };
 
       // 405 is the answer to an authenticated GET.
       expect((await get("http://localhost")).status).toBe(405);
@@ -1216,7 +1220,27 @@ describe("mcpRoutes", () => {
       expect((await postToken({ ...refresh, resource: "http://localhost/mcp" })).status).toBe(200);
     });
 
-    it("keeps an older session signed in and ties it to the resource on refresh", async () => {
+    it("refreshes tokens only for the client they were issued to", async () => {
+      const { auth } = await signInFixture();
+      const tokens = await (
+        await postToken(codeParams(codeFor(auth, "http://localhost/mcp")))
+      ).json();
+      const refresh = { grant_type: "refresh_token", refresh_token: tokens.refresh_token };
+
+      for (const params of [refresh, { ...refresh, client_id: "another-client" }]) {
+        const refused = await postToken(params);
+        expect(refused.status).toBe(400);
+        await expect(refused.json()).resolves.toEqual({ error: "invalid_grant" });
+      }
+
+      const refreshed = await postToken({ ...refresh, client_id: "test-client" });
+      expect(refreshed.status).toBe(200);
+      const next = { ...refresh, refresh_token: (await refreshed.json()).refresh_token };
+      expect((await postToken({ ...next, client_id: "another-client" })).status).toBe(400);
+      expect((await postToken({ ...next, client_id: "test-client" })).status).toBe(200);
+    });
+
+    it("keeps an older session signed in and ties it to the resource and client on refresh", async () => {
       const { auth } = await signInFixture();
       const accessToken = generateMcpToken();
       const oldRefreshToken = generateMcpToken();
@@ -1238,10 +1262,10 @@ describe("mcpRoutes", () => {
       const { access_token: newAccessToken } = await refreshed.json();
 
       const [session] = await db
-        .select({ resource: schema.mcpSessions.resource })
+        .select({ resource: schema.mcpSessions.resource, clientId: schema.mcpSessions.clientId })
         .from(schema.mcpSessions)
         .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(newAccessToken)));
-      expect(session).toEqual({ resource: "http://localhost/mcp" });
+      expect(session).toEqual({ resource: "http://localhost/mcp", clientId: "test-client" });
     });
   });
 
