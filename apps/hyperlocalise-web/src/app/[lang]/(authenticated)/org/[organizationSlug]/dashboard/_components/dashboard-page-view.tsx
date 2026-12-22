@@ -14,7 +14,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
-import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, ChatCircleIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -37,15 +37,16 @@ import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP } from "@/components/ui/typography";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import {
   dailySeriesDays,
   type OverviewActivityItem,
   type OverviewAutomationItem,
   type OverviewBoardItem,
-  type OverviewJobKind,
+  type OverviewMetricSeries,
   type OverviewProjectItem,
-  type OverviewResolvedTitle,
   type WorkspaceOverviewSnapshot,
 } from "@/lib/workspace/overview-snapshot-model";
 
@@ -54,22 +55,31 @@ import { OverviewDeveloperResources } from "../../_components/overview/overview-
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import { formatCompactRelativeTimestamp } from "../../_components/workspace-files-shared";
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
-import { jobsPageViewMessages } from "../../jobs/_components/jobs-page-view.messages";
+import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/jobs-page-view";
+import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
 import { ProjectAvatar } from "../../projects/_components/project-avatar";
 import { projectsTableMessages } from "../../projects/_components/projects-table.messages";
 import { recordRecentProjectVisit } from "../../projects/_components/recent-projects";
 import { dashboardPageViewMessages } from "./dashboard-page-view.messages";
+import type { OverviewLinkRenderer } from "./overview-action-row";
+import { calendarDaysUntil, formatNextDelivery } from "./overview-format";
+import { OverviewProjectProgress } from "./overview-project-progress";
+import {
+  OVERVIEW_ASSIGNMENT_LIMIT,
+  type OverviewMode,
+  type OverviewProgressState,
+} from "./overview-state-model";
+import {
+  OverviewAssignmentRows,
+  OverviewAttentionRows,
+  OverviewSetupRows,
+} from "./overview-state-rows";
+import { overviewStateMessages as stateMessages } from "./overview-state.messages";
+import { formatOverviewJobKind, formatOverviewTitle } from "./overview-titles";
+import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
 
-const JOB_KIND_MESSAGES = {
-  translation: jobsPageViewMessages.kindTranslation,
-  research: jobsPageViewMessages.kindResearch,
-  review: jobsPageViewMessages.kindReview,
-  proofread: jobsPageViewMessages.kindProofread,
-  sync: jobsPageViewMessages.kindSync,
-  asset_management: jobsPageViewMessages.kindAssetManagement,
-} as const;
-
+const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
 const SPARKLINE_MIN_HEIGHT_PX = 10;
 const OVERVIEW_LIST_CLASSES = "gap-0 divide-y divide-border rounded-xl border border-border";
 const SPARKLINE_MAX_HEIGHT_PX = 40;
@@ -102,13 +112,6 @@ const AUTOMATION_TRIGGER_SOURCE_MESSAGES = {
   web_chat: dashboardPageViewMessages.triggerWebChat,
 } as const;
 
-export type DashboardLinkRenderer = (props: {
-  href: string;
-  className?: string;
-  children: ReactNode;
-  onClick?: () => void;
-}) => ReactNode;
-
 export type OverviewSectionStatus = {
   isLoading?: boolean;
   isError?: boolean;
@@ -138,9 +141,10 @@ function defaultRenderLink({
   className,
   children,
   onClick,
-}: Parameters<DashboardLinkRenderer>[0]) {
+  ariaLabel,
+}: Parameters<OverviewLinkRenderer>[0]) {
   return (
-    <Link href={href} className={className} onClick={onClick}>
+    <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
       {children}
     </Link>
   );
@@ -173,39 +177,6 @@ function formatTriggerSource(triggerSource: string, intl: IntlShape) {
       triggerSource as keyof typeof AUTOMATION_TRIGGER_SOURCE_MESSAGES
     ];
   return message ? intl.formatMessage(message) : triggerSource.replaceAll("_", " ");
-}
-
-function formatOverviewTitle(title: OverviewResolvedTitle, intl: IntlShape) {
-  switch (title.kind) {
-    case "text":
-      return title.text;
-    case "review":
-      return intl.formatMessage(jobsPageViewMessages.reviewJobName, { criteria: title.criteria });
-    case "sync":
-      return intl.formatMessage(jobsPageViewMessages.syncJobName, {
-        direction:
-          title.direction ?? intl.formatMessage(jobsPageViewMessages.syncDirectionFallback),
-        connector: title.connectorKind,
-      });
-    case "id":
-      return title.id;
-  }
-}
-
-function formatOverviewJobKind(
-  jobKind: OverviewJobKind | null,
-  jobType: string | null,
-  intl: IntlShape,
-) {
-  if (!jobKind) {
-    return null;
-  }
-
-  if (jobKind === "translation" && jobType) {
-    return intl.formatMessage(jobsPageViewMessages.kindTranslationWithType, { type: jobType });
-  }
-
-  return intl.formatMessage(JOB_KIND_MESSAGES[jobKind]);
 }
 
 function formatOverviewActivitySubtitle(item: OverviewActivityItem, intl: IntlShape) {
@@ -286,6 +257,14 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
+function OverviewSectionLabel({ children }: { children: string }) {
+  return (
+    <TypographyP size="small" weight="bold" tone="subtle" capitalization="uppercase">
+      {children}
+    </TypographyP>
+  );
+}
+
 function OverviewSectionHeader({
   label,
   href,
@@ -295,13 +274,11 @@ function OverviewSectionHeader({
   label: string;
   href: string;
   hrefLabel: string;
-  renderLink: DashboardLinkRenderer;
+  renderLink: OverviewLinkRenderer;
 }) {
   return (
     <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-      <TypographyP size="small" weight="bold" tone="subtle" capitalization="uppercase">
-        {label}
-      </TypographyP>
+      <OverviewSectionLabel>{label}</OverviewSectionLabel>
       {renderLink({
         href,
         className: "text-[13px] leading-5 font-medium text-foreground hover:underline",
@@ -413,24 +390,179 @@ function OverviewMetricCard({
   );
 }
 
-function OverviewMetricsTray({
+type OverviewMetric = {
+  key: string;
+  label: string;
+  value: number;
+  detail: string;
+  series?: readonly number[];
+};
+
+/** Bars have a minimum height, so a week with nothing in it gets no chart. */
+function chartSeries(metric: OverviewMetricSeries) {
+  return metric.count > 0 ? metric.series : undefined;
+}
+
+function teamMetrics({
   overview,
+  adaptive,
   automationsVisible,
+  queriesEnabled,
+  intl,
+}: {
+  overview: WorkspaceOverviewSnapshot;
+  adaptive: OverviewAdaptiveState;
+  automationsVisible: boolean;
+  queriesEnabled: boolean;
+  intl: IntlShape;
+}): OverviewMetric[] {
+  const { jobs, translations, automations, issues } = overview.metrics;
+  const isSetup = adaptive.mode.kind === "setup";
+  const lastSevenDays = intl.formatMessage(dashboardPageViewMessages.lastSevenDays);
+  const metrics: OverviewMetric[] = [
+    {
+      key: "jobs",
+      label: intl.formatMessage(dashboardPageViewMessages.jobsMetric),
+      value: jobs.count,
+      detail: lastSevenDays,
+      series: chartSeries(jobs),
+    },
+    {
+      key: "translations",
+      label: intl.formatMessage(dashboardPageViewMessages.translationsMetric),
+      value: translations.count,
+      detail: lastSevenDays,
+      series: chartSeries(translations),
+    },
+  ];
+
+  if (automationsVisible) {
+    const total = automations?.total ?? 0;
+    const paused = automations?.paused ?? 0;
+    const failed = adaptive.summary?.failedAutomations ?? 0;
+    const runsSucceeded =
+      adaptive.mode.kind === "caught_up" &&
+      overview.automations.length > 0 &&
+      overview.automations.every((run) => run.status === "succeeded");
+    metrics.push({
+      key: "automations",
+      label: intl.formatMessage(dashboardPageViewMessages.automationsMetric),
+      value: total,
+      detail:
+        total === 0
+          ? intl.formatMessage(stateMessages.noWorkflows)
+          : failed > 0
+            ? intl.formatMessage(stateMessages.failedRuns, { count: failed })
+            : paused > 0
+              ? intl.formatMessage(dashboardPageViewMessages.pausedCount, { count: paused })
+              : intl.formatMessage(
+                  runsSucceeded ? stateMessages.allRunsSucceeded : stateMessages.allActive,
+                ),
+    });
+  }
+
+  if (queriesEnabled) {
+    const resolved = adaptive.summary?.resolvedIssues ?? 0;
+    metrics.push({
+      key: "queries",
+      label: intl.formatMessage(dashboardPageViewMessages.issuesMetric),
+      value: issues.open,
+      detail:
+        issues.p1 > 0
+          ? intl.formatMessage(dashboardPageViewMessages.p1Count, { count: issues.p1 })
+          : issues.open > 0
+            ? intl.formatMessage(stateMessages.noP1)
+            : resolved > 0
+              ? intl.formatMessage(stateMessages.resolvedThisWeek, { count: resolved })
+              : intl.formatMessage(
+                  isSetup ? stateMessages.noQuestions : stateMessages.noOpenQueries,
+                ),
+    });
+  }
+  return metrics;
+}
+
+/** How many of the person's assignments are late, and how many are due later today. */
+function countDueAssignments(assignments: readonly JobRow[], now: number) {
+  let overdue = 0;
+  let dueToday = 0;
+  for (const job of assignments) {
+    const due = jobDueDate(job);
+    if (!due || Number.isNaN(Date.parse(due))) continue;
+    if (Date.parse(due) < now) overdue += 1;
+    else if (calendarDaysUntil(due, now) === 0) dueToday += 1;
+  }
+  return { overdue, dueToday };
+}
+
+function personalMetrics(
+  mode: Extract<OverviewMode, { kind: "personal" }>,
+  adaptive: OverviewAdaptiveState,
+  queriesEnabled: boolean,
+  intl: IntlShape,
+): OverviewMetric[] {
+  const personal = adaptive.personal.data;
+  const lastSevenDays = intl.formatMessage(dashboardPageViewMessages.lastSevenDays);
+  const metrics: OverviewMetric[] = [];
+  if (personal) {
+    metrics.push({
+      key: "jobs-completed",
+      label: intl.formatMessage(stateMessages.jobsCompletedMetric),
+      value: personal.jobsCompleted.count,
+      detail: lastSevenDays,
+      series: chartSeries(personal.jobsCompleted),
+    });
+    if (personal.wordsTranslated) {
+      metrics.push({
+        key: "words-translated",
+        label: intl.formatMessage(stateMessages.wordsTranslatedMetric),
+        value: personal.wordsTranslated.count,
+        detail: lastSevenDays,
+        series: chartSeries(personal.wordsTranslated),
+      });
+    }
+  }
+  if (!mode.isPartial) {
+    const { overdue, dueToday } = countDueAssignments(mode.assignments, adaptive.now);
+    metrics.push({
+      key: "assigned",
+      label: intl.formatMessage(stateMessages.assignedMetric),
+      value: mode.assignments.length,
+      detail:
+        overdue > 0
+          ? intl.formatMessage(stateMessages.assignedOverdue, { count: overdue })
+          : dueToday > 0
+            ? intl.formatMessage(stateMessages.assignedDueToday, { count: dueToday })
+            : intl.formatMessage(stateMessages.assignedNoneDue),
+    });
+  }
+  if (personal && queriesEnabled) {
+    metrics.push({
+      key: "queries",
+      label: intl.formatMessage(dashboardPageViewMessages.issuesMetric),
+      value: personal.waitingCount,
+      detail: intl.formatMessage(
+        personal.waitingCount > 0 ? stateMessages.awaitingReplies : stateMessages.noReplies,
+      ),
+    });
+  }
+  return metrics;
+}
+
+function OverviewMetricsTray({
+  metrics,
   isLoading,
   isError,
   loadingLabel,
   errorMessage,
 }: {
-  overview: WorkspaceOverviewSnapshot;
-  automationsVisible: boolean;
+  metrics: readonly OverviewMetric[];
   isLoading: boolean;
   isError: boolean;
   loadingLabel: string;
   errorMessage: string;
 }) {
-  const intl = useIntl();
-  const { jobs, translations, automations, issues } = overview.metrics;
-
+  const columns = Math.min(Math.max(metrics.length, 1), 4) as 1 | 2 | 3 | 4;
   return (
     <section
       className="relative overflow-clip rounded-3xl border border-border p-3"
@@ -447,7 +579,7 @@ function OverviewMetricsTray({
         priority
       />
       <div className="relative">
-        {!isLoading && isError ? (
+        {!isLoading && (isError || metrics.length === 0) ? (
           <Card size="sm">
             <CardContent>
               <TypographyP size="small" tone="subtle">
@@ -457,41 +589,12 @@ function OverviewMetricsTray({
           </Card>
         ) : (
           <Grid
-            columns={{ base: 1, small: 2, extraLarge: automationsVisible ? 4 : 3 }}
+            columns={{ base: 1, small: columns === 1 ? 1 : 2, extraLarge: columns }}
             spacing="1.5u"
           >
-            <OverviewMetricCard
-              label={intl.formatMessage(dashboardPageViewMessages.jobsMetric)}
-              value={jobs.count}
-              detail={intl.formatMessage(dashboardPageViewMessages.lastSevenDays)}
-              series={jobs.series}
-              isLoading={isLoading}
-            />
-            <OverviewMetricCard
-              label={intl.formatMessage(dashboardPageViewMessages.translationsMetric)}
-              value={translations.count}
-              detail={intl.formatMessage(dashboardPageViewMessages.lastSevenDays)}
-              series={translations.series}
-              isLoading={isLoading}
-            />
-            {automationsVisible ? (
-              <OverviewMetricCard
-                label={intl.formatMessage(dashboardPageViewMessages.automationsMetric)}
-                value={automations?.total ?? 0}
-                detail={intl.formatMessage(dashboardPageViewMessages.pausedCount, {
-                  count: automations?.paused ?? 0,
-                })}
-                isLoading={isLoading}
-              />
-            ) : null}
-            <OverviewMetricCard
-              label={intl.formatMessage(dashboardPageViewMessages.issuesMetric)}
-              value={issues.open}
-              detail={intl.formatMessage(dashboardPageViewMessages.p1Count, {
-                count: issues.p1,
-              })}
-              isLoading={isLoading}
-            />
+            {metrics.map(({ key, ...metric }) => (
+              <OverviewMetricCard key={key} {...metric} isLoading={isLoading} />
+            ))}
           </Grid>
         )}
       </div>
@@ -499,10 +602,96 @@ function OverviewMetricsTray({
   );
 }
 
+function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): ReactNode {
+  switch (mode.kind) {
+    case "loading":
+      return (
+        <span
+          aria-hidden
+          className="inline-block h-4 w-64 max-w-full animate-pulse rounded bg-muted align-middle"
+        />
+      );
+    case "setup":
+      return intl.formatMessage(stateMessages.setupSummary);
+    case "caught_up":
+      return intl.formatMessage(stateMessages.caughtUpSummary, { count: mode.languageCount });
+    case "attention":
+      return mode.projectCount === null
+        ? intl.formatMessage(stateMessages.attentionSummary, { count: mode.risks.total })
+        : intl.formatMessage(stateMessages.attentionSummaryInProjects, {
+            items: intl.formatMessage(stateMessages.attentionCount, { count: mode.risks.total }),
+            projects: intl.formatMessage(stateMessages.projectCount, { count: mode.projectCount }),
+          });
+    case "personal": {
+      // Part of the work is unknown, so no total is given.
+      if (mode.isPartial) return null;
+      const locales = [...new Set(mode.assignments.flatMap(getJobTargetLocaleIds))];
+      const count = mode.assignments.length;
+      const { overdue, dueToday } = countDueAssignments(mode.assignments, now);
+      return [
+        locales.length === 0
+          ? intl.formatMessage(stateMessages.personalSummary, { count })
+          : locales.length === 1
+            ? intl.formatMessage(stateMessages.personalSummaryLanguage, {
+                count,
+                language: formatLocaleDisplayName(intl, locales[0]!),
+              })
+            : intl.formatMessage(stateMessages.personalSummaryLanguages, {
+                assignments: intl.formatMessage(stateMessages.assignmentCount, { count }),
+                languages: intl.formatMessage(stateMessages.languageCount, {
+                  count: locales.length,
+                }),
+              }),
+        overdue > 0 ? intl.formatMessage(stateMessages.personalOverdue, { count: overdue }) : null,
+        dueToday > 0
+          ? intl.formatMessage(stateMessages.personalDueToday, { count: dueToday })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+    case "default": {
+      if (!mode.work) return null;
+      const { openJobCount, projectCount, nextDueAt } = mode.work;
+      if (openJobCount === 0) return intl.formatMessage(stateMessages.openWorkNone);
+      return [
+        intl.formatMessage(stateMessages.openWork, {
+          jobs: intl.formatMessage(stateMessages.openJobCount, { count: openJobCount }),
+          projects: intl.formatMessage(stateMessages.projectCount, { count: projectCount }),
+        }),
+        nextDueAt ? formatNextDelivery(nextDueAt, now, intl) : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+    default:
+      return assertNever(mode);
+  }
+}
+
+function OverviewLoadFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3"
+    >
+      <TypographyP size="small" tone="subtle">
+        {message}
+      </TypographyP>
+      <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+        <FormattedMessage {...stateMessages.retry} />
+      </Button>
+    </div>
+  );
+}
+
 export function DashboardPageView({
   organizationSlug,
   overview,
+  adaptive,
   automationsEnabled = false,
+  queriesEnabled = true,
+  canManageJobs = false,
   isLoading = false,
   isError = false,
   sectionStatus,
@@ -513,166 +702,318 @@ export function DashboardPageView({
 }: {
   organizationSlug: string;
   overview: WorkspaceOverviewSnapshot;
+  adaptive: OverviewAdaptiveState;
   automationsEnabled?: boolean;
+  queriesEnabled?: boolean;
+  canManageJobs?: boolean;
   isLoading?: boolean;
   isError?: boolean;
   sectionStatus?: OverviewSectionStatuses;
   onNewRequest: () => void;
   qaAttentionCard?: ReactNode;
   slackConnectCard?: ReactNode;
-  renderLink?: DashboardLinkRenderer;
+  renderLink?: OverviewLinkRenderer;
 }) {
   const intl = useIntl();
-  const jobsHref = `/org/${organizationSlug}/jobs`;
-  const projectsHref = `/org/${organizationSlug}/projects`;
-  const issuesHref = `/org/${organizationSlug}/issues`;
-  const automationsHref = `/org/${organizationSlug}/automations`;
+  const { mode, now } = adaptive;
+  const orgHref = `/org/${organizationSlug}`;
   const metricsStatus = resolveSectionStatus(sectionStatus?.metrics, isLoading, isError);
-  const activityStatus = resolveSectionStatus(sectionStatus?.activity, isLoading, isError);
-  const projectsStatus = resolveSectionStatus(sectionStatus?.projects, isLoading, isError);
-  const boardStatus = resolveSectionStatus(sectionStatus?.board, isLoading, isError);
-  const automationsStatus = resolveSectionStatus(sectionStatus?.automations, isLoading, isError);
-  const automationsVisible = automationsEnabled;
   const automationsMetricVisible =
     automationsEnabled && (metricsStatus.isLoading || overview.metrics.automations !== null);
   const loadingLabel = intl.formatMessage(dashboardPageViewMessages.loadingWorkspaceOverview);
   const errorMessage = intl.formatMessage(dashboardPageViewMessages.overviewLoadError);
+  const isPersonal = mode.kind === "personal";
+  const isSetup = mode.kind === "setup";
+
+  // Until the state is known, an empty list may still turn out to be a new workspace.
+  const feedStatus = (section: OverviewSectionStatus | undefined, count: number) => {
+    const status = resolveSectionStatus(section, isLoading, isError);
+    return {
+      isLoading: status.isLoading || (mode.kind === "loading" && count === 0 && !status.isError),
+      isError: status.isError,
+      isEmpty: count === 0,
+      errorMessage,
+      loadingLabel,
+    };
+  };
+
+  const activitySection = (
+    <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[420px] lg:shrink-0">
+      <OverviewSectionHeader
+        label={intl.formatMessage(dashboardPageViewMessages.activityLabel)}
+        href={`${orgHref}/jobs`}
+        hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewJobs)}
+        renderLink={renderLink}
+      />
+      <OverviewFeed
+        {...feedStatus(sectionStatus?.activity, overview.activity.length)}
+        emptyMessage={intl.formatMessage(dashboardPageViewMessages.activityEmpty)}
+      >
+        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+          {overview.activity.map((item) => (
+            <OverviewActivityRow key={item.id} item={item} renderLink={renderLink} />
+          ))}
+        </ItemGroup>
+      </OverviewFeed>
+    </div>
+  );
+
+  const projectsSection = (
+    <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+      <OverviewSectionHeader
+        label={intl.formatMessage(dashboardPageViewMessages.projectsLabel)}
+        href={`${orgHref}/projects`}
+        hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewAll)}
+        renderLink={renderLink}
+      />
+      <OverviewFeed
+        {...feedStatus(sectionStatus?.projects, overview.projects.length)}
+        emptyMessage={intl.formatMessage(dashboardPageViewMessages.projectsEmpty)}
+      >
+        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+          {overview.projects.map((project) => (
+            <OverviewProjectRow
+              key={project.id}
+              organizationSlug={organizationSlug}
+              project={project}
+              progress={adaptive.progressByProjectId.get(project.id) ?? PROGRESS_UNAVAILABLE}
+              assignedCount={
+                isPersonal
+                  ? mode.assignments.filter((job) => job.projectId === project.id).length
+                  : 0
+              }
+              showAwaitingLanguages={mode.kind === "attention"}
+              now={now}
+              renderLink={renderLink}
+            />
+          ))}
+        </ItemGroup>
+      </OverviewFeed>
+    </div>
+  );
+
+  const queriesSection =
+    queriesEnabled && mode.kind !== "caught_up" ? (
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+        <OverviewSectionHeader
+          label={intl.formatMessage(dashboardPageViewMessages.boardLabel)}
+          href={`${orgHref}/issues`}
+          hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewBoard)}
+          renderLink={renderLink}
+        />
+        <OverviewFeed
+          {...feedStatus(sectionStatus?.board, overview.board.length)}
+          emptyMessage={intl.formatMessage(dashboardPageViewMessages.boardEmpty)}
+        >
+          {overview.board.map((issue) => (
+            <OverviewBoardRow key={issue.id} issue={issue} renderLink={renderLink} />
+          ))}
+        </OverviewFeed>
+      </div>
+    ) : null;
+
+  const automationsSection = automationsEnabled ? (
+    <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+      <OverviewSectionHeader
+        label={intl.formatMessage(dashboardPageViewMessages.automationsLabel)}
+        href={`${orgHref}/automations`}
+        hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewAutomations)}
+        renderLink={renderLink}
+      />
+      <OverviewFeed
+        {...feedStatus(sectionStatus?.automations, overview.automations.length)}
+        emptyMessage={intl.formatMessage(dashboardPageViewMessages.automationsEmpty)}
+      >
+        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+          {overview.automations.map((run) => (
+            <OverviewAutomationRow key={run.id} run={run} renderLink={renderLink} />
+          ))}
+        </ItemGroup>
+      </OverviewFeed>
+    </div>
+  ) : null;
+
+  const waitingSection =
+    isPersonal && queriesEnabled ? (
+      <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[500px] lg:shrink-0">
+        <OverviewSectionHeader
+          label={intl.formatMessage(stateMessages.waitingLabel)}
+          href={`${orgHref}/issues`}
+          hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewBoard)}
+          renderLink={renderLink}
+        />
+        {adaptive.personal.isError && !adaptive.personal.data ? (
+          <OverviewLoadFailure message={errorMessage} onRetry={adaptive.retryPersonal} />
+        ) : (
+          <OverviewFeed
+            isLoading={adaptive.personal.isLoading}
+            isEmpty={!adaptive.personal.data?.waiting.length}
+            emptyMessage={intl.formatMessage(stateMessages.waitingEmpty)}
+            errorMessage={errorMessage}
+            loadingLabel={loadingLabel}
+          >
+            {adaptive.personal.data?.waiting.map((issue) => (
+              <OverviewBoardRow
+                key={issue.id}
+                issue={issue}
+                askedName={issue.askedName}
+                renderLink={renderLink}
+              />
+            ))}
+          </OverviewFeed>
+        )}
+      </div>
+    ) : null;
 
   return (
     <WorkspacePageShell data-testid="page-dashboard">
       <PageHeader
+        titleVisibility="visible"
+        icon={SquaresFourIcon}
         title={intl.formatMessage(dashboardPageViewMessages.pageTitle)}
+        description={overviewSubtitle(mode, now, intl)}
         actions={
-          <Button type="button" className="w-full sm:w-fit" onClick={onNewRequest}>
-            <ChatCircleIcon />
-            <FormattedMessage {...dashboardPageViewMessages.newRequest} />
-          </Button>
+          isSetup ? null : (
+            <Button type="button" className="w-full sm:w-fit" onClick={onNewRequest}>
+              <ChatCircleIcon />
+              <FormattedMessage {...dashboardPageViewMessages.newRequest} />
+            </Button>
+          )
         }
       />
 
       <OverviewMetricsTray
-        overview={overview}
-        automationsVisible={automationsMetricVisible}
-        isLoading={metricsStatus.isLoading}
-        isError={metricsStatus.isError}
+        metrics={
+          isPersonal && !adaptive.personal.isLoading
+            ? personalMetrics(mode, adaptive, queriesEnabled, intl)
+            : teamMetrics({
+                overview,
+                adaptive,
+                automationsVisible: automationsMetricVisible,
+                queriesEnabled,
+                intl,
+              })
+        }
+        isLoading={
+          isPersonal
+            ? adaptive.personal.isLoading
+            : metricsStatus.isLoading || (mode.kind === "loading" && mode.holdMetrics)
+        }
+        isError={isPersonal ? false : metricsStatus.isError}
         loadingLabel={loadingLabel}
         errorMessage={errorMessage}
       />
 
-      {qaAttentionCard}
+      {mode.kind === "setup" ? (
+        <>
+          <section
+            className="flex flex-col gap-3"
+            aria-label={intl.formatMessage(stateMessages.setupLabel)}
+          >
+            <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+              <OverviewSectionLabel>
+                {intl.formatMessage(stateMessages.setupLabel)}
+              </OverviewSectionLabel>
+              <TypographyP size="small" weight="medium" className="tabular-nums">
+                <FormattedMessage
+                  {...stateMessages.setupProgress}
+                  values={{
+                    done: mode.steps.filter((step) => step.done).length,
+                    total: mode.steps.length,
+                  }}
+                />
+              </TypographyP>
+            </Row>
+            <OverviewSetupRows
+              organizationSlug={organizationSlug}
+              steps={mode.steps}
+              firstProjectId={mode.firstProjectId}
+              renderLink={renderLink}
+            />
+          </section>
+          <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+            <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
+            {slackConnectCard}
+          </section>
+          <OverviewDeveloperResources />
+        </>
+      ) : null}
 
-      <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[420px] lg:shrink-0">
+      {mode.kind === "attention" || (mode.kind === "default" && mode.attentionFailed) ? (
+        <section
+          className="flex flex-col gap-3"
+          aria-label={intl.formatMessage(stateMessages.attentionLabel)}
+        >
           <OverviewSectionHeader
-            label={intl.formatMessage(dashboardPageViewMessages.activityLabel)}
-            href={jobsHref}
+            label={intl.formatMessage(stateMessages.attentionLabel)}
+            href={`${orgHref}/jobs`}
             hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewJobs)}
             renderLink={renderLink}
           />
-          <OverviewFeed
-            isLoading={activityStatus.isLoading}
-            isError={activityStatus.isError}
-            isEmpty={overview.activity.length === 0}
-            emptyMessage={intl.formatMessage(dashboardPageViewMessages.activityEmpty)}
-            errorMessage={errorMessage}
-            loadingLabel={loadingLabel}
-          >
-            <ItemGroup className={OVERVIEW_LIST_CLASSES}>
-              {overview.activity.map((item) => (
-                <OverviewActivityRow key={item.id} item={item} renderLink={renderLink} />
-              ))}
-            </ItemGroup>
-          </OverviewFeed>
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <OverviewSectionHeader
-            label={intl.formatMessage(dashboardPageViewMessages.projectsLabel)}
-            href={projectsHref}
-            hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewAll)}
-            renderLink={renderLink}
-          />
-          <OverviewFeed
-            isLoading={projectsStatus.isLoading}
-            isError={projectsStatus.isError}
-            isEmpty={overview.projects.length === 0}
-            emptyMessage={intl.formatMessage(dashboardPageViewMessages.projectsEmpty)}
-            errorMessage={errorMessage}
-            loadingLabel={loadingLabel}
-          >
-            <ItemGroup className={OVERVIEW_LIST_CLASSES}>
-              {overview.projects.map((project) => (
-                <OverviewProjectRow
-                  key={project.id}
-                  organizationSlug={organizationSlug}
-                  project={project}
-                  renderLink={renderLink}
-                />
-              ))}
-            </ItemGroup>
-          </OverviewFeed>
-        </div>
-      </section>
-
-      <section
-        className={cn(
-          "flex flex-col gap-4",
-          automationsVisible ? "lg:flex-row lg:items-start" : "",
-        )}
-      >
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <OverviewSectionHeader
-            label={intl.formatMessage(dashboardPageViewMessages.boardLabel)}
-            href={issuesHref}
-            hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewBoard)}
-            renderLink={renderLink}
-          />
-          <OverviewFeed
-            isLoading={boardStatus.isLoading}
-            isError={boardStatus.isError}
-            isEmpty={overview.board.length === 0}
-            emptyMessage={intl.formatMessage(dashboardPageViewMessages.boardEmpty)}
-            errorMessage={errorMessage}
-            loadingLabel={loadingLabel}
-          >
-            {overview.board.map((issue) => (
-              <OverviewBoardRow key={issue.id} issue={issue} renderLink={renderLink} />
-            ))}
-          </OverviewFeed>
-        </div>
-
-        {automationsVisible ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <OverviewSectionHeader
-              label={intl.formatMessage(dashboardPageViewMessages.automationsLabel)}
-              href={automationsHref}
-              hrefLabel={intl.formatMessage(dashboardPageViewMessages.viewAutomations)}
+          {mode.kind === "attention" ? (
+            <OverviewAttentionRows
+              risks={mode.risks.items}
+              canManageJobs={canManageJobs}
+              now={now}
               renderLink={renderLink}
             />
-            <OverviewFeed
-              isLoading={automationsStatus.isLoading}
-              isError={automationsStatus.isError}
-              isEmpty={overview.automations.length === 0}
-              emptyMessage={intl.formatMessage(dashboardPageViewMessages.automationsEmpty)}
-              errorMessage={errorMessage}
-              loadingLabel={loadingLabel}
-            >
-              <ItemGroup className={OVERVIEW_LIST_CLASSES}>
-                {overview.automations.map((run) => (
-                  <OverviewAutomationRow key={run.id} run={run} renderLink={renderLink} />
-                ))}
-              </ItemGroup>
-            </OverviewFeed>
-          </div>
-        ) : null}
-      </section>
+          ) : (
+            <OverviewLoadFailure
+              message={intl.formatMessage(stateMessages.attentionError)}
+              onRetry={adaptive.retryAttention}
+            />
+          )}
+        </section>
+      ) : null}
 
-      <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-        <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
-        {slackConnectCard}
-      </section>
+      {isPersonal ? (
+        <section
+          className="flex flex-col gap-3"
+          aria-label={intl.formatMessage(stateMessages.assignedLabel)}
+        >
+          <OverviewSectionHeader
+            label={intl.formatMessage(stateMessages.assignedLabel)}
+            href={`${orgHref}/my-jobs`}
+            hrefLabel={intl.formatMessage(stateMessages.viewMyJobs)}
+            renderLink={renderLink}
+          />
+          {mode.assignments.length > 0 ? (
+            <OverviewAssignmentRows
+              organizationSlug={organizationSlug}
+              assignments={mode.assignments.slice(0, OVERVIEW_ASSIGNMENT_LIMIT)}
+              workloadByJobId={adaptive.workloadByJobId}
+              now={now}
+              renderLink={renderLink}
+            />
+          ) : null}
+          {mode.isPartial ? (
+            <OverviewLoadFailure
+              message={intl.formatMessage(
+                mode.assignments.length > 0
+                  ? stateMessages.assignmentsPartial
+                  : stateMessages.assignmentsError,
+              )}
+              onRetry={adaptive.retryAssignments}
+            />
+          ) : null}
+        </section>
+      ) : null}
 
-      <OverviewDeveloperResources />
+      {isSetup ? null : (
+        <>
+          {qaAttentionCard}
+          <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            {isPersonal ? waitingSection : activitySection}
+            {projectsSection}
+          </section>
+          {!isPersonal && (queriesSection || automationsSection) ? (
+            <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+              {queriesSection}
+              {automationsSection}
+            </section>
+          ) : null}
+        </>
+      )}
     </WorkspacePageShell>
   );
 }
@@ -684,6 +1025,7 @@ function OverviewListRow({
   avatar,
   badge,
   timestamp,
+  footer,
   href,
   onClick,
   renderLink,
@@ -694,13 +1036,14 @@ function OverviewListRow({
   avatar?: ReactNode;
   badge: ReactNode;
   timestamp?: string | null;
+  footer?: ReactNode;
   href: string | null;
   onClick?: () => void;
-  renderLink: DashboardLinkRenderer;
+  renderLink: OverviewLinkRenderer;
 }) {
   const intl = useIntl();
   const date = timestamp ? new Date(timestamp) : null;
-  const row = (
+  const item = (
     <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
       <ItemContent className="min-w-0">
@@ -738,6 +1081,14 @@ function OverviewListRow({
       ) : null}
     </Item>
   );
+  const row = footer ? (
+    <>
+      {item}
+      <div className="px-3 pb-3 empty:hidden">{footer}</div>
+    </>
+  ) : (
+    item
+  );
 
   return (
     <li className="first:rounded-t-xl last:rounded-b-xl">
@@ -759,7 +1110,7 @@ function OverviewActivityRow({
   renderLink,
 }: {
   item: OverviewActivityItem;
-  renderLink: DashboardLinkRenderer;
+  renderLink: OverviewLinkRenderer;
 }) {
   const intl = useIntl();
   return (
@@ -777,14 +1128,45 @@ function OverviewActivityRow({
 function OverviewProjectRow({
   organizationSlug,
   project,
+  progress,
+  assignedCount,
+  showAwaitingLanguages,
+  now,
   renderLink,
 }: {
   organizationSlug: string;
   project: OverviewProjectItem;
-  renderLink: DashboardLinkRenderer;
+  progress: OverviewProgressState;
+  assignedCount: number;
+  showAwaitingLanguages: boolean;
+  now: number;
+  renderLink: OverviewLinkRenderer;
 }) {
   const intl = useIntl();
-  const hasFailures = project.failedCount > 0;
+  const failedCount = Math.max(project.failedCount, project.deliveryFailed ? 1 : 0);
+  const isReviewed =
+    progress.status === "ready" && progress.progress.isComplete && project.openCount === 0;
+  const badge: { intent: SemanticIntent; label: string } =
+    failedCount > 0
+      ? {
+          intent: "destructive",
+          label: intl.formatMessage(dashboardPageViewMessages.projectFailedCount, {
+            count: failedCount,
+          }),
+        }
+      : assignedCount > 0
+        ? {
+            intent: "info",
+            label: intl.formatMessage(stateMessages.projectAssigned, { count: assignedCount }),
+          }
+        : isReviewed
+          ? { intent: "success", label: intl.formatMessage(stateMessages.projectReviewed) }
+          : {
+              intent: "info",
+              label: intl.formatMessage(dashboardPageViewMessages.projectOpenCount, {
+                count: project.openCount,
+              }),
+            };
   const latestJob = project.latestJobTitle
     ? [formatOverviewTitle(project.latestJobTitle, intl), project.localeRoute]
         .filter(Boolean)
@@ -810,19 +1192,18 @@ function OverviewProjectRow({
         />
       }
       badge={
-        <Badge
-          intent={hasFailures ? "destructive" : "info"}
-          appearance="muted"
-          className="border-transparent"
-        >
-          {hasFailures
-            ? intl.formatMessage(dashboardPageViewMessages.projectFailedCount, {
-                count: project.failedCount,
-              })
-            : intl.formatMessage(dashboardPageViewMessages.projectOpenCount, {
-                count: project.openCount,
-              })}
+        <Badge intent={badge.intent} appearance="muted" className="border-transparent">
+          {badge.label}
         </Badge>
+      }
+      footer={
+        <OverviewProjectProgress
+          state={progress}
+          nextDueAt={project.nextDueAt ?? null}
+          deliveryFailed={project.deliveryFailed ?? false}
+          showAwaitingLanguages={showAwaitingLanguages}
+          now={now}
+        />
       }
       timestamp={project.latestJobTitle ? project.latestJobAt : null}
       href={project.href}
@@ -834,11 +1215,15 @@ function OverviewProjectRow({
 
 function OverviewBoardRow({
   issue,
+  askedName,
   renderLink,
 }: {
   issue: OverviewBoardItem;
-  renderLink: DashboardLinkRenderer;
+  askedName?: string | null;
+  renderLink: OverviewLinkRenderer;
 }) {
+  const intl = useIntl();
+  const asked = askedName ? intl.formatMessage(stateMessages.askedName, { name: askedName }) : null;
   return renderLink({
     href: issue.href,
     className:
@@ -861,7 +1246,7 @@ function OverviewBoardRow({
             {issue.title}
           </p>
           <p className="truncate text-xs leading-4 text-muted-foreground">
-            {[issue.projectName, issue.locale].filter(Boolean).join(" · ")}
+            {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
           </p>
         </div>
         <span className="flex w-8 shrink-0 justify-end text-right text-xs leading-4 text-muted-foreground">
@@ -877,7 +1262,7 @@ function OverviewAutomationRow({
   renderLink,
 }: {
   run: OverviewAutomationItem;
-  renderLink: DashboardLinkRenderer;
+  renderLink: OverviewLinkRenderer;
 }) {
   const intl = useIntl();
 

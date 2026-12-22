@@ -16,13 +16,20 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { WorkspaceOverviewSnapshot } from "@/lib/workspace/overview-snapshot-model";
 
 import { dashboardOverviewFixture } from "./dashboard.fixture";
 import { DashboardPageContent } from "./dashboard-page-content";
 import type { OverviewSectionStatuses } from "./dashboard-page-view";
+import {
+  overviewJobFixture,
+  overviewRiskFixture,
+  overviewSummaryFixture,
+} from "./overview-state.fixture";
+import type { OverviewViewer } from "./overview-state-model";
+import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
 
 const apiMocks = vi.hoisted(() => ({
   metrics: vi.fn(),
@@ -31,12 +38,22 @@ const apiMocks = vi.hoisted(() => ({
   board: vi.fn(),
   automations: vi.fn(),
   liveProjects: vi.fn(),
+  summary: vi.fn(),
+  risks: vi.fn(),
+  personal: vi.fn(),
+  workload: vi.fn(),
+  localeProgress: vi.fn(),
+  jobs: vi.fn(),
+  tmsJobs: vi.fn(),
+  provider: vi.fn(),
+  qaReports: vi.fn(),
 }));
 
 let latestViewProps: {
   overview: WorkspaceOverviewSnapshot;
   automationsEnabled?: boolean;
   sectionStatus?: OverviewSectionStatuses;
+  adaptive: OverviewAdaptiveState;
 } | null = null;
 
 vi.mock("next/navigation", () => ({
@@ -70,7 +87,13 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         projects: apiMocks.projects,
         board: apiMocks.board,
         automations: apiMocks.automations,
+        summary: apiMocks.summary,
+        risks: apiMocks.risks,
+        personal: apiMocks.personal,
+        workload: apiMocks.workload,
       },
+      project: { localeProgress: apiMocks.localeProgress },
+      job: { list: apiMocks.jobs },
     },
     loading: false,
   }),
@@ -80,11 +103,26 @@ vi.mock("../../_hooks/use-tms-live-projects", () => ({
   useTmsLiveProjects: () => apiMocks.liveProjects(),
 }));
 
+vi.mock("../../_hooks/use-active-tms-provider", () => ({
+  useActiveTmsProvider: () => apiMocks.provider(),
+}));
+
+vi.mock("@/lib/qa/use-workspace-qa-reports", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/qa/use-workspace-qa-reports")>()),
+  useWorkspaceQaReports: () => apiMocks.qaReports(),
+}));
+
+vi.mock("../../jobs/_components/workspace-jobs-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../jobs/_components/workspace-jobs-query")>()),
+  fetchTmsWorkspaceJobs: (_slug: string, _message: string, mine = false) => apiMocks.tmsJobs(mine),
+}));
+
 vi.mock("./dashboard-page-view", () => ({
   DashboardPageView: (props: {
     overview: WorkspaceOverviewSnapshot;
     automationsEnabled?: boolean;
     sectionStatus?: OverviewSectionStatuses;
+    adaptive: OverviewAdaptiveState;
   }) => {
     latestViewProps = props;
     return <div data-testid="dashboard-view" />;
@@ -101,7 +139,26 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function renderDashboard(automationsEnabled = true) {
+const manager: OverviewViewer = {
+  isContributor: false,
+  canManageJobs: true,
+  canCreateProject: true,
+  canAddContent: true,
+  canInviteMembers: true,
+};
+const noRisks = {
+  native: { total: 0, items: [] },
+  connected: { total: 0, items: [] },
+};
+const noWork = { openJobCount: 0, projectIds: [], nextDueAt: null };
+
+function renderDashboard(
+  automationsEnabled = true,
+  {
+    viewer = manager,
+    queriesEnabled = true,
+  }: { viewer?: OverviewViewer; queriesEnabled?: boolean } = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -111,7 +168,12 @@ function renderDashboard(automationsEnabled = true) {
     ...render(
       <QueryClientProvider client={queryClient}>
         <IntlProvider locale="en" messages={{}}>
-          <DashboardPageContent organizationSlug="acme" automationsEnabled={automationsEnabled} />
+          <DashboardPageContent
+            organizationSlug="acme"
+            automationsEnabled={automationsEnabled}
+            queriesEnabled={queriesEnabled}
+            viewer={viewer}
+          />
         </IntlProvider>
       </QueryClientProvider>,
     ),
@@ -133,6 +195,39 @@ describe("DashboardPageContent", () => {
       isError: false,
       isFetching: false,
     });
+    for (const mock of [
+      apiMocks.summary,
+      apiMocks.risks,
+      apiMocks.personal,
+      apiMocks.workload,
+      apiMocks.localeProgress,
+      apiMocks.jobs,
+      apiMocks.tmsJobs,
+    ]) {
+      mock.mockReset();
+    }
+    // Progress of connected projects comes from this app's own API.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ locales: [] })),
+    );
+    apiMocks.summary.mockResolvedValue({ summary: overviewSummaryFixture });
+    apiMocks.risks.mockResolvedValue({ risks: noRisks });
+    apiMocks.personal.mockRejectedValue(new Error("not asked for"));
+    apiMocks.workload.mockResolvedValue({ workload: [] });
+    apiMocks.localeProgress.mockResolvedValue({ locales: [] });
+    apiMocks.jobs.mockResolvedValue({ jobs: [] });
+    apiMocks.tmsJobs.mockResolvedValue([]);
+    apiMocks.provider.mockReturnValue({ data: null, isLoading: false, isError: false });
+    apiMocks.qaReports.mockReturnValue({
+      data: { reports: [] },
+      isLoading: false,
+      isError: false,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("loads overview sections from dedicated go-svc endpoints", async () => {
@@ -280,5 +375,119 @@ describe("DashboardPageContent", () => {
     });
 
     expect(apiMocks.automations).not.toHaveBeenCalled();
+  });
+
+  describe("states", () => {
+    const reviewedProject = {
+      locales: [
+        {
+          locale: "de-DE",
+          translationProgress: 100,
+          approvalProgress: 100,
+          words: { total: 10, translated: 10, approved: 10 },
+          phrases: { total: 2, translated: 2, approved: 2 },
+          lastActivityAt: null,
+        },
+      ],
+    };
+    const doneSummary = { ...overviewSummaryFixture, native: noWork, connected: noWork };
+    const translator: OverviewViewer = {
+      isContributor: true,
+      canManageJobs: false,
+      canCreateProject: false,
+      canAddContent: false,
+      canInviteMembers: false,
+    };
+
+    beforeEach(() => {
+      apiMocks.metrics.mockResolvedValue({
+        metrics: { ...dashboardOverviewFixture.metrics, issues: { open: 0, p1: 0 } },
+      });
+      apiMocks.activity.mockResolvedValue({ activity: [] });
+      apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+      apiMocks.board.mockResolvedValue({ board: [] });
+      apiMocks.automations.mockResolvedValue({ automations: [] });
+    });
+
+    it("confirms completion after the last work is done", async () => {
+      apiMocks.localeProgress.mockResolvedValue(reviewedProject);
+      const { queryClient } = renderDashboard();
+      await waitFor(() => expect(latestViewProps?.adaptive.mode.kind).toBe("default"));
+
+      apiMocks.summary.mockResolvedValue({ summary: doneSummary });
+      await queryClient.refetchQueries({ queryKey: ["workspace-overview", "acme", "summary"] });
+      await waitFor(() =>
+        expect(latestViewProps?.adaptive.mode).toEqual({ kind: "caught_up", languageCount: 1 }),
+      );
+    });
+
+    it("does not confirm completion while one project's progress is missing", async () => {
+      apiMocks.summary.mockResolvedValue({ summary: doneSummary });
+      apiMocks.localeProgress.mockImplementation(async (_slug: string, id: string) => {
+        if (id === "project_docs") throw new Error("progress unavailable");
+        return reviewedProject;
+      });
+      renderDashboard();
+
+      await waitFor(() => {
+        expect(latestViewProps?.adaptive.mode.kind).toBe("default");
+        expect(latestViewProps?.adaptive.progressByProjectId.get("project_docs")).toEqual({
+          status: "unavailable",
+        });
+      });
+      expect(latestViewProps?.adaptive.progressByProjectId.get("project_website")?.status).toBe(
+        "ready",
+      );
+    });
+
+    it("shows a manager unresolved risks", async () => {
+      apiMocks.risks.mockResolvedValue({
+        risks: { ...noRisks, native: { total: 1, items: [overviewRiskFixture()] } },
+      });
+      renderDashboard();
+
+      await waitFor(() => expect(latestViewProps?.adaptive.mode.kind).toBe("attention"));
+      expect(apiMocks.jobs).not.toHaveBeenCalled();
+      expect(apiMocks.personal).not.toHaveBeenCalled();
+      expect(apiMocks.tmsJobs).not.toHaveBeenCalled();
+    });
+
+    it("reads late connected jobs live from the provider", async () => {
+      apiMocks.provider.mockReturnValue({
+        data: { providerKind: "crowdin" },
+        isLoading: false,
+        isError: false,
+      });
+      apiMocks.tmsJobs.mockResolvedValue([
+        overviewJobFixture({ id: "ext_1", externalDueDate: "2020-01-01T00:00:00.000Z" }),
+      ]);
+      renderDashboard();
+
+      await waitFor(() =>
+        expect(latestViewProps?.adaptive.mode).toMatchObject({
+          kind: "attention",
+          risks: { total: 1, items: [{ id: "ext_1", kind: "overdue" }] },
+        }),
+      );
+    });
+
+    it("loads a translator's assignments with what is left in them", async () => {
+      apiMocks.jobs.mockResolvedValue({ jobs: [overviewJobFixture()] });
+      renderDashboard(false, { viewer: translator });
+
+      await waitFor(() => {
+        expect(latestViewProps?.adaptive.mode).toMatchObject({ kind: "personal" });
+        expect(apiMocks.workload).toHaveBeenCalledWith("acme", ["job_home"]);
+      });
+      expect(apiMocks.jobs).toHaveBeenCalledWith("acme", { limit: 100, relationship: "assigned" });
+      expect(apiMocks.tmsJobs).toHaveBeenCalledWith(true);
+    });
+
+    it("does not ask for queries without access to them", async () => {
+      renderDashboard(false, { queriesEnabled: false });
+
+      await waitFor(() => expect(latestViewProps?.adaptive.mode.kind).toBe("default"));
+      expect(apiMocks.board).not.toHaveBeenCalled();
+    });
   });
 });

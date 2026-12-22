@@ -1,0 +1,308 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useMemo, useState } from "react";
+import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
+
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { projectLocaleProgressQueryOptions } from "@/lib/projects/use-project-locale-progress";
+import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import type {
+  OverviewPersonal,
+  OverviewSummary,
+  OverviewWorkload,
+  WorkspaceOverviewSnapshot,
+} from "@/lib/workspace/overview-snapshot-model";
+
+import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
+import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
+import {
+  fetchNativeWorkspaceJobs,
+  fetchTmsWorkspaceJobs,
+  nativeJobsQueryKey,
+  tmsJobsQueryKey,
+  toJobRows,
+  toNativeJobRows,
+} from "../../jobs/_components/workspace-jobs-query";
+import {
+  OVERVIEW_ASSIGNMENT_LIMIT,
+  OVERVIEW_COMPLETION_PROJECT_LIMIT,
+  completedLanguageCount,
+  mergeOverviewRisks,
+  mergeOverviewWork,
+  openWorkFromJobs,
+  resolveOverviewClear,
+  resolveOverviewMode,
+  risksFromJobs,
+  selectOverviewAssignments,
+  summarizeOverviewProgress,
+  type OverviewLoadState,
+  type OverviewLoadable,
+  type OverviewMode,
+  type OverviewProgressState,
+  type OverviewViewer,
+} from "./overview-state-model";
+
+/** What the overview shows beyond its fixed sections, and which of its five states it is in. */
+export type OverviewAdaptiveState = {
+  mode: OverviewMode;
+  now: number;
+  summary: OverviewSummary | undefined;
+  personal: OverviewLoadable<OverviewPersonal>;
+  workloadByJobId: ReadonlyMap<string, OverviewWorkload>;
+  progressByProjectId: ReadonlyMap<string, OverviewProgressState>;
+  retryAttention: () => void;
+  retryAssignments: () => void;
+  retryPersonal: () => void;
+};
+
+const NO_WORKLOAD: ReadonlyMap<string, OverviewWorkload> = new Map();
+
+export const overviewSectionQueryKey = (organizationSlug: string, section: string) =>
+  ["workspace-overview", organizationSlug, section] as const;
+
+export function overviewQueryError(error: unknown): Error {
+  return new Error(goSvcErrorMessage(error, "Failed to load workspace overview"), { cause: error });
+}
+
+async function loadOverviewSection<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    throw overviewQueryError(error);
+  }
+}
+
+function toLoadable<T>(query: UseQueryResult<T>): OverviewLoadable<T> {
+  return { data: query.data, isLoading: query.isLoading, isError: query.isError };
+}
+
+function loadState(query: { isLoading: boolean; isError: boolean }): OverviewLoadState {
+  return { isLoading: query.isLoading, isError: query.isError };
+}
+
+function progressState(
+  query: UseQueryResult<Parameters<typeof summarizeOverviewProgress>[0]>,
+): OverviewProgressState {
+  if (query.isError) return { status: "unavailable" };
+  if (!query.data) return { status: "loading" };
+  const progress = summarizeOverviewProgress(query.data);
+  return progress ? { status: "ready", progress } : { status: "unavailable" };
+}
+
+export function useOverviewAdaptiveState({
+  organizationSlug,
+  viewer,
+  automationsEnabled,
+  queriesEnabled,
+  metricsQuery,
+  liveProjectsQuery,
+  previewProjectIds,
+}: {
+  organizationSlug: string;
+  viewer: OverviewViewer;
+  automationsEnabled: boolean;
+  queriesEnabled: boolean;
+  metricsQuery: UseQueryResult<WorkspaceOverviewSnapshot["metrics"]>;
+  liveProjectsQuery: OverviewLoadable<{ id: string }[]>;
+  previewProjectIds: readonly string[];
+}): OverviewAdaptiveState {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const [openedAt] = useState(() => Date.now());
+  const loadTmsJobsFailedMessage = intl.formatMessage(jobsPageContentMessages.loadTmsJobsFailed);
+
+  const summaryQuery = useQuery({
+    queryKey: overviewSectionQueryKey(organizationSlug, "summary"),
+    queryFn: () =>
+      loadOverviewSection(
+        async () => (await goSvcClient.overview.summary(organizationSlug)).summary,
+      ),
+  });
+  const risksQuery = useQuery({
+    queryKey: overviewSectionQueryKey(organizationSlug, "risks"),
+    queryFn: () =>
+      loadOverviewSection(async () => (await goSvcClient.overview.risks(organizationSlug)).risks),
+  });
+  const qaQuery = useWorkspaceQaReports(organizationSlug);
+
+  // Connected work: the provider's own list is fresher than what was last stored.
+  const activeProviderQuery = useActiveTmsProvider(organizationSlug);
+  const hasProvider = Boolean(activeProviderQuery.data);
+  const connectedJobsQuery = useQuery({
+    queryKey: tmsJobsQueryKey(organizationSlug, { scope: "all" }),
+    enabled: hasProvider,
+    queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage),
+  });
+
+  // The same lists as the Assigned tab of My Jobs.
+  const assignedNativeQuery = useQuery({
+    queryKey: [
+      ...nativeJobsQueryKey(organizationSlug, { scope: "personal", statusFilter: "all" }),
+      "assigned",
+    ],
+    enabled: viewer.isContributor,
+    queryFn: () => fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, "all", "assigned"),
+  });
+  const assignedConnectedQuery = useQuery({
+    queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
+    enabled: viewer.isContributor,
+    queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage, true),
+  });
+
+  // Deadlines are judged at the latest load, so a page left open does not go stale.
+  const now = Math.max(
+    openedAt,
+    summaryQuery.dataUpdatedAt,
+    risksQuery.dataUpdatedAt,
+    assignedNativeQuery.dataUpdatedAt,
+  );
+
+  const connected = useMemo(() => {
+    if (!hasProvider || connectedJobsQuery.isError || !connectedJobsQuery.data) return null;
+    const jobs = toJobRows(connectedJobsQuery.data);
+    return {
+      work: openWorkFromJobs(jobs, now),
+      risks: risksFromJobs(organizationSlug, jobs, now),
+    };
+  }, [connectedJobsQuery.data, connectedJobsQuery.isError, hasProvider, now, organizationSlug]);
+
+  const work = summaryQuery.data
+    ? mergeOverviewWork(summaryQuery.data, connected?.work)
+    : undefined;
+  const risks = {
+    ...toLoadable(risksQuery),
+    data: risksQuery.data ? mergeOverviewRisks(risksQuery.data, connected?.risks) : undefined,
+  };
+
+  const assignments = useMemo(
+    () =>
+      selectOverviewAssignments(
+        [
+          ...toNativeJobRows(toJobRows(assignedNativeQuery.data ?? [])),
+          ...toJobRows(assignedConnectedQuery.data ?? []),
+        ],
+        now,
+      ),
+    [assignedConnectedQuery.data, assignedNativeQuery.data, now],
+  );
+  const hasAssignments = viewer.isContributor && assignments.length > 0;
+
+  const workloadJobIds = assignments
+    .slice(0, OVERVIEW_ASSIGNMENT_LIMIT)
+    .filter((job) => !job.externalProviderKind)
+    .map((job) => job.id);
+  const workloadQuery = useQuery({
+    queryKey: [...overviewSectionQueryKey(organizationSlug, "workload"), workloadJobIds],
+    enabled: hasAssignments && workloadJobIds.length > 0,
+    queryFn: () =>
+      loadOverviewSection(async () => {
+        const body = await goSvcClient.overview.workload(organizationSlug, workloadJobIds);
+        return body.workload;
+      }),
+  });
+  const workloadByJobId = useMemo(
+    () =>
+      workloadQuery.data
+        ? new Map(workloadQuery.data.map((item) => [item.jobId, item]))
+        : NO_WORKLOAD,
+    [workloadQuery.data],
+  );
+
+  const personalQuery = useQuery({
+    queryKey: overviewSectionQueryKey(organizationSlug, "personal"),
+    enabled: viewer.isContributor,
+    queryFn: () =>
+      loadOverviewSection(
+        async () => (await goSvcClient.overview.personal(organizationSlug)).personal,
+      ),
+  });
+
+  const allProjectIds = useMemo(() => {
+    if (!summaryQuery.data) return null;
+    const { projectIds, projectCount } = summaryQuery.data;
+    const ids = [
+      ...new Set([...projectIds, ...(liveProjectsQuery.data ?? []).map((project) => project.id)]),
+    ];
+    // The service lists only the first projects of a large workspace.
+    return projectCount > projectIds.length || ids.length > OVERVIEW_COMPLETION_PROJECT_LIMIT
+      ? null
+      : ids;
+  }, [liveProjectsQuery.data, summaryQuery.data]);
+
+  const clear = resolveOverviewClear({
+    work: { ...toLoadable(summaryQuery), data: work },
+    risks,
+    connectedJobs: {
+      isLoading: activeProviderQuery.isLoading || (hasProvider && connectedJobsQuery.isLoading),
+      isError: activeProviderQuery.isError || (hasProvider && connectedJobsQuery.isError),
+    },
+    liveProjects: loadState(liveProjectsQuery),
+    openQueries: queriesEnabled
+      ? { ...toLoadable(metricsQuery), data: metricsQuery.data?.issues.open }
+      : null,
+    failedAutomations: automationsEnabled
+      ? { ...toLoadable(summaryQuery), data: summaryQuery.data?.failedAutomations }
+      : null,
+    qa: {
+      ...toLoadable(qaQuery),
+      data: qaQuery.data ? summarizeQaAttention(qaQuery.data.reports) : undefined,
+    },
+    projectIds: allProjectIds,
+  });
+
+  // Every project is read only once nothing else is open; otherwise just the projects shown.
+  const completionIds = clear === "clear" && allProjectIds ? allProjectIds : [];
+  const progressIds = [...new Set([...previewProjectIds, ...completionIds])];
+  const progressQueries = useQueries({
+    queries: progressIds.map((projectId) =>
+      projectLocaleProgressQueryOptions(goSvcClient, organizationSlug, projectId),
+    ),
+  });
+  const progressByProjectId = new Map(
+    progressIds.map((projectId, index) => [projectId, progressState(progressQueries[index]!)]),
+  );
+
+  const mode = resolveOverviewMode({
+    viewer,
+    summary: toLoadable(summaryQuery),
+    liveProjects: liveProjectsQuery,
+    work,
+    risks,
+    assignments: {
+      data: assignments,
+      isLoading: assignedNativeQuery.isLoading || assignedConnectedQuery.isLoading,
+      isError: assignedNativeQuery.isError || assignedConnectedQuery.isError,
+    },
+    clear,
+    completedLanguages: completedLanguageCount(
+      completionIds.map((id) => progressByProjectId.get(id) ?? { status: "loading" }),
+    ),
+  });
+
+  return {
+    mode,
+    now,
+    summary: summaryQuery.data,
+    personal: toLoadable(personalQuery),
+    workloadByJobId,
+    progressByProjectId,
+    retryAttention: () => void risksQuery.refetch(),
+    retryAssignments: () => {
+      if (assignedNativeQuery.isError) void assignedNativeQuery.refetch();
+      if (assignedConnectedQuery.isError) void assignedConnectedQuery.refetch();
+    },
+    retryPersonal: () => void personalQuery.refetch(),
+  };
+}

@@ -116,6 +116,10 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 			FailedCount:  extras.failedCounts[source.id],
 			Href:         overviewProjectHref(actor.organizationSlug, source.id),
 		}
+		if dueAt, ok := extras.nextDueAt[source.id]; ok {
+			item.NextDueAt = overviewOptionalISO(&dueAt)
+		}
+		item.DeliveryFailed = extras.deliveryFailed[source.id]
 		if domain, ok := extras.domains[source.id]; ok {
 			item.Domain = &domain
 		}
@@ -134,6 +138,8 @@ type overviewProjectExtras struct {
 	failedCounts    map[string]int
 	openCounts      map[string]int
 	domains         map[string]string
+	nextDueAt       map[string]time.Time
+	deliveryFailed  map[string]bool
 }
 
 type overviewLatestProjectJob struct {
@@ -147,6 +153,8 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 		failedCounts:    map[string]int{},
 		openCounts:      map[string]int{},
 		domains:         map[string]string{},
+		nextDueAt:       map[string]time.Time{},
+		deliveryFailed:  map[string]bool{},
 	}
 	if len(projectIDs) == 0 {
 		return empty, nil
@@ -209,6 +217,9 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 	if err := api.scanProjectJobCounts(ctx, actor, projectIDs, empty.failedCounts, empty.openCounts); err != nil {
 		return empty, err
 	}
+	if err := api.scanProjectDelivery(ctx, actor, projectIDs, empty); err != nil {
+		return empty, err
+	}
 
 	domainRows, err := api.pool.Query(ctx, `
         select project_id, domain_key
@@ -260,6 +271,53 @@ func (api *overviewAPI) scanProjectJobCounts(ctx context.Context, actor overview
 			failed[*projectID] = failedCount
 			open[*projectID] = openCount
 		}
+	}
+	return rows.Err()
+}
+
+// scanProjectDelivery reads each project's next due date and whether its latest content sync or
+// release failed.
+func (api *overviewAPI) scanProjectDelivery(ctx context.Context, actor overviewActor, projectIDs []string, extras overviewProjectExtras) error {
+	rows, err := api.pool.Query(ctx, `
+        select requested.id,
+            (select min(coalesce(e.due_date, j.due_at))
+             from jobs j
+             left join external_job_details e on e.job_id = j.id
+             where `+overviewJobsVisibleSQL()+`
+               and j.project_id = requested.id
+               and j.status in (`+overviewOpenJobStatusesSQL+`)
+               and (e.sync_state is null or e.sync_state <> 'removed')
+               and coalesce(e.due_date, j.due_at) >= now()),
+            coalesce((
+                select r.status = 'failed' from project_content_syncs cs
+                join project_content_sync_runs r on r.sync_id = cs.id
+                where cs.organization_id = $1 and cs.project_id = requested.id
+                order by r.created_at desc limit 1), false)
+            or exists (
+                select 1 from ota_distributions d
+                cross join lateral (
+                    select r.status from ota_releases r where r.distribution_id = d.id
+                    order by r.sequence desc limit 1
+                ) latest
+                where d.organization_id = $1 and d.project_id = requested.id
+                  and d.revoked_at is null and latest.status = 'failed')
+        from unnest($4::text[]) as requested(id)`,
+		actor.organizationID, actor.canReadAllTeams(), actor.userID, projectIDs)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var projectID string
+		var nextDueAt *time.Time
+		var failed bool
+		if err := rows.Scan(&projectID, &nextDueAt, &failed); err != nil {
+			return err
+		}
+		if nextDueAt != nil {
+			extras.nextDueAt[projectID] = *nextDueAt
+		}
+		extras.deliveryFailed[projectID] = failed
 	}
 	return rows.Err()
 }
