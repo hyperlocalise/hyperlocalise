@@ -91,8 +91,23 @@ describe("upsertSetupGuidelineDocument", () => {
     const upload = guidelinesMock.uploadDocument.mock.calls[0]![1];
     expect(upload.filename).toBe("setup-wizard-guidance.md");
     expect(upload.isGlobal).toBe(true);
+    expect(upload.mandatory).toBe(true);
     expect(await upload.file.text()).toContain("## Brand voice");
     expect(await upload.file.text()).toContain("Use sentence case for headings.");
+  });
+
+  it("leaves Always apply off when a translation could not fit the document", async () => {
+    guidelinesMock.listDocuments.mockResolvedValue([]);
+    guidelinesMock.uploadDocument.mockResolvedValue({ id: "doc_1", revisionId: "rev_1" });
+
+    await upsertSetupGuidelineDocument({
+      organizationSlug: "acme",
+      voice: { ...VOICE, summary: "Warm and direct. ".repeat(400) },
+      rules: RULES,
+      sourceUrl: "https://example.com",
+    });
+
+    expect(guidelinesMock.uploadDocument.mock.calls[0]![1].mandatory).toBe(false);
   });
 
   it("replaces the setup document when content changed", async () => {
@@ -119,6 +134,7 @@ describe("upsertSetupGuidelineDocument", () => {
       expect.objectContaining({ filename: "setup-wizard-guidance.md" }),
     );
     expect(guidelinesMock.replaceDocument.mock.calls[0]?.[2]).not.toHaveProperty("isGlobal");
+    expect(guidelinesMock.replaceDocument.mock.calls[0]?.[2]).not.toHaveProperty("mandatory");
   });
 
   it("skips the write when the merged content is unchanged", async () => {

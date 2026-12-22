@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { UPLOADED_GUIDELINES_CONTEXT_MAX_LENGTH } from "@/lib/knowledge-memory/uploaded-guidelines-context";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { mergeEngineSetupKnowledge } from "./merge-knowledge-sections";
@@ -27,6 +28,9 @@ import type { EngineRulePayload, EngineVoicePayload } from "./types";
 export const ENGINE_SETUP_DOCUMENT_TITLE = "Setup wizard guidance";
 
 const ENGINE_SETUP_DOCUMENT_FILENAME = "setup-wizard-guidance.md";
+
+/** Leaves room for the document's heading in the translation prompt. */
+const ALWAYS_APPLY_MAX_LENGTH = UPLOADED_GUIDELINES_CONTEXT_MAX_LENGTH - 100;
 
 export type UpsertSetupGuidelineDocumentError = { code: "setup_document_too_long" };
 
@@ -107,6 +111,9 @@ export async function upsertSetupGuidelineDocument(input: {
     ...upload,
     title: ENGINE_SETUP_DOCUMENT_TITLE,
     isGlobal: true,
+    // Brand voice seldom resembles a single string, so search would leave it out. A translation
+    // omits an always-applied document that does not fit, so a longer one is searched instead.
+    mandatory: merged.value.length <= ALWAYS_APPLY_MAX_LENGTH,
   });
   return ok({ documentId: created.id, revisionId: created.revisionId });
 }
