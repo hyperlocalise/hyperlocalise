@@ -38,7 +38,16 @@ describe("readJobFailureDetails", () => {
       failedLocales: ["ja-JP", "ko-KR"],
       followUpJobId: "job_followup",
       code: "file_translation_failed",
+      cause: null,
     });
+  });
+
+  it("reads why most strings failed", () => {
+    expect(
+      readJobFailureDetails({
+        outcomePayload: { code: "file_translation_failed", cause: "model_rate_limited" },
+      }),
+    ).toMatchObject({ code: "file_translation_failed", cause: "model_rate_limited" });
   });
 
   it("reads a partial-success outcome when lastError is empty", () => {
@@ -56,6 +65,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: ["ja-JP"],
       followUpJobId: "job_retry",
       code: null,
+      cause: null,
     });
   });
 
@@ -70,6 +80,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: [],
       followUpJobId: null,
       code: null,
+      cause: null,
     });
     expect(
       readJobFailureDetails({
@@ -86,6 +97,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: [" ja-JP ", "ja-JP"],
       followUpJobId: null,
       code: "leftover_locales",
+      cause: null,
     });
   });
 
@@ -108,6 +120,7 @@ describe("readJobFailureDetails", () => {
       failedLocales: ["ja-JP"],
       followUpJobId: "job_retry",
       code: "sandbox_timeout",
+      cause: null,
     });
   });
 });
@@ -134,6 +147,7 @@ describe("job failure display helpers", () => {
         failedLocales: [],
         followUpJobId: "job_retry",
         code: null,
+        cause: null,
       }),
     ).toBe(true);
     expect(
@@ -144,6 +158,7 @@ describe("job failure display helpers", () => {
           failedLocales: [],
           followUpJobId: "job_retry",
           code: null,
+          cause: null,
         },
       ),
     ).toBe(true);
@@ -156,6 +171,7 @@ describe("job failure display helpers", () => {
         failedLocales: ["ja-JP"],
         followUpJobId: null,
         code: null,
+        cause: null,
       }),
     ).toBe(true);
   });
@@ -166,6 +182,7 @@ describe("job failure display helpers", () => {
       failedLocales: ["ja-JP"],
       followUpJobId: null,
       code: "file_translation_failed",
+      cause: null,
     };
 
     expect(isAgentAssignedJob({ assigneeType: "agent" })).toBe(true);

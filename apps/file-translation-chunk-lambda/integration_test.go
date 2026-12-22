@@ -176,7 +176,10 @@ func TestSettleFailsWhatIsLeftOnTheLastDelivery(t *testing.T) {
 	ctx := context.Background()
 
 	// An earlier delivery answered nothing; this final one gives up.
-	if _, err := store.Settle(ctx, chunkOutcome{JobID: job.jobID, ChunkID: job.chunkB, Locale: "fr-FR", RunID: job.runID, Final: false}); err != nil {
+	if _, err := store.Settle(ctx, chunkOutcome{
+		JobID: job.jobID, ChunkID: job.chunkB, Locale: "fr-FR", RunID: job.runID, Final: false,
+		Unanswered: map[string]string{"b": "model_rate_limited"},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	result, err := store.Settle(ctx, chunkOutcome{JobID: job.jobID, ChunkID: job.chunkB, Locale: "fr-FR", RunID: job.runID, Final: true})
@@ -186,13 +189,48 @@ func TestSettleFailsWhatIsLeftOnTheLastDelivery(t *testing.T) {
 	if !result.Settled || !result.ChunkFailed || result.ProgressEvents != 0 {
 		t.Fatalf("final settle: %+v", result)
 	}
-	var status string
+	var status, code string
 	var failed int
-	if err := pool.QueryRow(ctx, `select status from file_translation_segments where job_id = $1 and key = 'b'`, job.jobID).Scan(&status); err != nil || status != "failed" {
-		t.Fatalf("segment: %q %v", status, err)
+	if err := pool.QueryRow(ctx, `select status, failure_code from file_translation_segments where job_id = $1 and key = 'b'`, job.jobID).Scan(&status, &code); err != nil || status != "failed" || code != "model_rate_limited" {
+		t.Fatalf("segment: %q %q %v", status, code, err)
 	}
 	if err := pool.QueryRow(ctx, `select chunks_failed from file_translation_runs where job_id = $1`, job.jobID).Scan(&failed); err != nil || failed != 1 {
 		t.Fatalf("failed chunks: %d %v", failed, err)
+	}
+}
+
+func TestSettleKeepsAFailureOnlyWhileItHolds(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	code := func(key string) string {
+		t.Helper()
+		var got string
+		if err := pool.QueryRow(ctx, `select coalesce(failure_code, '') from file_translation_segments where job_id = $1 and key = $2`, job.jobID, key).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	settle := func(outcome chunkOutcome) {
+		t.Helper()
+		outcome.JobID, outcome.Locale, outcome.RunID = job.jobID, "fr-FR", job.runID
+		if _, err := store.Settle(ctx, outcome); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	settle(chunkOutcome{ChunkID: job.chunkA, Unanswered: map[string]string{"a": "model_timeout"}})
+	if got := code("a"); got != "model_timeout" {
+		t.Fatalf("after an unanswered delivery: %q", got)
+	}
+	settle(chunkOutcome{ChunkID: job.chunkA, Decisions: []segmentDecision{accepted("a", "Bonjour")}, Final: true})
+	if got := code("a"); got != "" {
+		t.Fatalf("an answered string has no failure, got %q", got)
+	}
+	settle(chunkOutcome{ChunkID: job.chunkB, Decisions: []segmentDecision{{Key: "b", Status: "failed", FailureCode: "validation_failed", Asked: 1}}, Final: true})
+	if got := code("b"); got != "validation_failed" {
+		t.Fatalf("a failed string keeps its reason, got %q", got)
 	}
 }
 

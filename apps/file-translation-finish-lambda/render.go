@@ -84,6 +84,14 @@ const (
 	projectWriteBackFailedMessage = "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again."
 )
 
+// causeReason is the reason people read: the cause's own, or fallback when it has none.
+func causeReason(cause, fallback string) string {
+	if message := joblifecycle.CauseMessage(cause); message != "" {
+		return message
+	}
+	return fallback
+}
+
 // failureReason ports userFacingFailureReason for the errors finish raises.
 func failureReason(err *joblifecycle.WorkflowError, detection formatDetection) string {
 	if err == nil {

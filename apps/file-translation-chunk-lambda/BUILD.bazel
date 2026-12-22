@@ -17,6 +17,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/file-translation-chunk-lambda",
     visibility = ["//visibility:private"],
     deps = [
+        "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
         "//internal/filetranslation/promptctx",
         "//internal/i18n/segmentvalidate",

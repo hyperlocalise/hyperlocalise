@@ -15,6 +15,17 @@
 export type JobDetailField = "title" | "description" | "due_date" | "assignee";
 
 /**
+ * Why strings or a run failed. The Go file translation workers record it; runs from before that,
+ * and Workflow jobs, leave it out.
+ */
+export type JobFailureCause = {
+  /** Why most of the failed strings failed, such as `model_rate_limited`. */
+  cause?: string;
+  /** How many strings failed for each cause. Missing when no single string failed. */
+  failureCounts?: Record<string, number>;
+};
+
+/**
  * Payloads hold counts, locale codes, error codes, IDs, and guideline titles.
  * Never store source text, translations, passage text, or filenames here.
  */
@@ -56,13 +67,17 @@ export type JobEventPayloads = {
     /** Image jobs: glossary rules the localized image still broke after QA. */
     glossaryIssueCount?: number;
   };
-  locale_failed: Record<string, never>;
+  locale_failed: JobFailureCause;
   job_succeeded: {
     completedLocales: string[];
     failedLocales: string[];
     followUpJobId: string | null;
   };
-  job_failed: { code: string; failedLocales: string[]; followUpJobId: string | null };
+  job_failed: {
+    code: string;
+    failedLocales: string[];
+    followUpJobId: string | null;
+  } & JobFailureCause;
   job_cancelled: Record<string, never>;
   job_retried: Record<string, never>;
   job_marked_failed: Record<string, never>;

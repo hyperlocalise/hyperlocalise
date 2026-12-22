@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "bootstrap.go",
         "debug_log.go",
+        "failure.go",
         "openai_client.go",
         "prompts.go",
         "provider_ai_gateway.go",
@@ -40,6 +41,7 @@ go_test(
     srcs = [
         "bootstrap_test.go",
         "debug_log_test.go",
+        "failure_test.go",
         "prompts_test.go",
         "provider_ai_gateway_test.go",
         "provider_bedrock_test.go",
