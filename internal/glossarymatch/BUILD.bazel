@@ -14,7 +14,7 @@ go_test(
     name = "glossarymatch_test",
     srcs = [
         "glossarymatch_test.go",
-        "index_benchmark_test.go",
+        "index-benchmark_test.go",
         "index_test.go",
     ],
     embed = [":glossarymatch"],
