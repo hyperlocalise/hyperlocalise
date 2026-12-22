@@ -155,6 +155,21 @@ function branchResource(branch, project) {
   return { id: branch.id, projectId: project.id, name: branch.name, title: branch.title ?? null };
 }
 
+/** The full path of a file or directory: its branch, its parent directories, then its name. */
+function pathOf(item, project) {
+  const names = [item.name];
+  let parentId = item.directoryId;
+  while (parentId) {
+    const parent = project.directories.find((directory) => directory.id === parentId);
+    if (!parent) break;
+    names.unshift(parent.name);
+    parentId = parent.directoryId;
+  }
+  const branch = project.branches.find((candidate) => candidate.id === item.branchId);
+  if (branch) names.unshift(branch.name);
+  return `/${names.join("/")}`;
+}
+
 function directoryResource(directory, project) {
   return {
     id: directory.id,
@@ -164,7 +179,7 @@ function directoryResource(directory, project) {
     name: directory.name,
     title: directory.title ?? null,
     exportPattern: null,
-    path: `/${directory.name}`,
+    path: pathOf(directory, project),
   };
 }
 
@@ -177,7 +192,7 @@ function fileResource(file, project) {
     name: file.name,
     title: file.title ?? null,
     type: file.type ?? "json",
-    path: `/${file.name}`,
+    path: pathOf(file, project),
     status: "active",
     revisionId: file.revisionId ?? 1,
   };
