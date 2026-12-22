@@ -269,6 +269,16 @@ export function projectFormLocalesEqual(left: string[], right: string[]) {
   return canonicalLeft.every((locale, index) => locale === canonicalRight[index]);
 }
 
+const PROJECT_FORM_FIELDS = [
+  "name",
+  "identifier",
+  "description",
+  "translationContext",
+  "sourceLocale",
+  "targetLocales",
+  "templateId",
+] as const satisfies readonly (keyof ProjectFormValues)[];
+
 function projectFormFieldIsDirty(
   field: keyof ProjectFormValues,
   values: ProjectFormValues,
@@ -289,6 +299,11 @@ function projectFormFieldIsDirty(
   }
 
   return normalizedText(values[field]) !== normalizedText(baseline[field]);
+}
+
+/** Whether closing the form would lose something the user entered. */
+export function projectFormIsDirty(values: ProjectFormValues, baseline: ProjectFormValues) {
+  return PROJECT_FORM_FIELDS.some((field) => projectFormFieldIsDirty(field, values, baseline));
 }
 
 export function projectSettingsSectionIsDirty(
