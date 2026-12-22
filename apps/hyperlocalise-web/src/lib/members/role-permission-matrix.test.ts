@@ -48,6 +48,7 @@ describe("role-permission-matrix", () => {
       "manage-integrations",
       "manage-credentials",
       "update-settings",
+      "manage-workspace",
       "manage-billing",
     ]);
   });
@@ -74,6 +75,7 @@ describe("role-permission-matrix", () => {
       "integrations:write",
       "provider_credentials:write",
       "workspace:update",
+      "workspace:manage",
       "billing:write",
     ]);
   });

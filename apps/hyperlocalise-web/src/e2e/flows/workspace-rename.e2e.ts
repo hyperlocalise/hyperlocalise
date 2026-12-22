@@ -259,29 +259,42 @@ describe("workspace name and slug", () => {
     });
   }, 120_000);
 
-  it("does not let a translator rename the workspace, in the app or the API", async () => {
-    const page = getE2ePage();
-    await page.context().clearCookies();
-    const admin = await loginAsAdmin(page);
-    const translator = await provisionWorkspaceMember(admin, "translator");
-    await page.context().clearCookies();
-    await loginAsIdentity(page, translator);
+  it.each(["localization_manager", "member"] as const)(
+    "does not let a %s rename or archive the workspace, in the app or the API",
+    async (role) => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const member = await provisionWorkspaceMember(admin, role);
+      await page.context().clearCookies();
+      await loginAsIdentity(page, member);
 
-    await openGeneralSettings(page, translator.organizationSlug);
-    await page
-      .getByTestId("page-settings-general")
-      .getByText(admin.organizationSlug, { exact: true })
-      .waitFor({ state: "visible" });
-    await waitForSettledPage(page);
-    expect(await editFieldButton(page, "name").count()).toBe(0);
-    expect(await editFieldButton(page, "slug").count()).toBe(0);
+      await openGeneralSettings(page, member.organizationSlug);
+      await page
+        .getByTestId("page-settings-general")
+        .getByText(admin.organizationSlug, { exact: true })
+        .waitFor({ state: "visible" });
+      await waitForSettledPage(page);
+      expect(await editFieldButton(page, "name").count()).toBe(0);
+      expect(await editFieldButton(page, "slug").count()).toBe(0);
 
-    for (const body of [{ name: "Translator Co" }, { slug: uniqueSlug() }]) {
-      expect(await patchWorkspace(translator, body)).toMatchObject({
-        status: 403,
-        body: { error: "forbidden" },
-      });
-    }
-    expect(await readIdentity(admin)).toEqual(unchanged(admin));
-  }, 180_000);
+      for (const body of [{ name: "Refused Co" }, { slug: uniqueSlug() }]) {
+        expect(await patchWorkspace(member, body)).toMatchObject({
+          status: 403,
+          body: { error: "forbidden" },
+        });
+      }
+      const authorization = `Bearer ${await emulatorAccessToken(member)}`;
+      expect(
+        await orgRequest(authorization, member.organizationSlug, "DELETE", "/workspace"),
+      ).toMatchObject({ status: 403, body: { error: "forbidden" } });
+      expect(await readIdentity(admin)).toEqual(unchanged(admin));
+      const [workspace] = await db
+        .select({ lifecycleStatus: schema.organizations.lifecycleStatus })
+        .from(schema.organizations)
+        .where(eq(schema.organizations.workosOrganizationId, admin.workosOrganizationId));
+      expect(workspace?.lifecycleStatus).toBe("active");
+    },
+    180_000,
+  );
 });
