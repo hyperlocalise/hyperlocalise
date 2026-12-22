@@ -27,6 +27,7 @@ export type CommandMenuControllerStore = Pick<
   | "isOpen"
   | "recentIds"
   | "restoreRecent"
+  | "retryCount"
   | "searchableSections"
   | "trimmedQuery"
 >;
@@ -72,6 +73,7 @@ export class CommandMenuController {
           isOpen: this.store.isOpen,
           page: this.store.currentPageId,
           query: this.store.trimmedQuery,
+          retryCount: this.store.retryCount,
           sections: this.store.searchableSections,
         }),
         ({ query, sections }) => this.schedule(query, sections),
@@ -80,6 +82,7 @@ export class CommandMenuController {
             left.isOpen === right.isOpen &&
             left.page === right.page &&
             left.query === right.query &&
+            left.retryCount === right.retryCount &&
             left.sections.length === right.sections.length &&
             left.sections.every(
               (section, index) =>

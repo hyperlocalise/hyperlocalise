@@ -249,6 +249,28 @@ describe("CommandMenuController", () => {
     await vi.advanceTimersByTimeAsync(200);
     expect(store.hasSearchError).toBe(true);
     expect(store.isSearching).toBe(false);
+
+    search.mockResolvedValueOnce([command("job", "Job")]);
+    store.retry();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(store.hasSearchError).toBe(false);
+    expect(visible(store)).toEqual([["jobs", "job"]]);
+  });
+
+  it("reports sections that load their own commands once someone types, and retries them", () => {
+    const onRetry = vi.fn();
+    const projects = { id: "projects", label: "Projects", onRetry };
+    store.registerSection({ ...projects, status: "loading" });
+    store.open();
+    expect(store.isSearching).toBe(false);
+    store.setQuery("site");
+    expect(store.isSearching).toBe(true);
+
+    store.registerSection({ ...projects, status: "error" });
+    expect(store.isSearching).toBe(false);
+    expect(store.hasSearchError).toBe(true);
+    store.retry();
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("keeps recent commands per workspace", () => {

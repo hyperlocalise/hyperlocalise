@@ -15,9 +15,11 @@
 import { usePathname } from "next/navigation";
 import { FolderSimpleIcon, PaletteIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 
+import { useActiveTmsProvider } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider";
+import { useTmsLiveProjects } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-live-projects";
 import { THEME_OPTIONS, useThemeChoice } from "@/components/theme-toggle/theme-toggle";
 import { CommandMenu } from "@/components/ui/command-menu/command-menu";
 import {
@@ -177,7 +179,10 @@ function useCurrentPageSection({
   useCommandMenuSection(section);
 }
 
-/** Loads projects the first time the menu opens, and lists them once someone types. */
+/**
+ * Loads projects when the menu opens, and lists them once someone types. Projects in a connected
+ * TMS come from their own endpoint, so either list can show while the other loads or fails.
+ */
 const ProjectsSection = observer(function ProjectsSection({
   organizationSlug,
 }: {
@@ -185,26 +190,46 @@ const ProjectsSection = observer(function ProjectsSection({
 }) {
   const intl = useIntl();
   const menu = useCommandMenu();
-  const { data: projects } = useOrganizationProjectOptions(organizationSlug, {
-    enabled: menu.isOpen && Boolean(organizationSlug),
+  const enabled = menu.isOpen && Boolean(organizationSlug);
+  const native = useOrganizationProjectOptions(organizationSlug, { enabled });
+  const connection = useActiveTmsProvider(organizationSlug, { enabled });
+  const connected = useTmsLiveProjects(organizationSlug, {
+    enabled: enabled && Boolean(connection.data),
   });
-  const section = useMemo<CommandMenuSection | null>(
-    () =>
-      projects
-        ? {
-            id: "projects",
-            label: intl.formatMessage(messages.projects),
-            commands: projects.map((project) => ({
-              id: `project:${project.value}`,
-              label: project.label,
-              icon: FolderSimpleIcon,
-              searchOnly: true,
-              href: buildProjectPath(organizationSlug, project.value),
-            })),
-          }
-        : null,
-    [intl, organizationSlug, projects],
-  );
+
+  const queries = [native, connection, connected];
+  const status = queries.some((query) => query.isLoading)
+    ? "loading"
+    : queries.some((query) => query.isLoadingError)
+      ? "error"
+      : undefined;
+  // The section keeps one function, so it only registers again when what it shows changes.
+  const retryRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    retryRef.current = () => {
+      queries.filter((query) => query.isLoadingError).forEach((query) => void query.refetch());
+    };
+  });
+
+  const section = useMemo<CommandMenuSection>(() => {
+    const projects = [
+      ...(connected.data ?? []).map(({ id, name }) => ({ id, name })),
+      ...(native.data ?? []).map(({ value, label }) => ({ id: value, name: label })),
+    ];
+    return {
+      id: "projects",
+      label: intl.formatMessage(messages.projects),
+      status,
+      onRetry: () => retryRef.current(),
+      commands: projects.map(({ id, name }) => ({
+        id: `project:${id}`,
+        label: name,
+        icon: FolderSimpleIcon,
+        searchOnly: true,
+        href: buildProjectPath(organizationSlug, id),
+      })),
+    };
+  }, [connected.data, intl, native.data, organizationSlug, status]);
   useCommandMenuSection(section);
   return null;
 });

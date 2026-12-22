@@ -164,6 +164,12 @@ const CommandMenuBody = observer(function CommandMenuBody({
   const sections = store.visibleSections;
   const label = page?.placeholder ?? page?.title ?? placeholder;
 
+  function retry() {
+    store.retry();
+    // The button goes away, and typing should carry on in the field.
+    controller.focus();
+  }
+
   function select(command: CommandMenuCommand, event: Event) {
     if ("opens" in command) {
       return;
@@ -274,7 +280,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
           </div>
         ) : null}
       </CommandEmpty>
-      <CommandMenuFooter store={store} />
+      <CommandMenuFooter store={store} onRetry={retry} />
     </Command>
   );
 });
@@ -349,8 +355,10 @@ function CommandMenuRow({
 
 const CommandMenuFooter = observer(function CommandMenuFooter({
   store,
+  onRetry,
 }: {
   store: CommandMenuStore;
+  onRetry: () => void;
 }) {
   const command = store.highlightedCommand;
   if (!command && !store.hasSearchError) {
@@ -358,9 +366,16 @@ const CommandMenuFooter = observer(function CommandMenuFooter({
   }
   return (
     <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-border px-4 text-xs text-muted-foreground">
-      <span role="status" className="min-w-0 truncate">
-        {store.hasSearchError ? <FormattedMessage {...messages.searchError} /> : null}
-      </span>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span role="status" className="min-w-0 truncate">
+          {store.hasSearchError ? <FormattedMessage {...messages.searchError} /> : null}
+        </span>
+        {store.hasSearchError ? (
+          <Button variant="link" size="xs" onClick={onRetry}>
+            <FormattedMessage {...messages.retry} />
+          </Button>
+        ) : null}
+      </div>
       {command ? (
         <span aria-hidden className="flex shrink-0 items-center gap-1.5">
           <FormattedMessage

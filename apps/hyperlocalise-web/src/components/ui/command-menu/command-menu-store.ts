@@ -76,6 +76,10 @@ export type CommandMenuSection = {
   search?: CommandMenuSearch;
   /** Characters needed before `search` runs. 2 on the first page and 0 on other pages. */
   minSearchLength?: number;
+  /** For a section that loads its own `commands`: whether that is still running, or failed. */
+  status?: "loading" | "error";
+  /** Loads `commands` again. Runs when someone chooses to try again after an error. */
+  onRetry?: () => void;
 };
 
 export const COMMAND_MENU_PRIORITY = {
@@ -123,6 +127,8 @@ export class CommandMenuStore {
   pageStack: string[] = [];
   highlightedId: string | null = null;
   recentIds: readonly string[] = [];
+  /** Goes up when someone tries again, which makes the controller search once more. */
+  retryCount = 0;
 
   private readonly sections = observable.map<string, CommandMenuSection>({}, { deep: false });
   private readonly searches = observable.map<string, SearchState>({}, { deep: false });
@@ -131,7 +137,15 @@ export class CommandMenuStore {
   private afterClose: (() => void) | null = null;
 
   constructor() {
-    makeAutoObservable<this, "sections" | "searches" | "sectionOrder" | "afterClose">(
+    makeAutoObservable<
+      this,
+      | "sections"
+      | "searches"
+      | "sectionOrder"
+      | "afterClose"
+      | "hasSearchStatus"
+      | "hasSectionStatus"
+    >(
       this,
       {
         pageStack: observableRef,
@@ -140,6 +154,9 @@ export class CommandMenuStore {
         searches: false,
         sectionOrder: false,
         afterClose: false,
+        // Plain reads, so a computed value that calls them tracks what they read.
+        hasSearchStatus: false,
+        hasSectionStatus: false,
       },
       { autoBind: true },
     );
@@ -242,6 +259,18 @@ export class CommandMenuStore {
     this.searches.delete(sectionId);
   }
 
+  /** Loads everything that failed on this page again. */
+  retry() {
+    for (const section of this.sectionsOnPage) {
+      if (section.status === "error") {
+        section.onRetry?.();
+      }
+    }
+    if (this.hasSearchStatus("error")) {
+      this.retryCount += 1;
+    }
+  }
+
   get trimmedQuery() {
     return this.query.trim();
   }
@@ -292,11 +321,23 @@ export class CommandMenuStore {
   }
 
   get isSearching() {
-    return [...this.searches.values()].some((search) => search.status === "loading");
+    return this.hasSearchStatus("loading") || this.hasSectionStatus("loading");
   }
 
   get hasSearchError() {
-    return [...this.searches.values()].some((search) => search.status === "error");
+    return this.hasSearchStatus("error") || this.hasSectionStatus("error");
+  }
+
+  private hasSearchStatus(status: SearchState["status"]) {
+    return [...this.searches.values()].some((search) => search.status === status);
+  }
+
+  /** The first page stays quiet until someone types, because it has commands to show already. */
+  private hasSectionStatus(status: CommandMenuSection["status"]) {
+    return (
+      (this.trimmedQuery !== "" || this.currentPageId !== null) &&
+      this.sectionsOnPage.some((section) => section.status === status)
+    );
   }
 
   get visibleSections(): readonly CommandMenuVisibleSection[] {

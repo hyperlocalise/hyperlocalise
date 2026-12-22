@@ -24,7 +24,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ function StoryCommands() {
   const [theme, setTheme] = useState("light");
   const [renaming, setRenaming] = useState(false);
 
+  const failedOnce = useRef(false);
   useCommandMenuSection(
     useMemo<CommandMenuSection>(
       () => ({
@@ -114,6 +115,10 @@ function StoryCommands() {
         label: "Files",
         search: async (query) => {
           await wait(300);
+          if (query === "offline" && !failedOnce.current) {
+            failedOnce.current = true;
+            throw new Error("offline");
+          }
           return FILES.filter((file) => file.includes(query.toLowerCase())).map((file) => ({
             id: `file:${file}`,
             label: file,
@@ -275,6 +280,18 @@ export const NoResults: Story = {
     await openWithKeyboard();
     await userEvent.keyboard("zzzz");
     await expect(await screen.findByText("No results for “zzzz”")).toBeVisible();
+  },
+};
+
+export const FailedSearch: Story = {
+  play: async () => {
+    const input = await openWithKeyboard();
+    await userEvent.keyboard("offline");
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    await expect(screen.getByText("Some results couldn’t load.")).toBeVisible();
+    await userEvent.click(retry);
+    await waitFor(() => expect(retry).not.toBeInTheDocument());
+    await expect(input).toHaveFocus();
   },
 };
 

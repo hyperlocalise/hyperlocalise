@@ -26,12 +26,30 @@ import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entiti
 import { annotateNavigationByWorkspaceFlags } from "@/lib/flags/workspace-flag-navigation";
 
 import { AppShellCommandMenu } from "./app-shell-command-menu";
-import { buildGlobalNavigationGroups } from "./navigation-config";
+import { buildGlobalNavigationGroups, buildProjectPath } from "./navigation-config";
 
-const { listProjectsMock, pushMock, pathnameMock } = vi.hoisted(() => ({
-  listProjectsMock: vi.fn(),
-  pushMock: vi.fn(),
-  pathnameMock: vi.fn(),
+const { connectionMock, listProjectsMock, listTmsProjectsMock, pushMock, pathnameMock } =
+  vi.hoisted(() => ({
+    connectionMock: vi.fn(),
+    listTmsProjectsMock: vi.fn(),
+    listProjectsMock: vi.fn(),
+    pushMock: vi.fn(),
+    pathnameMock: vi.fn(),
+  }));
+
+vi.mock("@/lib/api-client-instance", () => ({
+  apiClient: {
+    api: {
+      orgs: {
+        ":organizationSlug": {
+          "tms-provider": {
+            connection: { $get: connectionMock },
+            projects: { $get: listTmsProjectsMock },
+          },
+        },
+      },
+    },
+  },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -50,7 +68,9 @@ const navigationGroups = annotateNavigationByWorkspaceFlags(
 
 function renderMenu(shortcut?: string | null) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <IntlProvider locale="en" onError={() => {}}>
         <ThemeProvider>
           <CommandMenuProvider storageKey="acme">
@@ -74,6 +94,8 @@ describe("AppShellCommandMenu", () => {
     localStorage.clear();
     pushMock.mockReset();
     pathnameMock.mockReturnValue("/en/org/acme/dashboard");
+    connectionMock.mockReset().mockResolvedValue(new Response(null, { status: 404 }));
+    listTmsProjectsMock.mockReset();
     listProjectsMock
       .mockReset()
       .mockResolvedValue({ projects: [{ id: "proj_1", name: "Marketing site" }] });
@@ -94,6 +116,33 @@ describe("AppShellCommandMenu", () => {
     await waitFor(() =>
       expect(pushMock).toHaveBeenCalledWith("/en/org/acme/projects/proj_1", expect.anything()),
     );
+  });
+
+  it("finds projects in a connected TMS by their provider ID", async () => {
+    connectionMock.mockResolvedValue(Response.json({ connection: { providerKind: "crowdin" } }));
+    listTmsProjectsMock.mockResolvedValue(
+      Response.json({ projects: [{ id: "crowdin:42", name: "Marketing emails" }] }),
+    );
+    const user = renderMenu();
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(screen.getByRole("combobox"), "marketing");
+
+    const project = await screen.findByRole("option", { name: "Marketing emails" });
+    expect(project.getAttribute("href")).toBe(`/en${buildProjectPath("acme", "crowdin:42")}`);
+    expect(screen.getByRole("option", { name: "Marketing site" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("says when projects could not load, and loads them again", async () => {
+    listProjectsMock.mockRejectedValueOnce(new Error("offline"));
+    const user = renderMenu();
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(screen.getByRole("combobox"), "marketing");
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("option", { name: "Marketing site" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
   });
 
   it("lists the current project's pages first, without pages whose feature is off", async () => {
