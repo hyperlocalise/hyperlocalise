@@ -155,7 +155,7 @@ function ConcordanceResults({
           <p className="text-muted-foreground">{match.sourceText}</p>
           <p className="mt-1 text-foreground">{match.targetText}</p>
           {match.contextLabel ? (
-            <p className="mt-1 truncate text-xs text-muted-foreground/80">{match.contextLabel}</p>
+            <p className="mt-1 truncate text-xs text-subtle-foreground">{match.contextLabel}</p>
           ) : null}
         </li>
       ))}
@@ -369,7 +369,7 @@ export function DocumentEditorAssistantPanel({
                       <li key={term.id} className="flex items-start gap-2 text-sm">
                         <span className="min-w-0 flex-1">
                           <span className="text-muted-foreground">{term.source}</span>
-                          <span className="mx-1.5 text-muted-foreground/60">→</span>
+                          <span className="mx-1.5 text-subtle-foreground">→</span>
                           <span className={cn(term.forbidden && "line-through")}>
                             {term.target}
                           </span>

@@ -121,7 +121,7 @@ export function BillingAiUsageCard({
                       aria-hidden
                       className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-xs bg-secondary"
                     >
-                      <span className="h-full bg-dew-700" style={{ width: `${share}%` }} />
+                      <span className="h-full bg-primary-solid" style={{ width: `${share}%` }} />
                     </span>
                     <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
                       {formatBillingUsd(intl, row.charge)}
