@@ -150,4 +150,14 @@ describe("authorizeUsage", () => {
     authorize.mockRejectedValue(new GoSvcClientError({ code: "x", message: "no", status }));
     expect(await authorizeUsage(request)).toMatchObject({ ok: false, error: { code } });
   });
+
+  it("stops when the caller cancels", async () => {
+    const controller = new AbortController();
+    const reason = new Error("the job was cancelled");
+    authorize.mockImplementation(async (_request, { signal }: { signal: AbortSignal }) => {
+      controller.abort(reason);
+      signal.throwIfAborted();
+    });
+    await expect(authorizeUsage(request, { signal: controller.signal })).rejects.toBe(reason);
+  });
 });

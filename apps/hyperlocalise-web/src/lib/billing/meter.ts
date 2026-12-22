@@ -93,20 +93,25 @@ export async function recordUsage(
 /**
  * Asks whether expensive work may start, and holds its estimated amount. It goes through go-svc,
  * because the billing service accepts connections only from inside our AWS network.
+ *
+ * Throws the abort reason when `options.signal` is aborted.
  */
 export async function authorizeUsage(
   init: MessageInitShape<typeof AuthorizeRequestSchema>,
+  options: { signal?: AbortSignal } = {},
 ): Promise<Result<AuthorizeResponse, AuthorizeUsageError>> {
   const request = toJson(AuthorizeRequestSchema, create(AuthorizeRequestSchema, init));
+  const timeout = AbortSignal.timeout(AUTHORIZE_TIMEOUT_MS);
   try {
     const answer = await createGoSvcServerClient().billing.authorizeUsage(request, {
-      signal: AbortSignal.timeout(AUTHORIZE_TIMEOUT_MS),
+      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
     });
     // go-svc may be newer than this app.
     return ok(
       fromJson(AuthorizeResponseSchema, answer as JsonValue, { ignoreUnknownFields: true }),
     );
   } catch (error) {
+    options.signal?.throwIfAborted();
     const message = error instanceof Error ? error.message : "The billing service did not answer";
     if (error instanceof GoSvcClientError && error.status === 400) {
       return err({ code: "invalid_authorize_request", message });
