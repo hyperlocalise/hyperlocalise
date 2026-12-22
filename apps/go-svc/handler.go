@@ -114,6 +114,8 @@ type handler struct {
 	overviewCache         dictionaryWordsCache
 	researchCache         domainResearchCache
 	postgres              healthPinger
+	// meter is nil when the billing service is not configured.
+	meter meterAuthorizer
 }
 
 func newHandler() *handler {
@@ -126,6 +128,7 @@ func newHandler() *handler {
 
 func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	registerStoredFileRoutes(mux, h)
+	registerMeterRoutes(mux, h.meter)
 	if h.dictionaries != nil {
 		h.dictionaries.register(mux, verifier)
 	}
