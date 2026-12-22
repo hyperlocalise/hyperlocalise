@@ -194,6 +194,7 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-muted-opaque: var(--muted-opaque);
   --color-subtle-foreground: var(--subtle-foreground);
   --color-subtle: var(--subtle);
   --color-skeleton: var(--skeleton);
@@ -373,7 +374,9 @@ html {
   --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
   --secondary-foreground: var(--ds-gray-1000);
-  --muted: var(--ds-background-200);
+  /* See-through, so it stays visible on the page, cards and popovers alike. */
+  --muted: oklch(20.9% 0 0 / 0.05);
+  --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
   --muted-foreground: var(--ds-gray-800);
   --subtle-foreground: var(--ds-gray-700);
   --subtle: var(--ds-gray-100);
@@ -594,7 +597,8 @@ html {
   --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
   --secondary-foreground: var(--ds-gray-1000);
-  --muted: var(--ds-gray-100);
+  --muted: oklch(89.75% 0 0 / 0.05);
+  --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
   --muted-foreground: var(--ds-gray-900);
   --subtle-foreground: var(--ds-gray-800);
   --subtle: var(--ds-gray-200);

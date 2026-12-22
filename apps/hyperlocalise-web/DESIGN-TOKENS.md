@@ -46,14 +46,18 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token        | Use for                                                             | Light          | Dark           |
-| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background` | Page canvas                                                         | background-100 | background-100 |
-| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token        | Use for                                                             | Light          | Dark            |
+| ------------ | ------------------------------------------------------------------- | -------------- | --------------- |
+| `background` | Page canvas                                                         | background-100 | background-100  |
+| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
+| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
+| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
+| `sidebar`    | App navigation                                                      | background-200 | gray-100        |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%      |
+
+`muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
+muted element covers something that must not show through, such as a sticky header or a stacked
+avatar, use `bg-muted-opaque`. Don't make `muted` fainter with opacity like `bg-muted/40`.
 
 ### Text
 
