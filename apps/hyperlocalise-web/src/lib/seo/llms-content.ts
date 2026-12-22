@@ -232,6 +232,7 @@ function getCompanyLinks(): LlmsLink[] {
     },
     { title: "Privacy", href: pageUrl("/privacy"), description: "Privacy policy" },
     { title: "Terms", href: pageUrl("/terms"), description: "Cloud Service Agreement terms" },
+    { title: "Support", href: pageUrl("/support"), description: "Get help with Hyperlocalise" },
     { title: "Contact", href: pageUrl("/contact"), description: "Reach the Hyperlocalise team" },
   ];
 }

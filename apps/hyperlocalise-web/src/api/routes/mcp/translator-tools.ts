@@ -164,6 +164,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "list_translation_comments",
     {
+      title: "List translation comments",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List Content Editor comments left on one translation by translators, reviewers, or agents. Read these before editing a string so earlier feedback is not lost.",
@@ -214,6 +215,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "add_translation_comment",
     {
+      title: "Comment on translation",
       annotations: MCP_CREATE_TOOL,
       description:
         "Add a Content Editor comment to one translation, for example to explain a wording choice or ask the reviewer a question.",
@@ -285,9 +287,10 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "set_translation_status",
     {
+      title: "Set translation status",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -380,6 +383,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
   server.registerTool(
     "update_translations",
     {
+      title: "Update translations in bulk",
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

@@ -510,7 +510,7 @@ export const localisationForAiCodingAgentsStory: UseCaseStory = {
           lines: [
             {
               kind: "cmd",
-              text: "claude mcp add -t http hyperlocalise https://hyperlocalise.com/mcp",
+              text: "claude mcp add -t http hyperlocalise https://www.hyperlocalise.com/mcp",
             },
             {
               kind: "ok",

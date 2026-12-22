@@ -425,6 +425,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "list_project_members",
     {
+      title: "List project members",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List active members who can be assigned issues or jobs in a project. Use userId as assigneeUserId on create_issue/update_issue or ownerUserId on update_job.",
@@ -461,6 +462,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "list_open_jobs",
     {
+      title: "List open jobs",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List jobs that still need attention (queued, running, waiting for review, and optionally failed) with title, owner, due date, and an overdue flag. Sorted by due date, soonest first, then most recently updated. Use this for status updates and workload questions; use list_jobs to look up translation jobs by source file.",
@@ -514,9 +516,10 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "update_job",
     {
+      title: "Update job",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -603,6 +606,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "cancel_job",
     {
+      title: "Cancel job",
       annotations: MCP_DESTRUCTIVE_TOOL,
       description:
         "Cancel one queued, running, or waiting-for-review native job. This stops further work on it and cannot be undone. Jobs mirrored from an external TMS must be cancelled in that TMS.",
@@ -650,6 +654,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "claim_task",
     {
+      title: "Claim task",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -691,6 +696,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "release_task",
     {
+      title: "Release task",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -728,6 +734,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "get_report",
     {
+      title: "Get report",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge), costs (what was spent), contributors, or raw rows for your own calculations: volume, delivery (on-time status of tasks with a due date) and mt-usage. Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",

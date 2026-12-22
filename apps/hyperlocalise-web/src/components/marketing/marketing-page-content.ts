@@ -170,6 +170,7 @@ export const footerColumns: MarketingFooterColumn[] = [
     links: [
       { labelKey: "footerCompany", href: "/company" },
       { labelKey: "footerContact", href: contactUrl },
+      { labelKey: "footerSupport", href: "/support" },
       { labelKey: "footerBookDemo", href: REQUEST_DEMO_URL },
       { labelKey: "footerStatus", href: statusUrl },
     ],

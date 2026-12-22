@@ -18,8 +18,8 @@ export const onboardingWelcomeEmailFixture: OnboardingWelcomeEmailProps = {
   gettingStartedUrl: "https://hyperlocalise.dev/platform/getting-started",
   mcpDocsUrl: "https://hyperlocalise.dev/platform/mcp",
   cliDocsUrl: "https://hyperlocalise.dev/cli/workflows/ci-automation",
-  mcpUrl: "https://hyperlocalise.com/mcp",
+  mcpUrl: "https://www.hyperlocalise.com/mcp",
   brandLogoUrl: "/images/logo/logomark-dark-mode.png",
-  claudeSnippet: "claude mcp add -t http hyperlocalise https://hyperlocalise.com/mcp",
-  codexSnippet: "codex mcp add hyperlocalise --url https://hyperlocalise.com/mcp",
+  claudeSnippet: "claude mcp add -t http hyperlocalise https://www.hyperlocalise.com/mcp",
+  codexSnippet: "codex mcp add hyperlocalise --url https://www.hyperlocalise.com/mcp",
 };
