@@ -201,6 +201,7 @@ import {
 const ANY_PROJECT_VALUE = "__any_project__";
 const UNASSIGNED_VALUE = "__unassigned__";
 const KEEP_ASSIGNEE_VALUE = "__keep_assignee__";
+const NO_JOB_STATUS_VALUE = "__no_job_status__";
 const ONLY_ENABLED_REPOSITORY_VALUE = "__only_enabled_repository__";
 // Content sync runs for GitHub and GitLab only; other providers fail at run time.
 const CONTENT_SYNC_PROVIDERS: ContentSyncProvider[] = ["github", "gitlab", "bitbucket"];
@@ -3526,6 +3527,61 @@ export function VisualWorkflowConfigPanel({
               onChange={(value) => onChangeConfig({ ...config, jobId: value })}
               placeholder="{{ nodes.create_task.jobId }}"
             />
+            <NumberField
+              id="vw-update-job-expected-version"
+              label={intl.formatMessage(messages.updateJobExpectedVersion)}
+              description={intl.formatMessage(messages.updateJobExpectedVersionHint)}
+              value={config.expectedVersion}
+              onChange={(value) => {
+                const version = Number.parseInt(value, 10);
+                onChangeConfig({
+                  ...config,
+                  expectedVersion: Number.isFinite(version) && version > 0 ? version : undefined,
+                });
+              }}
+            />
+            <SelectField
+              id="vw-update-job-expected-status"
+              label={intl.formatMessage(messages.updateJobExpectedStatus)}
+              value={config.expectedStatus ?? NO_JOB_STATUS_VALUE}
+              items={[
+                {
+                  value: NO_JOB_STATUS_VALUE,
+                  label: intl.formatMessage(messages.updateJobAnyStatus),
+                },
+                ...JOB_STATUSES.map((status) => ({
+                  value: status,
+                  label: intl.formatMessage(JOB_STATUS_LABELS[status]),
+                })),
+              ]}
+              onValueChange={(value) =>
+                onChangeConfig({
+                  ...config,
+                  expectedStatus: value === NO_JOB_STATUS_VALUE ? undefined : (value as JobStatus),
+                })
+              }
+            />
+            <SelectField
+              id="vw-update-job-transition"
+              label={intl.formatMessage(messages.updateJobTransition)}
+              value={config.transition ?? NO_JOB_STATUS_VALUE}
+              items={[
+                {
+                  value: NO_JOB_STATUS_VALUE,
+                  label: intl.formatMessage(messages.updateJobKeepStatus),
+                },
+                ...JOB_STATUSES.map((status) => ({
+                  value: status,
+                  label: intl.formatMessage(JOB_STATUS_LABELS[status]),
+                })),
+              ]}
+              onValueChange={(value) =>
+                onChangeConfig({
+                  ...config,
+                  transition: value === NO_JOB_STATUS_VALUE ? undefined : (value as JobStatus),
+                })
+              }
+            />
             <SelectField
               id="vw-update-job-assignee"
               label={intl.formatMessage(messages.updateJobAssignee)}
@@ -3556,6 +3612,32 @@ export function VisualWorkflowConfigPanel({
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
+            />
+            <JsonBoundField
+              id="vw-update-job-outputs"
+              label={intl.formatMessage(messages.updateJobOutputs)}
+              description={intl.formatMessage(messages.updateJobOutputsHint)}
+              value={config.outputs ?? null}
+              port={portFor("outputs")}
+              onChange={(outputs) => onChangeConfig({ ...config, outputs })}
+            />
+            <JsonBoundField
+              id="vw-update-job-errors"
+              label={intl.formatMessage(messages.updateJobErrors)}
+              description={intl.formatMessage(messages.updateJobErrorsHint)}
+              value={config.errors ?? null}
+              port={portFor("errors")}
+              onChange={(errors) => onChangeConfig({ ...config, errors })}
+            />
+            <TextAreaField
+              id="vw-update-job-audit-note"
+              label={intl.formatMessage(messages.updateJobAuditNote)}
+              description={intl.formatMessage(messages.updateJobAuditNoteHint)}
+              value={config.auditNote ?? ""}
+              {...connectedInputProps("auditNote")}
+              onChange={(auditNote) =>
+                onChangeConfig({ ...config, auditNote: auditNote || undefined })
+              }
             />
           </>
         ) : null}

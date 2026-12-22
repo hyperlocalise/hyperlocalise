@@ -530,10 +530,16 @@ export async function executeVisualWorkflowNode(input: {
       return runUpdateJobAction({
         organizationId: input.organizationId,
         jobId: text(node.config.jobId).trim(),
+        expectedVersion: node.config.expectedVersion,
+        expectedStatus: node.config.expectedStatus,
+        transition: node.config.transition,
         assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
         title: text(node.config.title),
         dueAt: text(node.config.dueAt ?? ""),
         dueInHours: node.config.dueInHours,
+        outputs: node.config.outputs,
+        errors: node.config.errors,
+        auditNote: node.config.auditNote,
       });
     case "action.pick_assignee":
       return runPickAssigneeAction({

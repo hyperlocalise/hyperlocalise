@@ -73,6 +73,12 @@ describe("insertJobs and updateJobs", () => {
     await updateJobs(db, { set: { assigneeType: "agent" }, where: byId });
     await updateJobs(db, { set: { status: "succeeded" }, where: byId });
 
+    const [stored] = await db
+      .select({ version: schema.jobs.version })
+      .from(schema.jobs)
+      .where(byId);
+    expect(stored?.version).toBe(6);
+
     expect(await listChanges(values.id)).toEqual([
       ["job.created", null, "queued"],
       ["job.status_changed", "queued", "running"],
@@ -89,12 +95,21 @@ describe("insertJobs and updateJobs", () => {
     await updateJobs(db, {
       set: { status: "cancelled", assigneeType: "agent" },
       where: eq(schema.jobs.id, values.id),
+      auditNote: "Cancelled by workflow policy",
     });
 
     expect(await listChanges(values.id)).toEqual([
       ["job.created", null, "queued"],
       ["job.status_changed", "queued", "cancelled"],
       ["job.assignee_changed", "queued", "cancelled"],
+    ]);
+    const auditEvents = await db
+      .select({ auditNote: schema.jobChangeEvents.auditNote })
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, values.id));
+    expect(auditEvents.slice(1)).toEqual([
+      { auditNote: "Cancelled by workflow policy" },
+      { auditNote: "Cancelled by workflow policy" },
     ]);
   });
 

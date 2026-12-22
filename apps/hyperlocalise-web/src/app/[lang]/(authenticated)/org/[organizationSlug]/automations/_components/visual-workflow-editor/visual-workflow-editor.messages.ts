@@ -3282,6 +3282,36 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "DIN/SkRphQ",
     description: "Job setting on the update job step",
   },
+  updateJobExpectedVersion: {
+    defaultMessage: "Expected version (optional)",
+    id: "VFyNA+7XMz",
+    description: "Optimistic concurrency version on the update job step",
+  },
+  updateJobExpectedVersionHint: {
+    defaultMessage: "The update fails if another write has advanced the job version.",
+    id: "6n8CdynaB/",
+    description: "Help text for optimistic concurrency on the update job step",
+  },
+  updateJobExpectedStatus: {
+    defaultMessage: "Expected current status",
+    id: "oYqlVIdLp9",
+    description: "Expected status guard on the update job step",
+  },
+  updateJobAnyStatus: {
+    defaultMessage: "Any current status",
+    id: "b9aV88AwQO",
+    description: "No expected status guard on the update job step",
+  },
+  updateJobTransition: {
+    defaultMessage: "Transition to",
+    id: "S1Tp4Otkan",
+    description: "Target job status on the update job step",
+  },
+  updateJobKeepStatus: {
+    defaultMessage: "Keep current status",
+    id: "HBXGah79dY",
+    description: "No status transition on the update job step",
+  },
   updateJobAssignee: {
     defaultMessage: "New assignee",
     id: "TWlwUYYnne",
@@ -3297,6 +3327,36 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "FUNWRUio8t",
     description: "Title setting on the update job step",
   },
+  updateJobOutputs: {
+    defaultMessage: "Outputs (optional)",
+    id: "XF2FG0rZ3G",
+    description: "Structured job output on the update job step",
+  },
+  updateJobOutputsHint: {
+    defaultMessage: "Structured JSON saved as the job outcome.",
+    id: "t95qcsg9mj",
+    description: "Help text for job outputs on the update job step",
+  },
+  updateJobErrors: {
+    defaultMessage: "Errors (optional)",
+    id: "KmBqZhUrFF",
+    description: "Structured errors on the update job step",
+  },
+  updateJobErrorsHint: {
+    defaultMessage: "Structured JSON saved as bounded failure details.",
+    id: "YifK6a39mu",
+    description: "Help text for job errors on the update job step",
+  },
+  updateJobAuditNote: {
+    defaultMessage: "Audit note (optional)",
+    id: "TTE3N1ITq2",
+    description: "Audit note on the update job step",
+  },
+  updateJobAuditNoteHint: {
+    defaultMessage: "Explain why this automated update was applied. Limited to 2,000 characters.",
+    id: "+j1PV9OIOK",
+    description: "Help text for the audit note on the update job step",
+  },
   updateJobDueAtHint: {
     defaultMessage:
       "A date such as 2026-05-01T17:00Z, a period from when the step runs such as +3d or +12h, or a value from an earlier step. Leave empty to keep the current due date.",
@@ -3304,8 +3364,8 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Help text for the due date setting of the Update job workflow step",
   },
   updateJobHint: {
-    defaultMessage: "Set a new assignee, a new title, or both.",
-    id: "iJtjQD5vxd",
+    defaultMessage: "Apply guarded status, ownership, metadata, output, or error updates.",
+    id: "I2KXcZt8iO",
     description: "Help text on the update job step",
   },
   pickAssigneeLocale: {

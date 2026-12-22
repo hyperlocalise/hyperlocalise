@@ -13,6 +13,7 @@
 import { and, asc, eq, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import type { JobStatus } from "@/lib/job-change-events/job-change-events-contract";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertAssignableIssueAssignee } from "@/lib/projects/issue-sheet/issue-sheet-assignee";
@@ -28,8 +29,12 @@ import { assignmentChanged } from "./job-assignee-change";
 import { readWorkflowTaskStep } from "./person-task";
 import { listEligibleTaskOwnerIds, replaceTaskAudience } from "./task-audience";
 import { isAssignableVendorTeam } from "./team-task";
+import { canTransitionJobStatus } from "./job-status-transition";
 
 export type UpdateNativeJobInput = {
+  expectedVersion?: number;
+  expectedStatus?: JobStatus;
+  transition?: JobStatus;
   title?: string;
   description?: string | null;
   ownerWorkosUserId?: string | null;
@@ -40,6 +45,9 @@ export type UpdateNativeJobInput = {
   ownerTeamId?: string;
   /** An ISO date; null clears the due date. */
   dueAt?: string | null;
+  outputs?: unknown;
+  errors?: unknown;
+  auditNote?: string;
 };
 
 export type UpdateNativeJobError =
@@ -50,7 +58,21 @@ export type UpdateNativeJobError =
   | { code: "vendor_owner_not_allowed"; message: string }
   | { code: "team_not_assignable"; message: string }
   | { code: "assignee_not_in_task_audience"; message: string }
-  | { code: "project_required"; message: string };
+  | { code: "project_required"; message: string }
+  | { code: "version_conflict"; message: string }
+  | { code: "status_conflict"; message: string }
+  | { code: "invalid_transition"; message: string };
+
+export type UpdateNativeJobResult = {
+  id: string;
+  kind: string;
+  projectId: string | null;
+  status: JobStatus;
+  version: number;
+  changedFields: string[];
+  updatedAt: Date;
+  dueAt: Date | null;
+};
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -71,6 +93,12 @@ function readMetadata(inputPayload: unknown): Record<string, string> {
     }
   }
   return next;
+}
+
+function boundedErrorText(value: unknown): string | null {
+  if (value == null) return null;
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.slice(0, 2_000);
 }
 
 async function resolveOwnerUserId(input: {
@@ -105,7 +133,7 @@ export async function updateNativeJob(input: {
   /** The person making the change; recorded so they are not told about their own assignment. */
   actorUserId?: string;
   database?: DatabaseClient;
-}): Promise<Result<{ id: string; kind: string; projectId: string | null }, UpdateNativeJobError>> {
+}): Promise<Result<UpdateNativeJobResult, UpdateNativeJobError>> {
   const database = input.database ?? db;
   const ownerChanging = Object.hasOwn(input.body, "ownerWorkosUserId");
   const titleChanging = input.body.title !== undefined;
@@ -118,6 +146,7 @@ export async function updateNativeJob(input: {
         projectId: schema.jobs.projectId,
         kind: schema.jobs.kind,
         status: schema.jobs.status,
+        version: schema.jobs.version,
         afterJobId: schema.jobs.afterJobId,
         inputPayload: schema.jobs.inputPayload,
         ownerUserId: schema.jobs.ownerUserId,
@@ -143,6 +172,33 @@ export async function updateNativeJob(input: {
       });
     }
 
+    if (
+      input.body.expectedVersion !== undefined &&
+      input.body.expectedVersion !== existing.version
+    ) {
+      return err({
+        code: "version_conflict" as const,
+        message: `Job version is ${existing.version}; expected ${input.body.expectedVersion}`,
+      });
+    }
+
+    if (input.body.expectedStatus !== undefined && input.body.expectedStatus !== existing.status) {
+      return err({
+        code: "status_conflict" as const,
+        message: `Job status is ${existing.status}; expected ${input.body.expectedStatus}`,
+      });
+    }
+
+    if (
+      input.body.transition !== undefined &&
+      !canTransitionJobStatus(existing.status, input.body.transition)
+    ) {
+      return err({
+        code: "invalid_transition" as const,
+        message: `Job cannot transition from ${existing.status} to ${input.body.transition}`,
+      });
+    }
+
     if (!existing.projectId) {
       return err({
         code: "project_required" as const,
@@ -157,12 +213,28 @@ export async function updateNativeJob(input: {
       autoStrategy?: null;
       inputPayload?: Record<string, unknown>;
       dueAt?: Date | null;
+      status?: JobStatus;
+      outcomePayload?: unknown;
+      lastError?: string | null;
+      completedAt?: Date | null;
       updatedAt: Date;
     } = {
       updatedAt: new Date(),
     };
 
     let teamAudience: string | null = null;
+    if (input.body.transition !== undefined) {
+      updates.status = input.body.transition;
+      updates.completedAt = ["succeeded", "failed", "cancelled"].includes(input.body.transition)
+        ? updates.updatedAt
+        : null;
+    }
+    if (input.body.outputs !== undefined) {
+      updates.outcomePayload = input.body.outputs;
+    }
+    if (input.body.errors !== undefined) {
+      updates.lastError = boundedErrorText(input.body.errors);
+    }
     if (input.body.dueAt !== undefined) {
       updates.dueAt = input.body.dueAt === null ? null : new Date(input.body.dueAt);
     }
@@ -335,12 +407,25 @@ export async function updateNativeJob(input: {
 
     const [updated] = await updateJobs(tx, {
       actorUserId: input.actorUserId,
+      auditNote: input.body.auditNote?.trim().slice(0, 2_000) || undefined,
       set: updates,
       where: and(
         eq(schema.jobs.id, input.jobId),
         eq(schema.jobs.organizationId, input.organizationId),
+        input.body.expectedVersion === undefined
+          ? undefined
+          : eq(schema.jobs.version, input.body.expectedVersion),
+        input.body.expectedStatus === undefined
+          ? undefined
+          : eq(schema.jobs.status, input.body.expectedStatus),
       ),
-      returning: { id: schema.jobs.id },
+      returning: {
+        id: schema.jobs.id,
+        status: schema.jobs.status,
+        version: schema.jobs.version,
+        updatedAt: schema.jobs.updatedAt,
+        dueAt: schema.jobs.dueAt,
+      },
     });
 
     if (!updated) {
@@ -366,6 +451,27 @@ export async function updateNativeJob(input: {
     }
 
     // Callers log job_updated after the transaction commits, so they need the job's kind.
-    return ok({ id: updated.id, kind: existing.kind, projectId: existing.projectId });
+    const changedFields = [
+      input.body.transition !== undefined && "status",
+      ownerChanging && "ownerUserId",
+      input.body.ownerTeamId !== undefined && "ownerTeamId",
+      titleChanging && "title",
+      descriptionChanging && "description",
+      input.body.dueAt !== undefined && "dueAt",
+      input.body.outputs !== undefined && "outputs",
+      input.body.errors !== undefined && "errors",
+      input.body.auditNote !== undefined && "auditNote",
+    ].filter((field): field is string => Boolean(field));
+
+    return ok({
+      id: updated.id,
+      kind: existing.kind,
+      projectId: existing.projectId,
+      status: updated.status,
+      version: updated.version,
+      changedFields,
+      updatedAt: updated.updatedAt,
+      dueAt: updated.dueAt,
+    });
   });
 }

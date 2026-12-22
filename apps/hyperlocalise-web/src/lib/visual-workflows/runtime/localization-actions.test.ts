@@ -797,7 +797,16 @@ describe("runUpdateJobAction", () => {
       }),
     ).resolves.toMatchObject({ ok: false, error: { code: "missing_update_job_change" } });
 
-    mocks.updateNativeJob.mockResolvedValueOnce(ok({ id: "job_1" }));
+    mocks.updateNativeJob.mockResolvedValueOnce(
+      ok({
+        id: "job_1",
+        status: "queued",
+        version: 2,
+        changedFields: ["title"],
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+        dueAt: null,
+      }),
+    );
     await expect(
       runUpdateJobAction({
         organizationId,
@@ -810,6 +819,10 @@ describe("runUpdateJobAction", () => {
       ok: true,
       output: {
         jobId: "job_1",
+        status: "queued",
+        version: 2,
+        changedFields: ["title"],
+        updatedAt: "2026-01-01T00:00:00.000Z",
         assigned: false,
         renamed: true,
         dueAt: null,
@@ -824,7 +837,16 @@ describe("runUpdateJobAction", () => {
   });
 
   it("sends a due date to updateNativeJob and maps a missing job", async () => {
-    mocks.updateNativeJob.mockResolvedValueOnce(ok({ id: "job_1" }));
+    mocks.updateNativeJob.mockResolvedValueOnce(
+      ok({
+        id: "job_1",
+        status: "running",
+        version: 3,
+        changedFields: ["dueAt"],
+        updatedAt: new Date("2026-05-01T16:00:00.000Z"),
+        dueAt: new Date("2026-05-01T17:00:00.000Z"),
+      }),
+    );
 
     const result = await runUpdateJobAction({
       organizationId,
@@ -838,6 +860,10 @@ describe("runUpdateJobAction", () => {
       ok: true,
       output: {
         jobId: "job_1",
+        status: "running",
+        version: 3,
+        changedFields: ["dueAt"],
+        updatedAt: "2026-05-01T16:00:00.000Z",
         assigned: false,
         renamed: false,
         dueAt: "2026-05-01T17:00:00.000Z",
@@ -860,5 +886,69 @@ describe("runUpdateJobAction", () => {
         title: "Retitle",
       }),
     ).resolves.toMatchObject({ ok: false, error: { code: "job_not_found" } });
+  });
+
+  it("passes transition guards and returns the advanced job version", async () => {
+    mocks.updateNativeJob.mockResolvedValueOnce(
+      ok({
+        id: "job_1",
+        status: "running",
+        version: 5,
+        changedFields: ["status", "outputs", "auditNote"],
+        updatedAt: new Date("2026-05-02T10:00:00.000Z"),
+        dueAt: null,
+      }),
+    );
+
+    await expect(
+      runUpdateJobAction({
+        organizationId,
+        jobId: "job_1",
+        expectedVersion: 4,
+        expectedStatus: "queued",
+        transition: "running",
+        assigneeWorkosUserId: "",
+        title: "",
+        outputs: { accepted: true },
+        auditNote: "  Approved by workflow policy.  ",
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      output: {
+        jobId: "job_1",
+        status: "running",
+        version: 5,
+        changedFields: ["status", "outputs", "auditNote"],
+        updatedAt: "2026-05-02T10:00:00.000Z",
+        assigned: false,
+        renamed: false,
+        dueAt: null,
+      },
+    });
+    expect(mocks.updateNativeJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          expectedVersion: 4,
+          expectedStatus: "queued",
+          transition: "running",
+          outputs: { accepted: true },
+          auditNote: "Approved by workflow policy.",
+        },
+      }),
+    );
+
+    mocks.updateNativeJob.mockResolvedValueOnce(
+      err({ code: "version_conflict", message: "Job version changed" }),
+    );
+    await expect(
+      runUpdateJobAction({
+        organizationId,
+        jobId: "job_1",
+        expectedVersion: 4,
+        transition: "running",
+        assigneeWorkosUserId: "",
+        title: "",
+      }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "version_conflict" } });
   });
 });

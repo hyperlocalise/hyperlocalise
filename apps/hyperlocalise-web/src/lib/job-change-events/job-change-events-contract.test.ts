@@ -29,6 +29,7 @@ const event: JobChangeEventRecord = {
   fromStatus: "running",
   toStatus: "succeeded",
   assigneeType: "user",
+  auditNote: "Customer secret: launch codename Apollo",
   occurredAt: new Date("2026-11-09T12:00:00.000Z"),
 };
 
@@ -54,6 +55,7 @@ describe("toJobChangeEventPayload", () => {
     expect(serialized).not.toContain("org_secret");
     expect(serialized).not.toContain("workos");
     expect(serialized).not.toContain("email");
+    expect(serialized).not.toContain("Apollo");
   });
 
   it("keeps a null project and previous status on create events", () => {

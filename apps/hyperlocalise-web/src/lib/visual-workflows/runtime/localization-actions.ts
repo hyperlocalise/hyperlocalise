@@ -725,10 +725,22 @@ export async function runListSourceFilesAction(
 export async function runUpdateJobAction(
   input: ActionInput & {
     jobId: string;
+    expectedVersion?: number;
+    expectedStatus?:
+      | "queued"
+      | "running"
+      | "succeeded"
+      | "failed"
+      | "waiting_for_review"
+      | "cancelled";
+    transition?: "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
     assigneeWorkosUserId: string;
     title: string;
     dueAt?: string;
     dueInHours?: number;
+    outputs?: unknown;
+    errors?: unknown;
+    auditNote?: string;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.jobId) {
@@ -737,7 +749,14 @@ export async function runUpdateJobAction(
   const title = input.title.trim();
   const dueAt = resolveWorkflowDueAt(input);
   if (dueAt === undefined) return invalidDueDate();
-  if (!input.assigneeWorkosUserId && !title && !dueAt) {
+  if (
+    !input.assigneeWorkosUserId &&
+    !title &&
+    !dueAt &&
+    !input.transition &&
+    input.outputs === undefined &&
+    input.errors === undefined
+  ) {
     return failure(
       "missing_update_job_change",
       "Choose an assignee, a new title or a due date for the job.",
@@ -746,9 +765,15 @@ export async function runUpdateJobAction(
 
   const { updateNativeJob } = await import("@/lib/projects/jobs/update-native-job");
   const body = {
+    ...(input.expectedVersion === undefined ? {} : { expectedVersion: input.expectedVersion }),
+    ...(input.expectedStatus ? { expectedStatus: input.expectedStatus } : {}),
+    ...(input.transition ? { transition: input.transition } : {}),
     ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
     ...(title ? { title } : {}),
     ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
+    ...(input.outputs === undefined ? {} : { outputs: input.outputs }),
+    ...(input.errors === undefined ? {} : { errors: input.errors }),
+    ...(input.auditNote?.trim() ? { auditNote: input.auditNote.trim() } : {}),
   };
   const result = await updateNativeJob({
     organizationId: input.organizationId,
@@ -779,9 +804,13 @@ export async function runUpdateJobAction(
     ok: true,
     output: {
       jobId: result.value.id,
+      status: result.value.status,
+      version: result.value.version,
+      changedFields: result.value.changedFields,
+      updatedAt: result.value.updatedAt.toISOString(),
       assigned: Boolean(input.assigneeWorkosUserId),
       renamed: Boolean(title),
-      dueAt: dueAt?.toISOString() ?? null,
+      dueAt: result.value.dueAt?.toISOString() ?? null,
     },
   };
 }

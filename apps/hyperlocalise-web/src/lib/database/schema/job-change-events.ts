@@ -42,6 +42,8 @@ export const jobChangeEvents = pgTable(
     // Who made the change, when the writer knows (app assignment paths). Null for system writes
     // and the Go public API. Used to skip telling someone about their own assignment.
     actorUserId: uuid("actor_user_id"),
+    // Internal audit context. Deliberately omitted from webhook and workflow event payloads.
+    auditNote: text("audit_note"),
     occurredAt: timestamp("occurred_at", { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp()`),

@@ -78,6 +78,8 @@ export const jobs = pgTable(
     kind: jobKindEnum("kind").notNull(),
     // App-level lifecycle state mirrored into Postgres for UI/API reads.
     status: jobStatusEnum("status").notNull().default("queued"),
+    // Monotonic optimistic-concurrency token advanced by every canonical job update.
+    version: integer("version").notNull().default(1),
     // Canonical job input stored as domain data, not workflow engine state.
     inputPayload: jsonb("input_payload").$type<unknown>().notNull(),
     // Terminal job output persisted for retrieval after execution completes.
