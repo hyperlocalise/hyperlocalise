@@ -118,6 +118,7 @@ describe("work_ledger", () => {
         .values(ledgerLine({ quantity }))
         .returning();
       expect(line?.quantity).toBe(quantity);
+      expect(line?.shadow).toBe(false);
 
       const [correction] = await tx
         .insert(schema.workLedger)

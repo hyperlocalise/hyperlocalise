@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -89,7 +90,10 @@ export const usageOutbox = pgTable(
     status: text("status").$type<UsageOutboxStatus>().notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),
     lastError: text("last_error"),
-    /** What the workspace was charged. Null until the billing service answers. */
+    /**
+     * What the workspace was charged. Null until the billing service answers. When `payload` has
+     * `shadow` set, it is what the workspace would have been charged.
+     */
     amountUsd: numeric("amount_usd", { precision: 20, scale: 9 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -145,8 +149,13 @@ export const workLedger = pgTable(
     priceVersion: text("price_version").notNull(),
     /** How much of `quantity` the plan's included amount covered. */
     includedQuantity: numeric("included_quantity").notNull().default("0"),
-    /** What the workspace was charged. */
+    /** What the workspace was charged, or would have been when `shadow` is set. */
     amountUsd: numeric("amount_usd", { precision: 20, scale: 9 }).notNull(),
+    /**
+     * The usage was charged another way, and this line is only for comparing the two. Leave these
+     * lines out of anything that shows or adds up what a workspace spent.
+     */
+    shadow: boolean("shadow").notNull().default(false),
     /** The period a line covers, for usage measured over time. Null for a single event. */
     periodStart: timestamp("period_start", { withTimezone: true }),
     periodEnd: timestamp("period_end", { withTimezone: true }),

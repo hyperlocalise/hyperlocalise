@@ -69,7 +69,7 @@ When both are on, `live` wins.
 Each server downloads the flags on its own, so a change reaches them at slightly different times. That cannot charge anything twice, because every charge keeps the mode it started with. Turning a flag off affects new work only: what was recorded in `live` is still charged by the billing service.
 
 <Warning>
-A shadow record is sent with `shadow` set, and the billing service must never charge it. Do not turn on `workspace-usage-billing-shadow` until a billing service that knows the field is deployed.
+A shadow record is sent with `shadow` set, and the billing service must never charge it. Its `work_ledger` line has `shadow` set too, and its `amount_usd` is what the workspace would have been charged. Leave shadow lines, and `usage_outbox` rows whose payload has `shadow` set, out of anything that shows or adds up spend. Do not turn on `workspace-usage-billing-shadow` until a billing service that knows the field is deployed.
 </Warning>
 
 ### Follow them in code

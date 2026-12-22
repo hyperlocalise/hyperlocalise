@@ -1,0 +1,1 @@
+ALTER TABLE "work_ledger" ADD COLUMN "shadow" boolean DEFAULT false NOT NULL;

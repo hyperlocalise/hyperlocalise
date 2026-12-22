@@ -2052,6 +2052,13 @@
       "when": 1797929240380,
       "tag": "0292_usage_meter_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1797929590062,
+      "tag": "0293_work_ledger_shadow",
+      "breakpoints": true
     }
   ]
 }
