@@ -915,6 +915,8 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 		EventType:      "project_deleted",
 		OrganizationID: actor.organizationID,
 		Payload: map[string]any{
+			// The project's row is gone, so this is the only name the activity log can show.
+			"name":       projectName,
 			"resourceId": projectID,
 		},
 		TargetID:   projectID,

@@ -449,7 +449,11 @@ var errTeamGlossaryNeedsProject = errors.New("team glossary needs another native
 // with it.
 func (s *postgresStore) deleteProject(ctx context.Context, actor principal, projectID string) error {
 	return s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM projects WHERE id = $1 FOR UPDATE`, scope.ID); err != nil {
+		var projectName string
+		if err := tx.QueryRow(ctx, `SELECT name FROM projects WHERE id = $1 FOR UPDATE`, scope.ID).Scan(&projectName); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return errProjectNotFound
+			}
 			return fmt.Errorf("lock project: %w", err)
 		}
 		// Locked in ID order, so concurrent deletes of projects sharing a glossary cannot deadlock
@@ -493,7 +497,7 @@ func (s *postgresStore) deleteProject(ctx context.Context, actor principal, proj
 			EventType:  "project_deleted",
 			TargetID:   scope.ID,
 			TargetKind: "project",
-			Payload:    map[string]any{"resourceId": scope.ID},
+			Payload:    map[string]any{"name": projectName, "resourceId": scope.ID},
 		})
 	})
 }

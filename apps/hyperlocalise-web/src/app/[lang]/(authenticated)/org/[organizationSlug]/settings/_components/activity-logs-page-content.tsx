@@ -256,7 +256,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
             </TypographyP>
-          ) : activityQuery.isError ? (
+          ) : activityQuery.isError && !activityQuery.data ? (
             <Rows spacing="1u">
               <TypographyP size="small" weight="medium" tone="critical">
                 <FormattedMessage {...messages.loadErrorTitle} />
@@ -291,7 +291,12 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
         </section>
 
         {activityQuery.hasNextPage ? (
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-2">
+            {activityQuery.isFetchNextPageError ? (
+              <TypographyP size="small" tone="critical" role="alert">
+                <FormattedMessage {...messages.loadErrorTitle} />
+              </TypographyP>
+            ) : null}
             <Button
               type="button"
               variant="outline"
