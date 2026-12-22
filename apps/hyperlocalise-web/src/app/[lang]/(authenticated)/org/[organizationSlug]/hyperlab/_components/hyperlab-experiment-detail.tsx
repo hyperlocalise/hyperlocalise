@@ -180,6 +180,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
       <HyperlabExperimentQueryBridge snapshot={detailQuery.data} />
       {leaveGuardDialog}
       <HyperlabPageShell
+        testId="page-hyperlab-experiment-detail"
         title={experiment?.name ?? intl.formatMessage(messages.experimentsTitle)}
         backHref={`/org/${organizationSlug}/hyperlab/experiments`}
         actions={

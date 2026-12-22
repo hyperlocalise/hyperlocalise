@@ -23,7 +23,10 @@ export function HyperlabFlagsPage(props: { organizationSlug: string; canWrite: b
   const intl = useIntl();
   return (
     <HyperlabWorkspaceProvider>
-      <HyperlabPageShell title={intl.formatMessage(messages.flagsTitle)}>
+      <HyperlabPageShell
+        testId="page-hyperlab-flags"
+        title={intl.formatMessage(messages.flagsTitle)}
+      >
         <HyperlabFlagLibrary {...props} />
       </HyperlabPageShell>
     </HyperlabWorkspaceProvider>

@@ -265,4 +265,32 @@ export const releasesOverviewMessages = defineMessages({
     id: "oHrGHHIO+U",
     description: "Option: every experiment in the workspace, flag-only ones included",
   },
+  usesThisProject: {
+    defaultMessage: "Uses this project",
+    id: "7+25/5YnOb",
+    description: "Badge on an experiment that delivers strings from the current project",
+  },
+  experimentSpansProjects: {
+    defaultMessage: "Uses distributions from {count, plural, one {# project} other {# projects}}",
+    id: "6RmG3MUeGs",
+    description: "Note under an experiment whose versions use distributions of several projects",
+  },
+  projectExperimentsEmptyTitle: {
+    defaultMessage: "No experiments use this project yet",
+    id: "oN33mIBNn4",
+    description:
+      "Title on the Releases page when the workspace has experiments but none use this project's distributions",
+  },
+  projectExperimentsEmptyDescription: {
+    defaultMessage:
+      "An experiment shows here when one of its versions uses a distribution from this project. Experiments that only use flags are under all workspace experiments.",
+    id: "oDVXaTtFgA",
+    description:
+      "Explains on the Releases page which experiments belong to a project, when there are none",
+  },
+  showWorkspaceExperiments: {
+    defaultMessage: "Show all workspace experiments",
+    id: "pZV2prEBX4",
+    description: "Button that shows every experiment in the workspace instead of this project's",
+  },
 });
