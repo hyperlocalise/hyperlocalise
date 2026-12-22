@@ -560,13 +560,16 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 	return candidates, issues, headerSrclang
 }
 
+// SerializeCSV writes the fixed CSV layout of the API exports. The status and context are last, so
+// a script that reads the first five columns by position keeps working. Without them, an import
+// could approve drafts and merge entries that differ only by context.
 func SerializeCSV(rows []Candidate) ([]byte, error) {
 	var buffer bytes.Buffer
-	buffer.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n")
+	buffer.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score,review_status,context\r\n")
 	writer := csv.NewWriter(&buffer)
 	writer.UseCRLF = true
 	for _, row := range rows {
-		if err := writer.Write([]string{escapeFormula(row.SourceLocale), escapeFormula(row.TargetLocale), escapeFormula(row.SourceText), escapeFormula(row.TargetText), strconv.Itoa(row.MatchScore)}); err != nil {
+		if err := writer.Write([]string{escapeFormula(row.SourceLocale), escapeFormula(row.TargetLocale), escapeFormula(row.SourceText), escapeFormula(row.TargetText), strconv.Itoa(row.MatchScore), row.ReviewStatus, escapeFormula(row.Context)}); err != nil {
 			return nil, err
 		}
 	}

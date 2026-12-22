@@ -233,3 +233,33 @@ func TestMemoryImportStatusOfUnreadableFiles(t *testing.T) {
 		})
 	}
 }
+
+// A CSV export keeps each entry's status and context, so importing it as approved neither approves
+// drafts nor drops an entry that differs only by context.
+func TestMemoryCSVRoundTripKeepsStatusAndContext(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	source, target := uuid.NewString(), uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES
+		($1, $3, 'Source', 'native', 'active'), ($2, $3, 'Copy', 'native', 'active')`, source, target, f.actor.OrganizationID)
+	f.exec(t, `INSERT INTO memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, review_status, metadata) VALUES
+		($1, 'en', 'fr', 'Open', 'Open', 'Ouvrir', 'approved', '{"context":"=Verb"}'),
+		($1, 'en', 'fr', 'Open', 'Open', 'Ouvert', 'approved', '{"context":"Adjective"}'),
+		($1, 'en', 'fr', 'Leave', 'Leave', 'Quitter', 'pending', '{}'),
+		($1, 'en', 'fr', 'Invite', 'Invite', 'Inviter', 'rejected', '{}')`, source)
+	entries := func(memoryID string) []string {
+		t.Helper()
+		var rows []string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT array_agg(concat_ws('|', source_text, target_text, review_status, metadata->>'context') ORDER BY target_text) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&rows))
+		return rows
+	}
+	file, err := f.store.exportMemoryEntries(ctx, f.actor, source, memoryExportQuery{Format: "csv"})
+	require.NoError(t, err)
+	result, err := f.store.importMemoryEntries(ctx, f.actor, target, memoryImportInput{
+		Format: "csv", Content: string(file.Body),
+		Options: memoryinterchange.ImportOptions{ReviewStatus: "approved", ConflictMode: "add"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 4, result.Created, "%+v", result)
+	require.Equal(t, entries(source), entries(target))
+}

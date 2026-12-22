@@ -1,10 +1,8 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -107,21 +105,11 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 		slug = slug + "-" + sourceLocale + "-" + targetLocale
 	}
 	if format == "csv" {
-		var buf bytes.Buffer
-		buf.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n")
-		w := csv.NewWriter(&buf)
-		w.UseCRLF = true
-		for _, row := range entries {
-			_ = w.Write([]string{
-				escapeGlossaryCSVFormula(row.SourceLocale),
-				escapeGlossaryCSVFormula(row.TargetLocale),
-				escapeGlossaryCSVFormula(row.SourceText),
-				escapeGlossaryCSVFormula(row.TargetText),
-				strconv.Itoa(row.MatchScore),
-			})
+		body, err := memoryinterchange.SerializeCSV(entries)
+		if err != nil {
+			return nil, 0, err
 		}
-		w.Flush()
-		return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: slug + ".csv", body: buf.Bytes()}, 200, w.Error()
+		return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: slug + ".csv", body: body}, 200, nil
 	}
 	body := memoryinterchange.SerializeTMX(entries)
 	return interchangeDownload{contentType: "application/x-tmx+xml; charset=utf-8", filename: slug + ".tmx", body: body}, 200, nil

@@ -704,7 +704,7 @@ Send the same `x-api-key`. These routes wrap the native workspace memory the own
 
 Permission: `memories:read`
 
-Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop.
+Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop, and CSV has `review_status` and `context` columns.
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/translation-memories/$MEMORY_ID/entries/export?format=tmx" \

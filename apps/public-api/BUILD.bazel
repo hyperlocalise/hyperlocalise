@@ -93,7 +93,6 @@ go_library(
     deps = [
         "//internal/activitylog",
         "//internal/authz",
-        "//internal/csvsafe",
         "//internal/customfield",
         "//internal/experiment",
         "//internal/i18n/editor-export",

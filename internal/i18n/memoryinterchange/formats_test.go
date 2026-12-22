@@ -119,7 +119,7 @@ func TestExportWithoutMetadataOptionKeepsOldLayout(t *testing.T) {
 	rows := multilingualRows()
 	file, err := SerializeExport(FormatCSV, rows, nil)
 	require.NoError(t, err)
-	require.True(t, strings.HasPrefix(string(file.Body), "\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n"))
+	require.True(t, strings.HasPrefix(string(file.Body), "\ufeffsource_locale,target_locale,source_text,target_text,match_score,review_status,context\r\n"))
 	file, err = SerializeExport(FormatTMX, rows, nil)
 	require.NoError(t, err)
 	require.NotContains(t, string(file.Body), "x-project")
