@@ -571,7 +571,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	for _, c := range candidates {
 		keyIDs = append(keyIDs, c.keyID)
 	}
-	if err := api.RejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
+	if err := rejectProtectedEditorCatKeys(r.Context(), api.Pool, project.ID, keyIDs); err != nil {
 		return nil, 0, err
 	}
 	// A translator replaces only in strings their open tasks give them.
