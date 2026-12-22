@@ -762,7 +762,9 @@ export const projectGlossaries = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     // Attached glossary library.
-    glossaryId: uuid("glossary_id").notNull(),
+    glossaryId: uuid("glossary_id")
+      .notNull()
+      .references(() => glossaries.id, { onDelete: "cascade" }),
     // Lower values can be loaded earlier during runtime assembly.
     priority: integer("priority").notNull().default(0),
     // When the attachment was first created.
@@ -777,6 +779,7 @@ export const projectGlossaries = pgTable(
     uniqueIndex("project_glossaries_project_glossary_key").on(table.projectId, table.glossaryId),
     index("idx_project_glossaries_org").on(table.organizationId),
     index("idx_project_glossaries_project_priority").on(table.projectId, table.priority),
+    index("idx_project_glossaries_glossary_id").on(table.glossaryId),
   ],
 );
 
@@ -797,7 +800,9 @@ export const projectMemories = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     // Attached remote cache library.
-    memoryId: uuid("memory_id").notNull(),
+    memoryId: uuid("memory_id")
+      .notNull()
+      .references(() => memories.id, { onDelete: "cascade" }),
     // Lower values can be searched earlier at runtime.
     priority: integer("priority").notNull().default(0),
     // Whether approved translations and job drafts are written to this memory (HL-1158). A
@@ -821,6 +826,7 @@ export const projectMemories = pgTable(
     uniqueIndex("project_memories_project_memory_key").on(table.projectId, table.memoryId),
     index("idx_project_memories_org").on(table.organizationId),
     index("idx_project_memories_project_priority").on(table.projectId, table.priority),
+    index("idx_project_memories_memory_id").on(table.memoryId),
     check(
       "project_memories_master_promotion_check",
       sql`${table.masterPromotion} in ('none', 'manual', 'auto')`,
