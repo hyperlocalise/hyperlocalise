@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -71,6 +72,44 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const LOADING_ARGS = {
+  isLoading: true,
+  // The page does not know what the viewer may do until the list arrives.
+  canManage: false,
+  screenshots: [],
+  total: 0,
+};
+
+/** Starts loading and shows the story's args once "Finish loading" is pressed. */
+const loadTransition: Story["render"] = (args) => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsLoaded(true)}>
+        Finish loading
+      </button>
+      <ProjectScreenshotsPageContentView {...args} {...(isLoaded ? {} : LOADING_ARGS)} />
+    </>
+  );
+};
+
+function cardBoxes(grid: Element | null) {
+  return [...(grid?.children ?? [])].map((card) => {
+    const { x, y, width, height } = card.getBoundingClientRect();
+    return [x, y, width, height].map(Math.round);
+  });
+}
+
+const expectCardsToStayInPlace: Story["play"] = async ({ canvas, canvasElement }) => {
+  const placeholders = cardBoxes(canvasElement.querySelector("[aria-busy='true']"));
+  await userEvent.click(canvas.getByRole("button", { name: "Finish loading" }));
+  const firstCard = (await canvas.findByText("Checkout")).closest("li");
+  const cards = cardBoxes(firstCard?.parentElement ?? null);
+  await expect(cards).toHaveLength(projectScreenshotsFixture.length);
+  // The fixtures fill more than one row, so this covers the second row too.
+  await expect(cards).toEqual(placeholders.slice(0, cards.length));
+};
+
 export const Populated: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Screenshots" })).toBeInTheDocument();
@@ -96,14 +135,25 @@ export const Empty: Story = {
 
 export const Loading: Story = {
   args: {
-    isLoading: true,
-    screenshots: [],
-    total: 0,
+    ...LOADING_ARGS,
     query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, search: "check" },
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector("[aria-busy='true']")).not.toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Upload screenshots" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "View only" })).toBeNull();
   },
+};
+
+export const LoadingToPopulated: Story = {
+  render: loadTransition,
+  play: expectCardsToStayInPlace,
+};
+
+export const LoadingToReadOnly: Story = {
+  args: { canManage: false },
+  render: loadTransition,
+  play: expectCardsToStayInPlace,
 };
 
 export const NoResults: Story = {
@@ -147,6 +197,12 @@ export const ReadOnly: Story = {
     await expect(canvas.getByRole("button", { name: "Download .zip" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Delete" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Match strings" })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
+    await expect(
+      await within(document.body).findByText(
+        "You can view screenshots. Ask a project manager to upload or change them.",
+      ),
+    ).toBeInTheDocument();
   },
 };
 

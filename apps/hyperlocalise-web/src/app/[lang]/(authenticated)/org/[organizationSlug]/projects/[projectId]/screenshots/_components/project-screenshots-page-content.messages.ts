@@ -26,6 +26,12 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "s2tc2vtPuM",
     description: "Intro text on the project Screenshots page",
   },
+  viewOnly: {
+    defaultMessage: "View only",
+    id: "+GKhE92ki+",
+    description:
+      "Button on the Screenshots page for people who cannot upload; opens an explanation of what they can do",
+  },
   readOnlyNotice: {
     defaultMessage: "You can view screenshots. Ask a project manager to upload or change them.",
     id: "rf9TAE4cgJ",
