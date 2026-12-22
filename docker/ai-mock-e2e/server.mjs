@@ -5,6 +5,10 @@
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
+// - a source text that contains MOCK_AI_SAME comes back as it is, as a name does. Keep it one word:
+//   apps try longer texts again when the reply equals the source.
+// - a file's string that contains MOCK_AI_DROP_TAGS comes back without its inline tags, every time
+// - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 import { LLMock } from "./dist/index.js";
 
@@ -18,7 +22,24 @@ function textOf(message) {
     : content.map((part) => part.text ?? "").join("\n");
 }
 
-const translate = (locale, source) => `[${locale}] ${source}`;
+const translate = (locale, source) =>
+  source.includes("MOCK_AI_SAME") ? source : `[${locale}] ${source}`;
+
+// Inline tags reach the model as hidden tokens, such as \x1eHLHTPH_0123456789AB_0\x1f for HTML.
+const withoutTags = (text) => text.replace(/\x1e[^\x1f]*\x1f/g, "");
+
+/** Whether to drop the inline tags of this file string, as a careless model does. */
+function dropsTags(source, request) {
+  if (!source.includes("MOCK_AI_DROP_TAGS")) {
+    return false;
+  }
+  // `hl` adds this to the system prompt when it asks again.
+  const askedAgain = request.messages.some(
+    (message) =>
+      message.role === "system" && textOf(message).includes("Translation validation failed"),
+  );
+  return !(source.includes("MOCK_AI_DROP_TAGS_ONCE") && askedAgain);
+}
 const json = (value) => ({ content: JSON.stringify(value) });
 const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
 
@@ -40,7 +61,8 @@ function reply(request) {
     return refuse("The AI mock was asked to fail");
   }
   if (fileString) {
-    return { content: translate(fileString[1], source) };
+    const translation = translate(fileString[1], source);
+    return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
   }
   const targetLocales = line(prompt, "Target locales");
   if (source && targetLocales) {
