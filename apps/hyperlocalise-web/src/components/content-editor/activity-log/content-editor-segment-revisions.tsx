@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { Badge } from "@/components/ui/badge";
@@ -133,9 +134,7 @@ export function SegmentRevisions({
         { organizationSlug: scope.organizationSlug, projectId: scope.projectId },
         changed,
       ),
-      queryClient.invalidateQueries({
-        queryKey: ["project-file-content-editor-segment-target", ...project],
-      }),
+      invalidateContentEditorTargets(queryClient, scope),
     ]);
   };
 

@@ -36,6 +36,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
 import type { OtaAccessCheck, OtaAccessStatus, OtaIntegration } from "@/lib/ota/integration";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
@@ -456,29 +458,34 @@ function LiveRelease({
           <FormattedMessage {...messages.noFiles} />
         </TypographyP>
       ) : (
-        <ul
+        <List
+          variant="divided"
+          density="compact"
+          size="small"
+          maxHeight="medium"
           aria-label={intl.formatMessage(messages.files)}
-          className="max-h-72 divide-y overflow-y-auto text-sm"
         >
           {files.map((file) => {
             const name = file.path.split("/").at(-1) ?? file.path;
             return (
-              <li key={file.path} className="flex items-center gap-2 py-2">
-                <FileTextIcon aria-hidden className="shrink-0" />
-                <span className="min-w-0 flex-1 font-mono text-xs break-all">{name}</span>
-                <a
-                  href={`${file.url}?t=${integration.timestamp}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={intl.formatMessage(messages.openFileLabel, { name })}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  <FormattedMessage {...messages.openFile} />
-                </a>
-              </li>
+              <ListItem key={file.path}>
+                <Row spacing="1u" alignY="center">
+                  <FileTextIcon aria-hidden className="shrink-0" />
+                  <span className="min-w-0 flex-1 font-mono text-xs break-all">{name}</span>
+                  <a
+                    href={`${file.url}?t=${integration.timestamp}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={intl.formatMessage(messages.openFileLabel, { name })}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    <FormattedMessage {...messages.openFile} />
+                  </a>
+                </Row>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
       <section className="grid gap-2">
         <h3 className="text-sm font-medium">
@@ -605,14 +612,14 @@ function AccessResult({
         <FormattedMessage {...messages.accessBad} />
       </AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col items-start gap-3">
-        <ul className="flex flex-col gap-1">
+        <List spacing="0.5u">
           {problems.map(({ url, status }) => (
-            <li key={url}>
+            <ListItem key={url}>
               <FormattedMessage {...STATUS_MESSAGES[status]} />
               <span className="block font-mono text-xs break-all">{url}</span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
         <span>
           <FormattedMessage
             {...(hosted

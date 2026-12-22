@@ -3,6 +3,7 @@ import type { Preview } from "@storybook/nextjs-vite";
 import { Google_Sans, Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
+import { toast } from "sonner";
 import "@pierre/trees/web-components";
 
 import "../src/app/globals.css";
@@ -139,6 +140,8 @@ const preview: Preview = {
     },
   },
   async beforeEach() {
+    // Toasts outlive the story that showed them, so one could appear in this story.
+    toast.dismiss();
     document.documentElement.classList.add(
       "font-sans",
       "antialiased",

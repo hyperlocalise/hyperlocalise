@@ -14,7 +14,8 @@
  */
 import * as React from "react";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
-import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import * as SDK from "@ui-sdk/react/button";
+import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
@@ -26,26 +27,26 @@ function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
 }
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 " +
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-feedback ease-out-quint outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 " +
     CONTROL_ICONS.default,
   {
     variants: {
       variant: {
-        default: "bg-primary-solid text-primary-foreground hover:bg-primary-solid/80",
+        default: "bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover",
         outline:
           "border-border bg-input/30 hover:bg-input/50 hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
         // Toolbar toggles and round icon buttons. Pressed (aria-pressed / data-pressed) or open
         // fills with accent; `data-active` marks a control whose filter is applied.
-        pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-gray-alpha-100 hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
+        pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "hover:bg-gray-alpha-100 hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
+          "hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
         // Ghost that rests muted: panel headers, row actions, dense editor chrome.
         quiet:
-          "text-muted-foreground hover:bg-gray-alpha-100 hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:bg-accent data-pressed:text-foreground",
+          "text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:bg-accent data-pressed:text-foreground",
         destructive:
-          "bg-destructive-muted text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-destructive-muted text-destructive hover:border-destructive-border hover:bg-destructive-muted-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -98,6 +99,11 @@ const buttonVariants = cva(
     },
     compoundVariants: [
       {
+        // Shrinks while pressed. Not when it opens a popup, which is placed against it.
+        variant: ["default", "outline", "pill", "secondary", "ghost", "quiet", "destructive"],
+        class: "motion-safe:active:not-aria-[haspopup]:scale-[0.97]",
+      },
+      {
         // A link sits in running text, so it takes no button height or padding.
         variant: "link",
         class: "h-auto px-0 has-data-[icon=inline-end]:pe-0 has-data-[icon=inline-start]:ps-0",
@@ -110,6 +116,34 @@ const buttonVariants = cva(
   },
 );
 
+/**
+ * A trigger passes its press handlers to the button it renders. A disabled button drops them, so a
+ * menu can't open from it.
+ */
+const NO_PRESS = {
+  onPointerDown: undefined,
+  onMouseDown: undefined,
+  onKeyDown: undefined,
+  onKeyUp: undefined,
+};
+
+type ButtonProps = Omit<
+  React.ComponentProps<typeof SDK.Button>,
+  "children" | "className" | "onClick" | "pendingAnnouncement"
+> &
+  VariantProps<typeof buttonVariants> & {
+    children?: React.ReactNode;
+    className?: string;
+    "data-slot"?: string;
+    onClick?: React.MouseEventHandler<HTMLButtonElement>;
+    /**
+     * Not needed: the button reads which element it renders, and a link keeps the link role.
+     * @deprecated
+     */
+    nativeButton?: boolean;
+  };
+
+/** Runs an action. Pass a link to `render` to make a link that looks like a button. */
 function Button({
   className,
   variant = "default",
@@ -119,24 +153,37 @@ function Button({
   align,
   tone,
   underline,
+  nativeButton: _nativeButton,
+  "data-slot": slot = "button",
+  onClick,
   render,
   children,
   ...props
-}: ButtonPrimitive.Props &
-  VariantProps<typeof buttonVariants> & {
-    render?: React.ComponentProps<typeof ButtonPrimitive>["render"];
-  }) {
+}: ButtonProps) {
   return (
-    <ButtonPrimitive
-      data-slot="button"
+    <SDK.Button
+      {...props}
+      {...(props.disabled && NO_PRESS)}
       className={cn(
         buttonVariants({ variant, size, width, shape, align, tone, underline, className }),
       )}
-      render={render}
-      {...props}
+      // ui-sdk blocks presses until a returned Promise settles. Callers show their own busy
+      // state, and some buttons are meant to be pressed again meanwhile, so it isn't passed on.
+      // It also keeps a thrown error to itself, which would hide it from error monitoring.
+      onClick={(event) => {
+        try {
+          onClick?.(event as React.MouseEvent<HTMLButtonElement>);
+        } catch (error) {
+          reportError(error);
+        }
+      }}
+      // ui-sdk names the slot itself, and only what it renders can rename it.
+      render={(buttonProps, state) =>
+        renderElement("button", { ...buttonProps, "data-slot": slot }, render, state)
+      }
     >
       {children}
-    </ButtonPrimitive>
+    </SDK.Button>
   );
 }
 

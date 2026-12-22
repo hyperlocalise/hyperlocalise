@@ -17,6 +17,7 @@ import { startTransition } from "react";
 
 import { navigateThroughLeaveGuard } from "@/lib/navigation/leave-guard";
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
+import { signOutIfLeadsThere } from "@/lib/navigation/sign-out";
 
 type OrgRouterNavigateOptions = {
   replace?: boolean;
@@ -36,6 +37,7 @@ export function useOrgRouter() {
 
     // A page with unsaved changes may ask first, and may need its extra history entry replaced.
     navigateThroughLeaveGuard(href, ({ replace }) => {
+      if (signOutIfLeadsThere(href)) return;
       startTransition(() => {
         if (options?.replace || replace) {
           router.replace(href, { scroll: options?.scroll });

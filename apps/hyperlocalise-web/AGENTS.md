@@ -11,7 +11,7 @@ node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 
 # Design
 
-Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md).
+Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md), and find the component to use in [`COMPONENTS.md`](COMPONENTS.md). `COMPONENTS.md` wins over the generic `shadcn` skill.
 
 Every component in `src/components/ui` has a story that covers its variants, sizes, disabled and
 invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with

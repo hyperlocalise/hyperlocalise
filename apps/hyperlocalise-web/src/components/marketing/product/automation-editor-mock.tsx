@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   GitBranchIcon,
   PlusIcon,
@@ -55,7 +55,7 @@ function MockSection({
   return (
     <section
       className={cn(
-        "flex flex-col gap-2 rounded-lg p-2 transition-all duration-500",
+        "flex flex-col gap-2 rounded-lg p-2 transition-[background-color,box-shadow] duration-500",
         highlighted && "bg-primary-muted ring-1 ring-primary/20",
       )}
     >
@@ -119,7 +119,7 @@ function MockEditorPreview({
     <div className="flex flex-col">
       <div
         className={cn(
-          "flex items-center justify-between gap-3 border-b border-border px-4 py-3 transition-all duration-500",
+          "flex items-center justify-between gap-3 border-b border-border px-4 py-3 transition-colors duration-500",
           highlight === "name" && "bg-primary-muted",
         )}
       >
@@ -214,6 +214,7 @@ function VerticalStepper({
   onSelect: (i: number) => void;
   onReplay: () => void;
 }) {
+  const reduceMotion = useReducedMotion();
   const intl = useIntl();
   const isLastStep = current === steps.length - 1;
 
@@ -231,7 +232,7 @@ function VerticalStepper({
                   type="button"
                   onClick={() => onSelect(i)}
                   className={cn(
-                    "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 text-xs font-semibold transition-all duration-300 sm:size-8",
+                    "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 text-xs font-semibold transition-colors duration-300 sm:size-8",
                     isDone && "border-foreground bg-foreground text-background",
                     isActive && "border-foreground bg-foreground text-background",
                     !isDone && !isActive && "border-border bg-transparent text-muted-foreground",
@@ -261,9 +262,8 @@ function VerticalStepper({
                 </p>
                 {isActive && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0 }}
+                    initial={{ opacity: 0, height: reduceMotion ? "auto" : 0 }}
                     animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
                     transition={{ duration: 0.25 }}
                   >
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -297,6 +297,7 @@ function VerticalStepper({
 }
 
 export function AutomationEditorMock() {
+  const reduceMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -399,7 +400,7 @@ export function AutomationEditorMock() {
                   <motion.div
                     className="h-full rounded-full bg-foreground/60"
                     animate={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
-                    transition={{ duration: 0.5, ease: "easeOut" }}
+                    transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeOut" }}
                   />
                 </div>
               </div>

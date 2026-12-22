@@ -307,7 +307,7 @@ describe("InboxPageContent item switching", () => {
       within(panel).getByText("This QA scan found 2 more errors than the previous scan."),
     ).toBeInTheDocument();
     expect(within(panel).getByText("5 errors need fixing in total.")).toBeInTheDocument();
-    expect(within(panel).getByRole("button", { name: "Review QA" })).toHaveAttribute(
+    expect(within(panel).getByRole("link", { name: "Review QA" })).toHaveAttribute(
       "href",
       `/org/acme/projects/${qaNotification.projectId}/qa`,
     );

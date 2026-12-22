@@ -56,6 +56,9 @@ const (
 	// DefaultMaxSubscriptionsPerOrganization caps one organization's subscriptions on one node,
 	// so one workspace cannot take a node's capacity from the others.
 	DefaultMaxSubscriptionsPerOrganization = 4000
+	// DefaultPresenceQuiet leaves room for two lost reports from a client that repeats its focus
+	// every 3 s.
+	DefaultPresenceQuiet = 8 * time.Second
 	// DefaultMaxPullWait caps how long an HTTP pull waits for a change.
 	DefaultMaxPullWait = 25 * time.Second
 
@@ -149,7 +152,20 @@ type Presence interface {
 	Watch(ctx context.Context, changed func(scope string))
 }
 
-// Config configures a Gateway. Authenticator, Authorizer, Store, Feed and Epoch are required.
+// Person is what presence shows of someone, and what decides whom they see in it.
+type Person struct {
+	// Name is empty when they have none. Never an email address: vendors read it.
+	Name string
+	// VendorTeamID is the vendor team they are in, or empty for the workspace's own people.
+	VendorTeamID string
+}
+
+// People looks up a person in a workspace.
+type People interface {
+	Person(ctx context.Context, userID, organizationID string) (Person, error)
+}
+
+// Config configures a Gateway. Presence needs People. Authenticator, Authorizer, Store, Feed and Epoch are required.
 type Config struct {
 	Authenticator Authenticator
 	Authorizer    Authorizer
@@ -157,6 +173,7 @@ type Config struct {
 	Feed          Feed
 	Mutator       Mutator
 	Presence      Presence
+	People        People
 	// Epoch names the database's transaction id history. Change it after a restore or a
 	// replication cutover, so clients holding older cursors re-snapshot.
 	Epoch         string
@@ -182,8 +199,11 @@ type Config struct {
 	// PresenceRefresh is how often a connection's presence is refreshed and its scopes'
 	// lists are re-read. Zero uses a third of harmoniafeed.DefaultPresenceTTL.
 	PresenceRefresh time.Duration
-	Logger          *slog.Logger
-	Metrics         harmoniafeed.Metrics
+	// PresenceQuiet is how long a client that reports its focus may go without repeating it
+	// before its peers stop seeing it. The socket of a lost connection can stay open much longer.
+	PresenceQuiet time.Duration
+	Logger        *slog.Logger
+	Metrics       harmoniafeed.Metrics
 	// StartSpan, when set, starts a trace for one operation on a connection. A connection has no
 	// trace of its own: it can stay open for hours, and every query on it would pile up in one.
 	StartSpan func(ctx context.Context, operation string) (context.Context, func(error))
@@ -214,6 +234,9 @@ func New(cfg Config) (*Gateway, error) {
 	if cfg.Authenticator == nil || cfg.Authorizer == nil || cfg.Store == nil || cfg.Feed == nil {
 		return nil, errors.New("harmoniagateway: authenticator, authorizer, store and feed are required")
 	}
+	if cfg.Presence != nil && cfg.People == nil {
+		return nil, errors.New("harmoniagateway: presence needs people")
+	}
 	if _, err := (harmonia.Cursor{Epoch: cfg.Epoch, Snapshot: "1:1:"}).Encode(); err != nil {
 		return nil, fmt.Errorf("harmoniagateway: epoch: %w", err)
 	}
@@ -234,6 +257,7 @@ func New(cfg Config) (*Gateway, error) {
 	setDefault(&cfg.MaxSubscriptionsPerOrganization, DefaultMaxSubscriptionsPerOrganization)
 	setDefault(&cfg.MaxPullWait, DefaultMaxPullWait)
 	setDefault(&cfg.PresenceRefresh, harmoniafeed.DefaultPresenceTTL/3)
+	setDefault(&cfg.PresenceQuiet, DefaultPresenceQuiet)
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
 	}

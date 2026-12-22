@@ -16,7 +16,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
-import { HarmoniaClient, type TranslationView } from "@/lib/harmonia/harmonia-client";
+import { HarmoniaClient, type ScopeView } from "@/lib/harmonia/harmonia-client";
 import { IndexedDbReplica } from "@/lib/harmonia/indexed-db-replica";
 
 import { SAVED, type SeededFile } from "./content-editor-fixture";
@@ -60,7 +60,7 @@ export async function openHarmoniaFile(
   const owner = { userId, organizationId: scope.organizationId };
   const onRejected = vi.fn();
   const onError = vi.fn();
-  let view: TranslationView | undefined;
+  let view: ScopeView | undefined;
   const client = new HarmoniaClient({
     owner,
     baseUrl: HARMONIA_URL,

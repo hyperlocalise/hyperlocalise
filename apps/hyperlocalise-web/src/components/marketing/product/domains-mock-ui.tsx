@@ -124,7 +124,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
                 <div className="h-1.5 overflow-hidden rounded-full bg-border/50">
                   <div
                     className={cn(
-                      "h-full rounded-full transition-all duration-500",
+                      "h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none",
                       dimension.tone === "watch" && "bg-warning-solid",
                       dimension.tone === "info" && "bg-info-solid",
                     )}

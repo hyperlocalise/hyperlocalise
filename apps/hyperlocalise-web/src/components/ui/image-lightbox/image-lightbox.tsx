@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import * as SDK from "@ui-sdk/react/dialog";
 import {
   ArrowLeftIcon,
   XIcon,
@@ -31,7 +31,13 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogOverlay, DialogPortal, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogSurface,
+  DialogTrigger,
+  type DialogOpenChangeDetails,
+} from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
@@ -577,7 +583,7 @@ export function ImageLightbox({
   const workspace = workspaceBackLabel !== undefined;
 
   const handleOpenChange = useCallback(
-    (nextOpen: boolean, details?: DialogPrimitive.Root.ChangeEventDetails) => {
+    (nextOpen: boolean, details?: DialogOpenChangeDetails) => {
       // In edit mode Escape first cancels the box being drawn or lets go of the selection;
       // the edit layer handles that, so the viewer stays open.
       if (
@@ -616,88 +622,85 @@ export function ImageLightbox({
           {trigger}
         </DialogTrigger>
       ) : null}
-      <DialogPortal>
-        <DialogOverlay tone="media" />
-        <DialogPrimitive.Popup
-          data-slot="dialog-content"
-          className="fixed inset-0 z-dialog flex flex-col outline-none transition-opacity duration-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit"
-        >
-          {workspace ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-              <DialogPrimitive.Close render={<Button type="button" variant="ghost" size="sm" />}>
-                <ArrowLeftIcon />
-                {workspaceBackLabel}
-              </DialogPrimitive.Close>
-              <DialogPrimitive.Title className="min-w-0 flex-1 truncate border-s ps-3 text-sm font-semibold sm:text-base">
-                {title ?? alt}
-              </DialogPrimitive.Title>
-              {headerActions}
+      <DialogSurface
+        overlayTone="media"
+        panelClassName="fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col overflow-visible outline-none transition-opacity duration-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit"
+      >
+        {workspace ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
+              <ArrowLeftIcon />
+              {workspaceBackLabel}
+            </DialogClose>
+            <SDK.DialogTitle className="min-w-0 flex-1 truncate border-s ps-3 text-sm font-semibold sm:text-base">
+              {title ?? alt}
+            </SDK.DialogTitle>
+            {headerActions}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
+            <SDK.DialogTitle className="min-w-0 flex-1 truncate text-sm font-medium">
+              {title ?? alt}
+            </SDK.DialogTitle>
+            {headerActions}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogClose
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-white hover:bg-white/10 hover:text-white"
+                        aria-label={intl.formatMessage(imageLightboxMessages.close)}
+                      >
+                        <XIcon />
+                      </Button>
+                    }
+                  />
+                }
+              />
+              <TooltipContent side="bottom" align="end">
+                <FormattedMessage {...imageLightboxMessages.close} />
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+
+        {open ? (
+          sidePanel ? (
+            <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <ImageLightboxViewport
+                  key={viewportKey}
+                  alt={alt}
+                  imageUrl={imageUrl}
+                  markers={markers}
+                  edit={edit}
+                  workspace={workspace}
+                />
+              </div>
+              <aside
+                className={cn(
+                  "flex max-h-[52dvh] min-h-0 w-full flex-col border-t bg-background text-foreground md:max-h-none md:w-96 md:border-t-0 md:border-s",
+                  workspace ? "lg:w-[25rem]" : "border-white/10",
+                )}
+              >
+                {sidePanel}
+              </aside>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
-              <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-sm font-medium">
-                {title ?? alt}
-              </DialogPrimitive.Title>
-              {headerActions}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <DialogPrimitive.Close
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-white hover:bg-white/10 hover:text-white"
-                          aria-label={intl.formatMessage(imageLightboxMessages.close)}
-                        >
-                          <XIcon />
-                        </Button>
-                      }
-                    />
-                  }
-                />
-                <TooltipContent side="bottom" align="end">
-                  <FormattedMessage {...imageLightboxMessages.close} />
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          )}
-
-          {open ? (
-            sidePanel ? (
-              <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                  <ImageLightboxViewport
-                    key={viewportKey}
-                    alt={alt}
-                    imageUrl={imageUrl}
-                    markers={markers}
-                    edit={edit}
-                    workspace={workspace}
-                  />
-                </div>
-                <aside
-                  className={cn(
-                    "flex max-h-[52dvh] min-h-0 w-full flex-col border-t bg-background text-foreground md:max-h-none md:w-96 md:border-t-0 md:border-s",
-                    workspace ? "lg:w-[25rem]" : "border-white/10",
-                  )}
-                >
-                  {sidePanel}
-                </aside>
-              </div>
-            ) : (
-              <ImageLightboxViewport
-                key={viewportKey}
-                alt={alt}
-                imageUrl={imageUrl}
-                markers={markers}
-                edit={edit}
-              />
-            )
-          ) : null}
-        </DialogPrimitive.Popup>
-      </DialogPortal>
+            <ImageLightboxViewport
+              key={viewportKey}
+              alt={alt}
+              imageUrl={imageUrl}
+              markers={markers}
+              edit={edit}
+            />
+          )
+        ) : null}
+      </DialogSurface>
     </Dialog>
   );
 }

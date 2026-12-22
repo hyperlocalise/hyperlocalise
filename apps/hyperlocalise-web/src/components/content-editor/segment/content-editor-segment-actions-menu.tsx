@@ -22,6 +22,7 @@ import {
   ArrowUUpLeftIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -51,7 +52,7 @@ import { useContentEditorSegmentSendBack } from "./content-editor-segment-send-b
 import { contentEditorSegmentSendBackMessages } from "./content-editor-segment-send-back.messages";
 import { contentEditorSegmentEditsMessages } from "./content-editor-segment-edits.messages";
 
-export function ContentEditorSegmentActionsMenu({
+export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSegmentActionsMenu({
   segmentShareUrl = null,
   onAddToIssueSheet,
   isAddToIssueSheetDisabled = false,
@@ -75,7 +76,10 @@ export function ContentEditorSegmentActionsMenu({
   const selectSegment = useContentEditorSegmentEditSelection();
   const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
   const sendBack = useContentEditorSegmentSendBack();
-  const canSendBack = Boolean(segment && sendBack?.canSendBack(segment));
+  // Read the live text and status first: the React Compiler caches on them, not on `segment`.
+  const targetText = segment?.targetText ?? "";
+  const status = segment?.status ?? "pending";
+  const canSendBack = Boolean(segment && sendBack?.canSendBack({ ...segment, targetText, status }));
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
@@ -178,4 +182,4 @@ export function ContentEditorSegmentActionsMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
+});

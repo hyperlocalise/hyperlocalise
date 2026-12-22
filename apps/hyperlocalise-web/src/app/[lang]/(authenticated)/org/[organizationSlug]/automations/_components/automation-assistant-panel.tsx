@@ -466,11 +466,7 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
       {assistant && inSheet ? (
         <Sheet open={assistant.open} onOpenChange={assistant.setOpen}>
           {/* The panel has its own close button. */}
-          <SheetContent
-            side="right"
-            showCloseButton={false}
-            className="flex w-full flex-col p-2 sm:max-w-md"
-          >
+          <SheetContent showCloseButton={false} className="flex w-full flex-col p-2 sm:max-w-md">
             <SheetHeader className="sr-only">
               <SheetTitle>{intl.formatMessage(messages.title)}</SheetTitle>
             </SheetHeader>

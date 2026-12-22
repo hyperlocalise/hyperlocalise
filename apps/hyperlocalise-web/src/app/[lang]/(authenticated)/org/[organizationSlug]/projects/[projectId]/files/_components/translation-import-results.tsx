@@ -31,6 +31,7 @@ import {
   translationImportQueryKey,
 } from "@/lib/projects/files/translation-import-client";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
+import { List, ListItem } from "@/components/ui/list";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 
@@ -194,11 +195,11 @@ export function TranslationImportResults({
   onNavigate?: () => void;
 }) {
   return (
-    <ul className="divide-y divide-border rounded-md border border-border" aria-live="polite">
+    <List variant="divided" density="compact" frame="outline" aria-live="polite">
       {rows.map((row) => {
         const imported = row.record?.state.status === "imported";
         return (
-          <li key={row.started.key} className="px-3 py-2.5">
+          <ListItem key={row.started.key}>
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 truncate font-mono text-xs text-foreground">
                 {basename(row.started.sourcePath)} · {row.started.locale}
@@ -221,10 +222,10 @@ export function TranslationImportResults({
               ) : null}
             </div>
             <RowStatus row={row} />
-          </li>
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }
 

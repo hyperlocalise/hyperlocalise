@@ -72,6 +72,7 @@ import {
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   ProjectPageShell,
@@ -1257,80 +1258,82 @@ export function ProjectFilesPageContentView({
               </div>
             </div>
           ) : null}
-          <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-background">
-            {selectedFiles.map((file) => {
-              const bilingual = bilingualUploads?.get(fileKey(file));
-              const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
-              return (
-                <li key={fileKey(file)} className="px-3 py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <TypographyP font="mono" lineClamp={1} size="small" tone="content">
-                          {sourcePathForFile(file)}
+          <div className="mt-3">
+            <List variant="divided" density="compact" frame="card">
+              {selectedFiles.map((file) => {
+                const bilingual = bilingualUploads?.get(fileKey(file));
+                const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
+                return (
+                  <ListItem key={fileKey(file)}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <TypographyP font="mono" lineClamp={1} size="small" tone="content">
+                            {sourcePathForFile(file)}
+                          </TypographyP>
+                          {bilingual ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
+                              <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
+                              {bilingual.summary.format === "xcstrings" ? (
+                                <FormattedMessage
+                                  {...messages.catalogBadge}
+                                  values={{
+                                    source: bilingual.summary.sourceLocale ?? "?",
+                                    count: bilingual.summary.targets.filter(
+                                      (target) => target.translatedUnits > 0,
+                                    ).length,
+                                  }}
+                                />
+                              ) : (
+                                <FormattedMessage
+                                  {...messages.bilingualBadge}
+                                  values={{
+                                    source: bilingual.summary.sourceLocale ?? "?",
+                                    target: bilingual.summary.targets[0]?.locale ?? "?",
+                                  }}
+                                />
+                              )}
+                            </span>
+                          ) : null}
+                        </div>
+                        <TypographyP size="xsmall" tone="subtle">
+                          {formatBytes(file.size, intl)}
                         </TypographyP>
-                        {bilingual ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
-                            <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
-                            {bilingual.summary.format === "xcstrings" ? (
-                              <FormattedMessage
-                                {...messages.catalogBadge}
-                                values={{
-                                  source: bilingual.summary.sourceLocale ?? "?",
-                                  count: bilingual.summary.targets.filter(
-                                    (target) => target.translatedUnits > 0,
-                                  ).length,
-                                }}
-                              />
-                            ) : (
-                              <FormattedMessage
-                                {...messages.bilingualBadge}
-                                values={{
-                                  source: bilingual.summary.sourceLocale ?? "?",
-                                  target: bilingual.summary.targets[0]?.locale ?? "?",
-                                }}
-                              />
-                            )}
-                          </span>
-                        ) : null}
                       </div>
-                      <TypographyP size="xsmall" tone="subtle">
-                        {formatBytes(file.size, intl)}
-                      </TypographyP>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isUploading}
+                        onClick={() => onRemoveSelectedFile(file)}
+                      >
+                        <FormattedMessage {...messages.remove} />
+                      </Button>
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={isUploading}
-                      onClick={() => onRemoveSelectedFile(file)}
-                    >
-                      <FormattedMessage {...messages.remove} />
-                    </Button>
-                  </div>
-                  {wrongSourceLocale ? (
-                    <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
-                      <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                      <FormattedMessage
-                        {...messages.bilingualWrongSource}
-                        values={{
-                          fileLocale: wrongSourceLocale,
-                          projectLocale: projectSourceLocale,
-                        }}
+                    {wrongSourceLocale ? (
+                      <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
+                        <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        <FormattedMessage
+                          {...messages.bilingualWrongSource}
+                          values={{
+                            fileLocale: wrongSourceLocale,
+                            projectLocale: projectSourceLocale,
+                          }}
+                        />
+                      </p>
+                    ) : bilingual ? (
+                      <BilingualUploadControl
+                        file={file}
+                        option={bilingual}
+                        disabled={isUploading}
+                        onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
                       />
-                    </p>
-                  ) : bilingual ? (
-                    <BilingualUploadControl
-                      file={file}
-                      option={bilingual}
-                      disabled={isUploading}
-                      onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+                    ) : null}
+                  </ListItem>
+                );
+              })}
+            </List>
+          </div>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
             <>
               <TranslationImportStatusToggle

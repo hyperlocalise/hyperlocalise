@@ -111,7 +111,7 @@ describe("CustomerIoConnectionPanel", () => {
 
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: " new-key " } });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /^US/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^US/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -131,11 +131,11 @@ describe("CustomerIoConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     expect(await screen.findByText("Token ending in abcd")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText(/^EU ·/)).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: /^EU/ })).toBeChecked();
     });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: /^US/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^US/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(mocks.saveSettings).toHaveBeenCalledWith("acme", "customer-io", { region: "us" });
@@ -150,7 +150,7 @@ describe("CustomerIoConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.settings).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByText(/^EU ·/)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("radio", { name: /^EU/ })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
@@ -174,7 +174,7 @@ describe("CustomerIoConnectionPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "bad" } });
-    fireEvent.click(screen.getByRole("button", { name: /^US/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^US/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith(shown);

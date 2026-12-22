@@ -57,6 +57,8 @@ message Translation {
   string reviewed_by_user_id = 8;
   google.protobuf.Timestamp reviewed_at = 9;
   google.protobuf.Timestamp updated_at = 10;
+  // The source text changed after this text was written or approved.
+  bool source_outdated = 11;
 }
 
 // Key is a source string.
@@ -75,6 +77,8 @@ message Key {
   bool hidden = 10;
   int64 version = 11;
   google.protobuf.Timestamp updated_at = 12;
+  // Link to the key's design. Empty when it has none.
+  string design_url = 13;
 }
 
 enum CommentType {
@@ -103,6 +107,15 @@ message Comment {
   int64 version = 12;
   google.protobuf.Timestamp created_at = 13;
   google.protobuf.Timestamp updated_at = 14;
+  // Names as they were when the row was read. Empty when the person has no
+  // name; an email address is never sent in its place.
+  string author_name = 15;
+  string resolved_by_name = 16;
+  // A review issue's status, such as "unresolved".
+  string status = 17;
+  // True when a query tracks this review issue. The editor shows the query
+  // instead of the comment.
+  bool linked_to_query = 18;
 }
 
 // SegmentLock blocks edits to a key in one locale.

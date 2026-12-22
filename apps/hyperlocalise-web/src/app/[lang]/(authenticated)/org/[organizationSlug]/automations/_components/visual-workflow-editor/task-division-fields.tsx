@@ -16,7 +16,7 @@ import { cn } from "@/lib/primitives/cn";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -87,25 +87,18 @@ export function TaskSplitField({
       <Label id="vw-create-task-split-label">
         <FormattedMessage {...messages.splitLabel} />
       </Label>
-      <div
-        role="radiogroup"
+      <SegmentedControl
         aria-labelledby="vw-create-task-split-label"
-        className="flex flex-wrap gap-1.5"
+        variant="outline"
+        value={split}
+        onValueChange={(value) => onChangeConfig({ ...config, split: value })}
       >
         {SPLITS.map((value) => (
-          <Button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={value === split}
-            variant={value === split ? "default" : "outline"}
-            size="sm"
-            onClick={() => onChangeConfig({ ...config, split: value })}
-          >
+          <SegmentedControlItem key={value} value={value}>
             <FormattedMessage {...splitLabelMessage(value)} />
-          </Button>
+          </SegmentedControlItem>
         ))}
-      </div>
+      </SegmentedControl>
       <p className="text-xs text-muted-foreground">
         <FormattedMessage {...SPLIT_HINTS[split]} />
       </p>

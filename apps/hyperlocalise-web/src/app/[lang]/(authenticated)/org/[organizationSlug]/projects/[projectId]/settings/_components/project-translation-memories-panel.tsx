@@ -40,6 +40,7 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectTranslationMemoriesMessages as messages } from "./project-translation-memories-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
@@ -180,66 +181,65 @@ export function ProjectTranslationMemoriesPanel({
         </Alert>
       ) : null}
       {attachments.length > 0 ? (
-        <ul className="grid gap-2">
+        <List spacing="1u">
           {attachments.map((attachment) => {
             const pending = attachment.pendingPromotionCount;
             return (
-              <li
-                key={attachment.memoryId}
-                className="grid gap-2 rounded-lg border border-border bg-card px-3 py-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <OrgNavLink
-                      href={`/org/${organizationSlug}/translation-memories/${attachment.memoryId}`}
-                      className="truncate text-sm font-medium text-foreground hover:underline"
-                    >
-                      {attachment.memoryName}
-                    </OrgNavLink>
-                    {attachment.source === "external_tms" ? (
-                      <Badge variant="outline">
-                        <FormattedMessage {...messages.external} />
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <MemoryRoleSelect
-                    id={`project-memory-role-${attachment.memoryId}`}
-                    role={attachment.role}
-                    autoPromote={attachment.autoPromote}
-                    disabled={!canManage || updateRole.isPending}
-                    masterDisabled={
-                      attachment.source !== "native" || attachment.status !== "active"
-                    }
-                    onRoleChange={(role) =>
-                      updateRole.mutate({ memoryId: attachment.memoryId, role })
-                    }
-                    onAutoPromoteChange={(autoPromote) =>
-                      updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
-                    }
-                  />
-                </div>
-                {attachment.role === "master" && pending !== null ? (
+              <ListItem key={attachment.memoryId}>
+                <div className="grid gap-2 rounded-lg border border-border bg-card px-3 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TypographyP size="small" tone="subtle" numeric="tabular">
-                      <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
-                    </TypographyP>
-                    {canManage ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={pending === 0 || promote.isPending}
-                        onClick={() => setPromoteTarget(attachment)}
+                    <div className="flex min-w-0 items-center gap-2">
+                      <OrgNavLink
+                        href={`/org/${organizationSlug}/translation-memories/${attachment.memoryId}`}
+                        className="truncate text-sm font-medium text-foreground hover:underline"
                       >
-                        <FormattedMessage {...messages.promoteNow} />
-                      </Button>
-                    ) : null}
+                        {attachment.memoryName}
+                      </OrgNavLink>
+                      {attachment.source === "external_tms" ? (
+                        <Badge variant="outline">
+                          <FormattedMessage {...messages.external} />
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <MemoryRoleSelect
+                      id={`project-memory-role-${attachment.memoryId}`}
+                      role={attachment.role}
+                      autoPromote={attachment.autoPromote}
+                      disabled={!canManage || updateRole.isPending}
+                      masterDisabled={
+                        attachment.source !== "native" || attachment.status !== "active"
+                      }
+                      onRoleChange={(role) =>
+                        updateRole.mutate({ memoryId: attachment.memoryId, role })
+                      }
+                      onAutoPromoteChange={(autoPromote) =>
+                        updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
+                      }
+                    />
                   </div>
-                ) : null}
-              </li>
+                  {attachment.role === "master" && pending !== null ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <TypographyP size="small" tone="subtle" numeric="tabular">
+                        <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
+                      </TypographyP>
+                      {canManage ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={pending === 0 || promote.isPending}
+                          onClick={() => setPromoteTarget(attachment)}
+                        >
+                          <FormattedMessage {...messages.promoteNow} />
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       ) : null}
 
       <AlertDialog

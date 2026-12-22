@@ -753,11 +753,7 @@ html {
 
 /* Shared overlay layers and motion durations. */
 :root {
-  --layer-overlay: 40;
-  --layer-dialog: 45;
   --layer-popover: 50;
-  --layer-modal: 55;
-  --layer-toast: 60;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
   --duration-feedback: 150ms;
@@ -766,20 +762,8 @@ html {
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@utility z-overlay {
-  z-index: var(--layer-overlay);
-}
-@utility z-dialog {
-  z-index: var(--layer-dialog);
-}
 @utility z-popover {
   z-index: var(--layer-popover);
-}
-@utility z-modal {
-  z-index: var(--layer-modal);
-}
-@utility z-toast {
-  z-index: var(--layer-toast);
 }
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
@@ -817,10 +801,14 @@ html {
   overflow: hidden;
   transition:
     height var(--duration-move) var(--ease-out-quint),
+    margin-block var(--duration-move) var(--ease-out-quint),
     opacity var(--duration-enter) var(--ease-out-quint);
+  /* The panel's own margin closes with it. Padding can't: it is part of the measured height, so put
+     it on an element inside the panel. */
   &[data-starting-style],
   &[data-ending-style] {
     height: 0;
+    margin-block: 0;
     opacity: 0;
   }
   &[data-ending-style] {

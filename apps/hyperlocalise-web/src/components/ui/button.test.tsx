@@ -1,0 +1,112 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { Button } from "./button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
+
+describe("Button", () => {
+  it("keeps the link role when it renders a link", () => {
+    render(<Button render={<a href="/projects" />}>Open projects</Button>);
+
+    expect(screen.getByRole("link", { name: "Open projects" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("does not follow a disabled link", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <Button disabled onClick={onClick} render={<a href="#projects" />}>
+        Open projects
+      </Button>,
+    );
+
+    const link = screen.getByRole("link", { name: "Open projects" });
+    await user.click(link);
+
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("can be pressed again while its handler is still running", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn(() => new Promise<void>(() => {}));
+    render(<Button onClick={onClick}>Star</Button>);
+
+    const button = screen.getByRole("button", { name: "Star" });
+    await user.click(button);
+    await user.click(button);
+
+    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(button).not.toHaveAttribute("aria-busy");
+  });
+
+  it("reports an error its handler throws", async () => {
+    const user = userEvent.setup();
+    const report = vi.fn();
+    vi.stubGlobal("reportError", report);
+    const error = new Error("Not saved");
+    render(
+      <Button
+        onClick={() => {
+          throw error;
+        }}
+      >
+        Save
+      </Button>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(report).toHaveBeenCalledWith(error);
+    vi.unstubAllGlobals();
+  });
+
+  it("does not open a menu while disabled", async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button disabled />}>More actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("takes the slot name of the trigger that renders it", () => {
+    render(<Button data-slot="sidebar-trigger">Toggle</Button>);
+
+    expect(screen.getByRole("button", { name: "Toggle" })).toHaveAttribute(
+      "data-slot",
+      "sidebar-trigger",
+    );
+  });
+});

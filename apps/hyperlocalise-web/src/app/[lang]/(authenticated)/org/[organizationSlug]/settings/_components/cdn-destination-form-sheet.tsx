@@ -198,7 +198,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
         }
       }}
     >
-      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[520px]">
+      <SheetContent className="w-full gap-0 sm:max-w-[520px]">
         <SheetHeader className="border-b pe-14">
           <SheetTitle>
             <FormattedMessage {...title} />

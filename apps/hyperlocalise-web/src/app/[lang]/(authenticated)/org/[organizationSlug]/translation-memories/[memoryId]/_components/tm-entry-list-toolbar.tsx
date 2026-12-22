@@ -22,6 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -225,32 +226,21 @@ export function TmEntryListToolbar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <div
-          role="radiogroup"
+        <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
-          className="flex flex-wrap items-center gap-1.5"
+          variant="pill"
+          size="compact"
+          value={activeView}
+          onValueChange={(view) =>
+            onStateChange({ reviewStatus: view === "all" ? undefined : view })
+          }
         >
-          {REVIEW_VIEWS.map((view) => {
-            const on = activeView === view;
-            return (
-              <Button
-                key={view}
-                type="button"
-                variant="pill"
-                size="compact"
-                role="radio"
-                aria-checked={on}
-                data-pressed={on ? "" : undefined}
-                onClick={() => {
-                  if (!on) onStateChange({ reviewStatus: view === "all" ? undefined : view });
-                }}
-                className="text-sm"
-              >
-                {reviewViewLabel(intl, view, reviewCounts)}
-              </Button>
-            );
-          })}
-        </div>
+          {REVIEW_VIEWS.map((view) => (
+            <SegmentedControlItem key={view} value={view}>
+              {reviewViewLabel(intl, view, reviewCounts)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
 
         <div className="ms-auto flex items-center gap-1.5">
           {searchVisible ? (

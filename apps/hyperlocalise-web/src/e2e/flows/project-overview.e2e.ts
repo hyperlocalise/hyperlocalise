@@ -97,10 +97,10 @@ async function expectNextStep(page: Page, message: MessageDescriptor) {
 
 /** A button of the page or of a dialog, not of the sidebar, which has a **Review** section. */
 function button(page: Page, message: MessageDescriptor) {
-  return page
-    .getByTestId("page-project-overview")
-    .or(page.getByRole("dialog"))
-    .getByRole("button", { name: uiText(message), exact: true });
+  const scope = page.getByTestId("page-project-overview").or(page.getByRole("dialog"));
+  const options = { name: uiText(message), exact: true };
+  // Some of the page's buttons open another page, so they are links.
+  return scope.getByRole("button", options).or(scope.getByRole("link", options));
 }
 
 /** Waits until a language's row shows what the database says about it, and returns that. */

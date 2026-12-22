@@ -305,10 +305,7 @@ const checkNestedSelect: Story["play"] = async ({ canvas, canvasElement, userEve
   await waitFor(() => expect(page.getByRole("option", { name: "Locale 2" })).toHaveFocus());
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(page.queryByRole("listbox")).not.toBeInTheDocument());
-  await expect(page.getByRole("button", { name: "Assign reviewer", hidden: true })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  await expect(page.getByRole("dialog", { name: "Assign a reviewer" })).toBeVisible();
   await expect(trigger).toHaveFocus();
 };
 

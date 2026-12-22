@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { contentEditorExportDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +30,6 @@ import {
   contentEditorFilteredExportFormats,
   type ContentEditorFilteredExportFormat,
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import { cn } from "@/lib/primitives/cn";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 
 export function ContentEditorExportDialog({
@@ -63,29 +63,18 @@ export function ContentEditorExportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div
-          role="radiogroup"
+        <SegmentedControl
           aria-label={intl.formatMessage(messages.formatLabel)}
-          className="flex flex-wrap gap-2"
+          variant="outline"
+          value={format}
+          onValueChange={onFormatChange}
         >
           {contentEditorFilteredExportFormats.map((option) => (
-            <Button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={format === option}
-              variant="outline"
-              size="sm"
-              className={cn(
-                "min-w-16 font-mono",
-                format === option && "border-foreground bg-muted text-foreground",
-              )}
-              onClick={() => onFormatChange(option)}
-            >
+            <SegmentedControlItem key={option} value={option}>
               {option.toUpperCase()}
-            </Button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

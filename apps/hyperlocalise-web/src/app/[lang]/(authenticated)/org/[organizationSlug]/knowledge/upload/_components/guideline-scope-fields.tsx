@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   CaretDownIcon,
   FoldersIcon,
@@ -23,6 +23,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -236,7 +237,6 @@ const ProjectsPill = observer(function ProjectsPill({
   loadingProjects: boolean;
 }) {
   const intl = useIntl();
-  const groupId = useId();
   const store = useGuidelineUploadPageStore();
   const { scope, selectedProjectIds, projectQuery } = store;
   const selected = projects.filter((project) => selectedProjectIds.includes(project.id));
@@ -265,45 +265,18 @@ const ProjectsPill = observer(function ProjectsPill({
         invalid={store.showProjectRequiredError}
       />
       <PopoverContent align="start" width="lg" padding="1u" spacing="1u">
-        <div role="radiogroup" aria-labelledby={groupId} className="flex flex-col gap-0.5">
-          <span id={groupId} className="sr-only">
-            <FormattedMessage {...messages.projectScopeLabel} />
-          </span>
-          {SCOPE_OPTIONS.map(([value, label, hint]) => {
-            const checked = scope === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                onClick={() => store.setScope(value)}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-start hover:bg-muted",
-                  checked && "bg-muted",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-input",
-                    checked && "border-primary",
-                  )}
-                >
-                  {checked ? <span className="size-2 rounded-full bg-primary-solid" /> : null}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-sm font-medium">
-                    <FormattedMessage {...label} />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    <FormattedMessage {...hint} />
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <RadioGroup
+          aria-label={intl.formatMessage(messages.projectScopeLabel)}
+          variant="menu"
+          value={scope}
+          onValueChange={(value) => store.setScope(value)}
+        >
+          {SCOPE_OPTIONS.map(([value, label, hint]) => (
+            <RadioGroupItem key={value} value={value} description={<FormattedMessage {...hint} />}>
+              <FormattedMessage {...label} />
+            </RadioGroupItem>
+          ))}
+        </RadioGroup>
 
         {scope === "selected" ? (
           <div className="flex flex-col gap-2 border-t border-border pt-2">

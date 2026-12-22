@@ -16,6 +16,7 @@ import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -190,33 +191,39 @@ export function ProjectIconPicker({
           </TabsList>
         </Tabs>
 
-        <div
-          role="radiogroup"
-          aria-label={intl.formatMessage(projectIconPickerMessages.colorsLabel)}
-          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3"
-        >
-          {PROJECT_ICON_COLORS.map((color) => {
-            const selected = color === value.color;
-            return (
-              <button
-                key={color}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={intl.formatMessage(COLOR_MESSAGES[color])}
-                title={intl.formatMessage(COLOR_MESSAGES[color])}
-                onClick={() => pickColor(color)}
-                style={projectIconSwatchStyle(color)}
-                className={cn(
-                  "flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:ring-white/10",
-                  PROJECT_ICON_TILE_CLASS,
-                  selected && "ring-2 ring-(--project-icon-fg) dark:ring-(--project-icon-fg-dark)",
-                )}
-              >
-                {selected ? <CheckIcon weight="bold" className="size-3.5" /> : null}
-              </button>
-            );
-          })}
+        <div className="border-b border-border px-4 py-3">
+          <RadioGroup
+            aria-label={intl.formatMessage(projectIconPickerMessages.colorsLabel)}
+            variant="inline"
+            value={value.color}
+            onValueChange={pickColor}
+          >
+            {PROJECT_ICON_COLORS.map((color) => {
+              const label = intl.formatMessage(COLOR_MESSAGES[color]);
+              return (
+                <RadioGroupOption
+                  key={color}
+                  value={color}
+                  aria-label={label}
+                  render={
+                    <button
+                      title={label}
+                      style={projectIconSwatchStyle(color)}
+                      className={cn(
+                        "group flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-(--project-icon-fg) dark:ring-white/10 dark:data-checked:ring-(--project-icon-fg-dark)",
+                        PROJECT_ICON_TILE_CLASS,
+                      )}
+                    >
+                      <CheckIcon
+                        weight="bold"
+                        className="hidden size-3.5 group-data-checked:block"
+                      />
+                    </button>
+                  }
+                />
+              );
+            })}
+          </RadioGroup>
         </div>
 
         <label className="flex items-center gap-2 border-b border-border px-4 py-2.5">

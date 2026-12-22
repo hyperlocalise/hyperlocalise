@@ -214,9 +214,9 @@ describe("Review import", () => {
     expect(within(updated).getByText("Button on the cart page").tagName).toBe("INS");
     expect(screen.getByText("The row has no term in any matched language.")).toBeTruthy();
     expect(screen.getByText("Before you import")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Choose another file" }).getAttribute("href"),
-    ).toMatch(/\/glossaries\/glossary-1\/imports\/new$/);
+    expect(screen.getByRole("link", { name: "Choose another file" }).getAttribute("href")).toMatch(
+      /\/glossaries\/glossary-1\/imports\/new$/,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Import 2 concepts" }));
     await vi.waitFor(() =>
