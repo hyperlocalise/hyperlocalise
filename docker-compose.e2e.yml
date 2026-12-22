@@ -94,8 +94,14 @@ x-object-storage-env: &object-storage-env
   VERCEL_BLOB_API_URL: http://blob.localhost:4030/api/blob
   VERCEL_BLOB_STORE_URL: http://blob.localhost:4030
 
+# Who answers for a name outside the stack: mock-gateway, which blocks it. For the services that run
+# our code, and for Floci, whose functions ask it.
+x-outside-dns: &outside-dns
+  - &gateway-address 192.88.99.250
+
 x-app: &app
   init: true
+  dns: *outside-dns
   depends_on:
     ai-mock:
       condition: service_healthy
@@ -351,17 +357,24 @@ services:
   # its mock. docker/mock-gateway-e2e/routes.mjs says which. A host without a mock gets an error and a
   # log line. Tests read the requests it received on the published control port. It writes its CA
   # certificate to the mock-gateway-ca volume, which web, the Go services and the workers trust.
+  #
+  # It is also the DNS server for names outside the stack, and blocks each one that is not in
+  # E2E_ALLOWED_HOSTS.
   mock-gateway:
     build:
       context: .
       dockerfile: docker/mock-gateway-e2e/Dockerfile
     init: true
+    # For E2E_ALLOWED_HOSTS.
+    env_file: *e2e-env-file
     volumes:
       - mock-gateway-ca:/ca
     ports:
       - "127.0.0.1:4070:4070"
     networks:
       default:
+        # Fixed, because `dns:` takes no name.
+        ipv4_address: *gateway-address
         # Every host in routes.mjs. The gateway does not start when one is missing.
         aliases:
           - api.crowdin.com
@@ -400,6 +413,7 @@ services:
     image: floci/floci:2.7.0-compat
     # For WORKOS_COOKIE_PASSWORD, which signs the calls of the file translation pipeline to go-svc.
     env_file: *e2e-env-file
+    dns: *outside-dns
     depends_on:
       workers:
         condition: service_completed_successfully
@@ -412,6 +426,8 @@ services:
       FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
       FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: "180"
       FLOCI_STORAGE_MODE: memory
+      # Otherwise functions also ask a public DNS server, which would find a blocked name.
+      FLOCI_DNS_CONTAINER_FALLBACK_ENABLED: "false"
       E2E_BUCKET: hyperlocalise-e2e
       E2E_OTA_BUCKET: &ota-bucket hyperlocalise-e2e-ota
       E2E_WEB_ORIGIN: http://localhost:3000
@@ -608,6 +624,8 @@ networks:
         # private. This one is public but retired (RFC 7526), so nothing real is hidden by it, and the
         # app's checks accept it.
         - subnet: 192.88.99.0/24
+          # Docker gives out the first half. mock-gateway has a fixed address in the other.
+          ip_range: 192.88.99.0/25
 
 volumes:
   workers:

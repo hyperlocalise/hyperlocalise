@@ -103,7 +103,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
-| `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received. Add `?host=<host>` for one service. |
+| `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received, and `/blocked` the outside hosts it blocked. Add `?host=<host>` for one host. |
 | `http://localhost:4080` | Resend emulator. `/emails` lists every email the app sent, and `/inbox` shows them. |
 | `http://localhost:4090` | WorkOS emulator's test control. `POST /invitations/<id>/expire` makes an invitation expire. |
 | `http://localhost:4100` | WorkOS emulator |
@@ -212,9 +212,25 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 
 Limits:
 
-- A host that is not in `routes.mjs` still leads to the real service.
 - The gateway speaks HTTP/1.1 only, without WebSockets.
 - AI providers do not use it. See the AI mock above.
+
+### Outside hosts
+
+The stack cannot reach a real service by accident. For `web` (with `hl` in the sandbox), go-svc, public-api and the worker Lambdas, an outside host that has no mock does not exist: the call fails at once with an error such as `ENOTFOUND api.lokalise.com`. The mock gateway is their DNS server, and logs each host it blocked once:
+
+```bash
+docker logs hyperlocalise-e2e-mock-gateway-1 2>&1 | grep blocked
+```
+
+A test checks it with `wasBlocked` in `helpers/mock-gateway.ts`.
+
+To reach a real service on purpose, for example with a real key, add its host to `E2E_ALLOWED_HOSTS` in `.env.e2e`, then run `down` and `up`. Separate hosts with commas. A host allows the ones below it too. A host in `routes.mjs` always leads to the gateway.
+
+Limits:
+
+- Only names are blocked. A call to an IP address still leaves the stack.
+- The browser and the tests run on your machine, so nothing is blocked for them. Image builds are not blocked either.
 
 ### Pipes connections
 
@@ -336,7 +352,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service only when `E2E_ALLOWED_HOSTS` holds its host. See [Outside hosts](#outside-hosts). The stack always uses its mocks for AI, Autumn, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -420,7 +436,7 @@ Start from these helpers:
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
-| `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway. |
+| `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |
