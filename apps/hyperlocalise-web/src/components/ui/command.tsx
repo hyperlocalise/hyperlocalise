@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -140,12 +140,22 @@ function CommandGroup({
   );
 }
 
+/** cmdk's own separator has the separator role, which a listbox may not contain. */
 function CommandSeparator({
+  alwaysRender = false,
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
+}: React.ComponentProps<"div"> & {
+  /** Keep the line while a search filters the list. */
+  alwaysRender?: boolean;
+}) {
+  const searching = useCommandState((state) => Boolean(state.search));
+  if (searching && !alwaysRender) {
+    return null;
+  }
   return (
-    <CommandPrimitive.Separator
+    <div
+      aria-hidden
       data-slot="command-separator"
       className={cn("my-1 h-px bg-border/50", className)}
       {...props}

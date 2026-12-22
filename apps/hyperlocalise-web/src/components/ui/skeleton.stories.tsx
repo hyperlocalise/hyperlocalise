@@ -25,7 +25,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   render: () => (
-    <div className="flex max-w-md flex-col gap-3 p-6" aria-label="Loading translation summary">
+    <div
+      role="status"
+      className="flex max-w-md flex-col gap-3 p-6"
+      aria-label="Loading translation summary"
+    >
       <Skeleton className="h-5 w-48" />
       <Skeleton className="h-24 w-full" />
       <div className="flex gap-2">

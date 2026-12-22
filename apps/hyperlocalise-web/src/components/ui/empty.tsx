@@ -93,7 +93,11 @@ function EmptyTitle({
     <Tag
       data-slot="empty-title"
       data-typography-role={typographyRole}
-      className={cn(titleTypographyRoleClassName(typographyRole), "text-balance", className)}
+      className={cn(
+        titleTypographyRoleClassName(typographyRole),
+        "text-balance wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   );
@@ -104,7 +108,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
     <div
       data-slot="empty-description"
       className={cn(
-        "text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "text-sm/relaxed wrap-anywhere text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
       )}
       {...props}

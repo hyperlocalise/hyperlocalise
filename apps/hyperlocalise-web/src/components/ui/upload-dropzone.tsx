@@ -350,7 +350,8 @@ export function UploadDropzone({
           data-refuse={refuse ? true : undefined}
           data-busy={up || undefined}
           data-gulp={gulp || undefined}
-          aria-label={idleLabel}
+          // Idle, the title and hint name the button. The rolling percentage would not read well.
+          aria-label={up ? idleLabel : undefined}
           aria-live="polite"
           role="button"
           tabIndex={disabled || up ? undefined : 0}
@@ -379,8 +380,7 @@ export function UploadDropzone({
                 <UploadSimpleIcon size={18} weight="regular" />
               </span>
               <span className="upl-say">
-                <b>{idleLabel}</b>
-                <span>{hintLabel}</span>
+                <b>{idleLabel}</b> <span>{hintLabel}</span>
               </span>
             </>
           ) : (
@@ -425,7 +425,8 @@ export function UploadDropzone({
         ref={input}
         type="file"
         accept={accept}
-        className="sr-only"
+        // The zone opens it. Off screen it would be a second, unnamed tab stop.
+        hidden
         disabled={disabled || up}
         onChange={(event) => {
           const file = event.target.files?.[0];

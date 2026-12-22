@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -50,8 +50,9 @@ export const Overview: Story = {
       </SheetContent>
     </Sheet>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Review settings")).toBeInTheDocument();
+  play: async () => {
+    const text = await screen.findByText("Review settings");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 

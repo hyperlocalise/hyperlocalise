@@ -1290,7 +1290,7 @@ html {
 
 .upl-say span {
   font-size: 12px;
-  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  color: var(--muted-foreground);
   letter-spacing: 0em;
 }
 

@@ -201,7 +201,7 @@ export const Overview: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "default" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: "default" })).toHaveLength(2);
     await expect(canvas.getByRole("button", { name: "Open" })).toHaveAttribute(
       "aria-pressed",
       "true",

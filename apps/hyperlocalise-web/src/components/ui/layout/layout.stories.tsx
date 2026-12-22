@@ -193,7 +193,14 @@ export const ScrollablePane: Story = {
         <Box tagName="header" flexSize="fixed" background="muted" padding="2u">
           Source strings
         </Box>
-        <Box flexSize="fill" overflow="scrollY" padding="2u">
+        <Box
+          flexSize="fill"
+          overflow="scrollY"
+          padding="2u"
+          role="region"
+          aria-label="Source strings"
+          tabIndex={0}
+        >
           <Rows spacing="1u">
             {Array.from({ length: 18 }, (_, index) => (
               <Cell key={index}>{`Source string ${index + 1}`}</Cell>

@@ -41,7 +41,7 @@ describe("ImageLightbox", () => {
     expect(screen.getByText("Home screen")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reset zoom" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reset zoom 100%" })).toBeTruthy();
     expect(screen.getByText("100%")).toBeTruthy();
   });
 

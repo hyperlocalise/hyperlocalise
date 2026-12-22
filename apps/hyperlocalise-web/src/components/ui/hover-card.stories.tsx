@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
@@ -36,7 +36,8 @@ export const Overview: Story = {
       </HoverCardContent>
     </HoverCard>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Localization team")).toBeInTheDocument();
+  play: async () => {
+    const text = await screen.findByText("Localization team");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };

@@ -128,7 +128,7 @@ describe("ContentEditorVisualContextPanel", () => {
 
     expect(screen.getByRole("button", { name: "Add screenshot" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Drag a screenshot here" }),
+      screen.queryByRole("button", { name: /^Drag a screenshot here/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText("No screenshots are attached to this string."),

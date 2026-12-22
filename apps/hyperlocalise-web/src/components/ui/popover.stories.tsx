@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -45,7 +45,8 @@ export const Overview: Story = {
       </PopoverContent>
     </Popover>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Provider sync")).toBeInTheDocument();
+  play: async () => {
+    const text = await screen.findByText("Provider sync");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };

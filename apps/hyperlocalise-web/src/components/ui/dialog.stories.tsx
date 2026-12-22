@@ -12,7 +12,7 @@
  */
 import { useRef } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import {
   AlertDialog,
@@ -60,8 +60,9 @@ export const Overview: Story = {
       </DialogContent>
     </Dialog>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Create localization job")).toBeInTheDocument();
+  play: async () => {
+    const text = await screen.findByText("Create localization job");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 

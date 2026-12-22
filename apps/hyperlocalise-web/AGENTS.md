@@ -13,6 +13,12 @@ node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 
 Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md).
 
+Every component in `src/components/ui` has a story that covers its variants, sizes, disabled and
+invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
+accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
+`vp run test:ui-stories` runs them all, as the Web UI Stories workflow does. Install the browser once
+with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or
