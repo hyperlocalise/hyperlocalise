@@ -40,7 +40,7 @@ func (api *editorCatAPI) registerFigmaPlugin(mux *http.ServeMux) {
 
 func (api *editorCatAPI) handleFigmaPreview(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -51,7 +51,7 @@ func (api *editorCatAPI) handleFigmaPreview(w http.ResponseWriter, r *http.Reque
 		writeEditorCatError(w, r, "resolve_actor", err)
 		return
 	}
-	noteRequest(r, "role", actor.role, "user_id", actor.userID)
+	noteRequest(r, "role", actor.Role, "user_id", actor.UserID)
 	// The bundle is read before the project checks: closing the connection on a browser that is
 	// still sending can lose the answer, and the plugin acts on the error code.
 	raw, err := readFigmaPreviewBundle(w, r)
@@ -62,13 +62,13 @@ func (api *editorCatAPI) handleFigmaPreview(w http.ResponseWriter, r *http.Reque
 	ctx, cancel := context.WithTimeout(r.Context(), figmaPreviewTimeout)
 	defer cancel()
 	r = r.WithContext(ctx)
-	project, err := api.ownedProject(ctx, actor, r.PathValue("projectId"))
+	project, err := api.OwnedProject(ctx, actor, r.PathValue("projectId"))
 	if err != nil {
 		writeEditorCatError(w, r, "resolve_project", err)
 		return
 	}
-	if !project.viaTeam && !actor.hasOrgWideProjectAccess() {
-		if actor.grantScope, err = loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role); err != nil {
+	if !project.ViaTeam && !actor.HasOrgWideProjectAccess() {
+		if actor.GrantScope, err = loadProjectGrantScope(ctx, api.Pool, actor.OrganizationID, actor.UserID, project.ID, actor.Role); err != nil {
 			writeEditorCatError(w, r, "resolve_grant_scope", err)
 			return
 		}
@@ -107,7 +107,7 @@ func (api *editorCatAPI) storeFigmaPreview(r *http.Request, actor editorCatActor
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(http.StatusForbidden, "project_edit_forbidden", "You cannot edit this project")
 	}
 	if api.objects.ObjectStorage() == nil {
@@ -222,13 +222,13 @@ func (api *editorCatAPI) figmaPreviewRevisionBody(
 
 	// A frame uploaded by hand has another source instance. When one capture on the branch shows
 	// this screen, the export updates it instead of adding a second one.
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select distinct source_instance
         from project_visual_context_captures
         where organization_id = $1 and project_id = $2 and branch_id is not distinct from $3::uuid
           and screen_id = $4 and locale = $5 and viewport_width = $6 and viewport_height = $7 and variant = $8
         limit 2`,
-		actor.organizationID, project.ID, branch.id, body.ScreenID, body.Locale,
+		actor.OrganizationID, project.ID, branch.id, body.ScreenID, body.Locale,
 		body.Viewport.Width, body.Viewport.Height, manifest.Source.Variant)
 	if err != nil {
 		return body, err

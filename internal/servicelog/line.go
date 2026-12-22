@@ -32,6 +32,19 @@ func NewLine(ctx context.Context) (context.Context, *Line) {
 	return context.WithValue(ctx, lineKey{}, line), line
 }
 
+// NewChildLine is NewLine for work inside a longer piece, such as one save on an open connection.
+// It starts with the parent's Identify ids, and what is added to it stays off the parent's line.
+func NewChildLine(ctx context.Context) (context.Context, *Line) {
+	parent := lineFrom(ctx)
+	ctx, line := NewLine(ctx)
+	if parent != nil {
+		parent.mu.Lock()
+		defer parent.mu.Unlock()
+		line.ids = append(line.ids, parent.ids...)
+	}
+	return ctx, line
+}
+
 func lineFrom(ctx context.Context) *Line {
 	line, _ := ctx.Value(lineKey{}).(*Line)
 	return line

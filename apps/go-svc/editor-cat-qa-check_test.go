@@ -24,11 +24,11 @@ func TestEditorCatQaModesFollowPolicyAndDefaults(t *testing.T) {
 func TestRunEditorCatQaCheckRecordsFailuresAndOverride(t *testing.T) {
 	maxLength := 4
 	record := runEditorCatQaCheck(editorCatQaCheckInput{
-		validation: editorCatValidationInput{
-			sourceText: "Hello {name}", sourcePath: "en.json", targetText: "Bonjour", targetLocale: "fr", maxLength: &maxLength,
+		Validation: editorCatValidationInput{
+			SourceText: "Hello {name}", SourcePath: "en.json", TargetText: "Bonjour", TargetLocale: "fr", MaxLength: &maxLength,
 		},
-		trigger: "editor_save",
-		report: &editorCatQaReport{Overridden: true, Failed: []revisionQaFailure{
+		Trigger: "editor_save",
+		Report: &editorCatQaReport{Overridden: true, Failed: []revisionQaFailure{
 			{ID: "spelling", Status: "warn", Category: "spelling"},
 			{ID: "ignored-pass", Status: "pass"},
 		}},
@@ -47,9 +47,9 @@ func TestRunEditorCatQaCheckRecordsFailuresAndOverride(t *testing.T) {
 
 func TestRunEditorCatQaCheckDropsOverrideWithoutIssues(t *testing.T) {
 	record := runEditorCatQaCheck(editorCatQaCheckInput{
-		validation: editorCatValidationInput{sourceText: "Hello {name}", sourcePath: "en.json", targetText: "Bonjour {name}", targetLocale: "fr"},
-		trigger:    "editor_save",
-		report:     &editorCatQaReport{Overridden: true},
+		Validation: editorCatValidationInput{SourceText: "Hello {name}", SourcePath: "en.json", TargetText: "Bonjour {name}", TargetLocale: "fr"},
+		Trigger:    "editor_save",
+		Report:     &editorCatQaReport{Overridden: true},
 	})
 	require.Empty(t, record.Failed)
 	require.False(t, record.Overridden)

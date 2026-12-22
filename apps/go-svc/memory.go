@@ -169,7 +169,7 @@ func (api *memoryAPI) actor(ctx context.Context, claims AuthClaims, slug string)
 	if err != nil {
 		return memoryActor{}, mapOrganizationAccessError(err, memoryFailure)
 	}
-	return memoryActor(resolved), nil
+	return memoryActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *memoryAPI) handle(fn func(*http.Request, memoryActor) (any, int, error)) http.Handler {

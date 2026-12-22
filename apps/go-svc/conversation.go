@@ -103,7 +103,7 @@ func (api *conversationAPI) actor(ctx context.Context, claims AuthClaims, slug s
 	if err != nil {
 		return conversationActor{}, mapOrganizationAccessError(err, conversationFailure)
 	}
-	return conversationActor(resolved), nil
+	return conversationActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *conversationAPI) handle(fn func(*http.Request, conversationActor) (any, int, error)) http.Handler {

@@ -107,12 +107,12 @@ func TestCommentThreadResolveRights(t *testing.T) {
 func TestCanResolveCommentUsesTheCommentsLanguage(t *testing.T) {
 	me, other, parent := "me", "other", "root"
 	// Translates every language, approves only French.
-	reviewer := editorCatActor{userID: me, role: "reviewer", grantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
-		{role: "translator", locales: []string{"fr-FR", "de-DE"}},
-		{role: "reviewer", locales: []string{"fr-FR"}},
+	reviewer := editorCatActor{UserID: me, Role: "reviewer", GrantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
+		{Role: "translator", Locales: []string{"fr-FR", "de-DE"}},
+		{Role: "reviewer", Locales: []string{"fr-FR"}},
 	})}
-	frenchOnly := editorCatActor{userID: me, role: "reviewer", grantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
-		{role: "reviewer", locales: []string{"fr-FR"}},
+	frenchOnly := editorCatActor{UserID: me, Role: "reviewer", GrantScope: buildProjectGrantScope("reviewer", []projectGrantEntry{
+		{Role: "reviewer", Locales: []string{"fr-FR"}},
 	})}
 	for _, tc := range []struct {
 		name        string
@@ -131,10 +131,10 @@ func TestCanResolveCommentUsesTheCommentsLanguage(t *testing.T) {
 		{"reply", reviewer, "comment", &me, &parent, "fr-FR", false},
 		{"issue without an author", reviewer, "issue", nil, nil, "de-DE", true},
 		{"thread without an author", reviewer, "comment", nil, nil, "de-DE", false},
-		{"through a task", editorCatActor{userID: me, role: "reviewer", taskScope: &editorTaskScope{}}, "comment", &me, nil, "fr-FR", false},
+		{"through a task", editorCatActor{UserID: me, Role: "reviewer", TaskScope: &editorTaskScope{}}, "comment", &me, nil, "fr-FR", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, tc.actor.canResolveComment(tc.commentType, tc.author, tc.parent, tc.locale))
+			require.Equal(t, tc.want, tc.actor.CanResolveComment(tc.commentType, tc.author, tc.parent, tc.locale))
 		})
 	}
 }

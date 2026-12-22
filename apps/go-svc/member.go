@@ -126,15 +126,15 @@ func (api *memberAPI) actorFor(ctx context.Context, claims AuthClaims, slug stri
 		})
 	}
 	var workosOrg string
-	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.organizationID).Scan(&workosOrg)
+	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.OrganizationID).Scan(&workosOrg)
 	if err != nil {
 		return memberActor{}, err
 	}
 	return memberActor{
-		userID:               resolved.userID,
-		organizationID:       resolved.organizationID,
+		userID:               resolved.UserID,
+		organizationID:       resolved.OrganizationID,
 		workosOrganizationID: workosOrg,
-		role:                 resolved.role,
+		role:                 resolved.Role,
 		workosUserID:         claims.UserID,
 	}, nil
 }

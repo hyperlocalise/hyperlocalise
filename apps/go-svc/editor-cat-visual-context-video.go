@@ -91,7 +91,7 @@ func (api *editorCatAPI) finalizeVisualContextVideo(r *http.Request, store objec
 		posterKey = &key
 	}
 
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -315,7 +315,7 @@ func (api *editorCatAPI) loadVisualContextVideo(r *http.Request, actor editorCat
 	var video editorCatVisualContextVideo
 	var location, key string
 	var thumbnailKey, fallbackLocation, fallbackKey, captionFileID, captionPath *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select v.id::text, v.capture_id::text, v.revision, c.title, c.screen_id,
                coalesce(b.name, `+visualContextDefaultBranchSQL+`), v.content_type, coalesce(v.duration_ms, 0),
                v.object_location, v.object_key, v.thumbnail_object_key, s.object_location, s.object_key,
@@ -327,7 +327,7 @@ func (api *editorCatAPI) loadVisualContextVideo(r *http.Request, actor editorCat
         left join repository_source_files f on f.id = c.caption_source_file_id
         where v.id = $3 and v.organization_id = $1 and v.project_id = $2
           and v.media_type = 'video' and v.status = 'ready'`,
-		actor.organizationID, project.ID, revisionID,
+		actor.OrganizationID, project.ID, revisionID,
 	).Scan(&video.RevisionID, &video.CaptureID, &video.Revision, &video.Title, &video.ScreenID,
 		&video.BranchName, &video.ContentType, &video.DurationMs, &location, &key, &thumbnailKey,
 		&fallbackLocation, &fallbackKey, &captionFileID, &captionPath)
@@ -351,7 +351,7 @@ func (api *editorCatAPI) loadVisualContextVideo(r *http.Request, actor editorCat
 		}
 		video.PosterURL = &url
 	}
-	if video.Ranges, err = visualContextVideoRanges(r.Context(), api.pool, video.RevisionID); err != nil {
+	if video.Ranges, err = visualContextVideoRanges(r.Context(), api.Pool, video.RevisionID); err != nil {
 		return nil, 0, err
 	}
 	if captionFileID != nil && captionPath != nil {
@@ -361,11 +361,11 @@ func (api *editorCatAPI) loadVisualContextVideo(r *http.Request, actor editorCat
 		}
 		video.Captions = &captions
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select source_path from repository_source_files
         where organization_id = $1 and project_id = $2 and branch_name = $3 and not is_hidden
           and source_path ~* '\.(srt|vtt)$'
-        order by source_path limit 1000`, actor.organizationID, project.ID, video.BranchName)
+        order by source_path limit 1000`, actor.OrganizationID, project.ID, video.BranchName)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -376,7 +376,7 @@ func (api *editorCatAPI) loadVisualContextVideo(r *http.Request, actor editorCat
 	if video.CaptionFiles == nil {
 		video.CaptionFiles = []string{}
 	}
-	return map[string]any{"video": video, "canManage": actor.canEdit()}, http.StatusOK, nil
+	return map[string]any{"video": video, "canManage": actor.CanEdit()}, http.StatusOK, nil
 }
 
 type visualContextQuerier interface {
@@ -417,14 +417,14 @@ func (api *editorCatAPI) visualContextCaptions(ctx context.Context, actor editor
 	if !ok {
 		return captions, nil
 	}
-	record := storedFileRecord{OrganizationID: actor.organizationID}
-	err := api.pool.QueryRow(ctx, `
+	record := storedFileRecord{OrganizationID: actor.OrganizationID}
+	err := api.Pool.QueryRow(ctx, `
         select f.id, f.storage_provider, f.storage_key
         from repository_source_file_versions v
         join stored_files f on f.id = v.stored_file_id
         where v.organization_id = $1 and v.project_id = $2 and v.repository_source_file_id = $3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, fileID,
+        limit 1`, actor.OrganizationID, project.ID, fileID,
 	).Scan(&record.ID, &record.StorageProvider, &record.StorageKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return captions, nil
@@ -446,12 +446,12 @@ func (api *editorCatAPI) visualContextCaptions(ctx context.Context, actor editor
 		targetText     *string
 	}
 	byKey := map[string]cueString{}
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select k.key, k.id::text, k.source_text, nullif(t.text, '')
         from project_translation_keys k
         left join project_translations t on t.translation_key_id = k.id and t.target_locale = $4
         where k.organization_id = $1 and k.project_id = $2 and k.repository_source_file_id = $3`,
-		actor.organizationID, project.ID, fileID, targetLocale)
+		actor.OrganizationID, project.ID, fileID, targetLocale)
 	if err != nil {
 		return captions, err
 	}
@@ -510,7 +510,7 @@ func lockVisualContextVideoRevision(r *http.Request, tx pgx.Tx, actor editorCatA
         left join project_branches b on b.id = c.branch_id
         where v.id = $3 and v.organization_id = $1 and v.project_id = $2
           and v.media_type = 'video' and v.status = 'ready'
-        for update of v`, actor.organizationID, project.ID, revisionID,
+        for update of v`, actor.OrganizationID, project.ID, revisionID,
 	).Scan(&id, &captureID, &branchName, &durationMs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", "", 0, notFound
@@ -527,7 +527,7 @@ func (api *editorCatAPI) changeVisualContextVideoRanges(
 	r *http.Request, actor editorCatActor, project editorCatProject,
 	change func(tx pgx.Tx, revisionID, branchName string, durationMs int) error,
 ) (any, int, error) {
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -557,7 +557,7 @@ func requireVisualContextVideoEditor(actor editorCatActor, project editorCatProj
 	if err := requireNativeEditorCat(project); err != nil {
 		return err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	return nil
@@ -600,7 +600,7 @@ func (api *editorCatAPI) addVisualContextVideoRange(r *http.Request, actor edito
                        where revision_id = $5 and translation_key_id = $1 and start_ms = $6 and end_ms = $7
                    ),
                    (select count(*) from project_visual_context_occurrences where revision_id = $5)`,
-			keyID, actor.organizationID, project.ID, branchName, revisionID, body.StartMs, body.EndMs,
+			keyID, actor.OrganizationID, project.ID, branchName, revisionID, body.StartMs, body.EndMs,
 		).Scan(&keyExists, &rangeExists, &count); err != nil {
 			return err
 		}
@@ -619,7 +619,7 @@ func (api *editorCatAPI) addVisualContextVideoRange(r *http.Request, actor edito
             select $1, $2, $3, $4,
                    coalesce((select max(position) from project_visual_context_occurrences where revision_id = $3), -1) + 1,
                    'video_range', $5, $6`,
-			actor.organizationID, project.ID, revisionID, keyID, body.StartMs, body.EndMs)
+			actor.OrganizationID, project.ID, revisionID, keyID, body.StartMs, body.EndMs)
 		return err
 	})
 }
@@ -661,7 +661,7 @@ func (api *editorCatAPI) setVisualContextCaptions(r *http.Request, actor editorC
 	if err != nil {
 		return nil, 0, notFound
 	}
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -676,7 +676,7 @@ func (api *editorCatAPI) setVisualContextCaptions(r *http.Request, actor editorC
               select 1 from project_visual_context_asset_revisions v
               where v.capture_id = c.id and v.media_type = 'video' and v.status = 'ready'
           )
-        for update of c`, actor.organizationID, project.ID, captureID).Scan(&branchName)
+        for update of c`, actor.OrganizationID, project.ID, captureID).Scan(&branchName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, notFound
 	}
@@ -694,7 +694,7 @@ func (api *editorCatAPI) setVisualContextCaptions(r *http.Request, actor editorC
 		err := tx.QueryRow(r.Context(), `
             select id::text, source_path from repository_source_files
             where organization_id = $1 and project_id = $2 and branch_name = $3 and source_path = $4`,
-			actor.organizationID, project.ID, branchName, *body.SourcePath).Scan(&fileID, &sourcePath)
+			actor.OrganizationID, project.ID, branchName, *body.SourcePath).Scan(&fileID, &sourcePath)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, 0, editorCatFailure(404, "visual_context_captions_not_found", "Subtitle file not found on the capture's branch")
 		}

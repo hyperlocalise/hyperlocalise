@@ -290,7 +290,7 @@ func (api *gitlabEgressAPI) serveEgress(w http.ResponseWriter, r *http.Request) 
 		}
 		return
 	}
-	if !authz.HasCapability(actor.role, "integrations:read") && !authz.HasCapability(actor.role, "integrations:write") {
+	if !authz.HasCapability(actor.Role, "integrations:read") && !authz.HasCapability(actor.Role, "integrations:write") {
 		writeGitLabEgressError(w, http.StatusForbidden, "forbidden", "Insufficient permissions")
 		return
 	}

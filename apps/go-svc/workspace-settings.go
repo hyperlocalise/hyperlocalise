@@ -156,7 +156,7 @@ func writeWorkspaceSettingsError(w http.ResponseWriter, r *http.Request, phase s
 
 func (api *workspaceSettingsAPI) getWorkspace(r *http.Request, actor organizationActor) (any, int, error) {
 	record, err := scanWorkspaceSettingsRecord(api.pool.QueryRow(r.Context(),
-		`select `+workspaceSettingsColumns+` from organizations where id=$1`, actor.organizationID))
+		`select `+workspaceSettingsColumns+` from organizations where id=$1`, actor.OrganizationID))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -178,14 +178,14 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 			details: map[string]any{"issues": issues},
 		}
 	}
-	if !authz.HasCapability(actor.role, "workspace:manage") {
+	if !authz.HasCapability(actor.Role, "workspace:manage") {
 		return nil, 0, workspaceSettingsFailure(http.StatusForbidden, "forbidden", "Only workspace admins can update settings")
 	}
 	if update.slug != nil && *update.slug != r.PathValue("organizationSlug") {
 		var conflict bool
 		if err := api.pool.QueryRow(ctx,
 			`select exists(select 1 from organizations where slug=$1 and id<>$2)`,
-			*update.slug, actor.organizationID).Scan(&conflict); err != nil {
+			*update.slug, actor.OrganizationID).Scan(&conflict); err != nil {
 			return nil, 0, err
 		}
 		if conflict {
@@ -214,11 +214,11 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 	payload["changedFields"] = changedFields
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorKind:      "user",
-		ActorUserID:    actor.userID,
+		ActorUserID:    actor.UserID,
 		EventType:      "workspace_updated",
-		OrganizationID: actor.organizationID,
+		OrganizationID: actor.OrganizationID,
 		Payload:        payload,
-		TargetID:       actor.organizationID,
+		TargetID:       actor.OrganizationID,
 		TargetKind:     "organization",
 	})
 	return map[string]any{
@@ -241,7 +241,7 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 	var previousName, lifecycleStatus string
 	err = tx.QueryRow(ctx,
 		`select name, lifecycle_status::text from organizations where id=$1 for update`,
-		actor.organizationID).Scan(&previousName, &lifecycleStatus)
+		actor.OrganizationID).Scan(&previousName, &lifecycleStatus)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && lifecycleStatus != "active" {
 		return workspaceSettingsRecord{}, "", workspaceNotFound()
 	}
@@ -254,7 +254,7 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
         set name=coalesce($2, name), slug=coalesce($3, slug), updated_at=now()
         where id=$1 and lifecycle_status='active'
         returning `+workspaceSettingsColumns,
-		actor.organizationID, update.name, update.slug))
+		actor.OrganizationID, update.name, update.slug))
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == organizationsSlugConstraint {
@@ -266,7 +266,7 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 	if update.name != nil {
 		if err := api.syncWorkosOrganizationName(ctx, record.WorkosOrganizationID, *update.name); err != nil {
 			slog.WarnContext(ctx, "workspace_settings_workos_sync_failed",
-				"organization_id", actor.organizationID,
+				"organization_id", actor.OrganizationID,
 				"workos_organization_id", record.WorkosOrganizationID,
 				"error", err,
 			)
@@ -279,7 +279,7 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 	if err := tx.Commit(commitCtx); err != nil {
 		if update.name != nil {
 			slog.ErrorContext(ctx, "workspace_settings_commit_failed_after_workos_sync",
-				"organization_id", actor.organizationID,
+				"organization_id", actor.OrganizationID,
 				"workos_organization_id", record.WorkosOrganizationID,
 				"error", err,
 			)
@@ -297,7 +297,7 @@ func (api *workspaceSettingsAPI) syncWorkosOrganizationName(ctx context.Context,
 }
 
 func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organizationActor) (any, int, error) {
-	if !authz.HasCapability(actor.role, "workspace:manage") {
+	if !authz.HasCapability(actor.Role, "workspace:manage") {
 		return nil, 0, workspaceSettingsFailure(http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
 	}
 	var organizationID string
@@ -305,7 +305,7 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
         update organizations
         set lifecycle_status='archived', archived_at=now(), updated_at=now()
         where id=$1 and lifecycle_status='active'
-        returning id`, actor.organizationID).Scan(&organizationID)
+        returning id`, actor.OrganizationID).Scan(&organizationID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, workspaceNotFound()
 	}
@@ -314,7 +314,7 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 	}
 	api.publishActivity(r.Context(), activityLogEventInput{
 		ActorKind:      "user",
-		ActorUserID:    actor.userID,
+		ActorUserID:    actor.UserID,
 		EventType:      "workspace_archived",
 		OrganizationID: organizationID,
 		Payload:        map[string]any{"lifecycleStatus": "archived"},

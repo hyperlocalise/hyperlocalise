@@ -15,9 +15,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -404,7 +404,7 @@ func TestEditorCatImageRegenerateAIGateAndBilling(t *testing.T) {
 				Usage: []irisTokenUsage{{Model: "image-localise", InputTokens: 10, OutputTokens: 5}},
 			}}},
 			meter: meter,
-			pool:  api.pool,
+			pool:  api.Pool,
 		}
 		api.objects = visualContextObjectRegistry(t)
 		fileID := mustEditorCatSourceFile(t, scope, "hero.png")
@@ -730,9 +730,9 @@ func TestEditorCatImageUrlTranslationUploadRecordsRevisionAndRespectsKeyLock(t *
 
 	// A lock set after the route's check still refuses the write.
 	req := httptest.NewRequest(http.MethodPost, "/", nil).WithContext(t.Context())
-	actor := editorCatActor{organizationID: scope.OrganizationID, userID: scope.UserID}
+	actor := editorCatActor{OrganizationID: scope.OrganizationID, UserID: scope.UserID}
 	_, _, err = api.upsertImageUrlTranslation(req, actor, editorCatProject{ID: scope.ProjectID}, keyID, "fr-FR", "https://cdn.example/new.png", "file_x", nil)
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, http.StatusConflict, failure.status)
+	require.Equal(t, http.StatusConflict, failure.Status)
 }

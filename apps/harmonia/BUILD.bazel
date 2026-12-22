@@ -1,0 +1,51 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "harmonia_lib",
+    srcs = [
+        "main.go",
+        "metrics.go",
+        "server.go",
+        "settings.go",
+        "tracing.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/harmonia",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/browserorigin",
+        "//internal/dbtrace",
+        "//internal/harmoniafeed",
+        "//internal/harmoniagateway",
+        "//internal/harmoniaservice",
+        "//internal/postgres",
+        "//internal/publicauth",
+        "//internal/servicelog",
+        "//internal/valkey",
+        "@com_github_aws_aws_sdk_go_v2//aws",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_cloudwatch//:cloudwatch",
+        "@com_github_aws_aws_sdk_go_v2_service_cloudwatch//types",
+        "@com_github_datadog_datadog_go_v5//statsd",
+        "@com_github_datadog_dd_trace_go_v2//ddtrace/tracer",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_binary(
+    name = "harmonia",
+    embed = [":harmonia_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "harmonia_test",
+    srcs = ["main_test.go"],
+    embed = [":harmonia_lib"],
+    deps = [
+        "//internal/harmoniafeed",
+        "//internal/harmoniagateway",
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_aws_aws_sdk_go_v2_service_cloudwatch//:cloudwatch",
+        "@com_github_stretchr_testify//require",
+    ],
+)

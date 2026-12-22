@@ -22,6 +22,8 @@ const (
 	delegatedUserTokenPrefix     = "hlu1."
 	delegatedUserTokenKeyMessage = "go-svc-delegated-user"
 	delegatedUserTokenMaxTTL     = 5 * time.Minute
+	// delegatedUserTokenClockLeeway allows for the web app's clock running ahead of this one.
+	delegatedUserTokenClockLeeway = 30 * time.Second
 )
 
 type delegatedUserToken struct {
@@ -63,10 +65,10 @@ func verifyDelegatedUserToken(r *http.Request, raw string, now time.Time) (AuthC
 		return AuthClaims{}, invalid
 	}
 	expiresAt := time.Unix(token.ExpiresAt, 0)
-	if !now.Before(expiresAt) || expiresAt.Sub(now) > delegatedUserTokenMaxTTL+accessTokenClockLeeway {
+	if !now.Before(expiresAt) || expiresAt.Sub(now) > delegatedUserTokenMaxTTL+delegatedUserTokenClockLeeway {
 		return AuthClaims{}, newAuthError("delegated_token_expired", "invalid access token")
 	}
-	if !strings.HasPrefix(token.WorkOSUserID, workOSUserIDPrefix) {
+	if !strings.HasPrefix(token.WorkOSUserID, "user_") {
 		return AuthClaims{}, invalid
 	}
 	if token.OrganizationSlug == "" || r.PathValue("organizationSlug") != token.OrganizationSlug {

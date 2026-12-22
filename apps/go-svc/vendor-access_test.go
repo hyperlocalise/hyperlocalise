@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
 )
@@ -81,7 +81,7 @@ func TestResolveOrganizationActorVendor(t *testing.T) {
 		actor, vendor, err := resolveOrganizationActorAllowingVendorIf(t.Context(), scope.Pool, lookup, claims, scope.Slug, true)
 		require.NoError(t, err)
 		require.True(t, vendor)
-		require.Equal(t, organizationActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "reviewer"}, actor)
+		require.Equal(t, organizationActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID, Role: "reviewer"}, actor)
 	})
 
 	t.Run("allowing vendors still refuses an unknown role", func(t *testing.T) {
@@ -94,7 +94,7 @@ func TestResolveOrganizationActorVendor(t *testing.T) {
 		actor, vendor, err := resolveOrganizationActorAllowingVendorIf(t.Context(), other.Pool, vendorLookup(other, "translator"), AuthClaims{UserID: other.WorkOSUserID}, other.Slug, true)
 		require.NoError(t, err)
 		require.False(t, vendor)
-		require.Equal(t, "translator", actor.role)
+		require.Equal(t, "translator", actor.Role)
 	})
 }
 
@@ -123,7 +123,7 @@ func newTaskFixture(t *testing.T, role string) taskFixture {
 	}
 	f := taskFixture{
 		scope:     scope,
-		editor:    &editorCatAPI{pool: scope.Pool, membership: scope.Membership(seeded)},
+		editor:    &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership(seeded)},
 		jobs:      &projectAPI{pool: scope.Pool, membership: scope.Membership(seeded)},
 		path:      "locales/app.json",
 		otherPath: "locales/other.json",
@@ -910,6 +910,13 @@ func TestJobAssignableOwners(t *testing.T) {
 func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	require.NoError(t, err)
+	// The editor's rules and Harmonia live in shared packages, and are held to the same list.
+	for _, shared := range []string{"../../internal/contenteditor/*.go", "../../internal/harmoniaservice/*.go"} {
+		found, err := filepath.Glob(shared)
+		require.NoError(t, err)
+		require.NotEmpty(t, found, shared)
+		files = append(files, found...)
+	}
 	callers := map[string]bool{}
 	naming := map[string]bool{}
 	var opened []string
@@ -925,7 +932,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 			if i := strings.Index(code, "//"); i >= 0 {
 				code = code[:i]
 			}
-			if strings.Contains(code, "resolveOrganizationActorAllowingVendor") {
+			if strings.Contains(strings.ToLower(code), "resolveorganizationactorallowingvendor") {
 				callers[file] = true
 			}
 			// Vendor-team membership, by the shared check or the column.
@@ -946,13 +953,18 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		return out
 	}
 
-	// harmonia-gateway.go holds a sync subscription to the editor's rules: a vendor reads only
+	// harmoniaservice/access.go holds a sync subscription to the editor's rules: a vendor reads only
 	// their open tasks' files and languages.
-	require.Equal(t, []string{"editor-cat.go", "harmonia-gateway.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
+	require.Equal(t, []string{
+		"../../internal/contenteditor/organization-actor.go", "../../internal/harmoniaservice/access.go",
+		"content-editor-shared.go", "editor-cat.go", "member.go", "notifications.go", "organization-actor.go", "project.go",
+	}, keys(callers),
 		"only these resolve an actor that may be a vendor; each must then limit a vendor to their own tasks")
 	require.Equal(t, []string{
-		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
-		"member-handlers.go", "organization-actor.go", "project-access-members.go", "project-access.go", "project-grants.go",
+		"../../internal/contenteditor/issue-org-notify.go", "../../internal/contenteditor/organization-actor.go",
+		"../../internal/contenteditor/project-access.go",
+		"issue-org-bulk.go", "issue-sheet-access.go", "issue-sheet-issues.go",
+		"member-handlers.go", "project-access-members.go", "project-grants.go",
 		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
@@ -1205,7 +1217,7 @@ func TestTaskScopedQueueCarriesNoTeamsButTheQaRules(t *testing.T) {
 	// The same project for an admin still carries its team and glossaries, and no QA rules here.
 	leaveVendorTeams(t, f.scope)
 	f.scope.SetRole(t, "admin")
-	admin := &editorCatAPI{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
+	admin := &editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}, membership: f.scope.Membership("admin")}
 	adminBody := editorCatRequestScope(admin, f.scope, http.MethodGet, editorCatPathFor(f.scope, "/files/detail/cat/queue?sourcePath="+url.QueryEscape(f.path)+"&targetLocale=fr"), "").Body.String()
 	for _, teamField := range []string{"Default team name", "projectTeamId", "projectTeamSlug", "canContributeTeamGlossary"} {
 		require.Contains(t, adminBody, teamField)
@@ -1231,7 +1243,7 @@ func TestTaskScopedCommentsNameAuthorsWithoutEmail(t *testing.T) {
 	f.scope.MustTeam(t, "default", "Default", "")
 	leaveVendorTeams(t, f.scope)
 	f.scope.SetRole(t, "admin")
-	admin := &editorCatAPI{pool: f.scope.Pool, membership: f.scope.Membership("admin")}
+	admin := &editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}, membership: f.scope.Membership("admin")}
 	adminBody := editorCatRequestScope(admin, f.scope, http.MethodGet, editorCatPathFor(f.scope, "/files/detail/cat"+path), "").Body.String()
 	require.Contains(t, adminBody, other+"@example.test")
 }

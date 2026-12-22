@@ -68,7 +68,7 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.
 func requireSettingsCapability(capability string, fn settingsHandler) settingsHandler {
 	return func(r *http.Request, actor organizationActor) (any, int, error) {
-		if !authz.HasCapability(actor.role, capability) {
+		if !authz.HasCapability(actor.Role, capability) {
 			return nil, 0, settingsFailure(http.StatusForbidden, "forbidden", "Insufficient permissions")
 		}
 		return fn(r, actor)
@@ -162,9 +162,9 @@ func decodeSettingsBody(r *http.Request, target any, invalidCode string) error {
 func (api *settingsAPI) publishActivity(ctx context.Context, actor organizationActor, eventType, targetKind, targetID string, payload map[string]any) {
 	publishActivityEvent(ctx, api.activityLog, "settings", activityLogEventInput{
 		ActorKind:      "user",
-		ActorUserID:    actor.userID,
+		ActorUserID:    actor.UserID,
 		EventType:      eventType,
-		OrganizationID: actor.organizationID,
+		OrganizationID: actor.OrganizationID,
 		Payload:        payload,
 		TargetID:       targetID,
 		TargetKind:     targetKind,

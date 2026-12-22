@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,30 +23,30 @@ func TestValidateEditorCatSendBack(t *testing.T) {
 		status int
 		code   string
 	}{
-		{"reviewer", editorCatActor{role: "reviewer"}, "key", nil, 0, ""},
-		{"admin", editorCatActor{role: "admin"}, "key", nil, 0, ""},
-		{"localization manager", editorCatActor{role: "localization_manager"}, "key", nil, 0, ""},
-		{"translator cannot approve", editorCatActor{role: "translator"}, "key", nil, 403, "forbidden"},
-		{"developer cannot approve", editorCatActor{role: "developer"}, "key", nil, 403, "forbidden"},
-		{"vendor outside a task", editorCatActor{role: "reviewer", vendor: true}, "key", nil, 403, "forbidden"},
-		{"no reason", editorCatActor{role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
+		{"reviewer", editorCatActor{Role: "reviewer"}, "key", nil, 0, ""},
+		{"admin", editorCatActor{Role: "admin"}, "key", nil, 0, ""},
+		{"localization manager", editorCatActor{Role: "localization_manager"}, "key", nil, 0, ""},
+		{"translator cannot approve", editorCatActor{Role: "translator"}, "key", nil, 403, "forbidden"},
+		{"developer cannot approve", editorCatActor{Role: "developer"}, "key", nil, 403, "forbidden"},
+		{"vendor outside a task", editorCatActor{Role: "reviewer", Vendor: true}, "key", nil, 403, "forbidden"},
+		{"no reason", editorCatActor{Role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
 			b.Reason = "   "
 			return b
 		}, 400, "send_back_reason_required"},
-		{"reason too long", editorCatActor{role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
+		{"reason too long", editorCatActor{Role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
 			b.Reason = strings.Repeat("a", editorCatSendBackReasonMaxBytes+1)
 			return b
 		}, 400, "invalid_project_payload"},
-		{"no language", editorCatActor{role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
+		{"no language", editorCatActor{Role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
 			b.TargetLocale = ""
 			return b
 		}, 400, "invalid_project_payload"},
-		{"no file", editorCatActor{role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
+		{"no file", editorCatActor{Role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
 			b.SourcePath = " "
 			return b
 		}, 400, "invalid_project_payload"},
-		{"no string", editorCatActor{role: "reviewer"}, " ", nil, 400, "invalid_project_payload"},
-		{"negative base version", editorCatActor{role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
+		{"no string", editorCatActor{Role: "reviewer"}, " ", nil, 400, "invalid_project_payload"},
+		{"negative base version", editorCatActor{Role: "reviewer"}, "key", func(b editorCatSendBackInput) editorCatSendBackInput {
 			b.BaseVersion = &negative
 			return b
 		}, 400, "invalid_project_payload"},
@@ -63,8 +63,8 @@ func TestValidateEditorCatSendBack(t *testing.T) {
 			}
 			var failure *editorCatError
 			require.True(t, errors.As(err, &failure), "want an editor error, got %v", err)
-			require.Equal(t, tc.status, failure.status)
-			require.Equal(t, tc.code, failure.code)
+			require.Equal(t, tc.status, failure.Status)
+			require.Equal(t, tc.code, failure.Code)
 		})
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/browserorigin"
 	"github.com/stretchr/testify/require"
 )
 
@@ -30,7 +31,7 @@ func TestAllowedBrowserOrigin(t *testing.T) {
 		{name: "empty", origin: "", host: "api.hyperlocalise.com", allowed: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.allowed, allowedBrowserOrigin(tc.origin, tc.host))
+			require.Equal(t, tc.allowed, browserorigin.Allowed(tc.origin, tc.host))
 		})
 	}
 }

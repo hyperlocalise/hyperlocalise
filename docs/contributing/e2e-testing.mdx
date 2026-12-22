@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -99,6 +99,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:3000` | Web app |
 | `http://localhost:8080` | go-svc, the API the web app calls |
 | `http://localhost:8081` | public-api, with its docs at `/docs` |
+| `http://localhost:8082` | harmonia, the sync service. No page uses it yet. |
 | `http://localhost:4020` | Autumn mock |
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
@@ -216,9 +217,13 @@ Limits:
 - The gateway speaks HTTP/1.1 only, without WebSockets.
 - AI providers do not use it. See the AI mock above.
 
+### Harmonia
+
+`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. No page uses it yet, so `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person. See [Operating Harmonia](/contributing/harmonia).
+
 ### Connection pooler
 
-`web`, go-svc, public-api and the worker Lambdas query Postgres through PgBouncer in transaction mode, so a query that such a pooler breaks fails a test. The settings are in `docker/pgbouncer-e2e/pgbouncer.ini`.
+`web`, go-svc, public-api, harmonia and the worker Lambdas query Postgres through PgBouncer in transaction mode, so a query that such a pooler breaks fails a test. The settings are in `docker/pgbouncer-e2e/pgbouncer.ini`.
 
 - **What breaks:** whatever outlives a transaction, such as a named prepared statement, `SET`, `LISTEN`, a temporary table or a session advisory lock. In production it is lost only when another connection takes the next transaction. Here PgBouncer clears the connection every time, so the mistake always shows.
 - **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, and the lock of `file-translation-finish`.

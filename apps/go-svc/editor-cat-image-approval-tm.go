@@ -29,14 +29,14 @@ func (api *editorCatAPI) writeEditorCatImageApprovalTM(
 	var storedFileID string
 	var sourceHash string
 	var metadata []byte
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select f.id, coalesce(f.sha256, ''), coalesce(f.metadata, '{}'::jsonb)
         from repository_source_file_versions v
         join stored_files f on f.id=v.stored_file_id and f.organization_id=v.organization_id
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
         limit 1`,
-		actor.organizationID, project.ID, sourceFileID,
+		actor.OrganizationID, project.ID, sourceFileID,
 	).Scan(&storedFileID, &sourceHash, &metadata)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
@@ -65,12 +65,12 @@ func (api *editorCatAPI) writeEditorCatImageApprovalTM(
 			},
 		})
 	}
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	written, err := projectmemory.WriteEntries(ctx, tx, actor.organizationID, project.ID, sourceLocale, entries)
+	written, err := projectmemory.WriteEntries(ctx, tx, actor.OrganizationID, project.ID, sourceLocale, entries)
 	if err != nil {
 		return 0, err
 	}

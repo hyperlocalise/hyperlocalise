@@ -26,6 +26,7 @@ import { themeToggleMessages } from "@/components/theme-toggle/theme-toggle.mess
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { organizationPath } from "../constants";
 import {
@@ -181,10 +182,10 @@ describe("personal preferences", () => {
         title: "Checkout strings",
         dueAt: new Date("2031-01-05T08:00:00Z"),
       });
-      await db
-        .update(schema.jobs)
-        .set({ createdAt: new Date("2026-01-05T08:30:00Z") })
-        .where(eq(schema.jobs.id, jobId));
+      await updateJobs(db, {
+        set: { createdAt: new Date("2026-01-05T08:30:00Z") },
+        where: eq(schema.jobs.id, jobId),
+      });
       const dueDate = page.getByRole("button", {
         name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
         exact: true,

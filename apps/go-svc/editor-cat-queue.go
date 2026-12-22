@@ -323,7 +323,7 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 					// A Markdown file with strings is written from them, as HTML is: File view shows
 					// the download, so a saved translation shows in the document.
 					if viewErr == nil && view != nil && isEditorCatMarkdown(query.sourcePath) {
-						targetURL := editorCatGeneratedDownloadPath(actor.organizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
+						targetURL := editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
 						view.TargetAssetURL = &targetURL
 					}
 				}
@@ -420,7 +420,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	keys = api.rewriteHashedHTMLQueueKeys(r, actor, project, query.sourcePath, keys)
 	var messageFormat string
 	var placeholderPatterns []string
-	if err := api.pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
+	if err := api.Pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
 		return editorCatQueueFile{}, err
 	}
 	pagination := editorCatPagination{
@@ -437,8 +437,8 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		MessageFormat:          messageFormat,
 		PlaceholderPatterns:    placeholderPatterns,
 		TargetLocale:           query.targetLocale,
-		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
-		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -462,8 +462,8 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		Filename:               "All Files",
 		Provider:               nil,
 		TargetLocale:           query.targetLocale,
-		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
-		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -482,32 +482,32 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		variantTable = "project_video_variants"
 	}
 	var sourceStored, targetStored, variantID, variantStatus *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&sourceStored)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&sourceStored)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return editorCatQueueFile{}, err
 	}
-	_ = api.pool.QueryRow(r.Context(), `
+	_ = api.Pool.QueryRow(r.Context(), `
         select id, stored_file_id, status from `+variantTable+`
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, query.sourcePath, query.targetLocale).Scan(&variantID, &targetStored, &variantStatus)
+        limit 1`, actor.OrganizationID, project.ID, query.sourcePath, query.targetLocale).Scan(&variantID, &targetStored, &variantStatus)
 	var createdAt, updatedAt time.Time
-	if err = api.pool.QueryRow(r.Context(), `
+	if err = api.Pool.QueryRow(r.Context(), `
         select created_at, updated_at from repository_source_files
         where id=$1`, sourceFileID).Scan(&createdAt, &updatedAt); err != nil {
 		return editorCatQueueFile{}, err
 	}
 	var sourceURL, targetURL *string
 	if sourceStored != nil && *sourceStored != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *sourceStored)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *sourceStored)
 		sourceURL = &url
 	}
 	if targetStored != nil && *targetStored != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *targetStored)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *targetStored)
 		targetURL = &url
 	}
 	segment := editorCatSegment{
@@ -538,8 +538,8 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		Filename:               filenameFromSourcePath(query.sourcePath),
 		Provider:               nil,
 		TargetLocale:           query.targetLocale,
-		CanEditTranslations:    actor.canEditLocale(query.targetLocale),
-		CanApproveTranslations: actor.canEditLocale(query.targetLocale) && actor.canApproveLocale(query.targetLocale),
+		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
+		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
 		Truncated:              false,
 		Segments:               segments,
 	}, nil
@@ -551,26 +551,26 @@ func (api *editorCatAPI) loadDocumentView(r *http.Request, actor editorCatActor,
 		return nil, err
 	}
 	var sourceStored, targetStored, variantID *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&sourceStored)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&sourceStored)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
-	_ = api.pool.QueryRow(r.Context(), `
+	_ = api.Pool.QueryRow(r.Context(), `
         select id, stored_file_id from project_image_variants
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, query.sourcePath, query.targetLocale).Scan(&variantID, &targetStored)
+        limit 1`, actor.OrganizationID, project.ID, query.sourcePath, query.targetLocale).Scan(&variantID, &targetStored)
 	var sourceURL, targetURL *string
 	if sourceStored != nil && *sourceStored != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *sourceStored)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *sourceStored)
 		sourceURL = &url
 	}
 	if targetStored != nil && *targetStored != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *targetStored)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *targetStored)
 		targetURL = &url
 	}
 	return &editorCatDocumentView{
@@ -635,10 +635,10 @@ func (api *editorCatAPI) loadPdfQueue(r *http.Request, actor editorCatActor, pro
 
 func (api *editorCatAPI) sourceFileHasKeys(r *http.Request, actor editorCatActor, project editorCatProject, sourceFileID string) (bool, error) {
 	var keyed bool
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select exists(select 1 from project_translation_keys
         where organization_id=$1 and project_id=$2 and repository_source_file_id=$3)`,
-		actor.organizationID, project.ID, sourceFileID).Scan(&keyed)
+		actor.OrganizationID, project.ID, sourceFileID).Scan(&keyed)
 	return keyed, err
 }
 
@@ -646,21 +646,21 @@ func (api *editorCatAPI) sourceFileHasKeys(r *http.Request, actor editorCatActor
 // the translations download the web app generates from segment translations.
 func (api *editorCatAPI) generatedFileDocumentView(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID string) (*editorCatDocumentView, error) {
 	var sourceStored *string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&sourceStored)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&sourceStored)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
 	var sourceURL *string
 	if sourceStored != nil && *sourceStored != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *sourceStored)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *sourceStored)
 		sourceURL = &url
 	}
-	targetURL := editorCatGeneratedDownloadPath(actor.organizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
+	targetURL := editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch)
 	return &editorCatDocumentView{
 		ExternalStringID: binaryEditorCatStringID(sourceFileID, query.sourcePath),
 		SourceAssetURL:   sourceURL,
@@ -684,10 +684,10 @@ func editorCatGeneratedDownloadPath(organizationSlug, projectID, sourcePath, tar
 func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath string) (string, error) {
 	branch := nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
 	var id string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select id from repository_source_files
         where organization_id=$1 and project_id=$2 and source_path=$3 and branch_name=$4
-        limit 1`, actor.organizationID, project.ID, sourcePath, branch).Scan(&id)
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, branch).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", editorCatFailure(400, "source_file_not_found", "Source file not found for the given path")
 	}
@@ -732,7 +732,7 @@ func editorCatQueueShowsHidden(query editorCatQueueQuery) bool {
 }
 
 func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
-	args := []any{actor.organizationID, project.ID}
+	args := []any{actor.OrganizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
 		args = append(args, query.branch)
@@ -905,7 +905,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		countExpr = `count(distinct ` + identity + `)`
 	}
 	var total int
-	err := api.pool.QueryRow(r.Context(), `select `+countExpr+` from project_translation_keys k`+join+` where `+where, countArgs...).Scan(&total)
+	err := api.Pool.QueryRow(r.Context(), `select `+countExpr+` from project_translation_keys k`+join+` where `+where, countArgs...).Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -973,7 +973,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN
 	}
-	rows, err := api.pool.Query(r.Context(), listSQL, listArgs...)
+	rows, err := api.Pool.Query(r.Context(), listSQL, listArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -1047,10 +1047,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	} else if err := api.attachRepetitionCounts(r, segments, join, scopeWhere, scopeArgs); err != nil {
 		return nil, 0, err
 	}
-	if err := api.attachTargetStatuses(r, segments, actor.organizationID, project.ID, query.targetLocale); err != nil {
+	if err := api.attachTargetStatuses(r, segments, actor.OrganizationID, project.ID, query.targetLocale); err != nil {
 		return nil, 0, err
 	}
-	if err := api.attachOtherLocalePluralForms(r, segments, actor.organizationID, project.ID, query.targetLocale); err != nil {
+	if err := api.attachOtherLocalePluralForms(r, segments, actor.OrganizationID, project.ID, query.targetLocale); err != nil {
 		return nil, 0, err
 	}
 	return segments, total, nil
@@ -1072,7 +1072,7 @@ func (api *editorCatAPI) attachOtherLocalePluralForms(r *http.Request, segments 
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select o.id::text, k.id::text, k.key, k.plural_category
         from project_translation_keys o
         join project_translation_keys k
@@ -1118,7 +1118,7 @@ func (api *editorCatAPI) attachRepetitionCounts(r *http.Request, segments []edit
 	args := append(append([]any(nil), scopeArgs...), ids)
 	idsN := strconv.Itoa(len(args))
 	identity := editorCatGroupIdentitySQL("k")
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         with page as (
             select k.id::text as row_id, `+identity+` as group_identity
             from project_translation_keys k
@@ -1165,7 +1165,7 @@ func (api *editorCatAPI) attachTargetStatuses(r *http.Request, segments []editor
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select translation_key_id::text, trim(text) != '', status = 'approved'
         from project_translations
         where organization_id = $1 and project_id = $2 and target_locale = $3
@@ -1227,7 +1227,7 @@ func (api *editorCatAPI) attachGroupSummaries(r *http.Request, segments []editor
 	args := append(append([]any(nil), scopeArgs...), ids)
 	idsN := strconv.Itoa(len(args))
 	identity := editorCatGroupIdentitySQL("k")
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         with reps as (
             select k.id::text as rep_id, `+identity+` as group_identity
             from project_translation_keys k
@@ -1303,7 +1303,7 @@ func (api *editorCatAPI) attachGroupLimits(r *http.Request, actor editorCatActor
 	idsN := strconv.Itoa(len(args) - 1)
 	localeN := strconv.Itoa(len(args))
 	identity := editorCatGroupIdentitySQL("k")
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         with reps as (
             select k.id as rep_id, `+identity+` as group_identity
             from project_translation_keys k
@@ -1339,10 +1339,10 @@ func (api *editorCatAPI) attachGroupLimits(r *http.Request, actor editorCatActor
 	if len(copies) == 0 {
 		return nil
 	}
-	heldToTasks := actor.writesOnlyThroughTasks()
+	heldToTasks := actor.WritesOnlyThroughTasks()
 	var allowed map[string]bool
 	if heldToTasks {
-		if allowed, err = translatorTaskKeyIDs(r.Context(), api.pool, actor, projectID, targetLocale, copyIDs); err != nil {
+		if allowed, err = translatorTaskKeyIDs(r.Context(), api.Pool, actor, projectID, targetLocale, copyIDs); err != nil {
 			return err
 		}
 	}
@@ -1395,10 +1395,10 @@ func (api *editorCatAPI) withQueueContext(r *http.Request, actor editorCatActor,
 		return editorCatQueueFile{}, err
 	}
 	// Teams and their glossaries are not for someone who is here through a task.
-	if actor.taskScope != nil {
+	if actor.TaskScope != nil {
 		var policy []byte
-		if err := api.pool.QueryRow(r.Context(), `select qa_check_policy from projects where id=$1 and organization_id=$2`,
-			project.ID, actor.organizationID).Scan(&policy); err != nil {
+		if err := api.Pool.QueryRow(r.Context(), `select qa_check_policy from projects where id=$1 and organization_id=$2`,
+			project.ID, actor.OrganizationID).Scan(&policy); err != nil {
 			return editorCatQueueFile{}, err
 		}
 		queue.QaChecks = qaChecksFromPolicy(policy)
@@ -1419,7 +1419,7 @@ func (api *editorCatAPI) withQueueContext(r *http.Request, actor editorCatActor,
 	}
 	queue.TeamGlossaries = glossaries
 	queue.ContributorTeams = teams
-	queue.CanContributeTeamGlossary = actor.canManageGlossaries() || actor.role == "translator"
+	queue.CanContributeTeamGlossary = actor.CanManageGlossaries() || actor.Role == "translator"
 	queue.ProjectTeamID = project.TeamID
 	queue.TeamName = project.TeamName
 	queue.ProjectTeamSlug = project.TeamSlug
@@ -1436,12 +1436,12 @@ func (api *editorCatAPI) attachSourceIngest(r *http.Request, actor editorCatActo
 	}
 	var state string
 	var ingestError *string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select v.ingest_state, v.ingest_error
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&state, &ingestError)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&state, &ingestError)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -1461,10 +1461,10 @@ func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, proj
 	for _, segment := range queue.Segments {
 		ids = append(ids, segment.ExternalStringID)
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select external_string_id from project_cat_segment_locks
         where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id = any($4::text[])`,
-		actor.organizationID, project.ID, queue.TargetLocale, ids)
+		actor.OrganizationID, project.ID, queue.TargetLocale, ids)
 	if err != nil {
 		return err
 	}
@@ -1493,7 +1493,7 @@ func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, proj
 }
 
 func (api *editorCatAPI) listTeamGlossaries(r *http.Request, projectID string) ([]editorCatTeamGlossary, error) {
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select g.id, g.name, g.team_id
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
@@ -1521,17 +1521,17 @@ func (api *editorCatAPI) listContributorTeams(r *http.Request, actor editorCatAc
         select t.id, t.name, t.slug
         from teams t
         where t.organization_id=$1 and t.slug <> 'default'`
-	args := []any{actor.organizationID}
-	if !actor.canManageGlossaries() {
+	args := []any{actor.OrganizationID}
+	if !actor.CanManageGlossaries() {
 		sql = `
             select t.id, t.name, t.slug
             from team_memberships m
             join teams t on t.id = m.team_id
             where m.user_id=$2 and t.organization_id=$1 and t.slug <> 'default'`
-		args = append(args, actor.userID)
+		args = append(args, actor.UserID)
 	}
 	sql += ` order by t.name`
-	rows, err := api.pool.Query(r.Context(), sql, args...)
+	rows, err := api.Pool.Query(r.Context(), sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1578,7 +1578,7 @@ func (api *editorCatAPI) rewriteHashedHTMLQueueKeys(
 	sourcePath string,
 	segments []editorCatSegment,
 ) []editorCatSegment {
-	if api == nil || api.pool == nil || !hasHashedHTMLSegmentKey(segments) {
+	if api == nil || api.Pool == nil || !hasHashedHTMLSegmentKey(segments) {
 		return segments
 	}
 	lower := strings.ToLower(sourcePath)
@@ -1600,14 +1600,14 @@ func (api *editorCatAPI) loadLatestHTMLSourceBytes(
 	if sourceErr != nil {
 		return nil
 	}
-	record := storedFileRecord{OrganizationID: actor.organizationID}
-	err := api.pool.QueryRow(r.Context(), `
+	record := storedFileRecord{OrganizationID: actor.OrganizationID}
+	err := api.Pool.QueryRow(r.Context(), `
         select f.id, f.storage_provider, f.storage_key
         from repository_source_file_versions v
         join stored_files f on f.id = v.stored_file_id
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&record.ID, &record.StorageProvider, &record.StorageKey)
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&record.ID, &record.StorageProvider, &record.StorageKey)
 	if err != nil {
 		return nil
 	}

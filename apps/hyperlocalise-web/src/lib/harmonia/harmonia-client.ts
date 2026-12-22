@@ -49,6 +49,14 @@ type Options = SessionOptions & {
 
 const MAX_BACKOFF = 30000;
 const HTTP_AFTER_FAILURES = 2;
+// How long to stay on HTTP polling before trying a WebSocket again.
+const WEBSOCKET_RETRY = 5 * 60 * 1000;
+
+// Between half of ms and all of it, so the clients of a server that restarts do not all return
+// at the same moment.
+function jitter(ms: number) {
+  return ms / 2 + (Math.random() * ms) / 2;
+}
 
 export class HarmoniaClient {
   private subscriptions = new Map<string, Subscription>();
@@ -56,6 +64,7 @@ export class HarmoniaClient {
   private sending?: string;
   private connection?: Connection;
   private retry?: ReturnType<typeof setTimeout>;
+  private upgrade?: ReturnType<typeof setTimeout>;
   private failures = 0;
   private closed = false;
   private tail = Promise.resolve();
@@ -96,10 +105,28 @@ export class HarmoniaClient {
       void connection
         .open(http)
         .then(() => {
-          if (http && this.connection === connection) this.connected(connection);
+          if (!http || this.connection !== connection) return;
+          this.upgrade = setTimeout(() => this.retryWebSocket(connection), jitter(WEBSOCKET_RETRY));
+          this.connected(connection);
         })
         .catch((error) => this.disconnect(connection, error));
     });
+  }
+
+  private drop(connection: Connection) {
+    this.connection = undefined;
+    clearTimeout(this.upgrade);
+    connection.close();
+    this.sending = undefined;
+  }
+
+  // Leave HTTP polling for a WebSocket. One more failure returns to HTTP. An edit that was being
+  // sent goes again with the same mutation id, which the server applies once.
+  private retryWebSocket(connection: Connection) {
+    if (this.connection !== connection) return;
+    this.drop(connection);
+    this.failures = HTTP_AFTER_FAILURES - 1;
+    void this.start().catch(this.options.onError);
   }
 
   private disconnect(connection: Connection, error: unknown) {
@@ -109,10 +136,8 @@ export class HarmoniaClient {
       this.options.onError(error);
       return;
     }
-    this.connection = undefined;
-    connection.close();
-    this.sending = undefined;
-    const delay = Math.min(MAX_BACKOFF, 500 * 2 ** this.failures++);
+    this.drop(connection);
+    const delay = jitter(Math.min(MAX_BACKOFF, 500 * 2 ** this.failures++));
     this.retry = setTimeout(() => void this.start().catch(this.options.onError), delay);
     this.options.onError(error);
   }
@@ -120,6 +145,7 @@ export class HarmoniaClient {
   close() {
     this.closed = true;
     clearTimeout(this.retry);
+    clearTimeout(this.upgrade);
     this.connection?.close();
     this.connection = undefined;
     this.subscriptions.clear();

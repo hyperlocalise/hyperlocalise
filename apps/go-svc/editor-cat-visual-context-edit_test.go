@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -190,13 +190,13 @@ func TestEditorCatVisualContextReplaceKeepsBindingsAndQueuesRelocation(t *testin
 
 	// A concurrent retry that loses the swap must not delete the image the winner committed.
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, finalizePath, nil)
-	actor := editorCatActor{userID: scope.UserID, organizationID: scope.OrganizationID}
+	actor := editorCatActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID}
 	project := editorCatProject{ID: scope.ProjectID}
 	changed := editorCatFailure(409, "visual_context_screenshot_changed", "changed")
 	err = api.discardVisualContextReplacement(request, actor, project, screenshotID, "r2-primary", newKey, changed)
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, "visual_context_replacement_already_applied", failure.code)
+	require.Equal(t, "visual_context_replacement_already_applied", failure.Code)
 	_, err = store.Stat(t.Context(), newKey)
 	require.NoError(t, err, "the screenshot's image must survive")
 

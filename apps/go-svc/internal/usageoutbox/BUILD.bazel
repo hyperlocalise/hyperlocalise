@@ -23,8 +23,8 @@ go_integration_test(
     srcs = ["worker_test.go"],
     embed = [":usageoutbox"],
     deps = [
-        "//apps/go-svc/internal/testenv",
         "//internal/meter",
+        "//internal/testenv",
         "//proto/billing/v1:billing",
         "//proto/billing/v1/billingv1connect",
         "@com_connectrpc_connect//:connect",

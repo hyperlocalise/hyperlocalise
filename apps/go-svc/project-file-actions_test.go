@@ -368,14 +368,14 @@ func TestUseTranslationAsSourceRefusals(t *testing.T) {
 
 func TestCheckOverwriteApproved(t *testing.T) {
 	approveIn := func(locales ...string) *projectGrantScope {
-		scope := projectGrantActionScope{locales: map[string]struct{}{}}
+		scope := projectGrantActionScope{Locales: map[string]struct{}{}}
 		for _, locale := range locales {
-			scope.locales[locale] = struct{}{}
+			scope.Locales[locale] = struct{}{}
 		}
-		return &projectGrantScope{actions: map[projectGrantAction]projectGrantActionScope{projectGrantApprove: scope}}
+		return &projectGrantScope{Actions: map[projectGrantAction]projectGrantActionScope{projectGrantApprove: scope}}
 	}
-	editOnly := &projectGrantScope{actions: map[projectGrantAction]projectGrantActionScope{
-		projectGrantEdit: {allLocales: true},
+	editOnly := &projectGrantScope{Actions: map[projectGrantAction]projectGrantActionScope{
+		projectGrantEdit: {AllLocales: true},
 	}}
 	asked := map[string]any{"overwriteApproved": true}
 	for _, tc := range []struct {

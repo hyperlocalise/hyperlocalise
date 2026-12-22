@@ -22,23 +22,23 @@ func guidelineDocumentInProjectSQL(projectArg int) string {
 }
 
 func (api *editorCatAPI) guidelinesEnabled(r *http.Request, actor editorCatActor) bool {
-	return api.autumn != nil && api.autumn.BooleanFeatureEnabled(r.Context(), actor.organizationID, autumn.Guidelines)
+	return api.autumn != nil && api.autumn.BooleanFeatureEnabled(r.Context(), actor.OrganizationID, autumn.Guidelines)
 }
 
 // getGuidance returns the style guide and, on a plan with guidelines, the project's guideline
 // documents without their text.
 func (api *editorCatAPI) getGuidance(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	var styleGuide string
-	err := api.pool.QueryRow(r.Context(), `select translation_context from projects where id = $1 and organization_id = $2`,
-		project.ID, actor.organizationID).Scan(&styleGuide)
+	err := api.Pool.QueryRow(r.Context(), `select translation_context from projects where id = $1 and organization_id = $2`,
+		project.ID, actor.OrganizationID).Scan(&styleGuide)
 	if err != nil {
 		return nil, 0, fmt.Errorf("load style guide: %w", err)
 	}
 	documents := []guidelineDocumentRecord{}
 	if api.guidelinesEnabled(r, actor) {
-		rows, err := api.pool.Query(r.Context(), `select `+guidelineDocumentColumns+` from guideline_documents d
+		rows, err := api.Pool.Query(r.Context(), `select `+guidelineDocumentColumns+` from guideline_documents d
             where d.organization_id = $1 and `+guidelineDocumentInProjectSQL(2)+`
-            order by d.created_at desc, d.id desc`, actor.organizationID, project.ID)
+            order by d.created_at desc, d.id desc`, actor.OrganizationID, project.ID)
 		if err != nil {
 			return nil, 0, fmt.Errorf("list project guidelines: %w", err)
 		}
@@ -59,7 +59,7 @@ func (api *editorCatAPI) getGuidance(r *http.Request, actor editorCatActor, proj
 		"projectSource":      project.Source,
 		"guidelineDocuments": documents,
 		// The project's own pages are closed to someone here only through a task.
-		"taskScoped": actor.taskScope != nil,
+		"taskScoped": actor.TaskScope != nil,
 	}}, http.StatusOK, nil
 }
 
@@ -73,10 +73,10 @@ func (api *editorCatAPI) getGuidanceDocument(r *http.Request, actor editorCatAct
 	if err != nil {
 		return nil, 0, notFound
 	}
-	document, err := scanGuidelineDocument(api.pool.QueryRow(r.Context(), `select `+guidelineDocumentColumns+`, d.content
+	document, err := scanGuidelineDocument(api.Pool.QueryRow(r.Context(), `select `+guidelineDocumentColumns+`, d.content
         from guideline_documents d
         where d.organization_id = $1 and d.id = $3 and `+guidelineDocumentInProjectSQL(2),
-		actor.organizationID, project.ID, id), true)
+		actor.OrganizationID, project.ID, id), true)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, notFound
 	}
