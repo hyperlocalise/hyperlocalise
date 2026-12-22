@@ -953,11 +953,14 @@ type translationRow struct {
 	SourceOutdated   bool       `json:"sourceOutdated"`
 }
 
+// keyIdentity names a string on any branch: its file's path and its key. PostgreSQL text cannot hold
+// the separator, so two different strings never share a name.
 func keyIdentity(path *string, key string) string {
+	const separator = "\x00"
 	if path == nil {
-		return "::" + key
+		return separator + key
 	}
-	return *path + "::" + key
+	return *path + separator + key
 }
 
 // branchBaseSide says which side of a comparison holds the recorded base: the branch's rows do,
