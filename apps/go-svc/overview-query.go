@@ -66,7 +66,11 @@ type overviewProjectItem struct {
 	LatestJobAt    *string                `json:"latestJobAt"`
 	OpenCount      int                    `json:"openCount"`
 	FailedCount    int                    `json:"failedCount"`
-	Href           string                 `json:"href"`
+	// The soonest due date still ahead among the project's open jobs.
+	NextDueAt *string `json:"nextDueAt"`
+	// The latest content sync or release of the project failed.
+	DeliveryFailed bool   `json:"deliveryFailed"`
+	Href           string `json:"href"`
 }
 
 type overviewBoardItem struct {

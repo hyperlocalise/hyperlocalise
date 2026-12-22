@@ -302,6 +302,15 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     pageStore.syncRecentProjects(allProjects);
   }, [allProjects, pageStore]);
 
+  // "Create project" on a new workspace's overview links here with the dialog open.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("create") !== "1") return;
+    url.searchParams.delete("create");
+    window.history.replaceState(null, "", url.toString());
+    pageStore.openCreateProjectDialog();
+  }, [pageStore]);
+
   const isSavingProject = createProject.isPending || updateProject.isPending;
   const projectDialogTitle =
     pageStore.projectDialogMode === "edit"

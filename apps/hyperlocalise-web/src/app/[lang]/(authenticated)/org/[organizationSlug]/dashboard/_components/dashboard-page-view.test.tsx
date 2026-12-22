@@ -12,36 +12,47 @@
  */
 // @vitest-environment happy-dom
 
-import type { ReactNode } from "react";
-import { render, screen, within } from "@testing-library/react";
+import type { ComponentProps, ReactNode } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { dailySeriesDays } from "@/lib/workspace/overview-snapshot-model";
 
-import { dashboardOverviewFixture } from "./dashboard.fixture";
+import { dashboardOverviewEmptyFixture, dashboardOverviewFixture } from "./dashboard.fixture";
 import { DashboardPageView } from "./dashboard-page-view";
+import {
+  overviewAttentionStateFixture,
+  overviewCaughtUpSnapshotFixture,
+  overviewCaughtUpStateFixture,
+  overviewDefaultStateFixture,
+  overviewPersonalStateFixture,
+  overviewSetupStateFixture,
+} from "./overview-state.fixture";
+import type { OverviewMode } from "./overview-state-model";
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ""} />,
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  default: ({ children, ...props }: { children: ReactNode; href: string }) => (
+    <a {...props}>{children}</a>
   ),
 }));
 
-function renderDashboard() {
+function renderDashboard(props: Partial<ComponentProps<typeof DashboardPageView>> = {}) {
   return render(
     <IntlProvider locale="en" messages={{}}>
       <TooltipProvider>
         <DashboardPageView
           organizationSlug="acme"
           overview={dashboardOverviewFixture}
+          adaptive={overviewDefaultStateFixture}
           automationsEnabled
           onNewRequest={() => undefined}
+          {...props}
         />
       </TooltipProvider>
     </IntlProvider>,
@@ -119,6 +130,7 @@ describe("DashboardPageView section status", () => {
           <DashboardPageView
             organizationSlug="acme"
             overview={dashboardOverviewFixture}
+            adaptive={overviewDefaultStateFixture}
             automationsEnabled
             sectionStatus={{
               metrics: { isLoading: true },
@@ -157,6 +169,7 @@ describe("DashboardPageView section status", () => {
                 issues: { open: 0, p1: 0 },
               },
             }}
+            adaptive={overviewDefaultStateFixture}
             automationsEnabled
             sectionStatus={{
               metrics: { isLoading: false, isError: true },
@@ -174,5 +187,171 @@ describe("DashboardPageView section status", () => {
     expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /Jobs by day:/ })).not.toBeInTheDocument();
     expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
+  });
+});
+
+describe("DashboardPageView states", () => {
+  it("summarises an active workspace and leaves the attention section out", () => {
+    renderDashboard();
+
+    expect(
+      screen.getByText("6 open jobs across 2 projects. The next delivery is on Friday."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("75% reviewed")).toBeInTheDocument();
+    expect(screen.getByText("8% untranslated")).toBeInTheDocument();
+    expect(screen.queryByText("Needs your attention")).not.toBeInTheDocument();
+    expect(screen.queryByText("Connect your agent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Developer resources")).not.toBeInTheDocument();
+  });
+
+  it("lists risks with who has them and one named action each", () => {
+    renderDashboard({ adaptive: overviewAttentionStateFixture, canManageJobs: true });
+
+    expect(screen.getByText("3 items need your attention across 2 projects.")).toBeInTheDocument();
+    const section = within(screen.getByRole("region", { name: "Needs your attention" }));
+    expect(section.getByText("Sync blocked")).toBeInTheDocument();
+    expect(section.getByText("2 days overdue")).toBeInTheDocument();
+    expect(section.getByText(/No assignee/)).toBeInTheDocument();
+    expect(section.getByText(/Sofia Ruiz/)).toBeInTheDocument();
+    expect(section.getByRole("link", { name: /^Assign: Checkout/ })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_website/jobs/job_checkout",
+    );
+    expect(section.getByRole("link", { name: /^Review: Terminology review/ })).toBeInTheDocument();
+    expect(section.getByRole("link", { name: /^View error: Content sync/ })).toBeInTheDocument();
+    expect(screen.getByText("1 failed run")).toBeInTheDocument();
+  });
+
+  it("does not offer to assign work to someone who cannot", () => {
+    renderDashboard({ adaptive: overviewAttentionStateFixture });
+
+    expect(screen.queryByRole("link", { name: /^Assign:/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^View: Checkout/ })).toBeInTheDocument();
+  });
+
+  it("offers to load risks again after a failure", () => {
+    const retryAttention = vi.fn();
+    renderDashboard({
+      adaptive: {
+        ...overviewDefaultStateFixture,
+        mode: { kind: "default", work: null, attentionFailed: true },
+        retryAttention,
+      },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retryAttention).toHaveBeenCalledOnce();
+    expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
+  });
+
+  it("puts a translator's assignments first, with what is left in each", () => {
+    renderDashboard({ adaptive: overviewPersonalStateFixture, automationsEnabled: false });
+
+    expect(
+      screen.getByText("You have 3 assignments in German (Germany). 1 is due today."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/124 words left/)).toBeInTheDocument();
+    expect(screen.getByText(/42 words to translate/)).toBeInTheDocument();
+    expect(screen.getByText(/18 strings to review/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue: Home page" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/jobs/job_home/strings"),
+    );
+    expect(screen.getByRole("link", { name: "Translate: Onboarding" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review: Help articles" })).toBeInTheDocument();
+    expect(screen.getByText(/Asked Sofia Ruiz/)).toBeInTheDocument();
+    expect(screen.queryByText("Activity")).not.toBeInTheDocument();
+  });
+
+  it("gives no assignment total while part of the list is missing", () => {
+    renderDashboard({
+      adaptive: {
+        ...overviewPersonalStateFixture,
+        mode: {
+          kind: "personal",
+          assignments: [],
+          isPartial: true,
+          isCapped: false,
+          isOutdated: false,
+        },
+        personal: { data: undefined, isLoading: false, isError: true },
+      },
+    });
+
+    expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
+    expect(screen.getByText("Your assignments could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing is waiting for a reply.")).not.toBeInTheDocument();
+  });
+
+  it("keeps the assignments and offers a retry when they could not be updated", () => {
+    const retryAssignments = vi.fn();
+    renderDashboard({
+      adaptive: {
+        ...overviewPersonalStateFixture,
+        mode: { ...overviewPersonalStateFixture.mode, isOutdated: true } as OverviewMode,
+        retryAssignments,
+      },
+    });
+
+    expect(screen.getByText(/this list may be out of date/)).toBeInTheDocument();
+    expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue: Home page" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retryAssignments).toHaveBeenCalledOnce();
+  });
+
+  it("gives no assignment total when the list was cut off", () => {
+    renderDashboard({
+      adaptive: {
+        ...overviewPersonalStateFixture,
+        mode: { ...overviewPersonalStateFixture.mode, isCapped: true } as OverviewMode,
+      },
+    });
+
+    expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
+    expect(screen.getByText(/some may be missing here/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue: Home page" })).toBeInTheDocument();
+  });
+
+  it("guides a new workspace without charts or a request button", () => {
+    renderDashboard({
+      adaptive: overviewSetupStateFixture,
+      overview: dashboardOverviewEmptyFixture,
+    });
+
+    expect(screen.getByText("0 of 3 complete")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Create project: Create your first project" }),
+    ).toHaveAttribute("href", "/org/acme/projects?create=1");
+    expect(screen.getByText("No workflows yet")).toBeInTheDocument();
+    expect(screen.getByText("No questions yet")).toBeInTheDocument();
+    expect(screen.getByText("Connect your agent")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /by day/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New request" })).not.toBeInTheDocument();
+  });
+
+  it("confirms completion and hides the empty queues", () => {
+    renderDashboard({
+      adaptive: overviewCaughtUpStateFixture,
+      overview: overviewCaughtUpSnapshotFixture,
+    });
+
+    expect(
+      screen.getByText("You’re all caught up. All 14 languages have been reviewed."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("All runs succeeded")).toBeInTheDocument();
+    expect(screen.getByText("3 resolved this week")).toBeInTheDocument();
+    expect(screen.getAllByText("Reviewed")).toHaveLength(3);
+    expect(screen.queryByText("View queries")).not.toBeInTheDocument();
+    expect(screen.getByText("Activity")).toBeInTheDocument();
+  });
+
+  it("leaves Queries and Automations out when they are not available", () => {
+    renderDashboard({ automationsEnabled: false, queriesEnabled: false });
+
+    expect(screen.queryByText("Open queries")).not.toBeInTheDocument();
+    expect(screen.queryByText("View queries")).not.toBeInTheDocument();
+    expect(screen.queryByText("View automations")).not.toBeInTheDocument();
   });
 });
