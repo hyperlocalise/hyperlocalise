@@ -4729,6 +4729,8 @@ describe("mcpRoutes", () => {
       completedAt: jobState.completedAt ? expect.any(String) : null,
       lastError: jobState.lastError,
       outputFiles: null,
+      failedLocales: [],
+      followUpJobId: null,
     });
     expect(output.job).not.toHaveProperty("inputPayload");
     expect(output.job).not.toHaveProperty("outcomePayload");

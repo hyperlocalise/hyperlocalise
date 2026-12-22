@@ -160,7 +160,7 @@ describe("job failure display helpers", () => {
     ).toBe(true);
   });
 
-  it("shows failure details only on agent-assigned jobs", () => {
+  it("shows failure details on every job that no person owns", () => {
     const details = {
       reason: "translating the json file failed.",
       failedLocales: ["ja-JP"],
@@ -171,6 +171,6 @@ describe("job failure display helpers", () => {
     expect(isAgentAssignedJob({ assigneeType: "agent" })).toBe(true);
     expect(shouldShowJobFailureDetails({ assigneeType: "agent" }, details)).toBe(true);
     expect(shouldShowJobFailureDetails({ assigneeType: "user" }, details)).toBe(false);
-    expect(shouldShowJobFailureDetails({ assigneeType: null }, details)).toBe(false);
+    expect(shouldShowJobFailureDetails({ assigneeType: null }, details)).toBe(true);
   });
 });

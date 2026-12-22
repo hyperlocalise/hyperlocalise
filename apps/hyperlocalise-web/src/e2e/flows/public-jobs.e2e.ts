@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
@@ -37,83 +37,15 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
-
-type CreatedJob = { id: string; type: string; status: string };
-type ApiJob = CreatedJob & {
-  kind: string;
-  projectId: string;
-  completedAt: string | null;
-  lastError: string | null;
-};
-
-const JSON_HEADERS = { "Content-Type": "application/json" };
-
-/** POSTs a job and returns the status and JSON body, whatever the answer. */
-async function postJob(secret: string, body: unknown) {
-  const response = await publicApiRequest(secret, "/v1/jobs", {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify(body),
-  });
-  return { status: response.status, body: (await response.json()) as Record<string, unknown> };
-}
-
-async function createJob(secret: string, body: unknown) {
-  const { job } = await publicApiJson<{ job: CreatedJob }>(secret, "/v1/jobs", 201, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify(body),
-  });
-  return job;
-}
-
-async function readJob(secret: string, jobId: string) {
-  const { job } = await publicApiJson<{ job: ApiJob }>(secret, `/v1/jobs/${jobId}`);
-  return job;
-}
-
-async function projectJobCount(projectId: string) {
-  const [row] = await db
-    .select({ total: count() })
-    .from(schema.jobs)
-    .where(eq(schema.jobs.projectId, projectId));
-  return row!.total;
-}
-
-/** Signs in as a new admin with a native project whose one file holds these strings. */
-async function provisionProjectWithStrings(source: Record<string, string>) {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const identity = await loginAsAdmin(page);
-  const project = await provisionNativeProjectFixture(identity, "Public jobs E2E");
-  // Every scope: uploading and reading back the file needs more than the jobs scopes.
-  const writer = await createApiKey(page, identity);
-  // Reads only. A job's strings need strings:read, which files:read grants.
-  const reader = await createApiKey(page, identity, ["jobs:read", "files:read"]);
-  const sourcePath = `locales/jobs-${randomUUID().slice(0, 8)}.json`;
-  const file = await uploadSourceFile(
-    writer.secret,
-    project.projectId,
-    sourcePath,
-    `${JSON.stringify(source, null, 2)}\n`,
-  );
-  const strings = await waitForStrings(
-    writer.secret,
-    project.projectId,
-    sourcePath,
-    Object.keys(source).length,
-  );
-  return { page, identity, project, file, strings, writer: writer.secret, reader: reader.secret };
-}
-
-function keyJob(projectId: string, keys: string[], targetLocales = ["fr-FR"]) {
-  return {
-    type: "keys",
-    projectId,
-    title: `Review ${randomUUID().slice(0, 8)}`,
-    keysInput: { sourceLocale: "en-US", targetLocales, keys },
-  };
-}
+import {
+  type ApiJob,
+  createJob,
+  keyJob,
+  postJob,
+  projectJobCount,
+  provisionProjectWithStrings,
+  readJob,
+} from "../helpers/public-jobs-fixture";
 
 describe("public jobs API", () => {
   useE2eBrowser();
