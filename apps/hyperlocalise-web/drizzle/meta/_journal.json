@@ -2066,6 +2066,13 @@
       "when": 1797946651628,
       "tag": "0294_silent_starhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1797948089012,
+      "tag": "0295_guideline_passage_text",
+      "breakpoints": true
     }
   ]
 }

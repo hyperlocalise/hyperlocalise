@@ -253,6 +253,22 @@ describe("QaFindingsTable grouping", () => {
 });
 
 describe("QaFindingsTable guideline explain", () => {
+  it("shows the guideline text an explained finding cites", async () => {
+    const user = userEvent.setup();
+    renderTable([
+      finding({
+        message: "Use vous.",
+        reasoningAvailable: false,
+        passageText: "Address the reader as vous.",
+      }),
+    ]);
+
+    await user.click(screen.getByRole("button", { name: /^Show or hide details for / }));
+
+    expect(screen.getByText("From the guideline")).toBeInTheDocument();
+    expect(screen.getByText("Address the reader as vous.")).toBeInTheDocument();
+  });
+
   it("explains only an unexplained guideline finding", async () => {
     explain.mockReset();
     let resolveExplain: (value: unknown) => void = () => {};

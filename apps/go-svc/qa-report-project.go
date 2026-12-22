@@ -524,7 +524,7 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 
 	listSQL := `
         select id, run_id, key, source_path, target_locale, check_type, severity, category, message,
-               related_tokens, source_text, target_text, passage_id, reasoning_available
+               related_tokens, source_text, target_text, passage_id, passage_text, reasoning_available
         from translation_qa_findings
         where ` + filterSQL + `
         -- Rank each key's group by its worst finding so errors come first and a
@@ -544,13 +544,13 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		var (
 			id, runIDStr, key, targetLocale, checkTypeVal, severityVal, category, message string
 			sourceText, targetText                                                        string
-			sourcePath, passageID                                                         *string
+			sourcePath, passageID, passageText                                            *string
 			relatedTokensRaw                                                              []byte
 			reasoningAvailable                                                            bool
 		)
 		if err := rows.Scan(
 			&id, &runIDStr, &key, &sourcePath, &targetLocale, &checkTypeVal, &severityVal, &category, &message,
-			&relatedTokensRaw, &sourceText, &targetText, &passageID, &reasoningAvailable,
+			&relatedTokensRaw, &sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -573,6 +573,7 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 			"sourceText":         sourceText,
 			"targetText":         targetText,
 			"passageId":          passageID,
+			"passageText":        passageText,
 			"reasoningAvailable": reasoningAvailable,
 			"editorHref":         buildTranslationQaFindingHref(actor.organizationSlug, projectID, sourcePath, targetLocale, key),
 		})
@@ -621,7 +622,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 
 	listSQL := `
         select translation_key_id, key, source_path, target_locale, check_type, severity, category, message,
-               related_tokens, source_text, target_text, passage_id, reasoning_available, status
+               related_tokens, source_text, target_text, passage_id, passage_text, reasoning_available, status
         from translation_qa_findings
         where ` + filterSQL + `
         order by key, check_type, id
@@ -638,13 +639,13 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 		var (
 			key, targetLocale, checkTypeVal, severityVal, category, message string
 			sourceText, targetText, statusVal                               string
-			translationKeyID, sourcePathVal, passageID                      *string
+			translationKeyID, sourcePathVal, passageID, passageText         *string
 			relatedTokensRaw                                                []byte
 			reasoningAvailable                                              bool
 		)
 		if err := rows.Scan(
 			&translationKeyID, &key, &sourcePathVal, &targetLocale, &checkTypeVal, &severityVal, &category, &message,
-			&relatedTokensRaw, &sourceText, &targetText, &passageID, &reasoningAvailable, &statusVal,
+			&relatedTokensRaw, &sourceText, &targetText, &passageID, &passageText, &reasoningAvailable, &statusVal,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -665,6 +666,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 			"sourceText":         sourceText,
 			"targetText":         targetText,
 			"passageId":          passageID,
+			"passageText":        passageText,
 			"reasoningAvailable": reasoningAvailable,
 			// Ignored and resolved findings stay in the list so the editor can tell them apart;
 			// only open ones are live issues.
