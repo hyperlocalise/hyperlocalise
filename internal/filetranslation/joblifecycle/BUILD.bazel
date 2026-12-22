@@ -47,7 +47,6 @@ go_integration_test(
     embed = [":joblifecycle"],
     deps = [
         "//internal/autumn",
-        "//internal/meter",
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/storedfile",

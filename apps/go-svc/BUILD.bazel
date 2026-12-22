@@ -844,7 +844,6 @@ go_integration_test(
         "//internal/i18n/srx",
         "//internal/i18n/translationfileparser",
         "//internal/keymeta",
-        "//internal/meter",
         "//internal/nativejob",
         "//internal/nativeproject",
         "//internal/objectstore",
