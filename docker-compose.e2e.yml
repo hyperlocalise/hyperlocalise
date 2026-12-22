@@ -1,13 +1,13 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend and turbopuffer mocks, a gateway
-# for services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker
-# Lambdas).
+# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend, Slack and turbopuffer mocks, a
+# gateway for services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and
+# the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -46,7 +46,7 @@ x-turbopuffer-env: &turbopuffer-env
 
 x-stack-env: &stack-env
   <<: [*aws-env, *turbopuffer-env]
-  DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
+  DATABASE_URL: &database-url postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
   WORKOS_API_KEY: sk_test_default
   WORKOS_API_HTTPS: "false"
   WORKOS_API_PORT: "4100"
@@ -58,6 +58,17 @@ x-stack-env: &stack-env
   HYPERLOCALISE_PUBLIC_APP_URL: http://localhost:3000
   HYPERLOCALISE_WEB_INTERNAL_URL: http://web:3000
   DD_TRACE_ENABLED: "false"
+
+# The Slack app, for web and slack-mock, which must agree on it. None of it is real, and it wins over
+# real keys in .env.e2e.
+x-slack-env: &slack-env
+  SLACK_CLIENT_ID: e2e-slack-client
+  SLACK_CLIENT_SECRET: e2e-slack-client-secret
+  SLACK_SIGNING_SECRET: e2e-slack-signing-secret
+  SLACK_REDIRECT_URI: http://localhost:3000/api/auth/slack/callback
+  # Hyperlocalise's own Slack workspace, where Slack Connect channels are made, and who joins them.
+  SLACK_CONNECT_BOT_TOKEN: xoxb-e2e-slack-connect
+  SLACK_CONNECT_HOST_USER_IDS: U0SUPPORT
 
 # How the Go services trust mock-gateway. Go still reads the system bundle file, then every file in
 # this folder. git, which go-svc runs, trusts only the gateway.
@@ -99,6 +110,8 @@ x-app: &app
     linear-mock:
       condition: service_healthy
     resend-mock:
+      condition: service_healthy
+    slack-mock:
       condition: service_healthy
     turbopuffer-mock:
       condition: service_healthy
@@ -300,6 +313,25 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Slack, behind mock-gateway at https://slack.com: Vercel's emulator, once for each Slack
+  # workspace that a test makes. docker/slack-mock-e2e/server.mjs says what it adds. It sends signed
+  # events to web. Tests make workspaces, sign in and post messages on the published port.
+  slack-mock:
+    build:
+      context: .
+      dockerfile: docker/slack-mock-e2e/Dockerfile
+    init: true
+    environment:
+      <<: *slack-env
+      SLACK_EVENTS_URL: http://web:3000/api/webhooks/slack
+    ports:
+      - "127.0.0.1:4120:4120"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4120/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for turbopuffer, behind mock-gateway. docker/turbopuffer-mock-e2e/server.mjs keeps the
   # guideline index in memory. Tests read it on the published port.
   turbopuffer-mock:
@@ -337,6 +369,7 @@ services:
           - api.hubapi.com
           - e2e.turbopuffer.com
           - api.linear.app
+          - slack.com
           - storage.customer-bucket.test
           - api.contentful.com
           - upload.contentful.com
@@ -500,7 +533,7 @@ services:
       dockerfile: Dockerfile.e2e
     env_file: *e2e-env-file
     environment:
-      <<: *stack-env
+      <<: [*stack-env, *slack-env]
       NODE_ENV: production
       PORT: "3000"
       WORKOS_API_HOSTNAME: localhost
@@ -513,6 +546,10 @@ services:
       # Not a real key: resend-mock takes any. Both win over a real key in .env.e2e.
       RESEND_API_KEY: e2e-mock
       RESEND_BASE_URL: http://resend-mock:4080
+      SLACK_OAUTH_STATE_SECRET: e2e-slack-oauth-state-secret
+      # Where the Slack bot keeps its installations. Without it they are in memory, once for the bot
+      # and once for the code that posts to channels, which then finds none.
+      CHAT_STATE_DATABASE_URL: *database-url
       # Published distributions, in Floci. There is no CDN in front of it, so every publish says that
       # the CDN cache could not be cleared.
       OTA_S3_BUCKET: *ota-bucket
