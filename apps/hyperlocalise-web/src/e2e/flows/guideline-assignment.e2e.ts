@@ -229,14 +229,24 @@ describe("Guideline assignment", () => {
       );
       await dismissUpdateAnnouncer(page, 1_000);
       const upload = page.getByTestId("page-guideline-upload");
-      await upload.locator('input[type="file"]').setInputFiles({
-        name: world.title,
-        mimeType: "text/plain",
-        buffer: Buffer.from(world.content),
+      const submit = upload.getByRole("button", {
+        name: uiText(guidelineUploadMessages.uploadFile),
       });
-      await upload
-        .getByRole("button", { name: uiText(guidelineUploadMessages.uploadFile) })
-        .click();
+      // The page renders before it hydrates, and a file chosen before that is ignored.
+      await vi.waitFor(
+        async () => {
+          if (!(await submit.isEnabled())) {
+            await upload.locator('input[type="file"]').setInputFiles({
+              name: world.title,
+              mimeType: "text/plain",
+              buffer: Buffer.from(world.content),
+            });
+          }
+          expect(await submit.isEnabled()).toBe(true);
+        },
+        { timeout: 30_000, interval: 500 },
+      );
+      await submit.click();
 
       // The page goes back to the list, which polls while the worker reads the file.
       await page.getByTestId("page-guidelines").waitFor({ state: "visible", timeout: 30_000 });
@@ -305,9 +315,15 @@ describe("Guideline assignment", () => {
       const confirm = page.getByRole("alertdialog", { name: uiText(listMessages.deleteTitle) });
       await confirm.waitFor({ state: "visible", timeout: 10_000 });
       await confirm.getByRole("button", { name: uiText(listMessages.delete) }).click();
+      // The open dialog hides the page behind it from role lookups, so the row alone can look gone
+      // before the guideline is.
+      await vi.waitFor(async () => expect(await findGuideline(world)).toBeNull(), {
+        timeout: 30_000,
+        interval: 250,
+      });
+      await confirm.waitFor({ state: "detached", timeout: 10_000 });
       await row.waitFor({ state: "detached", timeout: 30_000 });
 
-      expect(await findGuideline(world)).toBeNull();
       await vi.waitFor(async () => expect(await indexedRows(documentId)).toEqual([]), INDEXED);
       expect(await translationUses(world, world.projectA, documentId)).toBe(false);
     },

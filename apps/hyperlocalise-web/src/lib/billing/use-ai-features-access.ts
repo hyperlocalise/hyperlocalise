@@ -14,28 +14,33 @@
  */
 import { useCustomer } from "autumn-js/react";
 
+import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 
 export type AiFeaturesAccessStatus = "loading" | "allowed" | "denied";
 
 /**
- * Local Autumn entitlement for `ai_features`. Missing customer data or a
- * thrown `useCustomer` (no provider) is treated as denied so AI actions stay closed.
+ * Whether the workspace's plan includes `ai_features`. People who can read billing get it live
+ * from Autumn. `/api/autumn` refuses everyone else, so for them it is what the server worked out
+ * when the app shell loaded. Without either, access is denied so AI actions stay closed.
  */
 export function useAiFeaturesAccess(): { status: AiFeaturesAccessStatus } {
+  const planIncludesAi = useOptionalAppShellStore()?.workspaceFeatureFlags.aiFeatures === true;
+  const withoutCustomer = { status: planIncludesAi ? "allowed" : "denied" } as const;
+
   try {
     const { check, isLoading, error, data } = useCustomer();
     if (isLoading) {
       return { status: "loading" };
     }
     if (error || !data) {
-      return { status: "denied" };
+      return withoutCustomer;
     }
 
     return {
       status: check({ featureId: autumnFeatureIds.aiFeatures }).allowed ? "allowed" : "denied",
     };
   } catch {
-    return { status: "denied" };
+    return withoutCustomer;
   }
 }

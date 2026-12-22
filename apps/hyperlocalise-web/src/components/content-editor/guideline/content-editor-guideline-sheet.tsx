@@ -18,7 +18,6 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
@@ -39,10 +38,10 @@ import {
   guidelineDocumentLocales,
   type GuidelineDocument,
 } from "@/lib/go-svc/go-svc-guidelines-api";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorGuidelineSheetMessages as messages } from "./content-editor-guideline-sheet.messages";
+import { useContentEditorGuidance } from "./use-content-editor-guidance";
 
 type GuidelineTab = "style-guide" | "guideline";
 
@@ -190,16 +189,18 @@ function GuidelineDocumentRow({
   document,
   organizationSlug,
   projectId,
-  client,
+  loadDocument,
   enabled,
+  canOpenProjectPages,
   defaultOpen,
   onNavigate,
 }: {
   document: GuidelineDocument;
   organizationSlug: string;
   projectId: string;
-  client: GoSvcClient;
+  loadDocument: (documentId: string, signal: AbortSignal) => Promise<string>;
   enabled: boolean;
+  canOpenProjectPages: boolean;
   defaultOpen: boolean;
   onNavigate: () => void;
 }) {
@@ -208,12 +209,7 @@ function GuidelineDocumentRow({
   const contentQuery = useQuery({
     queryKey: ["guideline-sheet-document", organizationSlug, projectId, document.id],
     enabled: enabled && open,
-    queryFn: async ({ signal }) => {
-      const loaded = await client.guidelines.getDocument(organizationSlug, document.id, undefined, {
-        signal,
-      });
-      return loaded.content ?? "";
-    },
+    queryFn: ({ signal }) => loadDocument(document.id, signal),
   });
   const locales = guidelineDocumentLocales(document);
   const detailHref = buildProjectPath(
@@ -246,13 +242,19 @@ function GuidelineDocumentRow({
             />
           </CollapsibleTrigger>
           <div className="min-w-0 flex-1 py-1">
-            <Link
-              href={detailHref}
-              className="block truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
-              onClick={onNavigate}
-            >
-              {document.title}
-            </Link>
+            {canOpenProjectPages ? (
+              <Link
+                href={detailHref}
+                className="block truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+                onClick={onNavigate}
+              >
+                {document.title}
+              </Link>
+            ) : (
+              <span className="block truncate text-sm font-medium text-foreground">
+                {document.title}
+              </span>
+            )}
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <LocaleNameList
                 locales={locales}
@@ -312,8 +314,9 @@ function GuidelineDocumentList({
   documents,
   organizationSlug,
   projectId,
-  client,
+  loadDocument,
   enabled,
+  canOpenProjectPages,
   emptyMessage,
   actionHref,
   actionLabel,
@@ -322,8 +325,9 @@ function GuidelineDocumentList({
   documents: GuidelineDocument[];
   organizationSlug: string;
   projectId: string;
-  client: GoSvcClient;
+  loadDocument: (documentId: string, signal: AbortSignal) => Promise<string>;
   enabled: boolean;
+  canOpenProjectPages: boolean;
   emptyMessage: string;
   actionHref: string | null;
   actionLabel: MessageDescriptor | null;
@@ -359,8 +363,9 @@ function GuidelineDocumentList({
             document={document}
             organizationSlug={organizationSlug}
             projectId={projectId}
-            client={client}
+            loadDocument={loadDocument}
             enabled={enabled}
+            canOpenProjectPages={canOpenProjectPages}
             defaultOpen={documents.length === 1}
             onNavigate={onNavigate}
           />
@@ -381,7 +386,7 @@ export function ContentEditorGuidelineSheet({
   open,
   onOpenChange,
   canWriteProjects = false,
-  client: clientProp,
+  client,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -392,45 +397,21 @@ export function ContentEditorGuidelineSheet({
 }) {
   const intl = useIntl();
   const [tab, setTab] = useState<GuidelineTab>("guideline");
-  const { client: hookClient, loading: clientLoading } = useGoSvcClient();
-  const client = clientProp ?? hookClient;
-  const enabled = open && (clientProp != null || !clientLoading);
-  const projectQuery = useProjectPageQuery(organizationSlug, projectId, { enabled: open });
-  const project = projectQuery.data;
-  const styleGuideContent = project?.translationContextValue ?? "";
-  const canEditStyleGuide = canWriteProjects && project?.source === "native";
+  const guidance = useContentEditorGuidance({
+    organizationSlug,
+    projectId,
+    open,
+    withDocuments: true,
+    client,
+  });
+  const { styleGuide, documents } = guidance;
+  // Someone here only through a task cannot open the project's own pages.
+  const canOpenProjectPages = !guidance.taskScoped;
+  const canEditStyleGuide = canWriteProjects && canOpenProjectPages && styleGuide.isNative;
   const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
-  const projectKnowledgeHref = buildProjectPath(organizationSlug, projectId, "knowledge");
-
-  const workspaceDocsQuery = useQuery({
-    queryKey: ["guideline-sheet-workspace-docs", organizationSlug],
-    enabled,
-    queryFn: ({ signal }) =>
-      client.guidelines.listDocuments(organizationSlug, undefined, { signal }),
-  });
-  const assignmentsQuery = useQuery({
-    queryKey: ["guideline-sheet-assignments", organizationSlug],
-    enabled,
-    queryFn: async ({ signal }) => {
-      const body = await client.guidelines.listAllDocumentAssignments(organizationSlug, { signal });
-      return new Map(
-        body.assignments.map(
-          (assignment) => [assignment.documentId, assignment.projectIds] as const,
-        ),
-      );
-    },
-  });
-
-  const assignments = assignmentsQuery.data ?? new Map<string, string[]>();
-  // Project-owned documents are retired. The list is org documents in scope
-  // for this project: global, or explicitly assigned. Unassigned non-global
-  // documents apply to no project.
-  const isDocumentInProject = (document: GuidelineDocument) => {
-    if (document.projectId != null) return false;
-    if (document.isGlobal ?? false) return true;
-    return assignments.get(document.id)?.includes(projectId) ?? false;
-  };
-  const documents = (workspaceDocsQuery.data ?? []).filter(isDocumentInProject);
+  const projectKnowledgeHref = canOpenProjectPages
+    ? buildProjectPath(organizationSlug, projectId, "knowledge")
+    : null;
 
   const close = () => onOpenChange(false);
   const descriptionByTab = {
@@ -443,7 +424,7 @@ export function ContentEditorGuidelineSheet({
       <SheetContent
         side="right"
         className="w-full gap-0 overflow-hidden bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-4xl"
-        aria-busy={projectQuery.isFetching}
+        aria-busy={guidance.isFetching}
       >
         <SheetHeader className="border-b border-border pe-14">
           <SheetTitle>
@@ -481,19 +462,19 @@ export function ContentEditorGuidelineSheet({
           </div>
 
           <TabsContent value="style-guide" className="flex min-h-0 flex-1 flex-col p-4">
-            {projectQuery.isLoading ? (
+            {styleGuide.isPending ? (
               <GuidelineLoading />
-            ) : projectQuery.isError ? (
+            ) : styleGuide.isError ? (
               <GuidelineError
                 actionHref={canEditStyleGuide ? settingsHref : null}
                 actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
                 onNavigate={close}
               />
-            ) : styleGuideContent.trim() ? (
+            ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
                 <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
                   <MarkdownPreview
-                    value={styleGuideContent}
+                    value={styleGuide.content}
                     chrome="minimal"
                     className="bg-transparent"
                   />
@@ -519,9 +500,9 @@ export function ContentEditorGuidelineSheet({
             )}
           </TabsContent>
           <TabsContent value="guideline" className="flex min-h-0 flex-1 flex-col p-4">
-            {workspaceDocsQuery.isPending || assignmentsQuery.isPending ? (
+            {documents.isPending ? (
               <GuidelineLoading />
-            ) : workspaceDocsQuery.isError || assignmentsQuery.isError ? (
+            ) : documents.isError ? (
               <GuidelineError
                 actionHref={projectKnowledgeHref}
                 actionLabel={messages.openKnowledge}
@@ -529,12 +510,13 @@ export function ContentEditorGuidelineSheet({
               />
             ) : (
               <GuidelineDocumentList
-                key={documents.map((document) => document.id).join("|")}
-                documents={documents}
+                key={documents.items.map((document) => document.id).join("|")}
+                documents={documents.items}
                 organizationSlug={organizationSlug}
                 projectId={projectId}
-                client={client}
-                enabled={enabled}
+                loadDocument={guidance.loadDocument}
+                enabled={guidance.enabled}
+                canOpenProjectPages={canOpenProjectPages}
                 emptyMessage={intl.formatMessage(messages.emptyGuideline)}
                 actionHref={projectKnowledgeHref}
                 actionLabel={messages.openKnowledge}

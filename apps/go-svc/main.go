@@ -189,6 +189,7 @@ func main() {
 	h.knowledgeMemories = &knowledgeMemoryAPI{workspace: h.workspace}
 	if h.autumn != nil {
 		h.knowledgeMemories.autumn = autumnClientChecker{client: h.autumn}
+		h.contentEditor.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
