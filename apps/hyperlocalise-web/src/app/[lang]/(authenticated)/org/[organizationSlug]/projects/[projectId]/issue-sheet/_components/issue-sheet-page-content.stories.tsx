@@ -37,6 +37,8 @@ const meta = {
   args: {
     organizationSlug: issueSheetOrganizationSlug,
     projectId: issueSheetProjectId,
+    canEditIssues: true,
+    canManageColumns: true,
   },
 } satisfies Meta<typeof IssueSheetPageContent>;
 

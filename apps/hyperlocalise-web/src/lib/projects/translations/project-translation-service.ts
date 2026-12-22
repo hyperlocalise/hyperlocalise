@@ -1223,6 +1223,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
     readyTranslationsOnly?: boolean;
     /** When true, keep only translations whose status is approved. */
     approvedTranslationsOnly?: boolean;
+    /**
+     * When true, keep a translation in review that is a copy of its source. Jobs leave these out
+     * to translate them again; a download writes what is saved.
+     */
+    keepSameAsSource?: boolean;
     /** The file's branch; the default branch when left out. */
     branchName?: string | null;
     /**
@@ -1333,6 +1338,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         }
 
         const retrySameAsSource =
+          !input.keepSameAsSource &&
           canPrefill &&
           shouldRetrySameAsSourcePrefill({
             sourceText: key.sourceText,
@@ -2083,6 +2089,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
         })
       : new Set<number>();
     const qaMustFix = mustFixIndexes.size;
+    const keyNames = new Map(keys.map((key) => [key.id, key.key]));
+    const qaMustFixKeys = candidateValues.flatMap((value, index) =>
+      mustFixIndexes.has(index) ? [keyNames.get(value.translationKeyId)!] : [],
+    );
     const translationValues =
       qaMustFix > 0
         ? candidateValues.filter((_, index) => !mustFixIndexes.has(index))
@@ -2103,7 +2113,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
       unmatched,
       unchanged: unchangedCount,
       ...(input.requireMatchingInlineTags ? { tagMismatchKeys } : {}),
-      ...(protections ? { hidden, locked, equalToSource, keptApproved, qaMustFix } : {}),
+      ...(protections
+        ? { hidden, locked, equalToSource, keptApproved, qaMustFix, qaMustFixKeys }
+        : {}),
     });
 
     if (translationValues.length === 0) {
@@ -2257,6 +2269,8 @@ export type ImportedTranslationCounts = {
    * the project makes must fix. Counted in `skipped`.
    */
   qaMustFix?: number;
+  /** With `protections`: the keys of the entries counted in `qaMustFix`. */
+  qaMustFixKeys?: string[];
 };
 
 export const getRepositorySourceFileByPath = (

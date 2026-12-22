@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -107,6 +108,10 @@ func (api *issueSheetAPI) importQueriesHandler(r *http.Request, actor issueSheet
 	if !actor.canMutateIssues() {
 		return nil, 0, issueSheetFailure(http.StatusForbidden, "forbidden", "Forbidden")
 	}
+	// A file can name any language, so importing through a grant needs edit access to all of them.
+	if project.grantScope != nil && !project.grantScope.allowsAllLocales(projectGrantEdit) {
+		return nil, 0, issueSheetForbidden()
+	}
 	var body issueImportBody
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&body); err != nil {
@@ -114,6 +119,13 @@ func (api *issueSheetAPI) importQueriesHandler(r *http.Request, actor issueSheet
 	}
 	if err := body.validate(); err != nil {
 		return nil, 0, err
+	}
+	// The workspace role does not limit new columns here, but a grant does, as on the columns route.
+	if !project.allowsColumnChanges() && slices.ContainsFunc(body.Mapping, func(entry issueImportMapping) bool {
+		return entry.Target.Kind == "create"
+	}) {
+		return nil, 0, issueSheetFailure(http.StatusForbidden, "forbidden",
+			"Adding columns needs manager access to all languages of this project")
 	}
 	result, err := api.importQueries(r.Context(), actor, project, body)
 	if err != nil {

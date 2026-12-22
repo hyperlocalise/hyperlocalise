@@ -418,6 +418,25 @@ describe("agent job detail", () => {
     expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Report" })).toBeVisible();
   });
+  it("names the language a job from the public API left, with its retry job", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: {
+        ...agent,
+        // The public API gives a job no assignee.
+        assigneeType: null,
+        status: "succeeded",
+        outcomePayload: { failedLocales: ["de-DE"], followUpJobId: "job_retry" },
+      },
+    });
+    mocks.listEvents.mockResolvedValue({ events: [] });
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
+    expect(await screen.findByText("Some locales still need translation")).toBeVisible();
+    expect(screen.getByText("Unfinished locales: de-DE")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open retry job" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("job_retry"),
+    );
+  });
   it("opens and dismisses the mark-failed confirmation while inspecting live context", async () => {
     const user = userEvent.setup();
     mocks.getJob.mockResolvedValue({ job: { ...agent, status: "running" } });

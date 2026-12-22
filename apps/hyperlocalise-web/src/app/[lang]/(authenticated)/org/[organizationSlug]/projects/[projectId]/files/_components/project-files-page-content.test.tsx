@@ -497,6 +497,24 @@ describe("ProjectFilesPageContent for a role that cannot upload source files", (
   });
 });
 
+describe("ProjectFilesPageContent for a role that cannot import translations", () => {
+  it("offers no import from the toolbar or a file's menu", async () => {
+    const user = userEvent.setup();
+    searchParamsMock.mockReturnValue("");
+    renderWithIntl(
+      <ProjectFilesPageContent
+        organizationSlug="acme"
+        projectId="proj_1"
+        canImportTranslations={false}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Import translations" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Import pricing from context menu" }));
+    expect(screen.queryByRole("dialog", { name: "Import translations" })).not.toBeInTheDocument();
+  });
+});
+
 describe("ProjectFilesPageContent uploads", () => {
   const en = new File(["{}"], "en.json", { type: "application/json" });
   const home = new File(["{ }"], "home.json", { type: "application/json" });

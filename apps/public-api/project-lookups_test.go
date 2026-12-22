@@ -144,6 +144,18 @@ func TestProjectLookupRoutes(t *testing.T) {
 		require.Equal(t, http.StatusForbidden, w.Code)
 	})
 
+	t.Run("moving needs a role that may change projects", func(t *testing.T) {
+		for _, role := range []string{"translator", "reviewer"} {
+			store := &fakeResourceStore{}
+			scopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, role)
+			w := sendResource(t, resourcePrincipal(scopes...), store, http.MethodPatch,
+				"/v1/projects/p/source-files/f", `{"sourcePath":"a.json"}`)
+			require.Equal(t, http.StatusForbidden, w.Code, role)
+			require.Contains(t, w.Body.String(), "projects:write", role)
+			require.Empty(t, store.movedSourcePath, role)
+		}
+	})
+
 	t.Run("rejects invalid filters", func(t *testing.T) {
 		long := make([]byte, 1025)
 		for i := range long {

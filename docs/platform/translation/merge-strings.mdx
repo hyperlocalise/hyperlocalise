@@ -10,14 +10,19 @@ Use this when the same label or sentence appears in several keys or files and sh
 
 ## Before you start
 
-Merge strings works on [native projects](/platform/projects/create-project) in the text Content Editor. It is available for string resource files such as JSON, XLIFF, Gettext, iOS `.strings`, and Android resources.
+Merge strings works on [native projects](/platform/projects/create-project) in the Content Editor. It is available for every file the editor shows as strings:
+
+- string resource files such as JSON, XLIFF, Gettext, iOS `.strings`, and Android resources
+- Office files: Word, Excel, and PowerPoint
+- documents such as Markdown, MDX, HTML, and PDF
 
 It is not available for:
 
 - files owned by a connected [TMS](/platform/tms)
-- images, video, Office files, Markdown, or MDX
+- images and video
+- older Office uploads that the editor shows as one whole file
 
-Merging matches exact source text. Whitespace, capitalization, and punctuation must match. Image and video URL strings stay on their own rows even when the URL text is the same.
+Merging matches exact source text. Whitespace, capitalization, and punctuation must match. In Word and PowerPoint files, inline formatting must match too: a paragraph with a bold label and the same paragraph with an italic one stay on separate rows. Image and video URL strings stay on their own rows even when the URL text is the same.
 
 Changing the merge setting does not rewrite stored source strings, translations, approvals, comments, keys, or saved separation exceptions. It only changes how the queue groups those strings and which copies a save writes to.
 
@@ -70,7 +75,7 @@ Save or approve that field to write the same translation to every unlocked occur
 
 A grouped row is only as complete as its least complete copy. The row stays untranslated or needs review until every unlocked occurrence reaches that status.
 
-Locked strings do not change. Format checks still run against each copy's path and length limit.
+Locked strings do not change. Format checks still run against each copy's path and length limit. The character counter shows the tightest limit among the copies a save changes.
 
 If a group has more than 1,000 occurrences, narrow the file selection and try again.
 

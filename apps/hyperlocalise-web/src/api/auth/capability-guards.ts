@@ -91,6 +91,11 @@ export function isWriteBackTranslationAllowed(role: OrganizationMembershipRole):
   return hasCapability(role, "write_back:translation");
 }
 
+/** Importing translated or bilingual files into a project. */
+export function isTranslationImportAllowed(role: OrganizationMembershipRole): boolean {
+  return hasCapability(role, "translations:import");
+}
+
 export function isIntegrationsReadAllowed(role: OrganizationMembershipRole): boolean {
   return hasCapability(role, "integrations:read");
 }

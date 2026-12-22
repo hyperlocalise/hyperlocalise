@@ -61,7 +61,7 @@ const relationships: IssueRelationship[] = [
 
 function renderSection(
   items: IssueRelationship[],
-  options: { isLoading?: boolean; isError?: boolean } = {},
+  options: { isLoading?: boolean; isError?: boolean; canEdit?: boolean } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -76,6 +76,7 @@ function renderSection(
           relationships={items}
           isLoading={options.isLoading}
           isError={options.isError}
+          canEdit={options.canEdit}
         />
       </QueryClientProvider>
     </IntlProvider>,
@@ -116,6 +117,12 @@ describe("IssueRelationshipSection", () => {
     renderSection(relationships);
     const blocksHeading = screen.getByText("Blocks").closest("span");
     expect(blocksHeading?.querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("shows relationships without a way to change them to someone who may only read", () => {
+    renderSection(relationships, { canEdit: false });
+    expect(screen.getByText("Blocked issue")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
   it("removes a relationship on click", async () => {

@@ -59,3 +59,14 @@ export function groupCopiesByContextNote(
 export function copyCharacterLimit(copy: CatGroupOccurrence): number | undefined {
   return copy.maxLength != null && copy.maxLength > 0 ? copy.maxLength : undefined;
 }
+
+/**
+ * The limit a merged row is checked against: the strictest of its own string's limit and the
+ * limits of the other copies a save writes. Missing and non-positive limits mean none.
+ */
+export function strictestMaxLength(
+  ...limits: readonly (number | null | undefined)[]
+): number | undefined {
+  const set = limits.filter((limit): limit is number => limit != null && limit > 0);
+  return set.length > 0 ? Math.min(...set) : undefined;
+}

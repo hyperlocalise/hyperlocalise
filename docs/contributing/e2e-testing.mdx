@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4100, 4566, 8080, 8081 and 55432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4100, 4566, 8080, 8081 and 55432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock mock-gateway go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -103,6 +103,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
+| `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received. Add `?host=<host>` for one service. |
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
@@ -141,16 +142,16 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 
 | Service | Stand-in | Limits |
 | --- | --- | --- |
-| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. |
+| WorkOS | [Official emulator](https://workos.com/docs/cli/emulate) | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. Connecting a provider through Pipes works only in part: see [Pipes connections](#pipes-connections). |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
 | Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
 | Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Images, video, speech and decisions are refused. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
-| Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only. There are no file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty or fail, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The certificate comes from a CA made at build time; web and go-svc trust it through the `crowdin-mock-ca` volume. Any other call gets 404. |
+| Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only. There are no file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty or fail, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
-| turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
+| turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
 
 Postgres and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
 
@@ -175,6 +176,39 @@ curl -H "Authorization: Bearer e2e-mock" -d '{"customer_id":"<organization id>",
 ```
 
 public-api remembers for a minute whether a workspace has Queries.
+
+### Mock gateway
+
+Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. Inside the stack, network aliases lead those names to `mock-gateway`, which passes each call on to its mock. The code under test does not change. `docker/mock-gateway-e2e/routes.mjs` lists the hosts:
+
+| Host | Goes to |
+| --- | --- |
+| `api.crowdin.com`, `api.crowdin-mock.test` | Crowdin mock |
+| `e2e.turbopuffer.com` | turbopuffer mock |
+| `api.contentful.com`, `upload.contentful.com`, `gitlab.com` | No mock yet. The call gets 400. |
+
+- **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
+- **Addresses.** The app refuses a name that leads to a private address, so the stack's network uses `192.88.99.0/24`, a public range that is retired. The app's checks accept every container in it.
+- **Certificates.** The image build makes a CA. `web`, go-svc (with the `git` it runs), public-api and the worker Lambdas trust it. `hl` in the sandbox does not.
+
+Limits:
+
+- A host that is not in `routes.mjs` still leads to the real service.
+- The gateway speaks HTTP/1.1 only, without WebSockets.
+- AI providers do not use it. See the AI mock above.
+
+### Pipes connections
+
+The emulator connects a provider without contacting it. Its sign-in window shows an **Allow** button in place of the provider's own page, then returns to the app. `pipes-connection.e2e.ts` connects and disconnects HubSpot this way.
+
+| Case | Here |
+| --- | --- |
+| Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. |
+| Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. |
+| Connecting with an API key | Refused, as the emulator has no such call. |
+| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. |
+
+The emulator's version is set in two places: the image in `docker-compose.e2e.yml`, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together.
 
 ### File translation pipeline
 
@@ -330,7 +364,7 @@ Start from these helpers:
 | `helpers/ui-text.ts` | Get the text the app shows for a message. |
 | `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
 | `helpers/query-fixture.ts` | Add queries to a project, open one, change its status, type, priority or assignee, link it to another, filter the Queries page, and read what was saved and who was told. |
-| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, open its files panel and choose an action from a file's menu there, and read what was saved. |
+| `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, merge identical strings, open its files panel and choose an action from a file's menu there, and read what was saved. |
 | `helpers/project-files.ts` | Open a project's Files page on `main` or a version branch, pick a branch there, upload one file or several, have the agent translate it (and wait for the job), download its translations, choose an action from its menu, and read where the files are and whether one is hidden. |
 | `helpers/bilingual-files.ts` | Download the open editor's rows as XLIFF, change its targets with or without their inline tags, and import it again. |
 | `helpers/html-email-fixture.ts` | A made-up marketing email in HTML, with layout tables, tokens and meta tags. |
@@ -343,6 +377,7 @@ Start from these helpers:
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/file-job-fixture.ts` | Run an AI job on an uploaded file, wait for it, download the file it made, and attach a translation memory for it to reuse. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
+| `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |
@@ -374,6 +409,7 @@ Start from these helpers:
 
 - **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
 - **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
+- **A service with a fixed HTTPS address:** add its host to `docker/mock-gateway-e2e/routes.mjs` with the address of its mock, or `null` while it has none, and to the `aliases` of `mock-gateway` in `docker-compose.e2e.yml`. Then rebuild `mock-gateway`, and run `down` and `up`. The gateway does not start when an alias is missing. A mock behind it needs only plain HTTP.
 - **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.
 - **A new AI provider:** add its host name to `PROVIDER_HOSTS` in `docker/ai-mock-e2e/server.mjs`, to the certificate in `docker/ai-mock-e2e/Dockerfile`, and to `extra_hosts` of `web` in `docker-compose.e2e.yml`. Without all three, a key added in the UI goes to the real provider or fails.
@@ -390,6 +426,8 @@ Floci mounts the Docker socket, because each function runs in its own container.
 
 | Problem | What to do |
 | --- | --- |
+| The stack stops with "needs a network alias on mock-gateway" | Add the host it names to the `aliases` of `mock-gateway` in `docker-compose.e2e.yml`. |
+| Docker says the address pool overlaps | Another Docker network uses `192.88.99.0/24`. Find it with `docker network inspect`, and remove it. |
 | You changed a worker | Run `build workers`, then `down` and `up`. |
 | Every build takes the full time, even with no changes | Docker is deleting its build cache. See [Keep builds fast](#keep-builds-fast). |
 | Files or sign-in stopped working after a container restart | Data is in memory. Run `down` and `up` instead of restarting one container. |

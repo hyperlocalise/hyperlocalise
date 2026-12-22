@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/reporting"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
@@ -47,23 +48,27 @@ type jobSourceFile struct {
 
 // job matches go-svc's public job envelope, plus kind.
 type job struct {
-	ID            string           `json:"id"`
-	ProjectID     *string          `json:"projectId"`
-	Kind          string           `json:"kind"`
-	Type          *string          `json:"type"`
-	Status        string           `json:"status"`
-	CreatedAt     time.Time        `json:"createdAt"`
-	UpdatedAt     time.Time        `json:"updatedAt"`
-	CompletedAt   *time.Time       `json:"completedAt"`
-	LastError     *string          `json:"lastError"`
-	Title         *string          `json:"title"`
-	Description   *string          `json:"description"`
-	DueAt         *time.Time       `json:"dueAt"`
-	OwnerEmail    *string          `json:"ownerEmail"`
-	OutputFiles   *[]jobOutputFile `json:"outputFiles"`
-	SourceFile    *jobSourceFile   `json:"sourceFile"`
-	SourceLocale  *string          `json:"sourceLocale"`
-	TargetLocales *[]string        `json:"targetLocales"`
+	ID          string           `json:"id"`
+	ProjectID   *string          `json:"projectId"`
+	Kind        string           `json:"kind"`
+	Type        *string          `json:"type"`
+	Status      string           `json:"status"`
+	CreatedAt   time.Time        `json:"createdAt"`
+	UpdatedAt   time.Time        `json:"updatedAt"`
+	CompletedAt *time.Time       `json:"completedAt"`
+	LastError   *string          `json:"lastError"`
+	Title       *string          `json:"title"`
+	Description *string          `json:"description"`
+	DueAt       *time.Time       `json:"dueAt"`
+	OwnerEmail  *string          `json:"ownerEmail"`
+	OutputFiles *[]jobOutputFile `json:"outputFiles"`
+	// FailedLocales are the languages a finished job did not translate in full, also when it
+	// succeeded; FollowUpJobID is the job that retries them. See nativejob.UnfinishedLocales.
+	FailedLocales []string       `json:"failedLocales"`
+	FollowUpJobID *string        `json:"followUpJobId"`
+	SourceFile    *jobSourceFile `json:"sourceFile"`
+	SourceLocale  *string        `json:"sourceLocale"`
+	TargetLocales *[]string      `json:"targetLocales"`
 	// Step is the job's step as a task for people: translate, post_edit or proofread.
 	Step *string `json:"step"`
 	// After is the job this task comes after; while that job is unfinished the task is queued.
@@ -184,6 +189,7 @@ func scanJob(row rowScanner) (job, error) {
 		}
 		item.Claimed = item.OwnerEmail != nil
 		item.OutputFiles = jobOutputFiles(item.Type, outcomeKind, outcomePayload)
+		item.FailedLocales, item.FollowUpJobID = nativejob.UnfinishedLocales(outcomePayload)
 		item.SourceFile = jobSourceFileOf(sourceFileID, sourcePath, sourceBranch)
 		item.TargetLocales = jobTargetLocales(targetLocales)
 		item.Delivery = reporting.DeliveryStatus(item.Status, item.DueAt, item.CompletedAt, &item.UpdatedAt, time.Now())

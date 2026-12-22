@@ -166,9 +166,9 @@ afterEach(async () => {
 describe("MCP upload_sources provider team ACL", () => {
   it("denies upload to a materialized ext: project on another team", async () => {
     const admin = projectFixture.createWorkosIdentityWithRole("admin");
-    const translator = projectFixture.createWorkosIdentityForOrganization(
+    const developer = projectFixture.createWorkosIdentityForOrganization(
       admin.organization,
-      "translator",
+      "developer",
     );
 
     await projectFixture.authHeadersFor(admin);
@@ -177,10 +177,10 @@ describe("MCP upload_sources provider team ACL", () => {
       throw new Error("expected admin auth context");
     }
 
-    await projectFixture.authHeadersFor(translator);
-    const translatorAuth = globalThis.__testApiAuthContext;
-    if (!translatorAuth) {
-      throw new Error("expected translator auth context");
+    await projectFixture.authHeadersFor(developer);
+    const developerAuth = globalThis.__testApiAuthContext;
+    if (!developerAuth) {
+      throw new Error("expected developer auth context");
     }
 
     const teamAlphaResponse = await teamFixture.createTeamViaApi(admin, {
@@ -192,7 +192,7 @@ describe("MCP upload_sources provider team ACL", () => {
     });
     const teamBetaBody = (await teamBetaResponse.json()) as TeamResponse;
 
-    trackedMemberLocalUserId = await projectFixture.getLocalUserId(translator.user.workosUserId);
+    trackedMemberLocalUserId = await projectFixture.getLocalUserId(developer.user.workosUserId);
     await db.insert(schema.teamMemberships).values({
       teamId: teamBetaBody.team.id,
       userId: trackedMemberLocalUserId,
@@ -213,7 +213,7 @@ describe("MCP upload_sources provider team ACL", () => {
       targetLocales: ["fr-FR"],
     });
 
-    const accessToken = await mcpAccessTokenForAuth(translatorAuth);
+    const accessToken = await mcpAccessTokenForAuth(developerAuth);
     const response = await callMcpTool(accessToken, "upload_sources", {
       projectId: PROVIDER_PROJECT_ID,
       sourcePath: "locales/en.json",

@@ -87,7 +87,7 @@ On `https://hyperlocalise.com/api/v1` endpoints, the error keeps the route's own
 
 `POST /v1/files`
 
-Permission: `files:write`
+Permission: `files:write`, and a role that can manage projects (admin, localization manager or developer). Other roles get `403 forbidden`, as on the Files page.
 
 `multipart/form-data`. Maximum body size is 25 MiB.
 
@@ -516,6 +516,8 @@ Permission: `jobs:read`
     "outputFiles": [
       { "fileId": "file_...", "locale": "fr-FR", "filename": "fr.json" }
     ],
+    "failedLocales": [],
+    "followUpJobId": null,
     "sourceFile": { "fileId": "file_...", "path": "locales/en.json", "branch": "main" },
     "sourceLocale": "en",
     "targetLocales": ["fr-FR"],
@@ -525,6 +527,8 @@ Permission: `jobs:read`
   }
 }
 ```
+
+`failedLocales` lists the languages the job did not translate in full. A job can be `succeeded` and still list some: the other languages are ready, so check it before you use the result. `followUpJobId` is the job Hyperlocalise started to try those languages again, or `null` if there is none. Read that job for their outcome. `failedLocales` is empty while a job is unfinished. A `failed` job can also stop before any language, and then only `lastError` says why.
 
 `delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across tasks.
 
@@ -945,7 +949,7 @@ Imports a translated file for one source file and one language, in the backgroun
 - `allowEqualToSource`: `true` imports translations identical to their source text, which are skipped by default.
 - `overwriteApproved`: `true` replaces translations that are already approved, which are kept by default. Only a key whose owner can approve translations in that language may send it (`403 overwrite_approved_forbidden` otherwise).
 
-The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` for its state. Other errors are `403 overwrite_approved_forbidden`, `403 locale_forbidden` (the key's owner may not translate that language), `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
+The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` for its state. Other errors are `403 forbidden` (the key's owner is a translator, who cannot import files), `403 overwrite_approved_forbidden`, `403 locale_forbidden` (the key's owner may not translate that language), `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
 
 ```bash
 curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/translations/imports" \

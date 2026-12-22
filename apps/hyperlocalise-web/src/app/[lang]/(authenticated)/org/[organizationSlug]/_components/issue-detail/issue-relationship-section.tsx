@@ -57,11 +57,13 @@ function RelationshipRow({
   organizationSlug,
   onRemove,
   disabled,
+  canEdit,
 }: {
   relationship: IssueRelationship;
   organizationSlug: string;
   onRemove: () => void;
   disabled: boolean;
+  canEdit: boolean;
 }) {
   const intl = useIntl();
   const detailScope = useIssueDetailLinkScope();
@@ -79,17 +81,19 @@ function RelationshipRow({
       >
         {relationship.otherIssue.title}
       </Link>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        disabled={disabled}
-        aria-label={intl.formatMessage(messages.remove)}
-        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-        onClick={onRemove}
-      >
-        <TrashIcon className="size-3.5" />
-      </Button>
+      {canEdit ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={disabled}
+          aria-label={intl.formatMessage(messages.remove)}
+          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+          onClick={onRemove}
+        >
+          <TrashIcon className="size-3.5" />
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -111,6 +115,7 @@ export function IssueRelationshipSection({
   isLoading = false,
   isError = false,
   disabled = false,
+  canEdit = true,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -119,6 +124,7 @@ export function IssueRelationshipSection({
   isLoading?: boolean;
   isError?: boolean;
   disabled?: boolean;
+  canEdit?: boolean;
 }) {
   const intl = useIntl();
   const { createRelationship, deleteRelationship, isPending } = useIssueRelationshipMutations({
@@ -141,20 +147,22 @@ export function IssueRelationshipSection({
           <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
           <FormattedMessage {...messages.heading} />
         </TypographyP>
-        <IssueRelationshipPicker
-          organizationSlug={organizationSlug}
-          excludeIssueId={issueId}
-          disabled={disabled || isPending}
-          onSelect={(input) => {
-            createRelationship.mutate(input, {
-              onError: (error) => {
-                toast.error(
-                  error instanceof Error ? error.message : intl.formatMessage(messages.addError),
-                );
-              },
-            });
-          }}
-        />
+        {canEdit ? (
+          <IssueRelationshipPicker
+            organizationSlug={organizationSlug}
+            excludeIssueId={issueId}
+            disabled={disabled || isPending}
+            onSelect={(input) => {
+              createRelationship.mutate(input, {
+                onError: (error) => {
+                  toast.error(
+                    error instanceof Error ? error.message : intl.formatMessage(messages.addError),
+                  );
+                },
+              });
+            }}
+          />
+        ) : null}
       </div>
       {isLoading ? (
         <RelationshipSkeleton />
@@ -181,6 +189,7 @@ export function IssueRelationshipSection({
                     relationship={relationship}
                     organizationSlug={organizationSlug}
                     disabled={disabled || isPending}
+                    canEdit={canEdit}
                     onRemove={() => {
                       deleteRelationship.mutate(relationship.id, {
                         onError: (error) => {

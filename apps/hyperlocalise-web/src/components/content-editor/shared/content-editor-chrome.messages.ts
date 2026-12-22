@@ -216,10 +216,10 @@ export const contentEditorImportDialogMessages = defineMessages({
   },
   importQaMustFix: {
     defaultMessage:
-      "{count, plural, one {Did not save # row: it fails a QA check the project requires fixing.} other {Did not save # rows: they fail a QA check the project requires fixing.}}",
-    id: "cZ6x7HHOI3",
+      "{count, plural, one {Did not save # row that fails a QA check the project requires fixing: {keys}.} other {Did not save # rows that fail a QA check the project requires fixing: {keys}.}}",
+    id: "pomIVqCP7U",
     description:
-      "Follow-on toast text after bilingual import. {count} is rows not saved because they fail a must-fix QA check",
+      "Follow-on toast text after bilingual import. {count} is rows not saved because they fail a must-fix QA check, such as the character limit; {keys} lists some of their string keys",
   },
   importProtected: {
     defaultMessage:

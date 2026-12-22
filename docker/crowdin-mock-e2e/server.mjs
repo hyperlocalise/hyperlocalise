@@ -9,8 +9,8 @@
 //   assignees.
 // A write changes the token's data, so the next read shows it.
 //
-// - The API is at https://api.crowdin-mock.test/api/v2 inside the stack. Docker lets a container's
-//   own user listen on 443, and the base URL a test saves has no port.
+// - The API is at https://api.crowdin-mock.test/api/v2 inside the stack. docker/mock-gateway-e2e
+//   answers there, and at the real https://api.crowdin.com, and passes each call on to port 4051.
 // - Each Crowdin connection is a personal access token. Everything the API answers comes from the
 //   data a test loaded for that token, so tests never see each other's projects or glossaries. An
 //   unknown token gets 401, as Crowdin does.
@@ -29,14 +29,11 @@
 //   recorded, so a test can see that nothing tried to change Crowdin.
 // - Strings are filtered by the few CroQL conditions in `croqlCondition`. Any other gets 400.
 // - There are no labels, screenshots or task comments: listing them answers an empty list.
-import { copyFileSync, readFileSync } from "node:fs";
-import { createServer as createHttpServer } from "node:http";
-import { createServer as createHttpsServer } from "node:https";
+import { createServer } from "node:http";
 
-const API_PORT = 443;
+const API_PORT = 4051;
 const CONTROL_PORT = 4050;
 const API_PREFIX = "/api/v2";
-const CERT_DIR = "/app/certs";
 const CREATED_AT = "2026-12-01T00:00:00+00:00";
 const MODES = new Set(["normal", "empty", "fail"]);
 
@@ -939,17 +936,10 @@ function guard(handler) {
   };
 }
 
-// The CA certificate goes to the shared volume, for web and go-svc to trust.
-copyFileSync(`${CERT_DIR}/ca.pem`, "/ca/ca.pem");
+createServer(guard(handleApi)).listen(API_PORT, () =>
+  console.log(`crowdin-mock: API on port ${API_PORT}`),
+);
 
-createHttpsServer(
-  {
-    key: readFileSync(`${CERT_DIR}/server-key.pem`),
-    cert: readFileSync(`${CERT_DIR}/server.pem`),
-  },
-  guard(handleApi),
-).listen(API_PORT, () => console.log(`crowdin-mock: API on https://api.crowdin-mock.test`));
-
-createHttpServer(guard(handleControl)).listen(CONTROL_PORT, () =>
+createServer(guard(handleControl)).listen(CONTROL_PORT, () =>
   console.log(`crowdin-mock: controls on http://localhost:${CONTROL_PORT}`),
 );

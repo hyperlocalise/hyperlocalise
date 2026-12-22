@@ -191,6 +191,37 @@ func TestJobStoreSourceFile(t *testing.T) {
 	require.Equal(t, "release-2", *item.SourceFile.Branch)
 }
 
+func TestJobStoreFailedLocales(t *testing.T) {
+	f := newDBFixture(t)
+	insert := func(status, outcome string) string {
+		id := "job_" + uuid.NewString()
+		f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, outcome_payload)
+			VALUES ($1, $2, $3, 'translation', $4::job_status, '{}'::jsonb, NULLIF($5, '')::jsonb)`,
+			id, f.actor.OrganizationID, f.project, status, outcome)
+		return id
+	}
+	partial := insert("succeeded", `{"outputFiles":[],"failedLocales":["sv-SE"],"followUpJobId":"job_retry"}`)
+	open := insert("queued", "")
+
+	item, err := f.store.getJob(t.Context(), f.actor, partial)
+	require.NoError(t, err)
+	require.Equal(t, "succeeded", item.Status)
+	require.Equal(t, []string{"sv-SE"}, item.FailedLocales)
+	require.Equal(t, ptr("job_retry"), item.FollowUpJobID)
+
+	// A job that left nothing answers an empty list and null, not missing fields.
+	item, err = f.store.getJob(t.Context(), f.actor, open)
+	require.NoError(t, err)
+	body, err := json.Marshal(item)
+	require.NoError(t, err)
+	require.Contains(t, string(body), `"failedLocales":[],"followUpJobId":null`)
+
+	items, _, err := f.store.listJobs(t.Context(), f.actor, jobFilters{Status: "succeeded", Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, []string{"sv-SE"}, items[0].FailedLocales)
+}
+
 func TestJobSourceFields(t *testing.T) {
 	fileID, blank, path, branch := "file_1", " ", "a/b.json", "main"
 	require.Equal(t, &jobSourceFile{FileID: fileID, Path: &path, Branch: &branch}, jobSourceFileOf(&fileID, &path, &branch))

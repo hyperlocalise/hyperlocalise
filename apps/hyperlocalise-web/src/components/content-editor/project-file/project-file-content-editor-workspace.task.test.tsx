@@ -35,7 +35,7 @@ const { calls, closedCalls, goSvcClient, container, queueExtras, validated } = v
     hasHistory: false,
   };
   const queueExtras: { value: Record<string, unknown> } = { value: {} };
-  const validated: { modes: string[] | null } = { modes: null };
+  const validated: { modes: string[] | null; maxLength?: number } = { modes: null };
   type Query = { sourcePath: string; targetLocale: string; limit: number };
   const open: Record<string, (...args: never[]) => Promise<unknown>> = {
     "cat.queue": async (_organizationSlug: string, _projectId: string, query: Query) => ({
@@ -68,8 +68,9 @@ const { calls, closedCalls, goSvcClient, container, queueExtras, validated } = v
     }),
     "cat.targets": async () => ({ targets: [] }),
     "cat.segmentComments": async () => ({ comments: [] }),
-    "cat.validateSegment": async (body: { modes: string[] }) => {
+    "cat.validateSegment": async (body: { modes: string[]; maxLength?: number }) => {
       validated.modes = body.modes;
+      validated.maxLength = body.maxLength;
       return { checks: [] };
     },
     "cat.saveTranslation": async (_organizationSlug: string, _projectId: string, body: never) => ({
@@ -166,6 +167,7 @@ afterEach(() => {
   container.hasHistory = false;
   queueExtras.value = {};
   validated.modes = null;
+  validated.maxLength = undefined;
 });
 
 describe("the editor for someone here through a task", () => {
@@ -220,6 +222,34 @@ describe("the editor for someone here through a task", () => {
     expect(validated.modes).toEqual([]);
     expect(calls).toContain("cat.saveTranslation");
     expect(closedCalls).toEqual([]);
+  });
+
+  it("checks a merged row's save against the strictest limit of its copies", async () => {
+    queueExtras.value = {
+      qaChecks: DEFAULT_QA_POLICY,
+      segments: [
+        {
+          externalStringId: "a-1",
+          key: "key.a-1",
+          sourceText: "Source a-1",
+          context: null,
+          type: "text",
+          sourcePath: "a.json",
+          maxLength: 14,
+          occurrenceCount: 2,
+          otherCopiesMaxLength: 8,
+        },
+      ],
+    };
+    await openEditor(true);
+    const { onSaveDraft } = container.props!.review as {
+      onSaveDraft: (segmentId: string, text: string) => Promise<unknown>;
+    };
+
+    await onSaveDraft("a-1", "Quelle");
+
+    expect(validated.maxLength).toBe(8);
+    expect(calls).toContain("cat.saveTranslation");
   });
 
   it("still reads the project's own QA settings for someone on the project's team", async () => {

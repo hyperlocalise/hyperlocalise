@@ -37,6 +37,27 @@ func TestContentEditorBehaviorPreviewHandler(t *testing.T) {
 		require.JSONEq(t, `{"preview":{"affectedOccurrences":5,"groups":2}}`, rec.Body.String())
 	})
 
+	t.Run("leaves out strings the editor does not merge", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy_1", "Buy now")
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy_2", "Buy now")
+		dropped := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "internal.buy", "Buy now")
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.save", "Save")
+		droppedCopy := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "internal.save", "Save")
+		branchCopy := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "branch.save", "Save")
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "hero.one", "https://example.com/hero.png")
+		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "hero.two", "https://example.com/hero.png")
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true, hidden_by_sync_at=now() where id=any($1::uuid[])`, []string{dropped, droppedCopy})
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set branch_name='feature' where id=$1`, branchCopy)
+		require.NoError(t, err)
+
+		api.membership = scope.Membership("admin")
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/content-editor-behavior/preview"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"preview":{"affectedOccurrences":2,"groups":1}}`, rec.Body.String())
+	})
+
 	t.Run("returns zero groups when there are no duplicate keys", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
 		mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy", "Buy now")

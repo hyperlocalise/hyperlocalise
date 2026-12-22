@@ -55,6 +55,7 @@ const rowMessages = {
   "work-jobs": messages.rowWorkJobs,
   "run-ai": messages.rowRunAi,
   "push-drafts": messages.rowPushDrafts,
+  "import-translations": messages.rowImportTranslations,
   "approve-reviews": messages.rowApproveReviews,
   "approve-write-back": messages.rowApproveWriteBack,
   "create-projects": messages.rowCreateProjects,
