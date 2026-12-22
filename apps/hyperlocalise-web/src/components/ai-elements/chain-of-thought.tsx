@@ -176,11 +176,7 @@ export const ChainOfThoughtContent = memo(
     return (
       <Collapsible open={isOpen}>
         <CollapsibleContent
-          className={cn(
-            "mt-2 space-y-3",
-            "collapsible-panel-motion text-popover-foreground outline-none",
-            className,
-          )}
+          className={cn("mt-2 space-y-3 text-popover-foreground", className)}
           {...props}
         >
           {children}

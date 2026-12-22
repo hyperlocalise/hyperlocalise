@@ -47,17 +47,14 @@ export const SandboxHeader = ({ className, title, state, ...props }: SandboxHead
       <span className="font-medium text-sm">{title}</span>
       <ToolStatusBadge status={state} />
     </div>
-    <CaretDownIcon className="size-4 text-muted-foreground transition-transform group-data-panel-open:rotate-180" />
+    <CaretDownIcon className="size-4 text-muted-foreground transition-transform group-aria-expanded:rotate-180" />
   </CollapsibleTrigger>
 );
 
 export type SandboxContentProps = ComponentProps<typeof CollapsibleContent>;
 
 export const SandboxContent = ({ className, ...props }: SandboxContentProps) => (
-  <CollapsibleContent
-    className={cn("collapsible-panel-motion outline-none", className)}
-    {...props}
-  />
+  <CollapsibleContent className={className} {...props} />
 );
 
 export type SandboxTabsProps = ComponentProps<typeof Tabs>;

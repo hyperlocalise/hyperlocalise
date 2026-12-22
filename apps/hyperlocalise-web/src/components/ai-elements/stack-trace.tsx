@@ -400,12 +400,13 @@ export const StackTraceContent = memo(
 
     return (
       <Collapsible open={isOpen}>
-        <CollapsibleContent
-          className={cn("overflow-auto border-t bg-muted/30", className)}
-          style={{ maxHeight }}
-          {...props}
-        >
-          {children}
+        <CollapsibleContent {...props}>
+          <div
+            className={cn("overflow-auto border-t bg-muted/30", className)}
+            style={{ maxHeight }}
+          >
+            {children}
+          </div>
         </CollapsibleContent>
       </Collapsible>
     );

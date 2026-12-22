@@ -221,7 +221,7 @@ export const QueueSectionLabel = ({
 
   return (
     <span className={cn("flex items-center gap-2", className)} {...props}>
-      <CaretDownIcon className="size-4 transition-transform group-not-data-panel-open:-rotate-90" />
+      <CaretDownIcon className="size-4 transition-transform group-not-aria-expanded:-rotate-90" />
       {icon}
       <span>
         {count === undefined

@@ -261,7 +261,7 @@ export const TestSuiteName = ({ className, children, ...props }: TestSuiteNamePr
       )}
       {...props}
     >
-      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
+      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
       <TestStatusIcon status={status} />
       <span className="font-medium text-sm">{children ?? name}</span>
     </CollapsibleTrigger>

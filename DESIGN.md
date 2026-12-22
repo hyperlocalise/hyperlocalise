@@ -41,7 +41,7 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Why: a frozen spinner looks stuck, and a fade still shows that something changed.
   Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
-- **Expandable sections always glide open and closed with `collapsible-panel-motion`, except when opened from the keyboard. Put padding on an element inside the panel, never on the panel.**
+- **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**
   Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
-  Example: `ToolContent` in [`tool.tsx`](apps/hyperlocalise-web/src/components/ai-elements/tool.tsx).
+  Example: [`collapsible.tsx`](apps/hyperlocalise-web/src/components/ui/collapsible.tsx).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->

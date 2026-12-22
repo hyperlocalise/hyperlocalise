@@ -572,7 +572,7 @@ function LabeledNavigationSection({
       <SidebarGroup className="p-0">
         <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-left text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-move motion-reduce:transition-[opacity,color] hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-data-panel-open/collapsible-trigger:rotate-180" />
+          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/collapsible-trigger:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
       </SidebarGroup>

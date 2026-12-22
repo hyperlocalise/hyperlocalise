@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -416,11 +417,11 @@ function LanguageRow({
           </button>
         </span>
       </div>
-      {canExpand && expanded ? (
-        <div className="collapsible-panel-motion border-t border-border/40 px-4 py-4">
+      <Collapsible open={canExpand && expanded}>
+        <CollapsibleContent className="border-t border-border/40 px-4 py-4">
           {details}
-        </div>
-      ) : null}
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }
