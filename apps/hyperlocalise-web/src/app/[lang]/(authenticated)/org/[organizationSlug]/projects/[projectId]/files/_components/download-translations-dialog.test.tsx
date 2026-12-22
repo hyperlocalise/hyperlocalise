@@ -111,6 +111,31 @@ describe("DownloadTranslationsDialog", () => {
     expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:translation");
   });
 
+  it("keeps the chosen language and files when the lists refresh while it is open", () => {
+    const dialog = () => (
+      <IntlProvider locale="en" messages={{}}>
+        <DownloadTranslationsDialog
+          open
+          onOpenChange={() => undefined}
+          organizationSlug="acme"
+          projectId="proj_1"
+          sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
+          initialSourcePath="marketing/home.json"
+          targetLocales={["fr-FR", "de-DE"]}
+        />
+      </IntlProvider>
+    );
+    const { rerender } = render(dialog());
+    fireEvent.click(screen.getByRole("radio", { name: "de-DE" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+
+    rerender(dialog());
+
+    expect(screen.getByRole("radio", { name: "de-DE" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
+  });
+
   it("sends the branch and the chosen export options", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response("{}", {

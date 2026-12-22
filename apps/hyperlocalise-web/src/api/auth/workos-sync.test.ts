@@ -25,6 +25,7 @@ import {
   removePendingOrganizationMembershipForInvite,
   revokeOrganizationMembershipAccess,
   syncWorkosIdentity,
+  syncWorkosUser,
 } from "@/api/auth/workos-sync";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { clearReplacingWorkosMembershipSentinel } from "@/api/test-cleanup";
@@ -126,6 +127,34 @@ describe("syncWorkosIdentity activity", () => {
     await syncWorkosIdentity(db, identity, { recordActivity: true });
 
     expect(enqueuedActivityEvents()).toEqual([]);
+  });
+});
+
+describe("first sign-in on several requests at once", () => {
+  it("saves one user, workspace and membership, whichever request is first", async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const identity = createWorkosIdentity();
+      const synced = await Promise.all(
+        Array.from({ length: 4 }, () => syncWorkosIdentity(db, identity)),
+      );
+      expect(new Set(synced.map(({ user }) => user.id)).size).toBe(1);
+      expect(new Set(synced.map(({ organization }) => organization.id)).size).toBe(1);
+    }
+  });
+
+  it("saves one user when only the user is synced", async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const { user } = createWorkosIdentity();
+      const synced = await Promise.all(Array.from({ length: 4 }, () => syncWorkosUser(db, user)));
+      expect(new Set(synced.map(({ id }) => id)).size).toBe(1);
+    }
+  });
+
+  it("still refuses an email that belongs to someone else", async () => {
+    const { user } = createWorkosIdentity();
+    const other = createWorkosIdentity();
+    await syncWorkosUser(db, user);
+    await expect(syncWorkosUser(db, { ...other.user, email: user.email })).rejects.toThrow();
   });
 });
 

@@ -92,6 +92,18 @@ export function useEditorRowPreferences(): EditorRowPreferences | null {
   }, [value]);
 }
 
+function withPatches(
+  account: SessionAccount,
+  patches: readonly Partial<UserPreferences>[],
+  locale: Parameters<typeof buildDefaultUserPreferences>[0],
+): SessionAccount {
+  if (patches.length === 0) {
+    return account;
+  }
+  const saved = parseUserPreferences(account.preferences) ?? buildDefaultUserPreferences(locale);
+  return { ...account, preferences: Object.assign({}, saved, ...patches) };
+}
+
 export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const intl = useIntl();
   const locale = useAppLocale();
@@ -107,22 +119,43 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     queryFn: () => client.account.get(),
   });
 
+  /** Changes not saved yet, oldest first. */
+  const pendingPatches = useRef<Partial<UserPreferences>[]>([]);
+
+  // A save sends every preference, so two at once would undo each other's change. They run one at
+  // a time (`scope`), and each puts only its own change on top of the latest preferences.
   const saveMutation = useMutation({
-    mutationFn: (next: UserPreferences) => client.account.updatePreferences(next),
-    onMutate: async (next) => {
+    scope: { id: "user-preferences" },
+    mutationFn: (patch: Partial<UserPreferences>) => {
+      const account = queryClient.getQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY);
+      const latest =
+        parseUserPreferences(account?.preferences) ?? buildDefaultUserPreferences(locale);
+      return client.account.updatePreferences({ ...latest, ...patch });
+    },
+    onMutate: async (patch) => {
+      pendingPatches.current.push(patch);
       await queryClient.cancelQueries({ queryKey: USER_PREFERENCES_QUERY_KEY });
       const previous = queryClient.getQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY);
       queryClient.setQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY, (current) =>
-        current ? { ...current, preferences: next } : current,
+        current ? withPatches(current, [patch], locale) : current,
       );
       return { previous };
     },
-    onSuccess: (account) => {
-      queryClient.setQueryData(USER_PREFERENCES_QUERY_KEY, account);
+    onSuccess: (account, patch) => {
+      pendingPatches.current = pendingPatches.current.filter((pending) => pending !== patch);
+      // Keep showing the changes that are still waiting for their turn.
+      queryClient.setQueryData<SessionAccount>(
+        USER_PREFERENCES_QUERY_KEY,
+        withPatches(account, pendingPatches.current, locale),
+      );
     },
-    onError: (_error, _next, context) => {
+    onError: (_error, patch, context) => {
+      pendingPatches.current = pendingPatches.current.filter((pending) => pending !== patch);
       if (context?.previous) {
-        queryClient.setQueryData(USER_PREFERENCES_QUERY_KEY, context.previous);
+        queryClient.setQueryData<SessionAccount>(
+          USER_PREFERENCES_QUERY_KEY,
+          withPatches(context.previous, pendingPatches.current, locale),
+        );
       }
       toast.error(intl.formatMessage(messages.saveError));
     },
@@ -156,18 +189,18 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, query.data, setTheme]);
 
+  const { mutateAsync: savePatch } = saveMutation;
   const update = useCallback(
     async (patch: Partial<UserPreferences>) => {
-      const next = { ...preferences, ...patch };
       if (patch.theme) {
         setTheme(patch.theme);
       }
-      await saveMutation.mutateAsync(next);
+      await savePatch(patch);
       if (patch.locale && patch.locale !== locale) {
         navigateToAppLocale(patch.locale);
       }
     },
-    [locale, preferences, saveMutation, setTheme],
+    [locale, savePatch, setTheme],
   );
 
   const editorLayouts = useMemo(

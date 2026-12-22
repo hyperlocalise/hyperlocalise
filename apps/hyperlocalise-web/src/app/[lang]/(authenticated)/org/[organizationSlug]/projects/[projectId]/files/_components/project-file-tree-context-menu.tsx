@@ -283,6 +283,8 @@ export function ProjectFileTreeContextMenu({
     );
   const showDelete = capabilities.showDeleteFile && Boolean(fileActions.onDeleteFile);
   const showMove = capabilities.showDeleteFile && Boolean(fileActions.onMoveFile);
+  const showUseAsSource =
+    capabilities.canUseTranslationAsSource && Boolean(fileActions.onUseTranslationAsSource);
   const showHide = capabilities.isNativeFile && Boolean(fileActions.onSetFileHidden);
   const fileHidden = file.isFileHidden === true;
   const showOpenEditor = Boolean(fileActions.onViewStrings);
@@ -353,7 +355,7 @@ export function ProjectFileTreeContextMenu({
               <FormattedMessage {...messages.download} />
             </MenuItem>
           ) : null}
-          {showSettings || capabilities.canUseTranslationAsSource ? <MenuSeparator /> : null}
+          {showSettings || showUseAsSource ? <MenuSeparator /> : null}
           {showSettings ? (
             <>
               <button
@@ -411,7 +413,7 @@ export function ProjectFileTreeContextMenu({
               ) : null}
             </>
           ) : null}
-          {capabilities.canUseTranslationAsSource ? (
+          {showUseAsSource ? (
             <MenuItem
               icon={<PaperPlaneRightIcon />}
               onSelect={closeThen(() => fileActions.onUseTranslationAsSource?.(file))}

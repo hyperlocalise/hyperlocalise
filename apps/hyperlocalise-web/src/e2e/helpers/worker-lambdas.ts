@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import {
   GetEventSourceMappingCommand,
   InvokeCommand,
@@ -113,12 +115,33 @@ export async function loseMessages(worker: string) {
   await waitForIdleWorker(worker);
 }
 
-/** Runs a function that no queue feeds, such as a scheduled one, and returns its answer. */
-export async function invokeFunction<T>(name: string): Promise<T> {
-  const result = await lambda.send(new InvokeCommand({ FunctionName: name }));
+/** Runs a function itself, such as a scheduled one that no queue feeds, and returns its answer. */
+export async function invokeFunction<T>(name: string, event?: object): Promise<T> {
+  const result = await lambda.send(
+    new InvokeCommand({
+      FunctionName: name,
+      ...(event ? { Payload: Buffer.from(JSON.stringify(event)) } : {}),
+    }),
+  );
   const payload = result.Payload ? Buffer.from(result.Payload).toString("utf8") : "";
   if (result.FunctionError) {
     throw new Error(`The function ${name} failed: ${payload}`);
   }
   return JSON.parse(payload) as T;
+}
+
+/**
+ * Hands a worker one message directly, as its queue would, and returns whether it accepted it.
+ * For a worker whose queue other tests also fill, so that waiting for an empty queue can fail.
+ */
+export async function deliverToWorker(worker: string, message: object): Promise<boolean> {
+  const messageId = randomUUID();
+  const event = {
+    Records: [{ messageId, eventSource: "aws:sqs", body: JSON.stringify(message) }],
+  };
+  const { batchItemFailures } = await invokeFunction<{ batchItemFailures: unknown[] | null }>(
+    worker,
+    event,
+  );
+  return (batchItemFailures ?? []).length === 0;
 }

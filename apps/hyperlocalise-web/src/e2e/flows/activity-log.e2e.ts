@@ -67,7 +67,7 @@ import {
 } from "../helpers/members";
 import { createApiKey, publicApiRequest, revokeApiKey } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
-import { sendToWorker, waitForIdleWorker } from "../helpers/worker-lambdas";
+import { deliverToWorker, sendToWorker } from "../helpers/worker-lambdas";
 
 const TEST_TIMEOUT_MS = 300_000;
 /** The name of every person the fixtures sign in with a workspace of their own. */
@@ -571,10 +571,9 @@ describe("activity log", () => {
       });
       expect(byKey.status).toBe(403);
 
-      // The key's own entry took the same queue after the refused deletions, so theirs would be
-      // here too once the queue is empty.
+      // The key's own entry took the same queue after the refused changes, so theirs would be
+      // here by now. Not a wait for an empty queue: the other tests fill it too.
       await waitForActivityEvents(organizationId, "organization_api_key_created", 1);
-      await waitForIdleWorker("activity-log");
       expect(await readActivityEvents(organizationId, "project_deleted")).toEqual([]);
       expect(await readActivityEvents(organizationId, "member_role_changed")).toEqual([]);
 
@@ -612,9 +611,8 @@ describe("activity log", () => {
 
       await sendToWorker("activity-log", organizationId, message);
       await waitForActivityEvents(organizationId, "project_created", 1);
-      await sendToWorker("activity-log", organizationId, message);
-      // An empty queue means the worker also accepted the second copy, without an error.
-      await waitForIdleWorker("activity-log");
+      // The worker accepts the second copy, so the queue does not send it again.
+      expect(await deliverToWorker("activity-log", message)).toBe(true);
       const stored = await readActivityEvents(organizationId, "project_created");
       expect(stored).toHaveLength(1);
       expect(stored[0]).toMatchObject({ id: event.id, targetId: projectId, actorUserId: adminId });

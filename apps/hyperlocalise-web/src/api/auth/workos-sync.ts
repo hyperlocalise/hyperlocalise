@@ -136,6 +136,37 @@ function membershipSyncActivityEvents(input: {
   return [];
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  for (let current = error; current instanceof Error; current = current.cause) {
+    if ("code" in current && current.code === "23505") {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Runs a sync in a transaction, and once more when another request saved the same rows first.
+ *
+ * The first page someone opens sends several requests that each sync them. An upsert only waits
+ * for a conflict on its own target, the WorkOS ID, so the second insert can fail on the email
+ * instead. By then the first one is saved, and a second try updates its row. An email that is
+ * really someone else's fails again.
+ */
+async function syncInTransaction<T>(
+  database: DatabaseClient,
+  sync: Parameters<typeof database.transaction<T>>[0],
+): Promise<T> {
+  try {
+    return await database.transaction(sync);
+  } catch (error) {
+    if (!isUniqueViolation(error)) {
+      throw error;
+    }
+    return database.transaction(sync);
+  }
+}
+
 /**
  * Pass `recordActivity` from paths that mirror WorkOS state (webhook, login reconcile)
  * so joins and WorkOS-side role changes reach the activity log. In-app role changes
@@ -147,7 +178,7 @@ export async function syncWorkosIdentity(
   options: { recordActivity?: boolean } = {},
 ): Promise<WorkosSyncResult> {
   const activityLogEvents: ActivityLogEventInput[] = [];
-  const result = await database.transaction(async (tx) => {
+  const result = await syncInTransaction(database, async (tx) => {
     const now = new Date();
 
     const [user] = await tx
@@ -307,30 +338,32 @@ export async function syncWorkosUser(
 ): Promise<{ id: string; workosUserId: string; email: string }> {
   const now = new Date();
 
-  const [createdUser] = await database
-    .insert(schema.users)
-    .values({
-      workosUserId: user.workosUserId,
-      email: user.email,
-      firstName: user.firstName ?? null,
-      lastName: user.lastName ?? null,
-      avatarUrl: user.avatarUrl ?? null,
-    })
-    .onConflictDoUpdate({
-      target: schema.users.workosUserId,
-      set: {
+  const [createdUser] = await syncInTransaction(database, (tx) =>
+    tx
+      .insert(schema.users)
+      .values({
+        workosUserId: user.workosUserId,
         email: user.email,
         firstName: user.firstName ?? null,
         lastName: user.lastName ?? null,
         avatarUrl: user.avatarUrl ?? null,
-        updatedAt: now,
-      },
-    })
-    .returning({
-      id: schema.users.id,
-      workosUserId: schema.users.workosUserId,
-      email: schema.users.email,
-    });
+      })
+      .onConflictDoUpdate({
+        target: schema.users.workosUserId,
+        set: {
+          email: user.email,
+          firstName: user.firstName ?? null,
+          lastName: user.lastName ?? null,
+          avatarUrl: user.avatarUrl ?? null,
+          updatedAt: now,
+        },
+      })
+      .returning({
+        id: schema.users.id,
+        workosUserId: schema.users.workosUserId,
+        email: schema.users.email,
+      }),
+  );
 
   return createdUser;
 }

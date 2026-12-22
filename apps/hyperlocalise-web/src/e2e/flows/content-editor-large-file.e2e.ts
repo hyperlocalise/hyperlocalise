@@ -14,6 +14,7 @@ import type { Page, Request } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -36,8 +37,6 @@ const QUEUE_PATH = "/files/detail/cat/queue";
 const NEXT_PAGE_MS = 30_000;
 /** The one untranslated string, near the end of the file. */
 const NEAR_END = 4_990;
-/** How long Mod+Shift+Down may take to read the pages up to {@link NEAR_END}. */
-const NEXT_UNTRANSLATED_MS = 120_000;
 
 /** Whether this is the editor asking for a page of strings after the first. */
 function isLaterPage(request: Request) {
@@ -99,7 +98,7 @@ describe("the content editor on a large file", () => {
   useE2eBrowser();
 
   it(
-    "opens 5,000 strings in budget, loads pages on scroll, and reaches a string near the end with Mod+Shift+Down",
+    "opens 5,000 strings in budget, loads pages on scroll, and finds a string near the end with Mod+Shift+Down",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -134,14 +133,26 @@ describe("the content editor on a large file", () => {
       // Scrolling does not move the open string: the counter still counts every string.
       await counter(page, 1, STRING_COUNT).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
-      // Mod+Shift+Down, pressed outside the translation box, reads on until the one
-      // untranslated string and opens it.
+      // Mod+Shift+Down, pressed outside the translation box, looks for the one untranslated
+      // string. It is too far down to load every row before it, so the editor says how far, and
+      // offers to list the untranslated strings instead.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-      await counter(page, NEAR_END, STRING_COUNT).waitFor({
-        state: "visible",
-        timeout: NEXT_UNTRANSLATED_MS,
+      const notice = page.locator("[data-sonner-toast]").filter({
+        hasText: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
+          count: NEAR_END - 2 * PAGE_SIZE,
+        }),
       });
+      await notice
+        .getByRole("button", {
+          name: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),
+        })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await editorRow(page, file.sourceText(NEAR_END)).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      await counter(page, 1, 1).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

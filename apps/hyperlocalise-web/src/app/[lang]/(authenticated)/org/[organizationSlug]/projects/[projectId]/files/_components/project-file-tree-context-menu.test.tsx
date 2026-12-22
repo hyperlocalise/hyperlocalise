@@ -351,6 +351,10 @@ describe("ProjectFileTreeContextMenu", () => {
       expect(screen.queryByRole("menuitem", { name: "Use translation as source…" })).toBeNull();
       hidden.unmount();
 
+      const notAllowed = renderMenu({ file, capabilities: { canUseTranslationAsSource: true } });
+      expect(screen.queryByRole("menuitem", { name: "Use translation as source…" })).toBeNull();
+      notAllowed.unmount();
+
       renderMenu({
         file,
         fileActions: { onUseTranslationAsSource },

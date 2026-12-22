@@ -94,7 +94,8 @@ describe("API keys", () => {
   it("refuses a write without its scope, and applies an edited scope at once", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
-    const identity = await loginWithRole(page, "translator");
+    // Not a translator, whose key writes only through their open tasks.
+    const identity = await loginWithRole(page, "localization_manager");
     const original = { text: "Panier", status: "needs_review" } as const;
     const { project, file } = await provisionEditorFixture(identity, [
       { key: "cart.title", sourceText: "Your basket", ...original },

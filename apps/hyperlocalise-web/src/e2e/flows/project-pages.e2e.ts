@@ -12,7 +12,7 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { projectOverviewPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-page-content.messages";
+import { projectOverviewFocusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-focus.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
@@ -39,9 +39,7 @@ describe("project pages", () => {
     });
     await page.getByTitle(fixture.projectName).waitFor({ state: "visible", timeout: 30_000 });
     await page
-      .getByText(uiText(projectOverviewPageContentMessages.triageGuidanceTitle))
-      .or(page.getByText(uiText(projectOverviewPageContentMessages.triageEmptyTitle)))
-      .first()
+      .getByText(uiText(projectOverviewFocusMessages.addSourceFiles), { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
 
     await page.goto(e2eUrl(projectPath("/files")), {

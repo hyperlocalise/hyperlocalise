@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DatabaseIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -119,6 +119,9 @@ export function ProjectTranslationMemoriesPanel({
     onError: (error) => toast.error(error.message),
   });
 
+  // `isPending` reaches the button a moment after the click, so a double click would send the
+  // promotion, and record it in the activity log, twice.
+  const isPromoting = useRef(false);
   const promote = useMutation({
     mutationFn: async (memoryId: string) => {
       try {
@@ -137,6 +140,9 @@ export function ProjectTranslationMemoriesPanel({
       toast.success(intl.formatMessage(messages.promoted, { count: result.promoted }));
     },
     onError: (error) => toast.error(error.message),
+    onSettled: () => {
+      isPromoting.current = false;
+    },
   });
 
   const attachments = attachmentsQuery.data ?? [];
@@ -297,7 +303,9 @@ export function ProjectTranslationMemoriesPanel({
                 promote.isPending || promoteTarget === null || !sharedProjectsQuery.isSuccess
               }
               onClick={() => {
-                if (promoteTarget) promote.mutate(promoteTarget.memoryId);
+                if (!promoteTarget || isPromoting.current) return;
+                isPromoting.current = true;
+                promote.mutate(promoteTarget.memoryId);
               }}
             >
               {promote.isPending || sharedProjectsQuery.isPending ? <Spinner /> : null}
