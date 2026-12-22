@@ -24,7 +24,7 @@ const twMerge = extendTailwindMerge({
     },
     classGroups: {
       z: ["z-overlay", "z-dialog", "z-popover", "z-modal", "z-toast"],
-      duration: ["duration-enter", "duration-exit"],
+      duration: ["duration-enter", "duration-exit", "duration-feedback", "duration-move"],
     },
   },
 });

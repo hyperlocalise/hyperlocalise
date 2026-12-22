@@ -23,6 +23,7 @@ const MIN_MUTED_CONTRAST = 1.1;
 const MIN_FIELD_BORDER_CONTRAST = 1.5;
 const COLOR_ALIAS = /^var\((--[\w-]+)\)$/;
 const OKLCH_COLOR = /^oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)$/;
+const OKLAB_MIX = /^color-mix\(in oklab, (.+) (\d+)%, (.+)\)$/;
 const TRANSLUCENT_OKLCH_COLOR = /^(oklch\([\d.]+%\s+[\d.]+\s+[\d.]+)\s*\/\s*([\d.]+)\)$/;
 
 function themeTokens(selector: string) {
@@ -34,6 +35,19 @@ function themeTokens(selector: string) {
       value.trim(),
     ]),
   );
+}
+
+/** Reads a token that mixes two opaque colors in oklab. */
+function resolveMix(tokens: Map<string, string>, name: string): Rgb {
+  const match = OKLAB_MIX.exec(tokens.get(name) ?? "");
+  if (!match) return toSrgb(resolveColor(tokens, name));
+  const [, first, percent, second] = match;
+  const share = Number(percent) / 100;
+  const [a, b] = [first, second].map((part) => {
+    const alias = COLOR_ALIAS.exec(part);
+    return toOklab(alias ? resolveColor(tokens, alias[1]) : part);
+  });
+  return oklabToSrgb([0, 1, 2].map((i) => a[i] * share + b[i] * (1 - share)) as Oklab);
 }
 
 function resolveColor(tokens: Map<string, string>, name: string) {
@@ -51,17 +65,27 @@ function resolveColor(tokens: Map<string, string>, name: string) {
 
 type Rgb = [red: number, green: number, blue: number];
 
-/** Gamma-encoded sRGB, the space browsers blend translucent colors in. */
-function toSrgb(color: string): Rgb {
+type Oklab = [lightness: number, a: number, b: number];
+
+function toOklab(color: string): Oklab {
   const match = OKLCH_COLOR.exec(color);
   if (!match) throw new Error(`Expected an opaque OKLCH theme color, received ${color}`);
 
   const [, lightness, chroma, hue] = match;
-  const l = Number(lightness) / 100;
   const radians = (Number(hue) * Math.PI) / 180;
-  const a = Number(chroma) * Math.cos(radians);
-  const b = Number(chroma) * Math.sin(radians);
+  return [
+    Number(lightness) / 100,
+    Number(chroma) * Math.cos(radians),
+    Number(chroma) * Math.sin(radians),
+  ];
+}
 
+/** Gamma-encoded sRGB, the space browsers blend translucent colors in. */
+function toSrgb(color: string): Rgb {
+  return oklabToSrgb(toOklab(color));
+}
+
+function oklabToSrgb([l, a, b]: Oklab): Rgb {
   // Convert OKLab to linear sRGB and clamp the channels to the sRGB gamut.
   const long = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const medium = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
@@ -111,11 +135,13 @@ describe.each(["light", "dark"])("%s semantic contrast", (theme) => {
     it.each([
       ["solid", `--${intent}-foreground`],
       ["muted", `--${intent}`],
+      ["solid-hover", `--${intent}-foreground`],
+      ["muted-hover", `--${intent}`],
     ])("%s appearance meets normal-text contrast", (appearance, foreground) => {
       const background = `--${intent}-${appearance}`;
       const contrast = contrastRatio(
         toSrgb(resolveColor(tokens, foreground)),
-        toSrgb(resolveColor(tokens, background)),
+        resolveMix(tokens, background),
       );
 
       expect(

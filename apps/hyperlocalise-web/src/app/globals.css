@@ -82,27 +82,37 @@
   --color-fog: oklch(89.75% 0 0);
 
   --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
   --color-primary-muted: var(--primary-muted);
+  --color-primary-muted-hover: var(--primary-muted-hover);
   --color-primary-border: var(--primary-border);
   --color-warning: var(--warning);
   --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-hover: var(--warning-solid-hover);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-muted: var(--warning-muted);
+  --color-warning-muted-hover: var(--warning-muted-hover);
   --color-warning-border: var(--warning-border);
   --color-neutral: var(--neutral);
   --color-neutral-solid: var(--neutral-solid);
+  --color-neutral-solid-hover: var(--neutral-solid-hover);
   --color-neutral-foreground: var(--neutral-foreground);
   --color-neutral-muted: var(--neutral-muted);
+  --color-neutral-muted-hover: var(--neutral-muted-hover);
   --color-neutral-border: var(--neutral-border);
   --color-success: var(--success);
   --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
   --color-success-foreground: var(--success-foreground);
   --color-success-muted: var(--success-muted);
+  --color-success-muted-hover: var(--success-muted-hover);
   --color-success-border: var(--success-border);
   --color-info: var(--info);
   --color-info-solid: var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
   --color-info-foreground: var(--info-foreground);
   --color-info-muted: var(--info-muted);
+  --color-info-muted-hover: var(--info-muted-hover);
   --color-info-border: var(--info-border);
 
   /* Categories: identity colors for things that have no status (avatars, issue types, kinds).
@@ -190,10 +200,13 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
   --color-destructive-muted: var(--destructive-muted);
+  --color-destructive-muted-hover: var(--destructive-muted-hover);
   --color-destructive-border: var(--destructive-border);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
+  --color-accent-muted: var(--accent-muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-muted-opaque: var(--muted-opaque);
@@ -202,6 +215,7 @@
   --color-skeleton: var(--skeleton);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -371,10 +385,13 @@ html {
   --popover-foreground: var(--ds-gray-1000);
   --primary: var(--ds-blue-700);
   --primary-solid: var(--ds-blue-700);
+  --primary-solid-hover: color-mix(in oklab, var(--primary-solid) 88%, oklch(0% 0 0));
   --primary-foreground: oklch(100% 0 0);
   --primary-muted: var(--ds-blue-100);
+  --primary-muted-hover: var(--ds-blue-200);
   --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 94%, var(--ds-gray-1000));
   --secondary-foreground: var(--ds-gray-1000);
   /* See-through, so it stays visible on the page, cards and popovers alike. */
   --muted: oklch(20.9% 0 0 / 0.05);
@@ -384,31 +401,42 @@ html {
   --subtle: var(--ds-gray-100);
   --skeleton: var(--ds-gray-200);
   --accent: var(--ds-gray-alpha-200);
+  --accent-muted: var(--ds-gray-alpha-100);
   --accent-foreground: var(--ds-gray-1000);
   --destructive: var(--ds-red-900);
   --destructive-solid: var(--ds-red-800);
+  --destructive-solid-hover: color-mix(in oklab, var(--destructive-solid) 88%, oklch(0% 0 0));
   --destructive-foreground: oklch(100% 0 0);
   --destructive-muted: var(--ds-red-100);
+  --destructive-muted-hover: var(--ds-red-200);
   --destructive-border: var(--ds-red-500);
   --success: var(--ds-green-900);
   --success-solid: var(--ds-green-900);
+  --success-solid-hover: color-mix(in oklab, var(--success-solid) 88%, oklch(0% 0 0));
   --success-foreground: oklch(100% 0 0);
   --success-muted: var(--ds-green-100);
+  --success-muted-hover: var(--ds-green-200);
   --success-border: var(--ds-green-500);
   --info: var(--ds-blue-700);
   --info-solid: var(--ds-blue-700);
+  --info-solid-hover: color-mix(in oklab, var(--info-solid) 88%, oklch(0% 0 0));
   --info-foreground: oklch(100% 0 0);
   --info-muted: var(--ds-blue-100);
+  --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
+  --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
   --warning-foreground: oklch(20.9% 0 0);
   --warning-muted: var(--ds-amber-100);
+  --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
   --neutral: var(--ds-gray-800);
   --neutral-solid: var(--ds-gray-1000);
+  --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
   --neutral-foreground: var(--ds-background-100);
   --neutral-muted: var(--ds-gray-100);
+  --neutral-muted-hover: var(--ds-gray-200);
   --neutral-border: var(--ds-gray-alpha-400);
   /* Categories: base = text and icons, -solid = dots and avatar fills. */
   --category-1: var(--ds-blue-900);
@@ -595,10 +623,13 @@ html {
   --popover-foreground: var(--ds-gray-1000);
   --primary: var(--ds-blue-600);
   --primary-solid: var(--ds-blue-700);
+  --primary-solid-hover: color-mix(in oklab, var(--primary-solid) 88%, oklch(0% 0 0));
   --primary-foreground: oklch(100% 0 0);
   --primary-muted: var(--ds-blue-100);
+  --primary-muted-hover: var(--ds-blue-200);
   --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 94%, var(--ds-gray-1000));
   --secondary-foreground: var(--ds-gray-1000);
   --muted: oklch(89.75% 0 0 / 0.05);
   --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
@@ -607,31 +638,42 @@ html {
   --subtle: var(--ds-gray-200);
   --skeleton: var(--ds-gray-300);
   --accent: var(--ds-gray-alpha-200);
+  --accent-muted: var(--ds-gray-alpha-100);
   --accent-foreground: var(--ds-gray-1000);
   --destructive: var(--ds-red-900);
   --destructive-solid: var(--ds-red-800);
+  --destructive-solid-hover: color-mix(in oklab, var(--destructive-solid) 88%, oklch(0% 0 0));
   --destructive-foreground: oklch(100% 0 0);
   --destructive-muted: var(--ds-red-100);
+  --destructive-muted-hover: var(--ds-red-200);
   --destructive-border: var(--ds-red-500);
   --success: var(--ds-green-900);
   --success-solid: var(--ds-green-500);
+  --success-solid-hover: color-mix(in oklab, var(--success-solid) 88%, oklch(0% 0 0));
   --success-foreground: oklch(100% 0 0);
   --success-muted: var(--ds-green-100);
+  --success-muted-hover: var(--ds-green-200);
   --success-border: var(--ds-green-500);
   --info: var(--ds-blue-600);
   --info-solid: var(--ds-blue-700);
+  --info-solid-hover: color-mix(in oklab, var(--info-solid) 88%, oklch(0% 0 0));
   --info-foreground: oklch(100% 0 0);
   --info-muted: var(--ds-blue-100);
+  --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
+  --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
   --warning-foreground: oklch(20.9% 0 0);
   --warning-muted: var(--ds-amber-100);
+  --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
   --neutral: var(--ds-gray-900);
   --neutral-solid: var(--ds-gray-1000);
+  --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
   --neutral-foreground: var(--ds-background-100);
   --neutral-muted: var(--ds-gray-200);
+  --neutral-muted-hover: var(--ds-gray-300);
   --neutral-border: var(--ds-gray-alpha-400);
   /* Categories: base = text and icons, -solid = dots and avatar fills. */
   --category-1: var(--ds-blue-900);
@@ -737,6 +779,8 @@ html {
   --layer-toast: 60;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
+  --duration-feedback: 150ms;
+  --duration-move: 200ms;
   /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -764,6 +808,14 @@ html {
   --tw-duration: var(--duration-exit);
   transition-duration: var(--duration-exit);
 }
+@utility duration-feedback {
+  --tw-duration: var(--duration-feedback);
+  transition-duration: var(--duration-feedback);
+}
+@utility duration-move {
+  --tw-duration: var(--duration-move);
+  transition-duration: var(--duration-move);
+}
 @utility ease-out-quint {
   --tw-ease: var(--ease-out-quint);
   transition-timing-function: var(--ease-out-quint);
@@ -783,7 +835,7 @@ html {
   height: var(--collapsible-panel-height);
   overflow: hidden;
   transition:
-    height 200ms var(--ease-out-quint),
+    height var(--duration-move) var(--ease-out-quint),
     opacity var(--duration-enter) var(--ease-out-quint);
   &[data-starting-style],
   &[data-ending-style] {
