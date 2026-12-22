@@ -40,7 +40,11 @@ func newTermWrite(glossaryID, conceptID string, t interchangeTerm, termsOnly boo
 		w.proposalSource, w.createdByUserID = proposalSourceContributor, options.createdByUserID
 	}
 	if w.reviewStatus == "" {
-		w.reviewStatus = "proposed"
+		// As for a term added by hand: a manager's is approved at once (HL-1779).
+		w.reviewStatus = "approved"
+		if options.contributor || t.Unreviewed {
+			w.reviewStatus = "proposed"
+		}
 	}
 	if w.status == "" {
 		w.status = "draft"
