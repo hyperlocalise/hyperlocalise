@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
 
@@ -112,20 +113,43 @@ func BenchmarkDatabaseBranchMerge(b *testing.B) {
 	}
 }
 
-// The first load after a change, which counts every string and translation.
+func progressRequest(b *testing.B, scope *testenv.Scope, pool *pgxpool.Pool, path string) {
+	b.Helper()
+	api := &projectAPI{pool: pool, membership: scope.Membership("admin")}
+	rec := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+path), nil)
+	require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func BenchmarkDatabaseProgress(b *testing.B) {
 	testenv.QuietLogs(b)
 	const stringCount = 100_000
 	_, scope := editorCatTestAPI(b, "admin")
 	seedLargeProject(b, scope, stringCount)
+	// As after the first load, which stores the word counts.
+	_, err := scope.Pool.Exec(b.Context(), `update project_translation_keys set source_word_count = 5 where project_id = $1`, scope.ProjectID)
+	require.NoError(b, err)
 	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
 	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr"} {
 		b.Run(fmt.Sprintf("strings=%d%s", stringCount, path), func(b *testing.B) {
 			for b.Loop() {
-				api := &projectAPI{pool: pool, membership: scope.Membership("admin")}
-				rec := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+path), nil)
-				require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				progressRequest(b, scope, pool, path)
 			}
 		})
 	}
+}
+
+// The first load of a new project counts the words of every string.
+func BenchmarkDatabaseFirstProgress(b *testing.B) {
+	testenv.QuietLogs(b)
+	const stringCount = 100_000
+	b.Run(fmt.Sprintf("strings=%d", stringCount), func(b *testing.B) {
+		pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+		for b.Loop() {
+			b.StopTimer()
+			_, scope := editorCatTestAPI(b, "admin")
+			seedLargeProject(b, scope, stringCount)
+			b.StartTimer()
+			progressRequest(b, scope, pool, "/locale-progress")
+		}
+	})
 }

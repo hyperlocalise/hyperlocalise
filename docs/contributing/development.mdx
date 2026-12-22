@@ -40,7 +40,7 @@ make check-build
 Tests that need Postgres and Valkey use `internal/testenv`. Three helpers catch code that is slow only in production:
 
 - `testenv.PoolWithConnections` gives the test as few database connections as one production task has. Send several requests with `testenv.AtOnce` to find code that waits for a second connection.
-- The same helper counts statements. Check that a larger project needs no more statements than a small one.
+- The same helper counts statements. Check that a page of a large project, or an import, needs only a few.
 - `testgrowth.Require` fails when eight times the data takes far more than eight times as long.
 
 `make bench-database` measures the editor list, saves, merges, imports and progress on large projects. The Nightly Benchmarks workflow runs `make bench-nightly` on `main` now and `main` a day ago, and fails when a benchmark got more than 20% slower. To compare your branch with another commit, start the workflow on your branch and enter the commit.

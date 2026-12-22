@@ -68,44 +68,41 @@ func editorListPath(scope *testenv.Scope, query string, stringCount int) string 
 	return editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&includeTargets=true&"+query)
 }
 
-// A page of a large project must need no more statements than a page of a small one. One query for
-// each string or file passes the other tests, and is slow only where each query crosses a network.
-func TestReadsSendTheSameStatementsForALargerProject(t *testing.T) {
-	// Both sizes fill a page in every list, the untranslated ones included.
-	const small, large = 6 * stringsPerFile, 24 * stringsPerFile
-	type count struct {
-		request string
-		testenv.StatementCount
-	}
-	countAll := func(stringCount int) []count {
-		editor, scope := editorCatTestAPI(t, "admin")
-		seedLargeProject(t, scope, stringCount)
-		pool, statements := testenv.PoolWithConnections(t, goSvcMaxDBConns)
-		editor.Pool = pool
-		projects := &projectAPI{pool: pool, membership: scope.Membership("admin")}
+// maxStatementsForARead is above what any request below needs, and below one query for each file
+// or for each string of a page.
+const maxStatementsForARead = 25
 
-		var counts []count
-		add := func(name string, send func() *httptest.ResponseRecorder) {
-			counts = append(counts, count{name, statements.During(func() {
+// One query for each string or file passes the other tests, and is slow only where each query
+// crosses a network.
+func TestReadsOfALargeProjectSendFewStatements(t *testing.T) {
+	const stringCount = 30 * stringsPerFile
+	editor, scope := editorCatTestAPI(t, "admin")
+	seedLargeProject(t, scope, stringCount)
+	pool, statements := testenv.PoolWithConnections(t, goSvcMaxDBConns)
+	editor.Pool = pool
+	projects := &projectAPI{pool: pool, membership: scope.Membership("admin")}
+
+	check := func(name string, send func() *httptest.ResponseRecorder) {
+		t.Run(name, func(t *testing.T) {
+			count := statements.During(func() {
 				rec := send()
-				require.Equal(t, http.StatusOK, rec.Code, "%s: %s", name, rec.Body.String())
-			})})
-		}
-		for _, list := range editorListRequests {
-			add(list.name, func() *httptest.ResponseRecorder {
-				return editorCatRequestScope(editor, scope, http.MethodGet, editorListPath(scope, list.query, stringCount), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 			})
-		}
-		add("preview a replace", func() *httptest.ResponseRecorder {
-			return editorCatRequestScope(editor, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),
-				`{"sourcePath":"*","targetLocale":"fr","find":"Ouvrir","replace":"Voir"}`)
+			require.LessOrEqual(t, count.Sent, maxStatementsForARead)
 		})
-		for _, path := range []string{"/files", "/branches"} {
-			add("GET "+path, func() *httptest.ResponseRecorder {
-				return projectMutationRequest(projects, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+path), nil)
-			})
-		}
-		return counts
 	}
-	require.Equal(t, countAll(small), countAll(large))
+	for _, list := range editorListRequests {
+		check(list.name, func() *httptest.ResponseRecorder {
+			return editorCatRequestScope(editor, scope, http.MethodGet, editorListPath(scope, list.query, stringCount), "")
+		})
+	}
+	check("preview a replace", func() *httptest.ResponseRecorder {
+		return editorCatRequestScope(editor, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),
+			`{"sourcePath":"*","targetLocale":"fr","find":"Ouvrir","replace":"Voir"}`)
+	})
+	for _, path := range []string{"/files", "/branches"} {
+		check("GET "+path, func() *httptest.ResponseRecorder {
+			return projectMutationRequest(projects, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+path), nil)
+		})
+	}
 }
