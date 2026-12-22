@@ -165,10 +165,10 @@ func Parse(format, content string) ([]Candidate, []Issue, *string, error) {
 	case "tmx":
 		candidates, issues, header := ParseTMX(content)
 		return candidates, issues, header, nil
-	case FORMAT_XLIFF:
+	case FormatXLIFF:
 		candidates, issues, header := ParseXLIFF(content)
 		return candidates, issues, header, nil
-	case FORMAT_XLSX:
+	case FormatXLSX:
 		candidates, issues := ParseXLSX(content)
 		return candidates, issues, nil, nil
 	default:
@@ -203,18 +203,20 @@ func csvHasFourColumnDataRows(rows [][]string, start int) bool {
 	return false
 }
 
-func parseCSVCrowdinTwoColumn(rows [][]string) []Candidate {
+// parseCSVCrowdinTwoColumn reads rows under a two-locale header. decode undoes the escaping the
+// file format adds to a cell.
+func parseCSVCrowdinTwoColumn(rows [][]string, decode func(string) string) []Candidate {
 	if len(rows) < 2 || len(rows[0]) != 2 {
 		return nil
 	}
 	if !looksLikeBCP47Tag(rows[0][0]) || !looksLikeBCP47Tag(rows[0][1]) {
 		return nil
 	}
-	sourceLocale, ok := parseCanonicalMemoryLocale(unescapeFormula(strings.TrimSpace(rows[0][0])))
+	sourceLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][0])))
 	if !ok {
 		return nil
 	}
-	targetLocale, ok := parseCanonicalMemoryLocale(unescapeFormula(strings.TrimSpace(rows[0][1])))
+	targetLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][1])))
 	if !ok {
 		return nil
 	}
@@ -224,8 +226,8 @@ func parseCSVCrowdinTwoColumn(rows [][]string) []Candidate {
 		if len(row) < 2 {
 			continue
 		}
-		sourceText := unescapeFormula(row[0])
-		targetText := unescapeFormula(row[1])
+		sourceText := decode(row[0])
+		targetText := decode(row[1])
 		if strings.TrimSpace(sourceText) == "" || strings.TrimSpace(targetText) == "" {
 			continue
 		}
@@ -262,7 +264,7 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 		return nil, nil
 	}
 	if index, ok := namedTableColumns(rows[0]); ok {
-		return parseNamedTable(rows, index)
+		return parseNamedTable(rows, index, unescapeFormula)
 	}
 	start := 0
 	if len(rows[0]) >= 2 {
@@ -272,7 +274,7 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 		}
 	}
 	if !csvHasFourColumnDataRows(rows, start) {
-		if crowdin := parseCSVCrowdinTwoColumn(rows); len(crowdin) > 0 {
+		if crowdin := parseCSVCrowdinTwoColumn(rows, unescapeFormula); len(crowdin) > 0 {
 			return crowdin, nil
 		}
 	}
@@ -487,9 +489,9 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 							unitContext = text
 						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMX_REVIEW_STATUS_PROP_TYPE):
 							unitReviewStatus = ParseTMXReviewStatus(text)
-						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMX_STRING_KEY_PROP_TYPE):
+						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMXStringKeyPropType):
 							unitSegmentKey = text
-						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMX_PROJECT_PROP_TYPE):
+						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMXProjectPropType):
 							unitProject = text
 						}
 					}

@@ -32,8 +32,8 @@ const EXPORT_REVIEW_STATUS_ALL = "all"
 // detail view reads; the external* keys keep the source tool's dates and authors.
 const (
 	METADATA_CONTEXT_KEY             = "context"
-	METADATA_SEGMENT_KEY_KEY         = "segmentKey"
-	METADATA_EXTERNAL_PROJECT_KEY    = "externalProject"
+	MetadataSegmentKey               = "segmentKey"
+	MetadataExternalProject          = "externalProject"
 	METADATA_EXTERNAL_CREATED_AT_KEY = "externalCreatedAt"
 	METADATA_EXTERNAL_UPDATED_AT_KEY = "externalUpdatedAt"
 	METADATA_EXTERNAL_CREATED_BY_KEY = "externalCreatedBy"
@@ -115,10 +115,10 @@ func ImportMetadataJSON(candidate Candidate) []byte {
 		metadata[METADATA_CONTEXT_KEY] = value
 	}
 	if value := strings.TrimSpace(candidate.SegmentKey); value != "" {
-		metadata[METADATA_SEGMENT_KEY_KEY] = value
+		metadata[MetadataSegmentKey] = value
 	}
 	if value := strings.TrimSpace(candidate.Project); value != "" {
-		metadata[METADATA_EXTERNAL_PROJECT_KEY] = value
+		metadata[MetadataExternalProject] = value
 	}
 	if candidate.CreatedAt != nil {
 		metadata[METADATA_EXTERNAL_CREATED_AT_KEY] = candidate.CreatedAt.UTC().Format(time.RFC3339)
@@ -250,8 +250,8 @@ func applyExportMetadata(candidate *Candidate, raw []byte, createdAt, updatedAt 
 		return &utc
 	}
 	candidate.Context = text(METADATA_CONTEXT_KEY)
-	candidate.SegmentKey = text(METADATA_SEGMENT_KEY_KEY)
-	candidate.Project = text(METADATA_EXTERNAL_PROJECT_KEY)
+	candidate.SegmentKey = text(MetadataSegmentKey)
+	candidate.Project = text(MetadataExternalProject)
 	candidate.CreatedAt = date(METADATA_EXTERNAL_CREATED_AT_KEY, createdAt)
 	candidate.ChangedAt = date(METADATA_EXTERNAL_UPDATED_AT_KEY, updatedAt)
 	candidate.CreatedBy = firstNonEmpty(text(METADATA_EXTERNAL_CREATED_BY_KEY), strings.TrimSpace(createdBy))

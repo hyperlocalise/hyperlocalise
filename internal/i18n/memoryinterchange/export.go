@@ -7,30 +7,30 @@ import (
 
 // Interchange formats a translation memory can be uploaded and exported in.
 const (
-	FORMAT_CSV   = "csv"
-	FORMAT_TMX   = "tmx"
-	FORMAT_XLIFF = "xliff"
-	FORMAT_XLSX  = "xlsx"
+	FormatCSV   = "csv"
+	FormatTMX   = "tmx"
+	FormatXLIFF = "xliff"
+	FormatXLSX  = "xlsx"
 )
 
 // IsFormat reports whether a lower-case format name is supported.
 func IsFormat(format string) bool {
 	switch format {
-	case FORMAT_CSV, FORMAT_TMX, FORMAT_XLIFF, FORMAT_XLSX:
+	case FormatCSV, FormatTMX, FormatXLIFF, FormatXLSX:
 		return true
 	default:
 		return false
 	}
 }
 
-// EXPORT_METADATA_NONE is the export metadata option that leaves out every optional field.
-const EXPORT_METADATA_NONE = "none"
+// ExportMetadataNone is the export metadata option that leaves out every optional field.
+const ExportMetadataNone = "none"
 
-// EXPORT_OPTION_VISIBLE_PROJECTS is the export attempt option go-svc sets to the projects the
-// export may name: a list of project IDs, or EXPORT_VISIBLE_PROJECTS_ALL.
+// ExportOptionVisibleProjects is the export attempt option go-svc sets to the projects the
+// export may name: a list of project IDs, or ExportVisibleProjectsAll.
 const (
-	EXPORT_OPTION_VISIBLE_PROJECTS = "visibleProjects"
-	EXPORT_VISIBLE_PROJECTS_ALL    = "all"
+	ExportOptionVisibleProjects = "visibleProjects"
+	ExportVisibleProjectsAll    = "all"
 )
 
 // ExportMetadata is the optional fields an export includes.
@@ -52,7 +52,7 @@ func ParseExportMetadata(raw string) (*ExportMetadata, error) {
 		return nil, nil
 	}
 	metadata := &ExportMetadata{}
-	if raw == EXPORT_METADATA_NONE {
+	if raw == ExportMetadataNone {
 		return metadata, nil
 	}
 	for _, field := range strings.Split(raw, ",") {
@@ -119,10 +119,10 @@ type ExportFile struct {
 func SerializeExport(format string, rows []Candidate, metadata *ExportMetadata) (ExportFile, error) {
 	if metadata == nil {
 		switch format {
-		case FORMAT_CSV:
+		case FormatCSV:
 			body, err := SerializeCSV(rows)
 			return ExportFile{Body: body, ContentType: "text/csv; charset=utf-8", Extension: "csv"}, err
-		case FORMAT_TMX:
+		case FormatTMX:
 			return ExportFile{Body: SerializeTMX(rows), ContentType: "application/x-tmx+xml; charset=utf-8", Extension: "tmx"}, nil
 		}
 		metadata = &ExportMetadata{}
@@ -134,15 +134,15 @@ func SerializeExport(format string, rows []Candidate, metadata *ExportMetadata) 
 	var file ExportFile
 	var err error
 	switch format {
-	case FORMAT_CSV:
+	case FormatCSV:
 		file = ExportFile{ContentType: "text/csv; charset=utf-8", Extension: "csv"}
 		file.Body, err = serializeCSVTable(selected, *metadata)
-	case FORMAT_TMX:
+	case FormatTMX:
 		file = ExportFile{Body: serializeTMXWithMetadata(selected), ContentType: "application/x-tmx+xml; charset=utf-8", Extension: "tmx"}
-	case FORMAT_XLIFF:
+	case FormatXLIFF:
 		file = ExportFile{ContentType: "application/xliff+xml; charset=utf-8", Extension: "xlf"}
 		file.Body, err = serializeXLIFF(selected)
-	case FORMAT_XLSX:
+	case FormatXLSX:
 		file = ExportFile{ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Extension: "xlsx"}
 		file.Body, err = serializeXLSX(selected, *metadata)
 	default:

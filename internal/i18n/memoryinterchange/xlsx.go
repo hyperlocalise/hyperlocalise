@@ -17,6 +17,10 @@ const (
 	maxXLSXUnzippedBytes = 256 * 1024 * 1024
 )
 
+// xlsxCellText returns a cell as it is: XLSX stores text cells as text, so exports add no formula
+// escape and imports must not remove one.
+func xlsxCellText(value string) string { return value }
+
 // ParseXLSX reads the first sheet with content, laid out like the CSV format.
 func ParseXLSX(content string) ([]Candidate, []Issue) {
 	fail := func(code, message string) ([]Candidate, []Issue) {
@@ -35,8 +39,8 @@ func ParseXLSX(content string) ([]Candidate, []Issue) {
 	var candidates []Candidate
 	var issues []Issue
 	if index, ok := namedTableColumns(rows[0]); ok {
-		candidates, issues = parseNamedTable(rows, index)
-	} else if candidates = parseCSVCrowdinTwoColumn(rows); len(candidates) == 0 {
+		candidates, issues = parseNamedTable(rows, index, xlsxCellText)
+	} else if candidates = parseCSVCrowdinTwoColumn(rows, xlsxCellText); len(candidates) == 0 {
 		return fail("missing_columns", "The first row must name the columns "+strings.Join(requiredTableColumns, ", ")+", or hold two locale codes.")
 	}
 	for _, sheet := range ignoredSheets {

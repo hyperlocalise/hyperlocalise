@@ -267,7 +267,7 @@ func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memor
 	}
 	candidates := make([]memoryImportCandidate, 0, len(parsed))
 	for _, row := range parsed {
-		if format == memoryinterchange.FORMAT_CSV {
+		if format == memoryinterchange.FormatCSV {
 			// This path matches entries by source and context only, so a key that another entry
 			// already holds would break the insert.
 			row.ExternalKey = nil
@@ -494,7 +494,7 @@ func scanMemoryImportAttempt(row pgx.Row) (map[string]any, error) {
 	return map[string]any{
 		"id": id, "organizationId": orgID, "memoryId": memoryID, "createdByUserId": createdBy,
 		"actorDisplayName": actorName, "operation": operation, "status": status, "mode": mode, "importBatchId": id, "format": format,
-		"options": jsonObjectOrEmpty(options), "sourceFilename": sourceFilename, "sourceByteSize": sourceByteSize,
+		"options": publicAttemptOptions(options), "sourceFilename": sourceFilename, "sourceByteSize": sourceByteSize,
 		"sourceSha256": sha, "counts": countsValue, "headerSrclang": headerSrclang,
 		"diagnosticsTruncated": diagnosticsTruncated, "diagnosticsAvailability": diagnosticsAvailability,
 		"diagnosticsExpiresAt": formatMemoryTimePtr(diagnosticsExpiresAt), "retentionPolicy": "indefinite",
@@ -502,6 +502,19 @@ func scanMemoryImportAttempt(row pgx.Row) (map[string]any, error) {
 		"resultFilename": resultFilename, "resultReady": resultObjectKey != nil && strings.TrimSpace(*resultObjectKey) != "",
 		"createdAt": formatMemoryTime(createdAt), "completedAt": formatMemoryTimePtr(completedAt),
 	}, nil
+}
+
+// publicAttemptOptions returns an attempt's options without the project list go-svc sets for the
+// worker, which can hold IDs of projects the reader cannot open.
+func publicAttemptOptions(raw []byte) any {
+	var options map[string]json.RawMessage
+	if json.Unmarshal(raw, &options) == nil {
+		if _, ok := options[memoryinterchange.ExportOptionVisibleProjects]; ok {
+			delete(options, memoryinterchange.ExportOptionVisibleProjects)
+			return options
+		}
+	}
+	return jsonObjectOrEmpty(raw)
 }
 
 func (api *memoryAPI) getMemoryImportAttempt(ctx context.Context, actor memoryActor, m memoryRecord, attemptID string) (any, int, error) {

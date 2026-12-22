@@ -37,9 +37,11 @@ type xliffParser struct {
 	issues      issueList
 	unsupported map[string]bool
 	candidates  []Candidate
-	unitIndex   int
-	source      string
-	target      string
+	// externalKeys are the entry keys the file has used so far.
+	externalKeys map[string]struct{}
+	unitIndex    int
+	source       string
+	target       string
 }
 
 type xliffSegment struct {
@@ -50,7 +52,7 @@ type xliffSegment struct {
 // ParseXLIFF reads XLIFF 2.x and 1.2. Each translated segment becomes one candidate; segments
 // without a translation are reported and left out.
 func ParseXLIFF(content string) ([]Candidate, []Issue, *string) {
-	parser := &xliffParser{decoder: xml.NewDecoder(strings.NewReader(strings.TrimPrefix(content, "\ufeff"))), unsupported: map[string]bool{}}
+	parser := &xliffParser{decoder: xml.NewDecoder(strings.NewReader(strings.TrimPrefix(content, "\ufeff"))), unsupported: map[string]bool{}, externalKeys: map[string]struct{}{}}
 	parser.decoder.CharsetReader = func(charset string, input io.Reader) (io.Reader, error) {
 		// Uploads are converted to UTF-8, but the XML declaration can still name the old encoding.
 		if utf8.ValidString(content) {
@@ -84,9 +86,13 @@ type xliffError struct{ code, message string }
 func (e *xliffError) Error() string { return e.message }
 
 func xmlAttribute(start xml.StartElement, name string) string {
+	return strings.TrimSpace(rawXMLAttribute(start, name))
+}
+
+func rawXMLAttribute(start xml.StartElement, name string) string {
 	for _, attr := range start.Attr {
 		if attr.Name.Local == name {
-			return strings.TrimSpace(attr.Value)
+			return attr.Value
 		}
 	}
 	return ""
@@ -284,10 +290,15 @@ func (p *xliffParser) addUnit(unit xml.StartElement, segments []xliffSegment, co
 		if candidate.ReviewStatus == "" && (xliffStateNeedsReview(segment.state) || xmlAttribute(unit, "approved") == "no") {
 			candidate.ReviewStatus = REVIEW_STATUS_PENDING
 		}
-		// Unit ids and names are unique per file, not per memory, so only a key our own export
-		// wrote identifies an entry.
-		if key := xmlAttribute(unit, "name"); len(segments) == 1 && strings.HasSuffix(key, ":"+p.target) && meta[xliffMetaReviewStatus] != "" {
-			candidate.ExternalKey = &key
+		// Unit ids and names are unique per file, not per memory, so only a name in a file our own
+		// export wrote identifies an entry. Our metadata group always has a review status.
+		if key := rawXMLAttribute(unit, "name"); strings.TrimSpace(key) != "" && len(segments) == 1 && meta[xliffMetaReviewStatus] != "" {
+			if _, taken := p.externalKeys[key]; taken {
+				p.issues.add("warning", "duplicate_external_key", fmt.Sprintf("Unit %d repeats external key %q, so it was imported without the key.", p.unitIndex, key), p.unitIndex)
+			} else {
+				p.externalKeys[key] = struct{}{}
+				candidate.ExternalKey = &key
+			}
 		}
 		p.candidates = append(p.candidates, candidate)
 	}
@@ -361,7 +372,7 @@ func (p *xliffParser) inlineText(codes map[string]string, depth int) (text strin
 			lost = lost || innerLost
 			switch value.Name.Local {
 			case "cp":
-				if char, err := strconv.ParseUint(xmlAttribute(value, "hex"), 16, 32); err == nil && char > 0 && utf8.ValidRune(rune(char)) {
+				if char, err := strconv.ParseInt(xmlAttribute(value, "hex"), 16, 32); err == nil && char > 0 && utf8.ValidRune(rune(char)) {
 					builder.WriteRune(rune(char))
 				}
 			case "ph", "x", "bx", "ex", "bpt", "ept", "it", "sc", "ec":

@@ -47,7 +47,7 @@ func requireSameEntry(t *testing.T, want, got Candidate) {
 
 func TestExportRoundTripKeepsMultilingualEntries(t *testing.T) {
 	metadata := allMetadata()
-	for _, format := range []string{FORMAT_CSV, FORMAT_XLSX} {
+	for _, format := range []string{FormatCSV, FormatXLSX} {
 		t.Run(format, func(t *testing.T) {
 			rows := multilingualRows()
 			file, err := SerializeExport(format, rows, &metadata)
@@ -61,12 +61,12 @@ func TestExportRoundTripKeepsMultilingualEntries(t *testing.T) {
 			}
 		})
 	}
-	t.Run(FORMAT_XLIFF, func(t *testing.T) {
+	t.Run(FormatXLIFF, func(t *testing.T) {
 		for _, row := range multilingualRows() {
-			file, err := SerializeExport(FORMAT_XLIFF, []Candidate{row}, &metadata)
+			file, err := SerializeExport(FormatXLIFF, []Candidate{row}, &metadata)
 			require.NoError(t, err)
 			require.Contains(t, string(file.Body), `version="2.0" srcLang="en-US" trgLang="`+row.TargetLocale+`"`)
-			candidates, issues, header, err := Parse(FORMAT_XLIFF, string(file.Body))
+			candidates, issues, header, err := Parse(FormatXLIFF, string(file.Body))
 			require.NoError(t, err)
 			require.Empty(t, issues)
 			require.Equal(t, "en-US", *header)
@@ -74,11 +74,11 @@ func TestExportRoundTripKeepsMultilingualEntries(t *testing.T) {
 			requireSameEntry(t, row, candidates[0])
 		}
 	})
-	t.Run(FORMAT_TMX, func(t *testing.T) {
+	t.Run(FormatTMX, func(t *testing.T) {
 		rows := multilingualRows()
-		file, err := SerializeExport(FORMAT_TMX, rows, &metadata)
+		file, err := SerializeExport(FormatTMX, rows, &metadata)
 		require.NoError(t, err)
-		candidates, issues, _, err := Parse(FORMAT_TMX, string(file.Body))
+		candidates, issues, _, err := Parse(FormatTMX, string(file.Body))
 		require.NoError(t, err)
 		require.Empty(t, issues)
 		require.Len(t, candidates, len(rows))
@@ -97,7 +97,7 @@ func TestExportRoundTripKeepsMultilingualEntries(t *testing.T) {
 
 func TestExportLeavesOutUnselectedMetadata(t *testing.T) {
 	none := ExportMetadata{}
-	for _, format := range []string{FORMAT_CSV, FORMAT_TMX, FORMAT_XLSX, FORMAT_XLIFF} {
+	for _, format := range []string{FormatCSV, FormatTMX, FormatXLSX, FormatXLIFF} {
 		row := multilingualRows()[0]
 		file, err := SerializeExport(format, []Candidate{row}, &none)
 		require.NoError(t, err)
@@ -117,10 +117,10 @@ func TestExportLeavesOutUnselectedMetadata(t *testing.T) {
 
 func TestExportWithoutMetadataOptionKeepsOldLayout(t *testing.T) {
 	rows := multilingualRows()
-	file, err := SerializeExport(FORMAT_CSV, rows, nil)
+	file, err := SerializeExport(FormatCSV, rows, nil)
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(string(file.Body), "\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n"))
-	file, err = SerializeExport(FORMAT_TMX, rows, nil)
+	file, err = SerializeExport(FormatTMX, rows, nil)
 	require.NoError(t, err)
 	require.NotContains(t, string(file.Body), "x-project")
 	require.NotContains(t, string(file.Body), "x-string-key")
@@ -143,12 +143,12 @@ func TestParseExportMetadata(t *testing.T) {
 
 func TestExportRefusesWhatTheFormatCannotHold(t *testing.T) {
 	var exportErr *ExportError
-	_, err := SerializeExport(FORMAT_XLIFF, multilingualRows(), nil)
+	_, err := SerializeExport(FormatXLIFF, multilingualRows(), nil)
 	require.ErrorIs(t, err, ErrXLIFFLocalePairRequired)
-	_, err = SerializeExport(FORMAT_XLIFF, nil, nil)
+	_, err = SerializeExport(FormatXLIFF, nil, nil)
 	require.ErrorAs(t, err, &exportErr)
 	require.Equal(t, "xliff_no_entries", exportErr.Code)
-	_, err = SerializeExport(FORMAT_XLSX, []Candidate{{SourceLocale: "en", TargetLocale: "fr", SourceText: "a", TargetText: strings.Repeat("é", 32768)}}, nil)
+	_, err = SerializeExport(FormatXLSX, []Candidate{{SourceLocale: "en", TargetLocale: "fr", SourceText: "a", TargetText: strings.Repeat("é", 32768)}}, nil)
 	require.ErrorAs(t, err, &exportErr)
 	require.Equal(t, "xlsx_text_too_long", exportErr.Code)
 }
@@ -169,7 +169,7 @@ func TestParseCSVExplainsProblems(t *testing.T) {
 		"en,fr,Empty,,,,,\n"
 	candidates, issues := ParseCSV(content)
 	require.Len(t, candidates, 2)
-	require.Equal(t, "home:fr", *candidates[0].ExternalKey)
+	require.Equal(t, "home", *candidates[0].ExternalKey)
 	require.Equal(t, 100, candidates[0].MatchScore)
 	require.Nil(t, candidates[0].CreatedAt)
 	require.Nil(t, candidates[1].ExternalKey)
@@ -287,4 +287,44 @@ func TestRepeatedIssuesAreCapped(t *testing.T) {
 	_, issues, _ := ParseXLIFF(`<xliff version="2.0" srcLang="en" trgLang="fr"><file id="f">` + strings.Repeat(unit, maxIssuesPerCode+5) + `</file></xliff>`)
 	require.Len(t, issues, maxIssuesPerCode+1)
 	require.Equal(t, "5 more units have the same problem.", issues[maxIssuesPerCode].Message)
+}
+
+func TestExportKeepsExternalKeysExactly(t *testing.T) {
+	metadata := ExportMetadata{Keys: true}
+	for _, key := range []string{"job_1:fr-FR:checkout.title", "home", "4f2c:fr-FR", " spaced key "} {
+		for _, format := range []string{FormatCSV, FormatXLSX, FormatXLIFF} {
+			file, err := SerializeExport(format, []Candidate{{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Checkout", TargetText: "Paiement", ExternalKey: &key}}, &metadata)
+			require.NoError(t, err)
+			candidates, issues, _, err := Parse(format, string(file.Body))
+			require.NoError(t, err)
+			require.Empty(t, issues)
+			require.Len(t, candidates, 1)
+			require.NotNil(t, candidates[0].ExternalKey, "%s %q", format, key)
+			require.Equal(t, key, *candidates[0].ExternalKey, format)
+		}
+	}
+}
+
+func TestXLSXKeepsTextThatLooksLikeACSVEscape(t *testing.T) {
+	text := FormulaEscapePrefix + "=SUM(A1:A2)"
+	for _, format := range []string{FormatCSV, FormatXLSX} {
+		file, err := SerializeExport(format, []Candidate{{SourceLocale: "en", TargetLocale: "fr", SourceText: text, TargetText: "=1+1"}}, &ExportMetadata{})
+		require.NoError(t, err)
+		candidates, _, _, err := Parse(format, string(file.Body))
+		require.NoError(t, err)
+		require.Len(t, candidates, 1)
+		require.Equal(t, text, candidates[0].SourceText, format)
+		require.Equal(t, "=1+1", candidates[0].TargetText, format)
+	}
+	candidates, _ := ParseXLSX(workbook(t, map[string][][]any{"A": {{"en", "fr"}, {text, "x"}}}, "A"))
+	require.Len(t, candidates, 1)
+	require.Equal(t, text, candidates[0].SourceText)
+}
+
+func TestInvalidLocaleIssuesAreCapped(t *testing.T) {
+	for _, row := range []string{"not a locale,fr,a,b\n", "en,not a locale,a,b\n"} {
+		_, issues := ParseCSV("source_locale,target_locale,source_text,target_text\n" + strings.Repeat(row, maxIssuesPerCode+5))
+		require.Len(t, issues, maxIssuesPerCode+1)
+		require.Equal(t, "5 more units have the same problem.", issues[maxIssuesPerCode].Message)
+	}
 }

@@ -227,7 +227,7 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 	if err != nil {
 		return nil, 0, invalidMemory()
 	}
-	if format == memoryinterchange.FORMAT_XLIFF &&
+	if format == memoryinterchange.FormatXLIFF &&
 		(strings.TrimSpace(r.URL.Query().Get("sourceLocale")) == "" || strings.TrimSpace(r.URL.Query().Get("targetLocale")) == "") {
 		return nil, 0, memoryFailure(400, "memory_export_locale_pair_required", memoryinterchange.ErrXLIFFLocalePairRequired.Message)
 	}
@@ -243,13 +243,13 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 		}
 	}
 	// Set by the server only: a value from the query would name projects the person cannot open.
-	delete(options, memoryinterchange.EXPORT_OPTION_VISIBLE_PROJECTS)
+	delete(options, memoryinterchange.ExportOptionVisibleProjects)
 	if metadata != nil && metadata.Project {
 		visible, err := api.exportVisibleProjects(r.Context(), actor)
 		if err != nil {
 			return nil, 0, err
 		}
-		options[memoryinterchange.EXPORT_OPTION_VISIBLE_PROJECTS] = visible
+		options[memoryinterchange.ExportOptionVisibleProjects] = visible
 	}
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
@@ -278,7 +278,7 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 // or the IDs of the ones they can open.
 func (api *memoryAPI) exportVisibleProjects(ctx context.Context, actor memoryActor) (any, error) {
 	if actor.orgWideAccess() {
-		return memoryinterchange.EXPORT_VISIBLE_PROJECTS_ALL, nil
+		return memoryinterchange.ExportVisibleProjectsAll, nil
 	}
 	rows, err := api.pool.Query(ctx, `select p.id from projects p where p.organization_id=$1 and (exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$2 and t.organization_id=$1 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 2, 1)+`) order by p.id`, actor.organizationID, actor.userID)
 	if err != nil {
@@ -293,13 +293,18 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 	}
 	var operation, status string
 	var location, key *string
-	var filename *string
-	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID).Scan(&operation, &status, &location, &key, &filename)
+	var filename, createdBy *string
+	var hasProjectNames bool
+	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false) from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames)
 	if err != nil {
 		return nil, 0, err
 	}
 	if operation != "export" {
 		return nil, 0, memoryFailure(400, "memory_download_unsupported", "This run has no export result")
+	}
+	// The file names projects its creator can open. Someone else may not be able to open them all.
+	if hasProjectNames && !actor.orgWideAccess() && (createdBy == nil || *createdBy != actor.userID) {
+		return nil, 0, memoryFailure(403, "memory_export_download_forbidden", "This export includes project names, so only the person who created it can download it. Export the memory again to get your own file.")
 	}
 	if status != "completed" || location == nil || key == nil || *location == "" || *key == "" {
 		return nil, 0, memoryFailure(409, "memory_interchange_not_ready", "The memory interchange result is not ready")

@@ -134,21 +134,9 @@ func isBlankRow(row []string) bool {
 	return true
 }
 
-// tableExternalKey is the external key for a spreadsheet's external_key cell. Keys are unique per
-// memory, so a key that does not already name its target locale gets it, as TMX tuids do.
-func tableExternalKey(value, targetLocale string) *string {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return nil
-	}
-	if suffix := ":" + targetLocale; !strings.HasSuffix(value, suffix) {
-		value += suffix
-	}
-	return &value
-}
-
-// parseNamedTable reads rows whose header has the Hyperlocalise columns, in any order.
-func parseNamedTable(rows [][]string, index map[string]int) ([]Candidate, []Issue) {
+// parseNamedTable reads rows whose header has the Hyperlocalise columns, in any order. decode
+// undoes the escaping the file format adds to a cell.
+func parseNamedTable(rows [][]string, index map[string]int, decode func(string) string) ([]Candidate, []Issue) {
 	issues := issueList{}
 	for _, name := range rows[0] {
 		if normalized := normalizeColumnName(name); normalized != "" && !knownTableColumns[normalized] {
@@ -168,16 +156,16 @@ func parseNamedTable(rows [][]string, index map[string]int) ([]Candidate, []Issu
 			if !ok || position >= len(row) {
 				return ""
 			}
-			return unescapeFormula(row[position])
+			return decode(row[position])
 		}
 		sourceLocale, ok := parseCanonicalMemoryLocale(cell(columnSourceLocale))
 		if !ok {
-			issues.issues = append(issues.issues, csvInvalidLocaleIssue(rowNum, "source", cell(columnSourceLocale)))
+			issues.addIssue(csvInvalidLocaleIssue(rowNum, "source", cell(columnSourceLocale)))
 			continue
 		}
 		targetLocale, ok := parseCanonicalMemoryLocale(cell(columnTargetLocale))
 		if !ok {
-			issues.issues = append(issues.issues, csvInvalidLocaleIssue(rowNum, "target", cell(columnTargetLocale)))
+			issues.addIssue(csvInvalidLocaleIssue(rowNum, "target", cell(columnTargetLocale)))
 			continue
 		}
 		candidate := Candidate{
@@ -206,12 +194,13 @@ func parseNamedTable(rows [][]string, index map[string]int) ([]Candidate, []Issu
 				}
 			}
 		}
-		if key := tableExternalKey(cell(columnExternalKey), targetLocale); key != nil {
-			if _, taken := externalKeys[*key]; taken {
-				issues.add("warning", "duplicate_external_key", fmt.Sprintf("Row %d repeats external key %q, so it was imported without the key.", rowNum, *key), rowNum)
+		// The key is kept exactly as written, so an exported entry finds itself again.
+		if key := cell(columnExternalKey); strings.TrimSpace(key) != "" {
+			if _, taken := externalKeys[key]; taken {
+				issues.add("warning", "duplicate_external_key", fmt.Sprintf("Row %d repeats external key %q, so it was imported without the key.", rowNum, key), rowNum)
 			} else {
-				externalKeys[*key] = struct{}{}
-				candidate.ExternalKey = key
+				externalKeys[key] = struct{}{}
+				candidate.ExternalKey = &key
 			}
 		}
 		candidates = append(candidates, candidate)

@@ -14,19 +14,23 @@ type issueList struct {
 }
 
 func (l *issueList) add(severity, code, message string, unitIndex int) {
-	if l.counts == nil {
-		l.counts = map[string]int{}
-	}
 	issue := Issue{Severity: severity, Code: code, Message: message}
 	if unitIndex > 0 {
 		issue.UnitIndex = &unitIndex
 	}
-	l.counts[code]++
-	switch count := l.counts[code]; {
+	l.addIssue(issue)
+}
+
+func (l *issueList) addIssue(issue Issue) {
+	if l.counts == nil {
+		l.counts = map[string]int{}
+	}
+	l.counts[issue.Code]++
+	switch count := l.counts[issue.Code]; {
 	case count <= maxIssuesPerCode:
 		l.issues = append(l.issues, issue)
 	case count == maxIssuesPerCode+1:
-		l.omitted = append(l.omitted, Issue{Severity: severity, Code: code})
+		l.omitted = append(l.omitted, Issue{Severity: issue.Severity, Code: issue.Code})
 	}
 }
 

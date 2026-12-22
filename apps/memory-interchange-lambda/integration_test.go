@@ -699,3 +699,36 @@ func TestMemoryExportNamesOnlyVisibleProjects(t *testing.T) {
 	require.NotContains(t, export(`{"metadata":"project"}`), "Secret launch")
 	require.NotContains(t, export(`{"metadata":"keys","visibleProjects":"all"}`), "Secret launch")
 }
+
+func TestMemoryImportUpdatesFileJobEntriesFromEveryFormat(t *testing.T) {
+	for _, format := range []string{"csv", "xlsx", "xliff"} {
+		t.Run(format, func(t *testing.T) {
+			f := newMemoryFixture(t)
+			f.seedEntry(t, "en", "fr", "Checkout", "Paiement")
+			f.exec(t, `update memory_entries set external_key='job_1:fr:checkout.title' where memory_id=$1`, f.memoryID)
+			exportID := f.attempt(t, "export", "export", format, "", `{"sourceLocale":"en","targetLocale":"fr","metadata":"keys"}`)
+			require.NoError(t, f.run(t, exportID, "export"))
+			candidates, _, _, err := memoryinterchange.Parse(format, f.readResult(t, *f.state(t, exportID).ResultKey))
+			require.NoError(t, err)
+
+			// A corrected source and translation update the entry, even with Keep existing.
+			candidates[0].SourceText, candidates[0].TargetText = "Check out", "Payer"
+			file, err := memoryinterchange.SerializeExport(format, candidates, &memoryinterchange.ExportMetadata{Keys: true})
+			require.NoError(t, err)
+			importID := f.importFile(t, "apply", format, file.Body, `{"conflictMode":"add"}`)
+			require.NoError(t, f.run(t, importID, "import"))
+			require.Equal(t, 1, f.entryCount(t))
+			require.Equal(t, "Payer", f.entryReview(t, "Check out").Target)
+		})
+	}
+}
+
+func TestMemoryImportKeepsOtherLanguagesWhenAKeyRepeats(t *testing.T) {
+	f := newMemoryFixture(t)
+	header := "source_locale,target_locale,source_text,target_text,external_key\n"
+	for _, row := range []string{"en,fr,Home,Accueil,home\n", "en,de,Home,Startseite,home\n"} {
+		importID := f.importFile(t, "apply", "csv", []byte(header+row), `{"conflictMode":"overwrite"}`)
+		require.NoError(t, f.run(t, importID, "import"))
+	}
+	require.Equal(t, 2, f.entryCount(t))
+}

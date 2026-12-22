@@ -297,7 +297,7 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	if metadata != nil && metadata.Project {
-		filter.AllProjectNames, filter.ProjectIDs = exportProjectNames(filters[memoryinterchange.EXPORT_OPTION_VISIBLE_PROJECTS])
+		filter.AllProjectNames, filter.ProjectIDs = exportProjectNames(filters[memoryinterchange.ExportOptionVisibleProjects])
 	}
 	query, args := memoryinterchange.ExportQuery(memoryID, filter)
 	rows, err := pool.Query(ctx, query, args...)
@@ -343,7 +343,7 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 // exportProjectNames reads which projects an export may name: every project, or the ones the
 // API listed for the person exporting. Without the option it names none.
 func exportProjectNames(value any) (all bool, projectIDs []string) {
-	if value == memoryinterchange.EXPORT_VISIBLE_PROJECTS_ALL {
+	if value == memoryinterchange.ExportVisibleProjectsAll {
 		return true, nil
 	}
 	items, _ := value.([]any)
