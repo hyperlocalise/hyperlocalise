@@ -28,7 +28,7 @@ vi.mock("@/lib/analytics/server", () => ({
 
 vi.mock("@/lib/billing/agent-runtime-usage", () => ({
   addAiTokenUsage: (first: unknown, second: unknown) => first ?? second ?? null,
-  extractAiSdkTokenUsage: (usage: unknown) => usage,
+  extractStreamResultTokenUsage: async (result: { usage: unknown }) => await result.usage,
   reserveAgentRuntimeUsage: reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsage: trackSucceededAgentRuntimeUsageMock,
 }));

@@ -23,6 +23,9 @@ import {
   type AutumnTrackTokensInput,
   type ManagedAiCreditError,
 } from "@/lib/billing/managed-ai-credit";
+import { recordAiUsage, type AiMeterUsage } from "@/lib/billing/ai-usage-meter";
+import type { InvalidUsageRecordError } from "@/lib/billing/meter";
+import { readUsageMeterMode } from "@/lib/billing/meter-switch";
 import { normalizeUsdAmount } from "@/lib/billing/managed-ai-pricing";
 import type { DatabaseClient } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
@@ -46,6 +49,8 @@ export { usageFeatureIds, type UsageFeatureId };
 export type UsageEventReference = {
   id: string;
 };
+
+type UsageEvent = typeof schema.usageEvents.$inferSelect;
 
 type UsageEventDimensions = Record<string, string | number | boolean | null>;
 
@@ -83,7 +88,8 @@ export type UsageControlError =
   | ReserveUsageEventError
   | MarkUsageEventSucceededError
   | TrackUsageEventError
-  | ManagedAiCreditError;
+  | ManagedAiCreditError
+  | InvalidUsageRecordError;
 
 export function formatUsageControlError(error: UsageControlError): string {
   switch (error.code) {
@@ -94,6 +100,7 @@ export function formatUsageControlError(error: UsageControlError): string {
     case "usage_event_not_trackable":
       return `usage event ${error.operationKey} must be succeeded before tracking, got ${error.status}`;
     case "autumn_usage_tracking_failed":
+    case "invalid_usage_record":
       return error.message;
     case "ai_credit_pricing_not_configured":
       return formatManagedAiCreditError(error);
@@ -113,6 +120,25 @@ export async function reserveUsageEvent(input: {
   jobId?: string;
   interactionId?: string;
 }): Promise<Result<UsageEventReference, ReserveUsageEventError>> {
+  const reserved = await insertUsageEvent(input);
+  if (!reserved.ok) return reserved;
+
+  if (reserved.value.createdAt) {
+    await announceReservedUsageEvent(input, reserved.value.createdAt);
+  }
+  return ok({ id: reserved.value.id });
+}
+
+type InsertedUsageEvent = UsageEventReference & {
+  meterMode: UsageEvent["meterMode"];
+  /** Null when the operation already had a row. */
+  createdAt: Date | null;
+};
+
+async function insertUsageEvent(
+  input: Parameters<typeof reserveUsageEvent>[0],
+  extraValues: Partial<typeof schema.usageEvents.$inferInsert> = {},
+): Promise<Result<InsertedUsageEvent, ReserveUsageEventError>> {
   const database = input.db ?? db;
   const [event] = await database
     .insert(schema.usageEvents)
@@ -127,32 +153,37 @@ export async function reserveUsageEvent(input: {
       credentialSource: input.credentialSource,
       jobId: input.jobId,
       interactionId: input.interactionId,
+      ...extraValues,
     })
     .onConflictDoNothing({ target: schema.usageEvents.operationKey })
     .returning({ id: schema.usageEvents.id, createdAt: schema.usageEvents.createdAt });
 
-  if (event) {
-    if (input.featureId === usageFeatureIds.translationJobs) {
-      serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.translationJobCreated, {
-        status: "created",
-        source: "translation_job",
-      });
-    }
-    // Reports' AI usage and Costs count token rows from the workspace's Reports start.
-    if (input.featureId === usageFeatureIds.aiTokens) {
-      await startReportingAtAiUse(input.organizationId, event.createdAt);
-    }
-    return ok({ id: event.id });
-  }
+  if (event) return ok({ ...event, meterMode: null });
 
   const [existing] = await database
-    .select({ id: schema.usageEvents.id })
+    .select({ id: schema.usageEvents.id, meterMode: schema.usageEvents.meterMode })
     .from(schema.usageEvents)
     .where(eq(schema.usageEvents.operationKey, input.operationKey))
     .limit(1);
 
-  if (existing) return ok(existing);
+  if (existing) return ok({ ...existing, createdAt: null });
   return err({ code: "usage_event_reservation_failed", operationKey: input.operationKey });
+}
+
+async function announceReservedUsageEvent(
+  input: { organizationId: string; featureId: UsageFeatureId },
+  createdAt: Date,
+) {
+  if (input.featureId === usageFeatureIds.translationJobs) {
+    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.translationJobCreated, {
+      status: "created",
+      source: "translation_job",
+    });
+  }
+  // Reports' AI usage and Costs count token rows from the workspace's Reports start.
+  if (input.featureId === usageFeatureIds.aiTokens) {
+    await startReportingAtAiUse(input.organizationId, createdAt);
+  }
 }
 
 export async function markUsageEventSucceededByOperationKey(input: {
@@ -259,15 +290,13 @@ export type AiTokenUsage = AiCreditTokenUsage;
 
 type TrackAiTokensFn = (input: AutumnTrackTokensInput) => Promise<{ value: number }>;
 
-/**
- * Track AI Credit (`ai_tokens`) for model token burn after a billed job/run.
- * Autumn prices the event from model ID plus input/output tokens. BYOK is $0.
- */
-export async function trackAiCreditUsageInAutumn(input: {
+type AiCreditUsage = {
   db?: DatabaseClient;
   organizationId: string;
   parentOperationKey: string;
   tokenUsage: AiTokenUsage;
+  /** What the meter records for this work. */
+  meter: AiMeterUsage;
   source: string;
   modelId?: string;
   credentialSource?: AiCreditCredentialSource;
@@ -275,15 +304,27 @@ export async function trackAiCreditUsageInAutumn(input: {
   interactionId?: string;
   /** Extra details stored on the token row, such as `project_id`. */
   dimensions?: UsageEventDimensions;
-  autumnApiKey?: string;
-  fetchFn?: typeof fetch;
-  trackTokens?: TrackAiTokensFn;
-}): Promise<Result<TrackUsageEventResult, UsageControlError>> {
+};
+
+/**
+ * Charge AI Credit (`ai_tokens`) for the model tokens of a billed job or run. BYOK is $0.
+ *
+ * The usage meter switch decides who charges: Autumn directly, from the model ID and token counts,
+ * or the billing service, from the records written here. The first attempt at an operation
+ * decides, and every retry follows it.
+ */
+export async function trackAiCreditUsageInAutumn(
+  input: AiCreditUsage & {
+    autumnApiKey?: string;
+    fetchFn?: typeof fetch;
+    trackTokens?: TrackAiTokensFn;
+  },
+): Promise<Result<TrackUsageEventResult, UsageControlError>> {
   if (input.tokenUsage.totalTokens <= 0) {
     return ok({ status: "already_tracked" });
   }
 
-  const operationKey = `${input.parentOperationKey}:ai_tokens`;
+  const operationKey = aiCreditOperationKey(input.parentOperationKey);
   if (!input.modelId) {
     return err({
       code: "ai_credit_pricing_not_configured",
@@ -292,53 +333,37 @@ export async function trackAiCreditUsageInAutumn(input: {
   }
 
   const credentialSource = input.credentialSource ?? "gateway";
-  const reserveResult = await reserveUsageEvent({
-    db: input.db,
-    organizationId: input.organizationId,
-    featureId: usageFeatureIds.aiTokens,
+  const dimensions = aiCreditDimensions(input);
+  const reserveResult = await reserveAiCreditEvent({
+    ...input,
     operationKey,
-    source: input.source,
-    quantity: input.tokenUsage.totalTokens,
     modelId: input.modelId,
     credentialSource,
-    jobId: input.jobId,
-    interactionId: input.interactionId,
-    dimensions: {
-      ...input.dimensions,
-      autumn_event_name: "ai_tokens.consumed",
-      unit: "model_tokens",
-      input_tokens: input.tokenUsage.inputTokens,
-      output_tokens: input.tokenUsage.outputTokens,
-      parent_operation_key: input.parentOperationKey,
-    },
   });
 
   if (!reserveResult.ok) {
     return reserveResult;
   }
 
+  // The billing service charges it. Never touch the row here: that could charge it again.
+  if (reserveResult.value.meterMode === "live") {
+    if (!reserveResult.value.isNew) return ok({ status: "already_tracked" });
+    announceAiTokensConsumed(input);
+    return ok({ status: "tracking_succeeded" });
+  }
+
   const markResult = await markUsageEventSucceededByOperationKey({
     db: input.db,
     operationKey,
     quantity: input.tokenUsage.totalTokens,
-    dimensions: {
-      ...input.dimensions,
-      autumn_event_name: "ai_tokens.consumed",
-      unit: "model_tokens",
-      input_tokens: input.tokenUsage.inputTokens,
-      output_tokens: input.tokenUsage.outputTokens,
-      parent_operation_key: input.parentOperationKey,
-    },
+    dimensions,
   });
 
   if (!markResult.ok) {
     return markResult;
   }
 
-  serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.aiTokensConsumed, {
-    source: productUsageSourceForMeterSource(input.source),
-    token_band: tokenBand(input.tokenUsage.totalTokens),
-  });
+  announceAiTokensConsumed(input);
 
   return trackAiTokensInAutumnByOperationKey({
     db: input.db,
@@ -350,6 +375,153 @@ export async function trackAiCreditUsageInAutumn(input: {
     autumnApiKey: input.autumnApiKey,
     trackTokens: input.trackTokens,
   });
+}
+
+/**
+ * Records AI usage that was free before the meter, so there is no old charge to fall back to. While
+ * the switch is off it does nothing, and in shadow it leaves `usage_events` alone, because Reports
+ * shows those rows to customers.
+ */
+export async function recordMeterOnlyAiUsage(
+  input: AiCreditUsage & { modelId: string; credentialSource: AiCreditCredentialSource },
+): Promise<Result<void, UsageControlError>> {
+  if (input.tokenUsage.totalTokens <= 0) return ok(undefined);
+
+  const operationKey = aiCreditOperationKey(input.parentOperationKey);
+  const event = aiCreditEvent({ ...input, operationKey });
+  const result = await (input.db ?? db).transaction(
+    async (tx): Promise<Result<InsertedUsageEvent | null, UsageControlError>> => {
+      const mode = await readUsageMeterMode(tx, input.organizationId);
+      if (mode === "off") return ok(null);
+
+      const recorded = await recordAiUsage(tx, {
+        ...input,
+        operationKey,
+        projectId: projectIdOf(input),
+      });
+      if (!recorded.ok) return recorded;
+      return mode === "live"
+        ? insertUsageEvent({ ...event, db: tx }, chargedByMeter(input.credentialSource))
+        : ok(null);
+    },
+  );
+  if (!result.ok) return result;
+
+  if (result.value?.createdAt) {
+    await announceReservedUsageEvent(event, result.value.createdAt);
+    announceAiTokensConsumed(input);
+  }
+  return ok(undefined);
+}
+
+function aiCreditOperationKey(parentOperationKey: string) {
+  return `${parentOperationKey}:ai_tokens`;
+}
+
+function aiCreditDimensions(
+  input: Pick<AiCreditUsage, "dimensions" | "tokenUsage" | "parentOperationKey">,
+): UsageEventDimensions {
+  return {
+    ...input.dimensions,
+    autumn_event_name: "ai_tokens.consumed",
+    unit: "model_tokens",
+    input_tokens: input.tokenUsage.inputTokens,
+    output_tokens: input.tokenUsage.outputTokens,
+    parent_operation_key: input.parentOperationKey,
+  };
+}
+
+function aiCreditEvent(
+  input: AiCreditUsage & {
+    operationKey: string;
+    modelId: string;
+    credentialSource: AiCreditCredentialSource;
+  },
+) {
+  return {
+    organizationId: input.organizationId,
+    featureId: usageFeatureIds.aiTokens,
+    operationKey: input.operationKey,
+    source: input.source,
+    quantity: input.tokenUsage.totalTokens,
+    modelId: input.modelId,
+    credentialSource: input.credentialSource,
+    jobId: input.jobId,
+    interactionId: input.interactionId,
+    dimensions: aiCreditDimensions(input),
+  };
+}
+
+/**
+ * The state of a token row that the billing service charges. The amount stays unknown here: the
+ * service writes it to `usage_outbox`.
+ */
+function chargedByMeter(credentialSource: AiCreditCredentialSource) {
+  return {
+    meterMode: "live" as const,
+    status: "tracking_succeeded" as const,
+    amountUsd: credentialSource === "byok" ? normalizeUsdAmount(0) : null,
+  };
+}
+
+function projectIdOf({ dimensions }: Pick<AiCreditUsage, "dimensions">) {
+  return typeof dimensions?.project_id === "string" ? dimensions.project_id : undefined;
+}
+
+function announceAiTokensConsumed(input: Pick<AiCreditUsage, "source" | "tokenUsage">) {
+  serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.aiTokensConsumed, {
+    source: productUsageSourceForMeterSource(input.source),
+    token_band: tokenBand(input.tokenUsage.totalTokens),
+  });
+}
+
+/**
+ * Reserves the token row and, when the switch says so, writes the meter's records with it. Both are
+ * saved together, once per operation, so a retry finds the row and follows its `meterMode`.
+ */
+async function reserveAiCreditEvent(
+  input: AiCreditUsage & {
+    operationKey: string;
+    modelId: string;
+    credentialSource: AiCreditCredentialSource;
+  },
+): Promise<Result<{ meterMode: UsageEvent["meterMode"]; isNew: boolean }, ReserveUsageEventError>> {
+  const event = aiCreditEvent(input);
+  const reserved = await (input.db ?? db).transaction(
+    async (tx): Promise<Result<InsertedUsageEvent, ReserveUsageEventError>> => {
+      const inserted = await insertUsageEvent({ ...event, db: tx });
+      if (!inserted.ok || !inserted.value.createdAt) return inserted;
+
+      const mode = await readUsageMeterMode(tx, input.organizationId);
+      if (mode === "off") return inserted;
+
+      const recorded = await recordAiUsage(tx, { ...input, projectId: projectIdOf(input) });
+      if (!recorded.ok) {
+        // The old charge still works, so the usage is not lost.
+        console.error("[usage-control] the usage meter refused an AI charge", {
+          organizationId: input.organizationId,
+          operationKey: input.operationKey,
+          mode,
+          error: recorded.error.message,
+        });
+        return inserted;
+      }
+
+      await tx
+        .update(schema.usageEvents)
+        .set({
+          meterMode: mode,
+          ...(mode === "live" ? chargedByMeter(input.credentialSource) : {}),
+        })
+        .where(eq(schema.usageEvents.id, inserted.value.id));
+      return ok({ ...inserted.value, meterMode: mode });
+    },
+  );
+  if (!reserved.ok) return reserved;
+
+  const { createdAt, meterMode } = reserved.value;
+  if (createdAt) await announceReservedUsageEvent(event, createdAt);
+  return ok({ meterMode, isNew: createdAt !== null });
 }
 
 async function trackAiTokensInAutumnByOperationKey(input: {
@@ -565,6 +737,8 @@ export async function completeAndTrackBillableUsage(input: {
   autumnEventName: string;
   unit?: string;
   tokenUsage?: AiTokenUsage | null;
+  /** What the meter records for `tokenUsage`. */
+  meter: AiMeterUsage;
   aiCreditModelId?: string;
   aiCreditCredentialSource?: AiCreditCredentialSource;
   jobId?: string;
@@ -615,6 +789,7 @@ export async function completeAndTrackBillableUsage(input: {
       organizationId: input.organizationId,
       parentOperationKey: input.operationKey,
       tokenUsage,
+      meter: input.meter,
       source: input.aiCreditSource ?? "ai_token_usage",
       modelId: input.aiCreditModelId,
       credentialSource: input.aiCreditCredentialSource,

@@ -60,6 +60,7 @@ export async function runSubagent(
   await trackAiCallTokenUsage({
     organizationId: options.toolContext.organizationId,
     source: metering.usageSource,
+    lineItemId: "ai.agent.tokens",
     tokenUsage: extractGenerateResultTokenUsage(result),
     modelId: languageModel.modelId,
     credentialSource: credentialSourceForLanguageModel(languageModel),

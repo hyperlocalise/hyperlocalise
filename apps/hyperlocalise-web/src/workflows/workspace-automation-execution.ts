@@ -64,6 +64,13 @@ type PlannedToolInput = {
 
 const LOG_PREFIX = "[workspace-automation-agent]";
 
+type StepUsage = { usage: unknown };
+
+/** Only the token counts of each model call: a step's messages are too large to pass on. */
+function stepUsages(steps: readonly StepUsage[]): StepUsage[] {
+  return steps.map(({ usage }) => ({ usage }));
+}
+
 function agentLogContext(
   event: WorkspaceAutomationExecutionEventData,
   workflowRunId: string,
@@ -165,6 +172,7 @@ async function runRepositoryAgentTool(
       start,
       text: result.text,
       usage: result.usage,
+      steps: stepUsages(result.steps),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : `${input.toolName}_failed`;
@@ -333,6 +341,7 @@ export async function workspaceAutomationExecutionWorkflow(
   });
 
   let usage: unknown;
+  let steps: StepUsage[] = [];
   try {
     const result = await agent.generate({
       messages: [{ role: "user", content: prepared.value.userMessage }],
@@ -340,6 +349,7 @@ export async function workspaceAutomationExecutionWorkflow(
       timeout: workspaceOrchestratorDeadlineMs(planTools),
     });
     usage = result.usage;
+    steps = stepUsages(result.steps);
   } catch (error) {
     const message = error instanceof Error ? error.message : "workspace_orchestrator_failed";
     console.error(`${LOG_PREFIX} agent failed`, { ...logContext, planTools, error: message });
@@ -352,7 +362,13 @@ export async function workspaceAutomationExecutionWorkflow(
     state = withFailedToolState(state, toolFailedMessage);
   }
 
-  const completed = await completeWorkspaceAutomationStep({ event, planTools, state, usage });
+  const completed = await completeWorkspaceAutomationStep({
+    event,
+    planTools,
+    state,
+    usage,
+    steps,
+  });
   if (!completed.ok) {
     return failure(completed.error);
   }

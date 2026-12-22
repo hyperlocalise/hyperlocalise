@@ -123,6 +123,7 @@ export function createUseSemrushTool(session: WorkspaceOrchestratorSession) {
             agent_surface: "semrush",
             connection_id: connectionResult.value.connection.id,
           },
+          meter: { lineItemId: "ai.agent.tokens" },
           extractTokenUsage: extractGenerateResultTokenUsage,
           aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
           run: () =>

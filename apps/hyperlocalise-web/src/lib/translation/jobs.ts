@@ -498,6 +498,7 @@ class TranslationJobCompletionService {
       operationKey,
       autumnEventName: "translation_job.completed",
       unit: "job",
+      meter: { lineItemId: "ai.translate.tokens" },
       tokenUsage: tokenUsage ?? null,
       aiCreditModelId: tokenUsage?.modelId,
       aiCreditCredentialSource: tokenUsage?.credentialSource,

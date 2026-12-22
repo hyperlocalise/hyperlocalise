@@ -40,7 +40,7 @@ vi.mock("@/lib/agents/workspace-automation-tool-attempts", () => ({
 vi.mock("@/lib/billing/agent-runtime-usage", () => ({
   beginAgentRuntimeUsage: vi.fn(async () => undefined),
   completeAgentRuntimeUsage: mocks.completeUsage,
-  extractAiSdkTokenUsage: vi.fn(() => null),
+  extractGenerateResultTokenUsage: vi.fn(() => null),
 }));
 
 vi.mock("./compose-workspace-instructions", () => ({

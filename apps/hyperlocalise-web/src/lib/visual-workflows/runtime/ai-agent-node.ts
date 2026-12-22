@@ -33,7 +33,6 @@ import { createFetchTool } from "@/lib/agent-runtime/tools/workspace/fetch";
 import { resolveWorkspaceAutomationModel } from "@/lib/agents/workspace-automation-types";
 import {
   credentialSourceForLanguageModel,
-  extractAiSdkTokenUsage,
   extractGenerateResultTokenUsage,
   trackAiCallTokenUsage,
   withAgentRuntimeUsageMetering,
@@ -203,6 +202,7 @@ function createSearchWebTool(input: VisualAiAgentNodeInput) {
         operationKey: `visual-workflow-web-search:${input.visualWorkflowRunId ?? "test"}:${input.nodeId}:${options.toolCallId ?? crypto.randomUUID()}:agent_runs`,
         source: "visual_workflow_web_search_agent",
         dimensions: { surface: "visual_workflow", agent_surface: "web_search", provider },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: model,
         run: () =>
@@ -451,7 +451,8 @@ export async function runVisualAiAgentNode(
     await trackAiCallTokenUsage({
       organizationId: input.organizationId,
       source: "visual_workflow_ai_step",
-      tokenUsage: extractAiSdkTokenUsage(result.totalUsage ?? result.usage),
+      lineItemId: "ai.agent.tokens",
+      tokenUsage: extractGenerateResultTokenUsage(result),
       modelId: languageModel.modelId,
       credentialSource: credentialSourceForLanguageModel(languageModel),
     });

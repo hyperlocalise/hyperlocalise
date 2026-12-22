@@ -59,7 +59,7 @@ vi.mock("@/lib/billing/agent-runtime-usage", () => ({
       totalTokens: first.totalTokens + second.totalTokens,
     };
   },
-  extractAiSdkTokenUsage: (usage: unknown) => usage,
+  extractStreamResultTokenUsage: async (result: { usage: unknown }) => await result.usage,
   reserveAgentRuntimeUsage: reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsage: trackSucceededAgentRuntimeUsageMock,
 }));
@@ -525,6 +525,7 @@ describe("createWebChatAgentUIStreamResponse", () => {
         outputTokens: 10,
         totalTokens: 60,
       },
+      meter: { lineItemId: "ai.chat.tokens" },
       aiCreditModelId: "openai/gpt-6-luna",
       aiCreditCredentialSource: "gateway",
       interactionId: "conv_123",

@@ -2645,6 +2645,7 @@ describe("quality estimation", () => {
       expect(track).toHaveBeenCalledWith({
         organizationId: organization.id,
         source: "translation_qa_quality_estimate",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: usage,
         modelId: hyperlocaliseManagedGatewayModelId,
         credentialSource: "gateway",

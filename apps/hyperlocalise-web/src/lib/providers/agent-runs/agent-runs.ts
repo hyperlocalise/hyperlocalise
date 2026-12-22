@@ -244,6 +244,8 @@ async function trackCompletedAgentRunUsage(input: {
     operationKey,
     autumnEventName: "agent_run.completed",
     unit: "run",
+    // Only the translate runs report tokens.
+    meter: { lineItemId: "ai.translate.tokens" },
     tokenUsage: tokenUsage
       ? {
           inputTokens: tokenUsage.inputTokens,

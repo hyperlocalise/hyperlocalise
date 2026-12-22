@@ -29,7 +29,7 @@ import { compactToolOutput } from "@/lib/agent-contracts/tool-output-compaction"
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import {
   addAiTokenUsage,
-  extractAiSdkTokenUsage,
+  extractStreamResultTokenUsage,
   reserveAgentRuntimeUsage,
   trackSucceededAgentRuntimeUsage,
 } from "@/lib/billing/agent-runtime-usage";
@@ -397,7 +397,7 @@ export function createWebChatAgentUIStreamResponse(input: {
           messages: prepared.chatMessages,
           abortSignal: runAbortController.signal,
         });
-        agentTokenUsagePromise = Promise.resolve(result.usage).then(extractAiSdkTokenUsage);
+        agentTokenUsagePromise = extractStreamResultTokenUsage(result);
 
         writer.merge(
           result
@@ -434,6 +434,7 @@ export function createWebChatAgentUIStreamResponse(input: {
               : null;
             const tokenUsage = addAiTokenUsage(classificationTokenUsage, agentTokenUsage);
             await trackSucceededAgentRuntimeUsage({
+              meter: { lineItemId: "ai.chat.tokens" },
               organizationId: input.toolContext.organizationId,
               operationKey: usageOperationKey,
               dimensions: usageDimensions,
@@ -588,6 +589,7 @@ export async function runWebChatAgentTurn(input: {
           yield chunk;
         }
         await trackSucceededAgentRuntimeUsage({
+          meter: { lineItemId: "ai.chat.tokens" },
           organizationId: input.toolContext.organizationId,
           operationKey,
           dimensions,

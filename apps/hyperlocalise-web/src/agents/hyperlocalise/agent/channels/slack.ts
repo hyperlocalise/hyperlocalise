@@ -587,6 +587,7 @@ async function processSlackMessage(
 
     const result = await agent.generate({ messages: chatMessages });
     await trackSucceededAgentRuntimeUsage({
+      meter: { lineItemId: "ai.chat.tokens" },
       organizationId,
       operationKey: usageOperationKey,
       dimensions: usageDimensions,

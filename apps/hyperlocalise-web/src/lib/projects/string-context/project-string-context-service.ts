@@ -1101,6 +1101,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       );
 
       await trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: input.organizationId,
         operationKey: usageOperationKey,
         dimensions: usageDimensions,
@@ -1486,6 +1487,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       }
 
       await trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: input.organizationId,
         operationKey: input.usageOperationKey,
         dimensions: usageDimensions,

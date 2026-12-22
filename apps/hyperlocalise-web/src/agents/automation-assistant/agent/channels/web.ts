@@ -47,7 +47,7 @@ import {
 } from "@/lib/automation-assistant/sessions";
 import {
   addAiTokenUsage,
-  extractAiSdkTokenUsage,
+  extractStreamResultTokenUsage,
   reserveAgentRuntimeUsage,
   trackSucceededAgentRuntimeUsage,
 } from "@/lib/billing/agent-runtime-usage";
@@ -196,7 +196,7 @@ export function createAutomationAssistantTurnResponse(input: {
         model: input.languageModel.model,
       });
       const result = await agent.stream({ messages });
-      agentTokenUsagePromise = Promise.resolve(result.usage).then(extractAiSdkTokenUsage);
+      agentTokenUsagePromise = extractStreamResultTokenUsage(result);
       writer.merge(result.toUIMessageStream({ sendReasoning: true, sendStart: true }));
     },
     onEnd: async ({ responseMessage, isAborted }) => {
@@ -228,6 +228,7 @@ export function createAutomationAssistantTurnResponse(input: {
             agentTokenUsagePromise ? await agentTokenUsagePromise.catch(() => null) : null,
           );
           await trackSucceededAgentRuntimeUsage({
+            meter: { lineItemId: "ai.chat.tokens" },
             organizationId: input.organizationId,
             operationKey: usageOperationKey,
             dimensions: usageDimensions,

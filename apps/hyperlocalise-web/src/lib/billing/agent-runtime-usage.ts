@@ -18,9 +18,12 @@ import {
   formatUsageControlError,
   reserveUsageEvent,
   trackAiCreditUsageInAutumn,
+  recordMeterOnlyAiUsage,
   usageFeatureIds,
   type AiTokenUsage,
 } from "@/lib/billing/usage-control";
+import type { AiMeterUsage, AiTokenLineItemId } from "@/lib/billing/ai-usage-meter";
+import { MAX_COMBINED_PROMPT_TOKENS, promptTokens } from "@/lib/billing/ai-usage-meter";
 import type { AiCreditCredentialSource } from "@/lib/billing/managed-ai-credit";
 import { serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
@@ -92,12 +95,31 @@ export function extractAiSdkTokenUsage(usage: unknown): AiTokenUsage | null {
   };
 }
 
-/** Prefer AI SDK 7 `usage`, then its deprecated `totalUsage` alias. */
+/**
+ * Prefer AI SDK 7 `usage`, then its deprecated `totalUsage` alias. Both add up every step, so the
+ * steps tell which single calls had a long prompt.
+ */
 export function extractGenerateResultTokenUsage(result: {
   totalUsage?: unknown;
   usage?: unknown;
+  steps?: readonly { usage?: unknown }[];
 }): AiTokenUsage | null {
-  return extractAiSdkTokenUsage(result.usage) ?? extractAiSdkTokenUsage(result.totalUsage);
+  const tokenUsage =
+    extractAiSdkTokenUsage(result.usage) ?? extractAiSdkTokenUsage(result.totalUsage);
+  const longCalls = (Array.isArray(result.steps) ? result.steps : [])
+    .map((step: { usage?: unknown }) => extractAiSdkTokenUsage(step.usage))
+    .filter((call) => call !== null && promptTokens(call) > MAX_COMBINED_PROMPT_TOKENS)
+    .map((call) => call!);
+  return tokenUsage && longCalls.length > 0 ? { ...tokenUsage, longCalls } : tokenUsage;
+}
+
+/** The same for a streamed result, once the stream has ended. */
+export async function extractStreamResultTokenUsage(result: {
+  usage: PromiseLike<unknown>;
+  steps: PromiseLike<readonly { usage?: unknown }[]>;
+}): Promise<AiTokenUsage | null> {
+  const [usage, steps] = await Promise.all([result.usage, result.steps]);
+  return extractGenerateResultTokenUsage({ usage, steps });
 }
 
 export function addAiTokenUsage(
@@ -107,7 +129,9 @@ export function addAiTokenUsage(
   if (!first) return second ?? null;
   if (!second) return first;
 
+  const longCalls = [...(first.longCalls ?? []), ...(second.longCalls ?? [])];
   return {
+    ...(longCalls.length > 0 ? { longCalls } : {}),
     inputTokens: first.inputTokens + second.inputTokens,
     outputTokens: first.outputTokens + second.outputTokens,
     totalTokens: first.totalTokens + second.totalTokens,
@@ -162,6 +186,8 @@ export async function reserveAgentRuntimeUsage(input: {
 export async function trackSucceededAgentRuntimeUsage(input: {
   organizationId: string;
   operationKey: string;
+  /** What the meter records for `tokenUsage`. */
+  meter: AiMeterUsage;
   dimensions?: AgentRuntimeUsageDimensions;
   tokenUsage?: AiTokenUsage | null;
   aiCreditModelId?: string;
@@ -177,6 +203,7 @@ export async function trackSucceededAgentRuntimeUsage(input: {
       unit: "run",
       dimensions: input.dimensions,
       tokenUsage: input.tokenUsage ?? null,
+      meter: input.meter,
       aiCreditModelId: input.aiCreditModelId,
       aiCreditCredentialSource: input.aiCreditCredentialSource,
       interactionId: input.interactionId ?? undefined,
@@ -224,6 +251,7 @@ export async function beginAgentRuntimeUsage(input: {
 export async function completeAgentRuntimeUsage(input: {
   organizationId: string;
   operationKey: string;
+  meter: AiMeterUsage;
   interactionId?: string | null;
   dimensions?: AgentRuntimeUsageDimensions;
   tokenUsage: AiTokenUsage | null;
@@ -239,6 +267,7 @@ export async function completeAgentRuntimeUsage(input: {
     operationKey: input.operationKey,
     dimensions: input.dimensions,
     interactionId: input.interactionId,
+    meter: input.meter,
     tokenUsage: billableTokenUsage,
     aiCreditModelId:
       input.aiCreditModelId ??
@@ -259,6 +288,8 @@ export async function withAgentRuntimeUsageMetering<T>(input: {
   source: string;
   interactionId?: string | null;
   dimensions?: AgentRuntimeUsageDimensions;
+  /** What the meter records when the work succeeds. */
+  meter: AiMeterUsage | ((result: T) => AiMeterUsage);
   run: () => Promise<T>;
   extractTokenUsage?: (result: T) => AiTokenUsage | null;
   aiCreditModelId?: string | ((result: T) => string | undefined);
@@ -280,6 +311,7 @@ export async function withAgentRuntimeUsageMetering<T>(input: {
     operationKey: input.operationKey,
     dimensions: input.dimensions,
     interactionId: input.interactionId,
+    meter: typeof input.meter === "function" ? input.meter(result) : input.meter,
     tokenUsage: input.extractTokenUsage?.(result) ?? null,
     aiCreditModelId:
       typeof input.aiCreditModelId === "function"
@@ -321,6 +353,7 @@ export function agentTurnTokenBilling(input: {
 export type AiCallTokenUsageInput = {
   organizationId: string;
   source: string;
+  lineItemId: AiTokenLineItemId;
   tokenUsage: AiTokenUsage | null | undefined;
   modelId: string;
   credentialSource: AiCreditCredentialSource;
@@ -370,6 +403,7 @@ export async function trackStringTranslationTokenUsage(input: {
   await trackAiCallTokenUsage({
     organizationId: input.organizationId,
     source: input.source,
+    lineItemId: "ai.translate.tokens",
     tokenUsage,
     modelId: tokenUsage.modelId,
     credentialSource: tokenUsage.credentialSource,
@@ -386,6 +420,7 @@ async function recordAiCallTokenUsage(input: AiCallTokenUsageInput & { tokenUsag
       organizationId: input.organizationId,
       parentOperationKey: operationKey,
       tokenUsage,
+      meter: { lineItemId: input.lineItemId },
       source: input.source,
       modelId: input.modelId,
       credentialSource: input.credentialSource,
@@ -406,6 +441,48 @@ async function recordAiCallTokenUsage(input: AiCallTokenUsageInput & { tokenUsag
       organizationId: input.organizationId,
       operationKey,
       source: input.source,
+      err: serializeErrorForLog(error),
+    });
+  }
+}
+
+/**
+ * Records the tokens of an AI call that was free before the usage meter: it is charged only once
+ * the meter is live. Never throws. Pass `operationKey` when the work itself can be repeated.
+ */
+export async function trackMeterOnlyAiCall(
+  input: AiCallTokenUsageInput & { operationKey?: string },
+) {
+  const { tokenUsage } = input;
+  if (!tokenUsage) return;
+
+  const operationKey = input.operationKey ?? `ai-call:${input.source}:${randomUUID()}`;
+  const logContext = {
+    organizationId: input.organizationId,
+    operationKey,
+    source: input.source,
+  };
+  try {
+    const result = await recordMeterOnlyAiUsage({
+      organizationId: input.organizationId,
+      parentOperationKey: operationKey,
+      tokenUsage,
+      meter: { lineItemId: input.lineItemId },
+      source: input.source,
+      modelId: input.modelId,
+      credentialSource: input.credentialSource,
+      interactionId: input.interactionId ?? undefined,
+      dimensions: input.projectId ? { project_id: input.projectId } : undefined,
+    });
+    if (isErr(result)) {
+      logAgentRuntimeUsageError("AI call metering failed", {
+        ...logContext,
+        error: formatUsageControlError(result.error),
+      });
+    }
+  } catch (error) {
+    logAgentRuntimeUsageError("AI call metering threw", {
+      ...logContext,
       err: serializeErrorForLog(error),
     });
   }

@@ -128,6 +128,7 @@ export function createUseWebSearchTool(session: WorkspaceOrchestratorSession) {
           agent_surface: "web_search",
           provider,
         },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
         run: () =>

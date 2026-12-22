@@ -20,7 +20,7 @@ import { getWorkspaceAutomationRunById } from "@/lib/agents/workspace-automation
 import {
   beginAgentRuntimeUsage,
   completeAgentRuntimeUsage,
-  extractAiSdkTokenUsage,
+  extractGenerateResultTokenUsage,
 } from "@/lib/billing/agent-runtime-usage";
 import { disposeBitbucketRepositorySandbox } from "@/lib/bitbucket/bitbucket-repository-sandbox";
 import { disposeGitlabRepositorySandbox } from "@/lib/gitlab/gitlab-repository-sandbox";
@@ -229,7 +229,12 @@ export async function executeDurableRepositoryAgentTool(input: {
 
 /** Stop the sandbox, bill the repository agent, and record its digest as the tool output. */
 export async function finishDurableRepositoryAgent(
-  input: DurableToolInput & { start: RepositoryAgentStart; text: string; usage: unknown },
+  input: DurableToolInput & {
+    start: RepositoryAgentStart;
+    text: string;
+    usage: unknown;
+    steps?: { usage: unknown }[];
+  },
 ): Promise<WorkspaceOrchestratorToolOutcome> {
   await disposeRepositoryAgentSandbox(input.start.toolName, input.start.sandboxId);
 
@@ -237,7 +242,8 @@ export async function finishDurableRepositoryAgent(
     organizationId: input.organizationId,
     operationKey: input.start.usage.operationKey,
     dimensions: input.start.usage.dimensions,
-    tokenUsage: extractAiSdkTokenUsage(input.usage),
+    meter: { lineItemId: "ai.agent.tokens" },
+    tokenUsage: extractGenerateResultTokenUsage(input),
     aiCreditModelId: input.start.model,
   });
 
