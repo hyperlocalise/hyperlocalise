@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import { isRtlLocale } from "@/lib/i18n/locales";
-import { HTML_PREVIEW_ACTIVE_ATTRIBUTE } from "@/lib/visual-context/html-preview-document";
+import {
+  HTML_PREVIEW_ACTIVE_ATTRIBUTE,
+  HTML_PREVIEW_WARNING_ATTRIBUTE,
+} from "@/lib/visual-context/html-preview-document";
 import type { PreviewBundleManifest } from "@/lib/visual-context/preview-bundle-upload";
 
 /** What the preview shows in each mapped node: the translation, or the source to compare. */
@@ -122,6 +125,17 @@ export class HtmlPreviewTextWriter {
       const slot = findTextSlot(element);
       this.slots.set(id, slot);
       if (slot) this.captured.set(id, readSlot(slot));
+    }
+  }
+
+  element(nodeId: string): Element | null {
+    return this.elements.get(nodeId) ?? null;
+  }
+
+  /** Marks the nodes the translation does not fit, and clears the mark everywhere else. */
+  markWarnings(nodeIds: ReadonlySet<string>) {
+    for (const [id, element] of this.elements) {
+      element.toggleAttribute(HTML_PREVIEW_WARNING_ATTRIBUTE, nodeIds.has(id));
     }
   }
 

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -44,6 +45,11 @@ import {
   type HtmlPreviewDocument,
 } from "@/lib/visual-context/html-preview-document";
 import {
+  checkHtmlPreviewLayout,
+  htmlPreviewWarningNodeIds,
+  type HtmlPreviewLayoutReport,
+} from "@/lib/visual-context/html-preview-layout";
+import {
   HtmlPreviewTextWriter,
   resolveHtmlPreviewTexts,
   type HtmlPreviewStringLookup,
@@ -51,6 +57,9 @@ import {
 } from "@/lib/visual-context/html-preview-text";
 
 import { contentEditorHtmlPreviewMessages as messages } from "./content-editor-html-preview.messages";
+
+/** Wait for a pause in typing before laying the page out twice. */
+const LAYOUT_CHECK_DELAY_MS = 200;
 
 export type ContentEditorHtmlPreviewProps = {
   assets: readonly ContentEditorVisualContextAsset[] | undefined;
@@ -185,7 +194,8 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
           activeNodeIds={activeNodeIds}
           sourceText={props.sourceText}
           targetText={props.targetText}
-          locale={mode === "source" ? props.sourceLocale : props.targetLocale}
+          sourceLocale={props.sourceLocale}
+          targetLocale={props.targetLocale}
           mode={mode}
           loadPreview={props.loadPreview}
           lookupString={props.lookupString}
@@ -219,12 +229,14 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
   activeNodeIds: ReadonlySet<string>;
   sourceText: string;
   targetText: string;
-  locale: string;
+  sourceLocale: string;
+  targetLocale: string;
   mode: HtmlPreviewTextMode;
   loadPreview: ContentEditorVisualContextPreviewLoader;
   lookupString?: HtmlPreviewStringLookup;
 }) {
   const { capture } = props;
+  const locale = props.mode === "source" ? props.sourceLocale : props.targetLocale;
   const intl = useIntl();
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<FrameLoad>({ status: "loading" });
@@ -270,13 +282,17 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
 
   // Reading the texts here lets the observer re-render as any string on the page changes.
   const nodes = load.status === "ready" ? load.bundle.manifest.nodes : [];
-  const texts = resolveHtmlPreviewTexts({
-    nodes,
-    activeNodeIds: props.activeNodeIds,
-    active: { sourceText: props.sourceText, targetText: props.targetText },
-    mode: props.mode,
-    lookup: props.lookupString,
-  });
+  const textsFor = (mode: HtmlPreviewTextMode) =>
+    resolveHtmlPreviewTexts({
+      nodes,
+      activeNodeIds: props.activeNodeIds,
+      active: { sourceText: props.sourceText, targetText: props.targetText },
+      mode,
+      lookup: props.lookupString,
+    });
+  const texts = textsFor(props.mode);
+  const sourceTexts = textsFor("source");
+  const sourceTextsKey = JSON.stringify([...sourceTexts]);
   const textsKey = JSON.stringify([...texts]);
   const activeKey = [...props.activeNodeIds].join("\u0000");
 
@@ -285,7 +301,7 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
     const result = writer.apply({
       texts,
       activeNodeIds: props.activeNodeIds,
-      locale: props.locale,
+      locale,
     });
     const nextFit: FrameFit =
       result.unsupportedActiveNodeIds.length > 0
@@ -298,7 +314,64 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
     revealInFrame(result.firstActiveElement);
     // texts and activeNodeIds are read through their keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writer, textsKey, activeKey, props.locale]);
+  }, [writer, textsKey, activeKey, locale]);
+
+  // The result says which string it is for, so one string's never shows for the next. The
+  // frame is keyed by revision and viewport, so nor does one capture's for another.
+  const checkKey = JSON.stringify([activeKey, props.sourceText, props.targetLocale]);
+  const [check, setCheck] = useState<{ key: string; report: HtmlPreviewLayoutReport } | null>(null);
+  const [frameSize, setFrameSize] = useState("");
+  const checking = writer !== null && fit === "live" && props.mode === "target";
+  const report = checking && check?.key === checkKey ? check.report : null;
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!writer || !frame || typeof ResizeObserver === "undefined") return;
+    // Reports the frame's own size, which scaling it to the panel does not change.
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setFrameSize(`${entry.contentRect.width}×${entry.contentRect.height}`);
+    });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [writer]);
+
+  useEffect(() => {
+    const doc = frameRef.current?.contentDocument;
+    if (!checking || !writer || !doc) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void checkHtmlPreviewLayout({
+        doc,
+        writer,
+        viewportWidth: capture.viewport.width,
+        activeNodeIds: props.activeNodeIds,
+        source: { texts: sourceTexts, locale: props.sourceLocale },
+        target: { texts, locale: props.targetLocale },
+        signal: controller.signal,
+      }).then((next) => {
+        if (next) setCheck({ key: checkKey, report: next });
+      });
+    }, LAYOUT_CHECK_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // texts, sourceTexts and activeNodeIds are read through their keys.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    checking,
+    writer,
+    textsKey,
+    sourceTextsKey,
+    checkKey,
+    frameSize,
+    props.sourceLocale,
+    capture.viewport.width,
+  ]);
+
+  useLayoutEffect(() => {
+    writer?.markWarnings(report ? htmlPreviewWarningNodeIds(report) : new Set());
+  }, [writer, report]);
 
   const failed = load.status === "failed";
   const showFallback = failed || fit !== "live";
@@ -343,6 +416,13 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
           />
         </ScaledViewport>
       ) : null}
+      {checking ? (
+        <LayoutCheckNotice
+          report={report}
+          title={props.title}
+          viewport={htmlPreviewViewportLabel(capture)}
+        />
+      ) : null}
       {showFallback ? (
         <FallbackNotice
           screenshotUrl={
@@ -362,6 +442,70 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
     </div>
   );
 });
+
+/**
+ * What the layout check found, naming the screen and viewport it holds for. Always mounted
+ * while checks run, so screen readers announce a warning when it appears. It only advises:
+ * nothing here blocks saving or approving.
+ */
+function LayoutCheckNotice({
+  report,
+  title,
+  viewport,
+}: {
+  report: HtmlPreviewLayoutReport | null;
+  title: string;
+  viewport: string;
+}) {
+  const outcomes = [...(report?.values() ?? [])];
+  const count = (kind: (typeof outcomes)[number]["kind"]) =>
+    outcomes.filter((outcome) => outcome.kind === kind).length;
+  const warnings = [
+    { message: messages.layoutClipped, count: count("clipped") },
+    { message: messages.layoutEllipsis, count: count("ellipsis") },
+    { message: messages.layoutOverflow, count: count("overflow") },
+  ].filter((line) => line.count > 0);
+  const missingFonts = outcomes.filter(
+    (outcome) => outcome.kind === "unknown" && outcome.reason === "fonts",
+  ).length;
+  const notes = [
+    { message: messages.layoutExisting, count: count("existing") },
+    { message: messages.layoutUnknownFonts, count: missingFonts },
+    { message: messages.layoutUnknownGeometry, count: count("unknown") - missingFonts },
+  ].filter((line) => line.count > 0);
+  if (outcomes.length > 0 && count("fits") === outcomes.length) {
+    notes.push({ message: messages.layoutFits, count: outcomes.length });
+  }
+
+  return (
+    <div role="status" data-testid="content-editor-html-preview-layout">
+      {warnings.length > 0 ? (
+        <div className="flex items-start gap-2 border-t border-warning-border bg-warning-muted px-3 py-2 text-xs leading-relaxed text-foreground">
+          <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+          <div className="min-w-0 flex-1">
+            {warnings.map((line) => (
+              <p key={line.message.id}>
+                <FormattedMessage
+                  {...line.message}
+                  values={{ title, viewport, count: line.count }}
+                />
+              </p>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {notes.length > 0 ? (
+        <div className="border-t border-border px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+          {notes.map((line) => (
+            <p key={line.message.id}>
+              <FormattedMessage {...line.message} values={{ title, viewport, count: line.count }} />
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** Scrolls the page inside the frame, never the editor around it, to show an element. */
 function revealInFrame(element: Element | null) {

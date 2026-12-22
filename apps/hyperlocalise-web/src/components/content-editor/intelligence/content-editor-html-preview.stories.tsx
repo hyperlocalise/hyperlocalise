@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Textarea } from "@/components/ui/textarea";
 import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
@@ -75,7 +75,28 @@ const checkoutNodes = [
   { id: "n3", key: "checkout.cta" },
 ];
 
+/** One label whose button is narrow on small screens, captured at two widths. */
+function payBundle(width: number) {
+  return storyBundle(
+    {
+      source: { type: "storybook", screenId: "checkout--pay", title: "Checkout / Pay" },
+      locale: "en",
+      viewport: { width, height: 120 },
+      nodes: [{ id: "pay", key: "checkout.cta" }],
+    },
+    {
+      "index.html": `<!DOCTYPE html><html lang="en"><head><style>
+body { margin: 0; padding: 24px; font: 16px/1.5 sans-serif; }
+button { width: 280px; height: 40px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font: inherit; overflow: hidden; white-space: nowrap; }
+@media (max-width: 600px) { button { width: 130px; } }
+</style></head><body><button data-hl-node="pay">Buy now</button></body></html>`,
+    },
+  );
+}
+
 const bundles: Record<string, HtmlPreviewBundle> = {
+  "rev-pay-mobile": payBundle(375),
+  "rev-pay-desktop": payBundle(1280),
   "rev-desktop": storyBundle(
     {
       source: { type: "storybook", screenId: "checkout--default", title: "Checkout / Default" },
@@ -232,6 +253,48 @@ export const SharedKey: Story = {
       );
       await expect(doc?.documentElement.getAttribute("lang")).toBe("fr");
     });
+  },
+};
+
+/** The same label is cut off on mobile and fits on desktop. Shortening it clears the warning. */
+export const ClippedOnMobile: Story = {
+  args: {
+    assets: [asset("rev-pay-desktop"), asset("rev-pay-mobile")],
+    initialDraft: "Zahlungspflichtig bestellen",
+    targetLocale: "de",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const node = () =>
+      canvasElement.querySelector("iframe")?.contentDocument?.querySelector("[data-hl-node]");
+    const clipped = /cut off in 1 place in Checkout \/ Pay at 375×120/;
+
+    await canvas.findByText(clipped, undefined, { timeout: 5000 });
+    await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(true);
+
+    // Desktop gets its own answer, and going back to mobile measures again.
+    await userEvent.click(canvas.getByRole("button", { name: "1280×120" }));
+    await expect(canvas.queryByText(clipped)).toBeNull();
+    await canvas.findByText(/fits in 1 place in Checkout \/ Pay at 1280×120/, undefined, {
+      timeout: 5000,
+    });
+    await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(false);
+    await userEvent.click(canvas.getByRole("button", { name: "375×120" }));
+    await expect(canvas.queryByText(/translation fits/)).toBeNull();
+    await canvas.findByText(clipped, undefined, { timeout: 5000 });
+
+    const draft = canvas.getByRole("textbox", { name: "Draft translation" });
+    await userEvent.clear(draft);
+    await userEvent.type(draft, "Kaufen");
+    await canvas.findByText(/fits in 1 place in Checkout \/ Pay at 375×120/, undefined, {
+      timeout: 5000,
+    });
+    await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(false);
+    await expect(draft).toHaveFocus();
+
+    await userEvent.clear(draft);
+    await userEvent.type(draft, "Zahlungspflichtig bestellen");
+    await canvas.findByText(clipped, undefined, { timeout: 5000 });
   },
 };
 

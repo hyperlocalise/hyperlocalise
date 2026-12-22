@@ -38,8 +38,15 @@ The string lookup already lists the string's captures with their latest ready re
 - One frame is mounted at a time, keyed by revision and viewport, so switching starts from a fresh frame with no measurements from the previous one. A reply for a revision the frame no longer shows is dropped. The draft lives in the editor, so switching never touches it.
 - The page keeps its captured size and is scaled with a transform to the panel's width (never enlarged), so it lays out as it was captured.
 
+### Layout checks (HL-1371)
+
+- After a pause in typing, or when the frame's own size changes, the page is laid out with the source text and then with the draft, in the same frame and without yielding, so the source never shows. A result counts only when no font was loading around it.
+- The text's line boxes, not the mapped element's box, are followed up through every ancestor that contains them: a hidden overflow cuts, a scrollable one absorbs, a visible one spills. This finds a label cut by a card two levels up, which the localisation audit's element checks cannot. Text gets 1px of tolerance for rounding, and 15% of a line vertically, because a line box is taller than its glyphs.
+- A problem the source has too is reported as existing, not as a warning. Hidden, rotated or shape-clipped text, a frame that is not at its captured width, and a missing font give "can't tell", never a pass. A font is missing when its `@font-face` failed, or when the page names one that is neither declared nor installed and is not part of a system font stack.
+- The renderer hides the page's scrollbar, which would narrow the page below its captured width, and turns transitions off, which would have checks measure where an element starts.
+- Results live in the frame component, which is keyed by revision and viewport, so one capture's result is never shown for another. They are advisory and stay in the browser.
+
 ## Not in this change
 
-- Clipping and overflow warnings (HL-1371) measure the same frame.
 - Image and video captures are not shown in the editor yet.
 - Iris does not show HTML previews.
