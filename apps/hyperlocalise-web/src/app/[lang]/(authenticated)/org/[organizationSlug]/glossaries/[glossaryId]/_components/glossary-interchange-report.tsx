@@ -27,6 +27,8 @@ import { Text, TypographyH1 } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { List, ListItem } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { GlossaryImportReview } from "./glossary-import-review";
 import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
@@ -225,19 +227,21 @@ export function GlossaryInterchangeReport({
             <FormattedMessage {...messages.noDiagnostics} />
           </Text>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <List variant="divided" frame="outline">
             {reportQuery.data.entries.map((entry) => (
-              <li key={entry.id} className="space-y-1 p-3">
-                <Row spacing="1u">
-                  <Badge variant={entry.severity === "error" ? "destructive" : "warning"}>
-                    {entry.severity}
-                  </Badge>
-                  <code className="text-xs text-muted-foreground">{entry.code}</code>
-                </Row>
-                <Text size="small">{entry.message}</Text>
-              </li>
+              <ListItem key={entry.id}>
+                <Rows spacing="0.5u">
+                  <Row spacing="1u">
+                    <Badge variant={entry.severity === "error" ? "destructive" : "warning"}>
+                      {entry.severity}
+                    </Badge>
+                    <code className="text-xs text-muted-foreground">{entry.code}</code>
+                  </Row>
+                  <Text size="small">{entry.message}</Text>
+                </Rows>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
       </Box>
     </main>

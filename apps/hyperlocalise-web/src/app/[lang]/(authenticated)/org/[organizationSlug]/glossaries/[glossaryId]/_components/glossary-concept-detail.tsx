@@ -67,6 +67,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Text, TypographyH1 } from "@/components/ui/typography";
 import {
   GenderDisplay,
@@ -734,267 +742,266 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                 </Button>
                               ) : null}
                             </div>
-                            <Box overflow="scrollX">
-                              <table className="w-full min-w-[36rem] text-start text-xs">
-                                <thead className="text-muted-foreground">
-                                  <tr>
-                                    <th className="px-3 py-2">
-                                      <FormattedMessage {...messages.termLabel} />
-                                    </th>
-                                    <th className="px-3 py-2">
-                                      <FormattedMessage {...messages.partOfSpeechLabel} />
-                                    </th>
-                                    <th className="px-3 py-2">
-                                      <FormattedMessage {...messages.genderLabel} />
-                                    </th>
-                                    <th className="px-3 py-2">
-                                      <FormattedMessage {...messages.typeLabel} />
-                                    </th>
-                                    <th className="px-3 py-2">
-                                      <FormattedMessage {...messages.statusLabel} />
-                                    </th>
-                                    <th className="w-10 px-3 py-2" />
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {group.terms.map((term) => {
-                                    const isExpanded = store.expandedCreatingTermIds.has(term.id);
-                                    const isSourceTerm = term.locale === sourceLanguage.locale;
-                                    return (
-                                      <Fragment key={term.id}>
-                                        <tr className="border-t border-border">
-                                          <td className="px-3 py-2">
-                                            <Textarea
-                                              autoFocus={
-                                                store.creatingTermDrafts.at(-1)?.id === term.id
-                                              }
-                                              className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
-                                              placeholder={intl.formatMessage(messages.termLabel)}
-                                              value={term.term}
-                                              required={isSourceTerm}
-                                              onChange={(event) =>
-                                                store.updateCreatingTermDraft(term.id, {
-                                                  term: event.target.value,
-                                                })
-                                              }
-                                            />
-                                          </td>
-                                          <td className="px-3 py-2">
-                                            <PartOfSpeechPicker
-                                              value={term.partOfSpeech}
-                                              onValueChange={(value) =>
-                                                store.updateCreatingTermDraft(term.id, {
-                                                  partOfSpeech: value,
-                                                })
-                                              }
-                                            />
-                                          </td>
-                                          <td className="px-3 py-2">
-                                            <GenderPicker
-                                              value={term.gender ?? ""}
-                                              onValueChange={(value) =>
-                                                store.updateCreatingTermDraft(term.id, {
-                                                  gender: value,
-                                                })
-                                              }
-                                            />
-                                          </td>
-                                          <td className="px-3 py-2">
-                                            <TermTypePicker
-                                              value={term.termType ?? ""}
-                                              onValueChange={(value) =>
-                                                store.updateCreatingTermDraft(term.id, {
-                                                  termType: value,
-                                                })
-                                              }
-                                            />
-                                          </td>
-                                          <td className="px-3 py-2">
-                                            <Select
-                                              value={term.status}
-                                              onValueChange={(value) =>
-                                                store.updateCreatingTermDraft(term.id, {
-                                                  status: (value ?? "draft") as TermDraft["status"],
-                                                })
-                                              }
+
+                            <Table density="compact" minWidth="medium">
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>
+                                    <FormattedMessage {...messages.termLabel} />
+                                  </TableHead>
+                                  <TableHead>
+                                    <FormattedMessage {...messages.partOfSpeechLabel} />
+                                  </TableHead>
+                                  <TableHead>
+                                    <FormattedMessage {...messages.genderLabel} />
+                                  </TableHead>
+                                  <TableHead>
+                                    <FormattedMessage {...messages.typeLabel} />
+                                  </TableHead>
+                                  <TableHead>
+                                    <FormattedMessage {...messages.statusLabel} />
+                                  </TableHead>
+                                  <TableHead width="icon" hideLabel>
+                                    <FormattedMessage {...messages.termActionsColumn} />
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {group.terms.map((term) => {
+                                  const isExpanded = store.expandedCreatingTermIds.has(term.id);
+                                  const isSourceTerm = term.locale === sourceLanguage.locale;
+                                  return (
+                                    <Fragment key={term.id}>
+                                      <TableRow>
+                                        <TableCell>
+                                          <Textarea
+                                            autoFocus={
+                                              store.creatingTermDrafts.at(-1)?.id === term.id
+                                            }
+                                            className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                            placeholder={intl.formatMessage(messages.termLabel)}
+                                            value={term.term}
+                                            required={isSourceTerm}
+                                            onChange={(event) =>
+                                              store.updateCreatingTermDraft(term.id, {
+                                                term: event.target.value,
+                                              })
+                                            }
+                                          />
+                                        </TableCell>
+                                        <TableCell>
+                                          <PartOfSpeechPicker
+                                            value={term.partOfSpeech}
+                                            onValueChange={(value) =>
+                                              store.updateCreatingTermDraft(term.id, {
+                                                partOfSpeech: value,
+                                              })
+                                            }
+                                          />
+                                        </TableCell>
+                                        <TableCell>
+                                          <GenderPicker
+                                            value={term.gender ?? ""}
+                                            onValueChange={(value) =>
+                                              store.updateCreatingTermDraft(term.id, {
+                                                gender: value,
+                                              })
+                                            }
+                                          />
+                                        </TableCell>
+                                        <TableCell>
+                                          <TermTypePicker
+                                            value={term.termType ?? ""}
+                                            onValueChange={(value) =>
+                                              store.updateCreatingTermDraft(term.id, {
+                                                termType: value,
+                                              })
+                                            }
+                                          />
+                                        </TableCell>
+                                        <TableCell>
+                                          <Select
+                                            value={term.status}
+                                            onValueChange={(value) =>
+                                              store.updateCreatingTermDraft(term.id, {
+                                                status: (value ?? "draft") as TermDraft["status"],
+                                              })
+                                            }
+                                          >
+                                            <SelectTrigger
+                                              showIcon={false}
+                                              className={statusPickerTriggerClass()}
                                             >
-                                              <SelectTrigger
-                                                showIcon={false}
-                                                className={statusPickerTriggerClass()}
-                                              >
-                                                <SelectValue>
-                                                  <StatusLabel status={term.status} />
-                                                </SelectValue>
-                                              </SelectTrigger>
-                                              <SelectContent
-                                                className={statusPickerContentClassName}
-                                              >
-                                                {statusOptions.map((option) => (
-                                                  <SelectItem
-                                                    key={option}
-                                                    value={option}
-                                                    className={statusPickerItemClass(option)}
-                                                  >
-                                                    <StatusLabel status={option} />
-                                                  </SelectItem>
-                                                ))}
-                                              </SelectContent>
-                                            </Select>
-                                          </td>
-                                          <td className="px-3 py-2 text-end">
-                                            <Button
-                                              type="button"
-                                              size="icon-xs"
-                                              variant="outline"
-                                              aria-expanded={isExpanded}
-                                              aria-label={intl.formatMessage(
-                                                isExpanded
-                                                  ? messages.collapseTerm
-                                                  : messages.expandTerm,
-                                              )}
-                                              onClick={() =>
-                                                store.toggleExpandedCreatingTerm(term.id)
-                                              }
-                                            >
-                                              <CaretDownIcon
-                                                className={isExpanded ? "" : "-rotate-90"}
-                                              />
-                                            </Button>
-                                          </td>
-                                        </tr>
-                                        {isExpanded ? (
-                                          <tr className="border-t border-border bg-muted/10">
-                                            <td colSpan={6} className="px-3 py-4">
-                                              <Box display="grid" spacing="2u">
-                                                <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
-                                                  <Field className="gap-1.5">
-                                                    <FieldLabel>
-                                                      <FormattedMessage
-                                                        {...messages.descriptionLabel}
-                                                      />
-                                                    </FieldLabel>
-                                                    <Textarea
-                                                      rows={3}
-                                                      placeholder={intl.formatMessage(
-                                                        messages.termDescriptionPlaceholder,
-                                                      )}
-                                                      value={term.description}
-                                                      onChange={(event) =>
-                                                        store.updateCreatingTermDraft(term.id, {
-                                                          description: event.target.value,
-                                                        })
-                                                      }
-                                                    />
-                                                  </Field>
-                                                  <Field className="gap-1.5">
-                                                    <FieldLabel>
-                                                      <FormattedMessage {...messages.urlLabel} />
-                                                    </FieldLabel>
-                                                    <Row spacing="1u" width="auto">
-                                                      <Input
-                                                        placeholder={intl.formatMessage(
-                                                          messages.termUrlPlaceholder,
-                                                        )}
-                                                        value={term.url}
-                                                        onChange={(event) =>
-                                                          store.updateCreatingTermDraft(term.id, {
-                                                            url: event.target.value,
-                                                          })
-                                                        }
-                                                      />
-                                                      <Button
-                                                        type="button"
-                                                        size="icon"
-                                                        variant="secondary"
-                                                        aria-label={intl.formatMessage(
-                                                          messages.openTermUrl,
-                                                        )}
-                                                        disabled={!term.url}
-                                                        onClick={() =>
-                                                          window.open(
-                                                            term.url,
-                                                            "_blank",
-                                                            "noopener,noreferrer",
-                                                          )
-                                                        }
-                                                      >
-                                                        <LinkIcon />
-                                                      </Button>
-                                                    </Row>
-                                                  </Field>
-                                                </div>
+                                              <SelectValue>
+                                                <StatusLabel status={term.status} />
+                                              </SelectValue>
+                                            </SelectTrigger>
+                                            <SelectContent className={statusPickerContentClassName}>
+                                              {statusOptions.map((option) => (
+                                                <SelectItem
+                                                  key={option}
+                                                  value={option}
+                                                  className={statusPickerItemClass(option)}
+                                                >
+                                                  <StatusLabel status={option} />
+                                                </SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                        </TableCell>
+                                        <TableCell align="end">
+                                          <Button
+                                            type="button"
+                                            size="icon-xs"
+                                            variant="outline"
+                                            aria-expanded={isExpanded}
+                                            aria-label={intl.formatMessage(
+                                              isExpanded
+                                                ? messages.collapseTerm
+                                                : messages.expandTerm,
+                                            )}
+                                            onClick={() =>
+                                              store.toggleExpandedCreatingTerm(term.id)
+                                            }
+                                          >
+                                            <CaretDownIcon
+                                              className={isExpanded ? "" : "-rotate-90"}
+                                            />
+                                          </Button>
+                                        </TableCell>
+                                      </TableRow>
+                                      {isExpanded ? (
+                                        <TableRow background="muted">
+                                          <TableCell colSpan={6}>
+                                            <Box display="grid" spacing="2u">
+                                              <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
                                                 <Field className="gap-1.5">
                                                   <FieldLabel>
                                                     <FormattedMessage
-                                                      {...messages.pronunciationLabel}
+                                                      {...messages.descriptionLabel}
                                                     />
                                                   </FieldLabel>
-                                                  <Input
+                                                  <Textarea
+                                                    rows={3}
                                                     placeholder={intl.formatMessage(
-                                                      messages.termPronunciationPlaceholder,
+                                                      messages.termDescriptionPlaceholder,
                                                     )}
-                                                    value={term.pronunciation}
+                                                    value={term.description}
                                                     onChange={(event) =>
                                                       store.updateCreatingTermDraft(term.id, {
-                                                        pronunciation: event.target.value,
+                                                        description: event.target.value,
                                                       })
                                                     }
                                                   />
                                                 </Field>
-                                                <GlossaryTermMatchingFields
-                                                  value={term}
-                                                  defaults={matchingDefaults}
-                                                  disabled={!canContribute}
-                                                  onChange={(patch) =>
-                                                    store.updateCreatingTermDraft(term.id, patch)
-                                                  }
-                                                />
                                                 <Field className="gap-1.5">
                                                   <FieldLabel>
-                                                    <FormattedMessage {...messages.noteLabel} />
+                                                    <FormattedMessage {...messages.urlLabel} />
                                                   </FieldLabel>
-                                                  <Textarea
-                                                    rows={2}
-                                                    placeholder={intl.formatMessage(
-                                                      messages.termNotePlaceholder,
-                                                    )}
-                                                    value={term.note}
-                                                    onChange={(event) =>
-                                                      store.updateCreatingTermDraft(term.id, {
-                                                        note: event.target.value,
-                                                      })
-                                                    }
-                                                  />
-                                                </Field>
-                                                {!isSourceTerm ? (
-                                                  <Box
-                                                    display="flex"
-                                                    alignX="end"
-                                                    border="top"
-                                                    paddingTop="1.5u"
-                                                  >
+                                                  <Row spacing="1u" width="auto">
+                                                    <Input
+                                                      placeholder={intl.formatMessage(
+                                                        messages.termUrlPlaceholder,
+                                                      )}
+                                                      value={term.url}
+                                                      onChange={(event) =>
+                                                        store.updateCreatingTermDraft(term.id, {
+                                                          url: event.target.value,
+                                                        })
+                                                      }
+                                                    />
                                                     <Button
                                                       type="button"
-                                                      variant="destructive"
+                                                      size="icon"
+                                                      variant="secondary"
+                                                      aria-label={intl.formatMessage(
+                                                        messages.openTermUrl,
+                                                      )}
+                                                      disabled={!term.url}
                                                       onClick={() =>
-                                                        store.removeCreatingTerm(term.id)
+                                                        window.open(
+                                                          term.url,
+                                                          "_blank",
+                                                          "noopener,noreferrer",
+                                                        )
                                                       }
                                                     >
-                                                      <TrashIcon />
-                                                      <FormattedMessage {...messages.deleteTerm} />
+                                                      <LinkIcon />
                                                     </Button>
-                                                  </Box>
-                                                ) : null}
-                                              </Box>
-                                            </td>
-                                          </tr>
-                                        ) : null}
-                                      </Fragment>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </Box>
+                                                  </Row>
+                                                </Field>
+                                              </div>
+                                              <Field className="gap-1.5">
+                                                <FieldLabel>
+                                                  <FormattedMessage
+                                                    {...messages.pronunciationLabel}
+                                                  />
+                                                </FieldLabel>
+                                                <Input
+                                                  placeholder={intl.formatMessage(
+                                                    messages.termPronunciationPlaceholder,
+                                                  )}
+                                                  value={term.pronunciation}
+                                                  onChange={(event) =>
+                                                    store.updateCreatingTermDraft(term.id, {
+                                                      pronunciation: event.target.value,
+                                                    })
+                                                  }
+                                                />
+                                              </Field>
+                                              <GlossaryTermMatchingFields
+                                                value={term}
+                                                defaults={matchingDefaults}
+                                                disabled={!canContribute}
+                                                onChange={(patch) =>
+                                                  store.updateCreatingTermDraft(term.id, patch)
+                                                }
+                                              />
+                                              <Field className="gap-1.5">
+                                                <FieldLabel>
+                                                  <FormattedMessage {...messages.noteLabel} />
+                                                </FieldLabel>
+                                                <Textarea
+                                                  rows={2}
+                                                  placeholder={intl.formatMessage(
+                                                    messages.termNotePlaceholder,
+                                                  )}
+                                                  value={term.note}
+                                                  onChange={(event) =>
+                                                    store.updateCreatingTermDraft(term.id, {
+                                                      note: event.target.value,
+                                                    })
+                                                  }
+                                                />
+                                              </Field>
+                                              {!isSourceTerm ? (
+                                                <Box
+                                                  display="flex"
+                                                  alignX="end"
+                                                  border="top"
+                                                  paddingTop="1.5u"
+                                                >
+                                                  <Button
+                                                    type="button"
+                                                    variant="destructive"
+                                                    onClick={() =>
+                                                      store.removeCreatingTerm(term.id)
+                                                    }
+                                                  >
+                                                    <TrashIcon />
+                                                    <FormattedMessage {...messages.deleteTerm} />
+                                                  </Button>
+                                                </Box>
+                                              ) : null}
+                                            </Box>
+                                          </TableCell>
+                                        </TableRow>
+                                      ) : null}
+                                    </Fragment>
+                                  );
+                                })}
+                              </TableBody>
+                            </Table>
                           </Box>
                         );
                       })
@@ -1038,494 +1045,488 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             </Button>
                           ) : null}
                         </div>
-                        <Box overflow="scrollX">
-                          <table className="w-full min-w-[36rem] text-start text-xs">
-                            <thead className="text-muted-foreground">
-                              <tr>
-                                <th className="px-3 py-2">
-                                  <FormattedMessage {...messages.termLabel} />
-                                </th>
-                                <th className="px-3 py-2">
-                                  <FormattedMessage {...messages.partOfSpeechLabel} />
-                                </th>
-                                <th className="px-3 py-2">
-                                  <FormattedMessage {...messages.genderLabel} />
-                                </th>
-                                <th className="px-3 py-2">
-                                  <FormattedMessage {...messages.typeLabel} />
-                                </th>
-                                <th className="px-3 py-2">
-                                  <FormattedMessage {...messages.statusLabel} />
-                                </th>
-                                <th className="w-10 px-3 py-2" />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {group.terms.map((term) => {
-                                const draft = store.termDraftFor(term);
-                                const isTermDirty = store.isTermDirty(term);
-                                const isExpanded = store.expandedTermIds.has(term.id);
-                                return (
-                                  <Fragment key={term.id}>
-                                    <tr className="border-t border-border">
-                                      <td className="px-3 py-2">
-                                        <Row spacing="1u" alignY="center" width="auto">
-                                          {canContribute ? (
-                                            <Textarea
-                                              className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
-                                              value={draft.term}
-                                              onChange={(event) =>
-                                                store.updateTermDraft(term.id, {
-                                                  term: event.target.value,
-                                                })
-                                              }
-                                            />
-                                          ) : (
-                                            <Text tagName="span" weight="medium" size="inherit">
-                                              {term.term}
-                                            </Text>
-                                          )}
-                                        </Row>
-                                      </td>
-                                      <td className="px-3 py-2">
-                                        {canContribute ? (
-                                          <PartOfSpeechPicker
-                                            value={draft.partOfSpeech}
-                                            onValueChange={(value) =>
-                                              store.updateTermDraft(term.id, {
-                                                partOfSpeech: value,
-                                              })
-                                            }
-                                          />
-                                        ) : (
-                                          <PartOfSpeechDisplay value={term.partOfSpeech} />
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2">
-                                        {canContribute ? (
-                                          <GenderPicker
-                                            value={draft.gender ?? ""}
-                                            onValueChange={(value) =>
-                                              store.updateTermDraft(term.id, { gender: value })
-                                            }
-                                          />
-                                        ) : (
-                                          <GenderDisplay value={term.gender} />
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2">
-                                        {canContribute ? (
-                                          <TermTypePicker
-                                            value={draft.termType ?? ""}
-                                            onValueChange={(value) =>
-                                              store.updateTermDraft(term.id, { termType: value })
-                                            }
-                                          />
-                                        ) : (
-                                          <TermTypeDisplay value={term.termType} />
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2">
-                                        {canContribute ? (
-                                          <Select
-                                            value={draft.status}
-                                            onValueChange={(value) =>
-                                              store.updateTermDraft(term.id, {
-                                                status: (value ?? "draft") as TermDraft["status"],
-                                              })
-                                            }
-                                          >
-                                            <SelectTrigger
-                                              showIcon={false}
-                                              className={statusPickerTriggerClass()}
-                                            >
-                                              <SelectValue>
-                                                <StatusLabel status={draft.status} />
-                                              </SelectValue>
-                                            </SelectTrigger>
-                                            <SelectContent className={statusPickerContentClassName}>
-                                              {statusOptions.map((option) => (
-                                                <SelectItem
-                                                  key={option}
-                                                  value={option}
-                                                  className={statusPickerItemClass(option)}
-                                                >
-                                                  <StatusLabel status={option} />
-                                                </SelectItem>
-                                              ))}
-                                            </SelectContent>
-                                          </Select>
-                                        ) : (
-                                          <Badge
-                                            variant="outline"
-                                            className={statusBadgeClass(term.status)}
-                                          >
-                                            <StatusLabel status={term.status} />
-                                          </Badge>
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2 text-end">
-                                        <Row spacing="1u" alignX="end" alignY="center" width="auto">
-                                          <span
-                                            className={cn(
-                                              "size-2 shrink-0 rounded-full",
-                                              isTermDirty ? "bg-success-solid" : "bg-transparent",
-                                            )}
-                                            aria-hidden="true"
-                                          />
-                                          <Button
-                                            type="button"
-                                            size="icon-xs"
-                                            variant="outline"
-                                            aria-expanded={isExpanded}
-                                            aria-label={intl.formatMessage(
-                                              isExpanded
-                                                ? messages.collapseTerm
-                                                : messages.expandTerm,
-                                            )}
-                                            onClick={() => store.toggleExpandedTerm(term.id)}
-                                          >
-                                            <CaretDownIcon
-                                              className={isExpanded ? "" : "-rotate-90"}
-                                            />
-                                          </Button>
-                                        </Row>
-                                      </td>
-                                    </tr>
-                                    {isExpanded ? (
-                                      <tr className="border-t border-border bg-muted/10">
-                                        <td colSpan={6} className="px-3 py-4">
-                                          <Box display="grid" spacing="2u">
-                                            <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
-                                              <Field className="gap-1.5">
-                                                <FieldLabel>
-                                                  <FormattedMessage
-                                                    {...messages.descriptionLabel}
-                                                  />
-                                                </FieldLabel>
-                                                <Textarea
-                                                  rows={3}
-                                                  placeholder={intl.formatMessage(
-                                                    messages.termDescriptionPlaceholder,
-                                                  )}
-                                                  value={draft.description}
-                                                  disabled={!canContribute}
-                                                  onChange={(event) =>
-                                                    store.updateTermDraft(term.id, {
-                                                      description: event.target.value,
-                                                    })
-                                                  }
-                                                />
-                                              </Field>
-                                              <Field className="gap-1.5">
-                                                <FieldLabel>
-                                                  <FormattedMessage {...messages.urlLabel} />
-                                                </FieldLabel>
-                                                <Row spacing="1u" width="auto">
-                                                  <Input
-                                                    placeholder={intl.formatMessage(
-                                                      messages.termUrlPlaceholder,
-                                                    )}
-                                                    value={draft.url}
-                                                    disabled={!canContribute}
-                                                    onChange={(event) =>
-                                                      store.updateTermDraft(term.id, {
-                                                        url: event.target.value,
-                                                      })
-                                                    }
-                                                  />
-                                                  <Button
-                                                    type="button"
-                                                    size="icon"
-                                                    variant="secondary"
-                                                    aria-label={intl.formatMessage(
-                                                      messages.openTermUrl,
-                                                    )}
-                                                    disabled={!draft.url}
-                                                    onClick={() =>
-                                                      window.open(
-                                                        draft.url,
-                                                        "_blank",
-                                                        "noopener,noreferrer",
-                                                      )
-                                                    }
-                                                  >
-                                                    <LinkIcon />
-                                                  </Button>
-                                                </Row>
-                                              </Field>
-                                            </div>
-                                            <Field className="gap-1.5">
-                                              <FieldLabel>
-                                                <FormattedMessage
-                                                  {...messages.pronunciationLabel}
-                                                />
-                                              </FieldLabel>
-                                              <Input
-                                                placeholder={intl.formatMessage(
-                                                  messages.termPronunciationPlaceholder,
-                                                )}
-                                                value={draft.pronunciation}
-                                                disabled={!canContribute}
-                                                onChange={(event) =>
-                                                  store.updateTermDraft(term.id, {
-                                                    pronunciation: event.target.value,
-                                                  })
-                                                }
-                                              />
-                                            </Field>
-                                            <GlossaryTermMatchingFields
-                                              value={draft}
-                                              defaults={matchingDefaults}
-                                              disabled={!canContribute}
-                                              onChange={(patch) =>
-                                                store.updateTermDraft(term.id, patch)
-                                              }
-                                            />
-                                            <Field className="gap-1.5">
-                                              <FieldLabel>
-                                                <FormattedMessage {...messages.noteLabel} />
-                                              </FieldLabel>
-                                              <Textarea
-                                                rows={2}
-                                                placeholder={intl.formatMessage(
-                                                  messages.termNotePlaceholder,
-                                                )}
-                                                value={draft.note}
-                                                disabled={!canContribute}
-                                                onChange={(event) =>
-                                                  store.updateTermDraft(term.id, {
-                                                    note: event.target.value,
-                                                  })
-                                                }
-                                              />
-                                            </Field>
-                                            <Box
-                                              display="flex"
-                                              flexWrap="wrap"
-                                              alignY="center"
-                                              alignX="spaceBetween"
-                                              spacing="1.5u"
-                                              border="top"
-                                              paddingTop="1.5u"
-                                            >
-                                              <Text numeric="tabular" size="xsmall" tone="subtle">
-                                                ID {term.id} ·{" "}
-                                                {formatTimestamp(term.createdAt, intl)} ·{" "}
-                                                {formatTimestamp(term.updatedAt, intl)}
-                                              </Text>
-                                              {canContribute ? (
-                                                <Button
-                                                  type="button"
-                                                  variant="destructive"
-                                                  onClick={() => store.setTermToDeleteId(term.id)}
-                                                >
-                                                  <TrashIcon />
-                                                  <FormattedMessage {...messages.deleteTerm} />
-                                                </Button>
-                                              ) : null}
-                                            </Box>
-                                          </Box>
-                                        </td>
-                                      </tr>
-                                    ) : null}
-                                  </Fragment>
-                                );
-                              })}
-                              {store.newTermLocale === group.locale && canContribute ? (
-                                <Fragment>
-                                  <tr className="border-t border-success-border bg-success-muted">
-                                    <td className="px-3 py-2">
+
+                        <Table density="compact" minWidth="medium">
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>
+                                <FormattedMessage {...messages.termLabel} />
+                              </TableHead>
+                              <TableHead>
+                                <FormattedMessage {...messages.partOfSpeechLabel} />
+                              </TableHead>
+                              <TableHead>
+                                <FormattedMessage {...messages.genderLabel} />
+                              </TableHead>
+                              <TableHead>
+                                <FormattedMessage {...messages.typeLabel} />
+                              </TableHead>
+                              <TableHead>
+                                <FormattedMessage {...messages.statusLabel} />
+                              </TableHead>
+                              <TableHead width="icon" hideLabel>
+                                <FormattedMessage {...messages.termActionsColumn} />
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {group.terms.map((term) => {
+                              const draft = store.termDraftFor(term);
+                              const isTermDirty = store.isTermDirty(term);
+                              const isExpanded = store.expandedTermIds.has(term.id);
+                              return (
+                                <Fragment key={term.id}>
+                                  <TableRow>
+                                    <TableCell>
                                       <Row spacing="1u" alignY="center" width="auto">
-                                        <Textarea
-                                          autoFocus
-                                          className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
-                                          placeholder={intl.formatMessage(messages.termLabel)}
-                                          value={store.newTermDraft.term}
-                                          onChange={(event) =>
-                                            store.updateNewTermDraft({ term: event.target.value })
+                                        {canContribute ? (
+                                          <Textarea
+                                            className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                            value={draft.term}
+                                            onChange={(event) =>
+                                              store.updateTermDraft(term.id, {
+                                                term: event.target.value,
+                                              })
+                                            }
+                                          />
+                                        ) : (
+                                          <Text tagName="span" weight="medium" size="inherit">
+                                            {term.term}
+                                          </Text>
+                                        )}
+                                      </Row>
+                                    </TableCell>
+                                    <TableCell>
+                                      {canContribute ? (
+                                        <PartOfSpeechPicker
+                                          value={draft.partOfSpeech}
+                                          onValueChange={(value) =>
+                                            store.updateTermDraft(term.id, {
+                                              partOfSpeech: value,
+                                            })
                                           }
                                         />
-                                      </Row>
-                                    </td>
-                                    <td className="px-3 py-2">
-                                      <PartOfSpeechPicker
-                                        value={store.newTermDraft.partOfSpeech}
-                                        onValueChange={(value) =>
-                                          store.updateNewTermDraft({ partOfSpeech: value })
-                                        }
-                                      />
-                                    </td>
-                                    <td className="px-3 py-2">
-                                      <GenderPicker
-                                        value={store.newTermDraft.gender ?? ""}
-                                        onValueChange={(value) =>
-                                          store.updateNewTermDraft({ gender: value })
-                                        }
-                                      />
-                                    </td>
-                                    <td className="px-3 py-2">
-                                      <TermTypePicker
-                                        value={store.newTermDraft.termType ?? ""}
-                                        onValueChange={(value) =>
-                                          store.updateNewTermDraft({ termType: value })
-                                        }
-                                      />
-                                    </td>
-                                    <td className="px-3 py-2">
-                                      <Select
-                                        value={store.newTermDraft.status}
-                                        onValueChange={(value) =>
-                                          store.updateNewTermDraft({
-                                            status: (value ?? "draft") as TermDraft["status"],
-                                          })
-                                        }
-                                      >
-                                        <SelectTrigger
-                                          showIcon={false}
-                                          className={statusPickerTriggerClass()}
+                                      ) : (
+                                        <PartOfSpeechDisplay value={term.partOfSpeech} />
+                                      )}
+                                    </TableCell>
+                                    <TableCell>
+                                      {canContribute ? (
+                                        <GenderPicker
+                                          value={draft.gender ?? ""}
+                                          onValueChange={(value) =>
+                                            store.updateTermDraft(term.id, { gender: value })
+                                          }
+                                        />
+                                      ) : (
+                                        <GenderDisplay value={term.gender} />
+                                      )}
+                                    </TableCell>
+                                    <TableCell>
+                                      {canContribute ? (
+                                        <TermTypePicker
+                                          value={draft.termType ?? ""}
+                                          onValueChange={(value) =>
+                                            store.updateTermDraft(term.id, { termType: value })
+                                          }
+                                        />
+                                      ) : (
+                                        <TermTypeDisplay value={term.termType} />
+                                      )}
+                                    </TableCell>
+                                    <TableCell>
+                                      {canContribute ? (
+                                        <Select
+                                          value={draft.status}
+                                          onValueChange={(value) =>
+                                            store.updateTermDraft(term.id, {
+                                              status: (value ?? "draft") as TermDraft["status"],
+                                            })
+                                          }
                                         >
-                                          <SelectValue>
-                                            <StatusLabel status={store.newTermDraft.status} />
-                                          </SelectValue>
-                                        </SelectTrigger>
-                                        <SelectContent className={statusPickerContentClassName}>
-                                          {statusOptions.map((option) => (
-                                            <SelectItem
-                                              key={option}
-                                              value={option}
-                                              className={statusPickerItemClass(option)}
-                                            >
-                                              <StatusLabel status={option} />
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    </td>
-                                    <td className="px-3 py-2">
+                                          <SelectTrigger
+                                            showIcon={false}
+                                            className={statusPickerTriggerClass()}
+                                          >
+                                            <SelectValue>
+                                              <StatusLabel status={draft.status} />
+                                            </SelectValue>
+                                          </SelectTrigger>
+                                          <SelectContent className={statusPickerContentClassName}>
+                                            {statusOptions.map((option) => (
+                                              <SelectItem
+                                                key={option}
+                                                value={option}
+                                                className={statusPickerItemClass(option)}
+                                              >
+                                                <StatusLabel status={option} />
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      ) : (
+                                        <Badge
+                                          variant="outline"
+                                          className={statusBadgeClass(term.status)}
+                                        >
+                                          <StatusLabel status={term.status} />
+                                        </Badge>
+                                      )}
+                                    </TableCell>
+                                    <TableCell align="end">
                                       <Row spacing="1u" alignX="end" alignY="center" width="auto">
                                         <span
                                           className={cn(
                                             "size-2 shrink-0 rounded-full",
-                                            newTermIsDirty ? "bg-success-solid" : "bg-transparent",
+                                            isTermDirty ? "bg-success-solid" : "bg-transparent",
                                           )}
                                           aria-hidden="true"
                                         />
                                         <Button
                                           type="button"
                                           size="icon-xs"
-                                          variant="ghost"
-                                          aria-label={intl.formatMessage(messages.cancelEdit)}
-                                          onClick={() => store.cancelNewTerm()}
+                                          variant="outline"
+                                          aria-expanded={isExpanded}
+                                          aria-label={intl.formatMessage(
+                                            isExpanded
+                                              ? messages.collapseTerm
+                                              : messages.expandTerm,
+                                          )}
+                                          onClick={() => store.toggleExpandedTerm(term.id)}
                                         >
-                                          <TrashIcon />
+                                          <CaretDownIcon
+                                            className={isExpanded ? "" : "-rotate-90"}
+                                          />
                                         </Button>
                                       </Row>
-                                    </td>
-                                  </tr>
-                                  <tr className="border-t border-success-border bg-success-muted">
-                                    <td colSpan={6} className="px-3 py-4">
-                                      <Box display="grid" spacing="2u">
-                                        <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
+                                    </TableCell>
+                                  </TableRow>
+                                  {isExpanded ? (
+                                    <TableRow background="muted">
+                                      <TableCell colSpan={6}>
+                                        <Box display="grid" spacing="2u">
+                                          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
+                                            <Field className="gap-1.5">
+                                              <FieldLabel>
+                                                <FormattedMessage {...messages.descriptionLabel} />
+                                              </FieldLabel>
+                                              <Textarea
+                                                rows={3}
+                                                placeholder={intl.formatMessage(
+                                                  messages.termDescriptionPlaceholder,
+                                                )}
+                                                value={draft.description}
+                                                disabled={!canContribute}
+                                                onChange={(event) =>
+                                                  store.updateTermDraft(term.id, {
+                                                    description: event.target.value,
+                                                  })
+                                                }
+                                              />
+                                            </Field>
+                                            <Field className="gap-1.5">
+                                              <FieldLabel>
+                                                <FormattedMessage {...messages.urlLabel} />
+                                              </FieldLabel>
+                                              <Row spacing="1u" width="auto">
+                                                <Input
+                                                  placeholder={intl.formatMessage(
+                                                    messages.termUrlPlaceholder,
+                                                  )}
+                                                  value={draft.url}
+                                                  disabled={!canContribute}
+                                                  onChange={(event) =>
+                                                    store.updateTermDraft(term.id, {
+                                                      url: event.target.value,
+                                                    })
+                                                  }
+                                                />
+                                                <Button
+                                                  type="button"
+                                                  size="icon"
+                                                  variant="secondary"
+                                                  aria-label={intl.formatMessage(
+                                                    messages.openTermUrl,
+                                                  )}
+                                                  disabled={!draft.url}
+                                                  onClick={() =>
+                                                    window.open(
+                                                      draft.url,
+                                                      "_blank",
+                                                      "noopener,noreferrer",
+                                                    )
+                                                  }
+                                                >
+                                                  <LinkIcon />
+                                                </Button>
+                                              </Row>
+                                            </Field>
+                                          </div>
                                           <Field className="gap-1.5">
                                             <FieldLabel>
-                                              <FormattedMessage {...messages.descriptionLabel} />
+                                              <FormattedMessage {...messages.pronunciationLabel} />
                                             </FieldLabel>
-                                            <Textarea
-                                              rows={3}
+                                            <Input
                                               placeholder={intl.formatMessage(
-                                                messages.termDescriptionPlaceholder,
+                                                messages.termPronunciationPlaceholder,
                                               )}
-                                              value={store.newTermDraft.description}
+                                              value={draft.pronunciation}
+                                              disabled={!canContribute}
                                               onChange={(event) =>
-                                                store.updateNewTermDraft({
-                                                  description: event.target.value,
+                                                store.updateTermDraft(term.id, {
+                                                  pronunciation: event.target.value,
                                                 })
                                               }
                                             />
                                           </Field>
+                                          <GlossaryTermMatchingFields
+                                            value={draft}
+                                            defaults={matchingDefaults}
+                                            disabled={!canContribute}
+                                            onChange={(patch) =>
+                                              store.updateTermDraft(term.id, patch)
+                                            }
+                                          />
                                           <Field className="gap-1.5">
                                             <FieldLabel>
-                                              <FormattedMessage {...messages.urlLabel} />
+                                              <FormattedMessage {...messages.noteLabel} />
                                             </FieldLabel>
-                                            <Row spacing="1u" width="auto">
-                                              <Input
-                                                placeholder={intl.formatMessage(
-                                                  messages.termUrlPlaceholder,
-                                                )}
-                                                value={store.newTermDraft.url}
-                                                onChange={(event) =>
-                                                  store.updateNewTermDraft({
-                                                    url: event.target.value,
-                                                  })
-                                                }
-                                              />
+                                            <Textarea
+                                              rows={2}
+                                              placeholder={intl.formatMessage(
+                                                messages.termNotePlaceholder,
+                                              )}
+                                              value={draft.note}
+                                              disabled={!canContribute}
+                                              onChange={(event) =>
+                                                store.updateTermDraft(term.id, {
+                                                  note: event.target.value,
+                                                })
+                                              }
+                                            />
+                                          </Field>
+                                          <Box
+                                            display="flex"
+                                            flexWrap="wrap"
+                                            alignY="center"
+                                            alignX="spaceBetween"
+                                            spacing="1.5u"
+                                            border="top"
+                                            paddingTop="1.5u"
+                                          >
+                                            <Text numeric="tabular" size="xsmall" tone="subtle">
+                                              ID {term.id} · {formatTimestamp(term.createdAt, intl)}{" "}
+                                              · {formatTimestamp(term.updatedAt, intl)}
+                                            </Text>
+                                            {canContribute ? (
                                               <Button
                                                 type="button"
-                                                size="icon"
-                                                variant="secondary"
-                                                aria-label={intl.formatMessage(
-                                                  messages.openTermUrl,
-                                                )}
-                                                disabled={!store.newTermDraft.url}
-                                                onClick={() =>
-                                                  window.open(
-                                                    store.newTermDraft.url,
-                                                    "_blank",
-                                                    "noopener,noreferrer",
-                                                  )
-                                                }
+                                                variant="destructive"
+                                                onClick={() => store.setTermToDeleteId(term.id)}
                                               >
-                                                <LinkIcon />
+                                                <TrashIcon />
+                                                <FormattedMessage {...messages.deleteTerm} />
                                               </Button>
-                                            </Row>
-                                          </Field>
-                                        </div>
+                                            ) : null}
+                                          </Box>
+                                        </Box>
+                                      </TableCell>
+                                    </TableRow>
+                                  ) : null}
+                                </Fragment>
+                              );
+                            })}
+                            {store.newTermLocale === group.locale && canContribute ? (
+                              <Fragment>
+                                <TableRow background="positive">
+                                  <TableCell>
+                                    <Row spacing="1u" alignY="center" width="auto">
+                                      <Textarea
+                                        autoFocus
+                                        className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                        placeholder={intl.formatMessage(messages.termLabel)}
+                                        value={store.newTermDraft.term}
+                                        onChange={(event) =>
+                                          store.updateNewTermDraft({ term: event.target.value })
+                                        }
+                                      />
+                                    </Row>
+                                  </TableCell>
+                                  <TableCell>
+                                    <PartOfSpeechPicker
+                                      value={store.newTermDraft.partOfSpeech}
+                                      onValueChange={(value) =>
+                                        store.updateNewTermDraft({ partOfSpeech: value })
+                                      }
+                                    />
+                                  </TableCell>
+                                  <TableCell>
+                                    <GenderPicker
+                                      value={store.newTermDraft.gender ?? ""}
+                                      onValueChange={(value) =>
+                                        store.updateNewTermDraft({ gender: value })
+                                      }
+                                    />
+                                  </TableCell>
+                                  <TableCell>
+                                    <TermTypePicker
+                                      value={store.newTermDraft.termType ?? ""}
+                                      onValueChange={(value) =>
+                                        store.updateNewTermDraft({ termType: value })
+                                      }
+                                    />
+                                  </TableCell>
+                                  <TableCell>
+                                    <Select
+                                      value={store.newTermDraft.status}
+                                      onValueChange={(value) =>
+                                        store.updateNewTermDraft({
+                                          status: (value ?? "draft") as TermDraft["status"],
+                                        })
+                                      }
+                                    >
+                                      <SelectTrigger
+                                        showIcon={false}
+                                        className={statusPickerTriggerClass()}
+                                      >
+                                        <SelectValue>
+                                          <StatusLabel status={store.newTermDraft.status} />
+                                        </SelectValue>
+                                      </SelectTrigger>
+                                      <SelectContent className={statusPickerContentClassName}>
+                                        {statusOptions.map((option) => (
+                                          <SelectItem
+                                            key={option}
+                                            value={option}
+                                            className={statusPickerItemClass(option)}
+                                          >
+                                            <StatusLabel status={option} />
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </TableCell>
+                                  <TableCell>
+                                    <Row spacing="1u" alignX="end" alignY="center" width="auto">
+                                      <span
+                                        className={cn(
+                                          "size-2 shrink-0 rounded-full",
+                                          newTermIsDirty ? "bg-success-solid" : "bg-transparent",
+                                        )}
+                                        aria-hidden="true"
+                                      />
+                                      <Button
+                                        type="button"
+                                        size="icon-xs"
+                                        variant="ghost"
+                                        aria-label={intl.formatMessage(messages.cancelEdit)}
+                                        onClick={() => store.cancelNewTerm()}
+                                      >
+                                        <TrashIcon />
+                                      </Button>
+                                    </Row>
+                                  </TableCell>
+                                </TableRow>
+                                <TableRow background="positive">
+                                  <TableCell colSpan={6}>
+                                    <Box display="grid" spacing="2u">
+                                      <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
                                         <Field className="gap-1.5">
                                           <FieldLabel>
-                                            <FormattedMessage {...messages.pronunciationLabel} />
+                                            <FormattedMessage {...messages.descriptionLabel} />
                                           </FieldLabel>
-                                          <Input
+                                          <Textarea
+                                            rows={3}
                                             placeholder={intl.formatMessage(
-                                              messages.termPronunciationPlaceholder,
+                                              messages.termDescriptionPlaceholder,
                                             )}
-                                            value={store.newTermDraft.pronunciation}
+                                            value={store.newTermDraft.description}
                                             onChange={(event) =>
                                               store.updateNewTermDraft({
-                                                pronunciation: event.target.value,
+                                                description: event.target.value,
                                               })
                                             }
                                           />
                                         </Field>
-                                        <GlossaryTermMatchingFields
-                                          value={store.newTermDraft}
-                                          defaults={matchingDefaults}
-                                          disabled={!canContribute}
-                                          onChange={(patch) => store.updateNewTermDraft(patch)}
-                                        />
                                         <Field className="gap-1.5">
                                           <FieldLabel>
-                                            <FormattedMessage {...messages.noteLabel} />
+                                            <FormattedMessage {...messages.urlLabel} />
                                           </FieldLabel>
-                                          <Textarea
-                                            rows={2}
-                                            placeholder={intl.formatMessage(
-                                              messages.termNotePlaceholder,
-                                            )}
-                                            value={store.newTermDraft.note}
-                                            onChange={(event) =>
-                                              store.updateNewTermDraft({ note: event.target.value })
-                                            }
-                                          />
+                                          <Row spacing="1u" width="auto">
+                                            <Input
+                                              placeholder={intl.formatMessage(
+                                                messages.termUrlPlaceholder,
+                                              )}
+                                              value={store.newTermDraft.url}
+                                              onChange={(event) =>
+                                                store.updateNewTermDraft({
+                                                  url: event.target.value,
+                                                })
+                                              }
+                                            />
+                                            <Button
+                                              type="button"
+                                              size="icon"
+                                              variant="secondary"
+                                              aria-label={intl.formatMessage(messages.openTermUrl)}
+                                              disabled={!store.newTermDraft.url}
+                                              onClick={() =>
+                                                window.open(
+                                                  store.newTermDraft.url,
+                                                  "_blank",
+                                                  "noopener,noreferrer",
+                                                )
+                                              }
+                                            >
+                                              <LinkIcon />
+                                            </Button>
+                                          </Row>
                                         </Field>
-                                      </Box>
-                                    </td>
-                                  </tr>
-                                </Fragment>
-                              ) : null}
-                            </tbody>
-                          </table>
-                        </Box>
+                                      </div>
+                                      <Field className="gap-1.5">
+                                        <FieldLabel>
+                                          <FormattedMessage {...messages.pronunciationLabel} />
+                                        </FieldLabel>
+                                        <Input
+                                          placeholder={intl.formatMessage(
+                                            messages.termPronunciationPlaceholder,
+                                          )}
+                                          value={store.newTermDraft.pronunciation}
+                                          onChange={(event) =>
+                                            store.updateNewTermDraft({
+                                              pronunciation: event.target.value,
+                                            })
+                                          }
+                                        />
+                                      </Field>
+                                      <GlossaryTermMatchingFields
+                                        value={store.newTermDraft}
+                                        defaults={matchingDefaults}
+                                        disabled={!canContribute}
+                                        onChange={(patch) => store.updateNewTermDraft(patch)}
+                                      />
+                                      <Field className="gap-1.5">
+                                        <FieldLabel>
+                                          <FormattedMessage {...messages.noteLabel} />
+                                        </FieldLabel>
+                                        <Textarea
+                                          rows={2}
+                                          placeholder={intl.formatMessage(
+                                            messages.termNotePlaceholder,
+                                          )}
+                                          value={store.newTermDraft.note}
+                                          onChange={(event) =>
+                                            store.updateNewTermDraft({ note: event.target.value })
+                                          }
+                                        />
+                                      </Field>
+                                    </Box>
+                                  </TableCell>
+                                </TableRow>
+                              </Fragment>
+                            ) : null}
+                          </TableBody>
+                        </Table>
                       </Box>
                     );
                   })}

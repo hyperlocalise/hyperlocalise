@@ -26,6 +26,15 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -37,7 +46,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
 import { compareGlossaryVersions } from "./glossary-version-compare";
@@ -139,57 +147,47 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
               <FormattedMessage {...messages.compareSame} />
             </Text>
           ) : null}
-          <Box overflow="scrollX" borderRadius="medium" border="standard">
-            <table className="w-full min-w-[34rem] table-fixed text-start text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="w-44 px-3 py-2 text-start font-medium">
-                    <FormattedMessage {...messages.fieldColumn} />
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
-                    <FormattedMessage {...messages.olderVersion} />
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
-                    <FormattedMessage {...messages.newerVersion} />
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((row) => (
-                  <tr key={row.key} data-changed={row.changed || undefined} className="align-top">
-                    <th
-                      scope="row"
-                      className="px-3 py-2 text-start text-sm font-normal text-muted-foreground first-letter:uppercase"
-                    >
-                      {row.label}
-                      {row.changed ? (
-                        <VisuallyHidden>
-                          {" "}
-                          <FormattedMessage {...messages.compareChanged} />
-                        </VisuallyHidden>
-                      ) : null}
-                    </th>
-                    <VersionCell
-                      value={row.before}
-                      className={row.changed ? "bg-destructive-muted" : ""}
-                    />
-                    <VersionCell
-                      value={row.after}
-                      className={row.changed ? "bg-success-muted" : ""}
-                    />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Box>
+
+          <Table layout="fixed" minWidth="medium" frame="outline">
+            <TableHeader>
+              <TableRow>
+                <TableHead width="medium">
+                  <FormattedMessage {...messages.fieldColumn} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.olderVersion} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.newerVersion} />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.key} data-changed={row.changed || undefined} alignY="top">
+                  <TableRowHeader weight="regular" tone="subtle">
+                    <span className="inline-block first-letter:uppercase">{row.label}</span>
+                    {row.changed ? (
+                      <VisuallyHidden>
+                        {" "}
+                        <FormattedMessage {...messages.compareChanged} />
+                      </VisuallyHidden>
+                    ) : null}
+                  </TableRowHeader>
+                  <TableCell overflow="anywhere" background={row.changed ? "critical" : "none"}>
+                    {row.before ?? "—"}
+                  </TableCell>
+                  <TableCell overflow="anywhere" background={row.changed ? "positive" : "none"}>
+                    {row.after ?? "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </>
       )}
     </Box>
   );
-}
-
-function VersionCell({ value, className }: { value: string | null; className: string }) {
-  return <td className={cn("px-3 py-2 text-pretty wrap-anywhere", className)}>{value ?? "—"}</td>;
 }
 
 function VersionSelect({
