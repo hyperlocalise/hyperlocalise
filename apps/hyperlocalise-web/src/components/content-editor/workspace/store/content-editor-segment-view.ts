@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { stripLeakedInternalMarkupFromStoredMessage } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { strictestMaxLength } from "@/components/content-editor/groups/content-editor-group-copies";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type {
   ContentEditorFileContext,
@@ -62,10 +63,7 @@ export function composeSegmentView(input: {
   const { fileContext, meta, draft, comments, openIssueCount, intelligence } = input;
   const segmentType = intelligence?.segmentType;
   const contextLabel = intelligence?.productMeaning?.trim() || undefined;
-  const maxLength =
-    intelligence?.maxLength != null && intelligence.maxLength > 0
-      ? intelligence.maxLength
-      : undefined;
+  const maxLength = strictestMaxLength(intelligence?.maxLength, meta.otherCopiesMaxLength);
 
   const messageFormat = meta.messageFormat ?? fileContext.messageFormat;
   const placeholderPatterns = meta.placeholderPatterns ?? fileContext.placeholderPatterns;
@@ -129,8 +127,10 @@ export function composeLazySegmentView(
       return read.intelligence()?.productMeaning?.trim() || base.contextLabel;
     },
     get maxLength() {
-      const maxLength = read.intelligence()?.maxLength;
-      return maxLength != null && maxLength > 0 ? maxLength : base.maxLength;
+      return (
+        strictestMaxLength(read.intelligence()?.maxLength, meta.otherCopiesMaxLength) ??
+        base.maxLength
+      );
     },
     get comments() {
       const fields = commentFields();
@@ -168,6 +168,7 @@ export function toQueueSegment(
     | "isLocked"
     | "outsideTask"
     | "occurrenceCount"
+    | "otherCopiesMaxLength"
     | "groupStatus"
     | "targetStatus"
     | "divergentLocales"
@@ -202,6 +203,7 @@ export function toQueueSegment(
     ...(segment.outsideTask ? { outsideTask: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
+    ...(segment.otherCopiesMaxLength ? { otherCopiesMaxLength: segment.otherCopiesMaxLength } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
     ...(segment.targetStatus ? { targetStatus: segment.targetStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
