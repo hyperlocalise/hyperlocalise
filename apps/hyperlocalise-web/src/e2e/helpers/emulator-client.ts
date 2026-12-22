@@ -19,6 +19,8 @@ const DEFAULT_EMULATOR_HOSTNAME = "localhost";
 const DEFAULT_EMULATOR_PORT = 4100;
 const DEFAULT_API_KEY = "sk_test_default";
 const DEFAULT_CLIENT_ID = "client_emulator_e2e";
+/** The test control of docker/workos-emulator-e2e/server.mjs, published on the host. */
+const EMULATOR_CONTROL_URL = process.env.E2E_WORKOS_CONTROL_URL ?? "http://localhost:4090";
 
 export function getEmulatorBaseUrl() {
   const hostname = process.env.WORKOS_API_HOSTNAME?.trim() || DEFAULT_EMULATOR_HOSTNAME;
@@ -54,6 +56,15 @@ export async function assertEmulatorReady() {
     throw new Error(
       `workos-emulate is not healthy at ${healthUrl} (status ${response.status}). Start it with \`vp run e2e:emulator\`.`,
     );
+  }
+}
+
+/** Makes a WorkOS invitation expire now, instead of days after it was sent. */
+export async function expireInvitation(invitationId: string) {
+  const url = new URL(`/invitations/${invitationId}/expire`, EMULATOR_CONTROL_URL);
+  const response = await fetch(url, { method: "POST" });
+  if (!response.ok) {
+    throw new Error(`Could not expire the invitation: ${url} answered ${response.status}`);
   }
 }
 

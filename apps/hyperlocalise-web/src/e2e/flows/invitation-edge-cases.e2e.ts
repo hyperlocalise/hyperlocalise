@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
 import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -26,12 +27,21 @@ import {
   provisionWorkspaceIdentity,
   useE2eBrowser,
 } from "../fixtures/browser";
-import { REFUSED_STATUSES, readActiveApiKeyNames } from "../helpers/access-fixture";
-import { createEmulatorWorkosClient } from "../helpers/emulator-client";
+import {
+  REFUSED_STATUSES,
+  openSecondBrowser,
+  readActiveApiKeyNames,
+} from "../helpers/access-fixture";
+import {
+  createEmulatorWorkosClient,
+  expireInvitation,
+  roleSlugForE2e,
+} from "../helpers/emulator-client";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds } from "../helpers/library-fixture";
 import { listMcpProjects, signInMcpClient } from "../helpers/mcp-client";
 import {
+  acceptButton,
   acceptInvitation,
   expectKeptOut,
   inviteMember,
@@ -47,13 +57,28 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 240_000;
 const GO_SVC_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
-/** The state of every WorkOS invitation to this email address in a workspace. */
-async function readInvitationStates(workosOrganizationId: string, email: string) {
+/** Every WorkOS invitation to this email address in a workspace. */
+async function listInvitations(workosOrganizationId: string, email: string) {
   const invitations = await createEmulatorWorkosClient().userManagement.listInvitations({
     organizationId: workosOrganizationId,
     email,
   });
-  return invitations.data.map((invitation) => invitation.state);
+  return invitations.data;
+}
+
+/** The state of every WorkOS invitation to this email address in a workspace. */
+async function readInvitationStates(workosOrganizationId: string, email: string) {
+  const invitations = await listInvitations(workosOrganizationId, email);
+  return invitations.map((invitation) => invitation.state);
+}
+
+/** How many people are in a team, invited ones included. */
+async function countTeamMembers(teamId: string) {
+  const rows = await db
+    .select({ userId: schema.teamMemberships.userId })
+    .from(schema.teamMemberships)
+    .where(eq(schema.teamMemberships.teamId, teamId));
+  return rows.length;
 }
 
 /** How many membership rows this workspace has for the email, in any letter case. */
@@ -311,15 +336,118 @@ describe("invitation edge cases", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The WorkOS emulator gives every invitation 72 hours and has no way to move it past that, and
-  // seeds invitations only at start-up. Needs an emulator control for expiry (HL-1246).
-  it.todo("refuses an expired invitation, and a new invitation to the same person works");
+  it(
+    "refuses an expired invitation, and a new invitation to the same person works",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const invitee = await provisionWorkspaceIdentity();
+      await openMembersPage(page, admin);
+      await inviteMember(page, { email: invitee.email, role: "translator" });
+      const [invitation] = await listInvitations(admin.workosOrganizationId, invitee.email);
+      await expireInvitation(invitation!.id);
+      expect(await readInvitationStates(admin.workosOrganizationId, invitee.email)).toEqual([
+        "expired",
+      ]);
 
-  // The emulator accepts every invitation with an email, so go-svc's delivery never fails and the
-  // rollback in inviteMemberWith (member-handlers.go) cannot be reached. Needs a way to make the
-  // emulator refuse an invitation (HL-1246). Expect 500 `member_invite_failed`, and no membership,
-  // placeholder user or team membership left for the email.
-  it.todo("leaves no member, placeholder user or team membership when the invitation is refused");
+      const inviteeBrowser = await openSecondBrowser(page);
+      try {
+        const inviteePage = inviteeBrowser.page;
+        // The app: the picker still offers it, and says why it no longer works.
+        await openWorkspacePicker(inviteePage, invitee);
+        await acceptButton(inviteePage, admin.organizationName).click();
+        await inviteePage
+          .getByRole("alert")
+          .filter({ hasText: uiText(acceptInvitationFormMessages.invitationNotFound) })
+          .waitFor({ state: "visible", timeout: 30_000 });
+
+        // go-svc, which Iris uses: refused too.
+        const authorization = await openMembersPage(inviteePage, invitee);
+        expect(await acceptThroughGoSvc(authorization, admin.organizationSlug)).toMatchObject({
+          status: 404,
+          body: { error: "invitation_not_found" },
+        });
+        expect(await readMembership(admin.organizationSlug, invitee.email)).toMatchObject({
+          role: "translator",
+          accepted: false,
+        });
+        await expectKeptOut(inviteePage, admin.organizationSlug);
+
+        // Invited again, they get a new invitation next to the expired one, and can accept it.
+        await inviteMember(page, { email: invitee.email, role: "translator" });
+        expect(
+          (await readInvitationStates(admin.workosOrganizationId, invitee.email)).sort(),
+        ).toEqual(["expired", "pending"]);
+        await openWorkspacePicker(inviteePage, invitee);
+        await acceptInvitation(inviteePage, admin);
+        expect(await readMembership(admin.organizationSlug, invitee.email)).toMatchObject({
+          role: "translator",
+          accepted: true,
+          workosUserId: invitee.workosUserId,
+        });
+        expect(await countMembershipsForEmail(admin.organizationSlug, invitee.email)).toBe(1);
+        expect(await countUsersForEmail(invitee.email)).toBe(1);
+        expect(
+          (await readInvitationStates(admin.workosOrganizationId, invitee.email)).sort(),
+        ).toEqual(["accepted", "expired"]);
+      } finally {
+        await inviteeBrowser.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "leaves no member, placeholder user or team membership when the invitation is refused",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const authorization = await openMembersPage(page, admin);
+      const teamId = await createTeam(
+        await organizationIdForSlug(admin.organizationSlug),
+        `E2E Refused Team ${randomUUID().slice(0, 8)}`,
+      );
+      // WorkOS refuses to invite someone who is in the organization already. This person is, but
+      // only there: they have never signed in and the app was not told, so it tries to invite them.
+      const invitee = await provisionPerson();
+      const { userManagement } = createEmulatorWorkosClient();
+      const workosMembership = await userManagement.createOrganizationMembership({
+        organizationId: admin.workosOrganizationId,
+        userId: invitee.workosUserId,
+        roleSlug: roleSlugForE2e("translator"),
+      });
+      const invite = () =>
+        membersRequest(authorization, admin.organizationSlug, "POST", "", {
+          email: invitee.email,
+          role: "translator",
+          teamId,
+        });
+
+      expect(await invite()).toMatchObject({
+        status: 500,
+        body: { error: "member_invite_failed" },
+      });
+      expect(await readMembership(admin.organizationSlug, invitee.email)).toBeUndefined();
+      expect(await countUsersForEmail(invitee.email)).toBe(0);
+      expect(await countTeamMembers(teamId)).toBe(0);
+      expect(await readInvitationStates(admin.workosOrganizationId, invitee.email)).toEqual([]);
+
+      // The same request works once WorkOS takes it, so nothing else had refused it.
+      await userManagement.deleteOrganizationMembership(workosMembership.id);
+      expect(await invite()).toMatchObject({
+        status: 201,
+        body: { member: { email: invitee.email } },
+      });
+      expect(await readMembership(admin.organizationSlug, invitee.email)).toMatchObject({
+        role: "translator",
+        accepted: false,
+      });
+      expect(await countTeamMembers(teamId)).toBe(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
 
   // Revoking a pending invitation from the Members page, and the link no longer working, is in
   // members.e2e.ts ("keeps an invitation from another person, and a revoked invitation from anyone").
