@@ -23,6 +23,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -96,26 +97,31 @@ export function IssueSourcePathPicker({
             <CommandSeparator />
             {filesQuery.isError ? null : (
               <CommandGroup heading={intl.formatMessage(messages.filesGroup)}>
-                {options.map((file) => (
-                  <CommandItem
-                    key={file.sourcePath}
-                    value={file.sourcePath}
-                    checked={value === file.sourcePath}
-                    onSelect={() => {
-                      onChange(file.sourcePath);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{file.filename}</span>
-                      {file.filename !== file.sourcePath ? (
-                        <span className="block truncate font-mono text-xs text-muted-foreground">
-                          {file.sourcePath}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                ))}
+                <CommandItems
+                  items={options}
+                  search={(file) => ({ label: file.filename, keywords: [file.sourcePath] })}
+                >
+                  {(file) => (
+                    <CommandItem
+                      key={file.sourcePath}
+                      value={file.sourcePath}
+                      checked={value === file.sourcePath}
+                      onSelect={() => {
+                        onChange(file.sourcePath);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{file.filename}</span>
+                        {file.filename !== file.sourcePath ? (
+                          <span className="block truncate font-mono text-xs text-muted-foreground">
+                            {file.sourcePath}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  )}
+                </CommandItems>
               </CommandGroup>
             )}
           </CommandList>

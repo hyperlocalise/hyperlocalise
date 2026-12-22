@@ -24,6 +24,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -257,53 +258,63 @@ export function IssueAssigneePicker({
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-              {members.map((member) => {
-                const primaryLabel = memberPrimaryLabel(member);
-                return (
-                  <CommandItem
-                    key={member.userId}
-                    value={member.userId}
-                    checked={value === member.userId}
-                    onSelect={() => {
-                      onChange(member.userId);
-                      setOpen(false);
-                    }}
-                  >
-                    <AssigneeAvatar
-                      label={primaryLabel}
-                      avatarUrl={member.avatarUrl}
-                      seed={member.userId}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{primaryLabel}</span>
-                      {primaryLabel !== member.email ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.email}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={members}
+                search={(member) => ({
+                  label: memberPrimaryLabel(member),
+                  keywords: [member.email],
+                })}
+              >
+                {(member) => {
+                  const primaryLabel = memberPrimaryLabel(member);
+                  return (
+                    <CommandItem
+                      key={member.userId}
+                      value={member.userId}
+                      checked={value === member.userId}
+                      onSelect={() => {
+                        onChange(member.userId);
+                        setOpen(false);
+                      }}
+                    >
+                      <AssigneeAvatar
+                        label={primaryLabel}
+                        avatarUrl={member.avatarUrl}
+                        seed={member.userId}
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{primaryLabel}</span>
+                        {primaryLabel !== member.email ? (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {member.email}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
             {teams.length > 0 && onSelectTeam ? (
               <>
                 <CommandSeparator />
                 <CommandGroup heading={intl.formatMessage(messages.vendorTeamsGroup)}>
-                  {teams.map((team) => (
-                    <CommandItem
-                      key={team.id}
-                      value={`team:${team.id}`}
-                      checked={selectedTeamId === team.id}
-                      onSelect={() => {
-                        onSelectTeam(team.id);
-                        setOpen(false);
-                      }}
-                    >
-                      <AssigneeAvatar label={team.name} seed={team.id} />
-                      <span className="min-w-0 flex-1 truncate">{team.name}</span>
-                    </CommandItem>
-                  ))}
+                  <CommandItems items={teams} search={(team) => ({ label: team.name })}>
+                    {(team) => (
+                      <CommandItem
+                        key={team.id}
+                        value={`team:${team.id}`}
+                        checked={selectedTeamId === team.id}
+                        onSelect={() => {
+                          onSelectTeam(team.id);
+                          setOpen(false);
+                        }}
+                      >
+                        <AssigneeAvatar label={team.name} seed={team.id} />
+                        <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                      </CommandItem>
+                    )}
+                  </CommandItems>
                 </CommandGroup>
               </>
             ) : null}

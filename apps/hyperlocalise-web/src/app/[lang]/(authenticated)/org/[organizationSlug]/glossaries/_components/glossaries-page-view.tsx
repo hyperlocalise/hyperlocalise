@@ -22,6 +22,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -492,28 +493,33 @@ export function GlossariesPageView({
                       aria-multiselectable={true}
                     >
                       <CommandGroup>
-                        {selectableProjects.map((project) => {
-                          const checked = createForm.projectIds.includes(project.id);
-                          return (
-                            <CommandItem
-                              key={project.id}
-                              value={project.id}
-                              checked={checked}
-                              onSelect={() =>
-                                onCreateFormChange({
-                                  ...createForm,
-                                  projectIds: checked
-                                    ? createForm.projectIds.filter((id) => id !== project.id)
-                                    : [...createForm.projectIds, project.id],
-                                })
-                              }
-                            >
-                              <Text tagName="span" lineClamp={1} size="inherit">
-                                {project.name}
-                              </Text>
-                            </CommandItem>
-                          );
-                        })}
+                        <CommandItems
+                          items={selectableProjects}
+                          search={(project) => ({ label: project.name })}
+                        >
+                          {(project) => {
+                            const checked = createForm.projectIds.includes(project.id);
+                            return (
+                              <CommandItem
+                                key={project.id}
+                                value={project.id}
+                                checked={checked}
+                                onSelect={() =>
+                                  onCreateFormChange({
+                                    ...createForm,
+                                    projectIds: checked
+                                      ? createForm.projectIds.filter((id) => id !== project.id)
+                                      : [...createForm.projectIds, project.id],
+                                  })
+                                }
+                              >
+                                <Text tagName="span" lineClamp={1} size="inherit">
+                                  {project.name}
+                                </Text>
+                              </CommandItem>
+                            );
+                          }}
+                        </CommandItems>
                       </CommandGroup>
                     </CommandList>
                     <CommandEmpty>

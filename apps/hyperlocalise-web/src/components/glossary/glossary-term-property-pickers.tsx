@@ -24,6 +24,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -378,18 +379,25 @@ export function PartOfSpeechPicker({
             aria-label={intl.formatMessage(messages.partOfSpeechLabel)}
           >
             <CommandGroup>
-              {options.map((option) => (
-                <CommandItem
-                  key={option}
-                  value={option}
-                  keywords={[partOfSpeechMark(option)]}
-                  checked={value === option}
-                  aria-label={readableEnumLabel(option)}
-                  onSelect={() => selectValue(option)}
-                >
-                  <PartOfSpeechDisplay value={option} />
-                </CommandItem>
-              ))}
+              <CommandItems
+                items={options}
+                search={(option) => ({
+                  label: readableEnumLabel(option),
+                  keywords: [partOfSpeechMark(option)],
+                })}
+              >
+                {(option) => (
+                  <CommandItem
+                    key={option}
+                    value={option}
+                    checked={value === option}
+                    aria-label={readableEnumLabel(option)}
+                    onSelect={() => selectValue(option)}
+                  >
+                    <PartOfSpeechDisplay value={option} />
+                  </CommandItem>
+                )}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
           <CommandEmpty>{intl.formatMessage(messages.partOfSpeechNoMatches)}</CommandEmpty>

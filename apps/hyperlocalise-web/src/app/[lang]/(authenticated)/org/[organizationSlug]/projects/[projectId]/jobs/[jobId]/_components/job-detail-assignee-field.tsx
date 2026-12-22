@@ -27,6 +27,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -430,41 +431,52 @@ export function CrowdinJobAssigneesField({
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup>
-              {members.map((member) => {
-                const label = member.displayName || member.username;
-                const checked = selectedSet.has(member.externalUserId);
-                return (
-                  <CommandItem
-                    key={member.externalUserId}
-                    value={member.externalUserId}
-                    checked={checked}
-                    onSelect={() => {
-                      const next = toggleValue(draftSelectedIdsRef.current, member.externalUserId);
-                      persistAssignees(next);
-                    }}
-                  >
-                    <span
-                      className={cn(
-                        "size-3.5 shrink-0 rounded-sm border border-border",
-                        checked && "bg-primary-solid border-primary",
-                      )}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{label}</span>
-                      {member.role ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.username} · {member.role}
-                        </span>
-                      ) : (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.username}
-                        </span>
-                      )}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={members}
+                search={(member) => ({
+                  label: member.displayName || member.username,
+                  keywords: member.role ? [member.username, member.role] : [member.username],
+                })}
+              >
+                {(member) => {
+                  const label = member.displayName || member.username;
+                  const checked = selectedSet.has(member.externalUserId);
+                  return (
+                    <CommandItem
+                      key={member.externalUserId}
+                      value={member.externalUserId}
+                      checked={checked}
+                      onSelect={() => {
+                        const next = toggleValue(
+                          draftSelectedIdsRef.current,
+                          member.externalUserId,
+                        );
+                        persistAssignees(next);
+                      }}
+                    >
+                      <span
+                        className={cn(
+                          "size-3.5 shrink-0 rounded-sm border border-border",
+                          checked && "bg-primary-solid border-primary",
+                        )}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{label}</span>
+                        {member.role ? (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {member.username} · {member.role}
+                          </span>
+                        ) : (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {member.username}
+                          </span>
+                        )}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
           <CommandEmpty>

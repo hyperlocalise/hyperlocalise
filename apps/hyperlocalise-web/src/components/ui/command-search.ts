@@ -13,8 +13,7 @@
 import { fuzzyScore } from "@ui-sdk/core/text-match";
 
 /**
- * Below this, a word's letters only match scattered across the text. The rows keep their order while
- * someone types, so a weak match would sit above a good one.
+ * Below this, a word's letters only match scattered across the text, which reads as a wrong result.
  */
 const MIN_SCORE = 0.55;
 const KEYWORD_WEIGHT = 0.95;
@@ -43,4 +42,21 @@ export function scoreSearchItem(item: SearchableItem, query: string): number {
   }
   const words = text.split(/\s+/);
   return Math.min(...words.map((word) => bestScore(item, word))) * SPLIT_WORDS_WEIGHT;
+}
+
+/** Sorts rows, or groups of rows by their best row. Equal matches keep their order. */
+export function rankSearchItems<T extends { search: SearchableItem | readonly SearchableItem[] }>(
+  rows: readonly T[],
+  query: string,
+): readonly T[] {
+  if (!query.trim()) {
+    return rows;
+  }
+  return rows
+    .map((row) => ({
+      row,
+      score: Math.max(0, ...[row.search].flat().map((item) => scoreSearchItem(item, query))),
+    }))
+    .sort((a, b) => b.score - a.score)
+    .map(({ row }) => row);
 }

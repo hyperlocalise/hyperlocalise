@@ -24,6 +24,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
@@ -436,20 +437,27 @@ export function WorkspaceAutomationIntercomSettings({
                 <CommandInput placeholder="Search collections" />
                 <CommandList aria-label="Collections" aria-multiselectable={true}>
                   <CommandGroup>
-                    {collections.map((collection) => {
-                      const checked = form.intercomCollectionIds.includes(collection.id);
-                      return (
-                        <CommandItem
-                          key={collection.id}
-                          value={collection.id}
-                          keywords={[collection.id]}
-                          checked={checked}
-                          onSelect={() => toggleCollection(collection.id)}
-                        >
-                          <span className="truncate">{collection.name}</span>
-                        </CommandItem>
-                      );
-                    })}
+                    <CommandItems
+                      items={collections}
+                      search={(collection) => ({
+                        label: collection.name,
+                        keywords: [collection.id],
+                      })}
+                    >
+                      {(collection) => {
+                        const checked = form.intercomCollectionIds.includes(collection.id);
+                        return (
+                          <CommandItem
+                            key={collection.id}
+                            value={collection.id}
+                            checked={checked}
+                            onSelect={() => toggleCollection(collection.id)}
+                          >
+                            <span className="truncate">{collection.name}</span>
+                          </CommandItem>
+                        );
+                      }}
+                    </CommandItems>
                   </CommandGroup>
                 </CommandList>
                 <CommandEmpty>No collections found.</CommandEmpty>

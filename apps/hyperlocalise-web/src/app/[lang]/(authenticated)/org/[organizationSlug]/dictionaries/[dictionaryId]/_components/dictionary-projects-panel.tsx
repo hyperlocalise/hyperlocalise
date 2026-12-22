@@ -34,6 +34,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -268,26 +269,28 @@ function AssignProjectPicker({
             <CommandInput placeholder={intl.formatMessage(messages.search)} />
             <CommandList>
               <CommandGroup>
-                {assignable.map((project) => (
-                  <CommandItem
-                    key={project.id}
-                    value={project.id}
-                    onSelect={() => {
-                      onAssign(project.id);
-                      setOpen(false);
-                    }}
-                    className="gap-2.5"
-                  >
-                    <ProjectIconTile
-                      icon={resolveProjectIcon(project.icon, project.id)}
-                      size="xs"
-                    />
-                    <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
-                    </span>
-                  </CommandItem>
-                ))}
+                <CommandItems items={assignable} search={(project) => ({ label: project.name })}>
+                  {(project) => (
+                    <CommandItem
+                      key={project.id}
+                      value={project.id}
+                      onSelect={() => {
+                        onAssign(project.id);
+                        setOpen(false);
+                      }}
+                      className="gap-2.5"
+                    >
+                      <ProjectIconTile
+                        icon={resolveProjectIcon(project.icon, project.id)}
+                        size="xs"
+                      />
+                      <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
+                      </span>
+                    </CommandItem>
+                  )}
+                </CommandItems>
               </CommandGroup>
             </CommandList>
             <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>

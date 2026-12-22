@@ -20,6 +20,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
   CommandShortcut,
@@ -88,21 +89,25 @@ function LanguagePicker() {
           <CommandInput placeholder="Search languages" />
           <CommandList>
             <CommandGroup>
-              {LANGUAGES.map(({ code, name, disabled }) => (
-                <CommandItem
-                  key={code}
-                  value={code}
-                  keywords={[code]}
-                  checked={code === selected}
-                  disabled={disabled}
-                  onSelect={() => {
-                    setSelected(code);
-                    setOpen(false);
-                  }}
-                >
-                  {name}
-                </CommandItem>
-              ))}
+              <CommandItems
+                items={LANGUAGES}
+                search={({ code, name }) => ({ label: name, keywords: [code] })}
+              >
+                {({ code, name, disabled }) => (
+                  <CommandItem
+                    key={code}
+                    value={code}
+                    checked={code === selected}
+                    disabled={disabled}
+                    onSelect={() => {
+                      setSelected(code);
+                      setOpen(false);
+                    }}
+                  >
+                    {name}
+                  </CommandItem>
+                )}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
           <CommandEmpty>No languages found.</CommandEmpty>
@@ -112,7 +117,7 @@ function LanguagePicker() {
   );
 }
 
-/** The list keeps its order while someone types, and Enter chooses the best match. */
+/** The best matches come first while someone types, and Enter chooses the top one. */
 export const PickerInPopover: Story = {
   render: () => <LanguagePicker />,
   play: async ({ canvas }) => {
@@ -122,6 +127,7 @@ export const PickerInPopover: Story = {
     await expect(screen.getByRole("option", { name: "French" })).toBeChecked();
 
     await userEvent.keyboard("en");
+    await expect(screen.getAllByRole("option")[0]).toHaveAccessibleName("English");
     await expect(screen.getByRole("option", { name: "English" })).toHaveAttribute(
       "aria-selected",
       "true",

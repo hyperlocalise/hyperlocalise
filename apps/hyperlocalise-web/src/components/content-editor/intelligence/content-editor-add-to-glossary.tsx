@@ -38,6 +38,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -392,19 +393,24 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                 >
                   {glossaries.length > 0 ? (
                     <CommandGroup>
-                      {glossaries.map((glossary) => (
-                        <CommandItem
-                          key={glossary.id}
-                          value={glossary.id}
-                          checked={selectedGlossary?.id === glossary.id}
-                          onSelect={() => {
-                            store.setGlossarySelectedId(glossary.id);
-                            setPickerOpen(false);
-                          }}
-                        >
-                          {glossary.name}
-                        </CommandItem>
-                      ))}
+                      <CommandItems
+                        items={glossaries}
+                        search={(glossary) => ({ label: glossary.name })}
+                      >
+                        {(glossary) => (
+                          <CommandItem
+                            key={glossary.id}
+                            value={glossary.id}
+                            checked={selectedGlossary?.id === glossary.id}
+                            onSelect={() => {
+                              store.setGlossarySelectedId(glossary.id);
+                              setPickerOpen(false);
+                            }}
+                          >
+                            {glossary.name}
+                          </CommandItem>
+                        )}
+                      </CommandItems>
                     </CommandGroup>
                   ) : null}
                   {canCreate ? (

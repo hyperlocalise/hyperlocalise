@@ -32,6 +32,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,10 @@ type DraftRepository = {
   label: string;
   pathHint: string;
 };
+
+function repositorySearch(repository: { provider: ChatRepositoryProvider; fullName: string }) {
+  return { label: repository.fullName, keywords: [repository.provider] };
+}
 
 function draftKey(repository: { provider: ChatRepositoryProvider; fullName: string }) {
   return chatRepositorySelectionKey(repository.provider, repository.fullName);
@@ -178,6 +183,10 @@ export function ProjectRepositoriesPanel({
   const addable = (connectedRepositoriesQuery.data ?? []).filter(
     (repository) => !linkedKeys.has(repository.selectionKey),
   );
+  const addableGroups = PROVIDER_ORDER.map((provider) => ({
+    provider,
+    repositories: addable.filter((repository) => repository.provider === provider),
+  })).filter((group) => group.repositories.length > 0);
   const atLimit = rows.length >= MAX_PROJECT_REPOSITORIES;
   const editable = canManage && projectRepositoriesQuery.data?.editable !== false;
 
@@ -236,30 +245,32 @@ export function ProjectRepositoriesPanel({
                 <Command>
                   <CommandInput placeholder={intl.formatMessage(messages.searchRepositories)} />
                   <CommandList>
-                    {PROVIDER_ORDER.map((provider) => {
-                      const items = addable.filter(
-                        (repository) => repository.provider === provider,
-                      );
-                      if (items.length === 0) return null;
-                      return (
-                        <CommandGroup key={provider}>
-                          {items.map((repository) => (
-                            <CommandItem
-                              key={repository.selectionKey}
-                              value={repository.selectionKey}
-                              keywords={[repository.provider]}
-                              onSelect={() => addRepository(repository)}
-                            >
-                              <RepositoryProviderIcon
-                                provider={repository.provider}
-                                className="size-4"
-                              />
-                              <span className="min-w-0 flex-1 truncate">{repository.fullName}</span>
-                            </CommandItem>
-                          ))}
+                    <CommandItems
+                      items={addableGroups}
+                      search={(group) => group.repositories.map(repositorySearch)}
+                    >
+                      {(group) => (
+                        <CommandGroup key={group.provider}>
+                          <CommandItems items={group.repositories} search={repositorySearch}>
+                            {(repository) => (
+                              <CommandItem
+                                key={repository.selectionKey}
+                                value={repository.selectionKey}
+                                onSelect={() => addRepository(repository)}
+                              >
+                                <RepositoryProviderIcon
+                                  provider={repository.provider}
+                                  className="size-4"
+                                />
+                                <span className="min-w-0 flex-1 truncate">
+                                  {repository.fullName}
+                                </span>
+                              </CommandItem>
+                            )}
+                          </CommandItems>
                         </CommandGroup>
-                      );
-                    })}
+                      )}
+                    </CommandItems>
                   </CommandList>
                   <CommandEmpty>
                     {connectedRepositoriesQuery.isError ? (

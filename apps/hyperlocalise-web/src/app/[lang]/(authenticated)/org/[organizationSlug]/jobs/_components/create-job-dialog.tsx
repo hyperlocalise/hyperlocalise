@@ -47,6 +47,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -338,32 +339,39 @@ function CreateJobPropertyPicker({
               </>
             ) : null}
             <CommandGroup>
-              {items.map((item) => {
-                const checked = selectedSet.has(item.id);
-                return (
-                  <CommandItem
-                    key={item.id}
-                    value={item.id}
-                    keywords={item.searchValue ? [item.searchValue] : undefined}
-                    checked={checked}
-                    onSelect={() => {
-                      onToggle(item.id);
-                      if (!multiple) {
-                        setOpen(false);
-                      }
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{item.label}</span>
-                      {item.secondary ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {item.secondary}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={items}
+                search={(item) => ({
+                  label: item.label,
+                  keywords: [item.secondary, item.searchValue].filter((text) => text != null),
+                })}
+              >
+                {(item) => {
+                  const checked = selectedSet.has(item.id);
+                  return (
+                    <CommandItem
+                      key={item.id}
+                      value={item.id}
+                      checked={checked}
+                      onSelect={() => {
+                        onToggle(item.id);
+                        if (!multiple) {
+                          setOpen(false);
+                        }
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{item.label}</span>
+                        {item.secondary ? (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {item.secondary}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
           <CommandEmpty>

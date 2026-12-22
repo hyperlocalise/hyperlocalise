@@ -23,6 +23,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "./command";
 
@@ -41,17 +42,19 @@ function Languages({
         <CommandInput placeholder="Search languages" />
         <CommandList>
           <CommandGroup heading="Languages">
-            {LANGUAGES.map((language) => (
-              <CommandItem
-                key={language}
-                value={`id-${language}`}
-                disabled={disabled.includes(language)}
-                checked={language === "French"}
-                onSelect={() => onChoose?.(language)}
-              >
-                {language}
-              </CommandItem>
-            ))}
+            <CommandItems items={LANGUAGES} search={(language) => ({ label: language })}>
+              {(language) => (
+                <CommandItem
+                  key={language}
+                  value={`id-${language}`}
+                  disabled={disabled.includes(language)}
+                  checked={language === "French"}
+                  onSelect={() => onChoose?.(language)}
+                >
+                  {language}
+                </CommandItem>
+              )}
+            </CommandItems>
           </CommandGroup>
         </CommandList>
         <CommandEmpty>No languages found</CommandEmpty>
@@ -68,17 +71,120 @@ describe("Command", () => {
     expect(screen.getByRole("combobox", { name: "Search languages" })).toBeInTheDocument();
   });
 
-  it("runs the best match on Enter, not the first one", async () => {
+  it("puts the best match first and runs it on Enter", async () => {
     const user = userEvent.setup();
     const onChoose = vi.fn();
     render(<Languages onChoose={onChoose} />);
 
     await user.type(screen.getByRole("combobox"), "en");
-    expect(shown()).toEqual(["Armenian", "Bengali", "English", "French"]);
+    expect(shown()).toEqual(["English", "French", "Bengali", "Armenian"]);
     expect(screen.getByRole("option", { selected: true })).toHaveTextContent("English");
 
     await user.keyboard("{Enter}");
     expect(onChoose).toHaveBeenCalledExactlyOnceWith("English");
+  });
+
+  it("moves through the rows in the order they show, and restores it when the text is cleared", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    render(<Languages onChoose={onChoose} />);
+
+    await user.type(screen.getByRole("combobox"), "en");
+    const second = shown()[1];
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith(second);
+
+    await user.keyboard("{Escape}");
+    expect(shown()).toEqual(LANGUAGES);
+  });
+
+  it("highlights the first of equal matches after the order changed", async () => {
+    const user = userEvent.setup();
+    const names = ["Main ab", "Other a", "A main ab"];
+    render(
+      <IntlProvider locale="en">
+        <Command>
+          <CommandInput placeholder="Search" />
+          <CommandList>
+            <CommandItems items={names} search={(name) => ({ label: name })}>
+              {(name) => (
+                <CommandItem key={name} value={name}>
+                  {name}
+                </CommandItem>
+              )}
+            </CommandItems>
+          </CommandList>
+        </Command>
+      </IntlProvider>,
+    );
+    for (const letter of "a main") {
+      await user.type(screen.getByRole("combobox"), letter);
+      expect(screen.getByRole("option", { selected: true })).toHaveTextContent(shown()[0] ?? "");
+    }
+  });
+
+  it("puts the group with the best match first, and searches only what it is given", async () => {
+    const user = userEvent.setup();
+    const groups = [
+      { name: "GitHub", repositories: ["acme/website"] },
+      { name: "GitLab", repositories: ["acme/other", "web"] },
+    ];
+    render(
+      <IntlProvider locale="en">
+        <Command>
+          <CommandInput placeholder="Search" />
+          <CommandList>
+            <CommandItems
+              items={groups}
+              search={(group) => group.repositories.map((label) => ({ label }))}
+            >
+              {(group) => (
+                <CommandGroup key={group.name} heading={group.name}>
+                  <CommandItems items={group.repositories} search={(label) => ({ label })}>
+                    {(repository) => (
+                      <CommandItem key={repository} value={repository}>
+                        {repository} <span>3 locales</span>
+                      </CommandItem>
+                    )}
+                  </CommandItems>
+                </CommandGroup>
+              )}
+            </CommandItems>
+          </CommandList>
+        </Command>
+      </IntlProvider>,
+    );
+    const field = screen.getByRole("combobox");
+    await user.type(field, "web");
+    expect(shown()).toEqual(["web 3 locales", "acme/website 3 locales"]);
+
+    await user.clear(field);
+    await user.type(field, "locales");
+    expect(shown()).toEqual([]);
+  });
+
+  it("highlights the best match when a fixed row sits above it", async () => {
+    const user = userEvent.setup();
+    render(
+      <IntlProvider locale="en">
+        <Command>
+          <CommandInput placeholder="Search" />
+          <CommandList>
+            <CommandItem value="none">Unassigned</CommandItem>
+            <CommandItems items={["Sig", "Ana"]} search={(label) => ({ label })}>
+              {(name) => (
+                <CommandItem key={name} value={name}>
+                  {name}
+                </CommandItem>
+              )}
+            </CommandItems>
+          </CommandList>
+        </Command>
+      </IntlProvider>,
+    );
+    await user.type(screen.getByRole("combobox"), "sig");
+    expect(shown()).toEqual(["Unassigned", "Sig"]);
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("Sig");
   });
 
   it("never highlights a disabled best match", async () => {

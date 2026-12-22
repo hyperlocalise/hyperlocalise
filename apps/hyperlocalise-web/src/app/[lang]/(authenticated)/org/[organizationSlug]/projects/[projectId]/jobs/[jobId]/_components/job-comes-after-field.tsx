@@ -25,6 +25,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -232,27 +233,34 @@ function JobComesAfterPicker({
               <>
                 <CommandSeparator />
                 <CommandGroup heading={intl.formatMessage(messages.tasksGroup)}>
-                  {jobs.map((candidate) => {
-                    const label = candidateLabel(candidate);
-                    return (
-                      <CommandItem
-                        key={candidate.id}
-                        value={candidate.id}
-                        keywords={candidate.targetLocales}
-                        checked={afterJobId === candidate.id}
-                        onSelect={() => choose(candidate.id)}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          <span className="block truncate">{label}</span>
-                          {candidate.targetLocales.length > 0 ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {intl.formatList(candidate.targetLocales, { type: "unit" })}
-                            </span>
-                          ) : null}
-                        </span>
-                      </CommandItem>
-                    );
-                  })}
+                  <CommandItems
+                    items={jobs}
+                    search={(candidate) => ({
+                      label: candidateLabel(candidate),
+                      keywords: candidate.targetLocales,
+                    })}
+                  >
+                    {(candidate) => {
+                      const label = candidateLabel(candidate);
+                      return (
+                        <CommandItem
+                          key={candidate.id}
+                          value={candidate.id}
+                          checked={afterJobId === candidate.id}
+                          onSelect={() => choose(candidate.id)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            <span className="block truncate">{label}</span>
+                            {candidate.targetLocales.length > 0 ? (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {intl.formatList(candidate.targetLocales, { type: "unit" })}
+                              </span>
+                            ) : null}
+                          </span>
+                        </CommandItem>
+                      );
+                    }}
+                  </CommandItems>
                 </CommandGroup>
               </>
             ) : null}

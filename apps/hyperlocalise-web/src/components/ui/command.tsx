@@ -18,7 +18,11 @@ import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
-import { scoreSearchItem } from "@/components/ui/command-search";
+import {
+  rankSearchItems,
+  scoreSearchItem,
+  type SearchableItem,
+} from "@/components/ui/command-search";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { cn } from "@/lib/primitives/cn";
 
@@ -42,9 +46,15 @@ type CommandProps = Pick<
 /** The values of the rows that can't be chosen, which the best match must skip. */
 const DisabledItemsContext = React.createContext<Set<string> | null>(null);
 
+/** The text the rows are filtered by, or an empty string while they keep the caller's order. */
+const RankingQueryContext = React.createContext("");
+
+/** What search reads for the row that `CommandItems` is rendering. */
+const RowSearchContext = React.createContext<SearchableItem | null>(null);
+
 /**
  * A search field over a list of rows, most often in a popover. A row is found by its text and its
- * `keywords`. To choose a value for a form field, use Select or Combobox instead.
+ * `keywords`. Render rows from data with `CommandItems`, so the best matches come first. To choose a value for a form field, use Select or Combobox instead.
  */
 function Command({
   className,
@@ -59,6 +69,8 @@ function Command({
   const [controller] = React.useState(() => SDK.createCommandController());
   const [ownQuery, setOwnQuery] = React.useState(defaultQuery);
   const query = queryProp ?? ownQuery;
+  // ui-sdk filters by the text from before an IME composition until it ends, so ranking does too.
+  const [composingFrom, setComposingFrom] = React.useState<string | null>(null);
   const [disabledItems] = React.useState(() => new Set<string>());
   const [matches] = React.useState(() => ({ query: "", scores: new Map<string, number>() }));
 
@@ -75,8 +87,8 @@ function Command({
     [matches],
   );
 
-  // ui-sdk keeps rows written as markup in their order and highlights the first match. Enter should
-  // run the best one: "English", not "Armenian", for "en".
+  // ui-sdk highlights the first match, which is not the best one when it is in a later group or below
+  // a fixed row, such as "Unassigned". Enter should run the best one.
   React.useLayoutEffect(() => {
     if (filter === false || !query.trim() || matches.query !== query) {
       return;
@@ -104,6 +116,7 @@ function Command({
         query={query}
         onQueryChange={(next, details) => {
           setOwnQuery(next);
+          setComposingFrom((from) => (details.composing ? (from ?? query) : null));
           onQueryChange?.(next, details);
         }}
         pendingAnnouncement={intl.formatMessage(commandMenuMessages.pending)}
@@ -118,7 +131,9 @@ function Command({
         )}
         {...props}
       >
-        {children}
+        <RankingQueryContext value={filter === false ? "" : (composingFrom ?? query)}>
+          {children}
+        </RankingQueryContext>
       </SDK.Command>
     </DisabledItemsContext>
   );
@@ -194,6 +209,39 @@ function CommandSeparator({ className, ...props }: SlotProps<typeof SDK.CommandS
   return <SDK.CommandSeparator className={cn("my-1 h-px bg-border/50", className)} {...props} />;
 }
 
+/**
+ * Renders rows, or groups of rows, from data. While someone types, the best matches come first, and
+ * equal matches keep the order of `items`.
+ */
+function CommandItems<T>({
+  items,
+  search,
+  children,
+}: {
+  items: readonly T[];
+  /** What search reads for a row, in place of its text. For a group, the same for each of its rows. */
+  search: (item: T) => SearchableItem | readonly SearchableItem[];
+  /** Returns a `CommandItem`, or a `CommandGroup`, with a `key`. */
+  children: (item: T) => React.ReactElement;
+}) {
+  const query = React.use(RankingQueryContext);
+  const rows = items.map((item) => ({ item, search: search(item) }));
+  return rankSearchItems(rows, query).map((row) => {
+    const element = children(row.item);
+    return (
+      <RowSearchContext key={element.key} value={isSearchableItem(row.search) ? row.search : null}>
+        {element}
+      </RowSearchContext>
+    );
+  });
+}
+
+function isSearchableItem(
+  search: SearchableItem | readonly SearchableItem[],
+): search is SearchableItem {
+  return "label" in search;
+}
+
 function CommandItem({
   className,
   children,
@@ -208,6 +256,7 @@ function CommandItem({
   checked?: boolean;
 }) {
   const disabledItems = React.use(DisabledItemsContext);
+  const search = React.use(RowSearchContext);
   React.useLayoutEffect(() => {
     if (!disabled) {
       return;
@@ -219,6 +268,8 @@ function CommandItem({
   return (
     <SDK.CommandItem
       value={value}
+      label={search?.label}
+      keywords={search?.keywords ? [...search.keywords] : undefined}
       disabled={disabled}
       aria-checked={checked}
       className={cn(
@@ -256,6 +307,7 @@ export {
   CommandList,
   CommandEmpty,
   CommandGroup,
+  CommandItems,
   CommandItem,
   CommandShortcut,
   CommandSeparator,
