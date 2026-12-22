@@ -17,9 +17,11 @@ The project gets a copy of these values. Changing or deleting the template later
 
 A template with no translation memories gives each new project a translation memory of its own, as a blank project gets. A template with translation memories attaches those shared memories instead.
 
+A template keeps only what still exists. When a glossary or translation memory is deleted, it leaves every template that used it, and new projects start without it. If that was the template's last translation memory, each new project gets one of its own.
+
 ## Who can use templates
 
-Every workspace member can see templates and pick one when they create a project. Only admins and localization managers can create, edit and delete templates.
+Every workspace member can see templates, and everyone who can create a project can pick one. If you are not in the template's team, and are not an admin or localization manager, the project goes to your own team instead. Only admins and localization managers can create, edit and delete templates.
 
 ## Create a template
 

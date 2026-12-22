@@ -230,6 +230,47 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, get.Code, get.Body.String())
 }
 
+func TestProjectTemplateTeamOfOthers(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "developer"})
+	developer := &projectAPI{pool: scope.Pool, membership: scope.Membership("developer"), autumn: allowingAutumn(t)}
+	admin := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin"), autumn: allowingAutumn(t)}
+	var otherTeam string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		insert into teams (organization_id, slug, name) values ($1, 'not-mine', 'Not mine') returning id::text`,
+		scope.OrganizationID).Scan(&otherTeam))
+	ownTeam := scope.MustTeam(t, "mine", "Mine", "member")
+
+	scope.SetRole(t, "admin")
+	tmpl := createTemplate(t, admin, scope, map[string]any{
+		"name": "Team template", "sourceLocale": "en", "targetLocales": []string{"fr"}, "teamId": otherTeam,
+	})
+	create := func(api *projectAPI, body map[string]any) (int, projectResponseBody) {
+		body["templateId"] = tmpl.ProjectTemplate.ID
+		rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), body)
+		var project projectResponseBody
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project), rec.Body.String())
+		return rec.Code, project
+	}
+
+	status, project := create(admin, map[string]any{"name": "By an admin"})
+	require.Equal(t, http.StatusCreated, status)
+	require.Equal(t, otherTeam, *project.Project.TeamID, "an admin may use every team")
+
+	scope.SetRole(t, "developer")
+	status, project = create(developer, map[string]any{"name": "By a developer"})
+	require.Equal(t, http.StatusCreated, status)
+	require.Equal(t, ownTeam, *project.Project.TeamID, "the project goes to the developer's own team")
+	var joined bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		select exists(select 1 from team_memberships where team_id=$1 and user_id=$2)`,
+		otherTeam, scope.UserID).Scan(&joined))
+	require.False(t, joined, "a template does not let anyone into its team")
+
+	status, _ = create(developer, map[string]any{"name": "Asked for", "teamId": otherTeam})
+	require.Equal(t, http.StatusBadRequest, status, "a team the request names is still refused")
+}
+
 func seedJobTemplate(t *testing.T, scope *testenv.Scope, name string, archived bool) string {
 	t.Helper()
 	var id string

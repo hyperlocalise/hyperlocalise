@@ -176,6 +176,7 @@ export function ProjectDialog({
                   <FormattedMessage {...projectDialogMessages.templateLabel} />
                 </FieldLabel>
                 <Select
+                  items={templateItems}
                   value={values.templateId ?? BLANK_TEMPLATE_VALUE}
                   disabled={isSaving}
                   onValueChange={(value) => {

@@ -117,6 +117,22 @@ func TestProjectInput(t *testing.T) {
 	require.Equal(t, "targetLocales", validation.Field)
 }
 
+func TestProjectInputTeam(t *testing.T) {
+	templateTeam := "1d5e8a52-7a0b-4f43-9c1b-7a1d0d4f6b2a"
+	requestTeam := "8b1f0c2e-3d4a-4b5c-9e6f-7a8b9c0d1e2f"
+	template := &Template{SourceLocale: "en", TargetLocales: []string{"fr"}, TeamID: &templateTeam}
+
+	in, err := ProjectInput(template, ProjectRequest{Name: "From template"})
+	require.NoError(t, err)
+	require.Equal(t, &templateTeam, in.TeamID)
+	require.True(t, in.TeamFromTemplate)
+
+	in, err = ProjectInput(template, ProjectRequest{Name: "Own team", TeamID: &requestTeam})
+	require.NoError(t, err)
+	require.Equal(t, &requestTeam, in.TeamID)
+	require.False(t, in.TeamFromTemplate, "a team the request names must be one the actor may use")
+}
+
 func validCheckPolicyJSON() json.RawMessage {
 	return json.RawMessage(`{"not_localized":{"enabled":true,"severity":"error"},"whitespace_only":{"enabled":true,"severity":"warning"},"same_as_source":{"enabled":false,"severity":"warning"},"escaped_char_mismatch":{"enabled":true,"severity":"warning"},"length":{"enabled":true,"severity":"error"},"placeholder_mismatch":{"enabled":true,"severity":"error"},"glossary_violation":{"enabled":true,"severity":"warning"},"format":{"enabled":true,"severity":"error"},"spelling":{"enabled":true,"severity":"warning"},"numbers_mismatch":{"enabled":false,"severity":"warning"},"punctuation_mismatch":{"enabled":false,"severity":"warning"},"character_case_mismatch":{"enabled":false,"severity":"warning"}}`)
 }
