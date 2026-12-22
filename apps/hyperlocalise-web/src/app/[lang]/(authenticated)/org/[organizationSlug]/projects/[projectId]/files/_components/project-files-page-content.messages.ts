@@ -133,6 +133,11 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "eETDpPUyD4",
     description: "Count of files staged for upload with the maximum allowed",
   },
+  uploadProgress: {
+    defaultMessage: "Uploading files",
+    id: "yTQlUyNu6m",
+    description: "Label beside the count and bar while several files upload",
+  },
   uploading: {
     defaultMessage: "Uploading…",
     id: "q3g6c65hVD",

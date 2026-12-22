@@ -12,9 +12,12 @@
  */
 import { makeAutoObservable } from "mobx";
 
+export type ContentEditorBulkAction = "approve" | "skip" | "hide" | "unhide" | "lock" | "unlock";
+
 /** Progress of the bulk action (approve, skip, hide, lock) running on checked rows. */
 export class ContentEditorBulkActionStore {
   isPending = false;
+  action: ContentEditorBulkAction | null = null;
   completedCount = 0;
   totalCount = 0;
 
@@ -22,7 +25,9 @@ export class ContentEditorBulkActionStore {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  begin(totalCount = 0) {
+  /** Pass a total only when each row reports back; one request for all rows has no count. */
+  begin(action: ContentEditorBulkAction, totalCount = 0) {
+    this.action = action;
     this.isPending = true;
     this.completedCount = 0;
     this.totalCount = totalCount;

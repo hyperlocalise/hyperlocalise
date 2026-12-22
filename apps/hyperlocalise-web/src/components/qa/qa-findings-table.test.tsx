@@ -21,9 +21,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "./qa-findings-table";
 
-const { explain, annotate, devTools } = vi.hoisted(() => ({
+const { explain, annotate, devTools, reviewMany } = vi.hoisted(() => ({
   explain: vi.fn(),
   annotate: vi.fn(),
+  reviewMany: vi.fn(),
   devTools: { listLinearTeams: vi.fn(), createLinearQaFindingIssues: vi.fn() },
 }));
 
@@ -49,7 +50,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
           explain,
           annotate,
           review: vi.fn(),
-          reviewMany: vi.fn(),
+          reviewMany,
         },
         project: { promoteFindings: vi.fn() },
       },
@@ -319,6 +320,25 @@ describe("QaFindingsTable guideline explain", () => {
     expect(explain).toHaveBeenCalledWith("acme", "finding-1");
     expect(screen.getByRole("button", { name: "Explaining…" })).toBeDisabled();
     resolveExplain({ finding: { id: "finding-1" } });
+  });
+});
+
+describe("QaFindingsTable bulk actions", () => {
+  it("keeps only the findings of a failed batch selected", async () => {
+    const user = userEvent.setup();
+    reviewMany.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("timeout"));
+    const findings = Array.from({ length: 120 }, (_, index) =>
+      finding({ id: `finding-${index}`, key: `key-${index}`, checkType: "spelling" }),
+    );
+    renderTable(findings, true);
+
+    await user.click(screen.getByRole("checkbox", { name: /Select all/ }));
+    expect(screen.getByText("120 selected")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ignore (120)" }));
+    await user.click((await screen.findAllByRole("menuitem"))[0]!);
+
+    expect(await screen.findByText("20 selected")).toBeInTheDocument();
+    expect(reviewMany.mock.calls.map(([, body]) => body.findingIds.length)).toEqual([100, 20]);
   });
 });
 

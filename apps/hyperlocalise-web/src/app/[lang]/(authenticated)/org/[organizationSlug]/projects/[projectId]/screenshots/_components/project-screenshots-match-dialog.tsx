@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -85,6 +85,7 @@ export function ProjectScreenshotsMatchDialog({
   files,
   initialScope,
   isSubmitting = false,
+  progress,
   onSearchKeys,
   onConfirm,
   onOpenChange,
@@ -96,6 +97,8 @@ export function ProjectScreenshotsMatchDialog({
   files: string[];
   initialScope: ProjectScreenshotMatchScope;
   isSubmitting?: boolean;
+  /** Shown above the buttons while match runs start. */
+  progress?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onConfirm: (scope: ProjectScreenshotMatchScope) => void;
   onOpenChange: (open: boolean) => void;
@@ -281,15 +284,16 @@ export function ProjectScreenshotsMatchDialog({
           ) : null}
         </div>
 
+        {progress}
+
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
           <Button
             disabled={!isMatchScopeComplete(scope) || isSubmitting}
             onClick={() => onConfirm(scope)}
           >
-            {isSubmitting ? <Spinner /> : null}
             {mode === "upload" ? (
               <FormattedMessage {...messages.matchUploadConfirm} />
             ) : (

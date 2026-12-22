@@ -217,10 +217,11 @@ export const ContentEditorQueueToolbarConnected = observer(
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
         isBulkActionPending={bulk.isPending}
+        bulkAction={bulk.isPending ? bulk.action : null}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
         bulkProgress={
           bulk.isPending && bulk.totalCount > 0
-            ? `${bulk.completedCount}/${bulk.totalCount}`
+            ? { completed: bulk.completedCount, total: bulk.totalCount }
             : undefined
         }
         onDownloadFilteredView={onDownloadFilteredView}

@@ -65,6 +65,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -77,6 +78,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { PageHeader } from "../../../../_components/workspace-resource-shared";
 import { cn } from "@/lib/primitives/cn";
+import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
 import type { ProjectScreenshotUploadRow } from "@/lib/visual-context/project-screenshot-uploads";
 import {
   PROJECT_SCREENSHOT_SOURCES,
@@ -124,6 +126,13 @@ export const DEFAULT_PROJECT_SCREENSHOTS_QUERY: ProjectScreenshotsQueryState = {
   sourcePath: null,
 };
 
+export type ProjectScreenshotsBulkRun = {
+  action: "match" | "delete";
+  progress: BulkProgress;
+  isStopping: boolean;
+  onStop: () => void;
+};
+
 export type ProjectScreenshotsPageContentViewProps = {
   /** How many strings have a screenshot; shown above the screenshots. */
   coverageCard?: ReactNode;
@@ -160,14 +169,14 @@ export type ProjectScreenshotsPageContentViewProps = {
   onMatchAfterUploadScopeChange: (scope: ProjectScreenshotMatchScope) => void;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onMatch: (screenshotIds: string[], scope: ProjectScreenshotMatchScope) => Promise<void>;
-  isMatching: boolean;
+  /** The match or delete running over several screenshots, if any. */
+  bulkRun: ProjectScreenshotsBulkRun | null;
   onDownload: (screenshotIds: string[]) => void;
   isDownloading: boolean;
   /** Resolves true once saved; the dialog stays open after a failure. */
   onRename: (screenshotId: string, name: string) => Promise<boolean>;
   isRenaming: boolean;
   onDelete: (screenshotIds: string[]) => Promise<void>;
-  isDeleting: boolean;
 };
 
 function screenshotName(screenshot: ProjectScreenshot, intl: IntlShape) {
@@ -243,13 +252,12 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     onMatchAfterUploadScopeChange,
     onSearchKeys,
     onMatch,
-    isMatching,
+    bulkRun,
     onDownload,
     isDownloading,
     onRename,
     isRenaming,
     onDelete,
-    isDeleting,
   } = props;
   const intl = useIntl();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -257,6 +265,24 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
   const [isEditingUploadScope, setIsEditingUploadScope] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ProjectScreenshot | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProjectScreenshot[] | null>(null);
+
+  const isMatching = bulkRun?.action === "match";
+  const isDeleting = bulkRun?.action === "delete";
+  const renderBulkProgress = (layout: "inline" | "block") =>
+    bulkRun ? (
+      <OperationProgress
+        layout={layout}
+        label={
+          <FormattedMessage
+            {...(isDeleting ? messages.deletingLabel : messages.matchStartingLabel)}
+          />
+        }
+        {...bulkRun.progress}
+        isStopping={bulkRun.isStopping}
+        // One screenshot is one request, so there is nothing left to stop.
+        onStop={bulkRun.progress.total > 1 ? bulkRun.onStop : undefined}
+      />
+    ) : null;
 
   const selectedOnPage = screenshots.filter((screenshot) => selectedIds.has(screenshot.id));
   const allOnPageSelected = screenshots.length > 0 && selectedOnPage.length === screenshots.length;
@@ -407,9 +433,17 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                   <Button size="sm" variant="ghost" onClick={() => onSelectedIdsChange(new Set())}>
                     <FormattedMessage {...messages.clearSelection} />
                   </Button>
+                  {/* A retry from the toast runs with no dialog open, so it shows here. */}
+                  {matchTarget === null && deleteTarget === null
+                    ? renderBulkProgress("inline")
+                    : null}
                   <div className="ms-auto flex flex-wrap items-center gap-2">
                     {canManage ? (
-                      <Button size="sm" onClick={() => setMatchTarget([...selectedIds])}>
+                      <Button
+                        size="sm"
+                        disabled={bulkRun !== null}
+                        onClick={() => setMatchTarget([...selectedIds])}
+                      >
                         <SparkleIcon />
                         <FormattedMessage {...messages.matchSelected} />
                       </Button>
@@ -427,7 +461,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                       <Button
                         size="sm"
                         variant="destructive"
-                        disabled={selectedOnPage.length === 0}
+                        disabled={selectedOnPage.length === 0 || bulkRun !== null}
                         onClick={() => setDeleteTarget(selectedOnPage)}
                       >
                         <FormattedMessage {...messages.deleteSelected} />
@@ -553,12 +587,13 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           files={files}
           initialScope={{ kind: "project" }}
           isSubmitting={isMatching}
+          progress={isMatching ? renderBulkProgress("block") : null}
           onSearchKeys={onSearchKeys}
           onConfirm={(scope) => {
-            void onMatch(matchTarget, scope).then(() => setMatchTarget(null));
+            void onMatch(matchTarget, scope).finally(() => setMatchTarget(null));
           }}
           onOpenChange={(open) => {
-            if (!open) setMatchTarget(null);
+            if (!open && !isMatching) setMatchTarget(null);
           }}
         />
       ) : null}
@@ -596,7 +631,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (!open && !isDeleting) setDeleteTarget(null);
         }}
       >
         <AlertDialogContent>
@@ -635,8 +670,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               </li>
             ))}
           </ul>
+          {isDeleting ? renderBulkProgress("block") : null}
           <AlertDialogFooter>
-            <AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>
               <FormattedMessage {...messages.cancel} />
             </AlertDialogCancel>
             <AlertDialogAction
@@ -644,12 +680,11 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               disabled={isDeleting}
               onClick={() => {
                 const target = deleteTarget ?? [];
-                void onDelete(target.map((screenshot) => screenshot.id)).then(() =>
+                void onDelete(target.map((screenshot) => screenshot.id)).finally(() =>
                   setDeleteTarget(null),
                 );
               }}
             >
-              {isDeleting ? <Spinner /> : null}
               <FormattedMessage {...messages.deleteConfirm} />
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -39,7 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -76,6 +76,7 @@ import {
 import {
   bulkDeleteTmEntries,
   bulkReviewTmEntries,
+  TM_ENTRY_BULK_BATCH_SIZE,
   fetchTmEntryReviewSummary,
   tmEntryReviewSummaryQueryKey,
   type TmEntryBulkTarget,
@@ -177,10 +178,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
-  // Progress of a "select all matching" delete, which runs one batch per request.
-  const [bulkDeleteDone, setBulkDeleteDone] = useState(0);
-  const [bulkDeleteStopping, setBulkDeleteStopping] = useState(false);
-  const bulkDeleteAbortRef = useRef<AbortController | null>(null);
+  // Progress of a "select all matching" action, which runs one batch per request.
+  const [bulkDone, setBulkDone] = useState(0);
+  const [bulkStopping, setBulkStopping] = useState(false);
+  // The same count for the toast, which runs outside the render that started the action.
+  const bulkDoneRef = useRef(0);
+  const bulkAbortRef = useRef<AbortController | null>(null);
   const localStore = useMemo(
     () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
     [organizationSlug, memoryId],
@@ -363,6 +366,24 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     store.clearSelection();
   };
 
+  const recordBulkDone = (done: number) => {
+    bulkDoneRef.current = done;
+    setBulkDone(done);
+  };
+
+  const beginBulk = () => {
+    const controller = new AbortController();
+    bulkAbortRef.current = controller;
+    recordBulkDone(0);
+    setBulkStopping(false);
+    return controller.signal;
+  };
+
+  const stopBulk = () => {
+    setBulkStopping(true);
+    bulkAbortRef.current?.abort();
+  };
+
   const bulkReview = useMutation({
     mutationFn: (reviewStatus: "approved" | "rejected") =>
       bulkReviewTmEntries({
@@ -372,37 +393,52 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         target: bulkTarget,
         reviewStatus,
         fallbackMessage: intl.formatMessage(messages.bulkReviewFailed),
+        onProgress: recordBulkDone,
+        signal: beginBulk(),
       }),
     onSuccess: async (result, reviewStatus) => {
       await invalidateMemoryEntries();
       toast.success(
         intl.formatMessage(
-          reviewStatus === "approved" ? messages.bulkApproved : messages.bulkRejected,
+          result.stopped
+            ? messages.bulkReviewStopped
+            : reviewStatus === "approved"
+              ? messages.bulkApproved
+              : messages.bulkRejected,
           {
             count: result.updated,
           },
         ),
       );
     },
-    onError: (error) => toast.error(error.message),
+    onError: async (error) => {
+      const count = bulkDoneRef.current;
+      if (count === 0) {
+        toast.error(error.message);
+        return;
+      }
+      // Batches that finished before the error stay reviewed, so refresh the list.
+      await invalidateMemoryEntries();
+      toast.error(
+        intl.formatMessage(messages.bulkReviewInterrupted, { count, reason: error.message }),
+      );
+    },
+    onSettled: () => {
+      bulkAbortRef.current = null;
+    },
   });
 
   const bulkDelete = useMutation({
-    mutationFn: (target: TmEntryBulkTarget) => {
-      const controller = new AbortController();
-      bulkDeleteAbortRef.current = controller;
-      setBulkDeleteDone(0);
-      setBulkDeleteStopping(false);
-      return bulkDeleteTmEntries({
+    mutationFn: (target: TmEntryBulkTarget) =>
+      bulkDeleteTmEntries({
         client: goSvcClient,
         organizationSlug,
         memoryId,
         target,
         fallbackMessage: intl.formatMessage(messages.bulkDeleteFailed),
-        onProgress: setBulkDeleteDone,
-        signal: controller.signal,
-      });
-    },
+        onProgress: recordBulkDone,
+        signal: beginBulk(),
+      }),
     onSuccess: async (result) => {
       if (state.entry && (matchingScope || selectedVisibleIds.includes(state.entry))) {
         closeEntry();
@@ -421,10 +457,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       await invalidateMemoryEntries();
       store.setConfirmBulkDeleteOpen(false);
       store.clearCleanupRequest();
-      toast.error(error.message);
+      const count = bulkDoneRef.current;
+      toast.error(
+        count > 0
+          ? intl.formatMessage(messages.bulkDeleteInterrupted, { count, reason: error.message })
+          : error.message,
+      );
     },
     onSettled: () => {
-      bulkDeleteAbortRef.current = null;
+      bulkAbortRef.current = null;
     },
   });
 
@@ -465,8 +506,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const deletePreview = cleanupRequest || matchingScope ? [] : selectedVisibleEntries;
   // Matching deletes run in batches, so they show progress and can stop between batches.
   const bulkDeleteBatched = cleanupRequest !== null || matchingScope;
-  const bulkDeleteProgress =
-    deleteDialogCount > 0 ? Math.min(100, (bulkDeleteDone / deleteDialogCount) * 100) : 0;
+  // Entries that already have the new status are left out, so the whole list is the total only
+  // when it is filtered to another status.
+  const reviewTotalKnown =
+    state.reviewStatus !== undefined && state.reviewStatus !== bulkReview.variables;
 
   return (
     <section className="grid gap-4" aria-labelledby="tm-entries-heading">
@@ -540,6 +583,20 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           >
             <FormattedMessage {...messages.clearSelection} />
           </Button>
+          {bulkReview.isPending ? (
+            <OperationProgress
+              layout="inline"
+              label={intl.formatMessage(
+                bulkReview.variables === "approved"
+                  ? messages.bulkApproving
+                  : messages.bulkRejecting,
+              )}
+              completed={matchingScope ? bulkDone : undefined}
+              total={matchingScope && reviewTotalKnown ? total : undefined}
+              onStop={matchingScope && total > TM_ENTRY_BULK_BATCH_SIZE ? stopBulk : undefined}
+              isStopping={bulkStopping}
+            />
+          ) : null}
           <div className="ms-auto flex flex-wrap items-center gap-2">
             {canReview ? (
               <>
@@ -966,41 +1023,22 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           ) : null}
           {bulkDelete.isPending && bulkDeleteBatched ? (
             <div className="grid gap-2">
-              <Progress
-                value={bulkDeleteProgress}
-                aria-label={intl.formatMessage(messages.bulkDeleteProgressLabel)}
+              <OperationProgress
+                label={intl.formatMessage(messages.bulkDeletingLabel)}
+                completed={bulkDone}
+                total={deleteDialogCount}
+                onStop={stopBulk}
+                isStopping={bulkStopping}
               />
-              <TypographyP size="small" tone="subtle" aria-live="polite">
-                <FormattedMessage
-                  {...messages.bulkDeleteProgress}
-                  values={{ done: bulkDeleteDone, total: deleteDialogCount }}
-                />
-              </TypographyP>
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.bulkDeletingHint} />
               </TypographyP>
             </div>
           ) : null}
           <AlertDialogFooter>
-            {bulkDelete.isPending && bulkDeleteBatched ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={bulkDeleteStopping}
-                onClick={() => {
-                  setBulkDeleteStopping(true);
-                  bulkDeleteAbortRef.current?.abort();
-                }}
-              >
-                <FormattedMessage
-                  {...(bulkDeleteStopping ? messages.bulkDeleteStopping : messages.stopBulkDelete)}
-                />
-              </Button>
-            ) : (
-              <AlertDialogCancel disabled={bulkDelete.isPending}>
-                <FormattedMessage {...messages.cancelBulkDelete} />
-              </AlertDialogCancel>
-            )}
+            <AlertDialogCancel disabled={bulkDelete.isPending}>
+              <FormattedMessage {...messages.cancelBulkDelete} />
+            </AlertDialogCancel>
             <AlertDialogAction
               type="button"
               variant="destructive"

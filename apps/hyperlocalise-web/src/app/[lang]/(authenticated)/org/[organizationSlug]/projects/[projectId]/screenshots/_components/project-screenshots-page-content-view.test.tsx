@@ -56,13 +56,12 @@ function view(overrides: Partial<ComponentProps<typeof ProjectScreenshotsPageCon
         onMatchAfterUploadScopeChange={vi.fn()}
         onSearchKeys={vi.fn(async () => [])}
         onMatch={vi.fn(async () => undefined)}
-        isMatching={false}
+        bulkRun={null}
         onDownload={vi.fn()}
         isDownloading={false}
         onRename={vi.fn(async () => true)}
         isRenaming={false}
         onDelete={vi.fn(async () => undefined)}
-        isDeleting={false}
         {...overrides}
       />
     </IntlProvider>

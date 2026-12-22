@@ -47,6 +47,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -232,6 +233,12 @@ export function JobsBulkActionBar({
         <span className="text-sm font-medium tabular-nums" aria-live="polite">
           <FormattedMessage {...messages.selectedCount} values={{ count }} />
         </span>
+        {isPending && confirm === null ? (
+          <OperationProgress
+            layout="inline"
+            label={<FormattedMessage {...messages.updatingProgress} values={{ count }} />}
+          />
+        ) : null}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <Popover open={assignOpen} onOpenChange={setAssignOpen}>
             <PopoverTrigger
@@ -394,6 +401,18 @@ export function JobsBulkActionBar({
               </div>
             ) : null}
           </AlertDialogHeader>
+          {isPending ? (
+            <OperationProgress
+              label={
+                <FormattedMessage
+                  {...(confirm === "delete"
+                    ? messages.deletingProgress
+                    : messages.cancellingProgress)}
+                  values={{ count }}
+                />
+              }
+            />
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>
               <FormattedMessage {...messages.keepJobs} />

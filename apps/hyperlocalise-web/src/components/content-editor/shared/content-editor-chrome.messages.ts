@@ -457,3 +457,37 @@ export const contentEditorFindContextMessages = defineMessages({
     description: "Re-runs the repository context lookup once context has been found",
   },
 });
+
+export const contentEditorBulkProgressMessages = defineMessages({
+  approve: {
+    defaultMessage: "Approving strings",
+    id: "PmwS5sT8ZY",
+    description:
+      "Content Editor bulk bar, beside the count while the selected strings are approved",
+  },
+  skip: {
+    defaultMessage: "{count, plural, one {Skipping # string} other {Skipping # strings}}",
+    id: "qnu2fslYxN",
+    description: "Content Editor bulk bar, while the selected strings are being skipped",
+  },
+  hide: {
+    defaultMessage: "{count, plural, one {Hiding # string} other {Hiding # strings}}",
+    id: "h8pk5ttv1z",
+    description: "Content Editor bulk bar, while the selected strings are being hidden",
+  },
+  unhide: {
+    defaultMessage: "{count, plural, one {Showing # string} other {Showing # strings}}",
+    id: "e/2nS9vg/C",
+    description: "Content Editor bulk bar, while the selected strings are being unhidden",
+  },
+  lock: {
+    defaultMessage: "{count, plural, one {Locking # string} other {Locking # strings}}",
+    id: "Ym/UNama4u",
+    description: "Content Editor bulk bar, while the selected strings are being locked",
+  },
+  unlock: {
+    defaultMessage: "{count, plural, one {Unlocking # string} other {Unlocking # strings}}",
+    id: "qrNR1BnHwp",
+    description: "Content Editor bulk bar, while the selected strings are being unlocked",
+  },
+});

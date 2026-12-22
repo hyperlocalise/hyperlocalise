@@ -664,6 +664,52 @@ export const qaMessages = defineMessages({
     description: "QA settings option that turns a check off",
     id: "c0ch1EgIn0",
   },
+  bulkIgnoring: {
+    defaultMessage: "Ignoring findings",
+    id: "D7FvkSzFd5",
+    description: "QA label beside the count while several findings are being ignored",
+  },
+  bulkIgnoredPartial: {
+    defaultMessage:
+      "{succeeded, number} of {total, plural, one {# finding} other {# findings}} ignored. The rest are still selected.",
+    id: "U0rbeIIy4l",
+    description: "QA toast when only some of the selected findings could be ignored",
+  },
+  bulkIgnoreStopped: {
+    defaultMessage:
+      "Stopped. {succeeded, number} of {total, plural, one {# finding} other {# findings}} ignored.",
+    id: "EC3OLrjml9",
+    description: "QA toast after the person stops ignoring findings part way",
+  },
+  bulkIgnoreFailed: {
+    defaultMessage:
+      "{count, plural, one {Couldn't ignore # finding} other {Couldn't ignore # findings}}",
+    id: "eriTSFRKl6",
+    description: "QA toast when none of the selected findings could be ignored",
+  },
+  bulkPromoting: {
+    defaultMessage: "Creating issues",
+    id: "xNFLCZCHTK",
+    description: "QA label beside the count while issues are created from several findings",
+  },
+  bulkPromoted: {
+    defaultMessage:
+      "{count, plural, one {Created an issue from # finding} other {Created issues from # findings}}",
+    id: "YPk0QLbMZY",
+    description: "QA toast after creating issues from several findings at once",
+  },
+  bulkPromotedPartial: {
+    defaultMessage:
+      "Issues created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}. The rest are still selected.",
+    id: "ZOQveRgES8",
+    description: "QA toast when issues could be created from only some of the selected findings",
+  },
+  bulkPromoteStopped: {
+    defaultMessage:
+      "Stopped. Issues created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}.",
+    id: "UQp7NKUSNX",
+    description: "QA toast after the person stops creating issues from findings part way",
+  },
   bulkIgnored: {
     defaultMessage: "{count, plural, one {Ignored # finding} other {Ignored # findings}}",
     description: "QA toast after ignoring several findings at once",

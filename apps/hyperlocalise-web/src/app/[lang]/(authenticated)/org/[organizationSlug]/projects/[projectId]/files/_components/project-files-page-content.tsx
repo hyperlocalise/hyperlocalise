@@ -40,6 +40,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -486,6 +488,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }),
     ]);
 
+  const [uploadProgress, setUploadProgress] = useState<{
+    completed: number;
+    total: number;
+  } | null>(null);
   const uploadFiles = useMutation({
     mutationFn: async ({
       files,
@@ -507,6 +513,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     }) => {
       // Files dropped together share one id, so a workflow set to run once per upload starts one
       // run for the drop. A file on its own is its own batch and needs none.
+      let completed = 0;
+      const total = files.length + translationImports.length;
+      const recordUploaded = () => setUploadProgress({ completed: ++completed, total });
+      setUploadProgress({ completed, total });
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
       for (const file of files) {
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
@@ -541,6 +551,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             { cause: error },
           );
         }
+        recordUploaded();
       }
 
       // The import waits for the source to be read, so it can start right away.
@@ -573,6 +584,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                 : intl.formatMessage(importTranslationsDialogMessages.importFailed),
           });
         }
+        recordUploaded();
       }
       return { started };
     },
@@ -600,6 +612,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
       );
     },
+    onSettled: () => setUploadProgress(null),
   });
 
   const addSelectedFiles = useCallback(
@@ -914,6 +927,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         isProviderProject={isProviderProject}
         selectedFiles={selectedFiles}
         isUploading={uploadFiles.isPending}
+        uploadProgress={uploadProgress}
         canUploadSources={canUploadSources}
         onSelectSourcePath={setSelectedSourcePath}
         onSelectBranch={setSelectedBranch}
@@ -1010,6 +1024,7 @@ export function ProjectFilesPageContentView({
   isProviderProject: isProviderProjectProp,
   selectedFiles,
   isUploading,
+  uploadProgress = null,
   canUploadSources = true,
   onSelectSourcePath,
   onSelectBranch,
@@ -1053,6 +1068,8 @@ export function ProjectFilesPageContentView({
   isProviderProject?: boolean;
   selectedFiles: File[];
   isUploading: boolean;
+  /** Files uploaded so far; null when nothing is uploading. */
+  uploadProgress?: { completed: number; total: number } | null;
   /** Whether the person's role may upload source files. */
   canUploadSources?: boolean;
   onSelectSourcePath: (sourcePath: string | null) => void;
@@ -1217,6 +1234,14 @@ export function ProjectFilesPageContentView({
               )}
             </Button>
           </div>
+          {uploadProgress && uploadProgress.total > 1 ? (
+            <Box paddingTop="1.5u">
+              <OperationProgress
+                label={<FormattedMessage {...messages.uploadProgress} />}
+                {...uploadProgress}
+              />
+            </Box>
+          ) : null}
           {offerKeepApprovedTranslations ? (
             <div className="mt-3 flex items-start gap-2">
               <Checkbox

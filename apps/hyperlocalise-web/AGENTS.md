@@ -13,6 +13,10 @@ node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 
 Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md).
 
+For bulk actions and anything that can take longer than a second, follow its
+[Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress`, `useBulkRun` and
+`toastBulkResult`, never a bare spinner or an invented percentage.
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or
