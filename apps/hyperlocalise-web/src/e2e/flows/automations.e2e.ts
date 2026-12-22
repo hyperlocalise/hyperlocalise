@@ -20,6 +20,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -334,6 +335,64 @@ describe("automations", () => {
       });
       await row.click();
       await page.locator("dd").getByText(reason, { exact: true }).waitFor({ state: "visible" });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses a save over another person's changes, and keeps both people's edits",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const owner = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(owner, "Shared automation E2E");
+      const id = await seedUploadAutomation(project, "Shared automation");
+      const teammate = await addTeammate(owner, project.organizationId, "admin", {
+        firstName: "Tove",
+        lastName: "Lindqvist",
+      });
+
+      // The teammate saves new instructions while the owner has a new name typed in.
+      await openAutomation(page, project.organizationSlug, id);
+      await nameField(page).fill("Named by the owner");
+      const instructions = "Written by the teammate.";
+      const { configVersion } = await readAutomation(id);
+      const theirs = await requestAs(teammate, "PATCH", `/automations/${id}`, {
+        instructions,
+        expectedConfigVersion: configVersion,
+      });
+      expect(theirs.status).toBe(200);
+
+      // The owner's save is refused, and the form takes up the teammate's version.
+      const save = formButton(page, uiText(detailMessages.saveChanges));
+      await save.click();
+      const notice = page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: uiText(detailMessages.updateConflictTitle) });
+      await notice.waitFor({ state: "visible", timeout: 30_000 });
+      await vi.waitFor(async () => {
+        expect(await nameField(page).inputValue()).toBe("Shared automation");
+      }, SAVED);
+      // The instructions have no label.
+      const theirText = page.getByPlaceholder(uiText(formMessages.instructionsPlaceholder));
+      expect(await theirText.inputValue()).toBe(instructions);
+      expect(await readAutomation(id)).toMatchObject({ name: "Shared automation", instructions });
+
+      // Undo brings the owner's name back, to look at and save again.
+      await notice.getByRole("button", { name: uiText(undoMessages.undo), exact: true }).click();
+      expect(await nameField(page).inputValue()).toBe("Named by the owner");
+      await save.click();
+      await vi.waitFor(async () => {
+        expect((await readAutomation(id)).name).toBe("Named by the owner");
+      }, SAVED);
+
+      // go-svc refuses a save from an old version too.
+      const late = await requestAs(teammate, "PATCH", `/automations/${id}`, {
+        instructions: "Too late.",
+        expectedConfigVersion: configVersion,
+      });
+      expect(late.status).toBe(409);
+      expect((await readAutomation(id)).instructions).toBe(instructions);
     },
     TEST_TIMEOUT_MS,
   );
