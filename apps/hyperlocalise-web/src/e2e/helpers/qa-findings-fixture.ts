@@ -26,7 +26,11 @@ import { initialTranslationQaScanProgress } from "@/lib/qa/qa-scan-progress";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, openPage } from "../fixtures/browser";
-import { provisionEditorFixture, type SeededString } from "./content-editor-fixture";
+import {
+  provisionEditorFixture,
+  seedSourceFile,
+  type SeededString,
+} from "./content-editor-fixture";
 import { attachGlossary } from "./glossary-access-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { seedGlossary } from "./library-fixture";
@@ -245,11 +249,21 @@ export async function seedScannedFinding(project: NativeProjectFixture, key: str
   return { runId, findingId: findingIds[0]! };
 }
 
-/** Adds a finished scan with an open spelling finding on each string, without running it. */
+/**
+ * Adds a file with these strings, and a finished scan with an open spelling finding on each, without
+ * running it. The page only lets people select a finding whose string still has the text it was
+ * found in.
+ */
 export async function seedScannedFindings(project: NativeProjectFixture, keys: readonly string[]) {
   const { organizationId, projectId } = project;
   const now = new Date();
   const count = keys.length;
+  const texts = { sourceText: "Workspace", targetText: "Espacce" };
+  const { keyIds } = await seedSourceFile(
+    project,
+    `locales/en/scanned-${randomUUID()}.json`,
+    keys.map((key) => ({ key, sourceText: texts.sourceText, text: texts.targetText })),
+  );
   const [run] = await db
     .insert(schema.translationQaRuns)
     .values({
@@ -276,14 +290,14 @@ export async function seedScannedFindings(project: NativeProjectFixture, keys: r
         runId: run!.id,
         organizationId,
         projectId,
+        translationKeyId: keyIds[key]!,
         key,
         targetLocale: "fr-FR",
         checkType: "spelling",
         severity: "warning" as const,
         category: "spelling",
         message: '"espacce" may be misspelled.',
-        sourceText: "Workspace",
-        targetText: "Espacce",
+        ...texts,
       })),
     )
     .returning({ id: schema.translationQaFindings.id });
