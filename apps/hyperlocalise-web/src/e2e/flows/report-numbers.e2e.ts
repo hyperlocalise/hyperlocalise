@@ -76,7 +76,7 @@ import { uiText } from "../helpers/ui-text";
  * the work covers every workspace, so this flow runs on its own (`SERIAL_FLOWS`).
  */
 
-const reportsEnabled = process.env.E2E_REPORTS_ENABLED === "1";
+const REPORTS_ENABLED = process.env.E2E_REPORTS_ENABLED === "1";
 
 const TIMEOUT = 300_000;
 const SHOWN = { timeout: 30_000, interval: 250 };
@@ -121,7 +121,7 @@ async function reportAs<Report extends "activity" | "contributors" | "time">(
   return body as unknown as ReportAnswer<Report>;
 }
 
-describe.skipIf(!reportsEnabled)("report numbers", () => {
+describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
   useE2eBrowser();
 
   it(
