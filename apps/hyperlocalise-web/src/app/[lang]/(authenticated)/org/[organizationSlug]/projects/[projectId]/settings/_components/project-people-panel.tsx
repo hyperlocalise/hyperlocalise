@@ -41,6 +41,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -276,8 +279,16 @@ export function ProjectPeoplePanel({
   }, [data, directoryQuery.data]);
 
   return (
-    <div className="grid gap-4">
-      <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box display="grid" spacing="2u">
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="2u"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
         <ProjectSettingsSectionHeading
           icon={UsersThreeIcon}
           tone="grove"
@@ -294,23 +305,31 @@ export function ProjectPeoplePanel({
         />
 
         {grantsQuery.isPending ? (
-          <div className="flex justify-center py-6">
+          <Box display="flex" alignX="center" paddingY="3u">
             <Spinner />
-          </div>
+          </Box>
         ) : cannotManage ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.notManager} />
-          </p>
+          </Text>
         ) : grantsQuery.isError ? (
-          <p className="text-sm text-destructive">{grantsQuery.error.message}</p>
+          <Text size="small" tone="critical">
+            {grantsQuery.error.message}
+          </Text>
         ) : data ? (
           <>
             {data.owningTeam ? (
-              <div className="grid gap-1">
-                <span className="text-xs font-medium text-muted-foreground">
+              <Box display="grid" spacing="0.5u">
+                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                   <FormattedMessage {...messages.owningTeamLabel} />
-                </span>
-                <div className="flex flex-wrap items-center gap-3">
+                </Text>
+                <Row
+                  spacing="1.5u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   <Link
                     href={`/org/${organizationSlug}/settings/teams/${data.owningTeam.id}`}
                     className="flex w-fit items-center gap-2 text-sm font-medium hover:underline"
@@ -334,31 +353,31 @@ export function ProjectPeoplePanel({
                       <FormattedMessage {...messages.changeLanguages} />
                     </Button>
                   </div>
-                </div>
-                <span className="text-xs text-muted-foreground">
+                </Row>
+                <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.owningTeamHint} />
-                </span>
-              </div>
+                </Text>
+              </Box>
             ) : null}
 
-            <div className="grid gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
+            <Box display="grid" spacing="1u">
+              <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                 <FormattedMessage {...messages.sharedWithLabel} />
-              </span>
+              </Text>
               {data.grants.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.empty} />
-                </p>
+                </Text>
               ) : (
                 <List variant="divided" density="compact" frame="outline">
                   {data.grants.map((grant) => (
                     <ListItem key={grant.id}>
                       <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-                        <div className="grid min-w-0 flex-1 gap-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-sm font-medium">
+                        <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+                          <Row spacing="1u" alignY="center" width="auto">
+                            <Text tagName="span" lineClamp={1} size="small" weight="medium">
                               {grantPrincipalName(grant)}
-                            </span>
+                            </Text>
                             <Badge variant="outline">
                               <FormattedMessage
                                 {...(grant.principal.kind === "team"
@@ -366,13 +385,13 @@ export function ProjectPeoplePanel({
                                   : messages.personBadge)}
                               />
                             </Badge>
-                          </div>
+                          </Row>
                           <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                             <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
                             <span aria-hidden>·</span>
                             <GrantLocales locales={grant.locales} intl={intl} />
                           </div>
-                        </div>
+                        </Box>
                         <Button
                           type="button"
                           variant="ghost"
@@ -396,7 +415,7 @@ export function ProjectPeoplePanel({
                   ))}
                 </List>
               )}
-            </div>
+            </Box>
           </>
         ) : null}
 
@@ -472,7 +491,7 @@ export function ProjectPeoplePanel({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </section>
+      </Box>
       {data ? (
         <ProjectAccessPeopleSection
           people={accessPeopleQuery.data}
@@ -480,7 +499,7 @@ export function ProjectPeoplePanel({
           error={accessPeopleQuery.isError ? accessPeopleQuery.error.message : null}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -495,7 +514,15 @@ export function ProjectAccessPeopleSection({
   error: string | null;
 }) {
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={UsersThreeIcon}
         tone="grove"
@@ -510,13 +537,21 @@ export function ProjectAccessPeopleSection({
         }
       />
       {isPending ? (
-        <div className="flex justify-center py-6">
+        <Box display="flex" alignX="center" paddingY="3u">
           <Spinner />
-        </div>
+        </Box>
       ) : error || !people ? (
-        <p className="text-sm text-destructive">{error}</p>
+        <Text size="small" tone="critical">
+          {error}
+        </Text>
       ) : (
-        <div role="table" className="overflow-hidden rounded-xl border border-border bg-background">
+        <Box
+          role="table"
+          overflow="hidden"
+          borderRadius="panel"
+          border="standard"
+          background="canvas"
+        >
           <div
             role="row"
             className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
@@ -537,7 +572,7 @@ export function ProjectAccessPeopleSection({
               role="row"
               className="grid gap-1 border-t border-border px-3.5 py-3 max-md:nth-2:border-t-0 md:grid-cols-[minmax(0,1fr)_200px_140px] md:items-center md:gap-3"
             >
-              <div role="cell" className="flex min-w-0 items-center gap-2.5">
+              <Row role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
                 <Avatar className="size-7 shrink-0 rounded-full border-0">
                   {person.avatarUrl ? (
                     <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
@@ -551,13 +586,17 @@ export function ProjectAccessPeopleSection({
                     {identityInitials(accessPersonName(person))}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-sm font-medium">{accessPersonName(person)}</span>
+                <Rows spacing="0.25u" minWidth="0">
+                  <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                    {accessPersonName(person)}
+                  </Text>
                   {accessPersonName(person) !== person.email ? (
-                    <span className="truncate text-xs text-muted-foreground">{person.email}</span>
+                    <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                      {person.email}
+                    </Text>
                   ) : null}
-                </div>
-              </div>
+                </Rows>
+              </Row>
               <div role="cell" className="min-w-0 text-sm">
                 <ProjectAccessPathList paths={person.access} />
               </div>
@@ -566,9 +605,9 @@ export function ProjectAccessPeopleSection({
               </div>
             </div>
           ))}
-        </div>
+        </Box>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -643,7 +682,9 @@ function OwningTeamLanguagesDialog({
                       )
                     }
                   />
-                  <span className="font-mono">{locale}</span>
+                  <Text tagName="span" font="mono" size="inherit">
+                    {locale}
+                  </Text>
                 </label>
               ))}
             </div>
@@ -858,7 +899,9 @@ function ProjectGrantDialog({
                     disabled={isSaving}
                     onCheckedChange={(checked) => toggleLocale(locale, checked === true)}
                   />
-                  <span className="font-mono">{locale}</span>
+                  <Text tagName="span" font="mono" size="inherit">
+                    {locale}
+                  </Text>
                 </label>
               ))}
             </div>

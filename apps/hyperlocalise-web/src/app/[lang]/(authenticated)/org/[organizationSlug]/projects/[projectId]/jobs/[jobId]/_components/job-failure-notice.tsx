@@ -22,6 +22,8 @@ import {
   formatJobFailureReason,
   type JobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import type { JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as timeline } from "./job-activity-view.messages";
@@ -80,10 +82,12 @@ export function JobFailureNotice({
         />
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-2 [&_p:not(:last-child)]:mb-0">
-        <p className="text-foreground">{headline}</p>
+        <Text tone="content" size="inherit">
+          {headline}
+        </Text>
         {checkpoints.map(({ locale, progress, retry }) => {
           return (
-            <div key={locale} className="text-foreground">
+            <Box key={locale} textColor="foreground">
               <p>
                 <FormattedMessage
                   {...timeline.progressUpdate}
@@ -94,7 +98,7 @@ export function JobFailureNotice({
                   }}
                 />
               </p>
-              <p className="text-xs tabular-nums">
+              <Text size="xsmall" numeric="tabular">
                 <FormattedMessage {...timeline.lastCheckpoint} /> {utc(progress.createdAt)}
                 {retry && (
                   <>
@@ -102,17 +106,17 @@ export function JobFailureNotice({
                     · <FormattedMessage {...timeline.retryStarted} /> {utc(retry.createdAt)}
                   </>
                 )}
-              </p>
-            </div>
+              </Text>
+            </Box>
           );
         })}
         {checkpoints.length > 0
           ? run?.locales
               .filter((item) => item.status === "completed")
               .map((item) => (
-                <p className="text-foreground" key={item.locale}>
+                <Text tone="content" size="inherit" key={item.locale}>
                   <FormattedMessage {...timeline.savedLocale} values={{ locale: item.locale }} />
-                </p>
+                </Text>
               ))
           : null}
         {unreported.length > 0 ? (
@@ -134,14 +138,14 @@ export function JobFailureNotice({
           </details>
         ) : null}
         {action || (followUpHref && details.followUpJobId) ? (
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Box display="flex" flexWrap="wrap" alignY="center" spacing="1.5u" paddingTop="0.5u">
             {action}
             {followUpHref && details.followUpJobId ? (
               <Link href={followUpHref} className="text-sm underline underline-offset-4">
                 <FormattedMessage {...messages.followUpLink} />
               </Link>
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </AlertDescription>
     </Alert>

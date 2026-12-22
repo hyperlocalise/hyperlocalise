@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -128,7 +129,7 @@ export function ReleasesOverviewPageContent({
 
         {RELEASES_TABS.map((item) => (
           <TabsContent key={item} value={item} className="flex flex-col gap-4 pt-4">
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Badge variant="outline">
                 {RELEASES_TAB_SCOPE[item] === "project" ? (
                   <FormattedMessage {...messages.scopeProject} />
@@ -141,7 +142,7 @@ export function ReleasesOverviewPageContent({
                   <FormattedMessage {...messages.workspaceScopeNote} />
                 </TypographyP>
               ) : null}
-            </div>
+            </Row>
             {item === "distributions" ? (
               <ReleaseDistributionsTab
                 organizationSlug={organizationSlug}
