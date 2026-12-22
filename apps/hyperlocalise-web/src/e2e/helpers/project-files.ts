@@ -14,9 +14,10 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
+import { expect, vi } from "vite-plus/test";
 
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
@@ -31,6 +32,8 @@ import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
+/** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
+const FILE_JOB_WORK = { timeout: 180_000, interval: 1_000 };
 
 /** A file to upload, with its content. */
 export type UploadFile = { name: string; mimeType: string; content: string | Buffer };
@@ -236,6 +239,38 @@ export async function translateFileInBrowser(
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
+/** The status of a project's AI jobs, oldest first. */
+async function readTranslationJobs(projectId: string) {
+  return db
+    .select({ id: schema.jobs.id, status: schema.jobs.status })
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.projectId, projectId), eq(schema.jobs.kind, "translation")))
+    .orderBy(asc(schema.jobs.createdAt));
+}
+
+/**
+ * Has the agent translate a file, as `translateFileInBrowser` does, and waits until the work is
+ * done. Returns the jobs it took: a job that fails starts a follow-up before it ends.
+ */
+export async function translateFileAndWait(
+  page: Page,
+  project: NativeProjectFixture,
+  sourcePath: string,
+) {
+  const earlier = new Set((await readTranslationJobs(project.projectId)).map(({ id }) => id));
+  await translateFileInBrowser(page, project, sourcePath);
+  return vi.waitFor(async () => {
+    const jobs = (await readTranslationJobs(project.projectId)).filter(
+      ({ id }) => !earlier.has(id),
+    );
+    expect(jobs).not.toEqual([]);
+    for (const { status } of jobs) {
+      expect(["queued", "running"]).not.toContain(status);
+    }
+    return jobs;
+  }, FILE_JOB_WORK);
+}
+
 /**
  * Reads a Playwright download into memory. Uses `saveAs()` rather than `download.path()` so it
  * works both with a local browser and when connected to a shared remote Chromium server.
@@ -257,6 +292,16 @@ export async function readPlaywrightDownload(download: Download): Promise<Buffer
 
 /** Downloads one language of a file from its menu, with only approved translations in it. */
 export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
+  return downloadTranslations(page, sourcePath, locale, { approvedOnly: true });
+}
+
+/** Downloads one language of a file from its menu, with drafts too unless `approvedOnly` is set. */
+export async function downloadTranslations(
+  page: Page,
+  sourcePath: string,
+  locale: string,
+  { approvedOnly = false }: { approvedOnly?: boolean } = {},
+) {
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.download);
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
@@ -264,7 +309,7 @@ export async function downloadApprovedTranslations(page: Page, sourcePath: strin
   await dialog.getByRole("radio", { name: locale, exact: true }).check();
   await dialog
     .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
-    .check();
+    .setChecked(approvedOnly);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog
