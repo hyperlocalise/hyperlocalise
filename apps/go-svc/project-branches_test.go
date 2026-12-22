@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
@@ -1263,4 +1265,45 @@ func TestProjectBranchesWorkWithoutTheSyncedKeysTables(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []string{"banner", "promo", "total"}, keys("main"))
+}
+
+func TestProjectBranchDeleteSeesProtectionSetMeanwhile(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+	branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+	created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "feature"})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	// Someone else is protecting the branch, and has not committed when the delete starts.
+	tx, err := scope.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	var protecting int
+	require.NoError(t, tx.QueryRow(ctx, `select pg_backend_pid()`).Scan(&protecting))
+	_, err = tx.Exec(ctx, `
+		update project_branches set is_protected = true where project_id = $1 and name = 'feature'`, scope.ProjectID)
+	require.NoError(t, err)
+
+	deleted := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		deleted <- projectMutationRequest(api, scope, http.MethodDelete, branches+"/feature", nil)
+	}()
+	require.Eventually(t, func() bool {
+		var waiting bool
+		err := scope.Pool.QueryRow(ctx, `
+			select exists(select 1 from pg_stat_activity where $1::int = any(pg_blocking_pids(pid)))`, protecting).Scan(&waiting)
+		return err == nil && waiting
+	}, 10*time.Second, 10*time.Millisecond, "the delete should wait for the protection change")
+	require.NoError(t, tx.Commit(ctx))
+
+	response := <-deleted
+	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
+	require.Contains(t, response.Body.String(), "protected_branch")
+	var kept bool
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select exists(select 1 from project_branches where project_id = $1 and name = 'feature' and is_protected)`,
+		scope.ProjectID).Scan(&kept))
+	require.True(t, kept)
 }

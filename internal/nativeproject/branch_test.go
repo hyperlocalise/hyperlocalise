@@ -125,3 +125,21 @@ func TestPositionsWithAdded(t *testing.T) {
 		})
 	}
 }
+
+func TestPositionedSnapshots(t *testing.T) {
+	t.Parallel()
+	path, other := "guide.md", "other.md"
+	at := func(position int) *int { return &position }
+	got := positionedSnapshots([]keySnapshot{
+		{id: "1", key: "last", sourcePath: &path, position: at(3)},
+		{id: "2", key: "elsewhere", sourcePath: &other, position: at(1)},
+		{id: "3", key: "unplaced", sourcePath: &path},
+		{id: "4", key: "no file", position: at(1)},
+		{id: "5", key: "tie b", sourcePath: &path, position: at(2)},
+		{id: "6", key: "tie a", sourcePath: &path, position: at(2)},
+	}, path)
+	want := []positionedKey{{"6", "tie a", 2}, {"5", "tie b", 2}, {"1", "last", 3}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("positions = %v, want %v", got, want)
+	}
+}

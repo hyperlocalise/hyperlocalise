@@ -1,10 +1,12 @@
 package nativeproject
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -285,15 +287,15 @@ func UpdateBranch(ctx context.Context, db DB, input UpdateBranchInput) (BranchRe
 			return BranchRecord{}, err
 		}
 	}
-	protected := row.IsProtected
-	if input.IsProtected != nil {
-		protected = *input.IsProtected
-	}
+	// Protection is written only when asked for, so a new title cannot undo a change made meanwhile.
 	updated, err := scanBranch(db.QueryRow(ctx, `
 		update project_branches
-		set title = $2, is_protected = $3, updated_at = now()
+		set title = $2, is_protected = coalesce($3, is_protected), updated_at = now()
 		where id = $1
-		returning `+branchColumns, row.ID, title, protected))
+		returning `+branchColumns, row.ID, title, input.IsProtected))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return BranchRecord{}, branchErr("branch_not_found")
+	}
 	if err != nil {
 		return BranchRecord{}, err
 	}
@@ -304,7 +306,21 @@ func UpdateBranch(ctx context.Context, db DB, input UpdateBranchInput) (BranchRe
 // files, keys and screenshots. It returns the screenshot images the caller deletes from object storage.
 // actorUserID names the person deleting it in the sync change log; empty records the system.
 func DeleteBranch(ctx context.Context, pool Pool, projectID, name, actorUserID string) ([]ScreenshotObject, error) {
-	row, err := findActiveByName(ctx, pool, projectID, NormalizeBranchName(name))
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	name = NormalizeBranchName(name)
+	// Locked before it is read, so protecting the branch at the same time is either seen here or
+	// finds the branch gone.
+	if _, err := tx.Exec(ctx, `
+		select 1 from project_branches
+		where project_id = $1 and name = $2 and status = 'active'
+		for update`, projectID, name); err != nil {
+		return nil, err
+	}
+	row, err := findActiveByName(ctx, tx, projectID, name)
 	if err != nil {
 		return nil, err
 	}
@@ -317,16 +333,11 @@ func DeleteBranch(ctx context.Context, pool Pool, projectID, name, actorUserID s
 	if row.IsProtected {
 		return nil, branchErr("protected_branch")
 	}
-	if child, err := hasActiveChild(ctx, pool, row.ID); err != nil {
+	if child, err := hasActiveChild(ctx, tx, row.ID); err != nil {
 		return nil, err
 	} else if child {
 		return nil, branchErr("cannot_delete_with_children")
 	}
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
 	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actorUserID)); err != nil {
 		return nil, err
 	}
@@ -814,6 +825,7 @@ type keySnapshot struct {
 	hiddenBySyncAt     *time.Time
 	metadata           string
 	inlineTags         *string
+	position           *int
 }
 
 type translationSnapshot struct {
@@ -850,7 +862,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
-			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.metadata::text, k.inline_tags::text,
+			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.metadata::text, k.inline_tags::text, k.position,
 			coalesce((
 				select json_agg(json_build_object(
 					'locale', t.target_locale, 'text', t.text, 'status', t.status, 'provenance', t.provenance,
@@ -875,7 +887,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 			&snap.id, &snap.key, &snap.sourceText, &snap.context, &snap.keyType, &snap.maxLength,
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
 			&snap.pluralCategory, &snap.pluralTarget,
-			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.metadata, &snap.inlineTags,
+			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.metadata, &snap.inlineTags, &snap.position,
 			&translations,
 		); err != nil {
 			return nil, err
@@ -1487,7 +1499,7 @@ func applyBranchChanges(
 		}
 	}
 	for path, added := range addedByPath {
-		if err := placeAddedKeys(ctx, db, projectID, sourceBranch, targetBranch, path, added); err != nil {
+		if err := placeAddedKeys(ctx, db, projectID, targetBranch, path, positionedSnapshots(sourceKeys, path), added); err != nil {
 			return err
 		}
 	}
@@ -1503,11 +1515,7 @@ type positionedKey struct {
 
 // placeAddedKeys gives the strings a merge or sync added to a file their place in it. added maps
 // each key to its id on the target.
-func placeAddedKeys(ctx context.Context, db DB, projectID, sourceBranch, targetBranch, path string, added map[string]string) error {
-	source, _, err := loadPositionedKeys(ctx, db, projectID, sourceBranch, path)
-	if err != nil {
-		return err
-	}
+func placeAddedKeys(ctx context.Context, db DB, projectID, targetBranch, path string, source []positionedKey, added map[string]string) error {
 	target, total, err := loadPositionedKeys(ctx, db, projectID, targetBranch, path)
 	if err != nil {
 		return err
@@ -1535,6 +1543,20 @@ func placeAddedKeys(ctx context.Context, db DB, projectID, sourceBranch, targetB
 		return fmt.Errorf("place added branch keys: %w", err)
 	}
 	return nil
+}
+
+// positionedSnapshots returns the strings of a file that have a place, in order, as they were read.
+func positionedSnapshots(snapshots []keySnapshot, path string) []positionedKey {
+	keys := []positionedKey{}
+	for _, snap := range snapshots {
+		if snap.position != nil && snap.sourcePath != nil && *snap.sourcePath == path {
+			keys = append(keys, positionedKey{id: snap.id, key: snap.key, position: *snap.position})
+		}
+	}
+	slices.SortFunc(keys, func(a, b positionedKey) int {
+		return cmp.Or(cmp.Compare(a.position, b.position), cmp.Compare(a.key, b.key), cmp.Compare(a.id, b.id))
+	})
+	return keys
 }
 
 // loadPositionedKeys returns the strings of a file on a branch that have a place, in order, and
