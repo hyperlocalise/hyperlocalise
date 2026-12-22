@@ -49,6 +49,7 @@ import { createSandboxCleanupRoutes } from "./routes/cron/sandbox-cleanup.route"
 import { createLocalisationAuditScheduleRoutes } from "./routes/cron/localisation-audit-schedule.route";
 import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.route";
 import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
+import { createWorkLedgerPartitionsRoutes } from "./routes/cron/work-ledger-partitions.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
@@ -183,6 +184,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     .route("/cron/sandbox-cleanup", createSandboxCleanupRoutes())
     .route("/cron/snapshot-cleanup", createSnapshotCleanupRoutes())
     .route("/cron/sync-changes-retention", createSyncChangesRetentionRoutes())
+    .route("/cron/work-ledger-partitions", createWorkLedgerPartitionsRoutes())
     .route(
       "/cron/localisation-audit-schedule",
       createLocalisationAuditScheduleRoutes({
