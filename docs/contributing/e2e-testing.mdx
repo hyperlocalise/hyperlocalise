@@ -170,6 +170,7 @@ The AI mock works out each reply from the request:
 | A source text or message that contains `MOCK_AI_FAIL` | An error, so you can test a failure |
 | A source text that contains `MOCK_AI_KEEP` | The source text unchanged, so you can test a translation that is the same as its source |
 | A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
+| A source text or message that contains `MOCK_AI_BUSY_2` | "Too many requests" (429) twice, then the usual reply, so you can test that the app tries again. Any number works. The mock counts by prompt, so make the text new in each test. A string in a file is counted for each language. One try of the app can be several requests, because its AI clients also try again on their own. |
 | A string in a file that contains `MOCK_AI_DROP_TAGS` | The translation without its inline tags, every time |
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
 | A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |

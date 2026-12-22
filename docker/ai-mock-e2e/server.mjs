@@ -7,6 +7,8 @@
 // - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
+// - a source text with MOCK_AI_BUSY_2 is turned away twice with 429, then translated. Each prompt is
+//   counted on its own, so a file string is counted for each language
 // - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
 // - an automation's agent calls each tool the app asks for, with only the input that tool needs. The
 //   issue it creates is titled "Filed by <automation name>"
@@ -55,6 +57,7 @@ const MAX_RECORDED_REQUESTS = 10_000;
 /** Where decision models answer, after AI_GATEWAY_EVALUATE_BASE_URL: `decidePath` in internal/aisdk. */
 const DECISION_PATH = "/v1/decision-model";
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
+const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
 function textOf(message) {
@@ -88,6 +91,19 @@ function dropsTags(source, request) {
 function refuse(message) {
   // 400, because clients try again after a 429 or a 5xx.
   return { error: { message, type: "invalid_request_error" }, status: 400 };
+}
+
+/** How often each prompt with a BUSY_MARKER was turned away. */
+const turnedAway = new Map();
+
+/** Whether to turn this prompt away once more, as a service with too many requests does. */
+function isBusyFor(prompt, times) {
+  const count = turnedAway.get(prompt) ?? 0;
+  if (count >= times) {
+    return false;
+  }
+  turnedAway.set(prompt, count + 1);
+  return true;
 }
 
 /**
@@ -194,6 +210,13 @@ function reply(request) {
   const failure = FAIL_MARKER.exec(source ?? prompt);
   if (failure && (!failure[1] || failure[1] === fileString?.[1])) {
     return refuse("The AI mock was asked to fail");
+  }
+  const busy = BUSY_MARKER.exec(source ?? prompt);
+  if (busy && isBusyFor(prompt, Number(busy[1]))) {
+    return {
+      error: { message: "Too many requests: the AI mock is busy", type: "rate_limit_error" },
+      status: 429,
+    };
   }
   if (fileString) {
     const translation = translate(fileString[1], source);
