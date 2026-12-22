@@ -1,0 +1,100 @@
+name: Nightly Benchmarks
+
+# Runs the same benchmarks on main as it was a day ago and on main now, on one machine, and fails
+# when one got more than 20% slower. The summary of a run has all the times.
+on:
+  schedule:
+    # 15:00 UTC, about 01:00 or 02:00 in Melbourne.
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+    inputs:
+      before:
+        description: Commit to compare with. Empty means main a day ago.
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-benchmarks
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Compare Benchmarks
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hyperlocalise
+          # Each commit creates its own hyperlocalise database.
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hyperlocalise -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      valkey:
+        image: valkey/valkey:9
+        ports:
+          - 6379:6379
+    env:
+      DATABASE_URL: postgres://hyperlocalise@127.0.0.1:5432/hyperlocalise?sslmode=disable
+      VALKEY_URL: redis://127.0.0.1:6379
+      GO_SVC_INTEGRATION: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Find the commit to compare with
+        id: before
+        env:
+          REQUESTED: ${{ inputs.before }}
+        run: |
+          set -euo pipefail
+          # An hour more than a day, because GitHub can start a scheduled run late.
+          before="$(git rev-parse --verify "${REQUESTED:-$(git rev-list -1 --before='25 hours ago' HEAD)}^{commit}")"
+          if git diff --quiet "$before" HEAD -- '*.go' go.mod apps/hyperlocalise-web/drizzle; then
+            echo "Go code and the database are the same as in ${before}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git worktree add --detach "$RUNNER_TEMP/before" "$before"
+          echo "sha=${before}" >> "$GITHUB_OUTPUT"
+
+      - name: Bootstrap Go toolchain
+        if: steps.before.outputs.sha
+        uses: ./.github/actions/go-bootstrap
+
+      - name: Run benchmarks
+        if: steps.before.outputs.sha
+        run: |
+          set -euo pipefail
+          run() {
+            docker exec "${{ job.services.postgres.id }}" dropdb --username hyperlocalise --if-exists hyperlocalise
+            (
+              cd "$1"
+              go run ./tools/itest/pgtest migrate --port 5432 --journal "$1/apps/hyperlocalise-web/drizzle/meta/_journal.json"
+              # Both sides run this commit's list. A benchmark that the older code lacks has no result there.
+              make -f "$GITHUB_WORKSPACE/Makefile" bench-nightly
+            ) | tee "$2"
+          }
+          run "$RUNNER_TEMP/before" "$RUNNER_TEMP/before.txt"
+          run "$GITHUB_WORKSPACE" "$RUNNER_TEMP/after.txt"
+
+      - name: Compare
+        if: steps.before.outputs.sha
+        env:
+          BEFORE: ${{ steps.before.outputs.sha }}
+        run: |
+          set -euo pipefail
+          node --test scripts/compare-benchmarks.test.mjs
+          echo "Compared with ${BEFORE}." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/compare-benchmarks.mjs "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt" | tee -a "$GITHUB_STEP_SUMMARY"

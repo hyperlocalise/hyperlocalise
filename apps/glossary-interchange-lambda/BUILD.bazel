@@ -49,6 +49,7 @@ go_binary(
 go_integration_test(
     name = "glossary-interchange-lambda_test",
     srcs = [
+        "database_benchmark_test.go",
         "database_connection_test.go",
         "fixture_test.go",
         "handler_test.go",
@@ -71,6 +72,7 @@ go_integration_test(
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/servicelog/lambdalog",
+        "//internal/testenv",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgxpool",
