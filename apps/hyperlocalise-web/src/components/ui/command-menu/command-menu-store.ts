@@ -72,7 +72,10 @@ export type CommandMenuSection = {
   /** The page this section shows on. Left out, it shows on the first page. */
   page?: string;
   commands?: readonly CommandMenuCommand[];
-  /** Finds more commands on a server. Results keep the order they come in. */
+  /**
+   * Finds more commands on a server. Results keep the order they come in. Links that people open
+   * from here stay in Recent until the page reloads.
+   */
   search?: CommandMenuSearch;
   /** Characters needed before `search` runs. 2 on the first page and 0 on other pages. */
   minSearchLength?: number;
@@ -132,6 +135,11 @@ export class CommandMenuStore {
 
   private readonly sections = observable.map<string, CommandMenuSection>({}, { deep: false });
   private readonly searches = observable.map<string, SearchState>({}, { deep: false });
+  /** Opened search results by command ID, because the results themselves go when the menu closes. */
+  private readonly openedResults = observable.map<
+    string,
+    { sectionId: string; command: CommandMenuCommand }
+  >({}, { deep: false });
   /** First registration decides the order, so a section that re-registers stays in place. */
   private readonly sectionOrder = new Map<string, number>();
   private afterClose: (() => void) | null = null;
@@ -141,6 +149,7 @@ export class CommandMenuStore {
       this,
       | "sections"
       | "searches"
+      | "openedResults"
       | "sectionOrder"
       | "afterClose"
       | "hasSearchStatus"
@@ -152,6 +161,7 @@ export class CommandMenuStore {
         recentIds: observableRef,
         sections: false,
         searches: false,
+        openedResults: false,
         sectionOrder: false,
         afterClose: false,
         // Plain reads, so a computed value that calls them tracks what they read.
@@ -237,6 +247,18 @@ export class CommandMenuStore {
       0,
       MAX_RECENT_KEPT,
     );
+    for (const [sectionId, search] of this.searches) {
+      const command = search.commands.find((found) => found.id === id);
+      // Only links: an action could hold on to data that is out of date by the next visit.
+      if (command && "href" in command) {
+        this.openedResults.set(id, { sectionId, command });
+      }
+    }
+    this.openedResults.forEach((_, openedId) => {
+      if (!this.recentIds.includes(openedId)) {
+        this.openedResults.delete(openedId);
+      }
+    });
   }
 
   beginSearch(sectionId: string) {
@@ -361,6 +383,12 @@ export class CommandMenuStore {
       return [];
     }
     const registered = new Map<string, CommandMenuVisibleCommand>();
+    for (const { sectionId, command } of this.openedResults.values()) {
+      const section = this.sections.get(sectionId);
+      if (section) {
+        registered.set(command.id, { command, origin: section.label });
+      }
+    }
     for (const section of this.sections.values()) {
       const pageTitle = section.page ? this.pagesById.get(section.page)?.title : undefined;
       if (section.page && !pageTitle) {

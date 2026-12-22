@@ -217,6 +217,23 @@ describe("CommandMenuController", () => {
     expect(visible(store)).toEqual([["jobs", "job"]]);
   });
 
+  it("keeps an opened search result in Recent while its section is there", async () => {
+    const link: CommandMenuCommand = { id: "job", label: "Job", href: "/jobs/1" };
+    const search = vi.fn().mockResolvedValue([link, command("retry", "Retry job")]);
+    const unregister = store.registerSection({ id: "jobs", label: "Jobs", search });
+    store.open();
+    store.setQuery("job");
+    await vi.advanceTimersByTimeAsync(200);
+    store.rememberCommand("retry");
+    store.rememberCommand("job");
+    store.close();
+
+    store.open();
+    expect(visible(store)).toEqual([["recent", "job"]]);
+    unregister();
+    expect(visible(store)).toEqual([]);
+  });
+
   it("drops an answer that arrives after a newer search", async () => {
     const answers = new Map<string, (commands: CommandMenuCommand[]) => void>();
     store.registerSection({
