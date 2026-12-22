@@ -315,7 +315,7 @@ export async function getCdnDestination(
 
 type OtaStorage = Pick<OrganizationCdnDestination, "bucket" | "endpoint">;
 
-const AWS_S3_HOST_PATTERN = /^(?:.+\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com(\.cn)?$/;
+const AWS_S3_HOST_PATTERN = /^(?:.+\.)?s3(?:-[a-z0-9-]+)?(?:\.[a-z0-9-]+)*\.amazonaws\.com(\.cn)?$/;
 
 /** AWS answers for a bucket at many hosts, and bucket names are unique across them. */
 function storageService(endpoint: string | null): string {
