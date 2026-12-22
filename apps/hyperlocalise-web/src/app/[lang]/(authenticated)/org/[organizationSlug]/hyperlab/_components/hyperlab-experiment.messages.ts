@@ -571,8 +571,8 @@ export const hyperlabExperimentMessages = defineMessages({
     description: "Dialog title",
   },
   activateBodyNow: {
-    defaultMessage: "Visitors start getting it right away, until {end}.",
-    id: "H+cQEG3GAH",
+    defaultMessage: "Visitors start getting it within a minute, until {end}.",
+    id: "e9yAe64Q32",
     description: "Dialog text. end is a date",
   },
   activateBodyLater: {
@@ -587,8 +587,8 @@ export const hyperlabExperimentMessages = defineMessages({
   },
   returnToDraftBody: {
     defaultMessage:
-      "Visitors stop getting it. Its flags turn off for them, unless another running experiment uses the same flags. When you turn it on again, each visitor gets the same version as before.",
-    id: "7r3CtkNFv3",
+      "Visitors stop getting it within a minute. Its flags turn off for them, unless another running experiment uses the same flags. When you turn it on again, each visitor gets the same version as before.",
+    id: "DS4KeATebJ",
     description: "Dialog text",
   },
   endTitle: {
@@ -598,8 +598,8 @@ export const hyperlabExperimentMessages = defineMessages({
   },
   endBody: {
     defaultMessage:
-      "It ends now. Its flags turn off for every visitor, so your site shows its default content, unless another running experiment uses the same flags. To keep the version that works, ship it in your site.",
-    id: "dc+LCPjatl",
+      "It ends now. Its flags turn off for every visitor within a minute, so your site shows its default content, unless another running experiment uses the same flags. To keep the version that works, ship it in your site.",
+    id: "kGnvUOF4ye",
     description: "Dialog text. Explains what visitors get after the end",
   },
   archiveTitle: {

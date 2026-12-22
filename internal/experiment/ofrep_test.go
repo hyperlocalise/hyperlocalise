@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -198,4 +199,51 @@ func TestOFREPGeneralErrorIncludesCode(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusInternalServerError, rec.Code)
 	require.Contains(t, rec.Body.String(), `"errorCode":"GENERAL"`)
+}
+
+func TestOFREPKeepsAllFlagsAnswerUntilItExpires(t *testing.T) {
+	const ttl = 60 * time.Second
+
+	store := NewMemoryStore("org-1")
+	store.AddKey("hlk_test")
+	setBanner := func(value string) {
+		store.SetFlags([]FlagRecord{
+			{ID: "f-config", Key: "banner", Kind: "config", ConfigValue: []byte(value)},
+		})
+	}
+	handler := NewOFREPHandler(store)
+	cache, ok := handler.cache.(*ttlCache)
+	require.True(t, ok)
+	// The app and docs tell people that changes reach every visitor within a minute.
+	require.Equal(t, ttl, cache.ttl)
+	mux := http.NewServeMux()
+	handler.Register(mux)
+
+	evaluate := func(path, visitor string) string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, path, bytes.NewBufferString(`{"context":{"targetingKey":"`+visitor+`"}}`))
+		req.Header.Set("X-API-Key", "hlk_test")
+		mux.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		return rec.Body.String()
+	}
+	const allFlags = "/ofrep/v1/evaluate/flags"
+
+	setBanner(`"old"`)
+	require.Contains(t, evaluate(allFlags, "returning"), `"value":"old"`)
+
+	setBanner(`"new"`)
+	require.Contains(t, evaluate(allFlags, "returning"), `"value":"old"`)
+	require.Contains(t, evaluate(allFlags, "first-visit"), `"value":"new"`)
+	require.Contains(t, evaluate(allFlags+"/banner", "returning"), `"value":"new"`)
+
+	// Move the remembered answers a minute into the past.
+	cache.mu.Lock()
+	for key, entry := range cache.entries {
+		entry.expiresAt = entry.expiresAt.Add(-ttl)
+		cache.entries[key] = entry
+	}
+	cache.mu.Unlock()
+	require.Contains(t, evaluate(allFlags, "returning"), `"value":"new"`)
 }

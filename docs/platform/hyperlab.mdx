@@ -38,8 +38,8 @@ The list shows the experiment each flag is used in, or its value. Narrow it to *
 
 ### Edit a flag
 
-- **Variant assignments** lists every version that uses the flag, across experiments. Add the flag to a version, turn it on or off there, give it a JSON value, or remove it. A change to a running experiment reaches visitors right away, and is refused when it would break the experiment.
-- **JSON value** is what an always-on setting returns. Saving updates every app that reads the flag. Text that is not valid JSON, or an object with the same key twice, can't be saved.
+- **Variant assignments** lists every version that uses the flag, across experiments. Add the flag to a version, turn it on or off there, give it a JSON value, or remove it. A change to a running experiment reaches visitors within a minute, and is refused when it would break the experiment.
+- **JSON value** is what an always-on setting returns. Saving updates every app that reads the flag within a minute. Text that is not valid JSON, or an object with the same key twice, can't be saved.
 - If a save fails, what you entered stays on the page so you can try again.
 
 You can't delete a flag that an experiment uses, drafts and archived experiments included. The page lists the experiments to change first.
@@ -97,8 +97,8 @@ A project's **Releases** → **Experiments** tab starts with the experiments tha
 
 Before an experiment starts, Hyperlab checks it. It can't start when the control is missing, no flag is on, or a linked distribution has no release, was revoked, or uses another file format than the others. A missing language is only a warning: those visitors see your app's built-in text.
 
-- **End experiment** ends it now. To keep the version that works, ship it in your site.
-- **Return to draft** stops it so you can change it. Visitors get the same version when you turn it on again.
+- **End experiment** ends it now. Its flags turn off for every visitor within a minute. To keep the version that works, ship it in your site.
+- **Return to draft** stops it within a minute, so you can change it. Visitors get the same version when you turn it on again.
 - You can also edit a running experiment. A change that would break it is refused, with the reason.
 - A version added to a running experiment starts with no visitors. Attach its flags, then give it a share.
 - When you remove a version, its visitors move to the control. Visitors of the other versions stay where they are.
@@ -126,7 +126,7 @@ curl -X POST https://public-api.hyperlocalise.com/ofrep/v1/evaluate/flags/checko
   -d '{"context": {"targetingKey": "visitor-123", "country": "JP", "plan": "paid"}}'
 ```
 
-Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`.
+Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`. Hyperlab keeps this answer for each visitor for up to a minute, so a visitor who just asked can still get the old values after you change a flag, an audience, or an experiment. Evaluating one flag always uses the latest settings. A key you turn off stops working at once for both.
 
 - `targetingKey` is required. Use a stable visitor or user ID. Hyperlab uses it to keep each visitor in the same version.
 - Every other `context` field is an attribute your audience rules can match, such as `country` or `plan`.

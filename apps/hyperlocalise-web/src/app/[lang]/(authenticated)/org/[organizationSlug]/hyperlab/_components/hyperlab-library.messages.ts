@@ -328,8 +328,8 @@ export const hyperlabLibraryMessages = defineMessages({
   },
   impactRunning: {
     defaultMessage:
-      "{count, plural, one {# running experiment changes} other {# running experiments change}} as soon as you save.",
-    id: "lHocHZMS/I",
+      "{count, plural, one {# running experiment changes} other {# running experiments change}} within a minute after you save.",
+    id: "3dGTVvT45C",
     description: "How many running experiments an audience edit affects",
   },
   impactScheduled: {
@@ -395,8 +395,9 @@ export const hyperlabLibraryMessages = defineMessages({
     description: "Title of the review before saving a shared audience",
   },
   confirmDescription: {
-    defaultMessage: "The new rules decide who enters these experiments as soon as you update.",
-    id: "QOJg9GOMMs",
+    defaultMessage:
+      "The new rules decide who enters these experiments within a minute after you update.",
+    id: "TS3f/VZUVX",
     description: "Description of the review before saving a shared audience",
   },
   currentRules: {
@@ -657,8 +658,8 @@ export const hyperlabLibraryMessages = defineMessages({
     description: "Title of the dialog for editing a flag assignment",
   },
   assignmentImpactRunning: {
-    defaultMessage: "{experiment} is running. Visitors get this change right away.",
-    id: "CBhornkcvS",
+    defaultMessage: "{experiment} is running. Visitors get this change within a minute.",
+    id: "D+YeLkGuaD",
     description: "Warning in the assignment dialog",
   },
   assignmentImpact: {
@@ -849,8 +850,8 @@ export const hyperlabLibraryMessages = defineMessages({
   },
   configNotice: {
     defaultMessage:
-      "Saving updates the value returned to every app that reads this flag. No experiment is required.",
-    id: "Z/yT3olCsK",
+      "Saving updates the value returned to every app that reads this flag, within a minute. No experiment is required.",
+    id: "2rqZDH2l5f",
     description: "Notice above the always-on JSON editor",
   },
   createFlagIntro: {
