@@ -1,6 +1,7 @@
 package nativeproject
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -61,5 +62,66 @@ func TestResolveBranchName(t *testing.T) {
 		if got := ResolveBranchName(tc.in); got != tc.want {
 			t.Fatalf("ResolveBranchName(%q) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestPositionsWithAdded(t *testing.T) {
+	t.Parallel()
+	keys := func(names ...string) []positionedKey {
+		out := []positionedKey{}
+		for i, name := range names {
+			out = append(out, positionedKey{id: name, key: name, position: i + 1})
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		name           string
+		source, target []positionedKey
+		added          map[string]string
+		want           []positionedKey
+	}{
+		{
+			name: "between two strings", source: keys("a", "new", "b"), target: keys("a", "b"),
+			added: map[string]string{"new": "n"},
+			want:  []positionedKey{{"n", "new", 2}, {"b", "b", 3}},
+		},
+		{
+			name: "before the first string", source: keys("new", "a"), target: keys("a"),
+			added: map[string]string{"new": "n"},
+			want:  []positionedKey{{"n", "new", 1}, {"a", "a", 2}},
+		},
+		{
+			name: "into a gap, moving nothing", source: keys("a", "new", "b"),
+			target: []positionedKey{{"a", "a", 1}, {"b", "b", 5}},
+			added:  map[string]string{"new": "n"},
+			want:   []positionedKey{{"n", "new", 2}},
+		},
+		{
+			name: "next to a string only the target has", source: keys("a", "new"), target: keys("a", "own"),
+			added: map[string]string{"new": "n"},
+			want:  []positionedKey{{"n", "new", 2}, {"own", "own", 3}},
+		},
+		{
+			name: "after a string the target lacks", source: keys("a", "gone", "new"), target: keys("a"),
+			added: map[string]string{"new": "n"},
+			want:  []positionedKey{{"n", "new", 2}},
+		},
+		{
+			name: "a new file", source: keys("b", "a"), target: nil,
+			added: map[string]string{"a": "1", "b": "2"},
+			want:  []positionedKey{{"2", "b", 1}, {"1", "a", 2}},
+		},
+		{
+			name: "without a place on the source", source: keys("a"), target: keys("a"),
+			added: map[string]string{"new": "n"},
+			want:  []positionedKey{},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := positionsWithAdded(tc.source, tc.target, tc.added); !slices.Equal(got, tc.want) {
+				t.Fatalf("positions = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

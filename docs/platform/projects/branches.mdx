@@ -61,13 +61,13 @@ Deleting a branch deletes its own screenshots.
 
 ## Protect a branch
 
-Turn on **Protect** on a branch to block new uploads and other writes to that branch's files. Use it on `main` when releases should only land through merge from a working branch.
+Turn on **Protect** on a branch to block new uploads and other writes to that branch's files. A protected branch cannot be deleted either. Use it on `main` when releases should only land through merge from a working branch.
 
 **Use translation as source…** and the [send API](/platform/api#use-a-translation-as-another-projects-source) still read and write the default branch, `main`, only. Files on other branches are untouched.
 
 ## Delete a branch
 
-You can delete a branch that is not the default and has no active child branches. Deleting removes branch metadata and branch-scoped content, including the branch's screenshots. You cannot delete `main`.
+You can delete a branch that is not the default, is not protected, and has no active child branches. Select **Delete** on the branch, then confirm. Deleting removes branch metadata and branch-scoped content, including the branch's screenshots, and cannot be undone. You cannot delete `main`. To delete a protected branch, turn off **Protect** first.
 
 ## CDN and API
 
