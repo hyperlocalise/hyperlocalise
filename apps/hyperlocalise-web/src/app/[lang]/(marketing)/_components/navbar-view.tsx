@@ -389,10 +389,7 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
           <path d="M4 17H20" />
         </svg>
       </SheetTrigger>
-      <SheetContent
-        side="right"
-        className="w-[min(90vw,22rem)] border-s border-border bg-background/98 px-0"
-      >
+      <SheetContent className="w-[min(90vw,22rem)] border-s border-border bg-background/98 px-0">
         <SheetHeader className="gap-4 border-b border-border px-5 pb-5 pt-6 text-left">
           <SheetTitle className="sr-only">
             <FormattedMessage {...navbarMessages.navigationMenuTitle} />

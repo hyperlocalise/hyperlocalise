@@ -21,6 +21,8 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -28,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
@@ -89,13 +91,13 @@ function WarningBadges({ item }: { item: AgentRunProposalItem }) {
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
       {kinds.map((kind) => (
         <Badge key={kind} variant="outline" className={cn("rounded-full", toneClass("watch"))}>
           {getWarningLabel(kind, intl)}
         </Badge>
       ))}
-    </div>
+    </Row>
   );
 }
 
@@ -118,8 +120,8 @@ function ProposalDiffRow({
 
   return (
     <ListItem>
-      <div className="rounded-md border border-border px-3 py-3">
-        <div className="flex flex-wrap items-start gap-3">
+      <Box borderRadius="standard" border="standard" paddingX="1.5u" paddingY="1.5u">
+        <Row spacing="1.5u" alignY="start" wrap="wrap" constrainChildren={false}>
           <label className="mt-0.5 flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
@@ -130,8 +132,10 @@ function ProposalDiffRow({
             />
           </label>
           <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-sm font-medium text-foreground">{item.key}</p>
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <Text font="mono" size="small" weight="medium" tone="content">
+                {item.key}
+              </Text>
               <Badge variant="outline" className="uppercase">
                 {item.locale}
               </Badge>
@@ -152,7 +156,7 @@ function ProposalDiffRow({
                   />
                 </Badge>
               ) : null}
-            </div>
+            </Row>
             <WarningBadges item={item} />
             <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
@@ -182,7 +186,7 @@ function ProposalDiffRow({
             </div>
             <GlossaryMatchesDetail matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchesDetail matches={item.translationMemoryMatchesUsed ?? []} />
-            <div className="flex flex-wrap gap-2">
+            <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Button
                 size="sm"
                 variant="outline"
@@ -201,10 +205,10 @@ function ProposalDiffRow({
                 <XIcon />
                 <FormattedMessage {...messages.reject} />
               </Button>
-            </div>
+            </Row>
           </div>
-        </div>
-      </div>
+        </Row>
+      </Box>
     </ListItem>
   );
 }
@@ -367,12 +371,24 @@ export function JobAgentRunDiffReviewSection({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-muted p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Box
+      tagName="section"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2.5u"
+    >
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
           <FormattedMessage {...messages.agentProposalReviewHeading} />
         </TypographyH2>
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant="outline" className={cn("rounded-full", toneClass("watch"))}>
             <FormattedMessage
               {...messages.pendingCount}
@@ -391,8 +407,8 @@ export function JobAgentRunDiffReviewSection({
               values={{ count: reviewSummary.rejected }}
             />
           </Badge>
-        </div>
-      </div>
+        </Row>
+      </Row>
 
       <p className="mt-2 text-sm text-muted-foreground">
         <FormattedMessage {...messages.sectionDescription} />
@@ -595,7 +611,7 @@ export function JobAgentRunDiffReviewSection({
           >
             <FormattedMessage {...messages.previous} />
           </Button>
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...messages.pageOf}
               values={{
@@ -603,7 +619,7 @@ export function JobAgentRunDiffReviewSection({
                 totalPages: pagination.totalPages,
               }}
             />
-          </p>
+          </Text>
           <Button
             size="sm"
             variant="outline"
@@ -614,6 +630,6 @@ export function JobAgentRunDiffReviewSection({
           </Button>
         </div>
       ) : null}
-    </section>
+    </Box>
   );
 }

@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { projectFileMoveDialogMessages as messages } from "./project-file-move-dialog.messages";
 
@@ -127,7 +128,7 @@ export function ProjectFileMoveDialog({
               <FormattedMessage {...messages.description} />
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor={pathFieldId}>
               <FormattedMessage {...messages.pathLabel} />
             </Label>
@@ -139,7 +140,7 @@ export function ProjectFileMoveDialog({
               disabled={moveFile.isPending}
               onChange={(event) => setNewSourcePath(event.target.value)}
             />
-          </div>
+          </Rows>
           <DialogFooter>
             <Button
               type="button"

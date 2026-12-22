@@ -26,6 +26,7 @@ import {
   CommandShortcut,
 } from "./command";
 import { Button } from "./button";
+import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 const meta = {
@@ -139,6 +140,38 @@ export const PickerInPopover: Story = {
 
     await userEvent.click(trigger);
     await expect(await screen.findByRole("option", { name: "English" })).toBeChecked();
+  },
+};
+
+/** Escape clears the search, then closes the picker, then the dialog around it. */
+export const PickerInDialog: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogTitle>Translate file</DialogTitle>
+        <LanguagePicker />
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog", { name: "Translate file" });
+    const trigger = within(dialog).getByRole("button", { name: "French" });
+    await userEvent.click(trigger);
+    const field = await screen.findByRole("combobox", { name: "Search languages" });
+    await waitFor(() => expect(field).toHaveFocus());
+
+    await userEvent.keyboard("en");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(field).toHaveValue(""));
+    await waitFor(() => expect(screen.getByRole("listbox")).toBeVisible());
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(dialog).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
   },
 };
 

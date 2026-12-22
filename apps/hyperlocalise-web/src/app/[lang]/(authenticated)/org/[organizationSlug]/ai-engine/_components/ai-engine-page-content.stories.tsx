@@ -100,7 +100,7 @@ export const Default: Story = {
     await userEvent.click((await page.findAllByRole("option", { name: "GPT-6 Astra" }))[0]!);
     await waitFor(() => expect(trigger).toHaveTextContent("GPT-6 Astra"));
     await userEvent.click(canvas.getByRole("button", { name: "Manage OpenAI" }));
-    await expect(await page.findByText(/Used by Proofreading/)).toBeVisible();
+    await waitFor(() => expect(page.getByText(/Used by Proofreading/)).toBeVisible());
     await expect(page.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(canvas.getByRole("button", { name: "View models" }));

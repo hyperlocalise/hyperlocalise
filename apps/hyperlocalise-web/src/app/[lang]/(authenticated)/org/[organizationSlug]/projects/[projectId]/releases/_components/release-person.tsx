@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { OtaHistoryPerson } from "@/lib/ota/release-history";
+import { Text } from "@/components/ui/typography";
 
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 
@@ -30,9 +31,9 @@ export function ReleasePerson({ person }: { person: OtaHistoryPerson | null }) {
   const intl = useIntl();
   if (!person) {
     return (
-      <span className="text-muted-foreground">
+      <Text tagName="span" tone="subtle" size="inherit">
         <FormattedMessage {...messages.unknownPerson} />
-      </span>
+      </Text>
     );
   }
   const name = personName(intl, person);

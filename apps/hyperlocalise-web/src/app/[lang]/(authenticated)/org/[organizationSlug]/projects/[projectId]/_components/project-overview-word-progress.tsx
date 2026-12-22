@@ -164,7 +164,7 @@ export function ProjectOverviewWordProgress({
         ) : null}
       </Row>
       {state === "ready" ? (
-        <div className="flex flex-wrap items-center gap-6">
+        <Row spacing="3u" alignY="center" wrap="wrap" constrainChildren={false}>
           <WordProgressRing totals={totals} />
           <div className="min-w-44 flex-1">
             <Rows spacing="1.5u">
@@ -185,7 +185,7 @@ export function ProjectOverviewWordProgress({
               />
             </Rows>
           </div>
-        </div>
+        </Row>
       ) : (
         <Row spacing="1u" alignY="center" role="status">
           <ClockIcon className="size-4 shrink-0 text-muted-foreground" />

@@ -67,6 +67,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -752,7 +755,7 @@ export function IssueSheetCreateIssueDialog({
               className="min-h-28 bg-transparent px-0"
             />
 
-            <div className="flex flex-wrap items-center gap-0.5 pt-1">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.25u" paddingTop="0.5u">
               <Select
                 value={status}
                 items={statusItems}
@@ -883,7 +886,9 @@ export function IssueSheetCreateIssueDialog({
                     showIcon={false}
                     className={cn(propertyTriggerClassName, "max-w-40")}
                   >
-                    <span className="truncate">{selectedProjectName}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {selectedProjectName}
+                    </Text>
                   </SelectTrigger>
                   <SelectContent>
                     {projects?.map((project) => (
@@ -1109,9 +1114,9 @@ export function IssueSheetCreateIssueDialog({
                                         }));
                                       }}
                                     >
-                                      <span className="truncate">
+                                      <Text tagName="span" lineClamp={1} size="inherit">
                                         {member.displayName.trim() || member.email}
-                                      </span>
+                                      </Text>
                                       {selectedUserId === member.userId ? (
                                         <span className="ms-auto text-xs text-muted-foreground">
                                           ✓
@@ -1158,7 +1163,7 @@ export function IssueSheetCreateIssueDialog({
                   ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
+            </Box>
           </div>
 
           <DialogFooter inset="compact" divider layout="row" align="spaceBetween">
@@ -1172,7 +1177,7 @@ export function IssueSheetCreateIssueDialog({
               />
               <FormattedMessage {...messages.createMore} />
             </label>
-            <div className="flex items-center gap-2">
+            <Row spacing="1u" alignY="center" width="auto">
               <Button
                 type="button"
                 variant="outline"
@@ -1189,7 +1194,7 @@ export function IssueSheetCreateIssueDialog({
                 )}
                 <FormattedMessage {...messages.submit} />
               </Button>
-            </div>
+            </Row>
           </DialogFooter>
         </form>
       </DialogContent>

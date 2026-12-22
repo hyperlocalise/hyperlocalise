@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,9 +156,9 @@ function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale:
     <List spacing="0">
       {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
         <ListItem key={`${locale}:${sourcePath}`}>
-          <span className="break-all">
+          <Text tagName="span" breakBehavior="all" size="inherit">
             <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
-          </span>
+          </Text>
         </ListItem>
       ))}
       {more > 0 ? (
@@ -309,19 +310,19 @@ export function DownloadTranslationsDialog({
         </DialogHeader>
 
         {!hasSourcePaths ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noSourceFiles} />
-          </p>
+          </Text>
         ) : targetLocales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noTargetLocales} />
-          </p>
+          </Text>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
+              <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
-              </p>
+              </Text>
               <div className="max-h-48 space-y-2 overflow-y-auto pe-1">
                 {sourcePaths.map((sourcePath) => {
                   const checked = selectedSourcePaths.includes(sourcePath);
@@ -365,9 +366,9 @@ export function DownloadTranslationsDialog({
             </RadioGroup>
 
             <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
+              <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.optionsLabel} />
-              </p>
+              </Text>
               {(
                 [
                   [approvedOnly, setApprovedOnly, messages.approvedOnly],
@@ -391,9 +392,9 @@ export function DownloadTranslationsDialog({
                   </span>
                 </label>
               ))}
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.zipHint} />
-              </p>
+              </Text>
             </div>
           </div>
         )}

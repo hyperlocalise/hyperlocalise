@@ -247,6 +247,35 @@ export const Groups: Story = {
   },
 };
 
+/** On a phone each row stacks its cells, and every value shows its column's name. */
+export const StackedOnPhones: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Table frame="outline" rowHover stackBelow="medium" aria-label="Languages">
+      <LanguageHeader />
+      <TableBody>
+        {LANGUAGES.map((language) => (
+          <TableRow key={language.code}>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell label="Code" mono tone="subtle">
+              {language.code}
+            </TableCell>
+            <TableCell label="Strings" numeric>
+              {language.strings}
+            </TableCell>
+            <TableCell label="Reviewed" numeric>
+              {language.reviewed}
+            </TableCell>
+            <TableCell label="Status">
+              <Badge variant="outline">{language.status}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
 export const LoadingEmptyAndError: Story = {
   render: () => (
     <Rows spacing="3u">

@@ -27,6 +27,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -36,12 +39,12 @@ import type { Page } from "./releases-overview-model";
 export function ReleasesLoadingRows({ rows = 4 }: { rows?: number }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-col gap-2" role="status" aria-busy="true">
-      <span className="sr-only">{intl.formatMessage(messages.pageTitle)}</span>
+    <Rows spacing="1u" role="status" aria-busy="true">
+      <VisuallyHidden>{intl.formatMessage(messages.pageTitle)}</VisuallyHidden>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -129,9 +132,13 @@ export function ReleasesPagination<T>({
     return null;
   }
   return (
-    <nav
+    <Row
+      tagName="nav"
       aria-label={intl.formatMessage(messages.paginationLabel)}
-      className="flex items-center justify-between gap-3"
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="center"
+      width="auto"
     >
       <TypographyP size="small" tone="subtle" aria-live="polite">
         <FormattedMessage
@@ -139,7 +146,7 @@ export function ReleasesPagination<T>({
           values={{ start: page.start, end: page.end, total: page.total }}
         />
       </TypographyP>
-      <div className="flex gap-2">
+      <Row spacing="1u" width="auto">
         <Button
           type="button"
           size="icon-sm"
@@ -160,7 +167,7 @@ export function ReleasesPagination<T>({
         >
           <CaretRightIcon className="rtl:rotate-180" />
         </Button>
-      </div>
-    </nav>
+      </Row>
+    </Row>
   );
 }

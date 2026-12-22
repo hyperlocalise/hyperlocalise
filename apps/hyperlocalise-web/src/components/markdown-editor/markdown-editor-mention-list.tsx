@@ -23,6 +23,7 @@ import { cn } from "@/lib/primitives/cn";
 import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon";
 
 import type { MarkdownMentionSuggestion } from "./markdown-editor-mention-types";
+import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
 
 const MENTION_SKELETON_ROW_COUNT = 5;
 
@@ -258,6 +259,7 @@ export function createMarkdownMentionSuggestionRender(
         loading: props.loading,
         command: (item) => props.command(item),
       });
+      markdownEditorFloatingHost(props.editor).append(element);
       unmountFloating = props.mount(element);
     },
     onUpdate: (props: SuggestionProps<MarkdownMentionSuggestion, MarkdownMentionSuggestion>) => {

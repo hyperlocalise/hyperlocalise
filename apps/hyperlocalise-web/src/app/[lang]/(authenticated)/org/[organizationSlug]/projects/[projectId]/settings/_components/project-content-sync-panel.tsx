@@ -32,6 +32,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -41,7 +43,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   isSafeContentSyncFolder,
   normalizeContentSyncFolder,
@@ -573,19 +575,31 @@ export function ProjectContentSyncPanel({
 
   if (syncQuery.isLoading) {
     return (
-      <section className="rounded-lg border border-border bg-muted p-4">
+      <Box
+        tagName="section"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
         <Spinner />
-      </section>
+      </Box>
     );
   }
 
   if (syncQuery.isError && !syncQuery.data) {
     return (
-      <section className="rounded-lg border border-border bg-muted p-4">
+      <Box
+        tagName="section"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
         <TypographyP tone="critical" size="small">
           {syncQuery.error.message}
         </TypographyP>
-      </section>
+      </Box>
     );
   }
 
@@ -671,8 +685,16 @@ export function ProjectContentSyncPanel({
               : messages.noGitLabRepositories;
 
   return (
-    <div className="grid gap-5">
-      <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box display="grid" spacing="2.5u">
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="2u"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
         <form onSubmit={handleSubmit} className="grid gap-4">
           <ProjectSettingsSectionHeading
             icon={ArrowsClockwiseIcon}
@@ -718,7 +740,17 @@ export function ProjectContentSyncPanel({
           ) : null}
 
           {!canManage && !saved ? null : showNoRepositories ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              borderRadius="standard"
+              border="standard"
+              background="canvas"
+              padding="1.5u"
+            >
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.noRepositories} />
               </TypographyP>
@@ -731,7 +763,7 @@ export function ProjectContentSyncPanel({
               >
                 <FormattedMessage {...messages.openIntegrations} />
               </Button>
-            </div>
+            </Box>
           ) : (
             <>
               <Field className="gap-1.5">
@@ -763,11 +795,11 @@ export function ProjectContentSyncPanel({
                         {unavailableProviders.includes(provider.value) ? (
                           <>
                             {" "}
-                            <span className="text-muted-foreground">
+                            <Text tagName="span" tone="subtle" size="inherit">
                               <FormattedMessage
                                 {...UNAVAILABLE_PROVIDER_TEXT[provider.value].label}
                               />
-                            </span>
+                            </Text>
                           </>
                         ) : null}
                       </SelectItem>
@@ -1017,14 +1049,14 @@ export function ProjectContentSyncPanel({
                 </FieldDescription>
               </Field>
               <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                <div className="min-w-0">
+                <Box minWidth="0">
                   <label htmlFor="project-sync-import-existing" className="text-sm font-medium">
                     <FormattedMessage {...messages.importExistingLabel} />
                   </label>
                   <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.importExistingHelp} />
                   </TypographyP>
-                </div>
+                </Box>
                 <Switch
                   id="project-sync-import-existing"
                   checked={values.importExistingTranslations}
@@ -1034,14 +1066,14 @@ export function ProjectContentSyncPanel({
               </div>
               {values.importExistingTranslations ? (
                 <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <div className="min-w-0">
+                  <Box minWidth="0">
                     <label htmlFor="project-sync-approve-existing" className="text-sm font-medium">
                       <FormattedMessage {...messages.approveExistingLabel} />
                     </label>
                     <TypographyP size="small" tone="subtle">
                       <FormattedMessage {...messages.approveExistingHelp} />
                     </TypographyP>
-                  </div>
+                  </Box>
                   <Switch
                     id="project-sync-approve-existing"
                     checked={values.approveExistingTranslations}
@@ -1052,14 +1084,14 @@ export function ProjectContentSyncPanel({
               ) : null}
               {isBitbucket ? (
                 <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <div className="min-w-0">
+                  <Box minWidth="0">
                     <label htmlFor="project-sync-on-push" className="text-sm font-medium">
                       <FormattedMessage {...messages.syncOnPushLabel} />
                     </label>
                     <TypographyP size="small" tone="subtle">
                       <FormattedMessage {...messages.syncOnPushHelp} />
                     </TypographyP>
-                  </div>
+                  </Box>
                   <Switch
                     id="project-sync-on-push"
                     checked={values.syncOnPush}
@@ -1116,7 +1148,15 @@ export function ProjectContentSyncPanel({
                 ) : null}
               </Field>
               {canManage ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Box
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1.5u"
+                  border="top"
+                  paddingTop="2u"
+                >
                   {saved ? (
                     <Button
                       type="button"
@@ -1136,12 +1176,12 @@ export function ProjectContentSyncPanel({
                       {...(saveMutation.isPending ? messages.saving : messages.save)}
                     />
                   </Button>
-                </div>
+                </Box>
               ) : null}
             </>
           )}
         </form>
-      </section>
+      </Box>
 
       {saved && savedDraft ? <ProjectContentSyncRuns runs={runs} /> : null}
 
@@ -1179,7 +1219,7 @@ export function ProjectContentSyncPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }
 
@@ -1228,7 +1268,15 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
   const intl = useIntl();
 
   return (
-    <section className="grid gap-3 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <TypographyP size="small" weight="medium">
         <FormattedMessage {...messages.runsTitle} />
       </TypographyP>
@@ -1242,8 +1290,21 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
             const pullRequestUrl = sanitizeExternalUrl(run.pullRequestUrl);
             return (
               <ListItem key={run.id}>
-                <div className="grid gap-1 rounded-md border border-border bg-background p-3">
-                  <div className="flex flex-wrap items-center gap-2">
+                <Box
+                  display="grid"
+                  spacing="0.5u"
+                  borderRadius="standard"
+                  border="standard"
+                  background="canvas"
+                  padding="1.5u"
+                >
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <Badge variant={runStatusBadges[run.status]}>
                       <FormattedMessage {...runStatusMessages[run.status]} />
                     </Badge>
@@ -1259,7 +1320,7 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                             : messages.runManual)}
                       />
                     </TypographyP>
-                  </div>
+                  </Row>
                   {run.status === "succeeded" && run.pulled ? (
                     <TypographyP size="small" tone="subtle">
                       <FormattedMessage
@@ -1351,13 +1412,13 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                       />
                     </a>
                   ) : null}
-                </div>
+                </Box>
               </ListItem>
             );
           })}
         </List>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -1379,8 +1440,13 @@ function RunKeyList({
         <List spacing="0.5u">
           {files.map((file) => (
             <ListItem key={file.path}>
-              <span className="font-mono">{file.path}</span>:{" "}
-              <span className="font-mono">{file.keys.join(", ")}</span>
+              <Text tagName="span" font="mono" size="inherit">
+                {file.path}
+              </Text>
+              :{" "}
+              <Text tagName="span" font="mono" size="inherit">
+                {file.keys.join(", ")}
+              </Text>
               {file.keyCount > file.keys.length ? (
                 <>
                   {" "}

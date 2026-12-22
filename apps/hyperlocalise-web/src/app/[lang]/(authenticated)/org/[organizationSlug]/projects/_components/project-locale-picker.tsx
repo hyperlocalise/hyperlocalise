@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -96,7 +98,9 @@ export function ProjectSourceLocalePicker({
         <SelectContent align="start" alignItemWithTrigger={false} width="content">
           {options.map((locale) => (
             <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
-              <span className="truncate">{formatLocaleOptionLabel(intl, locale)}</span>
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {formatLocaleOptionLabel(intl, locale)}
+              </Text>
             </SelectItem>
           ))}
         </SelectContent>
@@ -216,7 +220,14 @@ export function ProjectTargetLocalesPicker({
           <FormattedMessage {...projectLocalePickerMessages.targetLocalesLabel} />
         )}
       </FieldLabel>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={fieldId}>
+      <Row
+        spacing="0.75u"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+        role="group"
+        aria-labelledby={fieldId}
+      >
         {quickSelectLocales.map((locale) => {
           const isSelected = selected.has(locale.toLowerCase());
 
@@ -255,9 +266,9 @@ export function ProjectTargetLocalesPicker({
               {formatLocaleDisplayName(intl, locale)}
             </Button>
           ))}
-      </div>
+      </Row>
       {showCustomInput ? (
-        <div className="flex gap-2">
+        <Row spacing="1u" width="auto">
           <Input
             id={customId}
             value={customLocale}
@@ -292,7 +303,7 @@ export function ProjectTargetLocalesPicker({
           >
             <FormattedMessage {...projectLocalePickerMessages.add} />
           </Button>
-        </div>
+        </Row>
       ) : (
         <Button
           type="button"

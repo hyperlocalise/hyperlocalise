@@ -12,7 +12,9 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import { MarkdownEditor, MarkdownPreview } from "./markdown-editor";
 import { markdownEditorImageMswHandlers } from "./markdown-editor-msw-handlers";
@@ -187,5 +189,45 @@ export const SlashImageCommand: Story = {
     await userEvent.click(editor);
     await userEvent.keyboard("/");
     await expect(await canvas.findByText("Image")).toBeInTheDocument();
+  },
+};
+
+/** The slash list renders inside the dialog, which covers the rest of the page. */
+export const SlashListInDialog: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogTitle>New issue</DialogTitle>
+        <DialogDescription>Describe the issue.</DialogDescription>
+        <MarkdownEditorHost initialValue="" />
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog", { name: "New issue" });
+    const editor = await waitFor(() => {
+      const element = dialog.querySelector<HTMLElement>('[contenteditable="true"]');
+      if (!element) throw new Error("The editor is not ready yet");
+      return element;
+    });
+    // The dialog takes focus first.
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    await userEvent.click(editor);
+    await userEvent.type(editor, "/");
+    const option = await waitFor(() => {
+      const element = document.querySelector<HTMLElement>("[data-markdown-slash-menu] button");
+      if (!element) throw new Error("The slash list is not open yet");
+      return element;
+    });
+    await waitFor(() => {
+      const box = option.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return expect(option.contains(top)).toBe(true);
+    });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(document.querySelector("[data-markdown-slash-menu]")).not.toBeInTheDocument(),
+    );
+    await expect(dialog).toBeVisible();
   },
 };

@@ -21,6 +21,8 @@ import {
   formatTranslationMemoryResourceLabel,
 } from "@/lib/translation/agent-run-translation-memory";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
 
 import { toneClass } from "../../../../../_components/workspace-resource-shared";
@@ -101,8 +103,10 @@ export function TranslationMemoryMatchesDetail({
         {matches.map((match, index) => (
           <ListItem key={`${match.memoryId}:${match.targetLocale}:${index}`}>
             <div className="space-y-1 text-sm text-subtle-foreground">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-foreground">{match.memoryName}</span>
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <Text tagName="span" weight="medium" tone="content" size="inherit">
+                  {match.memoryName}
+                </Text>
                 <Badge
                   variant="outline"
                   className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
@@ -110,13 +114,13 @@ export function TranslationMemoryMatchesDetail({
                   {formatTranslationMemoryResourceLabel(match)}
                 </Badge>
                 {match.matchScore !== null ? (
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.matchScorePercent, {
                       matchScore: match.matchScore,
                     })}
-                  </span>
+                  </Text>
                 ) : null}
-              </div>
+              </Row>
               <p className="text-xs whitespace-pre-wrap text-muted-foreground">
                 {intl.formatMessage(messages.tmTextPair, {
                   sourceText: match.sourceText,
