@@ -25,8 +25,7 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import Image from "next/image";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
