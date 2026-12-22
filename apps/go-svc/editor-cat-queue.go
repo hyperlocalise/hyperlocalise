@@ -6,9 +6,11 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +23,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -704,9 +707,84 @@ var editorCatIlikeReplacer = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`
 // editorCatTrigramSearchMinRunes is the shortest search that has trigrams to look up.
 const editorCatTrigramSearchMinRunes = 3
 
-// editorCatKeySearchTextSQL is the key text that idx_project_translation_keys_search_trgm indexes:
-// key, source text and context joined by a unit separator. The web editor uses the same text.
-const editorCatKeySearchTextSQL = `normalize(s.key || chr(31) || s.source_text || chr(31) || coalesce(s.context, ''), NFC)`
+// editorCatKeySearchTextSQL is the key text that idx_project_translation_keys_search_trgm indexes
+// in NFC: key, source text and context joined by a unit separator. The web editor uses the same text.
+const editorCatKeySearchTextSQL = `(s.key || chr(31) || s.source_text || chr(31) || coalesce(s.context, ''))`
+
+// editorCatSearchProbeLimit is how many matches a search reads through the trigram indexes before
+// it reads the queue's strings instead. The indexes only find candidates, and checking each one
+// normalizes its text, which costs more than a plain read once a large share of a project matches.
+const editorCatSearchProbeLimit = 2000
+
+// editorCatNFCTextSQL is textExpr in NFC, the same value as normalize(textExpr, NFC). normalize
+// rebuilds every text it is given, so text that is already NFC is left as it is: ASCII, told by
+// its length, and then whatever the cheaper check says is composed. Trigram indexes hold the plain
+// normalize expression and do not match this one.
+func editorCatNFCTextSQL(textExpr string) string {
+	return `(case when octet_length(` + textExpr + `) = char_length(` + textExpr + `) then ` + textExpr +
+		` when ` + textExpr + ` is nfc normalized then ` + textExpr +
+		` else normalize(` + textExpr + `, NFC) end)`
+}
+
+// searchEditorCatKeys returns the keys whose key, source text, context or translation in the
+// queue's language contains the query's search. The queue filters them further.
+//
+// A search that finds little is answered by the trigram indexes. One that finds at least
+// editorCatSearchProbeLimit strings, or is too short to have trigrams, reads the strings of the
+// queue's branch or file.
+//
+// The matches are read first, and not by a subquery of the queue's own statement, so that
+// PostgreSQL plans that statement knowing how many there are. It cannot estimate a search well, and
+// could repeat the whole search for every file, or for every string right after an import.
+func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, projectID string, query editorCatQueueQuery, sourceFileID *string) ([]pgtype.UUID, error) {
+	// The unit separator joins the parts of the key text, so a match never spans two of them.
+	pattern := "%" + escapeEditorCatIlike(strings.ReplaceAll(query.search, "\x1f", "")) + "%"
+	if utf8.RuneCountInString(query.search) >= editorCatTrigramSearchMinRunes {
+		// The expressions must match the trigram indexes exactly.
+		limit := strconv.Itoa(editorCatSearchProbeLimit)
+		rows, err := tx.Query(ctx, `
+        (select s.id from project_translation_keys s
+        where s.project_id=$2 and s.organization_id=$1
+          and normalize(`+editorCatKeySearchTextSQL+`, NFC) ilike $3 escape '\'
+        limit `+limit+`)
+        union all
+        (select t.translation_key_id from project_translations t
+        where t.project_id=$2 and t.organization_id=$1
+          and t.target_locale=$4 and normalize(t.text, NFC) ilike $3 escape '\'
+        limit `+limit+`)`, organizationID, projectID, pattern, query.targetLocale)
+		if err != nil {
+			return nil, err
+		}
+		matches, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+		if err != nil {
+			return nil, err
+		}
+		// With fewer rows than the limit, neither side was cut short.
+		if len(matches) < editorCatSearchProbeLimit {
+			return matches, nil
+		}
+	}
+	args := []any{organizationID, projectID, pattern, query.targetLocale}
+	scope := `s.branch_name=$5`
+	if sourceFileID != nil {
+		scope = `s.repository_source_file_id=$5`
+		args = append(args, *sourceFileID)
+	} else {
+		args = append(args, query.branch)
+	}
+	rows, err := tx.Query(ctx, `
+        select s.id from project_translation_keys s
+        where s.project_id=$2 and s.organization_id=$1 and `+scope+`
+          and (`+editorCatNFCTextSQL(editorCatKeySearchTextSQL)+` ilike $3 escape '\' or exists (
+            select 1 from project_translations t
+            where t.translation_key_id=s.id and t.project_id=$2 and t.organization_id=$1
+              and t.target_locale=$4 and `+editorCatNFCTextSQL("t.text")+` ilike $3 escape '\'
+          ))`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+}
 
 func escapeEditorCatIlike(value string) string {
 	return editorCatIlikeReplacer.Replace(value)
@@ -733,7 +811,22 @@ func editorCatQueueShowsHidden(query editorCatQueueQuery) bool {
 	return query.advancedFilter != nil && query.advancedFilter.Visibility == "hidden"
 }
 
-func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueScope {
+// queueScope runs the queue's search, if it has one, and returns the SQL its keys are read with in
+// the same transaction.
+func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) (editorCatQueueScope, error) {
+	var matches []pgtype.UUID
+	if query.search != "" {
+		var err error
+		if matches, err = searchEditorCatKeys(ctx, tx, actor.OrganizationID, project.ID, query, sourceFileID); err != nil {
+			return editorCatQueueScope{}, err
+		}
+	}
+	return editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath, matches), nil
+}
+
+// editorCatQueueScopeSQL builds the queue's SQL. searchMatches are the keys its search found, and
+// are read only when the query has one.
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, searchMatches []pgtype.UUID) editorCatQueueScope {
 	args := []any{actor.OrganizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -767,36 +860,8 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	args = append(args, query.targetLocale)
 	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
 	if query.search != "" {
-		args = append(args, "%"+escapeEditorCatIlike(query.search)+"%")
-		searchN := strconv.Itoa(len(args))
-		args = append(args, query.targetLocale)
-		localeN := strconv.Itoa(len(args))
-		if utf8.RuneCountInString(query.search) >= editorCatTrigramSearchMinRunes {
-			// Matching ids through the trigram indexes, then filtering by them, lets a search
-			// read only the keys and translations that contain the text. The key expression
-			// must match idx_project_translation_keys_search_trgm exactly.
-			args[len(args)-2] = "%" + escapeEditorCatIlike(strings.ReplaceAll(query.search, "\x1f", "")) + "%"
-			where += ` and k.id in (
-            select s.id from project_translation_keys s
-            where s.project_id=$2 and s.organization_id=$1
-              and ` + editorCatKeySearchTextSQL + ` ilike $` + searchN + ` escape '\'
-            union all
-            select t.translation_key_id from project_translations t
-            where t.project_id=$2 and t.organization_id=$1
-              and t.target_locale=$` + localeN + ` and normalize(t.text, NFC) ilike $` + searchN + ` escape '\'
-        )`
-		} else {
-			where += ` and (
-            normalize(k.key, NFC) ilike $` + searchN + ` escape '\' or
-            normalize(k.source_text, NFC) ilike $` + searchN + ` escape '\' or
-            normalize(coalesce(k.context,''), NFC) ilike $` + searchN + ` escape '\' or
-            exists (
-                select 1 from project_translations t
-                where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2
-                  and t.target_locale=$` + localeN + ` and normalize(t.text, NFC) ilike $` + searchN + ` escape '\'
-            )
-        )`
-		}
+		args = append(args, searchMatches)
+		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
 	}
 	// pgx rejects unused arguments. Bind targetLocale only in the statements
 	// whose SQL actually references it. The count query has no ORDER BY, so a
@@ -886,31 +951,62 @@ func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLoca
 }
 
 // editorCatGroupedMatchSQL ranks the queue's keys within each group of identical strings. The
-// key ranked first is the row a grouped queue shows for the group.
+// key ranked first is the row a grouped queue shows for the group. queue_rank is the key's place in the
+// queue's order, so a reader can sort the groups without reading the keys again.
 func editorCatGroupedMatchSQL(scope editorCatQueueScope, order string, localeN int) string {
 	identity := editorCatGroupIdentitySQL("k")
 	// Prefer an unlocked occurrence so a grouped row stays editable when siblings are.
 	lockedRank := `exists(select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$` + strconv.Itoa(localeN) + ` and l.external_string_id=k.id::text)`
 	return `
-            select k.id, ` + identity + ` as group_identity,
-                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order + `) as group_rank
+            select k.id, k.is_hidden, ` + identity + ` as group_identity,
+                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order + `) as group_rank,
+                row_number() over (order by ` + order + `) as queue_rank
             from project_translation_keys k` + scope.join + `
             where ` + scope.where
 }
 
-func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
-	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath)
-	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
-	identity := editorCatGroupIdentitySQL("k")
+// beginQueueRead starts the transaction a queue's rows are read in, with two of PostgreSQL's
+// settings changed. They are local to the transaction, because a pooler may hand the connection to
+// someone else.
+//
+// Just-in-time compilation starts when a plan looks expensive, which one over a large project does
+// before it has run, and then takes longer than the read itself. And a search passes its matches as
+// an array of a few or of 100,000 keys, so each statement is planned for its own arguments.
+func (api *editorCatAPI) beginQueueRead(ctx context.Context) (pgx.Tx, error) {
+	tx, err := api.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `select set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`); err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, err
+	}
+	return tx, nil
+}
+
+// countEditorCatQueueKeys counts the queue's rows: its strings, or its groups when it is grouped.
+func countEditorCatQueueKeys(ctx context.Context, tx pgx.Tx, query editorCatQueueQuery, scope editorCatQueueScope) (int, error) {
 	countExpr := `count(*)`
 	if query.grouped {
-		countExpr = `count(distinct ` + identity + `)`
+		countExpr = `count(distinct ` + editorCatGroupIdentitySQL("k") + `)`
 	}
 	var total int
-	err := api.Pool.QueryRow(r.Context(), `select `+countExpr+` from project_translation_keys k`+join+` where `+where, countArgs...).Scan(&total)
+	err := tx.QueryRow(ctx, `select `+countExpr+` from project_translation_keys k`+scope.join+` where `+scope.where, scope.args...).Scan(&total)
+	return total, err
+}
+
+func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, int, error) {
+	tx, err := api.beginQueueRead(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	scope, err := api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, includeSourcePath)
+	if err != nil {
+		return nil, 0, err
+	}
+	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
+	identity := editorCatGroupIdentitySQL("k")
 	listArgs := append([]any(nil), countArgs...)
 	order := editorCatQueueOrderSQL(query.queueSort, includeSourcePath, query.targetLocale, &listArgs)
 	lockLocaleN := 0
@@ -930,18 +1026,41 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	}
 	limitN := strconv.Itoa(len(listArgs) - 1)
 	offsetN := strconv.Itoa(len(listArgs))
+	// The page and the queue's length come from one read of the queue: a search or a filter is
+	// the costly part of both. Only the page's rows then load their columns. They are looked up by
+	// an array, not a join, which PostgreSQL may turn into a read of the table for every row while
+	// its statistics are out of date, as they are right after a large import.
 	listSQL := `
-        select ` + selectCols + `
+        with page as materialized (
+            select k.id, count(*) over () as total
+            from project_translation_keys k` + join + `
+            where ` + where + `
+            order by ` + order + `
+            limit $` + limitN + ` offset $` + offsetN + `
+        )
+        select ` + selectCols + `, (select total from page limit 1)
         from project_translation_keys k` + join + `
+        where k.id = any(array(select id from page))
+        order by ` + order
+	// A queue in file order with no search or filter stops reading at the end of its page, so its
+	// length is counted on its own. A filter may match only in the last files, and would be checked
+	// against all translations again for each file on the way there.
+	countsApart := query.queueSort == "file_order" && query.search == "" && query.queueFilter == "all" &&
+		query.advancedFilter == nil && !query.grouped
+	if countsApart && !includeSourcePath {
+		listSQL = `
+        select ` + selectCols + `, 0
+        from project_translation_keys k
         where ` + where + `
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN
-	if includeSourcePath && query.queueSort == "file_order" {
+	}
+	if countsApart && includeSourcePath {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
 		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.
 		listSQL = `
-        select ` + selectCols + `
+        select ` + selectCols + `, 0
         from (
             select f.id, f.source_path, f.message_format, f.placeholder_patterns
             from repository_source_files f
@@ -960,27 +1079,35 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	}
 	if query.grouped {
 		listSQL = `
-        with occurrences as (
+        with matched as (` + editorCatGroupedMatchSQL(scope, order, lockLocaleN) + `
+        ), page as materialized (
+            select id, group_identity, count(*) over () as total
+            from matched
+            where group_rank = 1
+            order by queue_rank
+            limit $` + limitN + ` offset $` + offsetN + `
+        ), occurrences as materialized (
             select ` + identity + ` as group_identity, count(*)::int as occurrence_count
             from project_translation_keys k` + join + `
-            where ` + scopeWhere + `
+            where ` + scopeWhere + ` and ` + identity + ` = any(array(select group_identity from page))
             group by 1
-        ), matched as (` + editorCatGroupedMatchSQL(scope, order, lockLocaleN) + `
         )
-        select ` + selectCols + `, o.occurrence_count
-        from matched m
-        join project_translation_keys k on k.id = m.id` + join + `
-        join occurrences o on o.group_identity = m.group_identity
-        where m.group_rank = 1
-        order by ` + order + `
-        limit $` + limitN + ` offset $` + offsetN
+        select ` + selectCols + `, (select total from page limit 1), (
+            select o.occurrence_count
+            from page join occurrences o on o.group_identity = page.group_identity
+            where page.id = k.id
+        )
+        from project_translation_keys k` + join + `
+        where k.id = any(array(select id from page))
+        order by ` + order
 	}
-	rows, err := api.Pool.Query(r.Context(), listSQL, listArgs...)
+	rows, err := tx.Query(r.Context(), listSQL, listArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
 	segments := make([]editorCatSegment, 0)
+	var total int
 	for rows.Next() {
 		var segment editorCatSegment
 		var context, keyType *string
@@ -994,6 +1121,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}
+		dest = append(dest, &total)
 		if query.grouped {
 			dest = append(dest, &occurrenceCount)
 		}
@@ -1039,15 +1167,31 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
-	if query.grouped {
-		if err := api.attachGroupSummaries(r, segments, query.targetLocale, join, scopeWhere, scopeArgs); err != nil {
+	// A page past the end has no row to carry the length.
+	if countsApart || (len(segments) == 0 && query.offset > 0) {
+		if total, err = countEditorCatQueueKeys(r.Context(), tx, query, scope); err != nil {
 			return nil, 0, err
 		}
-		if err := api.attachGroupLimits(r, actor, project.ID, segments, query.targetLocale, join, scopeWhere, scopeArgs); err != nil {
-			return nil, 0, err
-		}
-	} else if err := api.attachRepetitionCounts(r, segments, join, scopeWhere, scopeArgs); err != nil {
+	}
+	copies, err := readEditorCatCopies(r.Context(), tx, segments, join, scopeWhere, scopeArgs)
+	if err != nil {
 		return nil, 0, err
+	}
+	if query.grouped {
+		if err := attachGroupSummaries(r.Context(), tx, actor.OrganizationID, project.ID, segments, copies, query.targetLocale); err != nil {
+			return nil, 0, err
+		}
+	} else {
+		attachRepetitionCounts(segments, copies)
+	}
+	// The reads below use the pool, so this one gives its connection back first.
+	if err := tx.Commit(r.Context()); err != nil {
+		return nil, 0, err
+	}
+	if query.grouped {
+		if err := api.attachGroupLimits(r, actor, project.ID, segments, copies, query.targetLocale); err != nil {
+			return nil, 0, err
+		}
 	}
 	if err := api.attachTargetStatuses(r, segments, actor.OrganizationID, project.ID, query.targetLocale); err != nil {
 		return nil, 0, err
@@ -1105,50 +1249,71 @@ func (api *editorCatAPI) attachOtherLocalePluralForms(r *http.Request, segments 
 	return rows.Err()
 }
 
-// attachRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in
-// the queue's file scope, counted the way a grouped queue would group them.
-func (api *editorCatAPI) attachRepetitionCounts(r *http.Request, segments []editorCatSegment, join, scopeWhere string, scopeArgs []any) error {
+// editorCatCopy is one string in the queue's file scope with the same source as a row's.
+type editorCatCopy struct {
+	id        string
+	maxLength int
+}
+
+// readEditorCatCopies returns, by row ID, every string in the queue's file scope that a grouped
+// queue would put in the row's group, the row's own string included.
+//
+// The scope is read once and compared with the page's sources as an array. A join of the two could
+// be planned to go through the scope once for every row while the table's statistics are out of
+// date, as they are right after a large import.
+func readEditorCatCopies(ctx context.Context, tx pgx.Tx, segments []editorCatSegment, join, scopeWhere string, scopeArgs []any) (map[string][]editorCatCopy, error) {
 	if len(segments) == 0 {
-		return nil
+		return nil, nil
 	}
-	byID := make(map[string]int, len(segments))
 	ids := make([]string, 0, len(segments))
-	for i, segment := range segments {
-		byID[segment.ExternalStringID] = i
+	for _, segment := range segments {
 		ids = append(ids, segment.ExternalStringID)
 	}
 	args := append(append([]any(nil), scopeArgs...), ids)
-	idsN := strconv.Itoa(len(args))
 	identity := editorCatGroupIdentitySQL("k")
-	rows, err := api.Pool.Query(r.Context(), `
-        with page as (
-            select k.id::text as row_id, `+identity+` as group_identity
+	rows, err := tx.Query(ctx, `
+        select k.id::text, coalesce(k.max_length, 0), `+identity+`
+        from project_translation_keys k`+join+`
+        where `+scopeWhere+` and `+identity+` = any(array(
+            select `+identity+`
             from project_translation_keys k
-            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+idsN+`::text[]::uuid[])
-        ), scoped as (
-            select `+identity+` as group_identity
-            from project_translation_keys k`+join+`
-            where `+scopeWhere+` and `+identity+` in (select group_identity from page)
-        )
-        select page.row_id, count(*)::int
-        from page join scoped on scoped.group_identity = page.group_identity
-        group by 1
-        having count(*) > 1`, args...)
+            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+strconv.Itoa(len(args))+`::text[]::uuid[])
+        ))`, args...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
+	groups := map[string][]editorCatCopy{}
+	identities := map[string]string{}
 	for rows.Next() {
-		var id string
-		var count int
-		if err := rows.Scan(&id, &count); err != nil {
-			return err
+		var item editorCatCopy
+		var groupIdentity string
+		if err := rows.Scan(&item.id, &item.maxLength, &groupIdentity); err != nil {
+			return nil, err
 		}
-		if i, ok := byID[id]; ok {
+		groups[groupIdentity] = append(groups[groupIdentity], item)
+		identities[item.id] = groupIdentity
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	copies := make(map[string][]editorCatCopy, len(ids))
+	for _, id := range ids {
+		if groupIdentity, ok := identities[id]; ok {
+			copies[id] = groups[groupIdentity]
+		}
+	}
+	return copies, nil
+}
+
+// attachRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in
+// the queue's file scope, counted the way a grouped queue would group them.
+func attachRepetitionCounts(segments []editorCatSegment, copies map[string][]editorCatCopy) {
+	for i, segment := range segments {
+		if count := len(copies[segment.ExternalStringID]); count > 1 {
 			segments[i].RepetitionCount = &count
 		}
 	}
-	return rows.Err()
 }
 
 // attachTargetStatuses reads, for the rows on one queue page, whether each has a translation in
@@ -1214,73 +1379,74 @@ func editorCatTargetStatus(translated, approved bool) string {
 }
 
 // attachGroupSummaries reads translation agreement for the grouped rows on one queue page.
-func (api *editorCatAPI) attachGroupSummaries(r *http.Request, segments []editorCatSegment, targetLocale, join, scopeWhere string, scopeArgs []any) error {
-	byID := map[string]int{}
-	ids := make([]string, 0, len(segments))
+func attachGroupSummaries(ctx context.Context, tx pgx.Tx, organizationID, projectID string, segments []editorCatSegment, copies map[string][]editorCatCopy, targetLocale string) error {
+	rowOf := map[string]int{}
+	var ids []string
 	for i, segment := range segments {
 		if segment.OccurrenceCount != nil && *segment.OccurrenceCount > 1 {
-			byID[segment.ExternalStringID] = i
-			ids = append(ids, segment.ExternalStringID)
+			for _, item := range copies[segment.ExternalStringID] {
+				rowOf[item.id] = i
+				ids = append(ids, item.id)
+			}
 		}
 	}
 	if len(ids) == 0 {
 		return nil
 	}
-	args := append(append([]any(nil), scopeArgs...), ids)
-	idsN := strconv.Itoa(len(args))
-	identity := editorCatGroupIdentitySQL("k")
-	rows, err := api.Pool.Query(r.Context(), `
-        with reps as (
-            select k.id::text as rep_id, `+identity+` as group_identity
-            from project_translation_keys k
-            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+idsN+`::text[]::uuid[])
-        ), members as (
-            select reps.rep_id, k.id
-            from project_translation_keys k`+join+`
-            join reps on reps.group_identity = `+identity+`
-            where `+scopeWhere+`
-        )
-        select m.rep_id, t.target_locale,
-            count(*) filter (where trim(t.text) != '')::int,
-            count(distinct t.text) filter (where trim(t.text) != '')::int,
-            count(*) filter (where trim(t.text) != '' and t.status = 'approved')::int
-        from members m
-        join project_translations t on t.translation_key_id = m.id
-            and t.organization_id = $1 and t.project_id = $2
-        group by 1, 2`, args...)
+	rows, err := tx.Query(ctx, `
+        select t.translation_key_id::text, t.target_locale, t.text, t.status = 'approved'
+        from project_translations t
+        where t.organization_id = $1 and t.project_id = $2
+            and t.translation_key_id = any($3::uuid[]) and trim(t.text) != ''`, organizationID, projectID, ids)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	targetSeen := map[string]bool{}
+	type summary struct {
+		translated, approved int
+		text                 string
+		textsDiffer          bool
+	}
+	summaries := map[int]map[string]*summary{}
 	for rows.Next() {
-		var repID, locale string
-		var translated, texts, approved int
-		if err := rows.Scan(&repID, &locale, &translated, &texts, &approved); err != nil {
+		var keyID, locale, text string
+		var approved bool
+		if err := rows.Scan(&keyID, &locale, &text, &approved); err != nil {
 			return err
 		}
-		i, ok := byID[repID]
-		if !ok {
-			continue
+		row := rowOf[keyID]
+		if summaries[row] == nil {
+			summaries[row] = map[string]*summary{}
 		}
-		occurrences := *segments[i].OccurrenceCount
-		if texts > 1 || (translated > 0 && translated < occurrences) {
-			segments[i].DivergentLocales = append(segments[i].DivergentLocales, locale)
+		s := summaries[row][locale]
+		if s == nil {
+			s = &summary{text: text}
+			summaries[row][locale] = s
 		}
-		if locale == targetLocale {
-			targetSeen[repID] = true
-			status := editorCatGroupStatus(translated, approved, occurrences)
-			segments[i].GroupStatus = &status
+		s.translated++
+		if approved {
+			s.approved++
 		}
+		s.textsDiffer = s.textsDiffer || s.text != text
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for id, i := range byID {
-		if !targetSeen[id] {
-			status := "pending"
-			segments[i].GroupStatus = &status
+	for i, segment := range segments {
+		if segment.OccurrenceCount == nil || *segment.OccurrenceCount <= 1 {
+			continue
 		}
+		occurrences := *segment.OccurrenceCount
+		for _, locale := range slices.Sorted(maps.Keys(summaries[i])) {
+			if s := summaries[i][locale]; s.textsDiffer || s.translated < occurrences {
+				segments[i].DivergentLocales = append(segments[i].DivergentLocales, locale)
+			}
+		}
+		status := "pending"
+		if s := summaries[i][targetLocale]; s != nil {
+			status = editorCatGroupStatus(s.translated, s.approved, occurrences)
+		}
+		segments[i].GroupStatus = &status
 	}
 	return nil
 }
@@ -1289,72 +1455,49 @@ func (api *editorCatAPI) attachGroupSummaries(r *http.Request, segments []editor
 // on one queue page saves to. A save checks every copy, so the editor has to check the
 // strictest limit before it. Copies the save leaves out do not count: locked ones, and for a
 // translator the ones outside their open tasks.
-func (api *editorCatAPI) attachGroupLimits(r *http.Request, actor editorCatActor, projectID string, segments []editorCatSegment, targetLocale, join, scopeWhere string, scopeArgs []any) error {
-	byID := map[string]int{}
-	ids := make([]string, 0, len(segments))
-	for i, segment := range segments {
-		if segment.OccurrenceCount != nil && *segment.OccurrenceCount > 1 {
-			byID[segment.ExternalStringID] = i
-			ids = append(ids, segment.ExternalStringID)
+func (api *editorCatAPI) attachGroupLimits(r *http.Request, actor editorCatActor, projectID string, segments []editorCatSegment, copies map[string][]editorCatCopy, targetLocale string) error {
+	limitedIDs := []string{}
+	for _, segment := range segments {
+		for _, item := range copies[segment.ExternalStringID] {
+			if item.maxLength > 0 && item.id != segment.ExternalStringID {
+				limitedIDs = append(limitedIDs, item.id)
+			}
 		}
 	}
-	if len(ids) == 0 {
+	if len(limitedIDs) == 0 {
 		return nil
 	}
-	args := append(append([]any(nil), scopeArgs...), ids, targetLocale)
-	idsN := strconv.Itoa(len(args) - 1)
-	localeN := strconv.Itoa(len(args))
-	identity := editorCatGroupIdentitySQL("k")
 	rows, err := api.Pool.Query(r.Context(), `
-        with reps as (
-            select k.id as rep_id, `+identity+` as group_identity
-            from project_translation_keys k
-            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+idsN+`::text[]::uuid[])
-        )
-        select reps.rep_id::text, k.id::text, k.max_length
-        from project_translation_keys k`+join+`
-        join reps on reps.group_identity = `+identity+` and reps.rep_id <> k.id
-        where `+scopeWhere+` and k.max_length > 0
-            and not exists (select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2
-                and l.target_locale=$`+localeN+` and l.external_string_id=k.id::text)`, args...)
+        select external_string_id from project_cat_segment_locks
+        where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id = any($4::text[])`,
+		actor.OrganizationID, projectID, targetLocale, limitedIDs)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	type limitedCopy struct {
-		repID, id string
-		maxLength int
-	}
-	copies := []limitedCopy{}
-	copyIDs := []string{}
-	for rows.Next() {
-		var limited limitedCopy
-		if err := rows.Scan(&limited.repID, &limited.id, &limited.maxLength); err != nil {
-			return err
-		}
-		copies = append(copies, limited)
-		copyIDs = append(copyIDs, limited.id)
-	}
-	if err := rows.Err(); err != nil {
+	lockedIDs, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
 		return err
 	}
-	if len(copies) == 0 {
-		return nil
+	locked := make(map[string]bool, len(lockedIDs))
+	for _, id := range lockedIDs {
+		locked[id] = true
 	}
 	heldToTasks := actor.WritesOnlyThroughTasks()
 	var allowed map[string]bool
 	if heldToTasks {
-		if allowed, err = translatorTaskKeyIDs(r.Context(), api.Pool, actor, projectID, targetLocale, copyIDs); err != nil {
+		if allowed, err = translatorTaskKeyIDs(r.Context(), api.Pool, actor, projectID, targetLocale, limitedIDs); err != nil {
 			return err
 		}
 	}
-	for _, limited := range copies {
-		i, ok := byID[limited.repID]
-		if !ok || (heldToTasks && !allowed[canonicalEditorCatID(limited.id)]) {
-			continue
-		}
-		if current := segments[i].OtherCopiesMaxLength; current == nil || limited.maxLength < *current {
-			segments[i].OtherCopiesMaxLength = &limited.maxLength
+	for i, segment := range segments {
+		for _, item := range copies[segment.ExternalStringID] {
+			if item.maxLength <= 0 || item.id == segment.ExternalStringID || locked[item.id] ||
+				(heldToTasks && !allowed[canonicalEditorCatID(item.id)]) {
+				continue
+			}
+			if current := segments[i].OtherCopiesMaxLength; current == nil || item.maxLength < *current {
+				segments[i].OtherCopiesMaxLength = &item.maxLength
+			}
 		}
 	}
 	return nil
