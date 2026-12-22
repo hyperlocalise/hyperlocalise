@@ -169,7 +169,7 @@ export function IssueRelationshipSection({
       ) : (
         <div className="grid gap-3">
           {GROUP_ORDER.filter((kind) => groups.has(kind)).map((kind) => (
-            <div key={kind} className="grid gap-1">
+            <div key={kind} className="grid gap-1" data-testid="issue-relationship-group">
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <IssueRelationshipKindIcon kind={kind} />
                 {relationshipKindLabel(intl, kind)}
