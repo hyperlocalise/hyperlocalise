@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 它应描述应用屏幕上显示的内容。如果缺少工具，请确保 Iris 正在运行。服务器仅在应用打开时才会运行。
 
-> **Iris 的 MCP 服务器与托管的 [Hyperlocalise MCP 服务器](/use-cases/localisation-for-ai-coding-agents)不同。** 托管服务器 `hyperlocalise.com/mcp`可让智能体随时随地访问您的项目、源文件和翻译键。Iris 的本地服务器则能在您的 Mac 上处理创意内容（图像、视频和语音）。许多团队会同时连接这两种服务器。
+> **Iris 的 MCP 服务器与托管的 [Hyperlocalise MCP 服务器](/use-cases/localisation-for-ai-coding-agents)不同。** 托管服务器 `www.hyperlocalise.com/mcp`可让智能体随时随地访问您的项目、源文件和翻译键。Iris 的本地服务器则能在您的 Mac 上处理创意内容（图像、视频和语音）。许多团队会同时连接这两种服务器。
 
 ## 给智能体安排一项它能完成的任务
 

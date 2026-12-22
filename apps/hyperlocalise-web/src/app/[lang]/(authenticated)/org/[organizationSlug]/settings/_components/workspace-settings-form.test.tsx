@@ -66,7 +66,7 @@ describe("WorkspaceSettingsForm", () => {
     mocks.storeActiveOrganizationSlugAction.mockResolvedValue(undefined);
   });
 
-  it("saves through go-svc, then stores the slug cookie and stays on General", async () => {
+  it("saves through go-svc, stays on General, then stores the slug cookie", async () => {
     mocks.update.mockResolvedValue({
       workspace: { name: "Acme Localization", slug: "acme" },
       redirectTo: "/org/acme/settings/account",
@@ -84,6 +84,10 @@ describe("WorkspaceSettingsForm", () => {
       slug: "acme",
     });
     expect(mocks.storeActiveOrganizationSlugAction).toHaveBeenCalledWith("acme");
+    // Stored from the old address, the cookie could send the person to the workspace picker.
+    expect(mocks.replace.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.storeActiveOrganizationSlugAction.mock.invocationCallOrder[0]!,
+    );
     expect(mocks.refresh).toHaveBeenCalled();
     expect(mocks.toastSuccess).toHaveBeenCalled();
   });

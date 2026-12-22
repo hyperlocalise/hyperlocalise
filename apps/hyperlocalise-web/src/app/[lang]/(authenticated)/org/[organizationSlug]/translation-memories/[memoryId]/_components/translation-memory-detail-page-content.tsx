@@ -187,9 +187,13 @@ const TranslationMemoryDetailPageContentView = observer(
         queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
       });
     const invalidateProjects = () =>
-      queryClient.invalidateQueries({
-        queryKey: ["translation-memory-projects", organizationSlug, memoryId],
-      });
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["translation-memory-projects", organizationSlug, memoryId],
+        }),
+        // The memories list shows how many projects use each memory.
+        queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] }),
+      ]);
 
     const saveEntry = useMutation({
       mutationFn: async (values: TmEntryForm) => {

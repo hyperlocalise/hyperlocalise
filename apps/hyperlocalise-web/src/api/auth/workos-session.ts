@@ -53,6 +53,7 @@ type OrganizationMembershipRecord = {
   inVendorTeam: boolean;
 };
 
+/** The requested slug is an archived workspace's, and the person has another workspace. */
 export class StaleOrganizationSlugError extends Error {
   constructor(
     readonly requestedSlug: string,
@@ -71,31 +72,18 @@ export class OrganizationSlugUnresolvableError extends Error {
 }
 
 /**
- * Best-effort redirect target when a URL still uses an old organization slug.
+ * Where to send someone who asks for a workspace they archived: another of their workspaces.
  *
- * Without slug history we can only infer renames when (a) the WorkOS session's
- * active organization id matches a renamed workspace, or (b) the stale slug still
- * exists on an archived organization row. Members who follow shared links to a
- * renamed-but-still-active workspace while their session points elsewhere cannot
- * be auto-redirected; they receive {@link OrganizationSlugUnresolvableError}
- * and are sent to the organization picker instead of access denied.
+ * A workspace's old slug has no target. After a slug change, old links must not work, and no
+ * history of slugs is kept, so an unknown slug gives {@link OrganizationSlugUnresolvableError}
+ * and the workspace picker, never another workspace.
  */
-async function resolveStaleSlugRedirectTarget(input: {
+async function resolveArchivedSlugRedirectTarget(input: {
   requestedSlug: string;
   organizations: ApiAuthContext["organizations"];
-  workosOrganizationId?: string | null;
   workosUserId: string;
 }): Promise<string | null> {
-  const { organizations, workosOrganizationId, requestedSlug, workosUserId } = input;
-
-  if (workosOrganizationId) {
-    const sessionOrganization = organizations.find(
-      (item) => item.workosOrganizationId === workosOrganizationId && item.slug,
-    );
-    if (sessionOrganization?.slug && sessionOrganization.slug !== requestedSlug) {
-      return sessionOrganization.slug;
-    }
-  }
+  const { organizations, requestedSlug, workosUserId } = input;
 
   const [archivedMembership] = await db
     .select({ id: schema.organizations.id })
@@ -138,10 +126,9 @@ async function selectActiveOrganization(
     const organization = organizations.find((item) => item.slug === options.organizationSlug);
 
     if (!organization) {
-      const currentSlug = await resolveStaleSlugRedirectTarget({
+      const currentSlug = await resolveArchivedSlugRedirectTarget({
         requestedSlug: options.organizationSlug,
         organizations,
-        workosOrganizationId: options.workosOrganizationId,
         workosUserId: options.workosUserId,
       });
 
@@ -372,10 +359,9 @@ export async function resolveApiAuthContextFromSession(
   if (organizations.length === 0) {
     if (options.organizationSlug) {
       try {
-        await resolveStaleSlugRedirectTarget({
+        await resolveArchivedSlugRedirectTarget({
           requestedSlug: options.organizationSlug,
           organizations,
-          workosOrganizationId: session.organizationId,
           workosUserId: session.user.id,
         });
       } catch (error) {

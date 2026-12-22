@@ -14,6 +14,7 @@ import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 
 export const MCP_READ_ONLY_TOOL = {
   readOnlyHint: true,
+  destructiveHint: false,
   openWorldHint: false,
 } as const satisfies ToolAnnotations;
 

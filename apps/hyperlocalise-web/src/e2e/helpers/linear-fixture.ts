@@ -13,13 +13,14 @@
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
+import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
+
 import { createEmulatorWorkosClient } from "./emulator-client";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { requestAs } from "./person-task-fixture";
 
 /** The test controls of docker/linear-mock-e2e/server.mjs, published on the host. */
 const LINEAR_MOCK_URL = process.env.E2E_LINEAR_MOCK_URL ?? "http://localhost:4110";
-const LINEAR_PIPES_SLUG = "linear";
 const CONNECT_TIMEOUT_MS = 30_000;
 
 export type LinearTeam = { id: string; key: string; name: string };
@@ -71,6 +72,14 @@ export async function connectLinear(
     waitUntil: "domcontentloaded",
   });
 
+  return loadLinearTeams(identity, teams);
+}
+
+/** Gives a Linear account that this person has connected in the app these teams. */
+export async function loadLinearTeams(
+  identity: EmulatorIdentity,
+  teams: readonly LinearTeam[],
+): Promise<LinearConnection> {
   // The token go-svc gets for this person: the emulator keeps it until they connect again.
   const access = await createEmulatorWorkosClient().pipes.getAccessToken({
     provider: LINEAR_PIPES_SLUG,

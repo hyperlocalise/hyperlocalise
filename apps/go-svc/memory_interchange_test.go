@@ -137,9 +137,10 @@ func TestMemoryImportAttemptStatus(t *testing.T) {
 	require.Equal(t, "completed", memoryImportAttemptStatus(nil))
 	require.Equal(t, "completed", memoryImportAttemptStatus(map[string]any{}))
 	require.Equal(t, "completed", memoryImportAttemptStatus(map[string]any{"failed": 0, "created": 4}))
-	require.Equal(t, "partially_successful", memoryImportAttemptStatus(map[string]any{"failed": 1, "created": 0}))
-	require.Equal(t, "partially_successful", memoryImportAttemptStatus(map[string]any{"failed": 3, "created": 2}))
+	require.Equal(t, "partially_successful", memoryImportAttemptStatus(map[string]any{"totalRead": 1, "failed": 1, "created": 0}))
+	require.Equal(t, "partially_successful", memoryImportAttemptStatus(map[string]any{"totalRead": 2, "failed": 3, "created": 2}))
 	require.Equal(t, "completed", memoryImportAttemptStatus(map[string]any{"failed": 1.0}))
+	require.Equal(t, "failed", memoryImportAttemptStatus(map[string]any{"totalRead": 0, "failed": 1}))
 }
 
 func TestMemoryImportAttemptStatusOnPartialParseErrors(t *testing.T) {

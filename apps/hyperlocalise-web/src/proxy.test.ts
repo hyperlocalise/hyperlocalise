@@ -79,6 +79,7 @@ describe("isUnsupportedLocalePath", () => {
     expect(isUnsupportedLocalePath("/pricing")).toBe(false);
     expect(isUnsupportedLocalePath("/company")).toBe(false);
     expect(isUnsupportedLocalePath("/contact")).toBe(false);
+    expect(isUnsupportedLocalePath("/support")).toBe(false);
     expect(isUnsupportedLocalePath("/startups")).toBe(false);
     expect(isUnsupportedLocalePath("/iris")).toBe(false);
     expect(isUnsupportedLocalePath("/localisation-audit")).toBe(false);

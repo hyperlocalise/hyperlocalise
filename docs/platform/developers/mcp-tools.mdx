@@ -18,6 +18,8 @@ OAuth authorize, token, and consent flows live under `/mcp/authorize`, `/mcp/tok
 
 ## Available tools
 
+Every tool has a title and says whether it only reads or can change existing work. Your agent can use these labels to decide when to ask you before it acts.
+
 Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<code>", "message": "..." }`.
 
 ### Projects and glossaries
@@ -30,6 +32,10 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 | `list_translations`        | Paginated CAT queue of translation keys (`projectId`, optional `sourcePath`, `targetLocale`, `search`, `queueFilter`, `queueSort`, `limit` default 20 max 50, `offset`) |
 | `get_translation`          | Full CAT detail for one translation key (`projectId`, `translationKeyId`, `targetLocale`)                                                                               |
 | `update_translation`       | Save a target translation and optionally approve it (`projectId`, `translationKeyId`, `targetLocale`, `targetText`, optional `approve`)                                 |
+| `update_translations` | Save, and optionally approve, up to 50 translations in one project (`projectId`, `updates`) |
+| `set_translation_status` | Approve, reject, or send back one translation without changing its text (`status`: `approved`, `rejected`, or `needs_review`) |
+| `list_translation_comments` | List the comments on one translation (`projectId`, `translationKeyId`, `targetLocale`) |
+| `add_translation_comment` | Add a comment that translators and reviewers see in the Content Editor (`text`) |
 | `get_project_status`       | Locale coverage counts by `projectId`, with optional `sourcePath`                                                                                                       |
 | `list_glossaries`          | List glossaries linked to accessible projects                                                                                                                           |
 | `get_glossary_entries`     | Concept-linked terms for a `glossaryId` (`limit`, default 50, max 100)                                                                                                  |
@@ -151,10 +157,11 @@ The response contains `findings`, `passages`, `searchAvailable`, and `model`. Ea
 | `list_issues`         | Filter, sort, and paginate workspace Board items                  |
 | `get_issue`           | Full issue by `projectId` and `issueId` (`HL-123` or legacy UUID) |
 | `list_issue_comments` | Comment threads for one issue with cursor pagination              |
+| `create_issue_comment` | Add a comment or a reply to one issue |
 | `create_issue`        | Create an issue in an accessible project                          |
 | `update_issue`        | Update mutable fields on one issue                                |
 
-`create_issue` and `update_issue` require a role that can write translations back (admin or localization manager). Other roles receive `forbidden`.
+`create_issue` and `update_issue` require a role that can edit translations. Other roles receive `forbidden`. If your project access is limited to some languages, you can create and change issues only in those languages; other languages return `locale_forbidden`.
 
 `create_issue` accepts optional `idempotencyKey`. When set, Hyperlocalise stores the issue under `mcp:<key>` and returns the same issue on retry unless the payload changes.
 
@@ -172,6 +179,9 @@ The response contains `findings`, `passages`, `searchAvailable`, and `model`. Ea
 | `get_job`         | Job status by `jobId`. Poll after `run_workflow` until the job is terminal.                        |
 | `update_job`      | Rename, re-describe, reassign, or set/clear the due date on one native job (`dueAt` ISO 8601 or `null`) |
 | `cancel_job`      | Cancel one active native job                                                                       |
+| `claim_task` | Take a task that was offered to several people (`jobId`) |
+| `release_task` | Give back a task so its other assignees can take it (`jobId`) |
+| `list_project_members` | List people who can work on a project, with the ids that `update_job` needs |
 | `get_report`      | One Reports tab (`activity`, `words`, `time`, `ai`, or `costs`) with the same fields as the UI; requires workspace Reports and billing access |
 
 `run_workflow` starts durable Platform translation work and returns without waiting for translation to finish. Use `type: "string"` with `sourceText`, or `type: "file"` with exactly one of `sourceFileId` and `sourcePath` plus `fileFormat`. Both variants require `projectId`, the project's `sourceLocale`, and one or more configured `targetLocales`. String jobs also accept optional `context` and `maxLength`; both variants accept optional `metadata`.
@@ -179,6 +189,8 @@ The response contains `findings`, `passages`, `searchAvailable`, and `model`. Ea
 The response contains `jobId`, `type`, `status` (`queued` or `enqueued`), and `workflowRunIds` when the queue provides them. Poll `get_job` with the returned `jobId` for completion. For file jobs, use `list_files` to discover a source id or path first.
 
 Pass an optional `idempotencyKey` when a client may retry the same request. Reusing the key for the same organization, project, and payload returns the existing job instead of creating another one. Reusing it with a different payload returns `idempotency_conflict`. If a prior attempt committed the job but stopped before submitting it to the workflow queue, a retry submits that queued job.
+
+Creating, updating, or cancelling a job requires access to manage the project's jobs. Without it, the tool returns `forbidden`.
 
 Creating jobs requires the same job-creation permission and AI feature availability as Platform Jobs. Project and file lookups are scoped to the authenticated organization and project. Locale mismatches return `invalid_job_payload`; missing files return `file_not_found`. Usage or organization budget failures retain their existing billing error codes. Queue failures return `job_queue_unavailable`.
 
@@ -203,26 +215,6 @@ Missing or inaccessible jobs, including jobs from another organization, return `
 `cancel_job` stops a queued, running, or waiting-for-review native job. It does not undo output that already completed.
 
 `get_report` returns JSON for one report kind. Optional filters include `from` and `to` (UTC `YYYY-MM-DD`, default last 28 days through today), `projectId`, `jobId`, `targetLocale`, `step` (`translation` or `review`), `unit` (`words`, `strings`, `characters`, `characters_with_spaces`), and word-count options `mode` (`arrived` or `finished`), `split` (`project`, `language`, `band`, or `task_step`), and `per` (`day`, `week`, or `month`). The response includes `stillUpdating` when summary rows are catching up (except `ai`, which reads billing directly). Roles without billing access return `report_forbidden`; someone no longer in the organization gets `organization_access_denied`; filters go-svc refuses return `invalid_report_query`. `reports_busy` and `report_timed_out` (ask for fewer days) can be tried again. `reports_unavailable` means Reports could not be read; try again, and contact support if it continues. See [Reports](/platform/workspace/reports).
-
-### Zernio ads
-
-These tools use a Zernio API key saved under **Integrations**. They never return the secret. If the organization has one enabled, valid connection, the ads tools use it. If it has more than one, pass `connectionId` from `zernio_list_connections`.
-
-| Tool                      | Description                                                                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `zernio_list_connections` | List Zernio connections for this organization (id, display name, enabled, validation status, masked suffix)                                                   |
-| `zernio_list_accounts`    | List social and ads accounts for a connected key (`connectionId` optional)                                                                                    |
-| `zernio_list_ads`         | Read the campaign → ad set → ad tree (`connectionId` optional, optional `accountId`)                                                                          |
-| `zernio_get_ad`           | Get one ad by `adId` (`connectionId` optional)                                                                                                                |
-| `zernio_create_ad`        | Create a campaign, ad set, and ad via `POST /v1/ads/create`. Send `idempotencyKey` on retries. Default new ads to `PAUSED` unless you set `status: "ACTIVE"`. |
-| `zernio_create_campaign`  | Create a campaign shell without its first ad set. Later ads join with `existingCampaignId` on `zernio_create_ad`.                                             |
-
-`zernio_create_ad` requires `accountId`, `adAccountId`, and `name`. Optional fields include `goal`, `budgetAmount`, `budgetType`, `headline`, `body`, `linkUrl`, `imageUrl`, `callToAction`, `status`, `existingCampaignId`, `adSetId`, `targeting`, `extra`, `idempotencyKey`, and `validateOnly`. Omitted `status` is sent as `PAUSED`. Reuse `idempotencyKey` only when retrying the same create. If omitted, Hyperlocalise generates a unique key per call and retries a timeout once with that key. Create tools require `ai_actions:run` (not the read-only `member` role).
-
-No connection returns `zernio_connection_not_found`. Several valid connections without `connectionId` return `zernio_connection_ambiguous`. A disabled or unvalidated connection returns `zernio_not_connected`.
-
-See [Integrations](/platform/integrations#other-external-services).
-
 
 ### Workspace tools
 
@@ -348,6 +340,7 @@ The tools below act with your own workspace role, team, project and language acc
 | Consent page loops or `invalid_request`        | Stale OAuth cookies; sign out and retry, or use a private window                                                                     |
 | `registration_disabled` on `/api/mcp/register` | Dynamic registration is off in production; use a client that supports metadata-based client IDs                                      |
 | `forbidden` on issue tools                     | Your role is read-only for write-back operations                                                                                     |
+| `locale_forbidden` | Your project access does not include this language |
 | `issue_not_found`                              | Wrong `projectId`, issue id, or missing project access                                                                               |
 | `invalid_comment_cursor`                       | Stale or malformed `cursor` on `list_issue_comments`                                                                                 |
 | `job_not_found`                                | Wrong `jobId`, missing project access, or a job from another organization                                                            |

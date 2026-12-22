@@ -21,7 +21,7 @@ import { organizationSwitcherMessages } from "@/components/app-shell/organizatio
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
-import { organizationProjectsPath } from "../constants";
+import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
@@ -166,6 +166,70 @@ describe("workspace name and slug", () => {
         .getByText(project.projectName, { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: 30_000 });
+    } finally {
+      await developerBrowser.close();
+    }
+  }, 300_000);
+
+  it("stops old links after a slug change, and opens the workspace picker instead", async () => {
+    const page = getE2ePage();
+    await page.context().clearCookies();
+    const admin = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(admin, "Old links E2E");
+    const developer = await provisionWorkspaceMember(admin, "developer");
+    const oldSlug = admin.organizationSlug;
+    const slug = uniqueSlug();
+    const oldPaths = [
+      organizationPath(oldSlug, "/dashboard"),
+      organizationPath(oldSlug, `/projects/${project.projectId}`),
+      `/auth/select-organization/${oldSlug}`,
+    ];
+
+    const developerBrowser = await openSecondBrowser(page);
+    try {
+      // Their browser remembers the workspace by its old slug.
+      await loginAsIdentity(developerBrowser.page, developer);
+      await developerBrowser.page.goto(e2eUrl(`/auth/select-organization/${oldSlug}`), {
+        waitUntil: "domcontentloaded",
+      });
+      await developerBrowser.page.waitForURL((url) => url.pathname.includes(`/org/${oldSlug}/`), {
+        timeout: 60_000,
+      });
+
+      await openGeneralSettings(page, oldSlug);
+      await saveWorkspaceField(page, "slug", slug);
+      await page.waitForURL((url) => url.pathname.endsWith(`/org/${slug}/settings`), {
+        timeout: 30_000,
+      });
+      // The person who changed it stays on General.
+      await waitForSettledPage(page);
+      expect(new URL(page.url()).pathname).toMatch(new RegExp(`/org/${slug}/settings$`));
+
+      for (const visitor of [page, developerBrowser.page]) {
+        for (const path of oldPaths) {
+          await visitor.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
+          await visitor.waitForURL((url) => url.pathname === "/auth/select-organization", {
+            timeout: 30_000,
+          });
+          // The picker offers the workspace at its new address only.
+          await visitor
+            .locator(`a[href^="/auth/select-organization/${slug}?"]`)
+            .waitFor({ state: "visible", timeout: 30_000 });
+          expect(await visitor.locator(`a[href*="${oldSlug}"]`).count(), path).toBe(0);
+        }
+        // No link: the app finds their workspace, whatever slug the browser remembers.
+        await visitor.goto(e2eUrl("/dashboard"), { waitUntil: "domcontentloaded" });
+        await visitor.waitForURL((url) => url.pathname.endsWith(`/org/${slug}/dashboard`), {
+          timeout: 60_000,
+        });
+      }
+
+      // The API does not know the old slug either. This is sent to the old address.
+      expect(await patchWorkspace(admin, { name: "Old Address Co" })).toMatchObject({
+        status: 403,
+        body: { error: "organization_access_denied" },
+      });
+      expect(await readWorkspace(admin)).toEqual({ name: admin.organizationName, slug });
     } finally {
       await developerBrowser.close();
     }

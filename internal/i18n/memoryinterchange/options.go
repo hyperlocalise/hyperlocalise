@@ -40,6 +40,33 @@ const (
 	METADATA_EXTERNAL_UPDATED_BY_KEY = "externalUpdatedBy"
 )
 
+// Statuses of a finished import (memory_import_attempts.status).
+const (
+	ImportStatusCompleted           = "completed"
+	ImportStatusPartiallySuccessful = "partially_successful"
+	ImportStatusFailed              = "failed"
+)
+
+// The failure an import records when nothing in the file could be read. The reasons are in its
+// diagnostics.
+const (
+	ImportFailureCode                = "memory_interchange_failed"
+	ImportFailureNoImportableEntries = "memory import contains no importable translation units"
+)
+
+// ImportStatus returns how an import ended: failed when every unit was refused or the file could
+// not be read, partially successful when only some were.
+func ImportStatus(totalRead, failed int) string {
+	switch {
+	case failed == 0:
+		return ImportStatusCompleted
+	case totalRead == 0:
+		return ImportStatusFailed
+	default:
+		return ImportStatusPartiallySuccessful
+	}
+}
+
 // ImportOptions are the per-import choices a caller makes.
 type ImportOptions struct {
 	// ReviewStatus is the status imported entries get. A unit's own x-review-status prop can
